@@ -1,0 +1,832 @@
+
+"use client";
+
+import { useEffect, useState } from "react";
+import Link from "next/link";
+import Editor from "@monaco-editor/react";
+import { Rubik_Glitch } from "next/font/google";
+
+
+const rubikGlitch = Rubik_Glitch({
+  weight: "400",
+  subsets: ["latin"],
+});
+
+const starterCode = String.raw`\documentclass[12pt]{article}
+
+\usepackage{amsmath, amssymb, amsthm}
+\usepackage{geometry}
+\geometry{margin=1in}
+
+\title{Untitled Article}
+\author{Your Name}
+\date{\today}
+
+\begin{document}
+
+\maketitle
+
+\section{Introduction}
+
+Begin writing your article here.
+
+\section{Main Discussion}
+
+
+
+\section{Conclusion}
+
+
+
+\end{document}`;
+
+export default function ArticlePage() {
+  const [code, setCode] = useState(starterCode);
+const [draftLoaded, setDraftLoaded] = useState(false);
+const [saveStatus, setSaveStatus] = useState("Loading draft...");
+const [title, setTitle] = useState("Untitled Article");
+const [author, setAuthor] = useState("Your Name");
+const [abstract, setAbstract] = useState("");
+const [classification, setClassification] = useState("");
+const [activeEditorTab, setActiveEditorTab] = useState<"latex" | "design">("latex");
+
+const [backgroundColor, setBackgroundColor] = useState("#FFFFFF");
+const [textColor, setTextColor] = useState("#111111");
+const [fontFamily, setFontFamily] = useState("Computer Modern");
+const [lineSpacing, setLineSpacing] = useState("1.0");
+const [paragraphSpacing, setParagraphSpacing] = useState("0pt");
+const [textAlignment, setTextAlignment] = useState("left");
+const [pageMargin, setPageMargin] = useState("1in");
+const [paperSize, setPaperSize] = useState("letterpaper");
+const [pageOrientation, setPageOrientation] = useState("portrait");
+const [showPageNumbers, setShowPageNumbers] = useState(true);
+const [pageNumberPosition, setPageNumberPosition] = useState("center");
+const [startingPageNumber, setStartingPageNumber] = useState("1");
+const [fontSize, setFontSize] = useState("12pt");
+useEffect(() => {
+  if (!draftLoaded) return;
+
+  setCode((currentCode) => {
+    let updatedCode = currentCode.replace(
+      /\\title\{[\s\S]*?\}/,
+      `\\title{${title}}`
+    );
+
+    updatedCode = updatedCode.replace(
+      /\\author\{[\s\S]*?\}/,
+      `\\author{${author}}`
+    );
+
+    return updatedCode;
+  });
+}, [title, author, draftLoaded]);
+useEffect(() => {
+  const savedDraft = localStorage.getItem("theorem-article-draft");
+  const savedMetadata = localStorage.getItem("theorem-article-metadata");
+
+  if (savedDraft !== null) {
+    setCode(savedDraft);
+  }
+
+  if (savedMetadata !== null) {
+    try {
+      const metadata = JSON.parse(savedMetadata);
+
+      setTitle(metadata.title ?? "Untitled Article");
+      setAuthor(metadata.author ?? "Your Name");
+      setAbstract(metadata.abstract ?? "");
+      setClassification(metadata.classification ?? "");
+      setBackgroundColor(metadata.backgroundColor ?? "#FFFFFF");
+setTextColor(metadata.textColor ?? "#111111");
+setFontFamily(metadata.fontFamily ?? "Computer Modern");
+setFontSize(metadata.fontSize ?? "12pt");
+setLineSpacing(metadata.lineSpacing ?? "1.0");
+setParagraphSpacing(metadata.paragraphSpacing ?? "0pt");
+setTextAlignment(metadata.textAlignment ?? "left");
+setPageMargin(metadata.pageMargin ?? "1in");
+setPaperSize(metadata.paperSize ?? "letterpaper");
+setPageOrientation(metadata.pageOrientation ?? "portrait");
+setShowPageNumbers(metadata.showPageNumbers ?? true);
+setPageNumberPosition(metadata.pageNumberPosition ?? "center");
+setStartingPageNumber(metadata.startingPageNumber ?? "1");
+setShowPageNumbers(metadata.showPageNumbers ?? true);
+setPageNumberPosition(metadata.pageNumberPosition ?? "center");
+setStartingPageNumber(metadata.startingPageNumber ?? "1");
+    } catch {
+      console.error("Could not load saved metadata.");
+    }
+  }
+
+  setDraftLoaded(true);
+}, []);
+
+useEffect(() => {
+  if (!draftLoaded) return;
+
+  setSaveStatus("Saving...");
+
+  const saveTimer = setTimeout(() => {
+    localStorage.setItem("theorem-article-draft", code);
+    setSaveStatus("Saved locally");
+  }, 600);
+
+  return () => clearTimeout(saveTimer);
+}, [code, draftLoaded]);
+useEffect(() => {
+  if (!draftLoaded) return;
+
+  localStorage.setItem(
+    "theorem-article-metadata",
+    JSON.stringify({
+      title,
+      author,
+      abstract,
+      classification,
+      backgroundColor,
+      textColor,
+      fontFamily,
+      fontSize,
+      lineSpacing,
+      paragraphSpacing,
+      pageMargin,
+      paperSize,
+      pageOrientation,
+      showPageNumbers,
+      pageNumberPosition,
+      startingPageNumber,
+      textAlignment,
+    })
+  );
+}, [
+  title,
+  author,
+  abstract,
+  classification,
+  backgroundColor,
+  textColor,
+  fontFamily,
+  fontSize,
+  lineSpacing,
+  paragraphSpacing,
+  textAlignment,
+  pageMargin,
+  paperSize,
+  pageOrientation,
+  showPageNumbers,
+  pageNumberPosition,
+  startingPageNumber,
+  draftLoaded,
+]);
+const [isCompiling, setIsCompiling] = useState(false);
+const [compileError, setCompileError] = useState("");
+const [pdfUrl, setPdfUrl] = useState<string | null>(null);
+const [pages, setPages] = useState<number | null>(null);
+
+async function handleCompile() {
+  setIsCompiling(true);
+  setCompileError("");
+
+  try {
+    let latexToCompile = code;
+latexToCompile = latexToCompile.replace(
+  /\\documentclass(?:\[[^\]]*\])?\{article\}/,
+  `\\documentclass[${fontSize}]{${fontSize === "14pt" ? "extarticle" : "article"}}`
+);
+const fontPreamble =
+  fontFamily === "Latin Modern"
+    ? "\\usepackage{lmodern}"
+    : fontFamily === "Times"
+      ? "\\usepackage{newtxtext,newtxmath}"
+      : fontFamily === "Helvetica"
+        ? "\\usepackage{helvet}"
+        : "";
+
+const designPreamble = `
+\\usepackage{xcolor}
+\\usepackage{geometry}
+\\usepackage{fancyhdr}
+\\geometry{${paperSize},${pageOrientation === "landscape" ? "landscape," : ""}margin=${pageMargin}}
+${fontPreamble}
+`;
+
+const fontCommands =
+  fontFamily === "Helvetica"
+    ? "\\renewcommand{\\familydefault}{\\sfdefault}\n\\sffamily"
+    : fontFamily === "Latin Modern"
+      ? "\\renewcommand{\\familydefault}{\\rmdefault}\n\\rmfamily"
+      : "";
+const alignmentCommands =
+  textAlignment === "left"
+    ? "\\raggedright"
+    : textAlignment === "center"
+      ? "\\centering"
+      : textAlignment === "right"
+        ? "\\raggedleft"
+        : "";
+        const pageNumberCommands = showPageNumbers
+  ? `
+    \\fancyhf{}
+    \\renewcommand{\\headrulewidth}{0pt}
+    \\renewcommand{\\footrulewidth}{0pt}
+    \\fancyfoot[${pageNumberPosition === "left" ? "L" : pageNumberPosition === "right" ? "R" : "C"}]{\\thepage}
+    \\fancypagestyle{plain}{
+      \\fancyhf{}
+      \\fancyfoot[${pageNumberPosition === "left" ? "L" : pageNumberPosition === "right" ? "R" : "C"}]{\\thepage}
+      \\renewcommand{\\headrulewidth}{0pt}
+      \\renewcommand{\\footrulewidth}{0pt}
+    }
+    \\pagestyle{fancy}
+    \\setcounter{page}{${Math.max(1, Number(startingPageNumber) || 1)}}
+  `
+  : "\\pagestyle{empty}";
+const designCommands = `
+\\pagecolor[HTML]{${backgroundColor.replace("#", "")}}
+\\color[HTML]{${textColor.replace("#", "")}}
+\\linespread{${lineSpacing}}\\selectfont
+\\setlength{\\parskip}{${paragraphSpacing}}
+${alignmentCommands}
+${fontCommands}
+${pageNumberCommands}
+`;
+
+if (latexToCompile.includes("\\begin{document}")) {
+  latexToCompile = latexToCompile.replace(
+    "\\begin{document}",
+    `${designPreamble}
+\\begin{document}
+${designCommands}`
+  );
+}
+
+    const abstractSection = abstract.trim()
+      ? `\\begin{abstract}\n${abstract}\n\\end{abstract}\n\n`
+      : "";
+
+    if (abstractSection) {
+      if (latexToCompile.includes("\\maketitle")) {
+        latexToCompile = latexToCompile.replace(
+          "\\maketitle",
+          `\\maketitle\n\n${abstractSection}`
+        );
+      } else {
+        latexToCompile = latexToCompile.replace(
+          "\\begin{document}",
+          `\\begin{document}\n\n${abstractSection}`
+        );
+      }
+    }
+
+    const response = await fetch("/api/compile", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        latex: latexToCompile,
+      }),
+    });
+
+    const result = await response.json();
+
+    if (!response.ok) {
+      setCompileError(
+        `${result.message || result.error || "Compilation failed."}\n${result.log || ""}`
+      );
+      return;
+    }
+
+    if (!result.pdfUrl) {
+      setCompileError("The compiler did not return a PDF URL.");
+      return;
+    }
+
+    setPdfUrl(`/api/pdf?url=${encodeURIComponent(result.pdfUrl)}`);
+    setPages(result.pages ?? null);
+  } catch {
+    setCompileError("Could not connect to the compilation service.");
+  } finally {
+    setIsCompiling(false);
+  }
+}
+
+  function downloadTex() {
+    const file = new Blob([code], { type: "text/plain" });
+    const url = URL.createObjectURL(file);
+    const link = document.createElement("a");
+
+    link.href = url;
+    link.download = "article.tex";
+    link.click();
+
+    URL.revokeObjectURL(url);
+  }
+
+  return (
+    <main className="flex h-screen flex-col overflow-hidden bg-[#111184] text-white">
+      <header className="flex h-16 shrink-0 items-center justify-between border-b border-white/30 px-6">
+        <div className="flex items-center gap-8">
+          <Link href="/" className={`${rubikGlitch.className} text-2xl`}>
+            theorem
+          </Link>
+
+          <span className="text-xs text-white/50">
+            / PUBLISH / ARTICLE
+          </span>
+        </div>
+
+        
+<div className="flex items-center gap-3">
+  <span className="text-xs text-white/50">
+  {saveStatus}
+</span>
+
+  <Link
+    href="/publish"
+    className="border border-white/50 px-4 py-2 text-xs transition-colors hover:bg-white hover:text-[#111184]"
+  >
+    BACK
+  </Link>
+
+  <button
+    onClick={handleCompile}
+    disabled={isCompiling}
+    className="border border-white px-4 py-2 text-xs transition-colors hover:bg-white hover:text-[#111184] disabled:opacity-50"
+  >
+    {isCompiling ? "COMPILING..." : "COMPILE"}
+  </button>
+  <button onClick={downloadTex}
+    className="bg-white px-4 py-2 text-xs font-semibold text-[#111184] transition-opacity hover:opacity-80"
+  >
+    DOWNLOAD .TEX ↓
+    <span className="text-xs text-white/50">
+  {saveStatus}
+</span>
+  </button>
+</div>
+
+      </header>
+
+      <div className="flex min-h-0 flex-1">
+        <aside className="hidden w-64 shrink-0 border-r border-white/30 p-5 md:block">
+          <p className="mb-6 text-[10px] tracking-[0.2em] text-white/50">
+            PROJECT
+          </p>
+
+          <div className="flex items-center gap-3 border border-white/30 bg-white/10 px-3 py-3">
+            <span className="text-sm text-white/70">TEX</span>
+            <span className="text-sm">article.tex</span>
+          </div>
+
+          <div className="mt-10">
+  <p className="mb-5 text-[10px] tracking-[0.2em] text-white/50">
+    DOCUMENT SETTINGS
+  </p>
+
+  <div className="space-y-5">
+    <div>
+      <label className="mb-2 block text-[10px] tracking-wider text-white/50">
+        TITLE
+      </label>
+      <input
+        value={title}
+        onChange={(e) => setTitle(e.target.value)}
+        placeholder="Untitled Article"
+        className="w-full border border-white/20 bg-transparent px-3 py-2 text-xs outline-none focus:border-white"
+      />
+    </div>
+
+    <div>
+      <label className="mb-2 block text-[10px] tracking-wider text-white/50">
+        AUTHOR
+      </label>
+      <input
+        value={author}
+        onChange={(e) => setAuthor(e.target.value)}
+        placeholder="Your Name"
+        className="w-full border border-white/20 bg-transparent px-3 py-2 text-xs outline-none focus:border-white"
+      />
+    </div>
+
+    <div>
+      <label className="mb-2 block text-[10px] tracking-wider text-white/50">
+        ABSTRACT
+      </label>
+      <textarea
+        value={abstract}
+        onChange={(e) => setAbstract(e.target.value)}
+        placeholder="Summarize your article..."
+        rows={5}
+        className="w-full resize-y border border-white/20 bg-transparent px-3 py-2 text-xs leading-5 outline-none focus:border-white"
+      />
+    </div>
+
+    <div>
+      <label className="mb-2 block text-[10px] tracking-wider text-white/50">
+        CLASSIFICATION (OPTIONAL)
+      </label>
+      <select
+        value={classification}
+        onChange={(e) => setClassification(e.target.value)}
+        className="w-full border border-white/20 bg-[#111184] px-3 py-2 text-xs outline-none focus:border-white"
+      >
+        <option value="">None selected</option>
+        <option value="Informational">Informational</option>
+        <option value="Theory">Theory</option>
+        <option value="Mathematical Model">Mathematical Model</option>
+        <option value="Research">Research</option>
+        <option value="Opinion">Opinion</option>
+      </select>
+    </div>
+  </div>
+</div>
+        </aside>
+
+        <section className="flex min-w-0 flex-1 flex-col bg-[#1e1e1e]">
+          <div className="flex h-11 shrink-0 items-center justify-between border-b border-white/10 px-5">
+  <div className="flex h-full items-center gap-6">
+    <button
+      onClick={() => setActiveEditorTab("latex")}
+      className={`h-full border-b-2 px-1 text-xs transition-colors ${
+        activeEditorTab === "latex"
+          ? "border-white text-white"
+          : "border-transparent text-white/40 hover:text-white"
+      }`}
+    >
+      LATEX
+    </button>
+
+    <button
+      onClick={() => setActiveEditorTab("design")}
+      className={`h-full border-b-2 px-1 text-xs transition-colors ${
+        activeEditorTab === "design"
+          ? "border-white text-white"
+          : "border-transparent text-white/40 hover:text-white"
+      }`}
+    >
+      DESIGN
+    </button>
+  </div>
+
+  <span className="text-[10px] tracking-wider text-white/40">
+    {activeEditorTab === "latex" ? "LATEX EDITOR" : "DOCUMENT DESIGN"}
+  </span>
+</div>
+
+          <div className="min-h-0 flex-1">
+  {activeEditorTab === "latex" ? (
+    <Editor
+      height="100%"
+      language="latex"
+      theme="vs-dark"
+      value={code}
+      onChange={(value) => setCode(value ?? "")}
+      options={{
+        minimap: { enabled: false },
+        fontSize: 14,
+        lineNumbers: "on",
+        wordWrap: "on",
+        automaticLayout: true,
+        scrollBeyondLastLine: false,
+        padding: { top: 20, bottom: 20 },
+        tabSize: 2,
+        fontFamily: "monospace",
+      }}
+    />
+  ) : (
+    <div className="h-full overflow-y-auto p-8 text-white">
+      <div className="mx-auto max-w-xl space-y-10">
+        <div>
+          <h2 className="text-xl font-medium">Document Design</h2>
+          <p className="mt-2 text-sm text-white/50">
+            Customize the appearance of your entire document.
+          </p>
+        </div>
+
+        <div>
+  <h3 className="mb-4 text-xs tracking-widest text-white/50">
+    PAGE APPEARANCE
+  </h3>
+
+  {/* Background color */}
+  <div className="flex items-center justify-between border-b border-white/15 py-4">
+    <div>
+      <p className="text-sm">Background color</p>
+      <p className="mt-1 text-xs text-white/40">
+        Default color for every page
+      </p>
+    </div>
+
+    <input
+      type="color"
+      value={backgroundColor}
+      onChange={(e) => setBackgroundColor(e.target.value)}
+      className="h-10 w-14 cursor-pointer border-0 bg-transparent"
+    />
+  </div>
+
+  {/* Text color */}
+  <div className="flex items-center justify-between border-b border-white/15 py-4">
+    <div>
+      <p className="text-sm">Text color</p>
+      <p className="mt-1 text-xs text-white/40">
+        Default color for document text
+      </p>
+    </div>
+
+    <input
+      type="color"
+      value={textColor}
+      onChange={(e) => setTextColor(e.target.value)}
+      className="h-10 w-14 cursor-pointer border-0 bg-transparent"
+    />
+  </div>
+
+  {/* Page margins */}
+  <div className="border-b border-white/15 py-4">
+    <div className="mb-3">
+      <p className="text-sm">Page margins</p>
+      <p className="mt-1 text-xs text-white/40">
+        Control the spacing around your document
+      </p>
+    </div>
+
+    <select
+      value={pageMargin}
+      onChange={(e) => setPageMargin(e.target.value)}
+      className="w-full border border-white/20 bg-[#111184] px-4 py-3 text-sm outline-none focus:border-white"
+    >
+      <option value="0.5in">Narrow — 0.5 inches</option>
+      <option value="1in">Standard — 1 inch</option>
+      <option value="1.5in">Wide — 1.5 inches</option>
+    </select>
+  </div>
+
+  {/* Paper size */}
+  <div className="border-b border-white/15 py-4">
+    <div className="mb-3">
+      <p className="text-sm">Paper size</p>
+      <p className="mt-1 text-xs text-white/40">
+        Choose the dimensions of your document
+      </p>
+    </div>
+
+    <select
+      value={paperSize}
+      onChange={(e) => setPaperSize(e.target.value)}
+      className="w-full border border-white/20 bg-[#111184] px-4 py-3 text-sm outline-none focus:border-white"
+    >
+      <option value="letterpaper">US Letter — 8.5 × 11 in</option>
+      <option value="a4paper">A4 — 210 × 297 mm</option>
+    </select>
+  </div>
+</div>
+<div>
+  <div className="mt-6">
+  <label className="mb-3 block text-sm">
+    Page orientation
+  </label>
+
+  <select
+    value={pageOrientation}
+    onChange={(e) => setPageOrientation(e.target.value)}
+    className="w-full border border-white/20 bg-[#111184] px-4 py-3 text-sm outline-none focus:border-white"
+  >
+    <option value="portrait">Portrait</option>
+    <option value="landscape">Landscape</option>
+  </select>
+
+  <p className="mt-2 text-xs leading-5 text-white/40">
+    Choose the orientation of your document pages.
+  </p>
+</div>
+<div className="mt-8 border-t border-white/20 pt-6">
+  <h3 className="mb-4 text-sm font-medium">
+    Page numbering
+  </h3>
+
+  <label className="flex items-center gap-3 text-sm">
+    <input
+      type="checkbox"
+      checked={showPageNumbers}
+      onChange={(e) => setShowPageNumbers(e.target.checked)}
+    />
+    Show page numbers
+  </label>
+
+  <div className="mt-6">
+    <label className="mb-3 block text-sm">
+      Number position
+    </label>
+
+    <select
+      value={pageNumberPosition}
+      onChange={(e) => setPageNumberPosition(e.target.value)}
+      className="w-full border border-white/20 bg-[#111184] px-4 py-3 text-sm outline-none focus:border-white"
+    >
+      <option value="center">Bottom center</option>
+      <option value="left">Bottom left</option>
+      <option value="right">Bottom right</option>
+    </select>
+  </div>
+
+  <div className="mt-6">
+    <label className="mb-3 block text-sm">
+      Starting page number
+    </label>
+
+    <input
+      type="number"
+      min="1"
+      value={startingPageNumber}
+      onChange={(e) => setStartingPageNumber(e.target.value)}
+      className="w-full border border-white/20 bg-[#111184] px-4 py-3 text-sm outline-none focus:border-white"
+    />
+  </div>
+</div>
+          <h3 className="mb-4 text-xs tracking-widest text-white/50">
+            TYPOGRAPHY
+          </h3>
+
+          <label className="mb-3 block text-sm">
+            Document font
+          </label>
+
+          <select
+            value={fontFamily}
+            onChange={(e) => setFontFamily(e.target.value)}
+            className="w-full border border-white/20 bg-[#111184] px-4 py-3 text-sm outline-none focus:border-white"
+          >
+            <option value="Computer Modern">Computer Modern</option>
+            <option value="Latin Modern">Latin Modern</option>
+            <option value="Times">Times</option>
+            <option value="Helvetica">Helvetica</option>
+          </select>
+<div className="mt-6">
+  <label className="mb-3 block text-sm">
+    Font size
+  </label>
+
+  <select
+    value={fontSize}
+    onChange={(e) => setFontSize(e.target.value)}
+    className="w-full border border-white/20 bg-[#111184] px-4 py-3 text-sm outline-none focus:border-white"
+  >
+    <option value="10pt">10 pt — Small</option>
+    <option value="11pt">11 pt — Compact</option>
+    <option value="12pt">12 pt — Standard</option>
+    <option value="14pt">14 pt — Large</option>
+  </select>
+<div className="mt-6">
+  <label className="mb-3 block text-sm">
+    Line spacing
+  </label>
+
+  <select
+    value={lineSpacing}
+    onChange={(e) => setLineSpacing(e.target.value)}
+    className="w-full border border-white/20 bg-[#111184] px-4 py-3 text-sm outline-none focus:border-white"
+  >
+    <option value="1.0">Single (1.0)</option>
+    <option value="1.15">1.15</option>
+    <option value="1.5">1.5</option>
+    <option value="2.0">Double (2.0)</option>
+  </select>
+
+  <p className="mt-2 text-xs leading-5 text-white/40">
+    Controls the vertical spacing between lines of text.
+  </p>
+</div>
+<div className="mt-6">
+  <label className="mb-3 block text-sm">
+    Paragraph spacing
+  </label>
+
+  <select
+    value={paragraphSpacing}
+    onChange={(e) => setParagraphSpacing(e.target.value)}
+    className="w-full border border-white/20 bg-[#111184] px-4 py-3 text-sm outline-none focus:border-white"
+  >
+    <option value="0pt">None</option>
+    <option value="6pt">Small (6pt)</option>
+    <option value="12pt">Medium (12pt)</option>
+    <option value="18pt">Large (18pt)</option>
+  </select>
+
+  <p className="mt-2 text-xs leading-5 text-white/40">
+    Controls the space between paragraphs.
+  </p>
+</div>
+<div className="mt-6">
+  <label className="mb-3 block text-sm">
+    Text alignment
+  </label>
+
+  <select
+    value={textAlignment}
+    onChange={(e) => setTextAlignment(e.target.value)}
+    className="w-full border border-white/20 bg-[#111184] px-4 py-3 text-sm outline-none focus:border-white"
+  >
+    <option value="left">Left</option>
+    <option value="center">Center</option>
+    <option value="right">Right</option>
+    <option value="justify">Justified</option>
+  </select>
+
+  <p className="mt-2 text-xs leading-5 text-white/40">
+    Controls how text is aligned across the page.
+  </p>
+</div>
+  <p className="mt-2 text-xs leading-5 text-white/40">
+    Controls the default size of your document text.
+  </p>
+</div>
+          <p className="mt-2 text-xs leading-5 text-white/40">
+            Font selection will control the typography of the compiled PDF.
+          </p>
+        </div>
+
+        <div className="border border-white/15 p-5">
+          <h3 className="mb-4 text-xs tracking-widest text-white/50">
+            DESIGN PREVIEW
+          </h3>
+
+          <div
+            className="p-6"
+            style={{
+              backgroundColor: backgroundColor,
+              color: textColor,
+            }}
+          >
+            <p className="mb-4 text-lg font-semibold">
+              Theorem 1.1
+            </p>
+            <p className="text-sm leading-7">
+              Let A be an invertible matrix. Then its determinant
+              is nonzero.
+            </p>
+            <p className="mt-5 text-xs italic">
+              Proof. Follows from the invertibility criterion.
+            </p>
+          </div>
+        </div>
+      </div>
+    </div>
+  )}
+</div>
+
+          <footer className="flex h-8 shrink-0 items-center justify-between border-t border-white/10 px-5 text-[10px] text-white/40">
+            <span>THEOREM EDITOR</span>
+            <span>LaTeX · UTF-8</span>
+          </footer>
+        
+        </section>
+
+        <aside className="hidden w-[42%] shrink-0 flex-col border-l border-white/20 bg-[#f5f5f5] text-[#222] lg:flex">
+          <div className="flex h-11 shrink-0 items-center justify-between border-b border-black/10 px-5">
+            <span className="text-xs font-medium">PDF PREVIEW</span>
+            <span className="text-[10px] text-black/40">
+              {pdfUrl ? `${pages ?? "?"} PAGE(S)` : "NOT COMPILED"}
+            </span>
+          </div>
+
+          
+
+<div className="flex min-h-0 flex-1 items-center justify-center overflow-auto p-4">
+  {pdfUrl ? (
+    <iframe
+      src={pdfUrl}
+      title="Compiled PDF preview"
+      className="h-full min-h-[500px] w-full bg-white"
+    />
+  ) : compileError ? (
+    <div className="w-full">
+      <p className="mb-4 text-sm font-semibold text-red-600">
+        Compilation failed
+      </p>
+      <pre className="max-h-[400px] overflow-auto whitespace-pre-wrap text-xs text-red-700">
+        {compileError}
+      </pre>
+    </div>
+  ) : (
+    <div className="flex aspect-[8.5/11] w-full max-w-[420px] flex-col items-center justify-center border border-black/10 bg-white p-10 text-center shadow-sm">
+      <span className="mb-5 text-3xl text-black/20">∑</span>
+      <h2 className="mb-3 text-lg font-medium">
+        Your document will appear here.
+      </h2>
+      <p className="max-w-[230px] text-xs leading-6 text-black/45">
+        Compile your LaTeX source to generate a PDF preview.
+      </p>
+    </div>
+  )}
+</div>
+
+
+          <div className="flex h-8 shrink-0 items-center justify-between border-t border-black/10 px-5 text-[10px] text-black/40">
+            <span>PDF VIEWER</span>
+            <span>PAGE 0</span>
+          </div>
+        </aside>
+      </div>
+    </main>
+  );
+}
