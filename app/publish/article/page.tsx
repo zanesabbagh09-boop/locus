@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import Editor from "@monaco-editor/react";
 import { Rubik_Glitch } from "next/font/google";
+import { compiler } from "@/lib/compiler";
 
 
 const rubikGlitch = Rubik_Glitch({
@@ -198,7 +199,7 @@ const fontPreamble =
     : fontFamily === "Times"
       ? "\\usepackage{newtxtext,newtxmath}"
       : fontFamily === "Helvetica"
-        ? "\\usepackage{helvet}"
+          ? "\\usepackage[T1]{fontenc}\n\\usepackage{tgheros}"
         : "";
 
 const designPreamble = `
@@ -276,32 +277,15 @@ ${designCommands}`
       }
     }
 
-    const response = await fetch("/api/compile", {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({
-        latex: latexToCompile,
-      }),
-    });
+        const result = await compiler.compile(latexToCompile);
 
-    const result = await response.json();
-
-    if (!response.ok) {
-      setCompileError(
-        `${result.message || result.error || "Compilation failed."}\n${result.log || ""}`
-      );
+    if (!result.ok) {
+      setCompileError(`${result.error}\n${result.log}`);
       return;
     }
 
-    if (!result.pdfUrl) {
-      setCompileError("The compiler did not return a PDF URL.");
-      return;
-    }
-
-    setPdfUrl(`/api/pdf?url=${encodeURIComponent(result.pdfUrl)}`);
-    setPages(result.pages ?? null);
+    setPdfUrl(result.pdfUrl);
+    setPages(result.pages);
   } catch {
     setCompileError("Could not connect to the compilation service.");
   } finally {
