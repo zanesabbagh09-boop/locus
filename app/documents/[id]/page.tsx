@@ -1,7 +1,7 @@
 
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { Suspense, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import Editor from "@monaco-editor/react";
 import { Rubik_Glitch } from "next/font/google";
@@ -38,7 +38,7 @@ Begin writing your article here.
 
 \end{document}`;
 
-export default function ArticlePage() {
+function ArticlePage() {
   const [code, setCode] = useState(starterCode);
 const [draftLoaded, setDraftLoaded] = useState(false);
 const [saveStatus, setSaveStatus] = useState("Loading draft...");
@@ -819,5 +819,15 @@ useEffect(() => {
         </aside>
       </div>
     </main>
+  );
+}
+
+// The URL id (useParams) only exists when someone actually visits the page,
+// so the production pre-build needs a Suspense boundary to "wait" at.
+export default function DocumentPage() {
+  return (
+    <Suspense fallback={<main className="min-h-screen bg-[#111184]" />}>
+      <ArticlePage />
+    </Suspense>
   );
 }
