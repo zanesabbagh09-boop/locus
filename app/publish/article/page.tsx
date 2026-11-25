@@ -1,7 +1,7 @@
 
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import Editor from "@monaco-editor/react";
 import { Rubik_Glitch } from "next/font/google";
@@ -182,8 +182,19 @@ const [isCompiling, setIsCompiling] = useState(false);
 const [compileError, setCompileError] = useState("");
 const [pdfUrl, setPdfUrl] = useState<string | null>(null);
 const [pages, setPages] = useState<number | null>(null);
+// Live preview bookkeeping (refs: remembered between renders, never redraw the screen)
+const compilingRef = useRef(false); // is a compile running right now?
+const pendingRef = useRef(false); // did something change while it was running?
+const latestCompileRef = useRef<() => void>(() => {}); // always points at the newest handleCompile
 
 async function handleCompile() {
+  // A compile is already running: note that another one is needed, and stop here.
+  // The running compile will start a fresh one when it finishes.
+  if (compilingRef.current) {
+    pendingRef.current = true;
+    return;
+  }
+  compilingRef.current = true;
   setIsCompiling(true);
   setCompileError("");
 
@@ -290,9 +301,50 @@ ${designCommands}`
     setCompileError("Could not connect to the compilation service.");
   } finally {
     setIsCompiling(false);
+    compilingRef.current = false;
+
+    // Something changed while we were compiling: compile again with the newest content.
+    if (pendingRef.current) {
+      pendingRef.current = false;
+      latestCompileRef.current();
+    }
   }
 }
+// Keep latestCompileRef pointing at the newest handleCompile (which sees the newest state).
+useEffect(() => {
+  latestCompileRef.current = handleCompile;
+});
 
+// LIVE PREVIEW: when the source or any design setting changes,
+// wait until changes pause for 1 second, then compile.
+useEffect(() => {
+  if (!draftLoaded) return; // don't compile before the saved draft has loaded
+
+  const timer = setTimeout(() => {
+    latestCompileRef.current();
+  }, 1000);
+
+  // If anything changes again before 1 second passes, cancel this timer.
+  // A new one starts, so we only compile once typing pauses.
+  return () => clearTimeout(timer);
+}, [
+  draftLoaded,
+  code,
+  abstract,
+  backgroundColor,
+  textColor,
+  fontFamily,
+  fontSize,
+  lineSpacing,
+  paragraphSpacing,
+  textAlignment,
+  pageMargin,
+  paperSize,
+  pageOrientation,
+  showPageNumbers,
+  pageNumberPosition,
+  startingPageNumber,
+]);
   function downloadTex() {
     const file = new Blob([code], { type: "text/plain" });
     const url = URL.createObjectURL(file);
