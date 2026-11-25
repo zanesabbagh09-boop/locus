@@ -15,15 +15,12 @@ const rubikGlitch = Rubik_Glitch({
   subsets: ["latin"],
 });
 
-const starterCode = String.raw`\documentclass[12pt]{article}
+const starterCode = String.raw`\documentclass{article}
 
 \usepackage{amsmath, amssymb, amsthm}
-\usepackage{geometry}
-\geometry{margin=1in}
 
-\title{Untitled Article}
-\author{Your Name}
-\date{\today}
+% Title, author, abstract, fonts, margins and page numbers come from the theorem panels.
+% To override one from here instead, write it yourself, e.g. \title{...}
 
 \begin{document}
 
@@ -35,11 +32,7 @@ Begin writing your article here.
 
 \section{Main Discussion}
 
-
-
 \section{Conclusion}
-
-
 
 \end{document}`;
 
