@@ -1,0 +1,21 @@
+import type { DesignSettings, DocumentMetadata } from "@/lib/design/buildCompileInput";
+
+// One document in the user's library.
+// Named TheoremDocument (not "Document") because browsers already have a built-in type called Document.
+export type TheoremDocument = {
+  id: string; // unique, random, e.g. "3f2c9a…"
+  createdAt: number; // milliseconds since 1970 (how JavaScript stores dates)
+  updatedAt: number;
+  source: string; // the LaTeX
+  metadata: DocumentMetadata & { classification: string }; // title, author, abstract + classification
+  design: DesignSettings; // every Design panel setting
+};
+
+// The "contract" for saving documents. The app only talks to this,
+// so switching from browser storage to a real server database later is one file.
+export interface DocumentStore {
+  list(): Promise<TheoremDocument[]>; // all documents, most recently edited first
+  get(id: string): Promise<TheoremDocument | undefined>; // undefined = no such document
+  save(doc: TheoremDocument): Promise<void>; // creates it, or overwrites the old version
+  remove(id: string): Promise<void>;
+}

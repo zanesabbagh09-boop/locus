@@ -12,6 +12,7 @@
   "dependencies": {
     "@monaco-editor/react": "^4.7.0",
     "@siglum/engine": "0.2.2",
+    "idb-keyval": "6.3.0",
     "katex": "^0.19.1",
     "next": "16.4.6",
     "pdfjs-dist": "6.5.438",
