@@ -1,36 +1,16 @@
 "use client";
 
+import SiteHeader from "@/components/SiteHeader";
 import { useState } from "react";
 import Link from "next/link";
-import { Rubik_Glitch } from "next/font/google";
 
-const rubikGlitch = Rubik_Glitch({
-  weight: "400",
-  subsets: ["latin"],
-});
 
 export default function PublishPage() {
   const [showIdeaForm, setShowIdeaForm] = useState(false);
 
   return (
     <main className="min-h-screen bg-[#111184] text-white">
-      <header className="flex items-center justify-between border-b border-white/30 px-10 py-6">
-        <Link href="/" className={`${rubikGlitch.className} text-3xl`}>
-          theorem
-        </Link>
-
-        <nav className="flex items-center gap-2">
-          <Link href="/" className="border border-white bg-white px-5 py-3 text-xs text-[#111184]">
-            DISCOVER
-          </Link>
-          <Link href="/about" className="border border-white px-5 py-3 text-xs text-white">
-            ABOUT
-          </Link>
-          <Link href="/publish" className="border border-white bg-white px-5 py-3 text-xs font-semibold text-[#111184]">
-            PUBLISH →
-          </Link>
-        </nav>
-      </header>
+      <SiteHeader />
 
       <section className="mx-auto max-w-5xl px-8 py-24">
         <p className="mb-5 text-xs tracking-[0.3em] text-white/60">
@@ -63,7 +43,7 @@ export default function PublishPage() {
           </button>
 
           <Link
-            href="/publish/article"
+            href="/create"
             className="border border-white/50 p-10 transition-colors hover:bg-white hover:text-[#111184]"
           >
             <p className="mb-12 text-xs tracking-[0.2em] opacity-60">

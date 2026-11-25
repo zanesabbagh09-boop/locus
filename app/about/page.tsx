@@ -1,12 +1,9 @@
 "use client";
 
-import { Rubik_Glitch } from "next/font/google";
+import SiteHeader from "@/components/SiteHeader";
+import SiteFooter from "@/components/SiteFooter";
 import { useState } from "react";
 
-const rubikGlitch = Rubik_Glitch({
-  weight: "400",
-  subsets: ["latin"],
-});
 const features = [
   {
     title: "Publish your work",
@@ -119,35 +116,22 @@ const sortedPublications = [...filteredPublications].sort((a, b) => {
   return (
     <main className="min-h-screen bg-[#111184] text-white">
       {/* Header */}
-      <header className="border-b border-white">
-        <div className="mx-auto flex max-w-[1500px] flex-wrap items-center justify-between gap-5 px-6 py-5 lg:px-12">
-          <a
-            href="#"
-            className={`${rubikGlitch.className} text-3xl font-normal tracking-wide`}
-          >
-            theorem
-          </a>
+      <SiteHeader active="about" />
 
-          <nav className="flex flex-wrap items-center gap-2">
-            {navigation.map((item) => (
-              <a
-                key={item.label}
-                href={item.href}
-                className="border border-white px-4 py-2.5 text-xs transition-colors duration-200 hover:bg-white hover:text-black"
-              >
-                {item.label}
-              </a>
-            ))}
-
+      {/* Section links: jump to parts of this page */}
+      <div className="mx-auto max-w-[1500px] px-6 lg:px-12">
+        <nav className="flex flex-wrap gap-2 border-b border-white/40 py-5">
+          {navigation.map((item) => (
             <a
-              href="#publishing"
-              className="border border-white bg-white px-5 py-2.5 text-xs text-black transition-colors duration-200 hover:bg-[#111184] hover:text-white"
+              key={item.label}
+              href={item.href}
+              className="border border-white/50 px-4 py-2.5 text-xs text-white transition-colors duration-200 hover:bg-white hover:text-[#111184]"
             >
-              Join
+              {item.label}
             </a>
-          </nav>
-        </div>
-      </header>
+          ))}
+        </nav>
+      </div>
 
       {/* Introduction */}
       <section
@@ -354,19 +338,7 @@ const sortedPublications = [...filteredPublications].sort((a, b) => {
   </div>
 </section>
       {/* Footer */}
-      <footer className="border-t border-white">
-        <div className="mx-auto flex max-w-[1500px] flex-wrap items-center justify-between gap-4 px-6 py-7 lg:px-12">
-          <span className={`${rubikGlitch.className} text-xl font-normal tracking-wide`}>
-  theorem
-</span>
-          <span className="text-sm text-white/75">
-            Research. Ideas. Discovery.
-          </span>
-          <span className="text-xs tracking-wide text-white/60">
-            © 2026 Theorem
-          </span>
-        </div>
-      </footer>
+      <SiteFooter />
     </main>
   );
 }

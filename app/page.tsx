@@ -1,13 +1,10 @@
 
 "use client";
 
+import SiteHeader from "@/components/SiteHeader";
+import SiteFooter from "@/components/SiteFooter";
 import { useState } from "react";
-import { Rubik_Glitch } from "next/font/google";
 
-const rubikGlitch = Rubik_Glitch({
-  weight: "400",
-  subsets: ["latin"],
-});
 
 const publications = [
   {
@@ -78,43 +75,7 @@ export default function Home() {
 
       
 {/* Header */}
-<header className="border-b border-white">
-  <div className="mx-auto flex max-w-[1500px] items-center justify-between px-6 py-5 lg:px-12">
-    <a
-      href="/"
-      className={`${rubikGlitch.className} text-3xl font-normal tracking-wide`}
-    >
-      theorem
-    </a>
-
-    
-
-<nav className="flex items-center gap-2">
-  <a
-    href="/"
-    className="border border-white bg-white px-5 py-3 text-xs text-[#111184] transition-colors hover:bg-transparent hover:text-white"
-  >
-    DISCOVER
-  </a>
-
-  <a
-    href="/about"
-    className="border border-white px-5 py-3 text-xs text-white transition-colors hover:bg-white hover:text-[#111184]"
-  >
-    ABOUT
-  </a>
-
-  <a
-    href="/publish"
-    className="border border-white bg-white px-5 py-3 text-xs font-semibold text-[#111184] transition-colors hover:bg-transparent hover:text-white"
-  >
-    PUBLISH →
-  </a>
-</nav>
-
-
-  </div>
-</header>
+<SiteHeader active="discover" />
 
 
       {/* Introduction */}
@@ -254,24 +215,7 @@ export default function Home() {
       </section>
 
       {/* Footer */}
-      <footer className="border-t border-white">
-        <div className="mx-auto flex max-w-[1500px] flex-wrap items-center justify-between gap-4 px-6 py-7 lg:px-12">
-          <span className={`${rubikGlitch.className} text-xl font-normal tracking-wide`}>
-            theorem
-          </span>
-
-          <span className="text-sm text-white/75">
-            Research. Ideas. Discovery.
-          </span>
-
-          <a
-            href="/about"
-            className="text-xs text-white/65 underline underline-offset-4 hover:text-white"
-          >
-            About Theorem
-          </a>
-        </div>
-      </footer>
+      <SiteFooter />
     </main>
   );
 }

@@ -320,7 +320,7 @@ useEffect(() => {
 </span>
 
   <Link
-    href="/publish"
+    href="/library"
     className="border border-white/50 px-4 py-2 text-xs transition-colors hover:bg-white hover:text-[#111184]"
   >
     BACK
