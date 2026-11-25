@@ -8,6 +8,9 @@ const nextConfig: NextConfig = {
   cacheComponents: true,
   partialPrefetching: true,
   turbopack: {
+    resolveAlias: {
+      "blake3-wasm/browser.js": "./stubs/blake3-browser.js",
+    },
     rules: {
       "*.css": {
         loaders: ["@tailwindcss/turbopack"],
