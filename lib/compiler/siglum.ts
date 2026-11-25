@@ -63,7 +63,11 @@ export const siglumCompiler: Compiler = {
       if (!result.success) {
         return { ok: false, error: result.error, log: result.log ?? "" };
       }
-
+      // TEMPORARY DEBUG: list the font files embedded in the PDF. Remove after checking.
+      console.log(
+        "[siglum] embedded fonts:",
+        [...new Set((result.log ?? "").match(/[A-Za-z0-9_-]+\.pfb/g) ?? [])]
+      );
       const blob = new Blob([result.pdf], { type: "application/pdf" });
       const pdfUrl = URL.createObjectURL(blob);
 

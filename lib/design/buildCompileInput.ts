@@ -41,6 +41,11 @@ function buildDesignSty(d: DesignSettings, m: DocumentMetadata): string {
   const fontSetup: Record<string, string> = {
     "Computer Modern": "",
     "Latin Modern": "\\RequirePackage{lmodern}",
+    "Kp-Fonts": "\\RequirePackage{kpfonts}",
+    Libertinus: "\\RequirePackage{libertinus}\\RequirePackage{libertinust1math}",
+    "EB Garamond": "\\RequirePackage{ebgaramond}",
+    Charter: "\\RequirePackage{XCharter}",
+    "Fira Sans": "\\RequirePackage[sfdefault]{FiraSans}",
     Times: "\\RequirePackage{newtxtext,newtxmath}",
     Helvetica:
       "\\RequirePackage[T1]{fontenc}\\RequirePackage{tgheros}\\renewcommand{\\familydefault}{\\sfdefault}",

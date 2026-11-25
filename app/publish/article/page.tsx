@@ -624,7 +624,12 @@ useEffect(() => {
             <option value="Computer Modern">Computer Modern</option>
             <option value="Latin Modern">Latin Modern</option>
             <option value="Times">Times-style (newtx)</option>
+            <option value="Kp-Fonts">Kp-Fonts</option>
+            <option value="Libertinus">Libertinus</option>
+            <option value="EB Garamond">EB Garamond</option>
+            <option value="Charter">Charter</option>
             <option value="Helvetica">Helvetica-style (TeX Gyre Heros)</option>
+            <option value="Fira Sans">Fira Sans</option>
           </select>
 <div className="mt-6">
   <label className="mb-3 block text-sm">
