@@ -5,6 +5,7 @@ import Link from "next/link";
 import SiteHeader from "@/components/SiteHeader";
 import SiteFooter from "@/components/SiteFooter";
 import { documentStore, type TheoremDocument } from "@/lib/documents";
+import { importLegacyDraft } from "@/lib/documents/importLegacyDraft";
 
 // "November 25, 2026", the same format as the Discover feed
 function formatDate(ms: number) {
@@ -26,7 +27,8 @@ export default function LibraryPage() {
   }
 
   useEffect(() => {
-    refresh();
+    // First visit after the upgrade: import the old single draft, then show the list.
+    importLegacyDraft(documentStore).finally(refresh);
   }, []);
 
   async function duplicate(doc: TheoremDocument) {
