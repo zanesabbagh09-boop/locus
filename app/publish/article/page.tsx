@@ -827,33 +827,44 @@ useEffect(() => {
 
           
 
-<div className="flex min-h-0 flex-1 items-center justify-center overflow-auto p-4">
-  {pdfUrl ? (
-    <iframe
-      src={pdfUrl}
-      title="Compiled PDF preview"
-      className="h-full min-h-[500px] w-full bg-white"
-    />
-  ) : compileError ? (
-    <div className="w-full">
-      <p className="mb-4 text-sm font-semibold text-red-600">
-        Compilation failed
-      </p>
-      <pre className="max-h-[400px] overflow-auto whitespace-pre-wrap text-xs text-red-700">
+<div className="flex min-h-0 flex-1 flex-col">
+  {/* Error bar: shown whenever the LATEST compile failed,
+      even if an older working PDF is still on screen below it. */}
+  {compileError && (
+    <details className="shrink-0 border-b border-red-200 bg-red-50 px-4 py-2 text-xs text-red-700">
+      <summary className="cursor-pointer">
+        <span className="font-semibold">
+          {pdfUrl ? "Latest changes didn't compile · showing last working version" : "Compilation failed"}
+        </span>
+        <span className="mt-1 block font-mono text-[11px]">
+          {compileError.split("\n")[0]}
+        </span>
+      </summary>
+      <pre className="mt-2 max-h-[300px] overflow-auto whitespace-pre-wrap font-mono text-[11px]">
         {compileError}
       </pre>
-    </div>
-  ) : (
-    <div className="flex aspect-[8.5/11] w-full max-w-[420px] flex-col items-center justify-center border border-black/10 bg-white p-10 text-center shadow-sm">
-      <span className="mb-5 text-3xl text-black/20">∑</span>
-      <h2 className="mb-3 text-lg font-medium">
-        Your document will appear here.
-      </h2>
-      <p className="max-w-[230px] text-xs leading-6 text-black/45">
-        Compile your LaTeX source to generate a PDF preview.
-      </p>
-    </div>
+    </details>
   )}
+
+  <div className="flex min-h-0 flex-1 items-center justify-center overflow-auto p-4">
+    {pdfUrl ? (
+      <iframe
+        src={pdfUrl}
+        title="Compiled PDF preview"
+        className="h-full min-h-[500px] w-full bg-white"
+      />
+    ) : !compileError ? (
+      <div className="flex aspect-[8.5/11] w-full max-w-[420px] flex-col items-center justify-center border border-black/10 bg-white p-10 text-center shadow-sm">
+        <span className="mb-5 text-3xl text-black/20">∑</span>
+        <h2 className="mb-3 text-lg font-medium">
+          Your document will appear here.
+        </h2>
+        <p className="max-w-[230px] text-xs leading-6 text-black/45">
+          Compile your LaTeX source to generate a PDF preview.
+        </p>
+      </div>
+    ) : null}
+  </div>
 </div>
 
 
