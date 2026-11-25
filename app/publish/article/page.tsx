@@ -6,6 +6,7 @@ import Link from "next/link";
 import Editor from "@monaco-editor/react";
 import { Rubik_Glitch } from "next/font/google";
 import { compiler } from "@/lib/compiler";
+import PdfViewer from "@/components/PdfViewer";
 
 
 const rubikGlitch = Rubik_Glitch({
@@ -848,11 +849,7 @@ useEffect(() => {
 
   <div className="flex min-h-0 flex-1 items-center justify-center overflow-auto p-4">
     {pdfUrl ? (
-      <iframe
-        src={pdfUrl}
-        title="Compiled PDF preview"
-        className="h-full min-h-[500px] w-full bg-white"
-      />
+        <PdfViewer url={pdfUrl} onPageCount={setPages} />
     ) : !compileError ? (
       <div className="flex aspect-[8.5/11] w-full max-w-[420px] flex-col items-center justify-center border border-black/10 bg-white p-10 text-center shadow-sm">
         <span className="mb-5 text-3xl text-black/20">∑</span>
