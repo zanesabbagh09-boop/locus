@@ -1,11 +1,10 @@
 import type { SiglumCompiler } from "@siglum/engine";
-import type { Compiler, CompileResult } from "./types";
+import type { Compiler, CompileInput, CompileResult } from "./types";
 
 // ---------- Engine startup (happens once) ----------
 
 // Starting the engine is the slow part (it downloads ~17 MB the first time).
-// We store the "startup in progress" promise so that every compile shares
-// ONE engine instead of starting a new one each time.
+// We store the "startup in progress" promise so every compile shares ONE engine.
 let enginePromise: Promise<SiglumCompiler> | null = null;
 
 function getEngine(): Promise<SiglumCompiler> {
@@ -25,14 +24,13 @@ function getEngine(): Promise<SiglumCompiler> {
       const runtime = await resolveRuntime();
       const engine = new SiglumCompiler({
         ...runtime,
-        workerUrl: "/siglum/worker.js", // the file in public/siglum/
+        workerUrl: "/siglum/worker.js", // copied into public/ by scripts/copy-workers.mjs
       });
       await engine.init();
       return engine;
     })();
 
-    // If startup fails (e.g. offline), forget the failed attempt
-    // so the next compile tries again instead of failing forever.
+    // If startup fails (e.g. offline), forget the failed attempt so the next compile retries.
     enginePromise.catch(() => {
       enginePromise = null;
     });
@@ -42,8 +40,6 @@ function getEngine(): Promise<SiglumCompiler> {
 
 // ---------- PDF memory cleanup ----------
 
-// Each compile creates a temporary in-memory URL for the PDF.
-// We free the previous one so memory doesn't pile up while editing.
 let previousPdfUrl: string | null = null;
 
 // ---------- The compiler itself ----------
@@ -51,23 +47,29 @@ let previousPdfUrl: string | null = null;
 export const siglumCompiler: Compiler = {
   name: "siglum",
 
-  async compile(latex: string): Promise<CompileResult> {
+  async compile(input: CompileInput): Promise<CompileResult> {
     try {
       const engine = await getEngine();
-      const result = await engine.compile(latex, { engine: "pdflatex" });
+
+      // Split the project into "the file TeX starts from" and "everything else".
+      const { [input.mainFile]: mainSource, ...otherFiles } = input.files;
+
+      const result = await engine.compile(mainSource, {
+        engine: "pdflatex",
+        mainFile: input.mainFile,
+        additionalFiles: otherFiles,
+      });
 
       if (!result.success) {
         return { ok: false, error: result.error, log: result.log ?? "" };
       }
-  
+
       const blob = new Blob([result.pdf], { type: "application/pdf" });
       const pdfUrl = URL.createObjectURL(blob);
 
       if (previousPdfUrl) URL.revokeObjectURL(previousPdfUrl);
       previousPdfUrl = pdfUrl;
 
-      // Siglum doesn't report a page count. The preview will show "?" for now;
-      // the PDF.js viewer in Phase 3 will give us the real number.
       return { ok: true, pdfUrl, pages: null, log: result.log ?? "" };
     } catch (err) {
       return {

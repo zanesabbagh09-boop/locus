@@ -1,11 +1,14 @@
-// The "contract" every compiler must follow.
-// The editor only ever talks to this shape, so it never needs to know
-// whether Siglum, Pressa, or a future server compiler did the work.
+// What the editor hands to a compiler: a small "project" of files.
+export type CompileInput = {
+  mainFile: string; // the file TeX starts from, e.g. "main.tex"
+  files: Record<string, string>; // every file in the project, keyed by name (including mainFile)
+};
 
+// The "contract" every compiler must follow.
 export type CompileResult =
   | {
       ok: true;
-      pdfUrl: string; // a URL the preview <iframe> can display
+      pdfUrl: string; // a URL the preview can display
       pages: number | null; // null when the compiler doesn't report a page count
       log: string; // full TeX log (useful for warnings)
     }
@@ -16,6 +19,6 @@ export type CompileResult =
     };
 
 export interface Compiler {
-  name: string; // e.g. "siglum" or "pressa"
-  compile(latex: string): Promise<CompileResult>;
+  name: string;
+  compile(input: CompileInput): Promise<CompileResult>;
 }

@@ -1,13 +1,10 @@
 import { siglumCompiler } from "./siglum";
-import { pressaCompiler } from "./pressa";
 import type { Compiler } from "./types";
 
 // ===== THE SWITCH =====
 // Change this one line to change how the entire app compiles.
-//   siglumCompiler → in the browser, free, no quota  (default)
-//   pressaCompiler → Pressa's servers, shared 50/month quota  (fallback)
+// (A server compiler for publishing + weak devices arrives in Phase 6.)
 export const compiler: Compiler = siglumCompiler;
 
-// Also export everything, in case some page needs a specific one.
-export { siglumCompiler, pressaCompiler };
-export type { Compiler, CompileResult } from "./types";
+export { siglumCompiler };
+export type { Compiler, CompileInput, CompileResult } from "./types";

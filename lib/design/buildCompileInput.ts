@@ -1,0 +1,126 @@
+import type { CompileInput } from "@/lib/compiler";
+
+// Every value the Design panel controls (same names as the editor's state).
+export type DesignSettings = {
+  backgroundColor: string; // "#FFFFFF"
+  textColor: string; // "#111111"
+  fontFamily: string; // "Computer Modern" | "Latin Modern" | "Times" | "Helvetica"
+  fontSize: string; // "12pt"
+  lineSpacing: string; // "1.0"
+  paragraphSpacing: string; // "0pt"
+  textAlignment: string; // "left" | "center" | "right" | "justify"
+  pageMargin: string; // "1in"
+  paperSize: string; // "letterpaper"
+  pageOrientation: string; // "portrait" | "landscape"
+  showPageNumbers: boolean;
+  pageNumberPosition: string; // "left" | "center" | "right"
+  startingPageNumber: string; // "1"
+};
+
+export type DocumentMetadata = {
+  title: string;
+  author: string;
+  abstract: string;
+};
+
+// Characters that break LaTeX when typed as plain text (e.g. "R&D", "50%", "#1").
+// Math ($...$) and LaTeX commands still work, on purpose.
+function escapePlainText(text: string): string {
+  return text.replace(/([&%#])/g, "\\$1");
+}
+
+function hexColor(color: string): string {
+  return color.replace("#", "").toUpperCase();
+}
+
+// ---------- theorem-design.sty ----------
+
+function buildDesignSty(d: DesignSettings, m: DocumentMetadata): string {
+  // Font packages per Design option. Loaded at the END of the preamble,
+  // so they come after the user's packages (newtxmath must load after amsmath).
+  const fontSetup: Record<string, string> = {
+    "Computer Modern": "",
+    "Latin Modern": "\\RequirePackage{lmodern}",
+    Times: "\\RequirePackage{newtxtext,newtxmath}",
+    Helvetica:
+      "\\RequirePackage[T1]{fontenc}\\RequirePackage{tgheros}\\renewcommand{\\familydefault}{\\sfdefault}",
+  };
+
+  const alignment: Record<string, string> = {
+    left: "\\raggedright",
+    center: "\\centering",
+    right: "\\raggedleft",
+    justify: "", // LaTeX's default
+  };
+
+  const footerSide =
+    d.pageNumberPosition === "left" ? "L" : d.pageNumberPosition === "right" ? "R" : "C";
+
+  const pageNumbers = d.showPageNumbers
+    ? `\\fancyhf{}\\fancyfoot[${footerSide}]{\\thepage}` +
+      `\\renewcommand{\\headrulewidth}{0pt}\\renewcommand{\\footrulewidth}{0pt}` +
+      `\\fancypagestyle{plain}{\\fancyhf{}\\fancyfoot[${footerSide}]{\\thepage}` +
+      `\\renewcommand{\\headrulewidth}{0pt}\\renewcommand{\\footrulewidth}{0pt}}` +
+      `\\pagestyle{fancy}`
+    : `\\fancypagestyle{plain}{\\fancyhf{}\\renewcommand{\\headrulewidth}{0pt}` +
+      `\\renewcommand{\\footrulewidth}{0pt}}\\pagestyle{plain}`;
+
+  const abstractHook = m.abstract.trim()
+    ? `\\AddToHook{cmd/maketitle/after}{\\begin{abstract}${escapePlainText(m.abstract.trim())}\\end{abstract}}`
+    : "% (no abstract)";
+
+  const startPage = Math.max(1, Number(d.startingPageNumber) || 1);
+
+  return [
+    "\\NeedsTeXFormat{LaTeX2e}",
+    "\\ProvidesPackage{theorem-design}[theorem generated]",
+    "",
+    "% Packages are loaded WITHOUT options, so the user's own \\usepackage lines don't clash.",
+    "\\RequirePackage{xcolor}",
+    "\\RequirePackage{geometry}",
+    "\\RequirePackage{fancyhdr}",
+    `\\RequirePackage[fontsize=${d.fontSize}]{scrextend}`,
+    "",
+    "% Metadata from the panel = defaults. A \\title{...} written in the source wins (LaTeX keeps the last one).",
+    `\\title{${escapePlainText(m.title)}}`,
+    `\\author{${escapePlainText(m.author)}}`,
+    "\\date{\\today}",
+    abstractHook,
+    "",
+    "% End of preamble: layout + fonts (Design panel wins over the source here).",
+    "\\AddToHook{begindocument/before}{%",
+    `  \\geometry{paper=${d.paperSize},${d.pageOrientation === "landscape" ? "landscape," : ""}margin=${d.pageMargin}}%`,
+    `  ${fontSetup[d.fontFamily] ?? ""}%`,
+    "}",
+    "",
+    "% Start of document body: colors, spacing, alignment, page numbers.",
+    "\\AddToHook{begindocument/end}{%",
+    `  \\pagecolor[HTML]{${hexColor(d.backgroundColor)}}%`,
+    `  \\color[HTML]{${hexColor(d.textColor)}}%`,
+    `  \\linespread{${d.lineSpacing}}\\selectfont`,
+    `  \\setlength{\\parskip}{${d.paragraphSpacing}}%`,
+    `  ${alignment[d.textAlignment] ?? ""}%`,
+    `  ${pageNumbers}%`,
+    `  \\setcounter{page}{${startPage}}%`,
+    "}",
+    "",
+  ].join("\n");
+}
+
+// ---------- the 3-file project ----------
+
+export function buildCompileInput(
+  source: string,
+  design: DesignSettings,
+  metadata: DocumentMetadata
+): CompileInput {
+  return {
+    mainFile: "main.tex",
+    files: {
+      // Tiny wrapper: right after the user's \documentclass, load the design file; then read their source.
+      "main.tex": "\\AddToHook{class/after}{\\RequirePackage{theorem-design}}\n\\input{source.tex}\n",
+      "source.tex": source, // the editor's text, never modified
+      "theorem-design.sty": buildDesignSty(design, metadata),
+    },
+  };
+}

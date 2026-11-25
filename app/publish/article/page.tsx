@@ -7,6 +7,7 @@ import Editor from "@monaco-editor/react";
 import { Rubik_Glitch } from "next/font/google";
 import { compiler } from "@/lib/compiler";
 import PdfViewer from "@/components/PdfViewer";
+import { buildCompileInput } from "@/lib/design/buildCompileInput";
 
 
 const rubikGlitch = Rubik_Glitch({
@@ -200,96 +201,28 @@ async function handleCompile() {
   setCompileError("");
 
   try {
-    let latexToCompile = code;
-latexToCompile = latexToCompile.replace(
-  /\\documentclass(?:\[[^\]]*\])?\{article\}/,
-  `\\documentclass[${fontSize}]{${fontSize === "14pt" ? "extarticle" : "article"}}`
-);
-const fontPreamble =
-  fontFamily === "Latin Modern"
-    ? "\\usepackage{lmodern}"
-    : fontFamily === "Times"
-      ? "\\usepackage{newtxtext,newtxmath}"
-      : fontFamily === "Helvetica"
-          ? "\\usepackage[T1]{fontenc}\n\\usepackage{tgheros}"
-        : "";
+    // Build the 3-file project: wrapper + untouched source + generated design file.
+    const input = buildCompileInput(
+      code,
+      {
+        backgroundColor,
+        textColor,
+        fontFamily,
+        fontSize,
+        lineSpacing,
+        paragraphSpacing,
+        textAlignment,
+        pageMargin,
+        paperSize,
+        pageOrientation,
+        showPageNumbers,
+        pageNumberPosition,
+        startingPageNumber,
+      },
+      { title, author, abstract }
+    );
 
-const designPreamble = `
-\\usepackage{xcolor}
-\\usepackage{geometry}
-\\usepackage{fancyhdr}
-\\geometry{${paperSize},${pageOrientation === "landscape" ? "landscape," : ""}margin=${pageMargin}}
-${fontPreamble}
-`;
-
-const fontCommands =
-  fontFamily === "Helvetica"
-    ? "\\renewcommand{\\familydefault}{\\sfdefault}\n\\sffamily"
-    : fontFamily === "Latin Modern"
-      ? "\\renewcommand{\\familydefault}{\\rmdefault}\n\\rmfamily"
-      : "";
-const alignmentCommands =
-  textAlignment === "left"
-    ? "\\raggedright"
-    : textAlignment === "center"
-      ? "\\centering"
-      : textAlignment === "right"
-        ? "\\raggedleft"
-        : "";
-        const pageNumberCommands = showPageNumbers
-  ? `
-    \\fancyhf{}
-    \\renewcommand{\\headrulewidth}{0pt}
-    \\renewcommand{\\footrulewidth}{0pt}
-    \\fancyfoot[${pageNumberPosition === "left" ? "L" : pageNumberPosition === "right" ? "R" : "C"}]{\\thepage}
-    \\fancypagestyle{plain}{
-      \\fancyhf{}
-      \\fancyfoot[${pageNumberPosition === "left" ? "L" : pageNumberPosition === "right" ? "R" : "C"}]{\\thepage}
-      \\renewcommand{\\headrulewidth}{0pt}
-      \\renewcommand{\\footrulewidth}{0pt}
-    }
-    \\pagestyle{fancy}
-    \\setcounter{page}{${Math.max(1, Number(startingPageNumber) || 1)}}
-  `
-  : "\\pagestyle{empty}";
-const designCommands = `
-\\pagecolor[HTML]{${backgroundColor.replace("#", "")}}
-\\color[HTML]{${textColor.replace("#", "")}}
-\\linespread{${lineSpacing}}\\selectfont
-\\setlength{\\parskip}{${paragraphSpacing}}
-${alignmentCommands}
-${fontCommands}
-${pageNumberCommands}
-`;
-
-if (latexToCompile.includes("\\begin{document}")) {
-  latexToCompile = latexToCompile.replace(
-    "\\begin{document}",
-    `${designPreamble}
-\\begin{document}
-${designCommands}`
-  );
-}
-
-    const abstractSection = abstract.trim()
-      ? `\\begin{abstract}\n${abstract}\n\\end{abstract}\n\n`
-      : "";
-
-    if (abstractSection) {
-      if (latexToCompile.includes("\\maketitle")) {
-        latexToCompile = latexToCompile.replace(
-          "\\maketitle",
-          `\\maketitle\n\n${abstractSection}`
-        );
-      } else {
-        latexToCompile = latexToCompile.replace(
-          "\\begin{document}",
-          `\\begin{document}\n\n${abstractSection}`
-        );
-      }
-    }
-
-        const result = await compiler.compile(latexToCompile);
+    const result = await compiler.compile(input);
 
     if (!result.ok) {
       setCompileError(`${result.error}\n${result.log}`);
@@ -345,6 +278,8 @@ useEffect(() => {
   showPageNumbers,
   pageNumberPosition,
   startingPageNumber,
+  title,
+  author,
 ]);
   function downloadTex() {
     const file = new Blob([code], { type: "text/plain" });
