@@ -328,13 +328,13 @@ useEffect(() => {
 
   return (
     <main className="flex h-screen flex-col overflow-hidden bg-[#111184] text-white">
-      <header className="flex h-16 shrink-0 items-center justify-between border-b border-white/30 px-6">
+      <header className="flex h-16 shrink-0 items-center justify-between border-b border-white px-6">
         <div className="flex items-center gap-8">
-          <Link href="/" className={`${rubikGlitch.className} text-2xl`}>
+          <Link href="/" className={`${rubikGlitch.className} text-3xl font-normal tracking-wide`}>
             theorem
           </Link>
 
-          <span className="text-xs text-white/50">
+          <span className="text-xs tracking-[0.25em] text-white/65">
             / MY LIBRARY / DOCUMENT
           </span>
         </div>
@@ -347,7 +347,7 @@ useEffect(() => {
 
   <Link
     href="/library"
-    className="border border-white/50 px-4 py-2 text-xs transition-colors hover:bg-white hover:text-[#111184]"
+    className="border border-white px-4 py-2 text-xs transition-colors hover:bg-white hover:text-[#111184]"
   >
     BACK
   </Link>
@@ -366,7 +366,7 @@ useEffect(() => {
     PUBLISH
   </button>
   <button onClick={downloadTex}
-    className="bg-white px-4 py-2 text-xs font-semibold text-[#111184] transition-opacity hover:opacity-80"
+    className="border border-white bg-white px-4 py-2 text-xs font-semibold text-[#111184] transition-colors hover:bg-transparent hover:text-white"
   >
     DOWNLOAD .TEX ↓
   </button>
@@ -383,12 +383,12 @@ useEffect(() => {
       )}
 
       <div className="flex min-h-0 flex-1">
-        <aside className="hidden w-64 shrink-0 border-r border-white/30 p-5 md:block">
+        <aside className="hidden w-64 shrink-0 border-r border-white/40 p-5 md:block">
           <p className="mb-6 text-[10px] tracking-[0.2em] text-white/50">
             PROJECT
           </p>
 
-          <div className="flex items-center gap-3 border border-white/30 bg-white/10 px-3 py-3">
+          <div className="flex items-center gap-3 border border-white/40 bg-white/10 px-3 py-3">
             <span className="text-sm text-white/70">TEX</span>
             <span className="text-sm">article.tex</span>
           </div>

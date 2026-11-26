@@ -79,7 +79,7 @@ export default function PublishBar({ getDocument, getPdf, onClose }: PublishBarP
   const doc = getDocument();
 
   return (
-    <div className="flex shrink-0 flex-wrap items-center justify-between gap-4 border-b border-white/30 bg-white/5 px-6 py-3 text-xs">
+    <div className="flex shrink-0 flex-wrap items-center justify-between gap-4 border-b border-white/40 bg-white/5 px-6 py-3 text-xs">
       {signedIn === false ? (
         <>
           <span className="text-white/70">Publishing needs an account.</span>

@@ -83,7 +83,7 @@ const questions = [
 ];
 
 const navigation = [
-  { label: "Discover", href: "#discover" },
+  { label: "How discovery works", href: "#discover" },
   { label: "Publishing", href: "#publishing" },
   { label: "Research", href: "#research" },
   { label: "Questions", href: "#questions" },
