@@ -1,0 +1,66 @@
+import { createClient } from "@/lib/supabase/client";
+
+export type Idea = {
+  id: string;
+  authorId: string;
+  authorName: string;
+  field: string;
+  body: string; // text with $math$ and $$display math$$
+  createdAt: number; // ms since 1970
+};
+
+export const IDEA_MAX_LENGTH = 1000; // must match the database rule
+
+type Row = Record<string, any>;
+
+function toIdea(row: Row): Idea {
+  return {
+    id: row.id,
+    authorId: row.author_id,
+    authorName: row.author_name,
+    field: row.field,
+    body: row.body,
+    createdAt: Date.parse(row.created_at),
+  };
+}
+
+export async function listIdeas(field?: string): Promise<Idea[]> {
+  let query = createClient()
+    .from("ideas")
+    .select("id, author_id, author_name, field, body, created_at")
+    .order("created_at", { ascending: false })
+    .limit(50);
+  if (field) query = query.eq("field", field);
+  const { data, error } = await query;
+  if (error) throw error;
+  return (data ?? []).map(toIdea);
+}
+
+export async function postIdea(body: string, field: string): Promise<Idea> {
+  const supabase = createClient();
+  const { data: userData } = await supabase.auth.getUser();
+  const user = userData.user;
+  if (!user) throw new Error("Sign in to share an idea.");
+
+  const text = body.trim();
+  if (!text) throw new Error("Write something first.");
+  if (text.length > IDEA_MAX_LENGTH) throw new Error(`Ideas are limited to ${IDEA_MAX_LENGTH} characters.`);
+  if (!field) throw new Error("Choose a field.");
+
+  // Byline: the name from the Google account, or the part of the email before the @.
+  const authorName =
+    (user.user_metadata?.full_name as string | undefined)?.trim() || user.email?.split("@")[0] || "Anonymous";
+
+  const { data, error } = await supabase
+    .from("ideas")
+    .insert({ author_name: authorName, field, body: text })
+    .select("id, author_id, author_name, field, body, created_at")
+    .single();
+  if (error) throw error;
+  return toIdea(data);
+}
+
+export async function deleteIdea(id: string): Promise<void> {
+  const { error } = await createClient().from("ideas").delete().eq("id", id);
+  if (error) throw error;
+}
