@@ -101,7 +101,7 @@ useEffect(() => {
     setStartingPageNumber(doc.design.startingPageNumber);
 
     setDraftLoaded(true);
-    setSaveStatus("Saved locally");
+    setSaveStatus("Saved");
   })();
   return () => {
     cancelled = true;
@@ -143,7 +143,7 @@ useEffect(() => {
       ...content,
     });
     lastSavedRef.current = snapshot;
-    setSaveStatus("Saved locally");
+    setSaveStatus("Saved");
   }, 600);
 
   return () => clearTimeout(timer);

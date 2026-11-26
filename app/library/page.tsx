@@ -4,8 +4,14 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import SiteHeader from "@/components/SiteHeader";
 import SiteFooter from "@/components/SiteFooter";
-import { documentStore, type TheoremDocument } from "@/lib/documents";
+import {
+  documentStore,
+  indexedDbStore,
+  supabaseStore,
+  type TheoremDocument,
+} from "@/lib/documents";
 import { importLegacyDraft } from "@/lib/documents/importLegacyDraft";
+import { createClient } from "@/lib/supabase/client";
 
 // "November 25, 2026", the same format as the Discover feed
 function formatDate(ms: number) {
@@ -16,20 +22,51 @@ function formatDate(ms: number) {
   });
 }
 
-const TEXT_LINK = "text-sm font-medium underline underline-offset-4 transition-opacity hover:opacity-60";
+const TEXT_LINK =
+  "text-sm font-medium underline underline-offset-4 transition-opacity hover:opacity-60 disabled:opacity-50";
 
 export default function LibraryPage() {
   const [documents, setDocuments] = useState<TheoremDocument[] | null>(null); // null = still loading
   const [confirmingDeleteId, setConfirmingDeleteId] = useState<string | null>(null);
+  const [signedIn, setSignedIn] = useState(false);
+  const [browserOnlyCount, setBrowserOnlyCount] = useState(0); // signed in: documents still only in this browser
+  const [moving, setMoving] = useState(false);
+  const [moveError, setMoveError] = useState("");
 
   async function refresh() {
+    const { data } = await createClient().auth.getSession();
+    const isSignedIn = !!data.session;
+    setSignedIn(isSignedIn);
+    setBrowserOnlyCount(isSignedIn ? (await indexedDbStore.list()).length : 0);
     setDocuments(await documentStore.list());
   }
 
   useEffect(() => {
-    // First visit after the upgrade: import the old single draft, then show the list.
-    importLegacyDraft(documentStore).finally(refresh);
+    // Old single draft → this browser first; from there it can be moved into an account like any document.
+    importLegacyDraft(indexedDbStore).finally(refresh);
+
+    // Re-load the list whenever you sign in or out from the header.
+    const { data: listener } = createClient().auth.onAuthStateChange(() => {
+      refresh();
+    });
+    return () => listener.subscription.unsubscribe();
   }, []);
+
+  async function moveIntoAccount() {
+    setMoving(true);
+    setMoveError("");
+    try {
+      for (const doc of await indexedDbStore.list()) {
+        await supabaseStore.save(doc); // 1) copy into the account...
+        await indexedDbStore.remove(doc.id); // 2) ...only then remove the browser copy
+      }
+    } catch {
+      setMoveError("Some documents could not be moved. They are still safe in this browser.");
+    } finally {
+      setMoving(false);
+      refresh();
+    }
+  }
 
   async function duplicate(doc: TheoremDocument) {
     const now = Date.now();
@@ -56,9 +93,7 @@ export default function LibraryPage() {
 
       {/* Introduction */}
       <section className="mx-auto max-w-[1500px] px-6 py-20 lg:px-12 lg:py-28">
-        <p className="mb-6 text-xs font-medium tracking-[0.25em] text-white/65">
-          THEOREM / LIBRARY
-        </p>
+        <p className="mb-6 text-xs font-medium tracking-[0.25em] text-white/65">THEOREM / LIBRARY</p>
         <h1 className="max-w-4xl text-5xl font-semibold leading-[1.06] tracking-[-0.045em] md:text-7xl">
           My Library.
         </h1>
@@ -74,9 +109,37 @@ export default function LibraryPage() {
           <p className="text-xs tracking-wide text-white/65">
             {documents === null
               ? "LOADING…"
-              : `${documents.length} ${documents.length === 1 ? "DOCUMENT" : "DOCUMENTS"} · STORED IN THIS BROWSER`}
+              : `${documents.length} ${documents.length === 1 ? "DOCUMENT" : "DOCUMENTS"} · ${
+                  signedIn ? "IN YOUR ACCOUNT" : "STORED IN THIS BROWSER"
+                }`}
           </p>
         </div>
+
+        {/* Signed out: explain where documents live */}
+        {!signedIn && documents !== null && (
+          <div className="flex flex-wrap items-center justify-between gap-4 border-b border-white/40 py-6">
+            <p className="text-sm text-white/80">
+              These documents exist only in this browser.
+            </p>
+            <Link href="/sign-in" className={TEXT_LINK}>
+              Sign in to keep them on every device →
+            </Link>
+          </div>
+        )}
+
+        {/* Signed in, but some documents are still only in this browser */}
+        {signedIn && browserOnlyCount > 0 && (
+          <div className="flex flex-wrap items-center justify-between gap-4 border-b border-white/40 py-6">
+            <p className="text-sm text-white/80">
+              {browserOnlyCount} {browserOnlyCount === 1 ? "document is" : "documents are"} saved only
+              in this browser.
+            </p>
+            <button onClick={moveIntoAccount} disabled={moving} className={TEXT_LINK}>
+              {moving ? "Moving…" : "Move them into your account →"}
+            </button>
+            {moveError && <p className="w-full text-sm text-white/80">{moveError}</p>}
+          </div>
+        )}
 
         {documents !== null && documents.length === 0 && (
           <div className="border-b border-white/40 py-16">
@@ -98,9 +161,7 @@ export default function LibraryPage() {
               </p>
               <p className="mt-3 text-sm text-white">DRAFT · PRIVATE</p>
               <p className="mt-5 text-sm text-white/75">{doc.metadata.author}</p>
-              <p className="mt-1 text-xs leading-6 text-white/55">
-                Edited {formatDate(doc.updatedAt)}
-              </p>
+              <p className="mt-1 text-xs leading-6 text-white/55">Edited {formatDate(doc.updatedAt)}</p>
             </div>
 
             <div>
