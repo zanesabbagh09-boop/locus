@@ -44,5 +44,5 @@ export const DEFAULT_METADATA = {
   title: "Untitled Article",
   author: "Your Name",
   abstract: "",
-  classification: "",
+  field: "",
 };

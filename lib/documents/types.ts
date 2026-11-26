@@ -7,7 +7,7 @@ export type TheoremDocument = {
   createdAt: number; // milliseconds since 1970 (how JavaScript stores dates)
   updatedAt: number;
   source: string; // the LaTeX
-  metadata: DocumentMetadata & { classification: string }; // title, author, abstract + classification
+  metadata: DocumentMetadata & { field: string }; // title, author, abstract + field (e.g. Mathematics)
   design: DesignSettings; // every Design panel setting
 };
 

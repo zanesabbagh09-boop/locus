@@ -47,7 +47,7 @@ async function doImport(store: DocumentStore): Promise<void> {
       title: typeof saved.title === "string" ? saved.title : DEFAULT_METADATA.title,
       author: typeof saved.author === "string" ? saved.author : DEFAULT_METADATA.author,
       abstract: typeof saved.abstract === "string" ? saved.abstract : "",
-      classification: typeof saved.classification === "string" ? saved.classification : "",
+      field: "", // old drafts only had a type (e.g. Research), not a field
     },
     design,
   });

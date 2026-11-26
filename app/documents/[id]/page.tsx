@@ -45,7 +45,7 @@ const [saveStatus, setSaveStatus] = useState("Loading draft...");
 const [title, setTitle] = useState("Untitled Article");
 const [author, setAuthor] = useState("Your Name");
 const [abstract, setAbstract] = useState("");
-const [classification, setClassification] = useState("");
+const [field, setField] = useState("");
 const [activeEditorTab, setActiveEditorTab] = useState<"latex" | "design">("latex");
 
 const [backgroundColor, setBackgroundColor] = useState("#FFFFFF");
@@ -85,7 +85,7 @@ useEffect(() => {
     setTitle(doc.metadata.title);
     setAuthor(doc.metadata.author);
     setAbstract(doc.metadata.abstract);
-    setClassification(doc.metadata.classification);
+    setField(doc.metadata.field ?? "");
     setBackgroundColor(doc.design.backgroundColor);
     setTextColor(doc.design.textColor);
     setFontFamily(doc.design.fontFamily);
@@ -114,7 +114,7 @@ useEffect(() => {
 
   const content = {
     source: code,
-    metadata: { title, author, abstract, classification },
+    metadata: { title, author, abstract, field },
     design: {
       backgroundColor,
       textColor,
@@ -154,7 +154,7 @@ useEffect(() => {
   title,
   author,
   abstract,
-  classification,
+  field,
   backgroundColor,
   textColor,
   fontFamily,
@@ -401,19 +401,22 @@ useEffect(() => {
 
     <div>
       <label className="mb-2 block text-[10px] tracking-wider text-white/50">
-        CLASSIFICATION (OPTIONAL)
+        FIELD
       </label>
       <select
-        value={classification}
-        onChange={(e) => setClassification(e.target.value)}
+        value={field}
+        onChange={(e) => setField(e.target.value)}
         className="w-full border border-white/20 bg-[#111184] px-3 py-2 text-xs outline-none focus:border-white"
       >
-        <option value="">None selected</option>
-        <option value="Informational">Informational</option>
-        <option value="Theory">Theory</option>
-        <option value="Mathematical Model">Mathematical Model</option>
-        <option value="Research">Research</option>
-        <option value="Opinion">Opinion</option>
+        <option value="">Choose a field</option>
+        <option value="Mathematics">Mathematics</option>
+        <option value="Physics">Physics</option>
+        <option value="Computer Science">Computer Science</option>
+        <option value="Economics">Economics</option>
+        <option value="Biology">Biology</option>
+        <option value="Psychology">Psychology</option>
+        <option value="Philosophy">Philosophy</option>
+        <option value="Other">Other</option>
       </select>
     </div>
   </div>

@@ -157,7 +157,7 @@ export default function LibraryPage() {
           >
             <div>
               <p className="text-xs font-medium tracking-[0.15em] text-white/75">
-                {doc.metadata.classification ? doc.metadata.classification.toUpperCase() : "UNCLASSIFIED"}
+                {doc.metadata.field ? doc.metadata.field.toUpperCase() : "NO FIELD"}
               </p>
               <p className="mt-3 text-sm text-white">DRAFT · PRIVATE</p>
               <p className="mt-5 text-sm text-white/75">{doc.metadata.author}</p>
