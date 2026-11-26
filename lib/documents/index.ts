@@ -1,16 +1,30 @@
+import { createClient } from "@/lib/supabase/client";
 import { indexedDbStore } from "./indexedDbStore";
+import { supabaseStore } from "./supabaseStore";
 import { DEFAULT_DESIGN, DEFAULT_METADATA, STARTER_SOURCE } from "./defaults";
 import type { DocumentStore, TheoremDocument } from "./types";
 
 // ===== THE SWITCH =====
-// Browser storage for now; a real server database (with accounts) in Phase 6.
-export const documentStore: DocumentStore = indexedDbStore;
+// Signed in  → documents live in your Supabase account (any device).
+// Signed out → documents live in this browser (IndexedDB).
+async function currentStore(): Promise<DocumentStore> {
+  const { data } = await createClient().auth.getSession(); // local check, no network call
+  return data.session ? supabaseStore : indexedDbStore;
+}
+
+// Every page keeps using documentStore exactly as before; each call picks the right store.
+export const documentStore: DocumentStore = {
+  list: async () => (await currentStore()).list(),
+  get: async (id) => (await currentStore()).get(id),
+  save: async (doc) => (await currentStore()).save(doc),
+  remove: async (id) => (await currentStore()).remove(id),
+};
 
 // A brand-new document, not saved yet: call documentStore.save(doc) to keep it.
 export function newDocument(): TheoremDocument {
   const now = Date.now();
   return {
-    id: crypto.randomUUID(), // built-in browser function for a random unique id
+    id: crypto.randomUUID(),
     createdAt: now,
     updatedAt: now,
     source: STARTER_SOURCE,
@@ -19,5 +33,6 @@ export function newDocument(): TheoremDocument {
   };
 }
 
+export { indexedDbStore, supabaseStore };
 export type { DocumentStore, TheoremDocument } from "./types";
 export { DEFAULT_DESIGN, DEFAULT_METADATA, STARTER_SOURCE } from "./defaults";

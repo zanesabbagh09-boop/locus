@@ -1,0 +1,71 @@
+import { createClient } from "@/lib/supabase/client";
+import type { DocumentStore, TheoremDocument } from "./types";
+
+// How a document looks as a database row (snake_case names, timestamps as text).
+type DocumentRow = {
+  id: string;
+  source: string;
+  metadata: TheoremDocument["metadata"];
+  design: TheoremDocument["design"];
+  created_at: string;
+  updated_at: string;
+};
+
+const COLUMNS = "id, source, metadata, design, created_at, updated_at";
+
+// Database row → the TheoremDocument shape the rest of the app uses.
+function toDocument(row: DocumentRow): TheoremDocument {
+  return {
+    id: row.id,
+    source: row.source,
+    metadata: row.metadata,
+    design: row.design,
+    createdAt: Date.parse(row.created_at),
+    updatedAt: Date.parse(row.updated_at),
+  };
+}
+
+// Documents saved in the signed-in user's Supabase account.
+// We never filter by user here: the database's security rules (RLS)
+// only ever return or change the signed-in user's own rows.
+export const supabaseStore: DocumentStore = {
+  async list() {
+    const { data, error } = await createClient()
+      .from("documents")
+      .select(COLUMNS)
+      .order("updated_at", { ascending: false });
+    if (error) throw error;
+    return (data as DocumentRow[]).map(toDocument);
+  },
+
+  async get(id) {
+    const { data, error } = await createClient()
+      .from("documents")
+      .select(COLUMNS)
+      .eq("id", id)
+      .maybeSingle(); // one row, or null if not found (no error)
+    if (error) throw error;
+    return data ? toDocument(data as DocumentRow) : undefined;
+  },
+
+  async save(doc) {
+    // "upsert" = insert if new, update if it already exists (matched by id).
+    // owner_id is filled in by the database from whoever is signed in.
+    const { error } = await createClient()
+      .from("documents")
+      .upsert({
+        id: doc.id,
+        source: doc.source,
+        metadata: doc.metadata,
+        design: doc.design,
+        created_at: new Date(doc.createdAt).toISOString(),
+        updated_at: new Date(doc.updatedAt).toISOString(),
+      });
+    if (error) throw error;
+  },
+
+  async remove(id) {
+    const { error } = await createClient().from("documents").delete().eq("id", id);
+    if (error) throw error;
+  },
+};
