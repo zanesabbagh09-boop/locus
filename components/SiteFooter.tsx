@@ -12,12 +12,14 @@ export default function SiteFooter() {
 
         <span className="text-sm text-white/75">Research. Ideas. Discovery.</span>
 
-        <Link
-          href="/about"
-          className="text-xs text-white/65 underline underline-offset-4 hover:text-white"
-        >
-          About Theorem
-        </Link>
+        <div className="flex gap-6">
+          <Link href="/privacy" className="text-xs text-white/65 underline underline-offset-4 hover:text-white">
+            Privacy
+          </Link>
+          <Link href="/about" className="text-xs text-white/65 underline underline-offset-4 hover:text-white">
+            About Theorem
+          </Link>
+        </div>
       </div>
     </footer>
   );
