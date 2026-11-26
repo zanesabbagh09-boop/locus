@@ -1,4 +1,5 @@
 import Link from "next/link";
+import AuthButton from "@/components/AuthButton";
 import { Rubik_Glitch } from "next/font/google";
 
 const rubikGlitch = Rubik_Glitch({ weight: "400", subsets: ["latin"] });
@@ -38,6 +39,8 @@ export default function SiteHeader({ active }: { active?: NavKey }) {
               {item.label}
             </Link>
           ))}
+
+          <AuthButton />
 
           <Link href="/create" className={PRIMARY}>
             CREATE →
