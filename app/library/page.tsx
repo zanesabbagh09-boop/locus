@@ -12,6 +12,7 @@ import {
 } from "@/lib/documents";
 import { importLegacyDraft } from "@/lib/documents/importLegacyDraft";
 import { createClient } from "@/lib/supabase/client";
+import { getPublishedSlugsByDocument } from "@/lib/publications";
 
 // "November 25, 2026", the same format as the Discover feed
 function formatDate(ms: number) {
@@ -32,12 +33,16 @@ export default function LibraryPage() {
   const [browserOnlyCount, setBrowserOnlyCount] = useState(0); // signed in: documents still only in this browser
   const [moving, setMoving] = useState(false);
   const [moveError, setMoveError] = useState("");
+  const [publishedSlugs, setPublishedSlugs] = useState<Map<string, string>>(new Map()); // documentId → slug
 
   async function refresh() {
     const { data } = await createClient().auth.getSession();
     const isSignedIn = !!data.session;
     setSignedIn(isSignedIn);
     setBrowserOnlyCount(isSignedIn ? (await indexedDbStore.list()).length : 0);
+    setPublishedSlugs(
+      isSignedIn ? await getPublishedSlugsByDocument().catch(() => new Map<string, string>()) : new Map()
+    );
     setDocuments(await documentStore.list());
   }
 
@@ -159,7 +164,9 @@ export default function LibraryPage() {
               <p className="text-xs font-medium tracking-[0.15em] text-white/75">
                 {doc.metadata.field ? doc.metadata.field.toUpperCase() : "NO FIELD"}
               </p>
-              <p className="mt-3 text-sm text-white">DRAFT · PRIVATE</p>
+              <p className="mt-3 text-sm text-white">
+                {publishedSlugs.has(doc.id) ? "PUBLISHED" : "DRAFT · PRIVATE"}
+              </p>
               <p className="mt-5 text-sm text-white/75">{doc.metadata.author}</p>
               <p className="mt-1 text-xs leading-6 text-white/55">Edited {formatDate(doc.updatedAt)}</p>
             </div>
@@ -177,6 +184,11 @@ export default function LibraryPage() {
                 <Link href={`/documents/${doc.id}`} className={TEXT_LINK}>
                   Open →
                 </Link>
+                {publishedSlugs.has(doc.id) && (
+                  <Link href={`/p/${publishedSlugs.get(doc.id)}`} className={TEXT_LINK}>
+                    View publication →
+                  </Link>
+                )}
                 <button onClick={() => duplicate(doc)} className={TEXT_LINK}>
                   Duplicate
                 </button>

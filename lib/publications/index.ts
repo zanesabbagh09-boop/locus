@@ -162,3 +162,16 @@ export async function unpublish(publication: Publication): Promise<void> {
   const { error } = await supabase.from("publications").delete().eq("id", publication.id);
   if (error) throw error;
 }
+// Which of my drafts are published? One query for the whole library: documentId → slug.
+export async function getPublishedSlugsByDocument(): Promise<Map<string, string>> {
+  const supabase = createClient();
+  const { data: userData } = await supabase.auth.getUser();
+  if (!userData.user) return new Map();
+  const { data, error } = await supabase
+    .from("publications")
+    .select("document_id, slug")
+    .eq("author_id", userData.user.id)
+    .not("document_id", "is", null);
+  if (error) throw error;
+  return new Map((data ?? []).map((row) => [row.document_id as string, row.slug as string]));
+}
