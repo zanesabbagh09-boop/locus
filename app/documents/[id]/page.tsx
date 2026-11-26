@@ -7,9 +7,10 @@ import Editor from "@monaco-editor/react";
 import { Rubik_Glitch } from "next/font/google";
 import { compiler } from "@/lib/compiler";
 import PdfViewer from "@/components/PdfViewer";
+import PublishBar from "@/components/PublishBar";
 import { buildCompileInput } from "@/lib/design/buildCompileInput";
 import { useParams } from "next/navigation";
-import { documentStore } from "@/lib/documents";
+import { documentStore, type TheoremDocument } from "@/lib/documents";
 
 
 const rubikGlitch = Rubik_Glitch({
@@ -178,6 +179,48 @@ const compilingRef = useRef(false); // is a compile running right now?
 const pendingRef = useRef(false); // did something change while it was running?
 const latestCompileRef = useRef<() => void>(() => {}); // always points at the newest handleCompile
 
+// ---------- Publishing ----------
+const [publishOpen, setPublishOpen] = useState(false);
+const lastGoodInputRef = useRef(""); // the compile input behind the PDF currently on screen
+
+const designSettings = {
+  backgroundColor,
+  textColor,
+  fontFamily,
+  fontSize,
+  lineSpacing,
+  paragraphSpacing,
+  textAlignment,
+  pageMargin,
+  paperSize,
+  pageOrientation,
+  showPageNumbers,
+  pageNumberPosition,
+  startingPageNumber,
+};
+
+// The draft exactly as it is on screen right now.
+function getPublishDocument(): TheoremDocument {
+  return {
+    id: documentId,
+    createdAt: createdAtRef.current,
+    updatedAt: Date.now(),
+    source: code,
+    metadata: { title, author, abstract, field },
+    design: designSettings,
+  };
+}
+
+// The preview PDF, but only if it matches what is on screen and has no errors.
+async function getPublishablePdf(): Promise<Blob> {
+  if (compileError) throw new Error("Fix the LaTeX errors shown in the preview first.");
+  const current = JSON.stringify(buildCompileInput(code, designSettings, { title, author, abstract }));
+  if (!pdfUrl || isCompiling || current !== lastGoodInputRef.current) {
+    throw new Error("The preview is still updating. Try again in a moment.");
+  }
+  return (await fetch(pdfUrl)).blob();
+}
+
 async function handleCompile() {
   // A compile is already running: note that another one is needed, and stop here.
   // The running compile will start a fresh one when it finishes.
@@ -191,25 +234,7 @@ async function handleCompile() {
 
   try {
     // Build the 3-file project: wrapper + untouched source + generated design file.
-    const input = buildCompileInput(
-      code,
-      {
-        backgroundColor,
-        textColor,
-        fontFamily,
-        fontSize,
-        lineSpacing,
-        paragraphSpacing,
-        textAlignment,
-        pageMargin,
-        paperSize,
-        pageOrientation,
-        showPageNumbers,
-        pageNumberPosition,
-        startingPageNumber,
-      },
-      { title, author, abstract }
-    );
+    const input = buildCompileInput(code, designSettings, { title, author, abstract });
 
     const result = await compiler.compile(input);
 
@@ -218,6 +243,7 @@ async function handleCompile() {
       return;
     }
 
+    lastGoodInputRef.current = JSON.stringify(input); // this exact input produced the PDF on screen
     setPdfUrl(result.pdfUrl);
     setPages(result.pages);
   } catch {
@@ -309,7 +335,7 @@ useEffect(() => {
           </Link>
 
           <span className="text-xs text-white/50">
-            / PUBLISH / ARTICLE
+            / MY LIBRARY / DOCUMENT
           </span>
         </div>
 
@@ -333,17 +359,28 @@ useEffect(() => {
   >
     {isCompiling ? "COMPILING..." : "COMPILE"}
   </button>
+  <button
+    onClick={() => setPublishOpen(true)}
+    className="border border-white px-4 py-2 text-xs transition-colors hover:bg-white hover:text-[#111184]"
+  >
+    PUBLISH
+  </button>
   <button onClick={downloadTex}
     className="bg-white px-4 py-2 text-xs font-semibold text-[#111184] transition-opacity hover:opacity-80"
   >
     DOWNLOAD .TEX ↓
-    <span className="text-xs text-white/50">
-  {saveStatus}
-</span>
   </button>
 </div>
 
       </header>
+
+      {publishOpen && (
+        <PublishBar
+          getDocument={getPublishDocument}
+          getPdf={getPublishablePdf}
+          onClose={() => setPublishOpen(false)}
+        />
+      )}
 
       <div className="flex min-h-0 flex-1">
         <aside className="hidden w-64 shrink-0 border-r border-white/30 p-5 md:block">
