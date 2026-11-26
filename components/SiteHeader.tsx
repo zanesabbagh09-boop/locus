@@ -1,8 +1,7 @@
 import Link from "next/link";
 import AuthButton from "@/components/AuthButton";
-import { Rubik_Glitch } from "next/font/google";
+import Wordmark from "@/components/Wordmark";
 
-const rubikGlitch = Rubik_Glitch({ weight: "400", subsets: ["latin"] });
 
 type NavKey = "discover" | "library" | "about";
 
@@ -25,9 +24,7 @@ export default function SiteHeader({ active }: { active?: NavKey }) {
   return (
     <header className="border-b border-white">
       <div className="mx-auto flex max-w-[1500px] items-center justify-between px-6 py-5 lg:px-12">
-        <Link href="/" className={`${rubikGlitch.className} text-3xl font-normal tracking-wide`}>
-          theorem
-        </Link>
+        <Link href="/"><Wordmark className="text-5xl" scratch={3} /></Link>
 
         <nav className="flex items-center gap-2">
           {NAV_ITEMS.map((item) => (

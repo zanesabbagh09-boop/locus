@@ -4,7 +4,7 @@
 import { Suspense, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import Editor from "@monaco-editor/react";
-import { Rubik_Glitch } from "next/font/google";
+import Wordmark from "@/components/Wordmark";
 import { compiler } from "@/lib/compiler";
 import PdfViewer from "@/components/PdfViewer";
 import PublishBar from "@/components/PublishBar";
@@ -13,10 +13,6 @@ import { useParams } from "next/navigation";
 import { documentStore, type TheoremDocument } from "@/lib/documents";
 
 
-const rubikGlitch = Rubik_Glitch({
-  weight: "400",
-  subsets: ["latin"],
-});
 
 const starterCode = String.raw`\documentclass{article}
 
@@ -313,7 +309,7 @@ useEffect(() => {
     return (
       <main className="min-h-screen bg-[#111184] text-white">
         <section className="mx-auto max-w-[1500px] px-6 py-20 lg:px-12 lg:py-28">
-          <p className="mb-6 text-xs font-medium tracking-[0.25em] text-white/65">THEOREM / DOCUMENT</p>
+          <p className="mb-6 text-xs font-medium tracking-[0.25em] text-white/65">LOCUS / DOCUMENT</p>
           <h1 className="text-5xl font-semibold leading-[1.06] tracking-[-0.045em]">Document not found.</h1>
           <p className="mt-7 max-w-xl text-base leading-8 text-white/80">
             It may have been deleted, or it was created in a different browser.
@@ -330,9 +326,7 @@ useEffect(() => {
     <main className="flex h-screen flex-col overflow-hidden bg-[#111184] text-white">
       <header className="flex h-16 shrink-0 items-center justify-between border-b border-white px-6">
         <div className="flex items-center gap-8">
-          <Link href="/" className={`${rubikGlitch.className} text-3xl font-normal tracking-wide`}>
-            theorem
-          </Link>
+          <Link href="/"><Wordmark className="text-5xl" scratch={3} /></Link>
 
           <span className="text-xs tracking-[0.25em] text-white/65">
             / MY LIBRARY / DOCUMENT
@@ -799,7 +793,7 @@ useEffect(() => {
 </div>
 
           <footer className="flex h-8 shrink-0 items-center justify-between border-t border-white/10 px-5 text-[10px] text-white/40">
-            <span>THEOREM EDITOR</span>
+            <span>LOCUS EDITOR</span>
             <span>LaTeX · UTF-8</span>
           </footer>
         

@@ -98,7 +98,7 @@ export default function LibraryPage() {
 
       {/* Introduction */}
       <section className="mx-auto max-w-[1500px] px-6 py-20 lg:px-12 lg:py-28">
-        <p className="mb-6 text-xs font-medium tracking-[0.25em] text-white/65">THEOREM / LIBRARY</p>
+        <p className="mb-6 text-xs font-medium tracking-[0.25em] text-white/65">LOCUS / LIBRARY</p>
         <h1 className="max-w-4xl text-5xl font-semibold leading-[1.06] tracking-[-0.045em] md:text-7xl">
           My Library.
         </h1>

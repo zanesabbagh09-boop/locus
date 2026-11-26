@@ -13,7 +13,7 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: { default: "theorem", template: "%s · theorem" },
+  title: { default: "locus", template: "%s · locus" },
   description: "Write, publish, and discover mathematical and academic work.",
 };
 

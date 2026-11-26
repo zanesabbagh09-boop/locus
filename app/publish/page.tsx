@@ -47,7 +47,7 @@ export default function PublishPage() {
       <SiteHeader />
 
       <section className="mx-auto max-w-[1500px] px-6 py-20 lg:px-12 lg:py-28">
-        <p className="mb-6 text-xs font-medium tracking-[0.25em] text-white/65">THEOREM / PUBLISH</p>
+        <p className="mb-6 text-xs font-medium tracking-[0.25em] text-white/65">LOCUS / PUBLISH</p>
         <h1 className="max-w-4xl text-5xl font-semibold leading-[1.06] tracking-[-0.045em] md:text-7xl">
           What are you sharing?
         </h1>

@@ -9,22 +9,22 @@ const LAST_UPDATED = "November 26, 2026";
 
 const SECTIONS: { heading: string; body: string }[] = [
   {
-    heading: "What theorem collects",
+    heading: "What locus collects",
     body:
-      "When you sign in with Google, theorem receives your name, email address, and profile picture. " +
-      "theorem also stores what you create: documents, publications, ideas, and any reports you submit.",
+      "When you sign in with Google, locus receives your name, email address, and profile picture. " +
+      "locus also stores what you create: documents, publications, ideas, and any reports you submit.",
   },
   {
     heading: "What is private and what is public",
     body:
       "Documents in My Library are private: only you can see them. " +
       "Publications and ideas are public: anyone can read them, along with the author name shown on them. " +
-      "Reports are seen only by the person who runs theorem.",
+      "Reports are seen only by the person who runs locus.",
   },
   {
     heading: "Without an account",
     body:
-      "You can write without signing in. Those documents stay in your own browser and are never sent to theorem's servers.",
+      "You can write without signing in. Those documents stay in your own browser and are never sent to locus's servers.",
   },
   {
     heading: "Where your data is stored",
@@ -33,9 +33,9 @@ const SECTIONS: { heading: string; body: string }[] = [
       "The website is hosted by Vercel. LaTeX documents are compiled inside your own browser.",
   },
   {
-    heading: "What theorem does not do",
+    heading: "What locus does not do",
     body:
-      "theorem has no ads, does not sell or share your data, and does not use tracking or analytics cookies. " +
+      "locus has no ads, does not sell or share your data, and does not use tracking or analytics cookies. " +
       "The only cookie keeps you signed in.",
   },
   {
@@ -46,7 +46,7 @@ const SECTIONS: { heading: string; body: string }[] = [
   },
   {
     heading: "Age",
-    body: "theorem is not intended for children under 13.",
+    body: "locus is not intended for children under 13.",
   },
   {
     heading: "Changes",
@@ -60,12 +60,12 @@ export default function PrivacyPage() {
       <SiteHeader />
 
       <section className="mx-auto max-w-[1500px] px-6 py-20 lg:px-12 lg:py-28">
-        <p className="mb-6 text-xs font-medium tracking-[0.25em] text-white/65">THEOREM / PRIVACY</p>
+        <p className="mb-6 text-xs font-medium tracking-[0.25em] text-white/65">LOCUS / PRIVACY</p>
         <h1 className="max-w-4xl text-5xl font-semibold leading-[1.06] tracking-[-0.045em] md:text-7xl">
           Privacy.
         </h1>
         <p className="mt-7 max-w-xl text-base leading-8 text-white/80 md:text-lg">
-          What theorem stores about you, and what it never does.
+          What locus stores about you, and what it never does.
         </p>
       </section>
 

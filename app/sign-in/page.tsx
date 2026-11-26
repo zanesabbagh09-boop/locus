@@ -91,12 +91,12 @@ export default function SignInPage() {
       <SiteHeader />
 
       <section className="mx-auto max-w-[1500px] px-6 py-20 lg:px-12 lg:py-28">
-        <p className="mb-6 text-xs font-medium tracking-[0.25em] text-white/65">THEOREM / SIGN IN</p>
+        <p className="mb-6 text-xs font-medium tracking-[0.25em] text-white/65">LOCUS / SIGN IN</p>
         <h1 className="max-w-4xl text-5xl font-semibold leading-[1.06] tracking-[-0.045em] md:text-7xl">
           Sign in.
         </h1>
         <p className="mt-7 max-w-xl text-base leading-8 text-white/80 md:text-lg">
-          Keep your documents in your account, on every device. Theorem is free.
+          Keep your documents in your account, on every device. locus is free.
         </p>
 
         <div className="mt-12 border-t border-white/40 pt-10">

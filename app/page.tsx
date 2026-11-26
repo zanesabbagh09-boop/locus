@@ -75,7 +75,7 @@ export default function Home() {
 
       {/* Introduction */}
       <section className="mx-auto max-w-[1500px] px-6 py-20 lg:px-12 lg:py-28">
-        <p className="mb-6 text-xs font-medium tracking-[0.25em] text-white/65">THEOREM / DISCOVER</p>
+        <p className="mb-6 text-xs font-medium tracking-[0.25em] text-white/65">LOCUS / DISCOVER</p>
         <h1 className="max-w-4xl text-5xl font-semibold leading-[1.06] tracking-[-0.045em] md:text-7xl">
           Research without boundaries.
         </h1>
@@ -89,7 +89,7 @@ export default function Home() {
       <section className="mx-auto max-w-[1500px] px-6 pb-24 lg:px-12">
         <div className="flex flex-wrap items-end justify-between gap-5 border-b border-white pb-6">
           <div>
-            <p className="mb-4 text-xs font-medium tracking-[0.25em] text-white/65">THEOREM / PUBLICATIONS</p>
+            <p className="mb-4 text-xs font-medium tracking-[0.25em] text-white/65">LOCUS / PUBLICATIONS</p>
             <h2 className="text-4xl font-semibold tracking-tight md:text-5xl">Discover</h2>
           </div>
           <p className="text-xs tracking-wide text-white/65">IDEAS · RESEARCH · DISCOVERY</p>

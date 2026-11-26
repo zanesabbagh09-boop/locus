@@ -61,12 +61,12 @@ const publications = [
 ];
 const questions = [
   {
-    title: "What is Theorem?",
+    title: "What is locus?",
     description:
-      "Theorem is a platform for publishing, discovering, and discussing research and original ideas.",
+      "locus is a platform for publishing, discovering, and discussing research and original ideas.",
   },
   {
-    title: "Who can publish on Theorem?",
+    title: "Who can publish on locus?",
     description:
       "Students, independent researchers, academics, and anyone interested in sharing meaningful work.",
   },
@@ -76,7 +76,7 @@ const questions = [
       "Mathematical proofs, scientific papers, research articles, and other intellectual work.",
   },
   {
-    title: "How does Theorem work?",
+    title: "How does locus work?",
     description:
       "Authors share their work, readers explore publications, and the community engages with ideas.",
   },
@@ -148,7 +148,7 @@ const sortedPublications = [...filteredPublications].sort((a, b) => {
   </h1>
 
   <p className="mt-9 max-w-xl text-base leading-8 text-white/80 md:text-lg">
-    Theorem brings together people interested in mathematics,
+    locus brings together people interested in mathematics,
     science, and intellectual discovery. Publish your work,
     explore research, and participate in the exchange of ideas.
   </p>
@@ -206,7 +206,7 @@ const sortedPublications = [...filteredPublications].sort((a, b) => {
   <div className="flex items-end justify-between border-b border-white pb-6">
     <div>
       <p className="mb-5 text-xs font-medium tracking-[0.25em] text-white/70">
-        THEOREM / DISCOVER
+        LOCUS / DISCOVER
       </p>
       <h2 className="text-4xl font-semibold tracking-tight md:text-5xl">
         Featured research
@@ -314,7 +314,7 @@ const sortedPublications = [...filteredPublications].sort((a, b) => {
 >
   <div className="border-b border-white pb-6">
     <p className="mb-5 text-xs font-medium tracking-[0.25em] text-white/70">
-      THEOREM / FAQ
+      LOCUS / FAQ
     </p>
     <h2 className="text-4xl font-semibold tracking-tight md:text-5xl">
       Questions
