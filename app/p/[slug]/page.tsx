@@ -6,6 +6,7 @@ import { useParams } from "next/navigation";
 import SiteHeader from "@/components/SiteHeader";
 import SiteFooter from "@/components/SiteFooter";
 import PdfViewer from "@/components/PdfViewer";
+import ReportLink from "@/components/ReportLink";
 import { getPublicationBySlug, type Publication } from "@/lib/publications";
 
 function formatDate(ms: number) {
@@ -19,12 +20,19 @@ const TEXT_LINK = "text-sm font-medium underline underline-offset-4 transition-o
 function ReadingPage() {
   const { slug } = useParams<{ slug: string }>();
   const [publication, setPublication] = useState<Publication | null | undefined>(undefined); // undefined = loading
+  const [loadError, setLoadError] = useState(""); // set when loading FAILED (different from not found)
 
   useEffect(() => {
     let cancelled = false;
     getPublicationBySlug(slug)
       .then((p) => !cancelled && setPublication(p ?? null))
-      .catch(() => !cancelled && setPublication(null));
+      .catch((err) => {
+        console.error("[reading page] could not load publication:", err);
+        if (!cancelled) {
+          setLoadError(err?.message ?? String(err));
+          setPublication(null);
+        }
+      });
     return () => {
       cancelled = true;
     };
@@ -43,9 +51,9 @@ function ReadingPage() {
       {publication === null && (
         <section className="mx-auto max-w-[1500px] px-6 py-20 lg:px-12 lg:py-28">
           <p className="mb-6 text-xs font-medium tracking-[0.25em] text-white/65">THEOREM / PUBLICATION</p>
-          <h1 className="text-5xl font-semibold leading-[1.06] tracking-[-0.045em]">Publication not found.</h1>
+          <h1 className="text-5xl font-semibold leading-[1.06] tracking-[-0.045em]">{loadError ? "This publication could not be loaded." : "Publication not found."}</h1>
           <p className="mt-7 max-w-xl text-base leading-8 text-white/80">
-            It may have been unpublished, or the link is mistyped.
+            {loadError || "It may have been unpublished, or the link is mistyped."}
           </p>
           <Link href="/" className={`mt-6 inline-block ${TEXT_LINK}`}>
             Back to Discover →
@@ -83,6 +91,7 @@ function ReadingPage() {
               <Link href="/" className={TEXT_LINK}>
                 Back to Discover
               </Link>
+              <ReportLink kind="publication" targetId={publication.id} />
             </div>
           </section>
 

@@ -5,6 +5,7 @@ import Link from "next/link";
 import SiteHeader from "@/components/SiteHeader";
 import SiteFooter from "@/components/SiteFooter";
 import MathText from "@/components/MathText";
+import ReportLink from "@/components/ReportLink";
 import { listPublications, type PublicationSummary } from "@/lib/publications";
 import { listIdeas, deleteIdea, type Idea } from "@/lib/ideas";
 import { createClient } from "@/lib/supabase/client";
@@ -181,6 +182,12 @@ export default function Home() {
 
               <div>
                 <MathText text={item.idea.body} className="max-w-3xl text-lg leading-9 md:text-xl" />
+
+                {myUserId !== item.idea.authorId && (
+                  <div className="mt-6">
+                    <ReportLink kind="idea" targetId={item.id} />
+                  </div>
+                )}
 
                 {myUserId === item.idea.authorId && (
                   <div className="mt-6 flex gap-6">
