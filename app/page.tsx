@@ -4,35 +4,69 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import SiteHeader from "@/components/SiteHeader";
 import SiteFooter from "@/components/SiteFooter";
+import MathText from "@/components/MathText";
 import { listPublications, type PublicationSummary } from "@/lib/publications";
+import { listIdeas, deleteIdea, type Idea } from "@/lib/ideas";
+import { createClient } from "@/lib/supabase/client";
 import { FIELDS } from "@/lib/fields";
+
+// One feed, two kinds of item.
+type FeedItem =
+  | { kind: "article"; id: string; date: number; publication: PublicationSummary }
+  | { kind: "idea"; id: string; date: number; idea: Idea };
 
 function formatDate(ms: number) {
   return new Date(ms).toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" });
 }
 
+const TEXT_LINK = "text-sm font-medium underline underline-offset-4 transition-opacity hover:opacity-60";
+
 export default function Home() {
   const [activeField, setActiveField] = useState<string>("ALL");
-  const [publications, setPublications] = useState<PublicationSummary[] | null>(null); // null = loading
+  const [feed, setFeed] = useState<FeedItem[] | null>(null); // null = loading
   const [failed, setFailed] = useState(false);
+  const [myUserId, setMyUserId] = useState<string | null>(null); // to show Delete on your own ideas
+  const [confirmingDeleteId, setConfirmingDeleteId] = useState<string | null>(null);
 
-  // Reload whenever the field filter changes.
+  useEffect(() => {
+    createClient()
+      .auth.getSession()
+      .then(({ data }) => setMyUserId(data.session?.user.id ?? null));
+  }, []);
+
+  async function load(field: string) {
+    const f = field === "ALL" ? undefined : field;
+    // Fetch articles and ideas at the same time.
+    const [publications, ideas] = await Promise.all([listPublications(f), listIdeas(f)]);
+    const items: FeedItem[] = [
+      ...publications.map((p) => ({ kind: "article" as const, id: p.id, date: p.publishedAt, publication: p })),
+      ...ideas.map((i) => ({ kind: "idea" as const, id: i.id, date: i.createdAt, idea: i })),
+    ];
+    return items.sort((a, b) => b.date - a.date); // newest first
+  }
+
   useEffect(() => {
     let cancelled = false;
-    setPublications(null);
+    setFeed(null);
     setFailed(false);
-    listPublications(activeField === "ALL" ? undefined : activeField)
-      .then((list) => !cancelled && setPublications(list))
+    load(activeField)
+      .then((items) => !cancelled && setFeed(items))
       .catch(() => {
         if (!cancelled) {
           setFailed(true);
-          setPublications([]);
+          setFeed([]);
         }
       });
     return () => {
       cancelled = true;
     };
   }, [activeField]);
+
+  async function removeIdea(id: string) {
+    await deleteIdea(id);
+    setConfirmingDeleteId(null);
+    setFeed((items) => items?.filter((item) => item.id !== id) ?? null);
+  }
 
   return (
     <main className="min-h-screen bg-[#111184] text-white">
@@ -77,68 +111,99 @@ export default function Home() {
           ))}
         </div>
 
-        {/* Publications */}
-        {publications === null && (
-          <p className="py-10 text-xs tracking-[0.15em] text-white/65">LOADING…</p>
-        )}
+        {feed === null && <p className="py-10 text-xs tracking-[0.15em] text-white/65">LOADING…</p>}
 
-        {publications !== null && publications.length === 0 && (
+        {feed !== null && feed.length === 0 && (
           <div className="border-b border-white/40 py-16">
             <p className="text-base leading-8 text-white/80">
               {failed
-                ? "Publications could not be loaded. Please try again."
+                ? "Discover could not be loaded. Please try again."
                 : activeField === "ALL"
-                  ? "Nothing has been published yet."
-                  : `Nothing has been published in ${activeField} yet.`}
+                  ? "Nothing has been shared yet."
+                  : `Nothing has been shared in ${activeField} yet.`}
             </p>
             {!failed && (
-              <Link
-                href="/create"
-                className="mt-4 inline-block text-sm font-medium underline underline-offset-4 transition-opacity hover:opacity-60"
-              >
-                Write the first one →
+              <Link href="/publish" className={`mt-4 inline-block ${TEXT_LINK}`}>
+                Share the first one →
               </Link>
             )}
           </div>
         )}
 
-        {publications?.map((publication) => (
-          <article
-            key={publication.id}
-            className="grid gap-5 border-b border-white/40 py-10 md:grid-cols-[220px_minmax(0,1fr)] md:gap-12"
-          >
-            <div>
-              <p className="text-xs font-medium tracking-[0.15em] text-white/75">
-                {publication.field.toUpperCase()}
-              </p>
-              <p className="mt-5 text-sm text-white/75">{publication.authorName}</p>
-              <p className="mt-1 text-xs leading-6 text-white/55">{formatDate(publication.publishedAt)}</p>
-            </div>
-
-            <div>
-              <Link href={`/p/${publication.slug}`}>
-                <h3 className="max-w-3xl text-3xl font-semibold leading-tight tracking-tight transition-opacity hover:opacity-80 md:text-4xl">
-                  {publication.title}
-                </h3>
-              </Link>
-
-              {publication.abstract && (
-                <p className="mt-4 line-clamp-3 max-w-2xl text-base leading-8 text-white/80">
-                  {publication.abstract}
+        {feed?.map((item) =>
+          item.kind === "article" ? (
+            /* ---------- Article ---------- */
+            <article
+              key={item.id}
+              className="grid gap-5 border-b border-white/40 py-10 md:grid-cols-[220px_minmax(0,1fr)] md:gap-12"
+            >
+              <div>
+                <p className="text-xs font-medium tracking-[0.15em] text-white/75">
+                  {item.publication.field.toUpperCase()}
                 </p>
-              )}
-
-              <div className="mt-6">
-                <Link
-                  href={`/p/${publication.slug}`}
-                  className="text-sm font-medium underline underline-offset-4 transition-opacity hover:opacity-60"
-                >
-                  Read publication →
-                </Link>
+                <p className="mt-3 text-sm text-white">ARTICLE</p>
+                <p className="mt-5 text-sm text-white/75">{item.publication.authorName}</p>
+                <p className="mt-1 text-xs leading-6 text-white/55">{formatDate(item.date)}</p>
               </div>
-            </div>
-          </article>
-        ))}
+
+              <div>
+                <Link href={`/p/${item.publication.slug}`}>
+                  <h3 className="max-w-3xl text-3xl font-semibold leading-tight tracking-tight transition-opacity hover:opacity-80 md:text-4xl">
+                    {item.publication.title}
+                  </h3>
+                </Link>
+                {item.publication.abstract && (
+                  <p className="mt-4 line-clamp-3 max-w-2xl text-base leading-8 text-white/80">
+                    {item.publication.abstract}
+                  </p>
+                )}
+                <div className="mt-6">
+                  <Link href={`/p/${item.publication.slug}`} className={TEXT_LINK}>
+                    Read publication →
+                  </Link>
+                </div>
+              </div>
+            </article>
+          ) : (
+            /* ---------- Idea ---------- */
+            <article
+              key={item.id}
+              className="grid gap-5 border-b border-white/40 py-10 md:grid-cols-[220px_minmax(0,1fr)] md:gap-12"
+            >
+              <div>
+                <p className="text-xs font-medium tracking-[0.15em] text-white/75">
+                  {item.idea.field.toUpperCase()}
+                </p>
+                <p className="mt-3 text-sm text-white">IDEA</p>
+                <p className="mt-5 text-sm text-white/75">{item.idea.authorName}</p>
+                <p className="mt-1 text-xs leading-6 text-white/55">{formatDate(item.date)}</p>
+              </div>
+
+              <div>
+                <MathText text={item.idea.body} className="max-w-3xl text-lg leading-9 md:text-xl" />
+
+                {myUserId === item.idea.authorId && (
+                  <div className="mt-6 flex gap-6">
+                    {confirmingDeleteId === item.id ? (
+                      <>
+                        <button onClick={() => removeIdea(item.id)} className={TEXT_LINK}>
+                          Delete permanently
+                        </button>
+                        <button onClick={() => setConfirmingDeleteId(null)} className={TEXT_LINK}>
+                          Keep it
+                        </button>
+                      </>
+                    ) : (
+                      <button onClick={() => setConfirmingDeleteId(item.id)} className={TEXT_LINK}>
+                        Delete
+                      </button>
+                    )}
+                  </div>
+                )}
+              </div>
+            </article>
+          )
+        )}
       </section>
 
       <SiteFooter />
