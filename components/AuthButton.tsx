@@ -36,7 +36,7 @@ export default function AuthButton() {
 
   return (
     <div>
-      <p className="mb-2 truncate px-1 text-xs text-paper/55">{user.email}</p>
+      <p className="mb-2 truncate px-1 text-xs text-accent/55">{user.email}</p>
       <button
         className={`${ITEM} ${INACTIVE}`}
         onClick={async () => {

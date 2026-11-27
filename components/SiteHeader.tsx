@@ -1,7 +1,7 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import AuthButton from "@/components/AuthButton";
-import Wordmark from "@/components/Wordmark";
+import LogoMark from "@/components/LogoMark";
 import { ACTIVE, INACTIVE, ITEM, PRIMARY, Icon } from "@/components/navStyles";
 
 type NavKey = "discover" | "library" | "about";
@@ -58,10 +58,10 @@ export default function SiteHeader({ active }: { active?: NavKey }) {
     <>
       <aside
         data-sidebar
-        className="fixed inset-y-0 left-0 z-40 hidden w-64 flex-col border-r border-paper/40 bg-ink px-5 py-8 lg:flex"
+        className="fixed inset-y-0 left-0 z-40 hidden w-64 flex-col border-r border-accent/40 bg-ink px-5 py-8 lg:flex"
       >
         <Link href="/" className="mb-10 px-1">
-          <Wordmark className="text-5xl" scratch={3} />
+          <LogoMark size={44} className="text-accent" />
         </Link>
         <NavLinks active={active} />
         <div className="mt-auto">
@@ -69,16 +69,16 @@ export default function SiteHeader({ active }: { active?: NavKey }) {
         </div>
       </aside>
 
-      <header className="border-b border-paper/40 lg:hidden">
+      <header className="border-b border-accent/40 lg:hidden">
         <div className="flex items-center justify-between px-6 py-4">
           <Link href="/">
-            <Wordmark className="text-4xl" scratch={3} />
+            <LogoMark size={34} className="text-accent" />
           </Link>
           <details className="relative">
             <summary className={`${ITEM} ${INACTIVE} cursor-pointer list-none [&::-webkit-details-marker]:hidden`}>
               MENU
             </summary>
-            <div className="absolute right-0 z-40 mt-2 flex w-64 flex-col border border-paper/40 bg-ink p-4">
+            <div className="absolute right-0 z-40 mt-2 flex w-64 flex-col border border-accent/40 bg-ink p-4">
               <NavLinks active={active} />
               <div className="mt-6">
                 <AuthButton />

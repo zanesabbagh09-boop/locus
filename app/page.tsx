@@ -6,6 +6,7 @@ import SiteHeader from "@/components/SiteHeader";
 import SiteFooter from "@/components/SiteFooter";
 import MathText from "@/components/MathText";
 import ReportLink from "@/components/ReportLink";
+import PdfThumb from "@/components/PdfThumb";
 import { listPublications, type PublicationSummary } from "@/lib/publications";
 import { listIdeas, deleteIdea, type Idea } from "@/lib/ideas";
 import { createClient } from "@/lib/supabase/client";
@@ -16,11 +17,21 @@ type FeedItem =
   | { kind: "article"; id: string; date: number; publication: PublicationSummary }
   | { kind: "idea"; id: string; date: number; idea: Idea };
 
-function formatDate(ms: number) {
-  return new Date(ms).toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" });
+// "NOV 26" for this year, "NOV 26, 2025" for older posts.
+function shortDate(ms: number) {
+  const d = new Date(ms);
+  const thisYear = d.getFullYear() === new Date().getFullYear();
+  return d
+    .toLocaleDateString("en-US", thisYear ? { month: "short", day: "numeric" } : { month: "short", day: "numeric", year: "numeric" })
+    .toUpperCase();
 }
 
-const TEXT_LINK = "text-sm font-medium underline underline-offset-4 transition-opacity hover:opacity-60";
+const EYEBROW = "text-[11px] font-medium tracking-[0.14em] text-paper/50";
+const BYLINE = "mt-3 text-[11px] tracking-[0.1em] text-paper/45";
+const SMALL_LINK = "text-xs text-paper/55 underline underline-offset-4 transition-colors hover:text-paper";
+const FILTER = "border px-4 py-2.5 text-xs transition-colors duration-200";
+const FILTER_ON = "border-accent bg-accent text-ink";
+const FILTER_OFF = "border-accent/50 text-accent hover:bg-accent hover:text-ink";
 
 export default function Home() {
   const [activeField, setActiveField] = useState<string>("ALL");
@@ -73,50 +84,28 @@ export default function Home() {
     <main className="min-h-screen bg-ink text-paper">
       <SiteHeader active="discover" />
 
-      {/* Introduction */}
-      <section className="mx-auto max-w-[1500px] px-6 py-20 lg:px-12 lg:py-28">
-        <p className="mb-6 text-xs font-medium tracking-[0.25em] text-paper/65">LOCUS / DISCOVER</p>
-        <h1 className="max-w-4xl text-5xl font-semibold leading-[1.06] tracking-[-0.045em] md:text-7xl">
-          Research without boundaries.
-        </h1>
-        <p className="mt-7 max-w-xl text-base leading-8 text-paper/80 md:text-lg">
-          Explore ideas, challenge existing work, and discover new perspectives across mathematics,
-          science, and beyond.
-        </p>
-      </section>
-
-      {/* Discovery Feed */}
-      <section className="mx-auto max-w-[1500px] px-6 pb-24 lg:px-12">
-        <div className="flex flex-wrap items-end justify-between gap-5 border-b border-paper pb-6">
-          <div>
-            <p className="mb-4 text-xs font-medium tracking-[0.25em] text-paper/65">LOCUS / PUBLICATIONS</p>
-            <h2 className="text-4xl font-semibold tracking-tight md:text-5xl">Discover</h2>
-          </div>
-          <p className="text-xs tracking-wide text-paper/65">IDEAS · RESEARCH · DISCOVERY</p>
-        </div>
+      <section className="mx-auto max-w-[760px] px-6 pb-24 pt-10 lg:pt-14">
+        <h1 className="sr-only">Discover</h1>
 
         {/* Fields */}
-        <div className="flex flex-wrap gap-2 border-b border-paper/40 py-5">
+        <div className="flex flex-wrap gap-2 border-b border-paper/10 pb-6">
           {["ALL", ...FIELDS].map((field) => (
             <button
               key={field}
+              aria-pressed={activeField === field}
               onClick={() => setActiveField(field)}
-              className={`border px-4 py-2.5 text-xs transition-colors duration-200 ${
-                activeField === field
-                  ? "border-paper bg-paper text-ink"
-                  : "border-paper/50 text-paper hover:bg-paper hover:text-ink"
-              }`}
+              className={`${FILTER} ${activeField === field ? FILTER_ON : FILTER_OFF}`}
             >
               {field.toUpperCase()}
             </button>
           ))}
         </div>
 
-        {feed === null && <p className="py-10 text-xs tracking-[0.15em] text-paper/65">LOADING…</p>}
+        {feed === null && <p className="py-10 text-xs tracking-[0.15em] text-paper/50">LOADING…</p>}
 
         {feed !== null && feed.length === 0 && (
-          <div className="border-b border-paper/40 py-16">
-            <p className="text-base leading-8 text-paper/80">
+          <div className="py-16">
+            <p className="text-base leading-7 text-paper/70">
               {failed
                 ? "Discover could not be loaded. Please try again."
                 : activeField === "ALL"
@@ -124,7 +113,7 @@ export default function Home() {
                   : `Nothing has been shared in ${activeField} yet.`}
             </p>
             {!failed && (
-              <Link href="/publish" className={`mt-4 inline-block ${TEXT_LINK}`}>
+              <Link href="/publish" className="mt-4 inline-block text-sm font-medium text-accent underline underline-offset-4 hover:opacity-80">
                 Share the first one →
               </Link>
             )}
@@ -133,83 +122,62 @@ export default function Home() {
 
         {feed?.map((item) =>
           item.kind === "article" ? (
-            /* ---------- Article ---------- */
-            <article
-              key={item.id}
-              className="grid gap-5 border-b border-paper/40 py-10 md:grid-cols-[220px_minmax(0,1fr)] md:gap-12"
-            >
-              <div>
-                <p className="text-xs font-medium tracking-[0.15em] text-paper/75">
-                  {item.publication.field.toUpperCase()}
-                </p>
-                <p className="mt-3 text-sm text-paper">ARTICLE</p>
-                <p className="mt-5 text-sm text-paper/75">{item.publication.authorName}</p>
-                <p className="mt-1 text-xs leading-6 text-paper/55">{formatDate(item.date)}</p>
-              </div>
-
-              <div>
+            /* ---------- Paper ---------- */
+            <article key={item.id} className="flex gap-6 border-b border-paper/10 py-7">
+              <div className="min-w-0 flex-1">
+                <p className={EYEBROW}>{item.publication.field.toUpperCase()} · PAPER</p>
                 <Link href={`/p/${item.publication.slug}`}>
-                  <h3 className="max-w-3xl text-3xl font-semibold leading-tight tracking-tight transition-opacity hover:opacity-80 md:text-4xl">
+                  <h2 className="mt-2 text-lg font-semibold leading-snug tracking-tight transition-opacity hover:opacity-80">
                     {item.publication.title}
-                  </h3>
+                  </h2>
                 </Link>
                 {item.publication.abstract && (
-                  <p className="mt-4 line-clamp-3 max-w-2xl text-base leading-8 text-paper/80">
-                    {item.publication.abstract}
-                  </p>
+                  <p className="mt-1.5 line-clamp-2 text-sm leading-6 text-paper/65">{item.publication.abstract}</p>
                 )}
-                <div className="mt-6">
-                  <Link href={`/p/${item.publication.slug}`} className={TEXT_LINK}>
-                    Read publication →
-                  </Link>
-                </div>
+                <p className={BYLINE}>
+                  {item.publication.authorName.toUpperCase()} · {shortDate(item.date)}
+                </p>
               </div>
+              {/* Same link as the title; hidden from keyboard/screen readers so it isn't announced twice. */}
+              <Link href={`/p/${item.publication.slug}`} tabIndex={-1} aria-hidden="true" className="transition-opacity hover:opacity-85">
+                <PdfThumb url={item.publication.pdfUrl} />
+              </Link>
             </article>
           ) : (
             /* ---------- Idea ---------- */
-            <article
-              key={item.id}
-              className="grid gap-5 border-b border-paper/40 py-10 md:grid-cols-[220px_minmax(0,1fr)] md:gap-12"
-            >
-              <div>
-                <p className="text-xs font-medium tracking-[0.15em] text-paper/75">
-                  {item.idea.field.toUpperCase()}
-                </p>
-                <p className="mt-3 text-sm text-paper">IDEA</p>
-                <p className="mt-5 text-sm text-paper/75">{item.idea.authorName}</p>
-                <p className="mt-1 text-xs leading-6 text-paper/55">{formatDate(item.date)}</p>
-              </div>
+            <article key={item.id} className="border-b border-paper/10 py-7">
+              <p className={EYEBROW}>{item.idea.field.toUpperCase()} · IDEA</p>
+              <MathText text={item.idea.body} className="mt-2 text-base leading-7" />
+              <p className={BYLINE}>
+                {item.idea.authorName.toUpperCase()} · {shortDate(item.date)}
+              </p>
 
-              <div>
-                <MathText text={item.idea.body} className="max-w-3xl text-lg leading-9 md:text-xl" />
+              {myUserId !== item.idea.authorId && (
+                <div className="mt-3">
+                  <ReportLink kind="idea" targetId={item.id} />
+                </div>
+              )}
 
-                {myUserId !== item.idea.authorId && (
-                  <div className="mt-6">
-                    <ReportLink kind="idea" targetId={item.id} />
-                  </div>
-                )}
-
-                {myUserId === item.idea.authorId && (
-                  <div className="mt-6 flex gap-6">
-                    {confirmingDeleteId === item.id ? (
-                      <>
-                        <button onClick={() => removeIdea(item.id)} className={TEXT_LINK}>
-                          Delete permanently
-                        </button>
-                        <button onClick={() => setConfirmingDeleteId(null)} className={TEXT_LINK}>
-                          Keep it
-                        </button>
-                      </>
-                    ) : (
-                      <button onClick={() => setConfirmingDeleteId(item.id)} className={TEXT_LINK}>
-                        Delete
+              {myUserId === item.idea.authorId && (
+                <div className="mt-3 flex gap-5">
+                  {confirmingDeleteId === item.id ? (
+                    <>
+                      <button onClick={() => removeIdea(item.id)} className={SMALL_LINK}>
+                        Delete permanently
                       </button>
-                    )}
-                  </div>
-                )}
-              </div>
+                      <button onClick={() => setConfirmingDeleteId(null)} className={SMALL_LINK}>
+                        Keep it
+                      </button>
+                    </>
+                  ) : (
+                    <button onClick={() => setConfirmingDeleteId(item.id)} className={SMALL_LINK}>
+                      Delete
+                    </button>
+                  )}
+                </div>
+              )}
             </article>
-          )
+          ),
         )}
       </section>
 

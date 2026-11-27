@@ -14,6 +14,7 @@ export type PublicationSummary = {
   field: string;
   publishedAt: number; // ms since 1970
   updatedAt: number;
+  pdfUrl: string; // public link to the PDF (with a ?v= cache-buster)
 };
 
 // Everything, for the reading page and the editor.
@@ -23,11 +24,10 @@ export type Publication = PublicationSummary & {
   source: string;
   design: DesignSettings;
   pdfPath: string;
-  pdfUrl: string; // public download link (with a ?v= cache-buster)
 };
 
-const SUMMARY_COLUMNS = "id, slug, author_name, title, abstract, field, published_at, updated_at";
-const FULL_COLUMNS = `${SUMMARY_COLUMNS}, author_id, document_id, source, design, pdf_path`;
+const SUMMARY_COLUMNS = "id, slug, author_name, title, abstract, field, published_at, updated_at, pdf_path";
+const FULL_COLUMNS = `${SUMMARY_COLUMNS}, author_id, document_id, source, design`;
 
 // The database row shape (snake_case), loosely typed.
 type Row = Record<string, any>;
@@ -42,12 +42,13 @@ function toSummary(row: Row): PublicationSummary {
     field: row.field,
     publishedAt: Date.parse(row.published_at),
     updatedAt: Date.parse(row.updated_at),
+    // new link after every update → no stale PDFs
+    pdfUrl: `${createClient().storage.from("publications").getPublicUrl(row.pdf_path).data.publicUrl}?v=${Date.parse(row.updated_at)}`,
   };
 }
 
 function toPublication(row: Row): Publication {
   const summary = toSummary(row);
-  const { data } = createClient().storage.from("publications").getPublicUrl(row.pdf_path);
   return {
     ...summary,
     authorId: row.author_id,
@@ -55,7 +56,6 @@ function toPublication(row: Row): Publication {
     source: row.source,
     design: row.design,
     pdfPath: row.pdf_path,
-    pdfUrl: `${data.publicUrl}?v=${summary.updatedAt}`, // new link after every update → no stale PDFs
   };
 }
 

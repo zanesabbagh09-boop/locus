@@ -2,13 +2,14 @@
 
 /* locus colors: change them here and the whole site follows. */
 @theme {
-  --color-ink: #03061C;   /* background */
-  --color-paper: #F9F21F; /* text, lines, buttons */
+  --color-ink: #03061C;    /* background */
+  --color-paper: #EEEBDD;  /* text and lines (warm off-white) */
+  --color-accent: #F9F21F; /* logo, Create, filters, links */
 }
 
 :root {
   --background: #03061C;
-  --foreground: #F9F21F;
+  --foreground: #EEEBDD;
 }
 
 @theme inline {
@@ -21,7 +22,7 @@
 body {
   background: var(--background);
   color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  font-family: var(--font-geist-sans), Arial, Helvetica, sans-serif;
 }
 
 /* Big screens: when a page shows the sidebar, push its content right by the sidebar width (w-64 = 16rem). */
