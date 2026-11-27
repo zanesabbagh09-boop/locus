@@ -27,7 +27,8 @@ body {
 
 /* Big screens: when a page shows the sidebar, push its content right by the sidebar width (w-64 = 16rem). */
 @media (min-width: 64rem) {
-  body:has([data-sidebar]) {
+  /* Ignore a sidebar inside a page Next.js keeps hidden for instant Back (React marks it display: none). */
+  body:has([data-sidebar]:not([style*="display: none"] [data-sidebar])) {
     padding-left: 16rem;
   }
 }
