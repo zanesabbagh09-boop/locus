@@ -114,18 +114,18 @@ const sortedPublications = [...filteredPublications].sort((a, b) => {
   return new Date(b.date).getTime() - new Date(a.date).getTime();
 });
   return (
-    <main className="min-h-screen bg-[#111184] text-white">
+    <main className="min-h-screen bg-ink text-paper">
       {/* Header */}
       <SiteHeader active="about" />
 
       {/* Section links: jump to parts of this page */}
       <div className="mx-auto max-w-[1500px] px-6 lg:px-12">
-        <nav className="flex flex-wrap gap-2 border-b border-white/40 py-5">
+        <nav className="flex flex-wrap gap-2 border-b border-paper/40 py-5">
           {navigation.map((item) => (
             <a
               key={item.label}
               href={item.href}
-              className="border border-white/50 px-4 py-2.5 text-xs text-white transition-colors duration-200 hover:bg-white hover:text-[#111184]"
+              className="border border-paper/50 px-4 py-2.5 text-xs text-paper transition-colors duration-200 hover:bg-paper hover:text-ink"
             >
               {item.label}
             </a>
@@ -139,7 +139,7 @@ const sortedPublications = [...filteredPublications].sort((a, b) => {
         className="mx-auto max-w-[1500px] px-6 py-24 lg:px-12 lg:py-32"
       >
         <div className="max-w-[850px]">
-  <p className="mb-6 text-xs font-medium tracking-[0.2em] text-white/70">
+  <p className="mb-6 text-xs font-medium tracking-[0.2em] text-paper/70">
     AN INDEPENDENT RESEARCH PLATFORM
   </p>
 
@@ -147,7 +147,7 @@ const sortedPublications = [...filteredPublications].sort((a, b) => {
     Ideas deserve a place to be developed, challenged, and shared.
   </h1>
 
-  <p className="mt-9 max-w-xl text-base leading-8 text-white/80 md:text-lg">
+  <p className="mt-9 max-w-xl text-base leading-8 text-paper/80 md:text-lg">
     locus brings together people interested in mathematics,
     science, and intellectual discovery. Publish your work,
     explore research, and participate in the exchange of ideas.
@@ -156,14 +156,14 @@ const sortedPublications = [...filteredPublications].sort((a, b) => {
   <div className="mt-10 flex flex-wrap gap-3">
     <a
       href="#publishing"
-      className="border border-white bg-white px-6 py-3 text-sm text-black transition-colors duration-200 hover:bg-[#111184] hover:text-white"
+      className="border border-paper bg-paper px-6 py-3 text-sm text-ink transition-colors duration-200 hover:bg-ink hover:text-paper"
     >
       Start publishing →
     </a>
 
     <a
       href="#research"
-      className="border border-white px-6 py-3 text-sm transition-colors duration-200 hover:bg-white hover:text-black"
+      className="border border-paper px-6 py-3 text-sm transition-colors duration-200 hover:bg-paper hover:text-ink"
     >
       Explore research
     </a>
@@ -178,18 +178,18 @@ const sortedPublications = [...filteredPublications].sort((a, b) => {
       >
         <div className="grid gap-8 md:grid-cols-3 md:gap-6">
           {features.map((feature) => (
-            <article key={feature.title} className="border-t border-white pt-5">
+            <article key={feature.title} className="border-t border-paper pt-5">
               <h2 className="text-2xl font-semibold tracking-tight">
                 {feature.title}
               </h2>
 
-              <p className="mt-5 max-w-sm text-base leading-7 text-white/85">
+              <p className="mt-5 max-w-sm text-base leading-7 text-paper/85">
                 {feature.description}
               </p>
 
               <a
                 href="#research"
-                className="mt-12 inline-block border-b border-white pb-1 text-sm font-medium transition-opacity duration-200 hover:opacity-60"
+                className="mt-12 inline-block border-b border-paper pb-1 text-sm font-medium transition-opacity duration-200 hover:opacity-60"
               >
                 Learn more →
               </a>
@@ -203,32 +203,32 @@ const sortedPublications = [...filteredPublications].sort((a, b) => {
   id="research"
   className="mx-auto max-w-[1500px] px-6 py-20 lg:px-12 lg:py-24"
 >
-  <div className="flex items-end justify-between border-b border-white pb-6">
+  <div className="flex items-end justify-between border-b border-paper pb-6">
     <div>
-      <p className="mb-5 text-xs font-medium tracking-[0.25em] text-white/70">
+      <p className="mb-5 text-xs font-medium tracking-[0.25em] text-paper/70">
         LOCUS / DISCOVER
       </p>
       <h2 className="text-4xl font-semibold tracking-tight md:text-5xl">
         Featured research
       </h2>
     </div>
-<div className="flex flex-wrap gap-2 border-b border-white/40 py-5">
+<div className="flex flex-wrap gap-2 border-b border-paper/40 py-5">
   {categories.map((category) => (
     <button
       key={category}
       onClick={() => setActiveCategory(category)}
       className={`border px-4 py-2 text-xs transition-colors duration-200 ${
         activeCategory === category
-          ? "border-white bg-white text-[#111184]"
-          : "border-white/40 text-white hover:bg-white hover:text-[#111184]"
+          ? "border-paper bg-paper text-ink"
+          : "border-paper/40 text-paper hover:bg-paper hover:text-ink"
       }`}
     >
       {category}
     </button>
   ))}
 </div>
-<div className="flex flex-wrap items-center justify-between gap-4 border-b border-white/40 py-5">
-  <p className="text-xs tracking-[0.15em] text-white/70">
+<div className="flex flex-wrap items-center justify-between gap-4 border-b border-paper/40 py-5">
+  <p className="text-xs tracking-[0.15em] text-paper/70">
     SORT BY
   </p>
 
@@ -243,8 +243,8 @@ const sortedPublications = [...filteredPublications].sort((a, b) => {
         onClick={() => setSortBy(option.value)}
         className={`border px-4 py-2 text-xs transition-colors duration-200 ${
           sortBy === option.value
-            ? "border-white bg-white text-[#111184]"
-            : "border-white/40 text-white hover:bg-white hover:text-[#111184]"
+            ? "border-paper bg-paper text-ink"
+            : "border-paper/40 text-paper hover:bg-paper hover:text-ink"
         }`}
       >
         {option.label}
@@ -264,22 +264,22 @@ const sortedPublications = [...filteredPublications].sort((a, b) => {
     {sortedPublications.map((publication) => (
       <article
         key={publication.title}
-        className="grid gap-5 border-b border-white/40 py-10 transition-colors duration-200 md:grid-cols-[220px_minmax(0,1fr)] md:gap-12"
+        className="grid gap-5 border-b border-paper/40 py-10 transition-colors duration-200 md:grid-cols-[220px_minmax(0,1fr)] md:gap-12"
       >
      <div>
-        <p className="text-xs font-medium tracking-[0.15em] text-white/70">
+        <p className="text-xs font-medium tracking-[0.15em] text-paper/70">
     {publication.category}
        </p>
   
-        <p className="mt-3 text-sm text-white">
+        <p className="mt-3 text-sm text-paper">
     {publication.type}
         </p>
 
-        <p className="mt-2 text-sm text-white/70">
+        <p className="mt-2 text-sm text-paper/70">
     {publication.author}
         </p>
 
-        <p className="mt-1 text-xs text-white/60">
+        <p className="mt-1 text-xs text-paper/60">
     {publication.date} · {publication.readTime}
         </p>
     </div>
@@ -289,7 +289,7 @@ const sortedPublications = [...filteredPublications].sort((a, b) => {
             {publication.title}
           </h3>
 
-          <p className="mt-4 max-w-2xl text-base leading-8 text-white/80">
+          <p className="mt-4 max-w-2xl text-base leading-8 text-paper/80">
             {publication.description}
           </p>
 
@@ -299,7 +299,7 @@ const sortedPublications = [...filteredPublications].sort((a, b) => {
           >
             Read publication →
           </a>
-          <p className="mt-5 text-xs text-white/60">
+          <p className="mt-5 text-xs text-paper/60">
   {publication.views.toLocaleString()} reads · {publication.comments} comments
 </p>
         </div>
@@ -312,8 +312,8 @@ const sortedPublications = [...filteredPublications].sort((a, b) => {
   id="questions"
   className="mx-auto max-w-[1500px] px-6 py-20 lg:px-12 lg:py-24"
 >
-  <div className="border-b border-white pb-6">
-    <p className="mb-5 text-xs font-medium tracking-[0.25em] text-white/70">
+  <div className="border-b border-paper pb-6">
+    <p className="mb-5 text-xs font-medium tracking-[0.25em] text-paper/70">
       LOCUS / FAQ
     </p>
     <h2 className="text-4xl font-semibold tracking-tight md:text-5xl">
@@ -325,12 +325,12 @@ const sortedPublications = [...filteredPublications].sort((a, b) => {
     {questions.map((question) => (
       <article
         key={question.title}
-        className="border-b border-white/40 py-8"
+        className="border-b border-paper/40 py-8"
       >
         <h3 className="text-xl font-semibold tracking-tight">
           {question.title}
         </h3>
-        <p className="mt-4 max-w-lg text-base leading-7 text-white/80">
+        <p className="mt-4 max-w-lg text-base leading-7 text-paper/80">
           {question.description}
         </p>
       </article>

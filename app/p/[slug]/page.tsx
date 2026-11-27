@@ -14,7 +14,7 @@ function formatDate(ms: number) {
 }
 
 const PRIMARY =
-  "border border-white bg-white px-5 py-3 text-xs font-semibold text-[#111184] transition-colors hover:bg-transparent hover:text-white";
+  "border border-paper bg-paper px-5 py-3 text-xs font-semibold text-ink transition-colors hover:bg-transparent hover:text-paper";
 const TEXT_LINK = "text-sm font-medium underline underline-offset-4 transition-opacity hover:opacity-60";
 
 function ReadingPage() {
@@ -39,20 +39,20 @@ function ReadingPage() {
   }, [slug]);
 
   return (
-    <main className="min-h-screen bg-[#111184] text-white">
+    <main className="min-h-screen bg-ink text-paper">
       <SiteHeader />
 
       {publication === undefined && (
         <section className="mx-auto max-w-[1500px] px-6 py-20 lg:px-12 lg:py-28">
-          <p className="text-xs font-medium tracking-[0.25em] text-white/65">LOADING…</p>
+          <p className="text-xs font-medium tracking-[0.25em] text-paper/65">LOADING…</p>
         </section>
       )}
 
       {publication === null && (
         <section className="mx-auto max-w-[1500px] px-6 py-20 lg:px-12 lg:py-28">
-          <p className="mb-6 text-xs font-medium tracking-[0.25em] text-white/65">LOCUS / PUBLICATION</p>
+          <p className="mb-6 text-xs font-medium tracking-[0.25em] text-paper/65">LOCUS / PUBLICATION</p>
           <h1 className="text-5xl font-semibold leading-[1.06] tracking-[-0.045em]">{loadError ? "This publication could not be loaded." : "Publication not found."}</h1>
-          <p className="mt-7 max-w-xl text-base leading-8 text-white/80">
+          <p className="mt-7 max-w-xl text-base leading-8 text-paper/80">
             {loadError || "It may have been unpublished, or the link is mistyped."}
           </p>
           <Link href="/" className={`mt-6 inline-block ${TEXT_LINK}`}>
@@ -65,21 +65,21 @@ function ReadingPage() {
         <>
           {/* Title block */}
           <section className="mx-auto max-w-[1500px] px-6 py-20 lg:px-12 lg:py-24">
-            <p className="mb-6 text-xs font-medium tracking-[0.25em] text-white/65">
+            <p className="mb-6 text-xs font-medium tracking-[0.25em] text-paper/65">
               LOCUS / {publication.field.toUpperCase()}
             </p>
             <h1 className="max-w-5xl text-5xl font-semibold leading-[1.06] tracking-[-0.045em] md:text-7xl">
               {publication.title}
             </h1>
-            <p className="mt-7 text-sm text-white/75">
+            <p className="mt-7 text-sm text-paper/75">
               {publication.authorName} · {formatDate(publication.publishedAt)}
               {publication.updatedAt - publication.publishedAt > 60_000 && (
-                <span className="text-white/55"> · updated {formatDate(publication.updatedAt)}</span>
+                <span className="text-paper/55"> · updated {formatDate(publication.updatedAt)}</span>
               )}
             </p>
 
             {publication.abstract && (
-              <p className="mt-8 max-w-2xl whitespace-pre-line text-base leading-8 text-white/80 md:text-lg">
+              <p className="mt-8 max-w-2xl whitespace-pre-line text-base leading-8 text-paper/80 md:text-lg">
                 {publication.abstract}
               </p>
             )}
@@ -97,7 +97,7 @@ function ReadingPage() {
 
           {/* The paper */}
           <section className="mx-auto max-w-[1500px] px-6 pb-24 lg:px-12">
-            <div className="h-[85vh] border-y border-white">
+            <div className="h-[85vh] border-y border-paper">
               <PdfViewer url={publication.pdfUrl} />
             </div>
           </section>
@@ -112,7 +112,7 @@ function ReadingPage() {
 // The slug only exists when someone visits, so the production pre-build needs a Suspense boundary.
 export default function PublicationPage() {
   return (
-    <Suspense fallback={<main className="min-h-screen bg-[#111184]" />}>
+    <Suspense fallback={<main className="min-h-screen bg-ink" />}>
       <ReadingPage />
     </Suspense>
   );

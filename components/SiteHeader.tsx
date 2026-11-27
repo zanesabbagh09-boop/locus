@@ -1,49 +1,92 @@
 import Link from "next/link";
+import type { ReactNode } from "react";
 import AuthButton from "@/components/AuthButton";
 import Wordmark from "@/components/Wordmark";
-
+import { ACTIVE, INACTIVE, ITEM, PRIMARY, Icon } from "@/components/navStyles";
 
 type NavKey = "discover" | "library" | "about";
 
-const NAV_ITEMS: { key: NavKey; label: string; href: string }[] = [
-  { key: "discover", label: "DISCOVER", href: "/" },
-  { key: "library", label: "MY LIBRARY", href: "/library" },
-  { key: "about", label: "ABOUT", href: "/about" },
+const NAV_ITEMS: { key: NavKey; label: string; href: string; icon: ReactNode }[] = [
+  {
+    key: "discover",
+    label: "DISCOVER",
+    href: "/",
+    icon: <Icon><circle cx="12" cy="12" r="9" /><path d="M15.5 8.5l-2 5-5 2 2-5z" /></Icon>,
+  },
+  {
+    key: "library",
+    label: "MY LIBRARY",
+    href: "/library",
+    icon: <Icon><path d="M4 4h4v16H4zM10 4h4v16h-4zM16.5 4.6l3.8-1 2 15.8-3.8 1z" /></Icon>,
+  },
+  {
+    key: "about",
+    label: "ABOUT",
+    href: "/about",
+    icon: <Icon><circle cx="12" cy="12" r="9" /><path d="M12 11v6M12 7v1.5" /></Icon>,
+  },
 ];
 
-// Same classes as the original homepage header.
-const ACTIVE =
-  "border border-white bg-white px-5 py-3 text-xs text-[#111184] transition-colors hover:bg-transparent hover:text-white";
-const INACTIVE =
-  "border border-white px-5 py-3 text-xs text-white transition-colors hover:bg-white hover:text-[#111184]";
-const PRIMARY =
-  "border border-white bg-white px-5 py-3 text-xs font-semibold text-[#111184] transition-colors hover:bg-transparent hover:text-white";
+function NavLinks({ active }: { active?: NavKey }) {
+  return (
+    <>
+      <nav className="flex flex-col gap-2">
+        {NAV_ITEMS.map((item) => (
+          <Link
+            key={item.key}
+            href={item.href}
+            aria-current={item.key === active ? "page" : undefined}
+            className={`${ITEM} ${item.key === active ? ACTIVE : INACTIVE}`}
+          >
+            {item.icon}
+            {item.label}
+          </Link>
+        ))}
+      </nav>
+      <Link href="/create" className={`${ITEM} ${PRIMARY} mt-6`}>
+        <Icon><path d="M12 5v14M5 12h14" /></Icon>
+        CREATE →
+      </Link>
+    </>
+  );
+}
 
-// `active` = which nav button is filled (the page you're on). Leave it out on pages not in the nav.
+// Sidebar on big screens, top bar + MENU on phones.
+// `active` = which button is filled (the page you're on). Leave it out on pages not in the nav.
 export default function SiteHeader({ active }: { active?: NavKey }) {
   return (
-    <header className="border-b border-white">
-      <div className="mx-auto flex max-w-[1500px] items-center justify-between px-6 py-5 lg:px-12">
-        <Link href="/"><Wordmark className="text-5xl" scratch={3} /></Link>
-
-        <nav className="flex items-center gap-2">
-          {NAV_ITEMS.map((item) => (
-            <Link
-              key={item.key}
-              href={item.href}
-              className={item.key === active ? ACTIVE : INACTIVE}
-            >
-              {item.label}
-            </Link>
-          ))}
-
+    <>
+      <aside
+        data-sidebar
+        className="fixed inset-y-0 left-0 z-40 hidden w-64 flex-col border-r border-paper/40 bg-ink px-5 py-8 lg:flex"
+      >
+        <Link href="/" className="mb-10 px-1">
+          <Wordmark className="text-5xl" scratch={3} />
+        </Link>
+        <NavLinks active={active} />
+        <div className="mt-auto">
           <AuthButton />
+        </div>
+      </aside>
 
-          <Link href="/create" className={PRIMARY}>
-            CREATE →
+      <header className="border-b border-paper/40 lg:hidden">
+        <div className="flex items-center justify-between px-6 py-4">
+          <Link href="/">
+            <Wordmark className="text-4xl" scratch={3} />
           </Link>
-        </nav>
-      </div>
-    </header>
+          <details className="relative">
+            <summary className={`${ITEM} ${INACTIVE} cursor-pointer list-none [&::-webkit-details-marker]:hidden`}>
+              MENU
+            </summary>
+            <div className="absolute right-0 z-40 mt-2 flex w-64 flex-col border border-paper/40 bg-ink p-4">
+              <NavLinks active={active} />
+              <div className="mt-6">
+                <AuthButton />
+              </div>
+            </div>
+          </details>
+        </div>
+      </header>
+    </>
   );
 }

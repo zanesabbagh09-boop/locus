@@ -10,7 +10,7 @@ import { postIdea, IDEA_MAX_LENGTH } from "@/lib/ideas";
 import { FIELDS } from "@/lib/fields";
 
 const PRIMARY =
-  "border border-white bg-white px-5 py-3 text-xs font-semibold text-[#111184] transition-colors hover:bg-transparent hover:text-white disabled:opacity-50";
+  "border border-paper bg-paper px-5 py-3 text-xs font-semibold text-ink transition-colors hover:bg-transparent hover:text-paper disabled:opacity-50";
 const TEXT_LINK = "text-sm font-medium underline underline-offset-4 transition-opacity hover:opacity-60";
 
 export default function PublishPage() {
@@ -43,15 +43,15 @@ export default function PublishPage() {
   }
 
   return (
-    <main className="min-h-screen bg-[#111184] text-white">
+    <main className="min-h-screen bg-ink text-paper">
       <SiteHeader />
 
       <section className="mx-auto max-w-[1500px] px-6 py-20 lg:px-12 lg:py-28">
-        <p className="mb-6 text-xs font-medium tracking-[0.25em] text-white/65">LOCUS / PUBLISH</p>
+        <p className="mb-6 text-xs font-medium tracking-[0.25em] text-paper/65">LOCUS / PUBLISH</p>
         <h1 className="max-w-4xl text-5xl font-semibold leading-[1.06] tracking-[-0.045em] md:text-7xl">
           What are you sharing?
         </h1>
-        <p className="mt-7 max-w-xl text-base leading-8 text-white/80 md:text-lg">
+        <p className="mt-7 max-w-xl text-base leading-8 text-paper/80 md:text-lg">
           Contribute to the exchange of ideas. Share a thought or publish a complete article.
         </p>
 
@@ -59,7 +59,7 @@ export default function PublishPage() {
         <div className="mt-16 grid gap-6 md:grid-cols-2">
           <button
             onClick={() => setShowIdeaForm(!showIdeaForm)}
-            className="border border-white/50 p-10 text-left transition-colors hover:bg-white hover:text-[#111184]"
+            className="border border-paper/50 p-10 text-left transition-colors hover:bg-paper hover:text-ink"
           >
             <p className="mb-12 text-xs tracking-[0.2em] opacity-60">01 / IDEA</p>
             <h2 className="mb-4 text-3xl">Share an idea</h2>
@@ -71,7 +71,7 @@ export default function PublishPage() {
 
           <Link
             href="/create"
-            className="border border-white/50 p-10 transition-colors hover:bg-white hover:text-[#111184]"
+            className="border border-paper/50 p-10 transition-colors hover:bg-paper hover:text-ink"
           >
             <p className="mb-12 text-xs tracking-[0.2em] opacity-60">02 / ARTICLE</p>
             <h2 className="mb-4 text-3xl">Write an article</h2>
@@ -84,19 +84,19 @@ export default function PublishPage() {
 
         {/* The idea form */}
         {showIdeaForm && (
-          <div className="mt-12 border-t border-white/40 pt-10">
-            <p className="mb-8 text-xs font-medium tracking-[0.25em] text-white/65">SHARE AN IDEA</p>
+          <div className="mt-12 border-t border-paper/40 pt-10">
+            <p className="mb-8 text-xs font-medium tracking-[0.25em] text-paper/65">SHARE AN IDEA</p>
 
             {signedIn === false ? (
               <div>
-                <p className="text-base leading-8 text-white/80">Sharing an idea needs an account.</p>
+                <p className="text-base leading-8 text-paper/80">Sharing an idea needs an account.</p>
                 <Link href="/sign-in" className={`mt-4 inline-block ${TEXT_LINK}`}>
                   Sign in to share →
                 </Link>
               </div>
             ) : posted ? (
               <div>
-                <p className="text-base leading-8 text-white/80">Shared. It&apos;s now on Discover.</p>
+                <p className="text-base leading-8 text-paper/80">Shared. It&apos;s now on Discover.</p>
                 <div className="mt-4 flex gap-6">
                   <Link href="/" className={TEXT_LINK}>
                     See it on Discover →
@@ -114,10 +114,10 @@ export default function PublishPage() {
                   maxLength={IDEA_MAX_LENGTH}
                   placeholder="What's on your mind?"
                   rows={6}
-                  className="w-full resize-none border-b border-white/40 bg-transparent py-4 text-base leading-8 outline-none placeholder:text-white/40"
+                  className="w-full resize-none border-b border-paper/40 bg-transparent py-4 text-base leading-8 outline-none placeholder:text-paper/40"
                 />
 
-                <div className="mt-3 flex flex-wrap justify-between gap-4 text-xs text-white/55">
+                <div className="mt-3 flex flex-wrap justify-between gap-4 text-xs text-paper/55">
                   <span>Use $…$ for inline math and $$…$$ for display math.</span>
                   <span>
                     {body.length} / {IDEA_MAX_LENGTH}
@@ -125,8 +125,8 @@ export default function PublishPage() {
                 </div>
 
                 {body.trim() && (
-                  <div className="mt-8 border-l border-white/40 pl-6">
-                    <p className="mb-3 text-xs tracking-[0.2em] text-white/55">PREVIEW</p>
+                  <div className="mt-8 border-l border-paper/40 pl-6">
+                    <p className="mb-3 text-xs tracking-[0.2em] text-paper/55">PREVIEW</p>
                     <MathText text={body} className="text-lg leading-8" />
                   </div>
                 )}
@@ -135,7 +135,7 @@ export default function PublishPage() {
                   <select
                     value={field}
                     onChange={(e) => setField(e.target.value)}
-                    className="border border-white/40 bg-[#111184] px-4 py-3 text-sm text-white"
+                    className="border border-paper/40 bg-ink px-4 py-3 text-sm text-paper"
                   >
                     <option value="">Choose a field</option>
                     {FIELDS.map((f) => (
@@ -150,7 +150,7 @@ export default function PublishPage() {
                   </button>
                 </div>
 
-                {message && <p className="mt-6 text-sm text-white/80">{message}</p>}
+                {message && <p className="mt-6 text-sm text-paper/80">{message}</p>}
               </>
             )}
           </div>

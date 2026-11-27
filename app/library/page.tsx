@@ -93,25 +93,25 @@ export default function LibraryPage() {
   }
 
   return (
-    <main className="min-h-screen bg-[#111184] text-white">
+    <main className="min-h-screen bg-ink text-paper">
       <SiteHeader active="library" />
 
       {/* Introduction */}
       <section className="mx-auto max-w-[1500px] px-6 py-20 lg:px-12 lg:py-28">
-        <p className="mb-6 text-xs font-medium tracking-[0.25em] text-white/65">LOCUS / LIBRARY</p>
+        <p className="mb-6 text-xs font-medium tracking-[0.25em] text-paper/65">LOCUS / LIBRARY</p>
         <h1 className="max-w-4xl text-5xl font-semibold leading-[1.06] tracking-[-0.045em] md:text-7xl">
           My Library.
         </h1>
-        <p className="mt-7 max-w-xl text-base leading-8 text-white/80 md:text-lg">
+        <p className="mt-7 max-w-xl text-base leading-8 text-paper/80 md:text-lg">
           Your documents. Private until you choose to publish.
         </p>
       </section>
 
       {/* Documents */}
       <section className="mx-auto max-w-[1500px] px-6 pb-24 lg:px-12">
-        <div className="flex flex-wrap items-end justify-between gap-5 border-b border-white pb-6">
+        <div className="flex flex-wrap items-end justify-between gap-5 border-b border-paper pb-6">
           <h2 className="text-4xl font-semibold tracking-tight md:text-5xl">Documents</h2>
-          <p className="text-xs tracking-wide text-white/65">
+          <p className="text-xs tracking-wide text-paper/65">
             {documents === null
               ? "LOADING…"
               : `${documents.length} ${documents.length === 1 ? "DOCUMENT" : "DOCUMENTS"} · ${
@@ -122,8 +122,8 @@ export default function LibraryPage() {
 
         {/* Signed out: explain where documents live */}
         {!signedIn && documents !== null && (
-          <div className="flex flex-wrap items-center justify-between gap-4 border-b border-white/40 py-6">
-            <p className="text-sm text-white/80">
+          <div className="flex flex-wrap items-center justify-between gap-4 border-b border-paper/40 py-6">
+            <p className="text-sm text-paper/80">
               These documents exist only in this browser.
             </p>
             <Link href="/sign-in" className={TEXT_LINK}>
@@ -134,21 +134,21 @@ export default function LibraryPage() {
 
         {/* Signed in, but some documents are still only in this browser */}
         {signedIn && browserOnlyCount > 0 && (
-          <div className="flex flex-wrap items-center justify-between gap-4 border-b border-white/40 py-6">
-            <p className="text-sm text-white/80">
+          <div className="flex flex-wrap items-center justify-between gap-4 border-b border-paper/40 py-6">
+            <p className="text-sm text-paper/80">
               {browserOnlyCount} {browserOnlyCount === 1 ? "document is" : "documents are"} saved only
               in this browser.
             </p>
             <button onClick={moveIntoAccount} disabled={moving} className={TEXT_LINK}>
               {moving ? "Moving…" : "Move them into your account →"}
             </button>
-            {moveError && <p className="w-full text-sm text-white/80">{moveError}</p>}
+            {moveError && <p className="w-full text-sm text-paper/80">{moveError}</p>}
           </div>
         )}
 
         {documents !== null && documents.length === 0 && (
-          <div className="border-b border-white/40 py-16">
-            <p className="text-base leading-8 text-white/80">No documents yet.</p>
+          <div className="border-b border-paper/40 py-16">
+            <p className="text-base leading-8 text-paper/80">No documents yet.</p>
             <Link href="/create" className={`mt-4 inline-block ${TEXT_LINK}`}>
               Create your first document →
             </Link>
@@ -158,17 +158,17 @@ export default function LibraryPage() {
         {documents?.map((doc) => (
           <article
             key={doc.id}
-            className="grid gap-5 border-b border-white/40 py-10 md:grid-cols-[220px_minmax(0,1fr)] md:gap-12"
+            className="grid gap-5 border-b border-paper/40 py-10 md:grid-cols-[220px_minmax(0,1fr)] md:gap-12"
           >
             <div>
-              <p className="text-xs font-medium tracking-[0.15em] text-white/75">
+              <p className="text-xs font-medium tracking-[0.15em] text-paper/75">
                 {doc.metadata.field ? doc.metadata.field.toUpperCase() : "NO FIELD"}
               </p>
-              <p className="mt-3 text-sm text-white">
+              <p className="mt-3 text-sm text-paper">
                 {publishedSlugs.has(doc.id) ? "PUBLISHED" : "DRAFT · PRIVATE"}
               </p>
-              <p className="mt-5 text-sm text-white/75">{doc.metadata.author}</p>
-              <p className="mt-1 text-xs leading-6 text-white/55">Edited {formatDate(doc.updatedAt)}</p>
+              <p className="mt-5 text-sm text-paper/75">{doc.metadata.author}</p>
+              <p className="mt-1 text-xs leading-6 text-paper/55">Edited {formatDate(doc.updatedAt)}</p>
             </div>
 
             <div>
@@ -176,8 +176,8 @@ export default function LibraryPage() {
                 {doc.metadata.title || "Untitled"}
               </h3>
 
-              <p className="mt-4 line-clamp-2 max-w-2xl text-base leading-8 text-white/80">
-                {doc.metadata.abstract.trim() || <span className="text-white/50">No abstract yet.</span>}
+              <p className="mt-4 line-clamp-2 max-w-2xl text-base leading-8 text-paper/80">
+                {doc.metadata.abstract.trim() || <span className="text-paper/50">No abstract yet.</span>}
               </p>
 
               <div className="mt-6 flex flex-wrap items-center gap-6">

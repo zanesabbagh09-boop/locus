@@ -56,15 +56,15 @@ const SECTIONS: { heading: string; body: string }[] = [
 
 export default function PrivacyPage() {
   return (
-    <main className="min-h-screen bg-[#111184] text-white">
+    <main className="min-h-screen bg-ink text-paper">
       <SiteHeader />
 
       <section className="mx-auto max-w-[1500px] px-6 py-20 lg:px-12 lg:py-28">
-        <p className="mb-6 text-xs font-medium tracking-[0.25em] text-white/65">LOCUS / PRIVACY</p>
+        <p className="mb-6 text-xs font-medium tracking-[0.25em] text-paper/65">LOCUS / PRIVACY</p>
         <h1 className="max-w-4xl text-5xl font-semibold leading-[1.06] tracking-[-0.045em] md:text-7xl">
           Privacy.
         </h1>
-        <p className="mt-7 max-w-xl text-base leading-8 text-white/80 md:text-lg">
+        <p className="mt-7 max-w-xl text-base leading-8 text-paper/80 md:text-lg">
           What locus stores about you, and what it never does.
         </p>
       </section>
@@ -73,15 +73,15 @@ export default function PrivacyPage() {
         {SECTIONS.map((section) => (
           <div
             key={section.heading}
-            className="grid gap-4 border-t border-white/40 py-10 md:grid-cols-[220px_minmax(0,1fr)] md:gap-12"
+            className="grid gap-4 border-t border-paper/40 py-10 md:grid-cols-[220px_minmax(0,1fr)] md:gap-12"
           >
-            <h2 className="text-xs font-medium tracking-[0.15em] text-white/75">
+            <h2 className="text-xs font-medium tracking-[0.15em] text-paper/75">
               {section.heading.toUpperCase()}
             </h2>
-            <p className="max-w-2xl text-base leading-8 text-white/80">{section.body}</p>
+            <p className="max-w-2xl text-base leading-8 text-paper/80">{section.body}</p>
           </div>
         ))}
-        <p className="border-t border-white/40 pt-10 text-xs text-white/55">Last updated {LAST_UPDATED}.</p>
+        <p className="border-t border-paper/40 pt-10 text-xs text-paper/55">Last updated {LAST_UPDATED}.</p>
       </section>
 
       <SiteFooter />

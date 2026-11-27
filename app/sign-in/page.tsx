@@ -6,11 +6,11 @@ import SiteFooter from "@/components/SiteFooter";
 import { createClient } from "@/lib/supabase/client";
 
 const PRIMARY =
-  "border border-white bg-white px-5 py-3 text-xs font-semibold text-[#111184] transition-colors hover:bg-transparent hover:text-white disabled:opacity-50";
+  "border border-paper bg-paper px-5 py-3 text-xs font-semibold text-ink transition-colors hover:bg-transparent hover:text-paper disabled:opacity-50";
 const SECONDARY =
-  "border border-white px-5 py-3 text-xs font-semibold text-white transition-colors hover:bg-white hover:text-[#111184] disabled:opacity-50";
+  "border border-paper px-5 py-3 text-xs font-semibold text-paper transition-colors hover:bg-paper hover:text-ink disabled:opacity-50";
 const INPUT =
-  "w-full border border-white/60 bg-transparent px-4 py-3 text-sm text-white outline-none placeholder:text-white/40 focus:border-white";
+  "w-full border border-paper/60 bg-transparent px-4 py-3 text-sm text-paper outline-none placeholder:text-paper/40 focus:border-paper";
 
 export default function SignInPage() {
   const [failed, setFailed] = useState(false);
@@ -87,28 +87,28 @@ export default function SignInPage() {
   }
 
   return (
-    <main className="min-h-screen bg-[#111184] text-white">
+    <main className="min-h-screen bg-ink text-paper">
       <SiteHeader />
 
       <section className="mx-auto max-w-[1500px] px-6 py-20 lg:px-12 lg:py-28">
-        <p className="mb-6 text-xs font-medium tracking-[0.25em] text-white/65">LOCUS / SIGN IN</p>
+        <p className="mb-6 text-xs font-medium tracking-[0.25em] text-paper/65">LOCUS / SIGN IN</p>
         <h1 className="max-w-4xl text-5xl font-semibold leading-[1.06] tracking-[-0.045em] md:text-7xl">
           Sign in.
         </h1>
-        <p className="mt-7 max-w-xl text-base leading-8 text-white/80 md:text-lg">
+        <p className="mt-7 max-w-xl text-base leading-8 text-paper/80 md:text-lg">
           Keep your documents in your account, on every device. locus is free.
         </p>
 
-        <div className="mt-12 border-t border-white/40 pt-10">
+        <div className="mt-12 border-t border-paper/40 pt-10">
           <button onClick={signInWithGoogle} disabled={working} className={PRIMARY}>
             {working ? "OPENING GOOGLE…" : "CONTINUE WITH GOOGLE →"}
           </button>
 
           {failed && (
-            <p className="mt-6 text-sm text-white/80">Sign-in didn't complete. Please try again.</p>
+            <p className="mt-6 text-sm text-paper/80">Sign-in didn't complete. Please try again.</p>
           )}
 
-          <p className="my-10 text-xs font-medium tracking-[0.25em] text-white/55">OR WITH EMAIL</p>
+          <p className="my-10 text-xs font-medium tracking-[0.25em] text-paper/55">OR WITH EMAIL</p>
 
           <div className="max-w-md">
             {!codeSent ? (
@@ -130,8 +130,8 @@ export default function SignInPage() {
               </form>
             ) : (
               <form onSubmit={verifyCode} className="flex flex-col gap-4">
-                <p className="text-sm leading-7 text-white/80">
-                  We sent a 6-digit code to <span className="text-white">{email.trim()}</span>. Check spam
+                <p className="text-sm leading-7 text-paper/80">
+                  We sent a 6-digit code to <span className="text-paper">{email.trim()}</span>. Check spam
                   if you don&apos;t see it.
                 </p>
                 <input
@@ -152,7 +152,7 @@ export default function SignInPage() {
                   <button
                     type="button"
                     onClick={useDifferentEmail}
-                    className="text-xs text-white/65 underline underline-offset-4 hover:text-white"
+                    className="text-xs text-paper/65 underline underline-offset-4 hover:text-paper"
                   >
                     Use a different email
                   </button>
@@ -160,7 +160,7 @@ export default function SignInPage() {
               </form>
             )}
 
-            {emailMessage && <p className="mt-6 text-sm text-white/80">{emailMessage}</p>}
+            {emailMessage && <p className="mt-6 text-sm text-paper/80">{emailMessage}</p>}
           </div>
         </div>
       </section>

@@ -70,16 +70,16 @@ export default function Home() {
   }
 
   return (
-    <main className="min-h-screen bg-[#111184] text-white">
+    <main className="min-h-screen bg-ink text-paper">
       <SiteHeader active="discover" />
 
       {/* Introduction */}
       <section className="mx-auto max-w-[1500px] px-6 py-20 lg:px-12 lg:py-28">
-        <p className="mb-6 text-xs font-medium tracking-[0.25em] text-white/65">LOCUS / DISCOVER</p>
+        <p className="mb-6 text-xs font-medium tracking-[0.25em] text-paper/65">LOCUS / DISCOVER</p>
         <h1 className="max-w-4xl text-5xl font-semibold leading-[1.06] tracking-[-0.045em] md:text-7xl">
           Research without boundaries.
         </h1>
-        <p className="mt-7 max-w-xl text-base leading-8 text-white/80 md:text-lg">
+        <p className="mt-7 max-w-xl text-base leading-8 text-paper/80 md:text-lg">
           Explore ideas, challenge existing work, and discover new perspectives across mathematics,
           science, and beyond.
         </p>
@@ -87,24 +87,24 @@ export default function Home() {
 
       {/* Discovery Feed */}
       <section className="mx-auto max-w-[1500px] px-6 pb-24 lg:px-12">
-        <div className="flex flex-wrap items-end justify-between gap-5 border-b border-white pb-6">
+        <div className="flex flex-wrap items-end justify-between gap-5 border-b border-paper pb-6">
           <div>
-            <p className="mb-4 text-xs font-medium tracking-[0.25em] text-white/65">LOCUS / PUBLICATIONS</p>
+            <p className="mb-4 text-xs font-medium tracking-[0.25em] text-paper/65">LOCUS / PUBLICATIONS</p>
             <h2 className="text-4xl font-semibold tracking-tight md:text-5xl">Discover</h2>
           </div>
-          <p className="text-xs tracking-wide text-white/65">IDEAS · RESEARCH · DISCOVERY</p>
+          <p className="text-xs tracking-wide text-paper/65">IDEAS · RESEARCH · DISCOVERY</p>
         </div>
 
         {/* Fields */}
-        <div className="flex flex-wrap gap-2 border-b border-white/40 py-5">
+        <div className="flex flex-wrap gap-2 border-b border-paper/40 py-5">
           {["ALL", ...FIELDS].map((field) => (
             <button
               key={field}
               onClick={() => setActiveField(field)}
               className={`border px-4 py-2.5 text-xs transition-colors duration-200 ${
                 activeField === field
-                  ? "border-white bg-white text-[#111184]"
-                  : "border-white/50 text-white hover:bg-white hover:text-[#111184]"
+                  ? "border-paper bg-paper text-ink"
+                  : "border-paper/50 text-paper hover:bg-paper hover:text-ink"
               }`}
             >
               {field.toUpperCase()}
@@ -112,11 +112,11 @@ export default function Home() {
           ))}
         </div>
 
-        {feed === null && <p className="py-10 text-xs tracking-[0.15em] text-white/65">LOADING…</p>}
+        {feed === null && <p className="py-10 text-xs tracking-[0.15em] text-paper/65">LOADING…</p>}
 
         {feed !== null && feed.length === 0 && (
-          <div className="border-b border-white/40 py-16">
-            <p className="text-base leading-8 text-white/80">
+          <div className="border-b border-paper/40 py-16">
+            <p className="text-base leading-8 text-paper/80">
               {failed
                 ? "Discover could not be loaded. Please try again."
                 : activeField === "ALL"
@@ -136,15 +136,15 @@ export default function Home() {
             /* ---------- Article ---------- */
             <article
               key={item.id}
-              className="grid gap-5 border-b border-white/40 py-10 md:grid-cols-[220px_minmax(0,1fr)] md:gap-12"
+              className="grid gap-5 border-b border-paper/40 py-10 md:grid-cols-[220px_minmax(0,1fr)] md:gap-12"
             >
               <div>
-                <p className="text-xs font-medium tracking-[0.15em] text-white/75">
+                <p className="text-xs font-medium tracking-[0.15em] text-paper/75">
                   {item.publication.field.toUpperCase()}
                 </p>
-                <p className="mt-3 text-sm text-white">ARTICLE</p>
-                <p className="mt-5 text-sm text-white/75">{item.publication.authorName}</p>
-                <p className="mt-1 text-xs leading-6 text-white/55">{formatDate(item.date)}</p>
+                <p className="mt-3 text-sm text-paper">ARTICLE</p>
+                <p className="mt-5 text-sm text-paper/75">{item.publication.authorName}</p>
+                <p className="mt-1 text-xs leading-6 text-paper/55">{formatDate(item.date)}</p>
               </div>
 
               <div>
@@ -154,7 +154,7 @@ export default function Home() {
                   </h3>
                 </Link>
                 {item.publication.abstract && (
-                  <p className="mt-4 line-clamp-3 max-w-2xl text-base leading-8 text-white/80">
+                  <p className="mt-4 line-clamp-3 max-w-2xl text-base leading-8 text-paper/80">
                     {item.publication.abstract}
                   </p>
                 )}
@@ -169,15 +169,15 @@ export default function Home() {
             /* ---------- Idea ---------- */
             <article
               key={item.id}
-              className="grid gap-5 border-b border-white/40 py-10 md:grid-cols-[220px_minmax(0,1fr)] md:gap-12"
+              className="grid gap-5 border-b border-paper/40 py-10 md:grid-cols-[220px_minmax(0,1fr)] md:gap-12"
             >
               <div>
-                <p className="text-xs font-medium tracking-[0.15em] text-white/75">
+                <p className="text-xs font-medium tracking-[0.15em] text-paper/75">
                   {item.idea.field.toUpperCase()}
                 </p>
-                <p className="mt-3 text-sm text-white">IDEA</p>
-                <p className="mt-5 text-sm text-white/75">{item.idea.authorName}</p>
-                <p className="mt-1 text-xs leading-6 text-white/55">{formatDate(item.date)}</p>
+                <p className="mt-3 text-sm text-paper">IDEA</p>
+                <p className="mt-5 text-sm text-paper/75">{item.idea.authorName}</p>
+                <p className="mt-1 text-xs leading-6 text-paper/55">{formatDate(item.date)}</p>
               </div>
 
               <div>

@@ -79,10 +79,10 @@ export default function PublishBar({ getDocument, getPdf, onClose }: PublishBarP
   const doc = getDocument();
 
   return (
-    <div className="flex shrink-0 flex-wrap items-center justify-between gap-4 border-b border-white/40 bg-white/5 px-6 py-3 text-xs">
+    <div className="flex shrink-0 flex-wrap items-center justify-between gap-4 border-b border-paper/40 bg-paper/5 px-6 py-3 text-xs">
       {signedIn === false ? (
         <>
-          <span className="text-white/70">Publishing needs an account.</span>
+          <span className="text-paper/70">Publishing needs an account.</span>
           <div className="flex items-center gap-5">
             <Link href="/sign-in" className={LINK}>
               Sign in to publish →
@@ -93,10 +93,10 @@ export default function PublishBar({ getDocument, getPdf, onClose }: PublishBarP
           </div>
         </>
       ) : publication === undefined ? (
-        <span className="text-white/60">Checking…</span>
+        <span className="text-paper/60">Checking…</span>
       ) : publication ? (
         <>
-          <span className="tracking-[0.15em] text-white/80">PUBLISHED · /p/{publication.slug}</span>
+          <span className="tracking-[0.15em] text-paper/80">PUBLISHED · /p/{publication.slug}</span>
           <div className="flex flex-wrap items-center gap-5">
             <Link href={`/p/${publication.slug}`} target="_blank" className={LINK}>
               View →
@@ -125,13 +125,13 @@ export default function PublishBar({ getDocument, getPdf, onClose }: PublishBarP
         </>
       ) : (
         <>
-          <span className="text-white/80">
+          <span className="text-paper/80">
             <span className="tracking-[0.15em]">PUBLISH</span>
             {"  "}“{doc.metadata.title || "Untitled"}” · {doc.metadata.author || "Anonymous"} ·{" "}
             {doc.metadata.field ? (
               doc.metadata.field.toUpperCase()
             ) : (
-              <span className="text-white/50">NO FIELD CHOSEN</span>
+              <span className="text-paper/50">NO FIELD CHOSEN</span>
             )}
           </span>
           <div className="flex items-center gap-5">
@@ -145,7 +145,7 @@ export default function PublishBar({ getDocument, getPdf, onClose }: PublishBarP
         </>
       )}
 
-      {message && <p className="w-full text-white/70">{message}</p>}
+      {message && <p className="w-full text-paper/70">{message}</p>}
     </div>
   );
 }

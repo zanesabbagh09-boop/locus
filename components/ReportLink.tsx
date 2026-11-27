@@ -5,7 +5,7 @@ import Link from "next/link";
 import { createClient } from "@/lib/supabase/client";
 import { reportItem, type ReportKind } from "@/lib/reports";
 
-const QUIET = "text-xs text-white/55 underline underline-offset-4 transition-opacity hover:opacity-70 disabled:opacity-50";
+const QUIET = "text-xs text-paper/55 underline underline-offset-4 transition-opacity hover:opacity-70 disabled:opacity-50";
 
 export default function ReportLink({ kind, targetId }: { kind: ReportKind; targetId: string }) {
   const [signedIn, setSignedIn] = useState<boolean | null>(null);
@@ -29,7 +29,7 @@ export default function ReportLink({ kind, targetId }: { kind: ReportKind; targe
     );
   }
 
-  if (step === "sent") return <span className="text-xs text-white/55">Reported. Thank you.</span>;
+  if (step === "sent") return <span className="text-xs text-paper/55">Reported. Thank you.</span>;
 
   if (step === "idle") {
     return (
@@ -46,7 +46,7 @@ export default function ReportLink({ kind, targetId }: { kind: ReportKind; targe
         onChange={(e) => setReason(e.target.value)}
         maxLength={500}
         placeholder="Why? (optional)"
-        className="w-64 border-b border-white/40 bg-transparent py-1 text-xs text-white outline-none placeholder:text-white/40"
+        className="w-64 border-b border-paper/40 bg-transparent py-1 text-xs text-paper outline-none placeholder:text-paper/40"
       />
       <button
         disabled={step === "sending"}
@@ -68,7 +68,7 @@ export default function ReportLink({ kind, targetId }: { kind: ReportKind; targe
       <button onClick={() => setStep("idle")} className={QUIET}>
         Cancel
       </button>
-      {failed && <span className="text-xs text-white/70">Could not send. Please try again.</span>}
+      {failed && <span className="text-xs text-paper/70">Could not send. Please try again.</span>}
     </span>
   );
 }

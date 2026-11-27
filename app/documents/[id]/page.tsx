@@ -307,11 +307,11 @@ useEffect(() => {
 
   if (notFound) {
     return (
-      <main className="min-h-screen bg-[#111184] text-white">
+      <main className="min-h-screen bg-ink text-paper">
         <section className="mx-auto max-w-[1500px] px-6 py-20 lg:px-12 lg:py-28">
-          <p className="mb-6 text-xs font-medium tracking-[0.25em] text-white/65">LOCUS / DOCUMENT</p>
+          <p className="mb-6 text-xs font-medium tracking-[0.25em] text-paper/65">LOCUS / DOCUMENT</p>
           <h1 className="text-5xl font-semibold leading-[1.06] tracking-[-0.045em]">Document not found.</h1>
-          <p className="mt-7 max-w-xl text-base leading-8 text-white/80">
+          <p className="mt-7 max-w-xl text-base leading-8 text-paper/80">
             It may have been deleted, or it was created in a different browser.
           </p>
           <Link href="/library" className="mt-6 inline-block text-sm font-medium underline underline-offset-4">
@@ -323,25 +323,25 @@ useEffect(() => {
   }
 
   return (
-    <main className="flex h-screen flex-col overflow-hidden bg-[#111184] text-white">
-      <header className="flex h-16 shrink-0 items-center justify-between border-b border-white px-6">
+    <main className="flex h-screen flex-col overflow-hidden bg-ink text-paper">
+      <header className="flex h-16 shrink-0 items-center justify-between border-b border-paper px-6">
         <div className="flex items-center gap-8">
-          <Link href="/"><Wordmark className="text-5xl" scratch={3} /></Link>
+          <Link href="/"><Wordmark className="text-3xl" scratch={2} /></Link>
 
-          <span className="text-xs tracking-[0.25em] text-white/65">
+          <span className="text-xs tracking-[0.25em] text-paper/65">
             / MY LIBRARY / DOCUMENT
           </span>
         </div>
 
         
 <div className="flex items-center gap-3">
-  <span className="text-xs text-white/50">
+  <span className="text-xs text-paper/50">
   {saveStatus}
 </span>
 
   <Link
     href="/library"
-    className="border border-white px-4 py-2 text-xs transition-colors hover:bg-white hover:text-[#111184]"
+    className="border border-paper px-4 py-2 text-xs transition-colors hover:bg-paper hover:text-ink"
   >
     BACK
   </Link>
@@ -349,18 +349,18 @@ useEffect(() => {
   <button
     onClick={handleCompile}
     disabled={isCompiling}
-    className="border border-white px-4 py-2 text-xs transition-colors hover:bg-white hover:text-[#111184] disabled:opacity-50"
+    className="border border-paper px-4 py-2 text-xs transition-colors hover:bg-paper hover:text-ink disabled:opacity-50"
   >
     {isCompiling ? "COMPILING..." : "COMPILE"}
   </button>
   <button
     onClick={() => setPublishOpen(true)}
-    className="border border-white px-4 py-2 text-xs transition-colors hover:bg-white hover:text-[#111184]"
+    className="border border-paper px-4 py-2 text-xs transition-colors hover:bg-paper hover:text-ink"
   >
     PUBLISH
   </button>
   <button onClick={downloadTex}
-    className="border border-white bg-white px-4 py-2 text-xs font-semibold text-[#111184] transition-colors hover:bg-transparent hover:text-white"
+    className="border border-paper bg-paper px-4 py-2 text-xs font-semibold text-ink transition-colors hover:bg-transparent hover:text-paper"
   >
     DOWNLOAD .TEX ↓
   </button>
@@ -377,48 +377,48 @@ useEffect(() => {
       )}
 
       <div className="flex min-h-0 flex-1">
-        <aside className="hidden w-64 shrink-0 border-r border-white/40 p-5 md:block">
-          <p className="mb-6 text-[10px] tracking-[0.2em] text-white/50">
+        <aside className="hidden w-64 shrink-0 border-r border-paper/40 p-5 md:block">
+          <p className="mb-6 text-[10px] tracking-[0.2em] text-paper/50">
             PROJECT
           </p>
 
-          <div className="flex items-center gap-3 border border-white/40 bg-white/10 px-3 py-3">
-            <span className="text-sm text-white/70">TEX</span>
+          <div className="flex items-center gap-3 border border-paper/40 bg-paper/10 px-3 py-3">
+            <span className="text-sm text-paper/70">TEX</span>
             <span className="text-sm">article.tex</span>
           </div>
 
           <div className="mt-10">
-  <p className="mb-5 text-[10px] tracking-[0.2em] text-white/50">
+  <p className="mb-5 text-[10px] tracking-[0.2em] text-paper/50">
     DOCUMENT SETTINGS
   </p>
 
   <div className="space-y-5">
     <div>
-      <label className="mb-2 block text-[10px] tracking-wider text-white/50">
+      <label className="mb-2 block text-[10px] tracking-wider text-paper/50">
         TITLE
       </label>
       <input
         value={title}
         onChange={(e) => setTitle(e.target.value)}
         placeholder="Untitled Article"
-        className="w-full border border-white/20 bg-transparent px-3 py-2 text-xs outline-none focus:border-white"
+        className="w-full border border-paper/20 bg-transparent px-3 py-2 text-xs outline-none focus:border-paper"
       />
     </div>
 
     <div>
-      <label className="mb-2 block text-[10px] tracking-wider text-white/50">
+      <label className="mb-2 block text-[10px] tracking-wider text-paper/50">
         AUTHOR
       </label>
       <input
         value={author}
         onChange={(e) => setAuthor(e.target.value)}
         placeholder="Your Name"
-        className="w-full border border-white/20 bg-transparent px-3 py-2 text-xs outline-none focus:border-white"
+        className="w-full border border-paper/20 bg-transparent px-3 py-2 text-xs outline-none focus:border-paper"
       />
     </div>
 
     <div>
-      <label className="mb-2 block text-[10px] tracking-wider text-white/50">
+      <label className="mb-2 block text-[10px] tracking-wider text-paper/50">
         ABSTRACT
       </label>
       <textarea
@@ -426,18 +426,18 @@ useEffect(() => {
         onChange={(e) => setAbstract(e.target.value)}
         placeholder="Summarize your article..."
         rows={5}
-        className="w-full resize-y border border-white/20 bg-transparent px-3 py-2 text-xs leading-5 outline-none focus:border-white"
+        className="w-full resize-y border border-paper/20 bg-transparent px-3 py-2 text-xs leading-5 outline-none focus:border-paper"
       />
     </div>
 
     <div>
-      <label className="mb-2 block text-[10px] tracking-wider text-white/50">
+      <label className="mb-2 block text-[10px] tracking-wider text-paper/50">
         FIELD
       </label>
       <select
         value={field}
         onChange={(e) => setField(e.target.value)}
-        className="w-full border border-white/20 bg-[#111184] px-3 py-2 text-xs outline-none focus:border-white"
+        className="w-full border border-paper/20 bg-ink px-3 py-2 text-xs outline-none focus:border-paper"
       >
         <option value="">Choose a field</option>
         <option value="Mathematics">Mathematics</option>
@@ -455,14 +455,14 @@ useEffect(() => {
         </aside>
 
         <section className="flex min-w-0 flex-1 flex-col bg-[#1e1e1e]">
-          <div className="flex h-11 shrink-0 items-center justify-between border-b border-white/10 px-5">
+          <div className="flex h-11 shrink-0 items-center justify-between border-b border-paper/10 px-5">
   <div className="flex h-full items-center gap-6">
     <button
       onClick={() => setActiveEditorTab("latex")}
       className={`h-full border-b-2 px-1 text-xs transition-colors ${
         activeEditorTab === "latex"
-          ? "border-white text-white"
-          : "border-transparent text-white/40 hover:text-white"
+          ? "border-paper text-paper"
+          : "border-transparent text-paper/40 hover:text-paper"
       }`}
     >
       LATEX
@@ -472,15 +472,15 @@ useEffect(() => {
       onClick={() => setActiveEditorTab("design")}
       className={`h-full border-b-2 px-1 text-xs transition-colors ${
         activeEditorTab === "design"
-          ? "border-white text-white"
-          : "border-transparent text-white/40 hover:text-white"
+          ? "border-paper text-paper"
+          : "border-transparent text-paper/40 hover:text-paper"
       }`}
     >
       DESIGN
     </button>
   </div>
 
-  <span className="text-[10px] tracking-wider text-white/40">
+  <span className="text-[10px] tracking-wider text-paper/40">
     {activeEditorTab === "latex" ? "LATEX EDITOR" : "DOCUMENT DESIGN"}
   </span>
 </div>
@@ -506,25 +506,25 @@ useEffect(() => {
       }}
     />
   ) : (
-    <div className="h-full overflow-y-auto p-8 text-white">
+    <div className="h-full overflow-y-auto p-8 text-paper">
       <div className="mx-auto max-w-xl space-y-10">
         <div>
           <h2 className="text-xl font-medium">Document Design</h2>
-          <p className="mt-2 text-sm text-white/50">
+          <p className="mt-2 text-sm text-paper/50">
             Customize the appearance of your entire document.
           </p>
         </div>
 
         <div>
-  <h3 className="mb-4 text-xs tracking-widest text-white/50">
+  <h3 className="mb-4 text-xs tracking-widest text-paper/50">
     PAGE APPEARANCE
   </h3>
 
   {/* Background color */}
-  <div className="flex items-center justify-between border-b border-white/15 py-4">
+  <div className="flex items-center justify-between border-b border-paper/15 py-4">
     <div>
       <p className="text-sm">Background color</p>
-      <p className="mt-1 text-xs text-white/40">
+      <p className="mt-1 text-xs text-paper/40">
         Default color for every page
       </p>
     </div>
@@ -538,10 +538,10 @@ useEffect(() => {
   </div>
 
   {/* Text color */}
-  <div className="flex items-center justify-between border-b border-white/15 py-4">
+  <div className="flex items-center justify-between border-b border-paper/15 py-4">
     <div>
       <p className="text-sm">Text color</p>
-      <p className="mt-1 text-xs text-white/40">
+      <p className="mt-1 text-xs text-paper/40">
         Default color for document text
       </p>
     </div>
@@ -555,10 +555,10 @@ useEffect(() => {
   </div>
 
   {/* Page margins */}
-  <div className="border-b border-white/15 py-4">
+  <div className="border-b border-paper/15 py-4">
     <div className="mb-3">
       <p className="text-sm">Page margins</p>
-      <p className="mt-1 text-xs text-white/40">
+      <p className="mt-1 text-xs text-paper/40">
         Control the spacing around your document
       </p>
     </div>
@@ -566,7 +566,7 @@ useEffect(() => {
     <select
       value={pageMargin}
       onChange={(e) => setPageMargin(e.target.value)}
-      className="w-full border border-white/20 bg-[#111184] px-4 py-3 text-sm outline-none focus:border-white"
+      className="w-full border border-paper/20 bg-ink px-4 py-3 text-sm outline-none focus:border-paper"
     >
       <option value="0.5in">Narrow — 0.5 inches</option>
       <option value="1in">Standard — 1 inch</option>
@@ -575,10 +575,10 @@ useEffect(() => {
   </div>
 
   {/* Paper size */}
-  <div className="border-b border-white/15 py-4">
+  <div className="border-b border-paper/15 py-4">
     <div className="mb-3">
       <p className="text-sm">Paper size</p>
-      <p className="mt-1 text-xs text-white/40">
+      <p className="mt-1 text-xs text-paper/40">
         Choose the dimensions of your document
       </p>
     </div>
@@ -586,7 +586,7 @@ useEffect(() => {
     <select
       value={paperSize}
       onChange={(e) => setPaperSize(e.target.value)}
-      className="w-full border border-white/20 bg-[#111184] px-4 py-3 text-sm outline-none focus:border-white"
+      className="w-full border border-paper/20 bg-ink px-4 py-3 text-sm outline-none focus:border-paper"
     >
       <option value="letterpaper">US Letter — 8.5 × 11 in</option>
       <option value="a4paper">A4 — 210 × 297 mm</option>
@@ -602,17 +602,17 @@ useEffect(() => {
   <select
     value={pageOrientation}
     onChange={(e) => setPageOrientation(e.target.value)}
-    className="w-full border border-white/20 bg-[#111184] px-4 py-3 text-sm outline-none focus:border-white"
+    className="w-full border border-paper/20 bg-ink px-4 py-3 text-sm outline-none focus:border-paper"
   >
     <option value="portrait">Portrait</option>
     <option value="landscape">Landscape</option>
   </select>
 
-  <p className="mt-2 text-xs leading-5 text-white/40">
+  <p className="mt-2 text-xs leading-5 text-paper/40">
     Choose the orientation of your document pages.
   </p>
 </div>
-<div className="mt-8 border-t border-white/20 pt-6">
+<div className="mt-8 border-t border-paper/20 pt-6">
   <h3 className="mb-4 text-sm font-medium">
     Page numbering
   </h3>
@@ -634,7 +634,7 @@ useEffect(() => {
     <select
       value={pageNumberPosition}
       onChange={(e) => setPageNumberPosition(e.target.value)}
-      className="w-full border border-white/20 bg-[#111184] px-4 py-3 text-sm outline-none focus:border-white"
+      className="w-full border border-paper/20 bg-ink px-4 py-3 text-sm outline-none focus:border-paper"
     >
       <option value="center">Bottom center</option>
       <option value="left">Bottom left</option>
@@ -652,11 +652,11 @@ useEffect(() => {
       min="1"
       value={startingPageNumber}
       onChange={(e) => setStartingPageNumber(e.target.value)}
-      className="w-full border border-white/20 bg-[#111184] px-4 py-3 text-sm outline-none focus:border-white"
+      className="w-full border border-paper/20 bg-ink px-4 py-3 text-sm outline-none focus:border-paper"
     />
   </div>
 </div>
-          <h3 className="mb-4 text-xs tracking-widest text-white/50">
+          <h3 className="mb-4 text-xs tracking-widest text-paper/50">
             TYPOGRAPHY
           </h3>
 
@@ -667,7 +667,7 @@ useEffect(() => {
           <select
             value={fontFamily}
             onChange={(e) => setFontFamily(e.target.value)}
-            className="w-full border border-white/20 bg-[#111184] px-4 py-3 text-sm outline-none focus:border-white"
+            className="w-full border border-paper/20 bg-ink px-4 py-3 text-sm outline-none focus:border-paper"
           >
             <option value="Computer Modern">Computer Modern</option>
             <option value="Latin Modern">Latin Modern</option>
@@ -687,7 +687,7 @@ useEffect(() => {
   <select
     value={fontSize}
     onChange={(e) => setFontSize(e.target.value)}
-    className="w-full border border-white/20 bg-[#111184] px-4 py-3 text-sm outline-none focus:border-white"
+    className="w-full border border-paper/20 bg-ink px-4 py-3 text-sm outline-none focus:border-paper"
   >
     <option value="10pt">10 pt — Small</option>
     <option value="11pt">11 pt — Compact</option>
@@ -702,7 +702,7 @@ useEffect(() => {
   <select
     value={lineSpacing}
     onChange={(e) => setLineSpacing(e.target.value)}
-    className="w-full border border-white/20 bg-[#111184] px-4 py-3 text-sm outline-none focus:border-white"
+    className="w-full border border-paper/20 bg-ink px-4 py-3 text-sm outline-none focus:border-paper"
   >
     <option value="1.0">Single (1.0)</option>
     <option value="1.15">1.15</option>
@@ -710,7 +710,7 @@ useEffect(() => {
     <option value="2.0">Double (2.0)</option>
   </select>
 
-  <p className="mt-2 text-xs leading-5 text-white/40">
+  <p className="mt-2 text-xs leading-5 text-paper/40">
     Controls the vertical spacing between lines of text.
   </p>
 </div>
@@ -722,7 +722,7 @@ useEffect(() => {
   <select
     value={paragraphSpacing}
     onChange={(e) => setParagraphSpacing(e.target.value)}
-    className="w-full border border-white/20 bg-[#111184] px-4 py-3 text-sm outline-none focus:border-white"
+    className="w-full border border-paper/20 bg-ink px-4 py-3 text-sm outline-none focus:border-paper"
   >
     <option value="0pt">None</option>
     <option value="6pt">Small (6pt)</option>
@@ -730,7 +730,7 @@ useEffect(() => {
     <option value="18pt">Large (18pt)</option>
   </select>
 
-  <p className="mt-2 text-xs leading-5 text-white/40">
+  <p className="mt-2 text-xs leading-5 text-paper/40">
     Controls the space between paragraphs.
   </p>
 </div>
@@ -742,7 +742,7 @@ useEffect(() => {
   <select
     value={textAlignment}
     onChange={(e) => setTextAlignment(e.target.value)}
-    className="w-full border border-white/20 bg-[#111184] px-4 py-3 text-sm outline-none focus:border-white"
+    className="w-full border border-paper/20 bg-ink px-4 py-3 text-sm outline-none focus:border-paper"
   >
     <option value="left">Left</option>
     <option value="center">Center</option>
@@ -750,21 +750,21 @@ useEffect(() => {
     <option value="justify">Justified</option>
   </select>
 
-  <p className="mt-2 text-xs leading-5 text-white/40">
+  <p className="mt-2 text-xs leading-5 text-paper/40">
     Controls how text is aligned across the page.
   </p>
 </div>
-  <p className="mt-2 text-xs leading-5 text-white/40">
+  <p className="mt-2 text-xs leading-5 text-paper/40">
     Controls the default size of your document text.
   </p>
 </div>
-          <p className="mt-2 text-xs leading-5 text-white/40">
+          <p className="mt-2 text-xs leading-5 text-paper/40">
             Font selection will control the typography of the compiled PDF.
           </p>
         </div>
 
-        <div className="border border-white/15 p-5">
-          <h3 className="mb-4 text-xs tracking-widest text-white/50">
+        <div className="border border-paper/15 p-5">
+          <h3 className="mb-4 text-xs tracking-widest text-paper/50">
             DESIGN PREVIEW
           </h3>
 
@@ -792,14 +792,14 @@ useEffect(() => {
   )}
 </div>
 
-          <footer className="flex h-8 shrink-0 items-center justify-between border-t border-white/10 px-5 text-[10px] text-white/40">
+          <footer className="flex h-8 shrink-0 items-center justify-between border-t border-paper/10 px-5 text-[10px] text-paper/40">
             <span>LOCUS EDITOR</span>
             <span>LaTeX · UTF-8</span>
           </footer>
         
         </section>
 
-        <aside className="hidden w-[42%] shrink-0 flex-col border-l border-white/20 bg-[#f5f5f5] text-[#222] lg:flex">
+        <aside className="hidden w-[42%] shrink-0 flex-col border-l border-paper/20 bg-[#f5f5f5] text-[#222] lg:flex">
           <div className="flex h-11 shrink-0 items-center justify-between border-b border-black/10 px-5">
             <span className="text-xs font-medium">PDF PREVIEW</span>
             <span className="text-[10px] text-black/40">
@@ -860,7 +860,7 @@ useEffect(() => {
 // so the production pre-build needs a Suspense boundary to "wait" at.
 export default function DocumentPage() {
   return (
-    <Suspense fallback={<main className="min-h-screen bg-[#111184]" />}>
+    <Suspense fallback={<main className="min-h-screen bg-ink" />}>
       <ArticlePage />
     </Suspense>
   );
