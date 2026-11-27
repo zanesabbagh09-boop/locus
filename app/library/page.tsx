@@ -98,7 +98,7 @@ export default function LibraryPage() {
 
       {/* Introduction */}
       <section className="mx-auto max-w-[1500px] px-6 py-20 lg:px-12 lg:py-28">
-        <p className="mb-6 text-xs font-medium tracking-[0.25em] text-paper/65">LOCUS / LIBRARY</p>
+        <p className="mb-6 text-xs font-medium text-paper/65">LOCUS / LIBRARY</p>
         <h1 className="max-w-4xl text-5xl font-semibold leading-[1.06] tracking-[-0.045em] md:text-7xl">
           My Library.
         </h1>
@@ -111,7 +111,7 @@ export default function LibraryPage() {
       <section className="mx-auto max-w-[1500px] px-6 pb-24 lg:px-12">
         <div className="flex flex-wrap items-end justify-between gap-5 border-b border-paper pb-6">
           <h2 className="text-4xl font-semibold tracking-tight md:text-5xl">Documents</h2>
-          <p className="text-xs tracking-wide text-paper/65">
+          <p className="text-xs text-paper/65">
             {documents === null
               ? "LOADING…"
               : `${documents.length} ${documents.length === 1 ? "DOCUMENT" : "DOCUMENTS"} · ${
@@ -161,7 +161,7 @@ export default function LibraryPage() {
             className="grid gap-5 border-b border-paper/40 py-10 md:grid-cols-[220px_minmax(0,1fr)] md:gap-12"
           >
             <div>
-              <p className="text-xs font-medium tracking-[0.15em] text-paper/75">
+              <p className="text-xs font-medium text-paper/75">
                 {doc.metadata.field ? doc.metadata.field.toUpperCase() : "NO FIELD"}
               </p>
               <p className="mt-3 text-sm text-paper">

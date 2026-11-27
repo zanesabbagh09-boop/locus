@@ -47,7 +47,7 @@ export default function PublishPage() {
       <SiteHeader />
 
       <section className="mx-auto max-w-[1500px] px-6 py-20 lg:px-12 lg:py-28">
-        <p className="mb-6 text-xs font-medium tracking-[0.25em] text-paper/65">LOCUS / PUBLISH</p>
+        <p className="mb-6 text-xs font-medium text-paper/65">LOCUS / PUBLISH</p>
         <h1 className="max-w-4xl text-5xl font-semibold leading-[1.06] tracking-[-0.045em] md:text-7xl">
           What are you sharing?
         </h1>
@@ -61,7 +61,7 @@ export default function PublishPage() {
             onClick={() => setShowIdeaForm(!showIdeaForm)}
             className="border border-paper/50 p-10 text-left transition-colors hover:bg-paper hover:text-ink"
           >
-            <p className="mb-12 text-xs tracking-[0.2em] opacity-60">01 / IDEA</p>
+            <p className="mb-12 text-xs opacity-60">01 / IDEA</p>
             <h2 className="mb-4 text-3xl">Share an idea</h2>
             <p className="text-sm leading-6 opacity-70">
               Share a question, observation, or developing thought with the community.
@@ -73,7 +73,7 @@ export default function PublishPage() {
             href="/create"
             className="border border-paper/50 p-10 transition-colors hover:bg-paper hover:text-ink"
           >
-            <p className="mb-12 text-xs tracking-[0.2em] opacity-60">02 / ARTICLE</p>
+            <p className="mb-12 text-xs opacity-60">02 / ARTICLE</p>
             <h2 className="mb-4 text-3xl">Write an article</h2>
             <p className="text-sm leading-6 opacity-70">
               Publish a complete piece of writing, research, or theoretical work.
@@ -85,7 +85,7 @@ export default function PublishPage() {
         {/* The idea form */}
         {showIdeaForm && (
           <div className="mt-12 border-t border-paper/40 pt-10">
-            <p className="mb-8 text-xs font-medium tracking-[0.25em] text-paper/65">SHARE AN IDEA</p>
+            <p className="mb-8 text-xs font-medium text-paper/65">SHARE AN IDEA</p>
 
             {signedIn === false ? (
               <div>
@@ -126,7 +126,7 @@ export default function PublishPage() {
 
                 {body.trim() && (
                   <div className="mt-8 border-l border-paper/40 pl-6">
-                    <p className="mb-3 text-xs tracking-[0.2em] text-paper/55">PREVIEW</p>
+                    <p className="mb-3 text-xs text-paper/55">PREVIEW</p>
                     <MathText text={body} className="text-lg leading-8" />
                   </div>
                 )}

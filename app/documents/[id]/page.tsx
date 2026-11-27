@@ -309,7 +309,7 @@ useEffect(() => {
     return (
       <main className="min-h-screen bg-ink text-paper">
         <section className="mx-auto max-w-[1500px] px-6 py-20 lg:px-12 lg:py-28">
-          <p className="mb-6 text-xs font-medium tracking-[0.25em] text-paper/65">LOCUS / DOCUMENT</p>
+          <p className="mb-6 text-xs font-medium text-paper/65">LOCUS / DOCUMENT</p>
           <h1 className="text-5xl font-semibold leading-[1.06] tracking-[-0.045em]">Document not found.</h1>
           <p className="mt-7 max-w-xl text-base leading-8 text-paper/80">
             It may have been deleted, or it was created in a different browser.
@@ -328,7 +328,7 @@ useEffect(() => {
         <div className="flex items-center gap-8">
           <Link href="/"><Wordmark className="text-3xl" scratch={2} /></Link>
 
-          <span className="text-xs tracking-[0.25em] text-paper/65">
+          <span className="text-xs text-paper/65">
             / MY LIBRARY / DOCUMENT
           </span>
         </div>
@@ -378,7 +378,7 @@ useEffect(() => {
 
       <div className="flex min-h-0 flex-1">
         <aside className="hidden w-64 shrink-0 border-r border-paper/40 p-5 md:block">
-          <p className="mb-6 text-[10px] tracking-[0.2em] text-paper/50">
+          <p className="mb-6 text-xs text-paper/50">
             PROJECT
           </p>
 
@@ -388,13 +388,13 @@ useEffect(() => {
           </div>
 
           <div className="mt-10">
-  <p className="mb-5 text-[10px] tracking-[0.2em] text-paper/50">
+  <p className="mb-5 text-xs text-paper/50">
     DOCUMENT SETTINGS
   </p>
 
   <div className="space-y-5">
     <div>
-      <label className="mb-2 block text-[10px] tracking-wider text-paper/50">
+      <label className="mb-2 block text-xs text-paper/50">
         TITLE
       </label>
       <input
@@ -406,7 +406,7 @@ useEffect(() => {
     </div>
 
     <div>
-      <label className="mb-2 block text-[10px] tracking-wider text-paper/50">
+      <label className="mb-2 block text-xs text-paper/50">
         AUTHOR
       </label>
       <input
@@ -418,7 +418,7 @@ useEffect(() => {
     </div>
 
     <div>
-      <label className="mb-2 block text-[10px] tracking-wider text-paper/50">
+      <label className="mb-2 block text-xs text-paper/50">
         ABSTRACT
       </label>
       <textarea
@@ -431,7 +431,7 @@ useEffect(() => {
     </div>
 
     <div>
-      <label className="mb-2 block text-[10px] tracking-wider text-paper/50">
+      <label className="mb-2 block text-xs text-paper/50">
         FIELD
       </label>
       <select
@@ -480,7 +480,7 @@ useEffect(() => {
     </button>
   </div>
 
-  <span className="text-[10px] tracking-wider text-paper/40">
+  <span className="text-xs text-paper/40">
     {activeEditorTab === "latex" ? "LATEX EDITOR" : "DOCUMENT DESIGN"}
   </span>
 </div>
@@ -516,7 +516,7 @@ useEffect(() => {
         </div>
 
         <div>
-  <h3 className="mb-4 text-xs tracking-widest text-paper/50">
+  <h3 className="mb-4 text-xs text-paper/50">
     PAGE APPEARANCE
   </h3>
 
@@ -656,7 +656,7 @@ useEffect(() => {
     />
   </div>
 </div>
-          <h3 className="mb-4 text-xs tracking-widest text-paper/50">
+          <h3 className="mb-4 text-xs text-paper/50">
             TYPOGRAPHY
           </h3>
 
@@ -764,7 +764,7 @@ useEffect(() => {
         </div>
 
         <div className="border border-paper/15 p-5">
-          <h3 className="mb-4 text-xs tracking-widest text-paper/50">
+          <h3 className="mb-4 text-xs text-paper/50">
             DESIGN PREVIEW
           </h3>
 
@@ -792,7 +792,7 @@ useEffect(() => {
   )}
 </div>
 
-          <footer className="flex h-8 shrink-0 items-center justify-between border-t border-paper/10 px-5 text-[10px] text-paper/40">
+          <footer className="flex h-8 shrink-0 items-center justify-between border-t border-paper/10 px-5 text-xs text-paper/40">
             <span>LOCUS EDITOR</span>
             <span>LaTeX · UTF-8</span>
           </footer>
@@ -802,7 +802,7 @@ useEffect(() => {
         <aside className="hidden w-[42%] shrink-0 flex-col border-l border-paper/20 bg-[#f5f5f5] text-[#222] lg:flex">
           <div className="flex h-11 shrink-0 items-center justify-between border-b border-black/10 px-5">
             <span className="text-xs font-medium">PDF PREVIEW</span>
-            <span className="text-[10px] text-black/40">
+            <span className="text-xs text-black/40">
               {pdfUrl ? `${pages ?? "?"} PAGE(S)` : "NOT COMPILED"}
             </span>
           </div>
@@ -818,11 +818,11 @@ useEffect(() => {
         <span className="font-semibold">
           {pdfUrl ? "Latest changes didn't compile · showing last working version" : "Compilation failed"}
         </span>
-        <span className="mt-1 block font-mono text-[11px]">
+        <span className="mt-1 block font-mono text-xs">
           {compileError.split("\n")[0]}
         </span>
       </summary>
-      <pre className="mt-2 max-h-[300px] overflow-auto whitespace-pre-wrap font-mono text-[11px]">
+      <pre className="mt-2 max-h-[300px] overflow-auto whitespace-pre-wrap font-mono text-xs">
         {compileError}
       </pre>
     </details>
@@ -846,7 +846,7 @@ useEffect(() => {
 </div>
 
 
-          <div className="flex h-8 shrink-0 items-center justify-between border-t border-black/10 px-5 text-[10px] text-black/40">
+          <div className="flex h-8 shrink-0 items-center justify-between border-t border-black/10 px-5 text-xs text-black/40">
             <span>PDF VIEWER</span>
             <span>PAGE 0</span>
           </div>

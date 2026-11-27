@@ -60,7 +60,7 @@ export default function PrivacyPage() {
       <SiteHeader />
 
       <section className="mx-auto max-w-[1500px] px-6 py-20 lg:px-12 lg:py-28">
-        <p className="mb-6 text-xs font-medium tracking-[0.25em] text-paper/65">LOCUS / PRIVACY</p>
+        <p className="mb-6 text-xs font-medium text-paper/65">LOCUS / PRIVACY</p>
         <h1 className="max-w-4xl text-5xl font-semibold leading-[1.06] tracking-[-0.045em] md:text-7xl">
           Privacy.
         </h1>
@@ -75,7 +75,7 @@ export default function PrivacyPage() {
             key={section.heading}
             className="grid gap-4 border-t border-paper/40 py-10 md:grid-cols-[220px_minmax(0,1fr)] md:gap-12"
           >
-            <h2 className="text-xs font-medium tracking-[0.15em] text-paper/75">
+            <h2 className="text-xs font-medium text-paper/75">
               {section.heading.toUpperCase()}
             </h2>
             <p className="max-w-2xl text-base leading-8 text-paper/80">{section.body}</p>

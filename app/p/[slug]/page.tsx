@@ -44,13 +44,13 @@ function ReadingPage() {
 
       {publication === undefined && (
         <section className="mx-auto max-w-[1500px] px-6 py-20 lg:px-12 lg:py-28">
-          <p className="text-xs font-medium tracking-[0.25em] text-paper/65">LOADING…</p>
+          <p className="text-xs font-medium text-paper/65">LOADING…</p>
         </section>
       )}
 
       {publication === null && (
         <section className="mx-auto max-w-[1500px] px-6 py-20 lg:px-12 lg:py-28">
-          <p className="mb-6 text-xs font-medium tracking-[0.25em] text-paper/65">LOCUS / PUBLICATION</p>
+          <p className="mb-6 text-xs font-medium text-paper/65">LOCUS / PUBLICATION</p>
           <h1 className="text-5xl font-semibold leading-[1.06] tracking-[-0.045em]">{loadError ? "This publication could not be loaded." : "Publication not found."}</h1>
           <p className="mt-7 max-w-xl text-base leading-8 text-paper/80">
             {loadError || "It may have been unpublished, or the link is mistyped."}
@@ -65,7 +65,7 @@ function ReadingPage() {
         <>
           {/* Title block */}
           <section className="mx-auto max-w-[1500px] px-6 py-20 lg:px-12 lg:py-24">
-            <p className="mb-6 text-xs font-medium tracking-[0.25em] text-paper/65">
+            <p className="mb-6 text-xs font-medium text-paper/65">
               LOCUS / {publication.field.toUpperCase()}
             </p>
             <h1 className="max-w-5xl text-5xl font-semibold leading-[1.06] tracking-[-0.045em] md:text-7xl">

@@ -91,7 +91,7 @@ export default function SignInPage() {
       <SiteHeader />
 
       <section className="mx-auto max-w-[1500px] px-6 py-20 lg:px-12 lg:py-28">
-        <p className="mb-6 text-xs font-medium tracking-[0.25em] text-paper/65">LOCUS / SIGN IN</p>
+        <p className="mb-6 text-xs font-medium text-paper/65">LOCUS / SIGN IN</p>
         <h1 className="max-w-4xl text-5xl font-semibold leading-[1.06] tracking-[-0.045em] md:text-7xl">
           Sign in.
         </h1>
@@ -108,7 +108,7 @@ export default function SignInPage() {
             <p className="mt-6 text-sm text-paper/80">Sign-in didn't complete. Please try again.</p>
           )}
 
-          <p className="my-10 text-xs font-medium tracking-[0.25em] text-paper/55">OR WITH EMAIL</p>
+          <p className="my-10 text-xs font-medium text-paper/55">OR WITH EMAIL</p>
 
           <div className="max-w-md">
             {!codeSent ? (
@@ -143,7 +143,7 @@ export default function SignInPage() {
                   maxLength={6}
                   value={code}
                   onChange={(e) => setCode(e.target.value.replace(/\D/g, ""))}
-                  className={`${INPUT} tracking-[0.4em]`}
+                  className={`${INPUT}`}
                 />
                 <div className="flex items-center gap-6">
                   <button type="submit" disabled={emailWorking || code.length !== 6} className={SECONDARY}>

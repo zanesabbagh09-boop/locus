@@ -139,7 +139,7 @@ const sortedPublications = [...filteredPublications].sort((a, b) => {
         className="mx-auto max-w-[1500px] px-6 py-24 lg:px-12 lg:py-32"
       >
         <div className="max-w-[850px]">
-  <p className="mb-6 text-xs font-medium tracking-[0.2em] text-paper/70">
+  <p className="mb-6 text-xs font-medium text-paper/70">
     AN INDEPENDENT RESEARCH PLATFORM
   </p>
 
@@ -205,7 +205,7 @@ const sortedPublications = [...filteredPublications].sort((a, b) => {
 >
   <div className="flex items-end justify-between border-b border-paper pb-6">
     <div>
-      <p className="mb-5 text-xs font-medium tracking-[0.25em] text-paper/70">
+      <p className="mb-5 text-xs font-medium text-paper/70">
         LOCUS / DISCOVER
       </p>
       <h2 className="text-4xl font-semibold tracking-tight md:text-5xl">
@@ -228,7 +228,7 @@ const sortedPublications = [...filteredPublications].sort((a, b) => {
   ))}
 </div>
 <div className="flex flex-wrap items-center justify-between gap-4 border-b border-paper/40 py-5">
-  <p className="text-xs tracking-[0.15em] text-paper/70">
+  <p className="text-xs text-paper/70">
     SORT BY
   </p>
 
@@ -267,7 +267,7 @@ const sortedPublications = [...filteredPublications].sort((a, b) => {
         className="grid gap-5 border-b border-paper/40 py-10 transition-colors duration-200 md:grid-cols-[220px_minmax(0,1fr)] md:gap-12"
       >
      <div>
-        <p className="text-xs font-medium tracking-[0.15em] text-paper/70">
+        <p className="text-xs font-medium text-paper/70">
     {publication.category}
        </p>
   
@@ -313,7 +313,7 @@ const sortedPublications = [...filteredPublications].sort((a, b) => {
   className="mx-auto max-w-[1500px] px-6 py-20 lg:px-12 lg:py-24"
 >
   <div className="border-b border-paper pb-6">
-    <p className="mb-5 text-xs font-medium tracking-[0.25em] text-paper/70">
+    <p className="mb-5 text-xs font-medium text-paper/70">
       LOCUS / FAQ
     </p>
     <h2 className="text-4xl font-semibold tracking-tight md:text-5xl">

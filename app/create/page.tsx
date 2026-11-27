@@ -26,7 +26,7 @@ export default function CreatePage() {
     <main className="min-h-screen bg-ink text-paper">
       <SiteHeader />
       <section className="mx-auto max-w-[1500px] px-6 py-20 lg:px-12 lg:py-28">
-        <p className="text-xs font-medium tracking-[0.25em] text-paper/65">CREATING DOCUMENT…</p>
+        <p className="text-xs font-medium text-paper/65">CREATING DOCUMENT…</p>
       </section>
     </main>
   );

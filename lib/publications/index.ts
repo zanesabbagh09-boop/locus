@@ -15,6 +15,7 @@ export type PublicationSummary = {
   publishedAt: number; // ms since 1970
   updatedAt: number;
   pdfUrl: string; // public link to the PDF (with a ?v= cache-buster)
+  sections: string[]; // section titles, one dot each in the Discover point cloud
 };
 
 // Everything, for the reading page and the editor.
@@ -26,7 +27,7 @@ export type Publication = PublicationSummary & {
   pdfPath: string;
 };
 
-const SUMMARY_COLUMNS = "id, slug, author_name, title, abstract, field, published_at, updated_at, pdf_path";
+const SUMMARY_COLUMNS = "id, slug, author_name, title, abstract, field, published_at, updated_at, pdf_path, sections";
 const FULL_COLUMNS = `${SUMMARY_COLUMNS}, author_id, document_id, source, design`;
 
 // The database row shape (snake_case), loosely typed.
@@ -42,6 +43,7 @@ function toSummary(row: Row): PublicationSummary {
     field: row.field,
     publishedAt: Date.parse(row.published_at),
     updatedAt: Date.parse(row.updated_at),
+    sections: row.sections ?? [],
     // new link after every update → no stale PDFs
     pdfUrl: `${createClient().storage.from("publications").getPublicUrl(row.pdf_path).data.publicUrl}?v=${Date.parse(row.updated_at)}`,
   };
@@ -57,6 +59,14 @@ function toPublication(row: Row): Publication {
     design: row.design,
     pdfPath: row.pdf_path,
   };
+}
+
+// "\\section{Intro} … \\subsection*{Proof}" → ["Intro", "Proof"] (max 60).
+export function extractSections(source: string): string[] {
+  return [...source.matchAll(/\\(?:sub)?section\*?\{([^}]*)\}/g)]
+    .map((m) => m[1].trim())
+    .filter(Boolean)
+    .slice(0, 60);
 }
 
 // "Why Linear Maps Preserve Structure!" → "why-linear-maps-preserve-structure-3f2c"
@@ -144,6 +154,7 @@ export async function publishDocument(doc: TheoremDocument, pdf: Blob): Promise<
       field: doc.metadata.field,
       source: doc.source,
       design: doc.design,
+      sections: extractSections(doc.source),
       pdf_path: pdfPath,
       published_at: existing ? new Date(existing.publishedAt).toISOString() : now,
       updated_at: now,

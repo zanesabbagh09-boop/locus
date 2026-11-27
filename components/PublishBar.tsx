@@ -96,7 +96,7 @@ export default function PublishBar({ getDocument, getPdf, onClose }: PublishBarP
         <span className="text-paper/60">Checking…</span>
       ) : publication ? (
         <>
-          <span className="tracking-[0.15em] text-paper/80">PUBLISHED · /p/{publication.slug}</span>
+          <span className=" text-paper/80">PUBLISHED · /p/{publication.slug}</span>
           <div className="flex flex-wrap items-center gap-5">
             <Link href={`/p/${publication.slug}`} target="_blank" className={LINK}>
               View →
@@ -126,7 +126,7 @@ export default function PublishBar({ getDocument, getPdf, onClose }: PublishBarP
       ) : (
         <>
           <span className="text-paper/80">
-            <span className="tracking-[0.15em]">PUBLISH</span>
+            <span className="">PUBLISH</span>
             {"  "}“{doc.metadata.title || "Untitled"}” · {doc.metadata.author || "Anonymous"} ·{" "}
             {doc.metadata.field ? (
               doc.metadata.field.toUpperCase()
