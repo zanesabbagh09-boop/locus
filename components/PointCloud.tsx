@@ -6,9 +6,20 @@ import { FIELDS, fieldColor } from "@/lib/fields";
 
 export type CloudItem = { id: string; field: string; title: string; sections: string[]; href?: string };
 
-type Dot = { x: number; y: number; r: number; color: string; field: string; label: string; detail: string; href?: string };
+type Dot = {
+  x: number;
+  y: number;
+  r: number;
+  color: string;
+  field: string;
+  label: string;
+  detail: string;
+  href?: string;
+  group: string; // which paper/idea this dot belongs to
+  first: boolean; // the paper's first dot (gets a ring)
+};
 
-const HEIGHT = 260;
+const HEIGHT = 300;
 
 // Repeatable "random" numbers from a string, so every dot lands in the same place on every visit.
 function seededRandom(seed: string) {
@@ -23,7 +34,7 @@ function seededRandom(seed: string) {
 }
 
 // The locus of everything published: one dot per section of each paper (one per idea),
-// grouped by field around an ellipse. Hover shows what a dot is; click opens the paper.
+// grouped by field, joined into a network. Hover shows what a dot is; click opens the paper.
 export default function PointCloud({
   items,
   activeField,
@@ -53,21 +64,54 @@ export default function PointCloud({
       const clumpX = 0.5 + Math.cos(angle) * 0.32 + spread() * 0.05;
       const clumpY = 0.5 + Math.sin(angle) * 0.3 + spread() * 0.08;
       const parts = item.sections.length > 0 ? item.sections : [""];
-      for (const section of parts) {
+      parts.forEach((section, k) => {
         out.push({
-          x: clumpX + spread() * 0.015,
-          y: clumpY + spread() * 0.035,
-          r: item.sections.length > 0 ? 2 : 2.8,
+          x: clumpX + spread() * 0.02,
+          y: clumpY + spread() * 0.045,
+          r: item.sections.length > 0 ? 2.2 : 3,
           color: fieldColor(item.field),
           field: item.field,
           label: item.title,
           detail: section,
           href: item.href,
+          group: item.id,
+          first: k === 0,
         });
-      }
+      });
     }
     return out;
   }, [items]);
+
+  // Lines: each paper's sections in a chain, plus a faint dashed link from each paper/idea
+  // to its nearest neighbour in the same field.
+  const links = useMemo(() => {
+    const chain: [Dot, Dot][] = [];
+    for (let i = 1; i < dots.length; i++) if (dots[i].group === dots[i - 1].group) chain.push([dots[i - 1], dots[i]]);
+
+    const near: [Dot, Dot][] = [];
+    const seen = new Set<string>();
+    const heads = dots.filter((d) => d.first);
+    for (const h of heads) {
+      let best: Dot | null = null;
+      let bestDistance = Infinity;
+      for (const o of heads) {
+        if (o === h || o.field !== h.field) continue;
+        const distance = (o.x - h.x) ** 2 + (o.y - h.y) ** 2;
+        if (distance < bestDistance) {
+          bestDistance = distance;
+          best = o;
+        }
+      }
+      if (best) {
+        const key = [h.group, best.group].sort().join("|");
+        if (!seen.has(key)) {
+          seen.add(key);
+          near.push([h, best]);
+        }
+      }
+    }
+    return { chain, near };
+  }, [dots]);
 
   // Keep the canvas as wide as its container.
   useEffect(() => {
@@ -78,7 +122,7 @@ export default function PointCloud({
     return () => observer.disconnect();
   }, []);
 
-  // Draw every dot; dots outside the chosen field fade back.
+  // Draw: links first, then glowing dots, then rings. Dots outside the chosen field fade back.
   useEffect(() => {
     const canvas = canvasRef.current;
     if (!canvas || width === 0) return;
@@ -90,35 +134,48 @@ export default function PointCloud({
     const ctx = canvas.getContext("2d");
     if (!ctx) return;
     ctx.scale(pixelRatio, pixelRatio);
+    const faded = (d: Dot) => activeField !== "ALL" && d.field !== activeField;
+    const line = (a: Dot, b: Dot) => {
+      ctx.beginPath();
+      ctx.moveTo(a.x * width, a.y * HEIGHT);
+      ctx.lineTo(b.x * width, b.y * HEIGHT);
+      ctx.stroke();
+    };
 
-    // Graph-paper grid: a faint grey line every 32px. (+0.5 keeps 1px lines crisp.)
-    const STEP = 32;
-    ctx.strokeStyle = "rgba(160, 162, 175, 0.12)";
     ctx.lineWidth = 1;
-    for (let x = STEP; x < width; x += STEP) {
-      ctx.beginPath();
-      ctx.moveTo(Math.round(x) + 0.5, 0);
-      ctx.lineTo(Math.round(x) + 0.5, HEIGHT);
-      ctx.stroke();
+    for (const [a, b] of links.chain) {
+      ctx.globalAlpha = faded(a) ? 0.06 : 0.45;
+      ctx.strokeStyle = a.color;
+      line(a, b);
     }
-    for (let y = STEP; y < HEIGHT; y += STEP) {
-      ctx.beginPath();
-      ctx.moveTo(0, y + 0.5);
-      ctx.lineTo(width, y + 0.5);
-      ctx.stroke();
+    ctx.setLineDash([3, 4]);
+    for (const [a, b] of links.near) {
+      ctx.globalAlpha = faded(a) ? 0.04 : 0.28;
+      ctx.strokeStyle = a.color;
+      line(a, b);
     }
+    ctx.setLineDash([]);
 
     for (const d of dots) {
-      const faded = activeField !== "ALL" && d.field !== activeField;
-      ctx.globalAlpha = faded ? 0.15 : 0.85;
+      ctx.globalAlpha = faded(d) ? 0.15 : 0.95;
       ctx.fillStyle = d.color;
       ctx.shadowColor = d.color;
-      ctx.shadowBlur = faded ? 0 : 6; // soft glow
+      ctx.shadowBlur = faded(d) ? 0 : 8; // glow
       ctx.beginPath();
       ctx.arc(d.x * width, d.y * HEIGHT, d === hovered ? d.r + 2.5 : d.r, 0, Math.PI * 2);
       ctx.fill();
     }
-  }, [dots, width, activeField, hovered]);
+    ctx.shadowBlur = 0;
+
+    for (const d of dots) {
+      if (!d.first || !d.href) continue; // a ring marks where each paper starts
+      ctx.globalAlpha = faded(d) ? 0.1 : 0.75;
+      ctx.strokeStyle = d.color;
+      ctx.beginPath();
+      ctx.arc(d.x * width, d.y * HEIGHT, d.r + 4, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+  }, [dots, links, width, activeField, hovered]);
 
   // The dot under the mouse (within 12px), if any.
   function dotAt(clientX: number, clientY: number): Dot | null {
@@ -144,7 +201,8 @@ export default function PointCloud({
 
   return (
     <div className="flex flex-col gap-5 md:flex-row">
-      <div ref={wrapRef} className="relative min-w-0 flex-1 border border-paper/20" style={{ height: HEIGHT + 2 }}>
+      {/* +2 = room for the 1px dashed border top and bottom */}
+      <div ref={wrapRef} className="relative min-w-0 flex-1 border border-dashed border-paper/30" style={{ height: HEIGHT + 2 }}>
         <canvas
           ref={canvasRef}
           aria-hidden="true"
@@ -158,16 +216,22 @@ export default function PointCloud({
         />
         {hovered && (
           <div
-            className="pointer-events-none absolute z-10 max-w-[220px] border bg-ink px-3 py-2 text-xs leading-5"
-            style={{ left: Math.min(Math.max(hovered.x * width - 20, 0), Math.max(width - 220, 0)), top: hovered.y * HEIGHT + 14, borderColor: hovered.color }}
+            className="pointer-events-none absolute z-10 max-w-[240px] border bg-ink px-3 py-2 font-mono text-xs leading-5"
+            style={{
+              left: Math.min(Math.max(hovered.x * width - 20, 0), Math.max(width - 240, 0)),
+              top: hovered.y * HEIGHT + 14,
+              borderColor: hovered.color,
+            }}
           >
-            <p className="font-medium" style={{ color: hovered.color }}>{hovered.label}</p>
-            {hovered.detail && <p className="text-paper/60">{hovered.detail}</p>}
+            <p className="uppercase" style={{ color: hovered.color }}>
+              {hovered.label}
+            </p>
+            {hovered.detail && <p className="uppercase text-paper/60">{hovered.detail}</p>}
           </div>
         )}
       </div>
 
-      <ul className="grid grid-cols-2 gap-x-3 gap-y-1 md:w-56 md:grid-cols-1 md:self-end">
+      <ul className="grid grid-cols-2 gap-x-3 gap-y-1 font-mono md:w-60 md:grid-cols-1 md:self-end">
         {FIELDS.map((field) => (
           <li key={field}>
             <button
