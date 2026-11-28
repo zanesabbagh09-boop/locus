@@ -1,4 +1,4 @@
-import { GRAPH_LIMITS, type GraphSpec, type Series } from "./types";
+import { GRAPH_LIMITS, type GraphSpec, type Series, type SeriesStyle } from "./types";
 
 // Published graphs come from other people. Anything malformed is dropped and sizes are capped,
 // so one broken graph can never break Discover for everyone.
@@ -16,7 +16,7 @@ export function sanitizeGraph(raw: unknown): GraphSpec | null {
   for (const s of g.series.slice(0, GRAPH_LIMITS.series)) {
     if (!s || typeof s !== "object") continue;
     const r = s as Record<string, unknown>;
-    const style = {
+    const style: SeriesStyle = {
       color: typeof r.color === "string" ? r.color : undefined, // only #RRGGBB is ever drawn (checked when drawing)
       width: num(r.width),
       markerSize: num(r.markerSize),
