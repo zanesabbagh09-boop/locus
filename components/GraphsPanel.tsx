@@ -21,6 +21,7 @@ import {
   type PiecewiseSeries,
   type PolarSeries,
   type Series,
+  type VectorFieldSeries,
 } from "@/lib/graphs/types";
 
 const LABEL = "mb-1.5 block text-xs uppercase text-paper/50";
@@ -48,9 +49,9 @@ function newGraph(): GraphSpec {
 }
 
 // null = the formula is fine; otherwise the reason it isn't.
-function formulaError(expr: string, vars: readonly string[] = ["x"]): string | null {
+function formulaError(expr: string, vars: readonly string[] = ["x"], yVars: readonly string[] = []): string | null {
   try {
-    parse(expr, vars);
+    parse(expr, vars, yVars);
     return null;
   } catch (e) {
     return e instanceof Error ? e.message : "Invalid formula";
@@ -479,6 +480,33 @@ function PiecewiseFields({ s, onChange }: { s: PiecewiseSeries; onChange: (s: Pi
   );
 }
 
+// Arrows on a grid, F = (Fx, Fy).
+function VectorFieldFields({ s, onChange }: { s: VectorFieldSeries; onChange: (s: VectorFieldSeries) => void }) {
+  return (
+    <div className="flex flex-col gap-3">
+      <div className="grid gap-3 sm:grid-cols-2">
+        <FormulaInput label="Fx(x, y) =" value={s.fx} placeholder="-y" error={formulaError(s.fx, ["x"], ["y"])} onChange={(fx) => onChange({ ...s, fx })} />
+        <FormulaInput label="Fy(x, y) =" value={s.fy} placeholder="x" error={formulaError(s.fy, ["x"], ["y"])} onChange={(fy) => onChange({ ...s, fy })} />
+      </div>
+      <Slider label="Arrows per side" value={s.density} min={4} max={25} step={1} onChange={(density) => onChange({ ...s, density })} />
+      <div>
+        <span className={LABEL}>Arrow length</span>
+        <Choice
+          options={[
+            { value: "scaled", label: "Shows strength" },
+            { value: "same", label: "Same length" },
+          ]}
+          value={s.normalize ? "same" : "scaled"}
+          onPick={(v) => onChange({ ...s, normalize: v === "same" ? true : undefined })}
+        />
+      </div>
+      <span className="block text-xs text-paper/40">
+        Use x and y. Try -y and x (rotation), x and y (outward), or -x/(x^2+y^2)^1.5 and -y/(x^2+y^2)^1.5 (gravity). Blank y window = square, same width as x.
+      </span>
+    </div>
+  );
+}
+
 // ---------- box plots ----------
 
 type Group = BoxPlotSeries["groups"][number];
@@ -575,7 +603,7 @@ function TrendChoice({ s, onChange }: { s: DataSeries; onChange: (s: DataSeries)
 function StyleControls({ s, color, onChange }: { s: Series; color: string; onChange: (s: Series) => void }) {
   const isData = s.kind === "data";
   const curve = s.kind === "distribution" && !DISTRIBUTIONS[s.dist].discrete; // continuous distributions are lines
-  const hasLine = s.kind === "function" || curve || s.kind === "boxplot" || s.kind === "parametric" || s.kind === "polar" || s.kind === "piecewise" || (s.kind === "data" && s.style === "line");
+  const hasLine = s.kind === "function" || curve || s.kind === "boxplot" || s.kind === "parametric" || s.kind === "polar" || s.kind === "piecewise" || s.kind === "vectorfield" || (s.kind === "data" && s.style === "line");
   const hasMarkers = (s.kind === "data" && s.style !== "bar") || s.kind === "boxplot"; // box plots: outlier dots
   const eachColor = isData && Array.isArray(s.pointColors);
   const pointWord = s.kind === "data" && s.style === "bar" ? "bar" : "point";
@@ -695,6 +723,7 @@ export function seriesError(s: Series): string | null {
     case "parametric": return formulaError(s.xExpr, ["t"]) ?? formulaError(s.yExpr, ["t"]) ?? (s.tMax > s.tMin ? null : "The t range is empty");
     case "polar": return formulaError(s.expr, ["theta", "t"]) ?? (s.thetaMax > s.thetaMin ? null : "The θ range is empty");
     case "piecewise": return s.pieces.length === 0 ? "Add a piece" : (s.pieces.map((pc) => formulaError(pc.expr)).find((e) => e !== null) ?? null);
+    case "vectorfield": return formulaError(s.fx, ["x"], ["y"]) ?? formulaError(s.fy, ["x"], ["y"]);
     default: return null;
   }
 }
@@ -856,14 +885,16 @@ function GraphEditor({
           <div className="mb-3 flex items-center justify-between">
             <span className="flex items-center gap-2 text-xs uppercase text-paper/50">
               <span className="h-2.5 w-2.5" style={{ background: seriesColor(s, i, color) }} aria-hidden="true" />
-              {{ function: "Formula", data: "Data", distribution: "Distribution", histogram: "Histogram", boxplot: "Box plot", parametric: "Parametric", polar: "Polar", piecewise: "Piecewise" }[s.kind]} {i + 1}
+              {{ function: "Formula", data: "Data", distribution: "Distribution", histogram: "Histogram", boxplot: "Box plot", parametric: "Parametric", polar: "Polar", piecewise: "Piecewise", vectorfield: "Vector field" }[s.kind]} {i + 1}
             </span>
             <button className={SMALL} onClick={() => removeSeries(i)}>
               Remove
             </button>
           </div>
 
-          {s.kind === "parametric" ? (
+          {s.kind === "vectorfield" ? (
+            <VectorFieldFields s={s} onChange={(next) => setSeries(i, next)} />
+          ) : s.kind === "parametric" ? (
             <ParametricFields s={s} onChange={(next) => setSeries(i, next)} />
           ) : s.kind === "polar" ? (
             <PolarFields s={s} onChange={(next) => setSeries(i, next)} />
@@ -956,6 +987,9 @@ function GraphEditor({
           onClick={() => set({ series: [...graph.series, { kind: "piecewise", pieces: [{ expr: "x^2", from: -5, to: 0 }, { expr: "sqrt(x)", from: 0, to: 5 }], label: "" }] })}
         >
           + Piecewise
+        </button>
+        <button className={BUTTON} disabled={full} onClick={() => set({ series: [...graph.series, { kind: "vectorfield", fx: "-y", fy: "x", density: 12, label: "" }] })}>
+          + Vector field
         </button>
       </div>
 
