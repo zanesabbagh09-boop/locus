@@ -8,6 +8,7 @@ import GraphsPanel from "@/components/GraphsPanel";
 import ChemistryPanel from "@/components/ChemistryPanel";
 import ImagesPanel from "@/components/ImagesPanel";
 import StructuresSection from "@/components/StructuresSection";
+import PhysicsPanel from "@/components/PhysicsPanel";
 import EditorToolbar from "@/components/EditorToolbar";
 import { graphToLatex } from "@/lib/graphs/pgf";
 import { EMPTY_GRAPHS, type DocumentGraphs } from "@/lib/graphs/types";
@@ -16,6 +17,7 @@ import { EXAMPLE_REACTION, HAS_MHCHEM, MHCHEM_PREAMBLE, type Reaction } from "@/
 import { GRAPHICX_PREAMBLE, HAS_GRAPHICX, referencedImages } from "@/lib/images/figure";
 import { loadImage } from "@/lib/images/store";
 import { CHEMFIG_PREAMBLE, EXAMPLE_STRUCTURE, HAS_CHEMFIG, type Structure } from "@/lib/chem/structure";
+import { EXAMPLE_FBD, HAS_TIKZ, TIKZ_PREAMBLE, type FreeBody } from "@/lib/physics/fbd";
 import { USES_CHEMFIG, loadTexHelper } from "@/lib/tex/helpers";
 import type { CompileInput } from "@/lib/compiler";
 import { findGraphInSource, replaceGraphInSource, removeGraphFromSource } from "@/lib/graphs/paper";
@@ -59,9 +61,10 @@ const [title, setTitle] = useState("Untitled Article");
 const [author, setAuthor] = useState("Your Name");
 const [abstract, setAbstract] = useState("");
 const [field, setField] = useState("");
-const [activeEditorTab, setActiveEditorTab] = useState<"latex" | "design" | "graphs" | "chemistry" | "images">("latex");
+const [activeEditorTab, setActiveEditorTab] = useState<"latex" | "design" | "graphs" | "chemistry" | "physics" | "images">("latex");
 const [reactionDraft, setReactionDraft] = useState<Reaction>(EXAMPLE_REACTION); // the CHEMISTRY tab's boxes, kept while the page is open
 const [structureDraft, setStructureDraft] = useState<Structure>(EXAMPLE_STRUCTURE); // same, for structures
+const [fbdDraft, setFbdDraft] = useState<FreeBody>(EXAMPLE_FBD); // the PHYSICS tab's diagram
 const [graphs, setGraphs] = useState<DocumentGraphs>(EMPTY_GRAPHS);
 const cursorOffsetRef = useRef<number | null>(null); // where the cursor last was in the LaTeX (for Insert)
 
@@ -209,6 +212,7 @@ const PGFPLOTS = { line: PGFPLOTS_PREAMBLE, test: /\\usepackage(\[[^\]]*\])?\{[^
 const MHCHEM = { line: MHCHEM_PREAMBLE, test: HAS_MHCHEM };
 const GRAPHICX = { line: GRAPHICX_PREAMBLE, test: HAS_GRAPHICX };
 const CHEMFIG = { line: CHEMFIG_PREAMBLE, test: HAS_CHEMFIG };
+const TIKZ = { line: TIKZ_PREAMBLE, test: HAS_TIKZ };
 
 function insertGraph(latex: string) {
   insertSnippet(latex, PGFPLOTS);
@@ -588,6 +592,17 @@ useEffect(() => {
     </button>
 
     <button
+      onClick={() => setActiveEditorTab("physics")}
+      className={`h-full border-b-2 px-1 text-xs transition-colors ${
+        activeEditorTab === "physics"
+          ? "border-paper text-paper"
+          : "border-transparent text-paper/40 hover:text-paper"
+      }`}
+    >
+      PHYSICS
+    </button>
+
+    <button
       onClick={() => setActiveEditorTab("images")}
       className={`h-full border-b-2 px-1 text-xs transition-colors ${
         activeEditorTab === "images"
@@ -600,12 +615,20 @@ useEffect(() => {
   </div>
 
   <span className="text-xs text-paper/40">
-    {activeEditorTab === "images" ? "IMAGES" : activeEditorTab === "chemistry" ? "CHEMISTRY" : activeEditorTab === "graphs" ? "GRAPHS" : activeEditorTab === "design" ? "ALL SETTINGS" : "LATEX EDITOR"}
+    {activeEditorTab === "physics" ? "PHYSICS" : activeEditorTab === "images" ? "IMAGES" : activeEditorTab === "chemistry" ? "CHEMISTRY" : activeEditorTab === "graphs" ? "GRAPHS" : activeEditorTab === "design" ? "ALL SETTINGS" : "LATEX EDITOR"}
   </span>
 </div>
 
           <div className="min-h-0 flex-1">
-  {activeEditorTab === "images" ? (
+  {activeEditorTab === "physics" ? (
+    <PhysicsPanel
+      draft={fbdDraft}
+      onDraft={setFbdDraft}
+      source={code}
+      onChangeSource={setCode}
+      onInsert={(latex) => insertSnippet(latex, TIKZ)}
+    />
+  ) : activeEditorTab === "images" ? (
     <ImagesPanel
       documentId={documentId}
       source={code}
