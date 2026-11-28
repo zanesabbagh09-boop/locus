@@ -8,6 +8,7 @@ type FnName = (typeof FUNCTIONS)[number];
 export type Node =
   | { t: "num"; v: number }
   | { t: "x" }
+  | { t: "y" } // a second variable, for formulas of x and y (vector fields)
   | { t: "const"; name: "pi" | "e" }
   | { t: "neg"; a: Node }
   | { t: "bin"; op: "+" | "-" | "*" | "/" | "^"; a: Node; b: Node }
@@ -52,7 +53,8 @@ function tokenize(src: string): Token[] {
 
 // Order of operations, lowest first:  + −   then  × ÷ (and "2x")   then  −x   then  ^ (right to left).
 // vars: the names that mean "the variable". ["x"] for y = f(x), ["t"] for parametric, ["theta", "t"] for polar.
-export function parse(src: string, vars: readonly string[] = ["x"]): Node {
+// yVars: names for a second variable, e.g. ["y"] for F(x, y). Empty = only one variable.
+export function parse(src: string, vars: readonly string[] = ["x"], yVars: readonly string[] = []): Node {
   if (src.length > MAX_EXPR_LENGTH) throw new Error(`Formula is too long (max ${MAX_EXPR_LENGTH} characters)`);
   const tokens = tokenize(src.replace(/θ/g, " theta ")); // θ can be typed directly
   if (tokens.length === 0) throw new Error("Type a formula, like x^2");
@@ -134,6 +136,7 @@ export function parse(src: string, vars: readonly string[] = ["x"]): Node {
     if (tk.kind === "name") {
       pos++;
       if (vars.includes(tk.v)) return { t: "x" }; // "x" in the tree = the variable, whatever it's called
+      if (yVars.includes(tk.v)) return { t: "y" };
       if (tk.v === "pi" || tk.v === "e") return { t: "const", name: tk.v };
       if ((FUNCTIONS as readonly string[]).includes(tk.v)) {
         if (!isOp("(")) throw new Error(`Write ${tk.v}(...) with brackets`);
@@ -142,7 +145,7 @@ export function parse(src: string, vars: readonly string[] = ["x"]): Node {
         expectClose();
         return { t: "fn", name: tk.v as FnName, a: arg };
       }
-      throw new Error(`Unknown name "${tk.v}". Use ${vars[0]}, pi, e, or ${FUNCTIONS.join(", ")}`);
+      throw new Error(`Unknown name "${tk.v}". Use ${[vars[0], ...yVars].join(", ")}, pi, e, or ${FUNCTIONS.join(", ")}`);
     }
     throw new Error(`Unexpected "${tk.v}" at position ${tk.at + 1}`);
   }
@@ -154,19 +157,21 @@ export function parse(src: string, vars: readonly string[] = ["x"]): Node {
 }
 
 // The formula's value at one x.
-export function evaluate(node: Node, x: number): number {
+export function evaluate(node: Node, x: number, y = 0): number {
   switch (node.t) {
     case "num":
       return node.v;
     case "x":
       return x;
+    case "y":
+      return y;
     case "const":
       return node.name === "pi" ? Math.PI : Math.E;
     case "neg":
-      return -evaluate(node.a, x);
+      return -evaluate(node.a, x, y);
     case "bin": {
-      const a = evaluate(node.a, x);
-      const b = evaluate(node.b, x);
+      const a = evaluate(node.a, x, y);
+      const b = evaluate(node.b, x, y);
       if (node.op === "+") return a + b;
       if (node.op === "-") return a - b;
       if (node.op === "*") return a * b;
@@ -174,7 +179,7 @@ export function evaluate(node: Node, x: number): number {
       return Math.pow(a, b);
     }
     case "fn": {
-      const a = evaluate(node.a, x);
+      const a = evaluate(node.a, x, y);
       if (node.name === "ln") return Math.log(a);
       if (node.name === "log") return Math.log10(a);
       return Math[node.name](a); // sin, cos, tan, asin, acos, atan, sqrt, exp, abs
@@ -190,6 +195,8 @@ export function toPgf(node: Node): string {
       return String(node.v);
     case "x":
       return "x";
+    case "y":
+      return "y";
     case "const":
       return node.name; // pgfplots knows pi and e
     case "neg":

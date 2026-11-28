@@ -35,6 +35,14 @@ export function graphToLatex(g: GraphSpec): string {
     ].filter(Boolean);
     const markSize = `mark size=${num((Math.min(12, Math.max(2, s.markerSize ?? 6)) / 2) * 0.75)}pt`;
     const opacity = `fill opacity=${num(s.fillOpacity ?? 0.12)}`;
+    if (s.vectors) {
+      // vector field: one arrow per grid point, plus invisible dots so the axes stretch to fit them
+      for (const [x, y, dx, dy] of s.vectors) {
+        plots.push(`      \\draw[-stealth, ${line.join(", ")}] (axis cs:${num(x)},${num(y)}) -- (axis cs:${num(x + dx)},${num(y + dy)});`);
+      }
+      if (s.points.length) plots.push(`      \\addplot[draw=none, mark=none, forget plot] coordinates {${s.points.map(([x, y]) => `(${num(x)},${num(y)})`).join(" ")}};`);
+      continue;
+    }
     const perPoint = s.kind === "data" && Array.isArray(s.pointColors) && s.pointColors.some((pc) => hex(pc));
 
     // Error bars: (x,y) += (0,up) -= (0,down). Full key paths, so options after them still work.

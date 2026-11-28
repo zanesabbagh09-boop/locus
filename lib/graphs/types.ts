@@ -54,7 +54,17 @@ export type ParametricSeries = { kind: "parametric"; xExpr: string; yExpr: strin
 export type PolarSeries = { kind: "polar"; expr: string; thetaMin: number; thetaMax: number; label: string } & SeriesStyle; // r(θ)
 export type PiecewiseSeries = { kind: "piecewise"; pieces: { expr: string; from: number; to: number }[]; label: string } & SeriesStyle;
 
-export type Series = BasicSeries | DistributionSeries | HistogramSeries | BoxPlotSeries | ParametricSeries | PolarSeries | PiecewiseSeries;
+// Arrows on a grid: at each point (x, y) an arrow in the direction of F = (fx, fy).
+export type VectorFieldSeries = {
+  kind: "vectorfield";
+  fx: string; // F_x(x, y), e.g. "-y"
+  fy: string; // F_y(x, y), e.g. "x"
+  density: number; // arrows per side, 4–25
+  normalize?: boolean; // true: every arrow the same length (direction only)
+  label: string;
+} & SeriesStyle;
+
+export type Series = BasicSeries | DistributionSeries | HistogramSeries | BoxPlotSeries | ParametricSeries | PolarSeries | PiecewiseSeries | VectorFieldSeries;
 
 // Text on the graph at (x, y), with an optional arrow pointing to "to".
 export type GraphNote = { x: number; y: number; text: string; to?: [number, number] };

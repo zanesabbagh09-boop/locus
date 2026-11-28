@@ -264,6 +264,33 @@ export default function GraphView({ graph, color = "#7AA2FF", width = 480, heigh
                 </g>
               );
             }
+            if (p.s.vectors) {
+              // vector field: a line plus a filled triangle head per arrow
+              return (
+                <g key={i} stroke={p.color} strokeWidth={strokeWidth} strokeLinecap="round" fill={p.color}>
+                  {p.s.vectors.map(([x, y, dx, dy], j) => {
+                    const x1 = sx(x);
+                    const y1 = sy(y);
+                    const x2 = sx(x + dx);
+                    const y2 = sy(y + dy);
+                    const len = Math.hypot(x2 - x1, y2 - y1);
+                    if (!(len > 0.5)) return null;
+                    const ux = (x2 - x1) / len;
+                    const uy = (y2 - y1) / len;
+                    const h = Math.min(7 * scale, len * 0.45); // head length
+                    const bx = x2 - ux * h;
+                    const by = y2 - uy * h;
+                    const w = h * 0.45; // head half-width
+                    return (
+                      <g key={j}>
+                        <line x1={x1} y1={y1} x2={bx} y2={by} strokeDasharray={dash} />
+                        <polygon points={`${x2},${y2} ${bx - uy * w},${by + ux * w} ${bx + uy * w},${by - ux * w}`} stroke="none" />
+                      </g>
+                    );
+                  })}
+                </g>
+              );
+            }
             const r = (clamp(p.s.markerSize, 2, 12, 6) / 2) * scale;
             const shape = p.s.marker ?? "circle";
             return (

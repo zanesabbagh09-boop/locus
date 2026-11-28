@@ -83,6 +83,9 @@ export function sanitizeGraph(raw: unknown): GraphSpec | null {
         .slice(0, GRAPH_LIMITS.pieces)
         .map((pc) => ({ expr: typeof pc.expr === "string" ? pc.expr.slice(0, 200) : "", from: num(pc.from) ?? 0, to: num(pc.to) ?? 1 }));
       series.push({ kind: "piecewise", pieces, label: str(r.label), ...style });
+    } else if (r.kind === "vectorfield" && typeof r.fx === "string" && typeof r.fy === "string") {
+      const density = Math.max(4, Math.min(25, Math.round(num(r.density) ?? 12)));
+      series.push({ kind: "vectorfield", fx: r.fx.slice(0, 200), fy: r.fy.slice(0, 200), density, normalize: r.normalize === true ? true : undefined, label: str(r.label), ...style });
     }
   }
 

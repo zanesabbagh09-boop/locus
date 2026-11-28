@@ -12,6 +12,7 @@ import type {
   PiecewiseSeries,
   PolarSeries,
   Series,
+  VectorFieldSeries,
   SeriesStyle,
 } from "./types";
 
@@ -23,6 +24,7 @@ export type DrawHints = {
   noLine?: boolean; // fill only, no outline (shading)
   fillOpacity?: number; // default 0.12
   domain?: [number, number]; // formulas: draw only for x in [a, b] (piecewise)
+  vectors?: [number, number, number, number][]; // vector field arrows: start (x, y) and change (dx, dy), in graph units
 };
 export type ExpandedSeries = BasicSeries & DrawHints;
 export type ExpandedGraph = Omit<GraphSpec, "series"> & { series: ExpandedSeries[]; categories?: string[] };
@@ -156,6 +158,46 @@ function expandPiecewise(s: PiecewiseSeries, slot: number, xMin: number, xMax: n
   return out;
 }
 
+// F = (fx, fy) on an n × n grid. Arrow length ∝ |F| (longest = 85% of a cell), or all equal when normalize is on.
+function expandVectorField(s: VectorFieldSeries, slot: number, g: GraphSpec, xMin: number, xMax: number): ExpandedSeries {
+  const base = { ...styleOf(s), pointColors: undefined, kind: "data" as const, style: "scatter" as const, marker: "none" as const, label: s.label, slot, quiet: true };
+  const span = xMax - xMin;
+  const yLo = g.yMin ?? (g.yMax !== undefined ? g.yMax - span : xMin); // blank y: a square window, same width as x
+  const yHi = g.yMax ?? yLo + span;
+  let fx, fy;
+  try {
+    fx = parse(s.fx, ["x"], ["y"]);
+    fy = parse(s.fy, ["x"], ["y"]);
+  } catch {
+    return { ...base, points: [], vectors: [] }; // the editor shows why
+  }
+  if (!(yHi > yLo)) return { ...base, points: [], vectors: [] };
+  const n = Math.max(4, Math.min(25, Math.round(s.density)));
+  const hx = span / n;
+  const hy = (yHi - yLo) / n;
+  const raw: [number, number, number, number][] = [];
+  let maxLen = 0;
+  for (let i = 0; i < n; i++) {
+    for (let j = 0; j < n; j++) {
+      const x = xMin + (i + 0.5) * hx; // cell centers
+      const y = yLo + (j + 0.5) * hy;
+      const u = evaluate(fx, x, y);
+      const v = evaluate(fy, x, y);
+      const len = Math.hypot(u, v);
+      if (!Number.isFinite(len) || len === 0) continue;
+      maxLen = Math.max(maxLen, len);
+      raw.push([x, y, u, v]);
+    }
+  }
+  const cell = 0.85 * Math.min(hx, hy);
+  const vectors = raw.map(([x, y, u, v]): [number, number, number, number] => {
+    const k = s.normalize ? cell / Math.hypot(u, v) : cell / maxLen;
+    return [x - (u * k) / 2, y - (v * k) / 2, u * k, v * k]; // centered on its grid point
+  });
+  const points = vectors.flatMap(([x, y, dx, dy]): [number, number][] => [[x, y], [x + dx, y + dy]]); // so the y-range fits the arrows
+  return { ...base, points, vectors };
+}
+
 export function expandGraph(g: GraphSpec): ExpandedGraph {
   const boxSeries = g.series.filter((s): s is BoxPlotSeries => s.kind === "boxplot");
   let { xMin, xMax } = g;
@@ -178,6 +220,7 @@ export function expandGraph(g: GraphSpec): ExpandedGraph {
     else if (s.kind === "parametric") series.push(expandParametric(s, slot));
     else if (s.kind === "polar") series.push(expandPolar(s, slot));
     else if (s.kind === "piecewise") series.push(...expandPiecewise(s, slot, xMin, xMax));
+    else if (s.kind === "vectorfield") series.push(expandVectorField(s, slot, g, xMin, xMax));
     else if (s.kind === "data" && s.trend === "linear") {
       series.push({ ...s, trend: undefined, slot });
       const fit = linearFit(s.points);
