@@ -31,7 +31,7 @@ function AuthorRow({ authorId, name, avatarUrl, field, kind, date }: { authorId:
 }
 
 // A paper: one big card. The cover is the science itself: the author's ★ graph, or the top of page 1.
-export function PaperCard({ publication: p, avatarUrl, date, bar, report }: { publication: PublicationSummary; avatarUrl?: string; date: string; bar?: ReactNode; report?: ReactNode }) {
+export function PaperCard({ publication: p, avatarUrl, date, bar, report, thread }: { publication: PublicationSummary; avatarUrl?: string; date: string; bar?: ReactNode; report?: ReactNode; thread?: ReactNode }) {
   const color = fieldColor(p.field);
   return (
     <article className="locus-rise border-b border-paper/10 py-8">
@@ -70,18 +70,20 @@ export function PaperCard({ publication: p, avatarUrl, date, bar, report }: { pu
           {report}
         </div>
       )}
+      {thread && <div className="sm:ml-[46px]">{thread}</div>}
     </article>
   );
 }
 
 // An idea: just the author and their words.
-export function IdeaPost({ idea, avatarUrl, date, actions }: { idea: Idea; avatarUrl?: string; date: string; actions?: ReactNode }) {
+export function IdeaPost({ idea, avatarUrl, date, actions, thread }: { idea: Idea; avatarUrl?: string; date: string; actions?: ReactNode; thread?: ReactNode }) {
   return (
     <article className="locus-rise border-b border-paper/10 py-8">
       <AuthorRow authorId={idea.authorId} name={idea.authorName} avatarUrl={avatarUrl} field={idea.field} kind="IDEA" date={date} />
       <div className="mt-3 sm:ml-[46px]">
         <MathText text={idea.body} className="text-base leading-7 text-paper/90" />
         {actions && <div className="mt-4">{actions}</div>}
+        {thread}
       </div>
     </article>
   );

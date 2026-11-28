@@ -14,6 +14,8 @@ import { createClient } from "@/lib/supabase/client";
 import { FIELDS, fieldColor } from "@/lib/fields";
 import { avatarsFor } from "@/lib/profile/avatar";
 import PostActions, { Icon, IconButton } from "@/components/PostActions";
+import Discussion from "@/components/Discussion";
+import { commentCountsFor } from "@/lib/social/comments";
 import { endorsementsFor, postKey, setEndorsed, type EndorseState, type PostKind } from "@/lib/social/endorse";
 
 // One feed, two kinds of item.
@@ -56,11 +58,14 @@ export default function Home() {
   }, [all]);
 
   const [endorsements, setEndorsements] = useState<Record<string, EndorseState>>({});
+  const [commentCounts, setCommentCounts] = useState<Record<string, number>>({});
+  const [openThread, setOpenThread] = useState<string | null>(null); // one discussion open at a time
   // Every endorsement count on the feed (and which are yours), in one query. Runs again once we know who you are.
   useEffect(() => {
     if (!all) return;
     const posts = all.map((item) => ({ kind: item.kind === "article" ? ("paper" as const) : ("idea" as const), id: item.id }));
     endorsementsFor(posts, myUserId).then(setEndorsements).catch(() => {});
+    commentCountsFor(posts).then(setCommentCounts).catch(() => {});
   }, [all, myUserId]);
 
   // Endorse / un-endorse: the button changes at once; if saving fails, it changes back.
@@ -75,6 +80,7 @@ export default function Home() {
       setEndorsements((e) => ({ ...e, [key]: before }));
     }
   }
+  const toggleThread = (key: string) => setOpenThread((k) => (k === key ? null : key));
 
   useEffect(() => {
     createClient()
@@ -197,10 +203,16 @@ export default function Home() {
                   signedIn={myUserId !== null}
                   isMine={myUserId === item.publication.authorId}
                   onToggle={() => toggleEndorse("paper", item.id)}
+                  discuss={{ count: commentCounts[postKey("paper", item.id)] ?? 0, open: openThread === postKey("paper", item.id), onToggle: () => toggleThread(postKey("paper", item.id)) }}
                   cite={item.publication}
                 />
               }
               report={myUserId !== item.publication.authorId ? <ReportLink kind="publication" targetId={item.id} /> : null}
+              thread={
+                openThread === postKey("paper", item.id) ? (
+                  <Discussion kind="paper" targetId={item.id} me={myUserId} onCount={(n) => setCommentCounts((c) => ({ ...c, [postKey("paper", item.id)]: n }))} />
+                ) : null
+              }
             />
           ) : (
             <IdeaPost
@@ -208,6 +220,11 @@ export default function Home() {
               idea={item.idea}
               avatarUrl={avatars[item.idea.authorId]}
               date={shortDate(item.date)}
+              thread={
+                openThread === postKey("idea", item.id) ? (
+                  <Discussion kind="idea" targetId={item.id} me={myUserId} onCount={(n) => setCommentCounts((c) => ({ ...c, [postKey("idea", item.id)]: n }))} />
+                ) : null
+              }
               actions={
                 <div className="flex flex-wrap items-center gap-4">
                   <PostActions
@@ -215,6 +232,7 @@ export default function Home() {
                     signedIn={myUserId !== null}
                     isMine={myUserId === item.idea.authorId}
                     onToggle={() => toggleEndorse("idea", item.id)}
+                    discuss={{ count: commentCounts[postKey("idea", item.id)] ?? 0, open: openThread === postKey("idea", item.id), onToggle: () => toggleThread(postKey("idea", item.id)) }}
                   />
                   {myUserId === item.idea.authorId ? (
                   <div className="flex gap-3">

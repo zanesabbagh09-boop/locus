@@ -76,12 +76,14 @@ export default function PostActions({
   isMine,
   onToggle,
   cite,
+  discuss,
 }: {
   endorse: EndorseState;
   signedIn: boolean;
   isMine: boolean; // you can't endorse your own work
   onToggle: () => void;
   cite?: Citable; // papers only
+  discuss?: { count: number; open: boolean; onToggle: () => void };
 }) {
   const [citing, setCiting] = useState(false);
   const [copied, setCopied] = useState("");
@@ -108,6 +110,11 @@ export default function PostActions({
       ) : (
         <IconButton label="Sign in to endorse" href="/sign-in" count={endorse.count}>
           <Icon.endorse />
+        </IconButton>
+      )}
+      {discuss && (
+        <IconButton label={discuss.open ? "Hide discussion" : "Discuss"} pressed={discuss.open} onClick={discuss.onToggle} count={discuss.count}>
+          <Icon.comment />
         </IconButton>
       )}
       {cite && (
