@@ -9,6 +9,7 @@ import EditorToolbar from "@/components/EditorToolbar";
 import { graphToLatex } from "@/lib/graphs/pgf";
 import { EMPTY_GRAPHS, type DocumentGraphs } from "@/lib/graphs/types";
 import { PGFPLOTS_PREAMBLE } from "@/lib/graphs/pgf";
+import { findGraphInSource, replaceGraphInSource, removeGraphFromSource } from "@/lib/graphs/paper";
 import { fieldColor } from "@/lib/fields";
 import Wordmark from "@/components/Wordmark";
 import { compiler } from "@/lib/compiler";
@@ -520,7 +521,15 @@ useEffect(() => {
 
           <div className="min-h-0 flex-1">
   {activeEditorTab === "graphs" ? (
-    <GraphsPanel graphs={graphs} color={fieldColor(field)} onChange={setGraphs} onInsert={insertGraph} />
+    <GraphsPanel
+      graphs={graphs}
+      color={fieldColor(field)}
+      onChange={setGraphs}
+      onInsert={insertGraph}
+      source={code}
+      onUpdateInPaper={(id, latex) => setCode((c) => replaceGraphInSource(c, id, latex) ?? c)}
+      onRemoveFromPaper={(id) => setCode((c) => removeGraphFromSource(c, id) ?? c)}
+    />
   ) : activeEditorTab === "latex" ? (
     <div className="flex h-full flex-col">
     <EditorToolbar
@@ -535,6 +544,7 @@ useEffect(() => {
       showPageNumbers={showPageNumbers} setShowPageNumbers={setShowPageNumbers}
       pageNumberPosition={pageNumberPosition} setPageNumberPosition={setPageNumberPosition}
       graphs={graphs.list}
+      inPaper={graphs.list.filter((g) => findGraphInSource(code, g.id)).map((g) => g.id)}
       onInsertGraph={(g) => insertGraph(graphToLatex(g))}
       onOpenGraphs={() => setActiveEditorTab("graphs")}
       onAllSettings={() => setActiveEditorTab("design")}

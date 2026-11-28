@@ -1,13 +1,24 @@
 // One graph, as built in the editor's GRAPHS tab.
 // The same object becomes pgfplots code (for the PDF) and is drawn live on Discover.
 
-export type FunctionSeries = { kind: "function"; expr: string; label: string }; // e.g. "x^2"
+// Optional look settings for one series. Missing = the default look.
+export type SeriesStyle = {
+  color?: string; // "#RRGGBB"
+  width?: number; // line thickness, 1–6
+  dash?: "solid" | "dashed" | "dotted";
+  fill?: boolean; // formulas: soft fill under the curve (default on)
+  marker?: "circle" | "square" | "triangle" | "none"; // data dots
+  markerSize?: number; // 2–12
+  pointColors?: string[]; // data: one color per point/bar (overrides color)
+};
+
+export type FunctionSeries = { kind: "function"; expr: string; label: string } & SeriesStyle; // e.g. "x^2"
 export type DataSeries = {
   kind: "data";
   style: "line" | "scatter" | "bar";
   points: [number, number][]; // (x, y) pairs
   label: string;
-};
+} & SeriesStyle;
 export type Series = FunctionSeries | DataSeries;
 
 export type GraphSpec = {
@@ -17,12 +28,15 @@ export type GraphSpec = {
   yLabel: string;
   xMin: number;
   xMax: number;
+  yMin?: number; // blank = automatic
+  yMax?: number;
+  yLabelDir?: "auto" | "upright" | "rotated"; // y label: auto = upright if short
   series: Series[];
 };
 
 // Keeps graphs small enough to store and draw quickly.
 export const GRAPH_LIMITS = { graphs: 12, series: 6, points: 500, labelLength: 80 };
 
-// All of a document’s graphs, plus which one (if any) is ★ featured on Discover.
+// All of a document's graphs, plus which one (if any) is ★ featured on Discover.
 export type DocumentGraphs = { list: GraphSpec[]; featuredId: string | null };
 export const EMPTY_GRAPHS: DocumentGraphs = { list: [], featuredId: null };

@@ -206,6 +206,7 @@ export type EditorToolbarProps = {
   pageNumberPosition: string;
   setPageNumberPosition: (v: string) => void;
   graphs: GraphSpec[];
+  inPaper: string[]; // ids of graphs already in the paper
   onInsertGraph: (g: GraphSpec) => void;
   onOpenGraphs: () => void;
   onAllSettings: () => void;
@@ -282,7 +283,7 @@ export default function EditorToolbar(p: EditorToolbarProps) {
           ) : (
             <>
               {p.graphs.map((g, i) => {
-                const ready = graphIsReady(g);
+                const ready = graphIsReady(g) && !p.inPaper.includes(g.id);
                 return (
                   <button
                     key={g.id}
@@ -292,7 +293,7 @@ export default function EditorToolbar(p: EditorToolbarProps) {
                     onClick={() => { p.onInsertGraph(g); close(); }}
                   >
                     {g.title.trim() || `Graph ${i + 1}`}
-                    {!ready && <span className="text-[#F687B3]">fix it first</span>}
+                    {p.inPaper.includes(g.id) ? <span className="text-paper/50">in paper ✓</span> : !ready && <span className="text-[#F687B3]">fix it first</span>}
                   </button>
                 );
               })}
