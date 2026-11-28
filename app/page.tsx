@@ -200,6 +200,7 @@ export default function Home() {
                   cite={item.publication}
                 />
               }
+              report={myUserId !== item.publication.authorId ? <ReportLink kind="publication" targetId={item.id} /> : null}
             />
           ) : (
             <IdeaPost

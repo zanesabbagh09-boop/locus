@@ -18,6 +18,8 @@ export const Icon = {
   close: () => svg(<path d="M6 6l12 12M18 6L6 18" />),
   comment: () => svg(<path d="M4 5h16v11H9l-5 4z" />),
   buildOn: () => svg(<path d="M4 9h12l-3-3M20 15H8l3 3" />),
+  flag: () => svg(<path d="M6 21V4M6 4h11l-2.5 4L17 12H6" />),
+  send: () => svg(<path d="M4 12l16-8-6 16-2.5-6.5z" />),
 };
 
 // A big yellow square with an icon. The label shows on hover / keyboard focus, and is what screen readers hear.

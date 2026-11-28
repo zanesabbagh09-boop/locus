@@ -1,12 +1,11 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import Link from "next/link";
 import { createClient } from "@/lib/supabase/client";
 import { reportItem, type ReportKind } from "@/lib/reports";
+import { Icon, IconButton } from "@/components/PostActions";
 
-const QUIET = "text-xs text-paper/55 underline underline-offset-4 transition-opacity hover:opacity-70 disabled:opacity-50";
-
+// Report a paper or idea: a 🚩 square, then an optional reason and Send / Cancel squares.
 export default function ReportLink({ kind, targetId }: { kind: ReportKind; targetId: string }) {
   const [signedIn, setSignedIn] = useState<boolean | null>(null);
   const [step, setStep] = useState<"idle" | "asking" | "sending" | "sent">("idle");
@@ -23,34 +22,35 @@ export default function ReportLink({ kind, targetId }: { kind: ReportKind; targe
 
   if (!signedIn) {
     return (
-      <Link href="/sign-in" className={QUIET}>
-        Sign in to report
-      </Link>
+      <IconButton label="Sign in to report" href="/sign-in">
+        <Icon.flag />
+      </IconButton>
     );
   }
 
-  if (step === "sent") return <span className="text-xs text-paper/55">Reported. Thank you.</span>;
+  if (step === "sent") return <span className="text-[11px] uppercase text-accent">Reported. Thank you.</span>;
 
   if (step === "idle") {
     return (
-      <button onClick={() => setStep("asking")} className={QUIET}>
-        Report
-      </button>
+      <IconButton label="Report" onClick={() => setStep("asking")}>
+        <Icon.flag />
+      </IconButton>
     );
   }
 
   return (
-    <span className="flex flex-wrap items-center gap-4">
+    <span className="flex flex-wrap items-center gap-3">
       <input
         value={reason}
         onChange={(e) => setReason(e.target.value)}
         maxLength={500}
         placeholder="Why? (optional)"
-        className="w-64 border-b border-paper/40 bg-transparent py-1 text-xs text-paper outline-none placeholder:text-paper/40"
+        autoFocus
+        className="h-10 w-64 border border-accent/40 bg-transparent px-3 text-xs text-paper outline-none placeholder:text-paper/40 focus:border-accent"
       />
-      <button
+      <IconButton
+        label={step === "sending" ? "Sending…" : "Send report"}
         disabled={step === "sending"}
-        className={QUIET}
         onClick={async () => {
           setStep("sending");
           setFailed(false);
@@ -63,12 +63,12 @@ export default function ReportLink({ kind, targetId }: { kind: ReportKind; targe
           }
         }}
       >
-        {step === "sending" ? "Sending…" : "Send report"}
-      </button>
-      <button onClick={() => setStep("idle")} className={QUIET}>
-        Cancel
-      </button>
-      {failed && <span className="text-xs text-paper/70">Could not send. Please try again.</span>}
+        <Icon.send />
+      </IconButton>
+      <IconButton label="Cancel" onClick={() => setStep("idle")}>
+        <Icon.close />
+      </IconButton>
+      {failed && <span className="text-xs text-[#F687B3]">Could not send. Please try again.</span>}
     </span>
   );
 }

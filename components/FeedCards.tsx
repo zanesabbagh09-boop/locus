@@ -29,7 +29,7 @@ function AuthorRow({ name, avatarUrl, field, kind, date }: { name: string; avata
 }
 
 // A paper: one big card. The cover is the science itself: the author's ★ graph, or the top of page 1.
-export function PaperCard({ publication: p, avatarUrl, date, bar }: { publication: PublicationSummary; avatarUrl?: string; date: string; bar?: ReactNode }) {
+export function PaperCard({ publication: p, avatarUrl, date, bar, report }: { publication: PublicationSummary; avatarUrl?: string; date: string; bar?: ReactNode; report?: ReactNode }) {
   const color = fieldColor(p.field);
   return (
     <article className="locus-rise border-b border-paper/10 py-8">
@@ -62,7 +62,12 @@ export function PaperCard({ publication: p, avatarUrl, date, bar }: { publicatio
           </div>
         </div>
       </Link>
-      {bar && <div className="mt-3 sm:ml-[46px]">{bar}</div>}
+      {(bar || report) && (
+        <div className="mt-3 flex flex-wrap items-center gap-3 sm:ml-[46px]">
+          {bar}
+          {report}
+        </div>
+      )}
     </article>
   );
 }
