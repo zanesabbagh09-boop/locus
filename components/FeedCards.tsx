@@ -35,7 +35,7 @@ function AuthorRow({ authorId, name, avatarUrl, field, kind, date }: { authorId:
 export function PaperCard({ publication: p, avatarUrl, date, bar, report, thread }: { publication: PublicationSummary; avatarUrl?: string; date: string; bar?: ReactNode; report?: ReactNode; thread?: ReactNode }) {
   const color = fieldColor(p.field);
   return (
-    <article className="locus-rise border-b border-paper/10 py-8">
+    <article id={`post-${p.id}`} className="locus-rise scroll-mt-8 border-b border-paper/10 py-8">
       <AuthorRow authorId={p.authorId} name={p.authorName} avatarUrl={avatarUrl} field={p.field} kind="PAPER" date={date} />
       <Link
         href={`/p/${p.slug}`}
@@ -79,7 +79,7 @@ export function PaperCard({ publication: p, avatarUrl, date, bar, report, thread
 // An idea: just the author and their words.
 export function IdeaPost({ idea, avatarUrl, date, actions, thread, quote }: { idea: Idea; avatarUrl?: string; date: string; actions?: ReactNode; thread?: ReactNode; quote?: ReactNode }) {
   return (
-    <article className="locus-rise border-b border-paper/10 py-8">
+    <article id={`post-${idea.id}`} className="locus-rise scroll-mt-8 border-b border-paper/10 py-8">
       <AuthorRow authorId={idea.authorId} name={idea.authorName} avatarUrl={avatarUrl} field={idea.field} kind="IDEA" date={date} />
       <div className="mt-3 sm:ml-[46px]">
         <MathText text={idea.body} className="text-base leading-7 text-paper/90" />

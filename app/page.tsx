@@ -8,6 +8,7 @@ import MathText from "@/components/MathText";
 import ReportLink from "@/components/ReportLink";
 import { IdeaPost, PaperCard, PaperQuote } from "@/components/FeedCards";
 import BuildOnBox from "@/components/BuildOnBox";
+import DiscoverSidebar, { type SidebarPost } from "@/components/DiscoverSidebar";
 import PointCloud, { type CloudItem } from "@/components/PointCloud";
 import { listPublications, type PublicationSummary } from "@/lib/publications";
 import { listIdeas, deleteIdea, type Idea } from "@/lib/ideas";
@@ -91,6 +92,16 @@ export default function Home() {
 
   // Papers by id (for quote cards), and how many ideas build on each one.
   const papersById = useMemo(() => new Map((all ?? []).flatMap((it) => (it.kind === "article" ? [[it.id, it.publication] as const] : []))), [all]);
+  // Everything the sidebar needs, in one simple shape.
+  const sidebarPosts = useMemo<SidebarPost[]>(
+    () =>
+      (all ?? []).map((it) =>
+        it.kind === "article"
+          ? { kind: "paper", id: it.id, authorId: it.publication.authorId, authorName: it.publication.authorName, field: it.publication.field, date: it.date, title: it.publication.title }
+          : { kind: "idea", id: it.id, authorId: it.idea.authorId, authorName: it.idea.authorName, field: it.idea.field, date: it.date, title: it.idea.body.replace(/\$/g, "").slice(0, 140) },
+      ),
+    [all],
+  );
   const buildCounts = useMemo(() => {
     const m: Record<string, number> = {};
     for (const it of all ?? []) if (it.kind === "idea" && it.idea.buildsOn) m[it.idea.buildsOn] = (m[it.idea.buildsOn] ?? 0) + 1;
@@ -162,7 +173,8 @@ export default function Home() {
     <main className="min-h-screen bg-ink text-paper">
       <SiteHeader active="discover" />
 
-      <section className="mx-auto max-w-[860px] px-6 pb-24 pt-10 lg:pt-14">
+      <div className="mx-auto flex max-w-[1240px] gap-12 px-6">
+      <section className="min-w-0 max-w-[860px] flex-1 pb-24 pt-10 lg:pt-14">
         <h1 className="text-6xl font-semibold leading-none tracking-[-0.045em] text-accent md:text-8xl lg:text-9xl">DISCOVER</h1>
         <p className="mt-6 max-w-xl text-xs uppercase leading-6 text-accent">
           Every dot is a section of a paper or an idea shared on locus. Hover to see it, click to read.
@@ -300,6 +312,16 @@ export default function Home() {
           ),
         )}
       </section>
+      <DiscoverSidebar
+        posts={sidebarPosts}
+        endorsements={endorsements}
+        comments={commentCounts}
+        avatars={avatars}
+        me={myUserId}
+        followees={followees}
+        onFollowees={setFollowees}
+      />
+      </div>
 
       <SiteFooter />
     </main>
