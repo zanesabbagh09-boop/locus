@@ -5,6 +5,7 @@ import Link from "next/link";
 import Avatar from "@/components/Avatar";
 import MathText from "@/components/MathText";
 import { Icon, IconButton } from "@/components/PostActions";
+import ReportLink from "@/components/ReportLink";
 import { getMyName, profilesFor, type PublicProfile } from "@/lib/profile/avatar";
 import { MAX_COMMENT, addComment, deleteComment, listComments, type Comment } from "@/lib/social/comments";
 import type { PostKind } from "@/lib/social/endorse";
@@ -19,7 +20,7 @@ function ago(ms: number) {
   return new Date(ms).toLocaleDateString("en-US", { month: "short", day: "numeric" }).toUpperCase();
 }
 
-export default function Discussion({ kind, targetId, me, onCount }: { kind: PostKind; targetId: string; me: string | null; onCount: (n: number) => void }) {
+export default function Discussion({ kind, targetId, me, postAuthorId, onCount }: { kind: PostKind; targetId: string; me: string | null; postAuthorId: string; onCount: (n: number) => void }) {
   const [comments, setComments] = useState<Comment[] | null>(null); // null = loading
   const [people, setPeople] = useState<Record<string, PublicProfile>>({});
   const [myName, setMyName] = useState<string | null | undefined>(undefined); // undefined = checking, null = not set
@@ -100,7 +101,7 @@ export default function Discussion({ kind, targetId, me, onCount }: { kind: Post
               <Icon.comment />
             </IconButton>
           )}
-          {me === c.authorId &&
+          {(me === c.authorId || me === postAuthorId) &&
             (confirming === c.id ? (
               <>
                 <IconButton small danger label="Delete permanently" onClick={() => remove(c)}>
@@ -111,10 +112,11 @@ export default function Discussion({ kind, targetId, me, onCount }: { kind: Post
                 </IconButton>
               </>
             ) : (
-              <IconButton small label="Delete" onClick={() => setConfirming(c.id)}>
+              <IconButton small label={me === c.authorId ? "Delete" : "Remove from your post"} onClick={() => setConfirming(c.id)}>
                 <Icon.trash />
               </IconButton>
             ))}
+          {me && me !== c.authorId && <ReportLink kind="comment" targetId={c.id} small />}
         </div>
       </div>
     </div>

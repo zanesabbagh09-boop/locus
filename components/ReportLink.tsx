@@ -6,7 +6,7 @@ import { reportItem, type ReportKind } from "@/lib/reports";
 import { Icon, IconButton } from "@/components/PostActions";
 
 // Report a paper or idea: a 🚩 square, then an optional reason and Send / Cancel squares.
-export default function ReportLink({ kind, targetId }: { kind: ReportKind; targetId: string }) {
+export default function ReportLink({ kind, targetId, small }: { kind: ReportKind; targetId: string; small?: boolean }) {
   const [signedIn, setSignedIn] = useState<boolean | null>(null);
   const [step, setStep] = useState<"idle" | "asking" | "sending" | "sent">("idle");
   const [reason, setReason] = useState("");
@@ -22,7 +22,7 @@ export default function ReportLink({ kind, targetId }: { kind: ReportKind; targe
 
   if (!signedIn) {
     return (
-      <IconButton label="Sign in to report" href="/sign-in">
+      <IconButton small={small} label="Sign in to report" href="/sign-in">
         <Icon.flag />
       </IconButton>
     );
@@ -32,7 +32,7 @@ export default function ReportLink({ kind, targetId }: { kind: ReportKind; targe
 
   if (step === "idle") {
     return (
-      <IconButton label="Report" onClick={() => setStep("asking")}>
+      <IconButton small={small} label="Report" onClick={() => setStep("asking")}>
         <Icon.flag />
       </IconButton>
     );
@@ -49,6 +49,7 @@ export default function ReportLink({ kind, targetId }: { kind: ReportKind; targe
         className="h-10 w-64 border border-accent/40 bg-transparent px-3 text-xs text-paper outline-none placeholder:text-paper/40 focus:border-accent"
       />
       <IconButton
+        small={small}
         label={step === "sending" ? "Sending…" : "Send report"}
         disabled={step === "sending"}
         onClick={async () => {
@@ -65,7 +66,7 @@ export default function ReportLink({ kind, targetId }: { kind: ReportKind; targe
       >
         <Icon.send />
       </IconButton>
-      <IconButton label="Cancel" onClick={() => setStep("idle")}>
+      <IconButton small={small} label="Cancel" onClick={() => setStep("idle")}>
         <Icon.close />
       </IconButton>
       {failed && <span className="text-xs text-[#F687B3]">Could not send. Please try again.</span>}

@@ -1,6 +1,6 @@
 import { createClient } from "@/lib/supabase/client";
 
-export type ReportKind = "publication" | "idea";
+export type ReportKind = "publication" | "idea" | "comment";
 
 // Sends a report. Reporting the same item twice counts as success (the database keeps one).
 export async function reportItem(kind: ReportKind, targetId: string, reason: string): Promise<void> {

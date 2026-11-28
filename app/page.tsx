@@ -210,7 +210,7 @@ export default function Home() {
               report={myUserId !== item.publication.authorId ? <ReportLink kind="publication" targetId={item.id} /> : null}
               thread={
                 openThread === postKey("paper", item.id) ? (
-                  <Discussion kind="paper" targetId={item.id} me={myUserId} onCount={(n) => setCommentCounts((c) => ({ ...c, [postKey("paper", item.id)]: n }))} />
+                  <Discussion kind="paper" targetId={item.id} me={myUserId} postAuthorId={item.publication.authorId} onCount={(n) => setCommentCounts((c) => ({ ...c, [postKey("paper", item.id)]: n }))} />
                 ) : null
               }
             />
@@ -222,7 +222,7 @@ export default function Home() {
               date={shortDate(item.date)}
               thread={
                 openThread === postKey("idea", item.id) ? (
-                  <Discussion kind="idea" targetId={item.id} me={myUserId} onCount={(n) => setCommentCounts((c) => ({ ...c, [postKey("idea", item.id)]: n }))} />
+                  <Discussion kind="idea" targetId={item.id} me={myUserId} postAuthorId={item.idea.authorId} onCount={(n) => setCommentCounts((c) => ({ ...c, [postKey("idea", item.id)]: n }))} />
                 ) : null
               }
               actions={
