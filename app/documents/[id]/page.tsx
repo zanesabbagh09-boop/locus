@@ -4,6 +4,10 @@
 import { Suspense, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import Editor from "@monaco-editor/react";
+import GraphsPanel from "@/components/GraphsPanel";
+import { EMPTY_GRAPHS, type DocumentGraphs } from "@/lib/graphs/types";
+import { PGFPLOTS_PREAMBLE } from "@/lib/graphs/pgf";
+import { fieldColor } from "@/lib/fields";
 import Wordmark from "@/components/Wordmark";
 import { compiler } from "@/lib/compiler";
 import PdfViewer from "@/components/PdfViewer";
@@ -43,7 +47,9 @@ const [title, setTitle] = useState("Untitled Article");
 const [author, setAuthor] = useState("Your Name");
 const [abstract, setAbstract] = useState("");
 const [field, setField] = useState("");
-const [activeEditorTab, setActiveEditorTab] = useState<"latex" | "design">("latex");
+const [activeEditorTab, setActiveEditorTab] = useState<"latex" | "design" | "graphs">("latex");
+const [graphs, setGraphs] = useState<DocumentGraphs>(EMPTY_GRAPHS);
+const cursorOffsetRef = useRef<number | null>(null); // where the cursor last was in the LaTeX (for Insert)
 
 const [backgroundColor, setBackgroundColor] = useState("#FFFFFF");
 const [textColor, setTextColor] = useState("#111111");
@@ -76,13 +82,14 @@ useEffect(() => {
       return;
     }
     createdAtRef.current = doc.createdAt;
-    lastSavedRef.current = JSON.stringify({ source: doc.source, metadata: doc.metadata, design: doc.design });
+    lastSavedRef.current = JSON.stringify({ source: doc.source, metadata: doc.metadata, design: doc.design, graphs: doc.graphs ?? EMPTY_GRAPHS });
 
     setCode(doc.source);
     setTitle(doc.metadata.title);
     setAuthor(doc.metadata.author);
     setAbstract(doc.metadata.abstract);
     setField(doc.metadata.field ?? "");
+    setGraphs(doc.graphs ?? EMPTY_GRAPHS);
     setBackgroundColor(doc.design.backgroundColor);
     setTextColor(doc.design.textColor);
     setFontFamily(doc.design.fontFamily);
@@ -127,6 +134,7 @@ useEffect(() => {
       pageNumberPosition,
       startingPageNumber,
     },
+    graphs,
   };
   const snapshot = JSON.stringify(content);
   if (snapshot === lastSavedRef.current) return; // nothing changed since the last save
@@ -165,7 +173,30 @@ useEffect(() => {
   showPageNumbers,
   pageNumberPosition,
   startingPageNumber,
+  graphs,
 ]);
+// ---------- Insert a graph from the GRAPHS tab ----------
+// At the last cursor position if it is inside the document body, otherwise just before \\end{document}.
+// Adds pgfplots to the preamble if the paper does not load it yet, then switches back to the LaTeX tab.
+function insertGraph(latex: string) {
+  setCode((current) => {
+    let source = current;
+    const beginTag = "\\begin{document}";
+    const begin = source.indexOf(beginTag);
+    const end = source.lastIndexOf("\\end{document}");
+    let at = cursorOffsetRef.current;
+    if (at === null || begin === -1 || at < begin + beginTag.length || (end !== -1 && at > end)) {
+      at = end !== -1 ? end : source.length;
+    }
+    source = source.slice(0, at) + "\n" + latex + "\n" + source.slice(at);
+    if (!/\\usepackage(\[[^\]]*\])?\{[^}]*pgfplots/.test(source) && begin !== -1) {
+      source = source.slice(0, begin) + PGFPLOTS_PREAMBLE + "\n\n" + source.slice(begin);
+    }
+    return source;
+  });
+  setActiveEditorTab("latex");
+}
+
 const [isCompiling, setIsCompiling] = useState(false);
 const [compileError, setCompileError] = useState("");
 const [pdfUrl, setPdfUrl] = useState<string | null>(null);
@@ -478,21 +509,42 @@ useEffect(() => {
     >
       DESIGN
     </button>
+
+    <button
+      onClick={() => setActiveEditorTab("graphs")}
+      className={`h-full border-b-2 px-1 text-xs transition-colors ${
+        activeEditorTab === "graphs"
+          ? "border-paper text-paper"
+          : "border-transparent text-paper/40 hover:text-paper"
+      }`}
+    >
+      GRAPHS
+    </button>
   </div>
 
   <span className="text-xs text-paper/40">
-    {activeEditorTab === "latex" ? "LATEX EDITOR" : "DOCUMENT DESIGN"}
+    {activeEditorTab === "latex" ? "LATEX EDITOR" : activeEditorTab === "design" ? "DOCUMENT DESIGN" : "GRAPHS"}
   </span>
 </div>
 
           <div className="min-h-0 flex-1">
-  {activeEditorTab === "latex" ? (
+  {activeEditorTab === "graphs" ? (
+    <GraphsPanel graphs={graphs} color={fieldColor(field)} onChange={setGraphs} onInsert={insertGraph} />
+  ) : activeEditorTab === "latex" ? (
     <Editor
       height="100%"
       language="latex"
       theme="vs-dark"
       value={code}
       onChange={(value) => setCode(value ?? "")}
+      onMount={(editor) => {
+        // Remember the cursor position, so Insert (in the GRAPHS tab) puts the graph there.
+        editor.onDidChangeCursorPosition(() => {
+          const position = editor.getPosition();
+          const model = editor.getModel();
+          if (position && model) cursorOffsetRef.current = model.getOffsetAt(position);
+        });
+      }}
       options={{
         minimap: { enabled: false },
         fontSize: 14,

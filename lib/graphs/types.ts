@@ -21,4 +21,8 @@ export type GraphSpec = {
 };
 
 // Keeps graphs small enough to store and draw quickly.
-export const GRAPH_LIMITS = { series: 6, points: 500, labelLength: 80 };
+export const GRAPH_LIMITS = { graphs: 12, series: 6, points: 500, labelLength: 80 };
+
+// All of a document’s graphs, plus which one (if any) is ★ featured on Discover.
+export type DocumentGraphs = { list: GraphSpec[]; featuredId: string | null };
+export const EMPTY_GRAPHS: DocumentGraphs = { list: [], featuredId: null };

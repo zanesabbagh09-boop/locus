@@ -1,5 +1,6 @@
 import { createClient } from "@/lib/supabase/client";
 import type { DocumentStore, TheoremDocument } from "./types";
+import { EMPTY_GRAPHS, type DocumentGraphs } from "@/lib/graphs/types";
 
 // How a document looks as a database row (snake_case names, timestamps as text).
 type DocumentRow = {
@@ -7,11 +8,12 @@ type DocumentRow = {
   source: string;
   metadata: TheoremDocument["metadata"];
   design: TheoremDocument["design"];
+  graphs: DocumentGraphs | null;
   created_at: string;
   updated_at: string;
 };
 
-const COLUMNS = "id, source, metadata, design, created_at, updated_at";
+const COLUMNS = "id, source, metadata, design, graphs, created_at, updated_at";
 
 // Database row → the TheoremDocument shape the rest of the app uses.
 function toDocument(row: DocumentRow): TheoremDocument {
@@ -20,6 +22,7 @@ function toDocument(row: DocumentRow): TheoremDocument {
     source: row.source,
     metadata: row.metadata,
     design: row.design,
+    graphs: row.graphs ?? EMPTY_GRAPHS,
     createdAt: Date.parse(row.created_at),
     updatedAt: Date.parse(row.updated_at),
   };
@@ -58,6 +61,7 @@ export const supabaseStore: DocumentStore = {
         source: doc.source,
         metadata: doc.metadata,
         design: doc.design,
+        graphs: doc.graphs ?? EMPTY_GRAPHS,
         created_at: new Date(doc.createdAt).toISOString(),
         updated_at: new Date(doc.updatedAt).toISOString(),
       });

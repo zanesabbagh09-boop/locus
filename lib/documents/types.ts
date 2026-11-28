@@ -1,4 +1,5 @@
 import type { DesignSettings, DocumentMetadata } from "@/lib/design/buildCompileInput";
+import type { DocumentGraphs } from "@/lib/graphs/types";
 
 // One document in the user's library.
 // Named TheoremDocument (not "Document") because browsers already have a built-in type called Document.
@@ -9,6 +10,7 @@ export type TheoremDocument = {
   source: string; // the LaTeX
   metadata: DocumentMetadata & { field: string }; // title, author, abstract + field (e.g. Mathematics)
   design: DesignSettings; // every Design panel setting
+  graphs?: DocumentGraphs; // graphs from the GRAPHS tab (missing on older documents)
 };
 
 // The "contract" for saving documents. The app only talks to this,
