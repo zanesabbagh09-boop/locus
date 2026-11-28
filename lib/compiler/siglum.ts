@@ -67,7 +67,7 @@ export const siglumCompiler: Compiler = {
       const blob = new Blob([result.pdf], { type: "application/pdf" });
       const pdfUrl = URL.createObjectURL(blob);
 
-      if (previousPdfUrl) URL.revokeObjectURL(previousPdfUrl);
+      // Old links are freed by whoever asked for them: several PDFs (the paper, molecule previews) can be on screen at once.
       previousPdfUrl = pdfUrl;
 
       return { ok: true, pdfUrl, pages: null, log: result.log ?? "" };

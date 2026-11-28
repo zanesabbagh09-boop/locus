@@ -1,6 +1,8 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import PdfPicture from "@/components/PdfPicture";
+import { previewCircuit } from "@/lib/tex/preview";
 import { CIRCUIT_GALLERY, circuitProblem, circuitToLatex, findCircuitsInSource, type Circuit, type FoundCircuit } from "@/lib/physics/circuit";
 
 const LABEL = "mb-1.5 block text-xs uppercase text-paper/50";
@@ -50,6 +52,23 @@ export default function CircuitsSection({
   const c = draft;
   const problem = circuitProblem(c);
   const inPaper = findCircuitsInSource(source);
+
+  // Live preview: 0.9 s after typing stops, compile just this circuit. Only the newest result is shown.
+  const [preview, setPreview] = useState<{ code: string; url?: string; error?: string } | null>(null);
+  const latest = useRef("");
+  const code = c.code.trim();
+  useEffect(() => {
+    latest.current = code;
+    if (!code || circuitProblem({ code, caption: "" })) return; // checked before anything is compiled
+    const timer = setTimeout(() => {
+      previewCircuit(code).then((r) => {
+        if (latest.current !== code) return; // you've typed more since: ignore this one
+        setPreview(r.ok ? { code, url: r.pdfUrl } : { code, error: r.error });
+      });
+    }, 900);
+    return () => clearTimeout(timer);
+  }, [code]);
+  const current = preview?.code === code;
   const change = (f: (src: string) => string) => onChangeSource((src) => (src === source ? f(src) : src));
 
   const submit = () => {
@@ -111,6 +130,16 @@ export default function CircuitsSection({
             onChange={(e) => onDraft({ ...c, code: e.target.value })}
           />
         </label>
+        <div className="flex min-h-40 items-center justify-center border border-dashed border-paper/25 p-4">
+          {preview?.url ? (
+            <div className={current ? "" : "opacity-40"}>
+              <PdfPicture url={preview.url} maxWidth={520} maxHeight={300} onDark />
+            </div>
+          ) : current && preview?.error ? null : (
+            <p className="text-xs uppercase text-paper/40">Drawing…</p>
+          )}
+          {current && preview?.error && <p className="text-xs text-[#F687B3]">circuitikz can&apos;t draw this yet: {preview.error}</p>}
+        </div>
         <label className="block">
           <span className={LABEL}>Caption (optional)</span>
           <input className={`${INPUT} font-sans`} value={c.caption} maxLength={200} placeholder="A series RC circuit" onChange={(e) => onDraft({ ...c, caption: e.target.value })} />
@@ -118,7 +147,7 @@ export default function CircuitsSection({
         {problem ? (
           <p className="text-xs text-[#F687B3]">{problem}</p>
         ) : (
-          <p className="text-xs text-paper/40">The drawing appears in the PDF preview once it&apos;s in your paper. ⌘↵ inserts from the code box.</p>
+          <p className="text-xs text-paper/40">The preview is drawn by the same LaTeX as your PDF. ⌘↵ inserts from the code box.</p>
         )}
         <div className="flex flex-wrap items-center gap-3">
           <button type="button" disabled={!!problem} onClick={submit} className={PRIMARY}>

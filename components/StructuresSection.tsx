@@ -1,6 +1,8 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import PdfPicture from "@/components/PdfPicture";
+import { previewStructure } from "@/lib/tex/preview";
 import katex from "katex";
 import "katex/contrib/mhchem"; // formulas on the gallery buttons
 import { GALLERY, findStructuresInSource, structureProblem, structureToLatex, type FoundStructure, type Structure, type StructureLayout } from "@/lib/chem/structure";
@@ -56,6 +58,24 @@ export default function StructuresSection({
   const s = draft;
   const problem = structureProblem(s);
   const inPaper = findStructuresInSource(source);
+
+  // Live preview: 0.7 s after typing stops, compile just this molecule. Only the newest result is shown.
+  const [preview, setPreview] = useState<{ code: string; url?: string; error?: string } | null>(null);
+  const latest = useRef("");
+  const code = s.code.trim();
+  useEffect(() => {
+    latest.current = code;
+    if (!code || structureProblem({ ...s, caption: "" })) return;
+    const timer = setTimeout(() => {
+      previewStructure(code).then((r) => {
+        if (latest.current !== code) return; // you've typed more since: ignore this one
+        setPreview(r.ok ? { code, url: r.pdfUrl } : { code, error: r.error });
+      });
+    }, 700);
+    return () => clearTimeout(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- only the code matters for the picture
+  }, [code]);
+  const current = preview?.code === code;
   const set = (patch: Partial<Structure>) => onDraft({ ...s, ...patch });
   const change = (f: (src: string) => string) => onChangeSource((src) => (src === source ? f(src) : src));
 
@@ -108,6 +128,16 @@ export default function StructuresSection({
           <span className={LABEL}>chemfig code</span>
           <input className={INPUT} value={s.code} maxLength={500} placeholder="*6(-=-=-=)" onChange={(e) => set({ code: e.target.value })} />
         </label>
+        <div className="flex min-h-32 items-center justify-center border border-dashed border-paper/25 p-4">
+          {preview?.url ? (
+            <div className={current ? "" : "opacity-40"}>
+              <PdfPicture url={preview.url} onDark />
+            </div>
+          ) : current && preview?.error ? null : (
+            <p className="text-xs uppercase text-paper/40">Drawing…</p>
+          )}
+          {current && preview?.error && <p className="text-xs text-[#F687B3]">chemfig can&apos;t draw this yet: {preview.error}</p>}
+        </div>
         {s.layout === "figure" && (
           <label className="block">
             <span className={LABEL}>Caption (optional)</span>
@@ -121,7 +151,7 @@ export default function StructuresSection({
             </button>
           ))}
         </div>
-        {problem ? <p className="text-xs text-[#F687B3]">{problem}</p> : <p className="text-xs text-paper/40">The drawing appears in the PDF preview once it&apos;s in your paper.</p>}
+        {problem ? <p className="text-xs text-[#F687B3]">{problem}</p> : <p className="text-xs text-paper/40">The preview is drawn by the same LaTeX as your PDF.</p>}
         <div className="flex flex-wrap items-center gap-3">
           <button type="button" disabled={!!problem} onClick={submit} className={PRIMARY}>
             {editing ? "Update in paper ↻" : "Insert at cursor ↵"}

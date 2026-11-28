@@ -345,7 +345,10 @@ async function handleCompile() {
     }
 
     lastGoodInputRef.current = inputKey(input); // this exact input produced the PDF on screen
-    setPdfUrl(result.pdfUrl);
+    setPdfUrl((old) => {
+      if (old && old !== result.pdfUrl) URL.revokeObjectURL(old); // free the paper's previous PDF
+      return result.pdfUrl;
+    });
     setPages(result.pages);
   } catch {
     setCompileError("Could not connect to the compilation service.");
