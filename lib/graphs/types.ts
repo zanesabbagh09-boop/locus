@@ -19,6 +19,7 @@ export type DataSeries = {
   points: [number, number][]; // (x, y) pairs
   label: string;
   trend?: "none" | "linear"; // also draw a least-squares line through the points
+  errors?: [number, number][]; // error bars, one per point: [how far down, how far up]
   barWidth?: number; // bars: width in x units (only set by histograms, so the bars touch)
 } & SeriesStyle;
 
@@ -30,6 +31,7 @@ export type DistributionSeries = {
   kind: "distribution";
   dist: DistributionName;
   params: Record<string, number>; // e.g. { mu: 0, sigma: 1 }
+  shade?: { from: number; to: number }; // shaded area under the curve, with P(from < X < to)
   label: string;
 } & SeriesStyle;
 export type HistogramSeries = {
@@ -40,8 +42,14 @@ export type HistogramSeries = {
   label: string;
 } & SeriesStyle;
 
+export type BoxPlotSeries = {
+  kind: "boxplot";
+  groups: { name: string; values: number[] }[]; // one box per group, left to right
+  label: string;
+} & SeriesStyle;
+
 export type BasicSeries = FunctionSeries | DataSeries; // what the drawing code understands
-export type Series = BasicSeries | DistributionSeries | HistogramSeries;
+export type Series = BasicSeries | DistributionSeries | HistogramSeries | BoxPlotSeries;
 
 export type GraphSpec = {
   id: string; // short letters/digits, used for \label{fig:<id>}
@@ -57,7 +65,7 @@ export type GraphSpec = {
 };
 
 // Keeps graphs small enough to store and draw quickly.
-export const GRAPH_LIMITS = { graphs: 12, series: 6, points: 500, labelLength: 80, values: 5000 };
+export const GRAPH_LIMITS = { graphs: 12, series: 6, points: 500, labelLength: 80, values: 5000, groups: 12 };
 
 // All of a document's graphs, plus which one (if any) is ★ featured on Discover.
 export type DocumentGraphs = { list: GraphSpec[]; featuredId: string | null };

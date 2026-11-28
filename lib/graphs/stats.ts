@@ -193,3 +193,52 @@ export function linearFit(points: [number, number][]) {
   }
   return { slope, intercept, r2: ssTot === 0 ? 1 : 1 - ssRes / ssTot };
 }
+
+// ---------- ranges and box plots ----------
+
+// P(a < X < b): area under the curve from a to b (Simpson's rule), or the sum of the bars a…b for counts.
+export function probabilityBetween(dist: DistributionName, params: Record<string, number>, a: number, b: number): number {
+  if (DISTRIBUTIONS[dist].discrete) {
+    let sum = 0;
+    for (let k = Math.max(0, Math.ceil(a)), n = 0; k <= b && n < 100000; k++, n++) sum += pmf(dist, params, k);
+    return Math.min(1, sum);
+  }
+  if (!(b > a)) return 0;
+  const n = 2000; // even, as Simpson's rule needs
+  const h = (b - a) / n;
+  let sum = 0;
+  for (let i = 0; i <= n; i++) {
+    const y = pdf(dist, params, a + i * h);
+    const weight = i === 0 || i === n ? 1 : i % 2 === 1 ? 4 : 2;
+    sum += weight * (Number.isFinite(y) ? y : 0);
+  }
+  return Math.min(1, Math.max(0, (sum * h) / 3));
+}
+
+// Quantile by linear interpolation between the two nearest sorted values (the R / Excel default).
+function quantile(sorted: number[], q: number) {
+  const pos = (sorted.length - 1) * q;
+  const lo = Math.floor(pos);
+  const hi = Math.ceil(pos);
+  return sorted[lo] + (sorted[hi] - sorted[lo]) * (pos - lo);
+}
+
+// The numbers a box plot draws. Whiskers reach the furthest values within 1.5 × IQR of the box (Tukey);
+// anything beyond is an outlier dot.
+export function boxStats(values: number[]) {
+  const v = values.filter((x) => Number.isFinite(x)).sort((a, b) => a - b);
+  if (v.length === 0) return null;
+  const q1 = quantile(v, 0.25);
+  const median = quantile(v, 0.5);
+  const q3 = quantile(v, 0.75);
+  const iqr = q3 - q1;
+  const inside = v.filter((x) => x >= q1 - 1.5 * iqr && x <= q3 + 1.5 * iqr);
+  return {
+    q1,
+    median,
+    q3,
+    low: inside[0] ?? q1,
+    high: inside[inside.length - 1] ?? q3,
+    outliers: v.filter((x) => x < q1 - 1.5 * iqr || x > q3 + 1.5 * iqr),
+  };
+}

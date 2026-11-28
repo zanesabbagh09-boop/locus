@@ -1,9 +1,18 @@
 // Turns statistics series into the two basic kinds (function, data) that GraphView and pgf draw.
 // Both call this, so the site and the PDF always match.
-import { DISTRIBUTIONS, distributionProblem, histogram, linearFit, pdf, pmf } from "./stats";
-import type { BasicSeries, DataSeries, DistributionSeries, GraphSpec, HistogramSeries, Series, SeriesStyle } from "./types";
+import { DISTRIBUTIONS, boxStats, distributionProblem, histogram, linearFit, pdf, pmf } from "./stats";
+import type { BasicSeries, BoxPlotSeries, DistributionSeries, GraphSpec, HistogramSeries, Series, SeriesStyle } from "./types";
 
-export type ExpandedGraph = Omit<GraphSpec, "series"> & { series: BasicSeries[] };
+// Drawing hints. Only expandGraph sets these (they are never stored).
+export type DrawHints = {
+  slot: number; // which of the author's series this came from: decides its default color
+  quiet?: boolean; // no legend entry (helper pieces: shading, box parts)
+  closed?: boolean; // fill the shape itself (a box), not down to the x axis
+  noLine?: boolean; // fill only, no outline (shading)
+  fillOpacity?: number; // default 0.12
+};
+export type ExpandedSeries = BasicSeries & DrawHints;
+export type ExpandedGraph = Omit<GraphSpec, "series"> & { series: ExpandedSeries[]; categories?: string[] };
 
 const SAMPLES = 200; // a curve = 201 points
 const MAX_BARS = 500;
@@ -17,41 +26,86 @@ function styleOf(s: Series): SeriesStyle {
   return { color, width, dash, fill, marker, markerSize, pointColors };
 }
 
-function expandDistribution(s: DistributionSeries, xMin: number, xMax: number): DataSeries {
-  const base = { ...styleOf(s), kind: "data" as const, label: s.label };
-  if (distributionProblem(s.dist, s.params)) return { ...base, style: "line", points: [] }; // bad settings: draw nothing
-
+function sample(s: DistributionSeries, a: number, b: number, n: number) {
   const points: [number, number][] = [];
+  for (let i = 0; i <= n; i++) {
+    const x = a + ((b - a) * i) / n;
+    const y = pdf(s.dist, s.params, x);
+    if (Number.isFinite(y)) points.push([x, y]); // skips spots where the curve shoots to infinity
+  }
+  return points;
+}
+
+function expandDistribution(s: DistributionSeries, slot: number, xMin: number, xMax: number): ExpandedSeries[] {
+  const base = { ...styleOf(s), kind: "data" as const, label: s.label, slot };
+  if (distributionProblem(s.dist, s.params)) return [{ ...base, style: "line", points: [] }]; // bad settings: draw nothing
   if (DISTRIBUTIONS[s.dist].discrete) {
-    // counts: one bar at each whole number 0, 1, 2, … inside the window
+    const points: [number, number][] = [];
     for (let k = Math.max(0, Math.ceil(xMin)); k <= xMax && points.length < MAX_BARS; k++) {
       const y = pmf(s.dist, s.params, k);
       if (Number.isFinite(y)) points.push([k, y]);
     }
-    return { ...base, style: "bar", points };
+    return [{ ...base, style: "bar", points }];
   }
-  for (let i = 0; i <= SAMPLES; i++) {
-    const x = xMin + ((xMax - xMin) * i) / SAMPLES;
-    const y = pdf(s.dist, s.params, x);
-    if (Number.isFinite(y)) points.push([x, y]); // skips spots where the curve shoots to infinity
+  const out: ExpandedSeries[] = [{ ...base, style: "line", marker: "none", fill: s.fill !== false, points: sample(s, xMin, xMax, SAMPLES) }];
+  if (s.shade) {
+    const a = Math.max(Math.min(s.shade.from, s.shade.to), xMin);
+    const b = Math.min(Math.max(s.shade.from, s.shade.to), xMax);
+    if (b > a) {
+      out.push({ ...base, label: "", style: "line", marker: "none", fill: true, points: sample(s, a, b, 100), quiet: true, noLine: true, fillOpacity: 0.4 });
+    }
   }
-  return { ...base, style: "line", marker: "none", fill: s.fill !== false, points };
+  return out;
 }
 
-function expandHistogram(s: HistogramSeries): DataSeries {
+function expandHistogram(s: HistogramSeries, slot: number): ExpandedSeries {
   const h = histogram(s.values, s.bins, s.density === true);
   const points = h ? h.centers.map((c, i) => [c, h.heights[i]] as [number, number]) : [];
-  return { ...styleOf(s), kind: "data", style: "bar", points, barWidth: h?.width, label: s.label };
+  return { ...styleOf(s), kind: "data", style: "bar", points, barWidth: h?.width, label: s.label, slot };
+}
+
+// The k-th of m box-plot series: one box per group, around x = 1, 2, 3, …
+function expandBoxes(s: BoxPlotSeries, slot: number, k: number, m: number): ExpandedSeries[] {
+  const half = 0.32 / m;
+  const out: ExpandedSeries[] = [];
+  const piece = (style: "line" | "scatter", points: [number, number][], extra: Partial<ExpandedSeries> = {}) =>
+    out.push({ ...styleOf(s), pointColors: undefined, kind: "data", style, points, marker: "none", label: out.length === 0 ? s.label : "", slot, quiet: out.length > 0, ...extra } as ExpandedSeries);
+  s.groups.forEach((g, j) => {
+    const st = boxStats(g.values);
+    if (!st) return;
+    const x = j + 1 + (k - (m - 1) / 2) * (0.8 / m);
+    piece("line", [[x - half, st.q1], [x + half, st.q1], [x + half, st.q3], [x - half, st.q3], [x - half, st.q1]], { fill: true, closed: true, fillOpacity: 0.22 }); // the box: Q1 to Q3
+    piece("line", [[x - half, st.median], [x + half, st.median]]); // median
+    piece("line", [[x, st.q3], [x, st.high]]); // upper whisker
+    piece("line", [[x, st.q1], [x, st.low]]); // lower whisker
+    piece("line", [[x - half / 2, st.high], [x + half / 2, st.high]]); // whisker caps
+    piece("line", [[x - half / 2, st.low], [x + half / 2, st.low]]);
+    if (st.outliers.length) piece("scatter", st.outliers.map((y) => [x, y] as [number, number]), { marker: s.marker === "none" ? "circle" : s.marker });
+  });
+  return out;
 }
 
 export function expandGraph(g: GraphSpec): ExpandedGraph {
-  const series: BasicSeries[] = [];
-  const trends: BasicSeries[] = []; // added last, so default colors of the other series don't shift
-  for (const s of g.series) {
-    if (s.kind === "distribution") series.push(expandDistribution(s, g.xMin, g.xMax));
-    else if (s.kind === "histogram") series.push(expandHistogram(s));
+  const boxSeries = g.series.filter((s): s is BoxPlotSeries => s.kind === "boxplot");
+  let { xMin, xMax } = g;
+  let categories: string[] | undefined;
+  if (boxSeries.length > 0) {
+    // box plots: one slot per group, labelled with the group names
+    const n = Math.max(1, ...boxSeries.map((b) => b.groups.length));
+    xMin = 0.5;
+    xMax = n + 0.5;
+    categories = Array.from({ length: n }, (_, j) => boxSeries.find((b) => b.groups[j])?.groups[j].name ?? "");
+  }
+
+  const series: ExpandedSeries[] = [];
+  const trends: ExpandedSeries[] = [];
+  let boxIndex = 0;
+  g.series.forEach((s, slot) => {
+    if (s.kind === "distribution") series.push(...expandDistribution(s, slot, xMin, xMax));
+    else if (s.kind === "histogram") series.push(expandHistogram(s, slot));
+    else if (s.kind === "boxplot") series.push(...expandBoxes(s, slot, boxIndex++, boxSeries.length));
     else if (s.kind === "data" && s.trend === "linear") {
-      series.push({ ...s, trend: undefined });
+      series.push({ ...s, trend: undefined, slot });
       const fit = linearFit(s.points);
       if (fit) {
         trends.push({
@@ -62,9 +116,10 @@ export function expandGraph(g: GraphSpec): ExpandedGraph {
           width: 2,
           dash: "dashed",
           fill: false,
+          slot,
         });
       }
-    } else series.push(s);
-  }
-  return { ...g, series: [...series, ...trends] };
+    } else series.push({ ...s, slot });
+  });
+  return { ...g, xMin, xMax, categories, series: [...series, ...trends] };
 }

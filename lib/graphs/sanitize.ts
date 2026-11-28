@@ -36,7 +36,13 @@ export function sanitizeGraph(raw: unknown): GraphSpec | null {
         .slice(0, GRAPH_LIMITS.points)
         .map((p) => [p[0], p[1]] as [number, number]);
       const trend = r.trend === "linear" ? "linear" : undefined;
-      series.push({ kind: "data", style: r.style, points, label: str(r.label), trend, ...style }); // barWidth never stored
+      // error bars: one [down, up] pair per point, both made positive
+      const errors = Array.isArray(r.errors)
+        ? r.errors
+            .slice(0, points.length)
+            .map((e): [number, number] => (Array.isArray(e) ? [Math.abs(num(e[0]) ?? 0), Math.abs(num(e[1]) ?? 0)] : [0, 0]))
+        : undefined;
+      series.push({ kind: "data", style: r.style, points, label: str(r.label), trend, errors, ...style }); // barWidth never stored
     } else if (r.kind === "distribution" && typeof r.dist === "string" && Object.hasOwn(DISTRIBUTIONS, r.dist)) {
       const dist = r.dist as DistributionName;
       const given = r.params && typeof r.params === "object" ? (r.params as Record<string, unknown>) : {};
@@ -45,11 +51,24 @@ export function sanitizeGraph(raw: unknown): GraphSpec | null {
         const v = num(given[p.key]); // keep only the settings this curve actually has
         if (v !== undefined) params[p.key] = v;
       }
-      series.push({ kind: "distribution", dist, params, label: str(r.label), ...style });
+      const sh = r.shade && typeof r.shade === "object" ? (r.shade as Record<string, unknown>) : null;
+      const from = num(sh?.from);
+      const to = num(sh?.to);
+      const shade = from !== undefined && to !== undefined ? { from, to } : undefined;
+      series.push({ kind: "distribution", dist, params, shade, label: str(r.label), ...style });
     } else if (r.kind === "histogram" && Array.isArray(r.values)) {
       const values = r.values.filter((v): v is number => num(v) !== undefined).slice(0, GRAPH_LIMITS.values);
       const bins = Math.max(1, Math.min(50, Math.round(num(r.bins) ?? 10)));
       series.push({ kind: "histogram", values, bins, density: r.density === true ? true : undefined, label: str(r.label), ...style });
+    } else if (r.kind === "boxplot" && Array.isArray(r.groups)) {
+      const groups = r.groups
+        .filter((gr): gr is Record<string, unknown> => !!gr && typeof gr === "object")
+        .slice(0, GRAPH_LIMITS.groups)
+        .map((gr) => ({
+          name: str(gr.name, 40),
+          values: Array.isArray(gr.values) ? gr.values.filter((v): v is number => num(v) !== undefined).slice(0, GRAPH_LIMITS.points) : [],
+        }));
+      series.push({ kind: "boxplot", groups, label: str(r.label), ...style });
     }
   }
 

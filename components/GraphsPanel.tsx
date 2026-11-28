@@ -6,9 +6,10 @@ import { parse, MAX_EXPR_LENGTH } from "@/lib/graphs/expr";
 import { graphToLatex } from "@/lib/graphs/pgf";
 import { GRAPH_SWATCHES, seriesColor } from "@/lib/graphs/colors";
 import { findGraphInSource } from "@/lib/graphs/paper";
-import { DISTRIBUTIONS, distributionProblem, linearFit } from "@/lib/graphs/stats";
+import { DISTRIBUTIONS, distributionProblem, linearFit, probabilityBetween } from "@/lib/graphs/stats";
 import {
   GRAPH_LIMITS,
+  type BoxPlotSeries,
   type DataSeries,
   type DistributionName,
   type DistributionSeries,
@@ -153,33 +154,47 @@ function Swatches({ value, onPick }: { value: string; onPick: (c: string) => voi
   );
 }
 
-// Points from the data box: "2, 3.5", "2 3.5", "(2, 3.5)" or "(2,3.5)", one per line;
-// several "(x, y)" on one line also work. Anything that is not two numbers is skipped (and counted).
+// Points from the data box, one per line: "2, 3.5", "2 3.5", "(2, 3.5)"; several "(x, y)" on one line also work.
+// A 3rd number adds an error bar of ± that much; a 3rd and 4th give separate down and up amounts.
 function parsePoints(text: string) {
   const points: [number, number][] = [];
+  const errors: [number, number][] = [];
+  let hasErrors = false;
   let skipped = 0;
-  const pair = (s: string): [number, number] | null => {
-    const parts = s.split(/[\s,;]+/).filter(Boolean);
-    const x = Number(parts[0]);
-    const y = Number(parts[1]);
-    return parts.length === 2 && Number.isFinite(x) && Number.isFinite(y) ? [x, y] : null;
+  const row = (s: string) => {
+    const nums = s.split(/[\s,;]+/).filter(Boolean).map(Number);
+    if (nums.length < 2 || nums.length > 4 || !nums.every((n) => Number.isFinite(n))) return false;
+    points.push([nums[0], nums[1]]);
+    errors.push([Math.abs(nums[2] ?? 0), Math.abs(nums[3] ?? nums[2] ?? 0)]); // [down, up]; one number = same both ways
+    if (nums.length > 2) hasErrors = true;
+    return true;
   };
   for (const line of text.split("\n")) {
     if (!line.trim()) continue;
     // With brackets: every (…) on the line is one point. Without: the whole line is one point.
     const groups = line.includes("(") ? [...line.matchAll(/\(([^)]*)\)/g)].map((m) => m[1]) : [line];
     if (groups.length === 0) skipped++; // e.g. "(2, 3" with no closing bracket
-    for (const g of groups) {
-      const p = pair(g);
-      if (p) points.push(p);
-      else skipped++;
-    }
+    for (const g of groups) if (!row(g)) skipped++;
   }
-  return { points: points.slice(0, GRAPH_LIMITS.points), skipped };
+  const n = Math.min(points.length, GRAPH_LIMITS.points);
+  return { points: points.slice(0, n), errors: hasErrors ? errors.slice(0, n) : undefined, skipped };
 }
 
-function DataField({ points, onChange }: { points: [number, number][]; onChange: (p: [number, number][]) => void }) {
-  const [text, setText] = useState(points.map(([x, y]) => `${x}, ${y}`).join("\n"));
+function DataField({
+  points,
+  errors,
+  onChange,
+}: {
+  points: [number, number][];
+  errors?: [number, number][];
+  onChange: (p: [number, number][], e: [number, number][] | undefined) => void;
+}) {
+  const row = ([x, y]: [number, number], j: number) => {
+    const e = errors?.[j];
+    if (!e || (e[0] === 0 && e[1] === 0)) return `${x}, ${y}`;
+    return e[0] === e[1] ? `${x}, ${y}, ${e[0]}` : `${x}, ${y}, ${e[0]}, ${e[1]}`;
+  };
+  const [text, setText] = useState(points.map(row).join("\n"));
   const { skipped } = parsePoints(text);
   return (
     <label className="block">
@@ -187,14 +202,19 @@ function DataField({ points, onChange }: { points: [number, number][]; onChange:
       <textarea
         rows={5}
         className={`${INPUT} font-mono`}
-        placeholder={"1, 2\n2, 3.5\n3, 5"}
+        placeholder={"1, 2\n2, 3.5, 0.4\n3, 5, 0.3, 0.6"}
         value={text}
         onChange={(e) => {
           setText(e.target.value);
-          onChange(parsePoints(e.target.value).points);
+          const parsed = parsePoints(e.target.value);
+          onChange(parsed.points, parsed.errors);
         }}
       />
-      {skipped > 0 && <span className={ERROR}>{skipped} line(s) skipped: write two numbers, like 2, 3.5 or (2, 3.5)</span>}
+      {skipped > 0 ? (
+        <span className={ERROR}>{skipped} line(s) skipped: write 2 to 4 numbers, like 2, 3.5 or (2, 3.5, 0.4)</span>
+      ) : (
+        <span className="mt-1 block text-xs text-paper/40">Error bars: add a 3rd number for ± (2, 3.5, 0.4), or a 3rd and 4th for down and up (2, 3.5, 0.3, 0.6).</span>
+      )}
     </label>
   );
 }
@@ -240,6 +260,46 @@ function DistributionFields({ s, onChange }: { s: DistributionSeries; onChange: 
           {info.discrete ? "Bars at 0, 1, 2, … inside your x window: the chance of each count." : "Drawn across your x window. The total area under it is 1."}
         </span>
       )}
+      {!problem && <ShadeFields s={s} onChange={onChange} />}
+    </div>
+  );
+}
+
+// Where shading starts: one spread either side of the center for bell shapes, else 0 to 1.
+function defaultShade(s: DistributionSeries) {
+  const v = (k: string, d: number) => s.params[k] ?? d;
+  if (s.dist === "normal") return { from: v("mu", 0) - v("sigma", 1), to: v("mu", 0) + v("sigma", 1) };
+  if (s.dist === "skew-normal") return { from: v("xi", 0) - v("omega", 1.5), to: v("xi", 0) + v("omega", 1.5) };
+  if (s.dist === "t") return { from: -1, to: 1 };
+  return { from: 0, to: 1 };
+}
+
+// Shade an area under the curve and show its probability, e.g. P(−1.96 < X < 1.96) ≈ 0.95.
+function ShadeFields({ s, onChange }: { s: DistributionSeries; onChange: (s: DistributionSeries) => void }) {
+  const discrete = DISTRIBUTIONS[s.dist].discrete;
+  const shade = s.shade;
+  const prob = shade ? probabilityBetween(s.dist, s.params, Math.min(shade.from, shade.to), Math.max(shade.from, shade.to)) : null;
+  return (
+    <div>
+      <span className={LABEL}>{discrete ? "Probability of a range" : "Shade an area"}</span>
+      <Choice
+        options={[
+          { value: "off", label: "Off" },
+          { value: "on", label: "On" },
+        ]}
+        value={shade ? "on" : "off"}
+        onPick={(v) => onChange({ ...s, shade: v === "on" ? defaultShade(s) : undefined })}
+      />
+      {shade && (
+        <div className="mt-3 grid gap-3 sm:grid-cols-3">
+          <NumberField label="from a" value={shade.from} onChange={(from) => onChange({ ...s, shade: { ...shade, from } })} />
+          <NumberField label="to b" value={shade.to} onChange={(to) => onChange({ ...s, shade: { ...shade, to } })} />
+          <div className="self-end pb-2 font-mono text-sm text-accent">
+            P({discrete ? "a ≤ X ≤ b" : "a < X < b"}) = {prob === null ? "–" : prob.toFixed(4)}
+          </div>
+        </div>
+      )}
+      {shade && discrete && <span className="mt-1 block text-xs text-paper/40">Shown as a number; the bars aren&apos;t shaded.</span>}
     </div>
   );
 }
@@ -296,6 +356,71 @@ function HistogramFields({ s, onChange }: { s: HistogramSeries; onChange: (s: Hi
   );
 }
 
+// ---------- box plots ----------
+
+type Group = BoxPlotSeries["groups"][number];
+
+// One group: its name and its raw measurements.
+function GroupField({ group, onChange, onRemove }: { group: Group; onChange: (g: Group) => void; onRemove: () => void }) {
+  const [text, setText] = useState(group.values.join(", "));
+  const { skipped } = parseValues(text);
+  return (
+    <div className="grid gap-2 border border-paper/10 p-3 sm:grid-cols-[10rem_1fr_auto]">
+      <input maxLength={40} className={INPUT} placeholder="Group name" value={group.name} onChange={(e) => onChange({ ...group, name: e.target.value })} />
+      <div>
+        <textarea
+          rows={2}
+          className={`${INPUT} font-mono`}
+          placeholder="12.1, 13.4, 11.8, 14.0"
+          value={text}
+          onChange={(e) => {
+            setText(e.target.value);
+            onChange({ ...group, values: parseValues(e.target.value).values.slice(0, GRAPH_LIMITS.points) });
+          }}
+        />
+        <span className="mt-1 block text-xs text-paper/40">
+          {group.values.length} values{skipped > 0 ? ` · ${skipped} skipped (not numbers)` : ""}
+        </span>
+      </div>
+      <button type="button" className={`${SMALL} self-start`} onClick={onRemove}>
+        Remove
+      </button>
+    </div>
+  );
+}
+
+function BoxPlotFields({ s, onChange }: { s: BoxPlotSeries; onChange: (s: BoxPlotSeries) => void }) {
+  const [version, setVersion] = useState(0); // bumped on Remove, so each group box starts fresh
+  const setGroup = (j: number, g: Group) => onChange({ ...s, groups: s.groups.map((old, k) => (k === j ? g : old)) });
+  return (
+    <div className="flex flex-col gap-3">
+      <span className={LABEL}>Groups: one box each, left to right. The x axis is set for you.</span>
+      {s.groups.map((g, j) => (
+        <GroupField
+          key={`${version}-${j}`}
+          group={g}
+          onChange={(next) => setGroup(j, next)}
+          onRemove={() => {
+            onChange({ ...s, groups: s.groups.filter((_, k) => k !== j) });
+            setVersion((v) => v + 1);
+          }}
+        />
+      ))}
+      <button
+        type="button"
+        className={`${BUTTON} self-start`}
+        disabled={s.groups.length >= GRAPH_LIMITS.groups}
+        onClick={() => onChange({ ...s, groups: [...s.groups, { name: `Group ${s.groups.length + 1}`, values: [] }] })}
+      >
+        + Group
+      </button>
+      <span className="text-xs text-paper/40">
+        Box = the middle half of the data (Q1 to Q3) · line = median · whiskers = furthest values within 1.5 × IQR · dots = outliers
+      </span>
+    </div>
+  );
+}
+
 // Least-squares line through the data, with its equation and R² (1 = a perfect line).
 function TrendChoice({ s, onChange }: { s: DataSeries; onChange: (s: DataSeries) => void }) {
   const fit = s.trend === "linear" ? linearFit(s.points) : null;
@@ -327,8 +452,8 @@ function TrendChoice({ s, onChange }: { s: DataSeries; onChange: (s: DataSeries)
 function StyleControls({ s, color, onChange }: { s: Series; color: string; onChange: (s: Series) => void }) {
   const isData = s.kind === "data";
   const curve = s.kind === "distribution" && !DISTRIBUTIONS[s.dist].discrete; // continuous distributions are lines
-  const hasLine = s.kind === "function" || curve || (s.kind === "data" && s.style === "line");
-  const hasMarkers = s.kind === "data" && s.style !== "bar";
+  const hasLine = s.kind === "function" || curve || s.kind === "boxplot" || (s.kind === "data" && s.style === "line");
+  const hasMarkers = (s.kind === "data" && s.style !== "bar") || s.kind === "boxplot"; // box plots: outlier dots
   const eachColor = isData && Array.isArray(s.pointColors);
   const pointWord = s.kind === "data" && s.style === "bar" ? "bar" : "point";
 
@@ -542,14 +667,16 @@ function GraphEditor({
           <div className="mb-3 flex items-center justify-between">
             <span className="flex items-center gap-2 text-xs uppercase text-paper/50">
               <span className="h-2.5 w-2.5" style={{ background: seriesColor(s, i, color) }} aria-hidden="true" />
-              {{ function: "Formula", data: "Data", distribution: "Distribution", histogram: "Histogram" }[s.kind]} {i + 1}
+              {{ function: "Formula", data: "Data", distribution: "Distribution", histogram: "Histogram", boxplot: "Box plot" }[s.kind]} {i + 1}
             </span>
             <button className={SMALL} onClick={() => removeSeries(i)}>
               Remove
             </button>
           </div>
 
-          {s.kind === "distribution" ? (
+          {s.kind === "boxplot" ? (
+            <BoxPlotFields s={s} onChange={(next) => setSeries(i, next)} />
+          ) : s.kind === "distribution" ? (
             <DistributionFields s={s} onChange={(next) => setSeries(i, next)} />
           ) : s.kind === "histogram" ? (
             <HistogramFields s={s} onChange={(next) => setSeries(i, next)} />
@@ -582,7 +709,7 @@ function GraphEditor({
                   onPick={(style) => setSeries(i, { ...s, style })}
                 />
               </div>
-              <DataField points={s.points} onChange={(points) => setSeries(i, { ...s, points })} />
+              <DataField points={s.points} errors={s.errors} onChange={(points, errors) => setSeries(i, { ...s, points, errors })} />
               <TrendChoice s={s} onChange={(next) => setSeries(i, next)} />
             </>
           )}
@@ -612,6 +739,15 @@ function GraphEditor({
         </button>
         <button className={BUTTON} disabled={full} onClick={() => set({ series: [...graph.series, { kind: "histogram", values: [], bins: 10, label: "" }] })}>
           + Histogram
+        </button>
+        <button
+          className={BUTTON}
+          disabled={full}
+          onClick={() =>
+            set({ series: [...graph.series, { kind: "boxplot", groups: [{ name: "Group 1", values: [] }, { name: "Group 2", values: [] }], label: "" }] })
+          }
+        >
+          + Box plot
         </button>
       </div>
 

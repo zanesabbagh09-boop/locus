@@ -11,8 +11,10 @@ const hex = (c: unknown) => (typeof c === "string" && /^#[0-9a-fA-F]{6}$/.test(c
 const MARKS = { circle: "*", square: "square*", triangle: "triangle*", none: "none" } as const;
 
 // GraphSpec → a LaTeX figure (pgfplots). Formulas must already be valid (parse() throws otherwise).
-// Colors the author picked are used; series left on "default" use pgfplots' usual print colors.
+// Colors the author picked are used; series left on "default" are drawn in black.
 export function graphToLatex(g: GraphSpec): string {
+  const eg = expandGraph(g); // statistics series → plain lines and bars (box plots also set the x window)
+
   // Each picked color gets a name like lcg3k9x0, defined once with \definecolor.
   const colorNames = new Map<string, string>();
   const colorName = (c: unknown) => {
@@ -22,10 +24,9 @@ export function graphToLatex(g: GraphSpec): string {
     return colorNames.get(h)!;
   };
 
-  const series = expandGraph(g).series; // statistics series → plain lines and bars
-  const hasLegend = series.some((s) => s.label.trim() !== "");
+  const hasLegend = eg.series.some((s) => !s.quiet && s.label.trim() !== "");
   const plots: string[] = [];
-  for (const s of series) {
+  for (const s of eg.series) {
     const c = colorName(s.color);
     const line = [
       c ? `color=${c}` : "",
@@ -33,8 +34,20 @@ export function graphToLatex(g: GraphSpec): string {
       s.dash === "dashed" ? "dashed" : s.dash === "dotted" ? "dotted" : "",
     ].filter(Boolean);
     const markSize = `mark size=${num((Math.min(12, Math.max(2, s.markerSize ?? 6)) / 2) * 0.75)}pt`;
+    const opacity = `fill opacity=${num(s.fillOpacity ?? 0.12)}`;
     const perPoint = s.kind === "data" && Array.isArray(s.pointColors) && s.pointColors.some((pc) => hex(pc));
-    let first = true;
+
+    // Error bars: (x,y) += (0,up) -= (0,down). Full key paths, so options after them still work.
+    const errs = s.kind === "data" && Array.isArray(s.errors) && s.errors.some(([d, u]) => d > 0 || u > 0) ? s.errors : null;
+    const eb = errs ? ["error bars/y dir=both", "error bars/y explicit"] : [];
+    const pt = (x: number, y: number, j: number) => {
+      const e = errs?.[j];
+      return e && (e[0] > 0 || e[1] > 0) ? `(${num(x)},${num(y)}) += (0,${num(e[1])}) -= (0,${num(e[0])})` : `(${num(x)},${num(y)})`;
+    };
+    const plain = (pts: [number, number][]) => `coordinates {${pts.map(([x, y]) => `(${num(x)},${num(y)})`).join(" ")}}`;
+    const withErrors = (pts: [number, number][]) => `coordinates {${pts.map(([x, y], j) => pt(x, y, j)).join(" ")}}`;
+
+    let first = !s.quiet; // helper pieces (shading, box parts) never get a legend slot
     const add = (opts: string[], body: string) => {
       plots.push(`      \\addplot[${[...opts, first ? "" : "forget plot"].filter(Boolean).join(", ")}] ${body};`);
       first = false;
@@ -42,36 +55,40 @@ export function graphToLatex(g: GraphSpec): string {
 
     if (s.kind === "function") {
       const fill = s.fill !== false;
-      add([...line, `domain=${num(g.xMin)}:${num(g.xMax)}`, "samples=200", ...(fill ? ["fill", "fill opacity=0.12"] : [])], `{${toPgf(parse(s.expr))}}${fill ? " \\closedcycle" : ""}`);
+      add([...line, `domain=${num(eg.xMin)}:${num(eg.xMax)}`, "samples=200", ...(fill ? ["fill", opacity] : [])], `{${toPgf(parse(s.expr))}}${fill ? " \\closedcycle" : ""}`);
     } else if (s.style === "bar") {
       const bw = s.barWidth ? [`bar width=${num(s.barWidth)}`] : []; // histograms: bars exactly one bin wide (x units)
       if (perPoint) {
         s.points.forEach(([x, y], j) => {
           const pc = colorName(s.pointColors?.[j]) ?? c;
-          add(["ybar", "bar shift=0pt", ...bw, ...(pc ? [`fill=${pc}`, `draw=${pc}`] : ["fill"])], `coordinates {(${num(x)},${num(y)})}`);
+          add(["ybar", "bar shift=0pt", ...bw, ...(pc ? [`fill=${pc}`, `draw=${pc}`] : ["fill"]), ...eb], `coordinates {${pt(x, y, j)}}`);
         });
       } else {
-        add(["ybar", "bar shift=0pt", ...bw, ...(c ? [`fill=${c}`, `draw=${c}`] : ["fill"])], `coordinates {${s.points.map(([x, y]) => `(${num(x)},${num(y)})`).join(" ")}}`);
+        add(["ybar", "bar shift=0pt", ...bw, ...(c ? [`fill=${c}`, `draw=${c}`] : ["fill"]), ...eb], withErrors(s.points));
       }
+    } else if (s.noLine) {
+      // shading: color only, no outline, down to the axis
+      add([c ? `fill=${c}` : "fill", opacity, "draw=none", "mark=none"], `${plain(s.points)} \\closedcycle`);
     } else {
       const mark = MARKS[s.marker ?? "circle"];
-      const coords = `coordinates {${s.points.map(([x, y]) => `(${num(x)},${num(y)})`).join(" ")}}`;
+      const fill = s.fill === true ? ["fill", opacity] : [];
+      const tail = s.fill === true && !s.closed ? " \\closedcycle" : ""; // a closed box is filled as drawn
       if (perPoint) {
-        if (s.style === "line") add([...line, "mark=none"], coords);
+        if (s.style === "line") add([...line, "mark=none", ...fill], plain(s.points) + tail);
         s.points.forEach(([x, y], j) => {
           const pc = colorName(s.pointColors?.[j]) ?? c;
-          add(["only marks", `mark=${mark}`, markSize, ...(pc ? [`color=${pc}`] : [])], `coordinates {(${num(x)},${num(y)})}`);
+          add(["only marks", `mark=${mark}`, markSize, ...(pc ? [`color=${pc}`] : []), ...eb], `coordinates {${pt(x, y, j)}}`);
         });
       } else if (s.style === "line") {
-        const fill = s.fill === true; // distribution curves: soft fill down to the axis
-        add([...line, `mark=${mark}`, markSize, ...(fill ? ["fill", "fill opacity=0.12"] : [])], fill ? `${coords} \\closedcycle` : coords);
+        add([...line, `mark=${mark}`, markSize, ...fill, ...eb], (tail ? plain(s.points) : withErrors(s.points)) + tail);
       } else {
-        add(["only marks", `mark=${mark}`, markSize, ...(c ? [`color=${c}`] : [])], coords);
+        add(["only marks", `mark=${mark}`, markSize, ...(c ? [`color=${c}`] : []), ...eb], withErrors(s.points));
       }
     }
-    if (hasLegend) plots.push(`      \\addlegendentry{${escapeText(s.label)}}`);
+    if (hasLegend && !s.quiet) plots.push(`      \\addlegendentry{${escapeText(s.label)}}`);
   }
 
+  const cats = eg.categories;
   const lines = [
     "\\begin{figure}[h]",
     "  \\centering",
@@ -82,7 +99,8 @@ export function graphToLatex(g: GraphSpec): string {
     "      label style={font=\\large}, tick label style={font=\\normalsize},", // bigger axis text, in the paper's own font
     ...(yLabelUpright(g) ? ["      ylabel style={rotate=-90},"] : []), // short y labels stand upright, halfway up, left of the numbers
     `      xlabel={${escapeText(g.xLabel)}}, ylabel={${escapeText(g.yLabel)}},`,
-    `      xmin=${num(g.xMin)}, xmax=${num(g.xMax)},`,
+    `      xmin=${num(eg.xMin)}, xmax=${num(eg.xMax)},`,
+    ...(cats ? [`      xtick={${cats.map((_, j) => j + 1).join(",")}}, xticklabels={${cats.map((n) => `{${escapeText(n)}}`).join(",")}},`] : []), // box plots: group names
     ...(typeof g.yMin === "number" ? [`      ymin=${num(g.yMin)},`] : []),
     ...(typeof g.yMax === "number" ? [`      ymax=${num(g.yMax)},`] : []),
     ...(hasLegend ? ["      legend pos=outer north east,"] : []),

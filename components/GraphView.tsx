@@ -1,6 +1,6 @@
 import { useId } from "react";
-import type { BasicSeries, GraphSpec } from "@/lib/graphs/types";
-import { expandGraph } from "@/lib/graphs/expand";
+import type { GraphSpec } from "@/lib/graphs/types";
+import { expandGraph, type ExpandedSeries } from "@/lib/graphs/expand";
 import { parse, sampleFunction } from "@/lib/graphs/expr";
 import { isHexColor, seriesColor } from "@/lib/graphs/colors";
 import { yLabelUpright } from "@/lib/graphs/pgf";
@@ -36,7 +36,7 @@ function Marker({ shape, x, y, r, color }: { shape: string; x: number; y: number
   return <circle cx={x} cy={y} r={r} fill={color} />;
 }
 
-type Prepared = { s: BasicSeries; color: string; segments: [number, number][][]; points: [number, number][] };
+type Prepared = { s: ExpandedSeries; color: string; segments: [number, number][][]; points: [number, number][] };
 
 type Props = {
   graph: GraphSpec;
@@ -50,18 +50,19 @@ export default function GraphView({ graph, color = "#7AA2FF", width = 480, heigh
   const uid = useId().replace(/[^a-zA-Z0-9_-]/g, "");
   const clipId = `clip${uid}`;
   const glowId = `glow${uid}`;
-  const { xMin, xMax } = graph;
-  if (!(xMax > xMin)) {
+  if (!(graph.xMax > graph.xMin)) {
     return <p className="text-xs uppercase text-paper/60">Set x-max above x-min</p>;
   }
+  const eg = expandGraph(graph); // statistics series → plain lines and bars (box plots also set the x window)
+  const { xMin, xMax, categories } = eg;
 
   // 1) Turn every series into drawable points, collecting all y-values to size the y-axis.
   const prepared: Prepared[] = [];
   const ys: number[] = [];
   let hasFunction = false;
   let hasBar = false;
-  expandGraph(graph).series.forEach((s, i) => { // statistics series → plain lines and bars
-    const c = seriesColor(s, i, color);
+  eg.series.forEach((s) => {
+    const c = seriesColor(s, s.slot, color); // pieces of one series (trend, shading, box parts) share its color
     if (s.kind === "function") {
       let node;
       try {
@@ -83,7 +84,11 @@ export default function GraphView({ graph, color = "#7AA2FF", width = 480, heigh
     } else {
       const points = s.points.filter(([x, y]) => Number.isFinite(x) && Number.isFinite(y));
       if (s.style === "bar") hasBar = true;
-      for (const [, y] of points) ys.push(y);
+      points.forEach(([, y], j) => {
+        ys.push(y);
+        const e = s.errors?.[j];
+        if (e) ys.push(y - e[0], y + e[1]); // make room for error bars
+      });
       const filled = s.style === "line" && s.fill === true && points.length > 1; // distribution curves
       prepared.push({ s, color: c, segments: filled ? [points] : [], points });
     }
@@ -137,7 +142,7 @@ export default function GraphView({ graph, color = "#7AA2FF", width = 480, heigh
     const gap = xs.length > 1 ? Math.min(...xs.slice(1).map((x, i) => x - xs[i])) : (xMax - xMin) / 4;
     return Math.max(2, Math.min(40, (gap / (xMax - xMin)) * plotW * 0.6));
   };
-  const xTicks = ticks(xMin, xMax);
+  const xTicks = categories ? categories.map((_, j) => j + 1) : ticks(xMin, xMax); // box plots: one tick per group
   const yTicks = ticks(yMin, yMax);
   const scale = compact ? 0.7 : 1;
   const pointColor = (p: Prepared, j: number) => (isHexColor(p.s.pointColors?.[j]) ? p.s.pointColors![j] : p.color);
@@ -171,7 +176,7 @@ export default function GraphView({ graph, color = "#7AA2FF", width = 480, heigh
           (p.s.kind === "function" ? p.s.fill !== false : p.s.fill === true && p.segments.length > 0) ? (
             <g key={`a${i}`}>
               {p.segments.map((seg, j) => (
-                <polygon key={j} points={area(seg)} fill={p.color} fillOpacity={0.12} />
+                <polygon key={j} points={p.s.closed ? toPoints(seg) : area(seg)} fill={p.color} fillOpacity={p.s.fillOpacity ?? 0.12} />
               ))}
             </g>
           ) : null,
@@ -216,10 +221,35 @@ export default function GraphView({ graph, color = "#7AA2FF", width = 480, heigh
             const shape = p.s.marker ?? "circle";
             return (
               <g key={i}>
-                {p.s.style === "line" && <polyline points={toPoints(p.points)} {...lineProps} />}
+                {p.s.style === "line" && !p.s.noLine && <polyline points={toPoints(p.points)} {...lineProps} />}
                 {p.points.map(([x, y], j) => (
                   <Marker key={j} shape={shape} x={sx(x)} y={sy(y)} r={r} color={pointColor(p, j)} />
                 ))}
+              </g>
+            );
+          })}
+        </g>
+
+        {/* error bars: a line from y − down to y + up, with small caps */}
+        <g filter={`url(#${glowId})`}>
+          {prepared.map((p, i) => {
+            const errs = p.s.kind === "data" ? p.s.errors : undefined;
+            if (!errs) return null;
+            const cap = 5 * scale;
+            return (
+              <g key={`e${i}`}>
+                {p.points.map(([x, y], j) => {
+                  const e = errs[j];
+                  if (!e || (e[0] <= 0 && e[1] <= 0)) return null;
+                  const cx = sx(x);
+                  return (
+                    <g key={j} stroke={pointColor(p, j)} strokeWidth={1.4}>
+                      <line x1={cx} x2={cx} y1={sy(y - e[0])} y2={sy(y + e[1])} />
+                      <line x1={cx - cap} x2={cx + cap} y1={sy(y + e[1])} y2={sy(y + e[1])} />
+                      <line x1={cx - cap} x2={cx + cap} y1={sy(y - e[0])} y2={sy(y - e[0])} />
+                    </g>
+                  );
+                })}
               </g>
             );
           })}
@@ -249,7 +279,7 @@ export default function GraphView({ graph, color = "#7AA2FF", width = 480, heigh
         <g fill={LABEL} style={SANS}>
           {xTicks.map((v) => (
             <text key={`tx${v}`} x={sx(v)} y={padT + plotH + 21} textAnchor="middle" fontSize="12.5">
-              {fmt(v)}
+              {categories ? plain(categories[v - 1] ?? "").toUpperCase() : fmt(v)}
             </text>
           ))}
           {yTicks.map((v) => (
