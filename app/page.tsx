@@ -7,6 +7,7 @@ import SiteFooter from "@/components/SiteFooter";
 import MathText from "@/components/MathText";
 import ReportLink from "@/components/ReportLink";
 import PdfThumb from "@/components/PdfThumb";
+import GraphView from "@/components/GraphView";
 import PointCloud, { type CloudItem } from "@/components/PointCloud";
 import { listPublications, type PublicationSummary } from "@/lib/publications";
 import { listIdeas, deleteIdea, type Idea } from "@/lib/ideas";
@@ -184,8 +185,13 @@ export default function Home() {
                 href={`/p/${item.publication.slug}`}
                 tabIndex={-1}
                 aria-hidden="true"
-                className="hidden shrink-0 transition-opacity hover:opacity-85 sm:block"
+                className="hidden shrink-0 gap-3 transition-opacity hover:opacity-85 sm:flex"
               >
+                {item.publication.featuredGraph && (
+                  <div className="hidden border border-dashed border-paper/25 md:block" style={{ width: 176, height: 110 }}>
+                    <GraphView graph={item.publication.featuredGraph} color={fieldColor(item.publication.field)} width={174} height={108} compact />
+                  </div>
+                )}
                 <PdfThumb url={item.publication.pdfUrl} />
               </Link>
             </article>

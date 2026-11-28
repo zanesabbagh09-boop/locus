@@ -238,6 +238,7 @@ function getPublishDocument(): TheoremDocument {
     source: code,
     metadata: { title, author, abstract, field },
     design: designSettings,
+    graphs,
   };
 }
 

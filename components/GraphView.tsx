@@ -20,7 +20,7 @@ function niceStep(range: number) {
 function ticks(min: number, max: number) {
   const step = niceStep(max - min);
   const values: number[] = [];
-  for (let v = Math.ceil(min / step) * step; v <= max + step * 1e-9; v += step) values.push(Math.round(v / step) * step);
+  for (let v = Math.ceil(min / step) * step, n = 0; v <= max + step * 1e-9 && n < 50; v += step, n++) values.push(Math.round(v / step) * step);
   return values;
 }
 const fmt = (v: number) => String(Math.round(v * 1e6) / 1e6);

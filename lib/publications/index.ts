@@ -1,4 +1,6 @@
 import { createClient } from "@/lib/supabase/client";
+import type { GraphSpec } from "@/lib/graphs/types";
+import { sanitizeGraph } from "@/lib/graphs/sanitize";
 import type { DesignSettings } from "@/lib/design/buildCompileInput";
 import type { TheoremDocument } from "@/lib/documents";
 
@@ -16,6 +18,7 @@ export type PublicationSummary = {
   updatedAt: number;
   pdfUrl: string; // public link to the PDF (with a ?v= cache-buster)
   sections: string[]; // section titles, one dot each in the Discover point cloud
+  featuredGraph: GraphSpec | null; // the author’s ★ graph, drawn next to the PDF preview
 };
 
 // Everything, for the reading page and the editor.
@@ -27,7 +30,7 @@ export type Publication = PublicationSummary & {
   pdfPath: string;
 };
 
-const SUMMARY_COLUMNS = "id, slug, author_name, title, abstract, field, published_at, updated_at, pdf_path, sections";
+const SUMMARY_COLUMNS = "id, slug, author_name, title, abstract, field, published_at, updated_at, pdf_path, sections, featured_graph";
 const FULL_COLUMNS = `${SUMMARY_COLUMNS}, author_id, document_id, source, design`;
 
 // The database row shape (snake_case), loosely typed.
@@ -44,6 +47,7 @@ function toSummary(row: Row): PublicationSummary {
     publishedAt: Date.parse(row.published_at),
     updatedAt: Date.parse(row.updated_at),
     sections: row.sections ?? [],
+    featuredGraph: sanitizeGraph(row.featured_graph),
     // new link after every update → no stale PDFs
     pdfUrl: `${createClient().storage.from("publications").getPublicUrl(row.pdf_path).data.publicUrl}?v=${Date.parse(row.updated_at)}`,
   };
@@ -155,6 +159,7 @@ export async function publishDocument(doc: TheoremDocument, pdf: Blob): Promise<
       source: doc.source,
       design: doc.design,
       sections: extractSections(doc.source),
+      featured_graph: doc.graphs?.list.find((g) => g.id === doc.graphs?.featuredId) ?? null,
       pdf_path: pdfPath,
       published_at: existing ? new Date(existing.publishedAt).toISOString() : now,
       updated_at: now,
