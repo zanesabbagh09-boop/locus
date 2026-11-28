@@ -49,7 +49,15 @@ export type BoxPlotSeries = {
 } & SeriesStyle;
 
 export type BasicSeries = FunctionSeries | DataSeries; // what the drawing code understands
-export type Series = BasicSeries | DistributionSeries | HistogramSeries | BoxPlotSeries;
+// Curves that aren't y = f(x). Before drawing, expandGraph() turns these into basic series too.
+export type ParametricSeries = { kind: "parametric"; xExpr: string; yExpr: string; tMin: number; tMax: number; label: string } & SeriesStyle; // x(t), y(t)
+export type PolarSeries = { kind: "polar"; expr: string; thetaMin: number; thetaMax: number; label: string } & SeriesStyle; // r(θ)
+export type PiecewiseSeries = { kind: "piecewise"; pieces: { expr: string; from: number; to: number }[]; label: string } & SeriesStyle;
+
+export type Series = BasicSeries | DistributionSeries | HistogramSeries | BoxPlotSeries | ParametricSeries | PolarSeries | PiecewiseSeries;
+
+// Text on the graph at (x, y), with an optional arrow pointing to "to".
+export type GraphNote = { x: number; y: number; text: string; to?: [number, number] };
 
 export type GraphSpec = {
   id: string; // short letters/digits, used for \label{fig:<id>}
@@ -61,11 +69,14 @@ export type GraphSpec = {
   yMin?: number; // blank = automatic
   yMax?: number;
   yLabelDir?: "auto" | "upright" | "rotated"; // y label: auto = upright if short
+  xLog?: boolean; // logarithmic x axis (ticks 1, 10, 100, …)
+  yLog?: boolean;
+  notes?: GraphNote[];
   series: Series[];
 };
 
 // Keeps graphs small enough to store and draw quickly.
-export const GRAPH_LIMITS = { graphs: 12, series: 6, points: 500, labelLength: 80, values: 5000, groups: 12 };
+export const GRAPH_LIMITS = { graphs: 12, series: 6, points: 500, labelLength: 80, values: 5000, groups: 12, pieces: 8, notes: 10 };
 
 // All of a document's graphs, plus which one (if any) is ★ featured on Discover.
 export type DocumentGraphs = { list: GraphSpec[]; featuredId: string | null };

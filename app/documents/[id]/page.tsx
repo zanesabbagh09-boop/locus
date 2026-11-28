@@ -181,6 +181,18 @@ useEffect(() => {
 // ---------- Insert a graph from the GRAPHS tab ----------
 // At the last cursor position if it is inside the document body, otherwise just before \\end{document}.
 // Adds pgfplots to the preamble if the paper does not load it yet, then switches back to the LaTeX tab.
+// Never insert inside an existing block (a figure, an equation, …) or in the middle of a line:
+// move to just after that block, or to the end of the line.
+function safeInsertPoint(source: string, at: number, end: number) {
+  const blocks = /\\begin\{(figure|table|equation|align|gather|multline|tikzpicture|tabular)(\*?)\}[\s\S]*?\\end\{\1\2\}/g;
+  for (let m = blocks.exec(source); m; m = blocks.exec(source)) {
+    if (at > m.index && at < m.index + m[0].length) return m.index + m[0].length;
+  }
+  const lineEnd = source.indexOf("\n", at);
+  const spot = lineEnd === -1 ? source.length : lineEnd;
+  return end !== -1 ? Math.min(spot, end) : spot;
+}
+
 function insertGraph(latex: string) {
   setCode((current) => {
     let source = current;
@@ -191,10 +203,15 @@ function insertGraph(latex: string) {
     if (at === null || begin === -1 || at < begin + beginTag.length || (end !== -1 && at > end)) {
       at = end !== -1 ? end : source.length;
     }
-    source = source.slice(0, at) + "\n" + latex + "\n" + source.slice(at);
+    at = safeInsertPoint(source, at, end);
+    const piece = "\n" + latex + "\n";
+    source = source.slice(0, at) + piece + source.slice(at);
+    let after = at + piece.length; // the next Insert goes right below this graph
     if (!/\\usepackage(\[[^\]]*\])?\{[^}]*pgfplots/.test(source) && begin !== -1) {
       source = source.slice(0, begin) + PGFPLOTS_PREAMBLE + "\n\n" + source.slice(begin);
+      after += PGFPLOTS_PREAMBLE.length + 2; // everything below moved down by the added lines
     }
+    cursorOffsetRef.current = after;
     return source;
   });
   setActiveEditorTab("latex");

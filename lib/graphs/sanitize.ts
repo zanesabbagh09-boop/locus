@@ -1,5 +1,5 @@
 import { DISTRIBUTIONS } from "./stats";
-import { GRAPH_LIMITS, type DistributionName, type GraphSpec, type Series, type SeriesStyle } from "./types";
+import { GRAPH_LIMITS, type DistributionName, type GraphNote, type GraphSpec, type Series, type SeriesStyle } from "./types";
 
 // Published graphs come from other people. Anything malformed is dropped and sizes are capped,
 // so one broken graph can never break Discover for everyone.
@@ -69,8 +69,37 @@ export function sanitizeGraph(raw: unknown): GraphSpec | null {
           values: Array.isArray(gr.values) ? gr.values.filter((v): v is number => num(v) !== undefined).slice(0, GRAPH_LIMITS.points) : [],
         }));
       series.push({ kind: "boxplot", groups, label: str(r.label), ...style });
+    } else if (r.kind === "parametric" && typeof r.xExpr === "string" && typeof r.yExpr === "string") {
+      const tMin = num(r.tMin) ?? 0;
+      const tMax = num(r.tMax) ?? 2 * Math.PI;
+      series.push({ kind: "parametric", xExpr: r.xExpr.slice(0, 200), yExpr: r.yExpr.slice(0, 200), tMin, tMax, label: str(r.label), ...style });
+    } else if (r.kind === "polar" && typeof r.expr === "string") {
+      const thetaMin = num(r.thetaMin) ?? 0;
+      const thetaMax = num(r.thetaMax) ?? 2 * Math.PI;
+      series.push({ kind: "polar", expr: r.expr.slice(0, 200), thetaMin, thetaMax, label: str(r.label), ...style });
+    } else if (r.kind === "piecewise" && Array.isArray(r.pieces)) {
+      const pieces = r.pieces
+        .filter((pc): pc is Record<string, unknown> => !!pc && typeof pc === "object")
+        .slice(0, GRAPH_LIMITS.pieces)
+        .map((pc) => ({ expr: typeof pc.expr === "string" ? pc.expr.slice(0, 200) : "", from: num(pc.from) ?? 0, to: num(pc.to) ?? 1 }));
+      series.push({ kind: "piecewise", pieces, label: str(r.label), ...style });
     }
   }
+
+  // notes: text at (x, y), optional arrow to a point
+  const notes = Array.isArray(g.notes)
+    ? g.notes
+        .flatMap((n): GraphNote[] => {
+          if (!n || typeof n !== "object") return [];
+          const o = n as Record<string, unknown>;
+          const x = num(o.x);
+          const y = num(o.y);
+          if (x === undefined || y === undefined) return [];
+          const to = Array.isArray(o.to) && num(o.to[0]) !== undefined && num(o.to[1]) !== undefined ? ([o.to[0], o.to[1]] as [number, number]) : undefined;
+          return [{ x, y, text: str(o.text), to }];
+        })
+        .slice(0, GRAPH_LIMITS.notes)
+    : undefined;
 
   return {
     id: str(g.id, 20),
@@ -82,6 +111,9 @@ export function sanitizeGraph(raw: unknown): GraphSpec | null {
     yMin: num(g.yMin),
     yMax: num(g.yMax),
     yLabelDir: g.yLabelDir === "upright" || g.yLabelDir === "rotated" ? g.yLabelDir : undefined,
+    xLog: g.xLog === true ? true : undefined,
+    yLog: g.yLog === true ? true : undefined,
+    notes,
     series,
   };
 }

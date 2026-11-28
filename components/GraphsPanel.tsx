@@ -2,7 +2,7 @@
 
 import { useState, type ReactNode } from "react";
 import GraphView from "@/components/GraphView";
-import { parse, MAX_EXPR_LENGTH } from "@/lib/graphs/expr";
+import { evaluate, parse, MAX_EXPR_LENGTH } from "@/lib/graphs/expr";
 import { graphToLatex } from "@/lib/graphs/pgf";
 import { GRAPH_SWATCHES, seriesColor } from "@/lib/graphs/colors";
 import { findGraphInSource } from "@/lib/graphs/paper";
@@ -14,8 +14,12 @@ import {
   type DistributionName,
   type DistributionSeries,
   type DocumentGraphs,
+  type GraphNote,
   type GraphSpec,
   type HistogramSeries,
+  type ParametricSeries,
+  type PiecewiseSeries,
+  type PolarSeries,
   type Series,
 } from "@/lib/graphs/types";
 
@@ -44,9 +48,9 @@ function newGraph(): GraphSpec {
 }
 
 // null = the formula is fine; otherwise the reason it isn't.
-function formulaError(expr: string): string | null {
+function formulaError(expr: string, vars: readonly string[] = ["x"]): string | null {
   try {
-    parse(expr);
+    parse(expr, vars);
     return null;
   } catch (e) {
     return e instanceof Error ? e.message : "Invalid formula";
@@ -356,6 +360,125 @@ function HistogramFields({ s, onChange }: { s: HistogramSeries; onChange: (s: Hi
   );
 }
 
+// ---------- curves that aren't y = f(x) ----------
+
+// Multiples of π/4 show as "pi/2", "2pi", …; anything else as a plain number.
+function piText(v: number) {
+  const k = Math.round(v / (Math.PI / 4));
+  if (Math.abs(v - (k * Math.PI) / 4) > 1e-9) return String(Number(v.toFixed(6)));
+  if (k === 0) return "0";
+  const g = Math.abs(k) % 4 === 0 ? 4 : Math.abs(k) % 2 === 0 ? 2 : 1; // reduce k/4
+  const top = k / g;
+  const bottom = 4 / g;
+  return `${top === 1 ? "" : top === -1 ? "-" : top}pi${bottom === 1 ? "" : `/${bottom}`}`;
+}
+
+// A number box that also takes pi: "2pi", "pi/2", "-3pi/4". Read by the same safe parser, no variable allowed.
+function ConstField({ label, value, onChange }: { label: string; value: number; onChange: (n: number) => void }) {
+  const [text, setText] = useState(piText(value));
+  const [bad, setBad] = useState(false);
+  return (
+    <label className="block">
+      <span className={LABEL}>{label}</span>
+      <input
+        className={`${INPUT} font-mono`}
+        maxLength={40}
+        value={text}
+        onChange={(e) => {
+          setText(e.target.value);
+          try {
+            const v = evaluate(parse(e.target.value, []), 0);
+            setBad(!Number.isFinite(v));
+            if (Number.isFinite(v)) onChange(v);
+          } catch {
+            setBad(true);
+          }
+        }}
+      />
+      {bad && <span className={ERROR}>A number, or use pi: 2pi, pi/2</span>}
+    </label>
+  );
+}
+
+function FormulaInput({ label, value, placeholder, error, onChange }: { label: string; value: string; placeholder: string; error: string | null; onChange: (v: string) => void }) {
+  return (
+    <label className="block">
+      <span className={LABEL}>{label}</span>
+      <input className={`${INPUT} font-mono`} maxLength={MAX_EXPR_LENGTH} placeholder={placeholder} value={value} onChange={(e) => onChange(e.target.value)} />
+      {error && <span className={ERROR}>{error}</span>}
+    </label>
+  );
+}
+
+function ParametricFields({ s, onChange }: { s: ParametricSeries; onChange: (s: ParametricSeries) => void }) {
+  return (
+    <div className="flex flex-col gap-3">
+      <div className="grid gap-3 sm:grid-cols-2">
+        <FormulaInput label="x(t) =" value={s.xExpr} placeholder="cos(3t)" error={formulaError(s.xExpr, ["t"])} onChange={(xExpr) => onChange({ ...s, xExpr })} />
+        <FormulaInput label="y(t) =" value={s.yExpr} placeholder="sin(2t)" error={formulaError(s.yExpr, ["t"])} onChange={(yExpr) => onChange({ ...s, yExpr })} />
+      </div>
+      <div className="grid gap-3 sm:grid-cols-2">
+        <ConstField label="t from" value={s.tMin} onChange={(tMin) => onChange({ ...s, tMin })} />
+        <ConstField label="t to" value={s.tMax} onChange={(tMax) => onChange({ ...s, tMax })} />
+      </div>
+      {!(s.tMax > s.tMin) && <span className={ERROR}>&quot;t to&quot; must be bigger than &quot;t from&quot;</span>}
+      <span className="block text-xs text-paper/40">Use t as the variable. Set the x and y windows to frame the curve.</span>
+    </div>
+  );
+}
+
+function PolarFields({ s, onChange }: { s: PolarSeries; onChange: (s: PolarSeries) => void }) {
+  return (
+    <div className="flex flex-col gap-3">
+      <FormulaInput label="r(θ) =" value={s.expr} placeholder="1 + cos(theta)" error={formulaError(s.expr, ["theta", "t"])} onChange={(expr) => onChange({ ...s, expr })} />
+      <div className="grid gap-3 sm:grid-cols-2">
+        <ConstField label="θ from" value={s.thetaMin} onChange={(thetaMin) => onChange({ ...s, thetaMin })} />
+        <ConstField label="θ to" value={s.thetaMax} onChange={(thetaMax) => onChange({ ...s, thetaMax })} />
+      </div>
+      {!(s.thetaMax > s.thetaMin) && <span className={ERROR}>&quot;θ to&quot; must be bigger than &quot;θ from&quot;</span>}
+      <span className="block text-xs text-paper/40">Type theta, θ or t. Try 1 + cos(theta) (a cardioid) or sin(3theta) (a 3-petal rose).</span>
+    </div>
+  );
+}
+
+function PiecewiseFields({ s, onChange }: { s: PiecewiseSeries; onChange: (s: PiecewiseSeries) => void }) {
+  const [version, setVersion] = useState(0); // bumped on Remove, so each row starts fresh
+  const setPiece = (j: number, pc: PiecewiseSeries["pieces"][number]) => onChange({ ...s, pieces: s.pieces.map((old, k) => (k === j ? pc : old)) });
+  return (
+    <div className="flex flex-col gap-3">
+      <span className={LABEL}>Pieces: each formula is drawn only from its own &quot;from x&quot; to &quot;to x&quot;</span>
+      {s.pieces.map((pc, j) => (
+        <div key={`${version}-${j}`} className="grid gap-2 border border-paper/10 p-3 sm:grid-cols-[1fr_6rem_6rem_auto]">
+          <FormulaInput label="y =" value={pc.expr} placeholder="x^2" error={formulaError(pc.expr)} onChange={(expr) => setPiece(j, { ...pc, expr })} />
+          <ConstField label="from x" value={pc.from} onChange={(from) => setPiece(j, { ...pc, from })} />
+          <ConstField label="to x" value={pc.to} onChange={(to) => setPiece(j, { ...pc, to })} />
+          <button
+            type="button"
+            className={`${SMALL} self-center`}
+            onClick={() => {
+              onChange({ ...s, pieces: s.pieces.filter((_, k) => k !== j) });
+              setVersion((v) => v + 1);
+            }}
+          >
+            Remove
+          </button>
+        </div>
+      ))}
+      <button
+        type="button"
+        className={`${BUTTON} self-start`}
+        disabled={s.pieces.length >= GRAPH_LIMITS.pieces}
+        onClick={() => {
+          const start = s.pieces.length ? s.pieces[s.pieces.length - 1].to : 0; // continue where the last piece ended
+          onChange({ ...s, pieces: [...s.pieces, { expr: "", from: start, to: start + 1 }] });
+        }}
+      >
+        + Piece
+      </button>
+    </div>
+  );
+}
+
 // ---------- box plots ----------
 
 type Group = BoxPlotSeries["groups"][number];
@@ -452,7 +575,7 @@ function TrendChoice({ s, onChange }: { s: DataSeries; onChange: (s: DataSeries)
 function StyleControls({ s, color, onChange }: { s: Series; color: string; onChange: (s: Series) => void }) {
   const isData = s.kind === "data";
   const curve = s.kind === "distribution" && !DISTRIBUTIONS[s.dist].discrete; // continuous distributions are lines
-  const hasLine = s.kind === "function" || curve || s.kind === "boxplot" || (s.kind === "data" && s.style === "line");
+  const hasLine = s.kind === "function" || curve || s.kind === "boxplot" || s.kind === "parametric" || s.kind === "polar" || s.kind === "piecewise" || (s.kind === "data" && s.style === "line");
   const hasMarkers = (s.kind === "data" && s.style !== "bar") || s.kind === "boxplot"; // box plots: outlier dots
   const eachColor = isData && Array.isArray(s.pointColors);
   const pointWord = s.kind === "data" && s.style === "bar" ? "bar" : "point";
@@ -527,7 +650,7 @@ function StyleControls({ s, color, onChange }: { s: Series; color: string; onCha
           </>
         )}
 
-        {(s.kind === "function" || curve) && (
+        {(s.kind === "function" || curve || s.kind === "piecewise") && (
           <div>
             <span className={LABEL}>Fill under the curve</span>
             <Choice
@@ -564,6 +687,64 @@ function StyleControls({ s, color, onChange }: { s: Series; color: string; onCha
   );
 }
 
+// null = this series can be drawn; otherwise what to fix first.
+function seriesError(s: Series): string | null {
+  switch (s.kind) {
+    case "function": return formulaError(s.expr);
+    case "distribution": return distributionProblem(s.dist, s.params);
+    case "parametric": return formulaError(s.xExpr, ["t"]) ?? formulaError(s.yExpr, ["t"]) ?? (s.tMax > s.tMin ? null : "The t range is empty");
+    case "polar": return formulaError(s.expr, ["theta", "t"]) ?? (s.thetaMax > s.thetaMin ? null : "The θ range is empty");
+    case "piecewise": return s.pieces.length === 0 ? "Add a piece" : (s.pieces.map((pc) => formulaError(pc.expr)).find((e) => e !== null) ?? null);
+    default: return null;
+  }
+}
+
+// Text on the graph, with an optional arrow: "maximum →".
+function NotesField({ notes, onChange }: { notes: GraphNote[]; onChange: (n: GraphNote[]) => void }) {
+  const [version, setVersion] = useState(0); // bumped on Remove, so each row starts fresh
+  const setNote = (j: number, n: GraphNote) => onChange(notes.map((old, k) => (k === j ? n : old)));
+  return (
+    <div className="flex flex-col gap-3 border border-paper/15 p-4">
+      <span className="text-xs uppercase text-accent">Notes &amp; arrows</span>
+      {notes.map((n, j) => {
+        const to = n.to;
+        return (
+          <div key={`${version}-${j}`} className="flex flex-col gap-2 border border-paper/10 p-3">
+            <div className="grid gap-2 sm:grid-cols-[1fr_6rem_6rem_auto]">
+              <label className="block">
+                <span className={LABEL}>Text</span>
+                <input maxLength={GRAPH_LIMITS.labelLength} className={INPUT} placeholder="maximum" value={n.text} onChange={(e) => setNote(j, { ...n, text: e.target.value })} />
+              </label>
+              <NumberField label="at x" value={n.x} onChange={(x) => setNote(j, { ...n, x })} />
+              <NumberField label="at y" value={n.y} onChange={(y) => setNote(j, { ...n, y })} />
+              <button type="button" className={`${SMALL} self-center`} onClick={() => { onChange(notes.filter((_, k) => k !== j)); setVersion((v) => v + 1); }}>
+                Remove
+              </button>
+            </div>
+            <div className="grid items-end gap-2 sm:grid-cols-[auto_6rem_6rem]">
+              <Choice
+                options={[{ value: "no", label: "No arrow" }, { value: "yes", label: "Arrow to →" }]}
+                value={to ? "yes" : "no"}
+                onPick={(v) => setNote(j, { ...n, to: v === "yes" ? [n.x + 1, n.y - 1] : undefined })}
+              />
+              {to && (
+                <>
+                  <NumberField label="point x" value={to[0]} onChange={(x) => setNote(j, { ...n, to: [x, to[1]] })} />
+                  <NumberField label="point y" value={to[1]} onChange={(y) => setNote(j, { ...n, to: [to[0], y] })} />
+                </>
+              )}
+            </div>
+          </div>
+        );
+      })}
+      <button type="button" className={`${BUTTON} self-start`} disabled={notes.length >= GRAPH_LIMITS.notes} onClick={() => onChange([...notes, { x: 0, y: 1, text: "" }])}>
+        + Note
+      </button>
+      <span className="text-xs text-paper/40">Positions use the graph&apos;s own numbers. $math$ works in the PDF.</span>
+    </div>
+  );
+}
+
 // ---------- one graph ----------
 
 function GraphEditor({
@@ -591,11 +772,10 @@ function GraphEditor({
 }) {
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [version, setVersion] = useState(0); // bumped on Remove, so each series box starts fresh
-  const errors = graph.series.map((s) =>
-    s.kind === "function" ? formulaError(s.expr) : s.kind === "distribution" ? distributionProblem(s.dist, s.params) : null,
-  );
+  const errors = graph.series.map(seriesError);
   const badY = graph.yMin !== undefined && graph.yMax !== undefined && !(graph.yMax > graph.yMin);
-  const canInsert = graph.series.length > 0 && errors.every((e) => e === null) && graph.xMax > graph.xMin && !badY;
+  const badLog = (graph.xLog === true && !(graph.xMin > 0)) || (graph.yLog === true && typeof graph.yMin === "number" && graph.yMin <= 0);
+  const canInsert = graph.series.length > 0 && errors.every((e) => e === null) && graph.xMax > graph.xMin && !badY && !badLog;
   // Is this graph in the paper, and does the paper have the current version?
   const placed = findGraphInSource(source, graph.id);
   const latexNow = canInsert ? graphToLatex(graph) : null;
@@ -659,6 +839,15 @@ function GraphEditor({
             onPick={(v) => set({ yLabelDir: v })}
           />
         </div>
+        <div className="sm:col-span-2">
+          <span className={LABEL}>Log axes (exponential growth, decay, power laws)</span>
+          <div className="flex flex-wrap gap-4">
+            <Choice options={[{ value: "lin", label: "x linear" }, { value: "log", label: "x log" }]} value={graph.xLog ? "log" : "lin"} onPick={(v) => set({ xLog: v === "log" ? true : undefined })} />
+            <Choice options={[{ value: "lin", label: "y linear" }, { value: "log", label: "y log" }]} value={graph.yLog ? "log" : "lin"} onPick={(v) => set({ yLog: v === "log" ? true : undefined })} />
+          </div>
+          {graph.xLog && !(graph.xMin > 0) && <span className={ERROR}>Log x needs &quot;x from&quot; above 0 (try 0.1 or 1)</span>}
+          {graph.yLog && typeof graph.yMin === "number" && graph.yMin <= 0 && <span className={ERROR}>Log y needs &quot;y from&quot; above 0, or blank</span>}
+        </div>
         {!(graph.xMax > graph.xMin) && <span className={`${ERROR} sm:col-span-2`}>&quot;x to&quot; must be bigger than &quot;x from&quot;</span>}
       </div>
 
@@ -667,14 +856,20 @@ function GraphEditor({
           <div className="mb-3 flex items-center justify-between">
             <span className="flex items-center gap-2 text-xs uppercase text-paper/50">
               <span className="h-2.5 w-2.5" style={{ background: seriesColor(s, i, color) }} aria-hidden="true" />
-              {{ function: "Formula", data: "Data", distribution: "Distribution", histogram: "Histogram", boxplot: "Box plot" }[s.kind]} {i + 1}
+              {{ function: "Formula", data: "Data", distribution: "Distribution", histogram: "Histogram", boxplot: "Box plot", parametric: "Parametric", polar: "Polar", piecewise: "Piecewise" }[s.kind]} {i + 1}
             </span>
             <button className={SMALL} onClick={() => removeSeries(i)}>
               Remove
             </button>
           </div>
 
-          {s.kind === "boxplot" ? (
+          {s.kind === "parametric" ? (
+            <ParametricFields s={s} onChange={(next) => setSeries(i, next)} />
+          ) : s.kind === "polar" ? (
+            <PolarFields s={s} onChange={(next) => setSeries(i, next)} />
+          ) : s.kind === "piecewise" ? (
+            <PiecewiseFields s={s} onChange={(next) => setSeries(i, next)} />
+          ) : s.kind === "boxplot" ? (
             <BoxPlotFields s={s} onChange={(next) => setSeries(i, next)} />
           ) : s.kind === "distribution" ? (
             <DistributionFields s={s} onChange={(next) => setSeries(i, next)} />
@@ -749,7 +944,22 @@ function GraphEditor({
         >
           + Box plot
         </button>
+        <button className={BUTTON} disabled={full} onClick={() => set({ series: [...graph.series, { kind: "parametric", xExpr: "cos(3t)", yExpr: "sin(2t)", tMin: 0, tMax: 2 * Math.PI, label: "" }] })}>
+          + Parametric
+        </button>
+        <button className={BUTTON} disabled={full} onClick={() => set({ series: [...graph.series, { kind: "polar", expr: "1 + cos(theta)", thetaMin: 0, thetaMax: 2 * Math.PI, label: "" }] })}>
+          + Polar
+        </button>
+        <button
+          className={BUTTON}
+          disabled={full}
+          onClick={() => set({ series: [...graph.series, { kind: "piecewise", pieces: [{ expr: "x^2", from: -5, to: 0 }, { expr: "sqrt(x)", from: 0, to: 5 }], label: "" }] })}
+        >
+          + Piecewise
+        </button>
       </div>
+
+      <NotesField notes={graph.notes ?? []} onChange={(notes) => set({ notes: notes.length ? notes : undefined })} />
 
       <div className="flex flex-wrap items-center gap-2 border-t border-paper/10 pt-5">
         {placed === null ? (

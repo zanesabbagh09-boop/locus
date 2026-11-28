@@ -1,7 +1,19 @@
 // Turns statistics series into the two basic kinds (function, data) that GraphView and pgf draw.
 // Both call this, so the site and the PDF always match.
 import { DISTRIBUTIONS, boxStats, distributionProblem, histogram, linearFit, pdf, pmf } from "./stats";
-import type { BasicSeries, BoxPlotSeries, DistributionSeries, GraphSpec, HistogramSeries, Series, SeriesStyle } from "./types";
+import { evaluate, parse } from "./expr";
+import type {
+  BasicSeries,
+  BoxPlotSeries,
+  DistributionSeries,
+  GraphSpec,
+  HistogramSeries,
+  ParametricSeries,
+  PiecewiseSeries,
+  PolarSeries,
+  Series,
+  SeriesStyle,
+} from "./types";
 
 // Drawing hints. Only expandGraph sets these (they are never stored).
 export type DrawHints = {
@@ -10,6 +22,7 @@ export type DrawHints = {
   closed?: boolean; // fill the shape itself (a box), not down to the x axis
   noLine?: boolean; // fill only, no outline (shading)
   fillOpacity?: number; // default 0.12
+  domain?: [number, number]; // formulas: draw only for x in [a, b] (piecewise)
 };
 export type ExpandedSeries = BasicSeries & DrawHints;
 export type ExpandedGraph = Omit<GraphSpec, "series"> & { series: ExpandedSeries[]; categories?: string[] };
@@ -85,6 +98,64 @@ function expandBoxes(s: BoxPlotSeries, slot: number, k: number, m: number): Expa
   return out;
 }
 
+const CURVE_SAMPLES = 400; // parametric and polar curves bend a lot, so more points
+
+// Any curve given by a parameter: point(value) → [x, y], or null where it's undefined.
+function trace(from: number, to: number, point: (v: number) => [number, number]) {
+  const points: [number, number][] = [];
+  for (let i = 0; i <= CURVE_SAMPLES; i++) {
+    const [x, y] = point(from + ((to - from) * i) / CURVE_SAMPLES);
+    if (Number.isFinite(x) && Number.isFinite(y)) points.push([x, y]);
+  }
+  return points;
+}
+
+// x(t), y(t). A formula that doesn't parse draws nothing (the editor shows why).
+function expandParametric(s: ParametricSeries, slot: number): ExpandedSeries {
+  const base = { ...styleOf(s), kind: "data" as const, style: "line" as const, marker: "none" as const, fill: false, label: s.label, slot };
+  try {
+    const fx = parse(s.xExpr, ["t"]);
+    const fy = parse(s.yExpr, ["t"]);
+    return { ...base, points: trace(s.tMin, s.tMax, (t) => [evaluate(fx, t), evaluate(fy, t)]) };
+  } catch {
+    return { ...base, points: [] };
+  }
+}
+
+// r(θ):  x = r cos θ,  y = r sin θ.
+function expandPolar(s: PolarSeries, slot: number): ExpandedSeries {
+  const base = { ...styleOf(s), kind: "data" as const, style: "line" as const, marker: "none" as const, fill: false, label: s.label, slot };
+  try {
+    const fr = parse(s.expr, ["theta", "t"]);
+    return {
+      ...base,
+      points: trace(s.thetaMin, s.thetaMax, (th) => {
+        const r = evaluate(fr, th);
+        return [r * Math.cos(th), r * Math.sin(th)];
+      }),
+    };
+  } catch {
+    return { ...base, points: [] };
+  }
+}
+
+// One formula per piece, each drawn only on its own stretch of x.
+function expandPiecewise(s: PiecewiseSeries, slot: number, xMin: number, xMax: number): ExpandedSeries[] {
+  const out: ExpandedSeries[] = [];
+  for (const pc of s.pieces) {
+    const a = Math.max(Math.min(pc.from, pc.to), xMin);
+    const b = Math.min(Math.max(pc.from, pc.to), xMax);
+    if (!(b > a)) continue; // piece is off-screen
+    try {
+      parse(pc.expr);
+    } catch {
+      continue; // broken piece: skipped (the editor shows why)
+    }
+    out.push({ ...styleOf(s), pointColors: undefined, kind: "function", expr: pc.expr, label: out.length === 0 ? s.label : "", slot, quiet: out.length > 0, domain: [a, b] });
+  }
+  return out;
+}
+
 export function expandGraph(g: GraphSpec): ExpandedGraph {
   const boxSeries = g.series.filter((s): s is BoxPlotSeries => s.kind === "boxplot");
   let { xMin, xMax } = g;
@@ -104,6 +175,9 @@ export function expandGraph(g: GraphSpec): ExpandedGraph {
     if (s.kind === "distribution") series.push(...expandDistribution(s, slot, xMin, xMax));
     else if (s.kind === "histogram") series.push(expandHistogram(s, slot));
     else if (s.kind === "boxplot") series.push(...expandBoxes(s, slot, boxIndex++, boxSeries.length));
+    else if (s.kind === "parametric") series.push(expandParametric(s, slot));
+    else if (s.kind === "polar") series.push(expandPolar(s, slot));
+    else if (s.kind === "piecewise") series.push(...expandPiecewise(s, slot, xMin, xMax));
     else if (s.kind === "data" && s.trend === "linear") {
       series.push({ ...s, trend: undefined, slot });
       const fit = linearFit(s.points);

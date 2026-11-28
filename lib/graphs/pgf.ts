@@ -54,8 +54,9 @@ export function graphToLatex(g: GraphSpec): string {
     };
 
     if (s.kind === "function") {
-      const fill = s.fill !== false;
-      add([...line, `domain=${num(eg.xMin)}:${num(eg.xMax)}`, "samples=200", ...(fill ? ["fill", opacity] : [])], `{${toPgf(parse(s.expr))}}${fill ? " \\closedcycle" : ""}`);
+      const fill = s.fill !== false && !g.yLog; // log y has no 0 to fill down to
+      const [d0, d1] = s.domain ?? [eg.xMin, eg.xMax]; // piecewise: only this piece's stretch
+      add([...line, `domain=${num(d0)}:${num(d1)}`, "samples=200", ...(fill ? ["fill", opacity] : [])], `{${toPgf(parse(s.expr))}}${fill ? " \\closedcycle" : ""}`);
     } else if (s.style === "bar") {
       const bw = s.barWidth ? [`bar width=${num(s.barWidth)}`] : []; // histograms: bars exactly one bin wide (x units)
       if (perPoint) {
@@ -68,11 +69,12 @@ export function graphToLatex(g: GraphSpec): string {
       }
     } else if (s.noLine) {
       // shading: color only, no outline, down to the axis
-      add([c ? `fill=${c}` : "fill", opacity, "draw=none", "mark=none"], `${plain(s.points)} \\closedcycle`);
+      if (!g.yLog) add([c ? `fill=${c}` : "fill", opacity, "draw=none", "mark=none"], `${plain(s.points)} \\closedcycle`);
     } else {
       const mark = MARKS[s.marker ?? "circle"];
-      const fill = s.fill === true ? ["fill", opacity] : [];
-      const tail = s.fill === true && !s.closed ? " \\closedcycle" : ""; // a closed box is filled as drawn
+      const filled = s.fill === true && !(g.yLog && !s.closed); // log y: no 0 to fill down to (boxes still fill)
+      const fill = filled ? ["fill", opacity] : [];
+      const tail = filled && !s.closed ? " \\closedcycle" : ""; // a closed box is filled as drawn
       if (perPoint) {
         if (s.style === "line") add([...line, "mark=none", ...fill], plain(s.points) + tail);
         s.points.forEach(([x, y], j) => {
@@ -88,6 +90,14 @@ export function graphToLatex(g: GraphSpec): string {
     if (hasLegend && !s.quiet) plots.push(`      \\addlegendentry{${escapeText(s.label)}}`);
   }
 
+  // notes: text at (x, y); the arrow starts at the text's edge (the node's name) and points at "to"
+  const notes = (g.notes ?? []).flatMap((n, j) => {
+    const name = `n${g.id}${j}`;
+    const out = [`      \\node[font=\\small, inner sep=2pt] (${name}) at (axis cs:${num(n.x)},${num(n.y)}) {${escapeText(n.text)}};`];
+    if (n.to) out.push(`      \\draw[->, thick] (${name}) -- (axis cs:${num(n.to[0])},${num(n.to[1])});`);
+    return out;
+  });
+
   const cats = eg.categories;
   const lines = [
     "\\begin{figure}[h]",
@@ -100,12 +110,15 @@ export function graphToLatex(g: GraphSpec): string {
     ...(yLabelUpright(g) ? ["      ylabel style={rotate=-90},"] : []), // short y labels stand upright, halfway up, left of the numbers
     `      xlabel={${escapeText(g.xLabel)}}, ylabel={${escapeText(g.yLabel)}},`,
     `      xmin=${num(eg.xMin)}, xmax=${num(eg.xMax)},`,
+    ...(g.xLog ? ["      xmode=log, log basis x=10,"] : []),
+    ...(g.yLog ? ["      ymode=log, log basis y=10, log origin=infty,"] : []), // bars grow from the bottom edge
     ...(cats ? [`      xtick={${cats.map((_, j) => j + 1).join(",")}}, xticklabels={${cats.map((n) => `{${escapeText(n)}}`).join(",")}},`] : []), // box plots: group names
     ...(typeof g.yMin === "number" ? [`      ymin=${num(g.yMin)},`] : []),
     ...(typeof g.yMax === "number" ? [`      ymax=${num(g.yMax)},`] : []),
     ...(hasLegend ? ["      legend pos=outer north east,"] : []),
     "    ]",
     ...plots,
+    ...notes,
     "    \\end{axis}",
     "  \\end{tikzpicture}",
   ];

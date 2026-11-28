@@ -51,9 +51,10 @@ function tokenize(src: string): Token[] {
 }
 
 // Order of operations, lowest first:  + −   then  × ÷ (and "2x")   then  −x   then  ^ (right to left).
-export function parse(src: string): Node {
+// vars: the names that mean "the variable". ["x"] for y = f(x), ["t"] for parametric, ["theta", "t"] for polar.
+export function parse(src: string, vars: readonly string[] = ["x"]): Node {
   if (src.length > MAX_EXPR_LENGTH) throw new Error(`Formula is too long (max ${MAX_EXPR_LENGTH} characters)`);
-  const tokens = tokenize(src);
+  const tokens = tokenize(src.replace(/θ/g, " theta ")); // θ can be typed directly
   if (tokens.length === 0) throw new Error("Type a formula, like x^2");
   let pos = 0;
   let depth = 0;
@@ -132,7 +133,7 @@ export function parse(src: string): Node {
     }
     if (tk.kind === "name") {
       pos++;
-      if (tk.v === "x") return { t: "x" };
+      if (vars.includes(tk.v)) return { t: "x" }; // "x" in the tree = the variable, whatever it's called
       if (tk.v === "pi" || tk.v === "e") return { t: "const", name: tk.v };
       if ((FUNCTIONS as readonly string[]).includes(tk.v)) {
         if (!isOp("(")) throw new Error(`Write ${tk.v}(...) with brackets`);
@@ -141,7 +142,7 @@ export function parse(src: string): Node {
         expectClose();
         return { t: "fn", name: tk.v as FnName, a: arg };
       }
-      throw new Error(`Unknown name "${tk.v}". Use x, pi, e, or ${FUNCTIONS.join(", ")}`);
+      throw new Error(`Unknown name "${tk.v}". Use ${vars[0]}, pi, e, or ${FUNCTIONS.join(", ")}`);
     }
     throw new Error(`Unexpected "${tk.v}" at position ${tk.at + 1}`);
   }

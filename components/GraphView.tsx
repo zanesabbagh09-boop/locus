@@ -1,7 +1,7 @@
 import { useId } from "react";
 import type { GraphSpec } from "@/lib/graphs/types";
 import { expandGraph, type ExpandedSeries } from "@/lib/graphs/expand";
-import { parse, sampleFunction } from "@/lib/graphs/expr";
+import { evaluate, parse, sampleFunction, type Node as ExprNode } from "@/lib/graphs/expr";
 import { isHexColor, seriesColor } from "@/lib/graphs/colors";
 import { yLabelUpright } from "@/lib/graphs/pgf";
 
@@ -25,6 +25,25 @@ function ticks(min: number, max: number) {
   return values;
 }
 const fmt = (v: number) => String(Math.round(v * 1e6) / 1e6);
+const NOTE = "rgba(238, 235, 221, 0.9)";
+// Tick text: very big or very small numbers as 1e+5 / 1e-4, so log axes stay readable.
+const tickText = (v: number) => (Math.abs(v) >= 1e5 || (v !== 0 && Math.abs(v) < 1e-3) ? v.toExponential(0) : fmt(v));
+// Log axis ticks: every power of 10 between the ends.
+function logTicks(min: number, max: number) {
+  const out: number[] = [];
+  for (let k = Math.ceil(Math.log10(min)), n = 0; k <= Math.floor(Math.log10(max)) && n < 50; k++, n++) out.push(10 ** k);
+  return out;
+}
+// Like sampleFunction, but evenly spaced in log10(x), so curves stay smooth on a log x axis.
+function sampleLog(node: ExprNode, a: number, b: number, n: number): ([number, number] | null)[] {
+  const la = Math.log10(a);
+  const lb = Math.log10(b);
+  return Array.from({ length: n + 1 }, (_, i) => {
+    const x = 10 ** (la + ((lb - la) * i) / n);
+    const y = evaluate(node, x);
+    return Number.isFinite(y) ? ([x, y] as [number, number]) : null;
+  });
+}
 const plain = (s: string) => s.replace(/[$\\]/g, ""); // "$x$" → "x" for on-screen labels
 const clamp = (n: unknown, lo: number, hi: number, fallback: number) =>
   typeof n === "number" && Number.isFinite(n) ? Math.min(hi, Math.max(lo, n)) : fallback;
@@ -50,11 +69,17 @@ export default function GraphView({ graph, color = "#7AA2FF", width = 480, heigh
   const uid = useId().replace(/[^a-zA-Z0-9_-]/g, "");
   const clipId = `clip${uid}`;
   const glowId = `glow${uid}`;
+  const arrowId = `arrow${uid}`;
   if (!(graph.xMax > graph.xMin)) {
     return <p className="text-xs uppercase text-paper/60">Set x-max above x-min</p>;
   }
   const eg = expandGraph(graph); // statistics series → plain lines and bars (box plots also set the x window)
   const { xMin, xMax, categories } = eg;
+  // Log axes need positive ranges; values ≤ 0 can't be shown on them and are skipped.
+  const xLog = graph.xLog === true && xMin > 0;
+  const yLog = graph.yLog === true && !(typeof graph.yMin === "number" && graph.yMin <= 0);
+  const ok = (x: number, y: number) => (!xLog || x > 0) && (!yLog || y > 0);
+  const sampleOn = (node: ExprNode, a: number, b: number, n: number) => (xLog ? sampleLog(node, a, b, n) : sampleFunction(node, a, b, n));
 
   // 1) Turn every series into drawable points, collecting all y-values to size the y-axis.
   const prepared: Prepared[] = [];
@@ -72,8 +97,9 @@ export default function GraphView({ graph, color = "#7AA2FF", width = 480, heigh
       }
       hasFunction = true;
       const segments: [number, number][][] = [[]];
-      for (const p of sampleFunction(node, xMin, xMax, compact ? 80 : 200)) {
-        if (p) {
+      const [d0, d1] = s.domain ?? [xMin, xMax]; // piecewise: only this piece's stretch
+      for (const p of sampleOn(node, d0, d1, compact ? 80 : 200)) {
+        if (p && ok(p[0], p[1])) {
           segments[segments.length - 1].push(p);
           ys.push(p[1]);
         } else if (segments[segments.length - 1].length > 0) {
@@ -82,12 +108,12 @@ export default function GraphView({ graph, color = "#7AA2FF", width = 480, heigh
       }
       prepared.push({ s, color: c, segments: segments.filter((seg) => seg.length > 1), points: [] });
     } else {
-      const points = s.points.filter(([x, y]) => Number.isFinite(x) && Number.isFinite(y));
+      const points = s.points.filter(([x, y]) => Number.isFinite(x) && Number.isFinite(y) && ok(x, y));
       if (s.style === "bar") hasBar = true;
       points.forEach(([, y], j) => {
         ys.push(y);
         const e = s.errors?.[j];
-        if (e) ys.push(y - e[0], y + e[1]); // make room for error bars
+        if (e) ys.push(...[y - e[0], y + e[1]].filter((v) => !yLog || v > 0)); // make room for error bars
       });
       const filled = s.style === "line" && s.fill === true && points.length > 1; // distribution curves
       prepared.push({ s, color: c, segments: filled ? [points] : [], points });
@@ -102,17 +128,32 @@ export default function GraphView({ graph, color = "#7AA2FF", width = 480, heigh
     yMin = hasFunction ? sorted[Math.floor(sorted.length * 0.02)] : sorted[0];
     yMax = hasFunction ? sorted[Math.ceil(sorted.length * 0.98) - 1] : sorted[sorted.length - 1];
   }
-  if (hasBar) {
-    yMin = Math.min(yMin, 0); // bars start at 0
-    yMax = Math.max(yMax, 0);
+  if (yLog) {
+    // log y: breathing room is a slice of a power of 10, not a fixed amount
+    if (!(yMin > 0)) {
+      yMin = 1;
+      yMax = 10;
+    }
+    if (yMax / yMin < 1.0001) {
+      yMin /= 10;
+      yMax *= 10;
+    }
+    const m = (Math.log10(yMax) - Math.log10(yMin)) * 0.1;
+    yMin = 10 ** (Math.log10(yMin) - m);
+    yMax = 10 ** (Math.log10(yMax) + m);
+  } else {
+    if (hasBar) {
+      yMin = Math.min(yMin, 0); // bars start at 0
+      yMax = Math.max(yMax, 0);
+    }
+    if (yMax - yMin < 1e-9) {
+      yMin -= 1;
+      yMax += 1;
+    }
+    const margin = (yMax - yMin) * 0.1; // breathing room above and below
+    yMin -= margin;
+    yMax += margin;
   }
-  if (yMax - yMin < 1e-9) {
-    yMin -= 1;
-    yMax += 1;
-  }
-  const margin = (yMax - yMin) * 0.1; // breathing room above and below
-  yMin -= margin;
-  yMax += margin;
 
   // A y-window the author typed wins over the automatic one (each end separately).
   if (typeof graph.yMin === "number") yMin = graph.yMin;
@@ -122,7 +163,7 @@ export default function GraphView({ graph, color = "#7AA2FF", width = 480, heigh
   // 3) Math coordinates → pixels.
   // An upright y label sits left of the tick numbers, halfway up, so leave room for both.
   const upright = yLabelUpright(graph);
-  const tickTextW = Math.max(...ticks(yMin, yMax).map((v) => fmt(v).length)) * 7.2; // about 7.2px per character
+  const tickTextW = Math.max(1, ...(yLog ? logTicks(yMin, yMax) : ticks(yMin, yMax)).map((v) => tickText(v).length)) * 7.2; // about 7.2px per character
   const labelTextW = plain(graph.yLabel).length * 8.6;
   const padL = compact ? 6 : upright ? Math.ceil(20 + labelTextW + tickTextW) : 64;
   const padR = compact ? 6 : 16;
@@ -130,8 +171,11 @@ export default function GraphView({ graph, color = "#7AA2FF", width = 480, heigh
   const padB = compact ? 6 : 50;
   const plotW = width - padL - padR;
   const plotH = height - padT - padB;
-  const sx = (x: number) => padL + ((x - xMin) / (xMax - xMin)) * plotW;
-  const sy = (y: number) => padT + (1 - (y - yMin) / (yMax - yMin)) * plotH; // y grows upward
+  // Log axes: position by log10 of the value, so 1, 10, 100 are evenly spaced.
+  const fx = (x: number) => (xLog ? Math.log10(x) : x);
+  const fy = (y: number) => (yLog ? Math.log10(y) : y);
+  const sx = (x: number) => padL + ((fx(x) - fx(xMin)) / (fx(xMax) - fx(xMin))) * plotW;
+  const sy = (y: number) => padT + (1 - (fy(y) - fy(yMin)) / (fy(yMax) - fy(yMin))) * plotH; // y grows upward
   const toPoints = (pts: [number, number][]) => pts.map(([x, y]) => `${sx(x).toFixed(1)},${sy(y).toFixed(1)}`).join(" ");
   // The soft fill under a curve reaches down to y = 0 (or the nearest edge if 0 is off-screen).
   const baseY = sy(Math.min(Math.max(0, yMin), yMax));
@@ -142,14 +186,17 @@ export default function GraphView({ graph, color = "#7AA2FF", width = 480, heigh
     const gap = xs.length > 1 ? Math.min(...xs.slice(1).map((x, i) => x - xs[i])) : (xMax - xMin) / 4;
     return Math.max(2, Math.min(40, (gap / (xMax - xMin)) * plotW * 0.6));
   };
-  const xTicks = categories ? categories.map((_, j) => j + 1) : ticks(xMin, xMax); // box plots: one tick per group
-  const yTicks = ticks(yMin, yMax);
+  const xTicks = categories ? categories.map((_, j) => j + 1) : xLog ? logTicks(xMin, xMax) : ticks(xMin, xMax); // box plots: one tick per group
+  const yTicks = yLog ? logTicks(yMin, yMax) : ticks(yMin, yMax);
   const scale = compact ? 0.7 : 1;
   const pointColor = (p: Prepared, j: number) => (isHexColor(p.s.pointColors?.[j]) ? p.s.pointColors![j] : p.color);
 
   return (
     <svg viewBox={`0 0 ${width} ${height}`} width="100%" style={{ maxWidth: width }} role="img" aria-label={graph.title || "Graph"} className="block">
       <defs>
+        <marker id={arrowId} viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+          <path d="M0,0 L10,5 L0,10 z" fill={NOTE} />
+        </marker>
         <clipPath id={clipId}>
           <rect x={padL} y={padT} width={plotW} height={plotH} />
         </clipPath>
@@ -173,7 +220,7 @@ export default function GraphView({ graph, color = "#7AA2FF", width = 480, heigh
       <g clipPath={`url(#${clipId})`}>
         {/* soft color under formula curves (unless turned off) */}
         {prepared.map((p, i) =>
-          (p.s.kind === "function" ? p.s.fill !== false : p.s.fill === true && p.segments.length > 0) ? (
+          (!yLog || p.s.closed) && (p.s.kind === "function" ? p.s.fill !== false : p.s.fill === true && p.segments.length > 0) ? (
             <g key={`a${i}`}>
               {p.segments.map((seg, j) => (
                 <polygon key={j} points={p.s.closed ? toPoints(seg) : area(seg)} fill={p.color} fillOpacity={p.s.fillOpacity ?? 0.12} />
@@ -205,9 +252,9 @@ export default function GraphView({ graph, color = "#7AA2FF", width = 480, heigh
                     <rect
                       key={j}
                       x={sx(x) - w / 2}
-                      y={Math.min(sy(y), sy(0))}
+                      y={Math.min(sy(y), baseY)}
                       width={w}
-                      height={Math.abs(sy(0) - sy(y))}
+                      height={Math.abs(baseY - sy(y))}
                       fill={pointColor(p, j)}
                       fillOpacity={0.22}
                       stroke={pointColor(p, j)}
@@ -244,9 +291,9 @@ export default function GraphView({ graph, color = "#7AA2FF", width = 480, heigh
                   const cx = sx(x);
                   return (
                     <g key={j} stroke={pointColor(p, j)} strokeWidth={1.4}>
-                      <line x1={cx} x2={cx} y1={sy(y - e[0])} y2={sy(y + e[1])} />
+                      <line x1={cx} x2={cx} y1={sy(yLog ? Math.max(y - e[0], yMin) : y - e[0])} y2={sy(y + e[1])} />
                       <line x1={cx - cap} x2={cx + cap} y1={sy(y + e[1])} y2={sy(y + e[1])} />
-                      <line x1={cx - cap} x2={cx + cap} y1={sy(y - e[0])} y2={sy(y - e[0])} />
+                      <line x1={cx - cap} x2={cx + cap} y1={sy(yLog ? Math.max(y - e[0], yMin) : y - e[0])} y2={sy(yLog ? Math.max(y - e[0], yMin) : y - e[0])} />
                     </g>
                   );
                 })}
@@ -275,16 +322,42 @@ export default function GraphView({ graph, color = "#7AA2FF", width = 480, heigh
         )}
       </g>
 
+      {/* notes: text at (x, y); the arrow starts where it leaves the text's box */}
+      {!compact &&
+        (graph.notes ?? []).map((n, j) => {
+          if (!ok(n.x, n.y)) return null;
+          const tx = sx(n.x);
+          const ty = sy(n.y);
+          const text = plain(n.text);
+          let arrow = null;
+          if (n.to && ok(n.to[0], n.to[1])) {
+            const dx = sx(n.to[0]) - tx;
+            const dy = sy(n.to[1]) - ty;
+            const t = Math.min(dx ? (text.length * 3.6 + 6) / Math.abs(dx) : Infinity, dy ? 11 / Math.abs(dy) : Infinity);
+            if (t < 1) {
+              arrow = <line x1={tx + dx * t} y1={ty + dy * t} x2={tx + dx} y2={ty + dy} stroke={NOTE} strokeWidth={1.4} markerEnd={`url(#${arrowId})`} />;
+            }
+          }
+          return (
+            <g key={`n${j}`}>
+              {arrow}
+              <text x={tx} y={ty + 4.5} textAnchor="middle" fontSize="12.5" fill={NOTE} style={SANS}>
+                {text}
+              </text>
+            </g>
+          );
+        })}
+
       {!compact && (
         <g fill={LABEL} style={SANS}>
           {xTicks.map((v) => (
             <text key={`tx${v}`} x={sx(v)} y={padT + plotH + 21} textAnchor="middle" fontSize="12.5">
-              {categories ? plain(categories[v - 1] ?? "").toUpperCase() : fmt(v)}
+              {categories ? plain(categories[v - 1] ?? "").toUpperCase() : tickText(v)}
             </text>
           ))}
           {yTicks.map((v) => (
             <text key={`ty${v}`} x={padL - 10} y={sy(v) + 4.5} textAnchor="end" fontSize="12.5">
-              {fmt(v)}
+              {tickText(v)}
             </text>
           ))}
           <text x={padL + plotW / 2} y={height - 6} textAnchor="middle" fontSize="13.5">
