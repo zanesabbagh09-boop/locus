@@ -14,6 +14,7 @@ import { PGFPLOTS_PREAMBLE } from "@/lib/graphs/pgf";
 import { EXAMPLE_REACTION, HAS_MHCHEM, MHCHEM_PREAMBLE, type Reaction } from "@/lib/chem/reaction";
 import { GRAPHICX_PREAMBLE, HAS_GRAPHICX, referencedImages } from "@/lib/images/figure";
 import { loadImage } from "@/lib/images/store";
+import { USES_CHEMFIG, loadTexHelper } from "@/lib/tex/helpers";
 import type { CompileInput } from "@/lib/compiler";
 import { findGraphInSource, replaceGraphInSource, removeGraphFromSource } from "@/lib/graphs/paper";
 import { fieldColor } from "@/lib/fields";
@@ -287,6 +288,10 @@ async function buildInput(): Promise<CompileInput> {
     const bytes = loaded[k];
     if (bytes) files[n] = bytes; // a missing one: LaTeX's error will name the file
   });
+  if (USES_CHEMFIG.test(code)) {
+    const kv = await loadTexHelper("simplekv.tex"); // chemfig needs it; the compiler's bundles don't have it
+    if (kv) files["simplekv.tex"] = kv;
+  }
   return { ...input, files };
 }
 
