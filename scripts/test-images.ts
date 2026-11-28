@@ -7,7 +7,7 @@ const check = (name: string, ok: boolean, detail = "") => {
 };
 
 const fig = imageToLatex("iabc123.jpg", { caption: "Gel #2: 50% loading & control", width: 0.65 });
-check("figure LaTeX", fig === "\\begin{figure}[h]\n  \\centering\n  \\includegraphics[width=0.65\\linewidth]{iabc123.jpg}\n  \\caption{Gel \\#2: 50\\% loading \\& control}\n  \\label{fig:iabc123}\n\\end{figure}", fig);
+check("figure LaTeX", fig === "\\begin{figure}[!htbp]\n  \\centering\n  \\includegraphics[width=0.65\\linewidth]{iabc123.jpg}\n  \\caption{Gel \\#2: 50\\% loading \\& control}\n  \\label{fig:iabc123}\n\\end{figure}", fig);
 check("no caption line when empty", !imageToLatex("iabc123.png", { caption: " ", width: 1 }).includes("caption"));
 check("width is kept between 0.2 and 1", imageToLatex("iabc123.png", { caption: "", width: 7 }).includes("width=1\\linewidth"));
 const back = settingsFromFigure(fig);

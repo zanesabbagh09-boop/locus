@@ -7,6 +7,7 @@ import Editor from "@monaco-editor/react";
 import GraphsPanel from "@/components/GraphsPanel";
 import ChemistryPanel from "@/components/ChemistryPanel";
 import ImagesPanel from "@/components/ImagesPanel";
+import StructuresSection from "@/components/StructuresSection";
 import EditorToolbar from "@/components/EditorToolbar";
 import { graphToLatex } from "@/lib/graphs/pgf";
 import { EMPTY_GRAPHS, type DocumentGraphs } from "@/lib/graphs/types";
@@ -14,6 +15,7 @@ import { PGFPLOTS_PREAMBLE } from "@/lib/graphs/pgf";
 import { EXAMPLE_REACTION, HAS_MHCHEM, MHCHEM_PREAMBLE, type Reaction } from "@/lib/chem/reaction";
 import { GRAPHICX_PREAMBLE, HAS_GRAPHICX, referencedImages } from "@/lib/images/figure";
 import { loadImage } from "@/lib/images/store";
+import { CHEMFIG_PREAMBLE, EXAMPLE_STRUCTURE, HAS_CHEMFIG, type Structure } from "@/lib/chem/structure";
 import { USES_CHEMFIG, loadTexHelper } from "@/lib/tex/helpers";
 import type { CompileInput } from "@/lib/compiler";
 import { findGraphInSource, replaceGraphInSource, removeGraphFromSource } from "@/lib/graphs/paper";
@@ -59,6 +61,7 @@ const [abstract, setAbstract] = useState("");
 const [field, setField] = useState("");
 const [activeEditorTab, setActiveEditorTab] = useState<"latex" | "design" | "graphs" | "chemistry" | "images">("latex");
 const [reactionDraft, setReactionDraft] = useState<Reaction>(EXAMPLE_REACTION); // the CHEMISTRY tab's boxes, kept while the page is open
+const [structureDraft, setStructureDraft] = useState<Structure>(EXAMPLE_STRUCTURE); // same, for structures
 const [graphs, setGraphs] = useState<DocumentGraphs>(EMPTY_GRAPHS);
 const cursorOffsetRef = useRef<number | null>(null); // where the cursor last was in the LaTeX (for Insert)
 
@@ -205,6 +208,7 @@ function safeInsertPoint(source: string, at: number, end: number) {
 const PGFPLOTS = { line: PGFPLOTS_PREAMBLE, test: /\\usepackage(\[[^\]]*\])?\{[^}]*pgfplots/ };
 const MHCHEM = { line: MHCHEM_PREAMBLE, test: HAS_MHCHEM };
 const GRAPHICX = { line: GRAPHICX_PREAMBLE, test: HAS_GRAPHICX };
+const CHEMFIG = { line: CHEMFIG_PREAMBLE, test: HAS_CHEMFIG };
 
 function insertGraph(latex: string) {
   insertSnippet(latex, PGFPLOTS);
@@ -616,7 +620,15 @@ useEffect(() => {
       source={code}
       onInsert={(latex, inline) => insertSnippet(latex, MHCHEM, inline)}
       onChangeSource={setCode}
-    />
+    >
+      <StructuresSection
+        draft={structureDraft}
+        onDraft={setStructureDraft}
+        source={code}
+        onChangeSource={setCode}
+        onInsert={(latex, inline) => insertSnippet(latex, CHEMFIG, inline)}
+      />
+    </ChemistryPanel>
   ) : activeEditorTab === "graphs" ? (
     <GraphsPanel
       graphs={graphs}

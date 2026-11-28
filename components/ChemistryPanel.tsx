@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useRef, useState, type ReactNode } from "react";
 import katex from "katex";
 import "katex/contrib/mhchem"; // adds \ce{…} (chemistry) to KaTeX
 import "katex/dist/katex.min.css";
@@ -60,12 +60,14 @@ export default function ChemistryPanel({
   onInsert,
   source,
   onChangeSource,
+  children,
 }: {
   draft: Reaction; // the boxes (kept by the page, so switching tabs doesn't clear them)
   onDraft: (r: Reaction) => void;
   onInsert: (latex: string, inline: boolean) => void;
   source: string; // the paper's LaTeX
   onChangeSource: (update: (source: string) => string) => void;
+  children?: ReactNode; // more chemistry tools, shown below (structures)
 }) {
   const [editing, setEditing] = useState<{ index: number; ce: string } | null>(null);
   const [confirming, setConfirming] = useState<number | null>(null);
@@ -226,6 +228,8 @@ export default function ChemistryPanel({
             );
           })}
         </section>
+
+        {children}
       </div>
     </div>
   );

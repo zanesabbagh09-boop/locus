@@ -19,7 +19,7 @@ const escapeText = (s: string) => s.replace(/([&%#])/g, "\\$1"); // characters t
 const clampWidth = (w: number) => Math.min(1, Math.max(0.2, Math.round(w * 100) / 100));
 
 export function imageToLatex(file: string, s: ImageSettings): string {
-  const lines = ["\\begin{figure}[h]", "  \\centering", `  \\includegraphics[width=${clampWidth(s.width)}\\linewidth]{${file}}`];
+  const lines = ["\\begin{figure}[!htbp]", "  \\centering", `  \\includegraphics[width=${clampWidth(s.width)}\\linewidth]{${file}}`];
   if (s.caption.trim()) lines.push(`  \\caption{${escapeText(s.caption.trim())}}`);
   lines.push(`  \\label{fig:${imageId(file)}}`, "\\end{figure}");
   return lines.join("\n");

@@ -100,7 +100,7 @@ export function graphToLatex(g: GraphSpec): string {
 
   const cats = eg.categories;
   const lines = [
-    "\\begin{figure}[h]",
+    "\\begin{figure}[!htbp]",
     "  \\centering",
     ...[...colorNames].map(([h, name]) => `  \\definecolor{${name}}{HTML}{${h}}`),
     "  \\begin{tikzpicture}",
