@@ -5,6 +5,8 @@ import { Suspense, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import Editor from "@monaco-editor/react";
 import GraphsPanel from "@/components/GraphsPanel";
+import EditorToolbar from "@/components/EditorToolbar";
+import { graphToLatex } from "@/lib/graphs/pgf";
 import { EMPTY_GRAPHS, type DocumentGraphs } from "@/lib/graphs/types";
 import { PGFPLOTS_PREAMBLE } from "@/lib/graphs/pgf";
 import { fieldColor } from "@/lib/fields";
@@ -491,23 +493,12 @@ useEffect(() => {
     <button
       onClick={() => setActiveEditorTab("latex")}
       className={`h-full border-b-2 px-1 text-xs transition-colors ${
-        activeEditorTab === "latex"
+        activeEditorTab !== "graphs"
           ? "border-paper text-paper"
           : "border-transparent text-paper/40 hover:text-paper"
       }`}
     >
       LATEX
-    </button>
-
-    <button
-      onClick={() => setActiveEditorTab("design")}
-      className={`h-full border-b-2 px-1 text-xs transition-colors ${
-        activeEditorTab === "design"
-          ? "border-paper text-paper"
-          : "border-transparent text-paper/40 hover:text-paper"
-      }`}
-    >
-      DESIGN
     </button>
 
     <button
@@ -523,7 +514,7 @@ useEffect(() => {
   </div>
 
   <span className="text-xs text-paper/40">
-    {activeEditorTab === "latex" ? "LATEX EDITOR" : activeEditorTab === "design" ? "DOCUMENT DESIGN" : "GRAPHS"}
+    {activeEditorTab === "graphs" ? "GRAPHS" : activeEditorTab === "design" ? "ALL SETTINGS" : "LATEX EDITOR"}
   </span>
 </div>
 
@@ -531,6 +522,24 @@ useEffect(() => {
   {activeEditorTab === "graphs" ? (
     <GraphsPanel graphs={graphs} color={fieldColor(field)} onChange={setGraphs} onInsert={insertGraph} />
   ) : activeEditorTab === "latex" ? (
+    <div className="flex h-full flex-col">
+    <EditorToolbar
+      fontFamily={fontFamily} setFontFamily={setFontFamily}
+      fontSize={fontSize} setFontSize={setFontSize}
+      textColor={textColor} setTextColor={setTextColor}
+      backgroundColor={backgroundColor} setBackgroundColor={setBackgroundColor}
+      lineSpacing={lineSpacing} setLineSpacing={setLineSpacing}
+      pageMargin={pageMargin} setPageMargin={setPageMargin}
+      paperSize={paperSize} setPaperSize={setPaperSize}
+      pageOrientation={pageOrientation} setPageOrientation={setPageOrientation}
+      showPageNumbers={showPageNumbers} setShowPageNumbers={setShowPageNumbers}
+      pageNumberPosition={pageNumberPosition} setPageNumberPosition={setPageNumberPosition}
+      graphs={graphs.list}
+      onInsertGraph={(g) => insertGraph(graphToLatex(g))}
+      onOpenGraphs={() => setActiveEditorTab("graphs")}
+      onAllSettings={() => setActiveEditorTab("design")}
+    />
+    <div className="min-h-0 flex-1">
     <Editor
       height="100%"
       language="latex"
@@ -557,11 +566,16 @@ useEffect(() => {
         fontFamily: "monospace",
       }}
     />
+    </div>
+    </div>
   ) : (
     <div className="h-full overflow-y-auto p-8 text-paper">
       <div className="mx-auto max-w-xl space-y-10">
         <div>
-          <h2 className="text-xl font-medium">Document Design</h2>
+          <button onClick={() => setActiveEditorTab("latex")} className="mb-6 border border-accent/50 px-3 py-2 text-xs uppercase text-accent transition-colors hover:bg-accent hover:text-ink">
+            ← Back to LaTeX
+          </button>
+          <h2 className="text-xl font-medium">All settings</h2>
           <p className="mt-2 text-sm text-paper/50">
             Customize the appearance of your entire document.
           </p>
