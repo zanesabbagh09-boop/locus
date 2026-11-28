@@ -6,11 +6,15 @@ import Link from "next/link";
 import Editor from "@monaco-editor/react";
 import GraphsPanel from "@/components/GraphsPanel";
 import ChemistryPanel from "@/components/ChemistryPanel";
+import ImagesPanel from "@/components/ImagesPanel";
 import EditorToolbar from "@/components/EditorToolbar";
 import { graphToLatex } from "@/lib/graphs/pgf";
 import { EMPTY_GRAPHS, type DocumentGraphs } from "@/lib/graphs/types";
 import { PGFPLOTS_PREAMBLE } from "@/lib/graphs/pgf";
 import { EXAMPLE_REACTION, HAS_MHCHEM, MHCHEM_PREAMBLE, type Reaction } from "@/lib/chem/reaction";
+import { GRAPHICX_PREAMBLE, HAS_GRAPHICX, referencedImages } from "@/lib/images/figure";
+import { loadImage } from "@/lib/images/store";
+import type { CompileInput } from "@/lib/compiler";
 import { findGraphInSource, replaceGraphInSource, removeGraphFromSource } from "@/lib/graphs/paper";
 import { fieldColor } from "@/lib/fields";
 import Wordmark from "@/components/Wordmark";
@@ -52,7 +56,7 @@ const [title, setTitle] = useState("Untitled Article");
 const [author, setAuthor] = useState("Your Name");
 const [abstract, setAbstract] = useState("");
 const [field, setField] = useState("");
-const [activeEditorTab, setActiveEditorTab] = useState<"latex" | "design" | "graphs" | "chemistry">("latex");
+const [activeEditorTab, setActiveEditorTab] = useState<"latex" | "design" | "graphs" | "chemistry" | "images">("latex");
 const [reactionDraft, setReactionDraft] = useState<Reaction>(EXAMPLE_REACTION); // the CHEMISTRY tab's boxes, kept while the page is open
 const [graphs, setGraphs] = useState<DocumentGraphs>(EMPTY_GRAPHS);
 const cursorOffsetRef = useRef<number | null>(null); // where the cursor last was in the LaTeX (for Insert)
@@ -199,6 +203,7 @@ function safeInsertPoint(source: string, at: number, end: number) {
 // The package each kind of snippet needs in the preamble.
 const PGFPLOTS = { line: PGFPLOTS_PREAMBLE, test: /\\usepackage(\[[^\]]*\])?\{[^}]*pgfplots/ };
 const MHCHEM = { line: MHCHEM_PREAMBLE, test: HAS_MHCHEM };
+const GRAPHICX = { line: GRAPHICX_PREAMBLE, test: HAS_GRAPHICX };
 
 function insertGraph(latex: string) {
   insertSnippet(latex, PGFPLOTS);
@@ -272,10 +277,28 @@ function getPublishDocument(): TheoremDocument {
   };
 }
 
+// The compile project: wrapper + your LaTeX + design file, plus the bytes of every uploaded image the paper uses.
+async function buildInput(): Promise<CompileInput> {
+  const input = buildCompileInput(code, designSettings, { title, author, abstract });
+  const files: CompileInput["files"] = { ...input.files };
+  const names = referencedImages(code);
+  const loaded = await Promise.all(names.map((n) => loadImage(documentId, n).then((l) => l.bytes, () => null)));
+  names.forEach((n, k) => {
+    const bytes = loaded[k];
+    if (bytes) files[n] = bytes; // a missing one: LaTeX's error will name the file
+  });
+  return { ...input, files };
+}
+
+// A short fingerprint of a project (images counted by size, not their bytes), to tell if the PDF on screen is current.
+function inputKey(input: CompileInput) {
+  return JSON.stringify(input, (_, v) => (v instanceof Uint8Array ? `bytes:${v.length}` : v));
+}
+
 // The preview PDF, but only if it matches what is on screen and has no errors.
 async function getPublishablePdf(): Promise<Blob> {
   if (compileError) throw new Error("Fix the LaTeX errors shown in the preview first.");
-  const current = JSON.stringify(buildCompileInput(code, designSettings, { title, author, abstract }));
+  const current = inputKey(await buildInput());
   if (!pdfUrl || isCompiling || current !== lastGoodInputRef.current) {
     throw new Error("The preview is still updating. Try again in a moment.");
   }
@@ -295,7 +318,7 @@ async function handleCompile() {
 
   try {
     // Build the 3-file project: wrapper + untouched source + generated design file.
-    const input = buildCompileInput(code, designSettings, { title, author, abstract });
+    const input = await buildInput();
 
     const result = await compiler.compile(input);
 
@@ -304,7 +327,7 @@ async function handleCompile() {
       return;
     }
 
-    lastGoodInputRef.current = JSON.stringify(input); // this exact input produced the PDF on screen
+    lastGoodInputRef.current = inputKey(input); // this exact input produced the PDF on screen
     setPdfUrl(result.pdfUrl);
     setPages(result.pages);
   } catch {
@@ -554,15 +577,34 @@ useEffect(() => {
     >
       CHEMISTRY
     </button>
+
+    <button
+      onClick={() => setActiveEditorTab("images")}
+      className={`h-full border-b-2 px-1 text-xs transition-colors ${
+        activeEditorTab === "images"
+          ? "border-paper text-paper"
+          : "border-transparent text-paper/40 hover:text-paper"
+      }`}
+    >
+      IMAGES
+    </button>
   </div>
 
   <span className="text-xs text-paper/40">
-    {activeEditorTab === "chemistry" ? "CHEMISTRY" : activeEditorTab === "graphs" ? "GRAPHS" : activeEditorTab === "design" ? "ALL SETTINGS" : "LATEX EDITOR"}
+    {activeEditorTab === "images" ? "IMAGES" : activeEditorTab === "chemistry" ? "CHEMISTRY" : activeEditorTab === "graphs" ? "GRAPHS" : activeEditorTab === "design" ? "ALL SETTINGS" : "LATEX EDITOR"}
   </span>
 </div>
 
           <div className="min-h-0 flex-1">
-  {activeEditorTab === "chemistry" ? (
+  {activeEditorTab === "images" ? (
+    <ImagesPanel
+      documentId={documentId}
+      source={code}
+      onInsert={(latex) => insertSnippet(latex, GRAPHICX)}
+      onUpdateInPaper={(id, latex) => setCode((c) => replaceGraphInSource(c, id, latex) ?? c)}
+      onRemoveFromPaper={(id) => setCode((c) => removeGraphFromSource(c, id) ?? c)}
+    />
+  ) : activeEditorTab === "chemistry" ? (
     <ChemistryPanel
       draft={reactionDraft}
       onDraft={setReactionDraft}

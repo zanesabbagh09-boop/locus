@@ -53,6 +53,7 @@ export const siglumCompiler: Compiler = {
 
       // Split the project into "the file TeX starts from" and "everything else".
       const { [input.mainFile]: mainSource, ...otherFiles } = input.files;
+      if (typeof mainSource !== "string") throw new Error("The main file must be text");
 
       const result = await engine.compile(mainSource, {
         engine: "pdflatex",
