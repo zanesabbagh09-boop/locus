@@ -85,3 +85,63 @@ export async function avatarsFor(authorIds: string[]): Promise<Record<string, st
   for (const r of data ?? []) if (r.avatar_path) out[r.id] = avatarUrl(r.avatar_path);
   return out;
 }
+
+// ---------- public names ----------
+
+export type PublicProfile = { name: string | null; avatarUrl: string | null };
+
+export async function getMyName(): Promise<string | null> {
+  const id = await myId();
+  const { data } = await createClient().from("profiles").select("display_name").eq("id", id).maybeSingle();
+  return data?.display_name ?? null;
+}
+
+// Only touches the name column (an upsert updates just the fields it's given), so the photo stays.
+export async function setMyName(name: string) {
+  const id = await myId();
+  const clean = name.trim().slice(0, 60);
+  const { error } = await createClient().from("profiles").upsert({ id, display_name: clean || null, updated_at: new Date().toISOString() });
+  if (error) throw new Error(error.message);
+}
+
+// Names and photos for many people in one query (comment threads). id → profile.
+export async function profilesFor(ids: string[]): Promise<Record<string, PublicProfile>> {
+  const unique = [...new Set(ids)].filter(Boolean).slice(0, 200);
+  if (unique.length === 0) return {};
+  const { data } = await createClient().from("profiles").select("id, avatar_path, display_name").in("id", unique);
+  const out: Record<string, PublicProfile> = {};
+  for (const r of data ?? []) out[r.id] = { name: r.display_name, avatarUrl: r.avatar_path ? avatarUrl(r.avatar_path) : null };
+  return out;
+}
+
+// ---------- bios and whole profiles ----------
+
+export type MyProfile = { id: string; email: string; name: string; bio: string; avatarUrl: string | null };
+
+export async function getMyProfile(): Promise<MyProfile | null> {
+  const supabase = createClient();
+  const { data: auth } = await supabase.auth.getUser();
+  if (!auth.user) return null;
+  const { data } = await supabase.from("profiles").select("display_name, bio, avatar_path").eq("id", auth.user.id).maybeSingle();
+  return {
+    id: auth.user.id,
+    email: auth.user.email ?? "",
+    name: data?.display_name ?? "",
+    bio: data?.bio ?? "",
+    avatarUrl: data?.avatar_path ? avatarUrl(data.avatar_path) : null,
+  };
+}
+
+// Only touches the bio column, so the name and photo stay.
+export async function setMyBio(bio: string) {
+  const id = await myId();
+  const clean = bio.trim().slice(0, 280);
+  const { error } = await createClient().from("profiles").upsert({ id, bio: clean || null, updated_at: new Date().toISOString() });
+  if (error) throw new Error(error.message);
+}
+
+// Anyone's public profile (for /u/<id>).
+export async function getPublicProfile(id: string): Promise<{ name: string | null; bio: string | null; avatarUrl: string | null }> {
+  const { data } = await createClient().from("profiles").select("display_name, bio, avatar_path").eq("id", id).maybeSingle();
+  return { name: data?.display_name ?? null, bio: data?.bio ?? null, avatarUrl: data?.avatar_path ? avatarUrl(data.avatar_path) : null };
+}

@@ -20,6 +20,7 @@ export const Icon = {
   buildOn: () => svg(<path d="M4 9h12l-3-3M20 15H8l3 3" />),
   flag: () => svg(<path d="M6 21V4M6 4h11l-2.5 4L17 12H6" />),
   send: () => svg(<path d="M4 12l16-8-6 16-2.5-6.5z" />),
+  gear: () => svg(<><circle cx="12" cy="12" r="3.2" /><path d="M12 3v2.5M12 18.5V21M3 12h2.5M18.5 12H21M5.6 5.6l1.8 1.8M16.6 16.6l1.8 1.8M5.6 18.4l1.8-1.8M16.6 7.4l1.8-1.8" /></>),
 };
 
 // A big yellow square with an icon. The label shows on hover / keyboard focus, and is what screen readers hear.
@@ -31,6 +32,7 @@ export function IconButton({
   danger,
   disabled,
   count,
+  small,
   children,
 }: {
   label: string;
@@ -40,10 +42,11 @@ export function IconButton({
   danger?: boolean; // pink: a step you can't undo
   disabled?: boolean;
   count?: number;
+  small?: boolean; // 32px instead of 40px (inside threads)
   children: ReactNode;
 }) {
   const color = danger ? "border-[#F687B3] text-[#F687B3] hover:bg-[#F687B3] hover:text-ink" : pressed ? "border-accent bg-accent text-ink" : "border-accent/60 text-accent hover:bg-accent hover:text-ink";
-  const square = `flex h-10 w-10 items-center justify-center border transition-colors ${disabled ? "border-accent/25 text-accent/40" : color}`;
+  const square = `flex ${small ? "h-8 w-8" : "h-10 w-10"} items-center justify-center border transition-colors ${disabled ? "border-accent/25 text-accent/40" : color}`;
   return (
     <span className="group relative inline-flex items-center gap-2">
       {href ? (

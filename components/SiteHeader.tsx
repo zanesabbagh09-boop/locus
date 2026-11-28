@@ -1,10 +1,11 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import AuthButton from "@/components/AuthButton";
+import ProfileChip from "@/components/ProfileChip";
 import LogoMark from "@/components/LogoMark";
 import { ACTIVE, INACTIVE, ITEM, PRIMARY, Icon } from "@/components/navStyles";
 
-type NavKey = "discover" | "library" | "about";
+type NavKey = "discover" | "library" | "about" | "settings" | "profile";
 
 const NAV_ITEMS: { key: NavKey; label: string; href: string; icon: ReactNode }[] = [
   {
@@ -64,7 +65,8 @@ export default function SiteHeader({ active }: { active?: NavKey }) {
           <LogoMark size={44} className="text-accent" />
         </Link>
         <NavLinks active={active} />
-        <div className="mt-auto">
+        <div className="mt-auto flex flex-col gap-4">
+          <ProfileChip active={active} />
           <AuthButton />
         </div>
       </aside>
@@ -80,7 +82,8 @@ export default function SiteHeader({ active }: { active?: NavKey }) {
             </summary>
             <div className="absolute right-0 z-40 mt-2 flex w-64 flex-col border border-accent/40 bg-ink p-4">
               <NavLinks active={active} />
-              <div className="mt-6">
+              <div className="mt-6 flex flex-col gap-4">
+                <ProfileChip active={active} />
                 <AuthButton />
               </div>
             </div>

@@ -11,12 +11,14 @@ import type { PublicationSummary } from "@/lib/publications";
 import type { Idea } from "@/lib/ideas";
 
 // Who, which field, what, when: the line above every post.
-function AuthorRow({ name, avatarUrl, field, kind, date }: { name: string; avatarUrl?: string; field: string; kind: string; date: string }) {
+function AuthorRow({ authorId, name, avatarUrl, field, kind, date }: { authorId: string; name: string; avatarUrl?: string; field: string; kind: string; date: string }) {
   const color = fieldColor(field);
   return (
     <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-      <Avatar url={avatarUrl} name={name} size={34} color={color} />
-      <span className="text-sm font-medium uppercase text-paper/90">{name}</span>
+      <Link href={`/u/${authorId}`} className="flex items-center gap-3 transition-opacity hover:opacity-80">
+        <Avatar url={avatarUrl} name={name} size={34} color={color} />
+        <span className="text-sm font-medium uppercase text-paper/90 underline-offset-4 hover:underline">{name}</span>
+      </Link>
       <span className="flex items-center gap-1.5 text-xs uppercase" style={{ color }}>
         <span aria-hidden="true" className="h-2 w-2 rounded-full" style={{ background: color }} />
         {field}
@@ -33,7 +35,7 @@ export function PaperCard({ publication: p, avatarUrl, date, bar, report }: { pu
   const color = fieldColor(p.field);
   return (
     <article className="locus-rise border-b border-paper/10 py-8">
-      <AuthorRow name={p.authorName} avatarUrl={avatarUrl} field={p.field} kind="PAPER" date={date} />
+      <AuthorRow authorId={p.authorId} name={p.authorName} avatarUrl={avatarUrl} field={p.field} kind="PAPER" date={date} />
       <Link
         href={`/p/${p.slug}`}
         style={{ "--field": color } as CSSProperties}
@@ -76,7 +78,7 @@ export function PaperCard({ publication: p, avatarUrl, date, bar, report }: { pu
 export function IdeaPost({ idea, avatarUrl, date, actions }: { idea: Idea; avatarUrl?: string; date: string; actions?: ReactNode }) {
   return (
     <article className="locus-rise border-b border-paper/10 py-8">
-      <AuthorRow name={idea.authorName} avatarUrl={avatarUrl} field={idea.field} kind="IDEA" date={date} />
+      <AuthorRow authorId={idea.authorId} name={idea.authorName} avatarUrl={avatarUrl} field={idea.field} kind="IDEA" date={date} />
       <div className="mt-3 sm:ml-[46px]">
         <MathText text={idea.body} className="text-base leading-7 text-paper/90" />
         {actions && <div className="mt-4">{actions}</div>}

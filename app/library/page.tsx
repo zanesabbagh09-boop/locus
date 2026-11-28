@@ -3,7 +3,6 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import SiteHeader from "@/components/SiteHeader";
-import AvatarControl from "@/components/AvatarControl";
 import SiteFooter from "@/components/SiteFooter";
 import {
   documentStore,
@@ -106,9 +105,6 @@ export default function LibraryPage() {
         <p className="mt-7 max-w-xl text-base leading-8 text-paper/80 md:text-lg">
           Your documents. Private until you choose to publish.
         </p>
-        <div className="mt-10">
-          <AvatarControl />
-        </div>
       </section>
 
       {/* Documents */}
