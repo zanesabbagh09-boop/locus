@@ -1,4 +1,5 @@
-import { GRAPH_LIMITS, type GraphSpec, type Series, type SeriesStyle } from "./types";
+import { DISTRIBUTIONS } from "./stats";
+import { GRAPH_LIMITS, type DistributionName, type GraphSpec, type Series, type SeriesStyle } from "./types";
 
 // Published graphs come from other people. Anything malformed is dropped and sizes are capped,
 // so one broken graph can never break Discover for everyone.
@@ -34,7 +35,21 @@ export function sanitizeGraph(raw: unknown): GraphSpec | null {
         .filter((p): p is [number, number] => Array.isArray(p) && num(p[0]) !== undefined && num(p[1]) !== undefined)
         .slice(0, GRAPH_LIMITS.points)
         .map((p) => [p[0], p[1]] as [number, number]);
-      series.push({ kind: "data", style: r.style, points, label: str(r.label), ...style });
+      const trend = r.trend === "linear" ? "linear" : undefined;
+      series.push({ kind: "data", style: r.style, points, label: str(r.label), trend, ...style }); // barWidth never stored
+    } else if (r.kind === "distribution" && typeof r.dist === "string" && Object.hasOwn(DISTRIBUTIONS, r.dist)) {
+      const dist = r.dist as DistributionName;
+      const given = r.params && typeof r.params === "object" ? (r.params as Record<string, unknown>) : {};
+      const params: Record<string, number> = {};
+      for (const p of DISTRIBUTIONS[dist].params) {
+        const v = num(given[p.key]); // keep only the settings this curve actually has
+        if (v !== undefined) params[p.key] = v;
+      }
+      series.push({ kind: "distribution", dist, params, label: str(r.label), ...style });
+    } else if (r.kind === "histogram" && Array.isArray(r.values)) {
+      const values = r.values.filter((v): v is number => num(v) !== undefined).slice(0, GRAPH_LIMITS.values);
+      const bins = Math.max(1, Math.min(50, Math.round(num(r.bins) ?? 10)));
+      series.push({ kind: "histogram", values, bins, density: r.density === true ? true : undefined, label: str(r.label), ...style });
     }
   }
 

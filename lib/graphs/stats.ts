@@ -1,0 +1,195 @@
+// Probability distributions and simple statistics for graphs.
+import type { DistributionName } from "./types";
+
+// ---------- special functions ----------
+
+// ln Γ(z) by the Lanczos approximation (about 15 correct digits). Γ extends the factorial: Γ(n) = (n − 1)!
+const LANCZOS = [
+  0.99999999999980993, 676.5203681218851, -1259.1392167224028, 771.32342877765313, -176.61502916214059,
+  12.507343278686905, -0.13857109526572012, 9.9843695780195716e-6, 1.5056327351493116e-7,
+];
+export function logGamma(z: number): number {
+  if (z < 0.5) return Math.log(Math.PI / Math.abs(Math.sin(Math.PI * z))) - logGamma(1 - z); // reflection formula
+  z -= 1;
+  let a = LANCZOS[0];
+  const t = z + 7.5;
+  for (let i = 1; i < 9; i++) a += LANCZOS[i] / (z + i);
+  return 0.5 * Math.log(2 * Math.PI) + (z + 0.5) * Math.log(t) - t + Math.log(a);
+}
+
+// erf(x), Abramowitz & Stegun 7.1.26 (error below 1.5 × 10⁻⁷: far finer than a pixel).
+function erf(x: number): number {
+  const sign = Math.sign(x);
+  const ax = Math.abs(x);
+  const t = 1 / (1 + 0.3275911 * ax);
+  const poly = ((((1.061405429 * t - 1.453152027) * t + 1.421413741) * t - 0.284496736) * t + 0.254829592) * t;
+  return sign * (1 - poly * Math.exp(-ax * ax));
+}
+const phi = (z: number) => Math.exp(-(z * z) / 2) / Math.sqrt(2 * Math.PI); // the standard bell curve
+const Phi = (z: number) => 0.5 * (1 + erf(z / Math.SQRT2)); // the area under it, left of z
+
+// ---------- distributions ----------
+
+type ParamSpec = { key: string; label: string; default: number };
+export const DISTRIBUTIONS: Record<DistributionName, { label: string; discrete: boolean; params: ParamSpec[] }> = {
+  normal: { label: "Normal (bell curve)", discrete: false, params: [{ key: "mu", label: "mean μ", default: 0 }, { key: "sigma", label: "std dev σ", default: 1 }] },
+  "skew-normal": {
+    label: "Skewed normal",
+    discrete: false,
+    params: [{ key: "xi", label: "location ξ", default: 0 }, { key: "omega", label: "spread ω", default: 1.5 }, { key: "alpha", label: "skew α (− left, + right)", default: 4 }],
+  },
+  gamma: { label: "Gamma", discrete: false, params: [{ key: "k", label: "shape k", default: 2 }, { key: "theta", label: "scale θ", default: 1 }] },
+  exponential: { label: "Exponential", discrete: false, params: [{ key: "lambda", label: "rate λ", default: 1 }] },
+  lognormal: { label: "Log-normal", discrete: false, params: [{ key: "mu", label: "μ (of ln x)", default: 0 }, { key: "sigma", label: "σ (of ln x)", default: 0.5 }] },
+  t: { label: "Student's t", discrete: false, params: [{ key: "nu", label: "degrees of freedom ν", default: 5 }] },
+  "chi-square": { label: "Chi-square", discrete: false, params: [{ key: "k", label: "degrees of freedom k", default: 3 }] },
+  beta: { label: "Beta (x from 0 to 1)", discrete: false, params: [{ key: "a", label: "α", default: 2 }, { key: "b", label: "β", default: 5 }] },
+  uniform: { label: "Uniform", discrete: false, params: [{ key: "a", label: "from a", default: 0 }, { key: "b", label: "to b", default: 1 }] },
+  binomial: { label: "Binomial (counts)", discrete: true, params: [{ key: "n", label: "trials n", default: 10 }, { key: "p", label: "chance p", default: 0.5 }] },
+  poisson: { label: "Poisson (counts)", discrete: true, params: [{ key: "lambda", label: "average λ", default: 4 }] },
+};
+
+// A parameter's value, or its default if missing.
+function getter(dist: DistributionName, params: Record<string, number>) {
+  return (key: string) => {
+    const v = params[key];
+    return typeof v === "number" && Number.isFinite(v) ? v : (DISTRIBUTIONS[dist].params.find((q) => q.key === key)?.default ?? NaN);
+  };
+}
+
+// null if the parameters make sense; otherwise what to fix.
+export function distributionProblem(dist: DistributionName, params: Record<string, number>): string | null {
+  const v = getter(dist, params);
+  const positive = (key: string, name: string) => (v(key) > 0 ? null : `${name} must be bigger than 0`);
+  switch (dist) {
+    case "normal":
+    case "lognormal":
+      return positive("sigma", "σ");
+    case "skew-normal":
+      return positive("omega", "ω");
+    case "gamma":
+      return positive("k", "k") ?? positive("theta", "θ");
+    case "exponential":
+      return positive("lambda", "λ");
+    case "t":
+      return positive("nu", "ν");
+    case "chi-square":
+      return positive("k", "k");
+    case "beta":
+      return positive("a", "α") ?? positive("b", "β");
+    case "uniform":
+      return v("b") > v("a") ? null : "b must be bigger than a";
+    case "binomial":
+      if (!(Number.isInteger(v("n")) && v("n") >= 0 && v("n") <= 1000)) return "n must be a whole number from 0 to 1000";
+      return v("p") >= 0 && v("p") <= 1 ? null : "p must be between 0 and 1";
+    case "poisson":
+      return v("lambda") > 0 && v("lambda") <= 1000 ? null : "λ must be between 0 and 1000";
+  }
+}
+
+function gammaPdf(x: number, k: number, theta: number) {
+  if (x < 0) return 0;
+  if (x === 0) return k === 1 ? 1 / theta : k < 1 ? NaN : 0;
+  return Math.exp((k - 1) * Math.log(x) - x / theta - logGamma(k) - k * Math.log(theta));
+}
+
+// Height of the curve at x (continuous distributions).
+export function pdf(dist: DistributionName, params: Record<string, number>, x: number): number {
+  const v = getter(dist, params);
+  switch (dist) {
+    case "normal":
+      return phi((x - v("mu")) / v("sigma")) / v("sigma");
+    case "skew-normal": {
+      const w = v("omega");
+      const z = (x - v("xi")) / w;
+      return (2 / w) * phi(z) * Phi(v("alpha") * z);
+    }
+    case "gamma":
+      return gammaPdf(x, v("k"), v("theta"));
+    case "exponential":
+      return x < 0 ? 0 : v("lambda") * Math.exp(-v("lambda") * x);
+    case "lognormal":
+      return x <= 0 ? 0 : phi((Math.log(x) - v("mu")) / v("sigma")) / (x * v("sigma"));
+    case "t": {
+      const nu = v("nu");
+      return Math.exp(logGamma((nu + 1) / 2) - logGamma(nu / 2) - 0.5 * Math.log(nu * Math.PI) - ((nu + 1) / 2) * Math.log(1 + (x * x) / nu));
+    }
+    case "chi-square":
+      return gammaPdf(x, v("k") / 2, 2);
+    case "beta": {
+      const a = v("a");
+      const b = v("b");
+      if (x <= 0 || x >= 1) return 0;
+      return Math.exp((a - 1) * Math.log(x) + (b - 1) * Math.log(1 - x) - (logGamma(a) + logGamma(b) - logGamma(a + b)));
+    }
+    case "uniform":
+      return x >= v("a") && x <= v("b") ? 1 / (v("b") - v("a")) : 0;
+    default:
+      return NaN; // counts use pmf
+  }
+}
+
+// Chance of exactly k (discrete distributions).
+export function pmf(dist: DistributionName, params: Record<string, number>, k: number): number {
+  const v = getter(dist, params);
+  if (dist === "binomial") {
+    const n = v("n");
+    const p = v("p");
+    if (k < 0 || k > n) return 0;
+    if (p === 0) return k === 0 ? 1 : 0;
+    if (p === 1) return k === n ? 1 : 0;
+    return Math.exp(logGamma(n + 1) - logGamma(k + 1) - logGamma(n - k + 1) + k * Math.log(p) + (n - k) * Math.log(1 - p));
+  }
+  if (dist === "poisson") {
+    const l = v("lambda");
+    return k < 0 ? 0 : Math.exp(k * Math.log(l) - l - logGamma(k + 1));
+  }
+  return NaN;
+}
+
+// ---------- data ----------
+
+// Raw values → equal-width bars. density: heights scaled so the total bar area is 1.
+export function histogram(values: number[], bins: number, density: boolean) {
+  const v = values.filter((x) => Number.isFinite(x));
+  if (v.length === 0) return null;
+  let lo = Math.min(...v);
+  let hi = Math.max(...v);
+  if (hi === lo) {
+    lo -= 0.5;
+    hi += 0.5;
+  }
+  const n = Math.max(1, Math.min(100, Math.round(bins)));
+  const width = (hi - lo) / n;
+  const counts = new Array<number>(n).fill(0);
+  for (const x of v) counts[Math.min(n - 1, Math.floor((x - lo) / width))]++;
+  return {
+    centers: counts.map((_, i) => lo + width * (i + 0.5)),
+    heights: counts.map((c) => (density ? c / (v.length * width) : c)),
+    width,
+  };
+}
+
+// Least-squares line y = slope·x + intercept, and R² (1 = a perfect line).
+export function linearFit(points: [number, number][]) {
+  const n = points.length;
+  if (n < 2) return null;
+  let sx = 0, sy = 0, sxx = 0, sxy = 0;
+  for (const [x, y] of points) {
+    sx += x;
+    sy += y;
+    sxx += x * x;
+    sxy += x * y;
+  }
+  const d = n * sxx - sx * sx;
+  if (d === 0) return null; // all x the same: no single line
+  const slope = (n * sxy - sx * sy) / d;
+  const intercept = (sy - slope * sx) / n;
+  const meanY = sy / n;
+  let ssTot = 0, ssRes = 0;
+  for (const [x, y] of points) {
+    ssTot += (y - meanY) ** 2;
+    ssRes += (y - (slope * x + intercept)) ** 2;
+  }
+  return { slope, intercept, r2: ssTot === 0 ? 1 : 1 - ssRes / ssTot };
+}

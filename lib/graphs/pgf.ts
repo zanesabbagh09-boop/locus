@@ -1,5 +1,6 @@
 import type { GraphSpec } from "./types";
 import { parse, toPgf } from "./expr";
+import { expandGraph } from "./expand";
 
 // Lines the paper needs once, before \begin{document}, to draw graphs.
 export const PGFPLOTS_PREAMBLE = "\\usepackage{pgfplots}\n\\pgfplotsset{compat=1.18}";
@@ -21,9 +22,10 @@ export function graphToLatex(g: GraphSpec): string {
     return colorNames.get(h)!;
   };
 
-  const hasLegend = g.series.some((s) => s.label.trim() !== "");
+  const series = expandGraph(g).series; // statistics series → plain lines and bars
+  const hasLegend = series.some((s) => s.label.trim() !== "");
   const plots: string[] = [];
-  for (const s of g.series) {
+  for (const s of series) {
     const c = colorName(s.color);
     const line = [
       c ? `color=${c}` : "",
@@ -42,13 +44,14 @@ export function graphToLatex(g: GraphSpec): string {
       const fill = s.fill !== false;
       add([...line, `domain=${num(g.xMin)}:${num(g.xMax)}`, "samples=200", ...(fill ? ["fill", "fill opacity=0.12"] : [])], `{${toPgf(parse(s.expr))}}${fill ? " \\closedcycle" : ""}`);
     } else if (s.style === "bar") {
+      const bw = s.barWidth ? [`bar width=${num(s.barWidth)}`] : []; // histograms: bars exactly one bin wide (x units)
       if (perPoint) {
         s.points.forEach(([x, y], j) => {
           const pc = colorName(s.pointColors?.[j]) ?? c;
-          add(["ybar", "bar shift=0pt", ...(pc ? [`fill=${pc}`, `draw=${pc}`] : ["fill"])], `coordinates {(${num(x)},${num(y)})}`);
+          add(["ybar", "bar shift=0pt", ...bw, ...(pc ? [`fill=${pc}`, `draw=${pc}`] : ["fill"])], `coordinates {(${num(x)},${num(y)})}`);
         });
       } else {
-        add(["ybar", "bar shift=0pt", ...(c ? [`fill=${c}`, `draw=${c}`] : ["fill"])], `coordinates {${s.points.map(([x, y]) => `(${num(x)},${num(y)})`).join(" ")}}`);
+        add(["ybar", "bar shift=0pt", ...bw, ...(c ? [`fill=${c}`, `draw=${c}`] : ["fill"])], `coordinates {${s.points.map(([x, y]) => `(${num(x)},${num(y)})`).join(" ")}}`);
       }
     } else {
       const mark = MARKS[s.marker ?? "circle"];
@@ -60,7 +63,8 @@ export function graphToLatex(g: GraphSpec): string {
           add(["only marks", `mark=${mark}`, markSize, ...(pc ? [`color=${pc}`] : [])], `coordinates {(${num(x)},${num(y)})}`);
         });
       } else if (s.style === "line") {
-        add([...line, `mark=${mark}`, markSize], coords);
+        const fill = s.fill === true; // distribution curves: soft fill down to the axis
+        add([...line, `mark=${mark}`, markSize, ...(fill ? ["fill", "fill opacity=0.12"] : [])], fill ? `${coords} \\closedcycle` : coords);
       } else {
         add(["only marks", `mark=${mark}`, markSize, ...(c ? [`color=${c}`] : [])], coords);
       }

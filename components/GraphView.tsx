@@ -1,5 +1,6 @@
 import { useId } from "react";
-import type { GraphSpec, Series } from "@/lib/graphs/types";
+import type { BasicSeries, GraphSpec } from "@/lib/graphs/types";
+import { expandGraph } from "@/lib/graphs/expand";
 import { parse, sampleFunction } from "@/lib/graphs/expr";
 import { isHexColor, seriesColor } from "@/lib/graphs/colors";
 import { yLabelUpright } from "@/lib/graphs/pgf";
@@ -35,7 +36,7 @@ function Marker({ shape, x, y, r, color }: { shape: string; x: number; y: number
   return <circle cx={x} cy={y} r={r} fill={color} />;
 }
 
-type Prepared = { s: Series; color: string; segments: [number, number][][]; points: [number, number][] };
+type Prepared = { s: BasicSeries; color: string; segments: [number, number][][]; points: [number, number][] };
 
 type Props = {
   graph: GraphSpec;
@@ -59,7 +60,7 @@ export default function GraphView({ graph, color = "#7AA2FF", width = 480, heigh
   const ys: number[] = [];
   let hasFunction = false;
   let hasBar = false;
-  graph.series.forEach((s, i) => {
+  expandGraph(graph).series.forEach((s, i) => { // statistics series → plain lines and bars
     const c = seriesColor(s, i, color);
     if (s.kind === "function") {
       let node;
@@ -83,7 +84,8 @@ export default function GraphView({ graph, color = "#7AA2FF", width = 480, heigh
       const points = s.points.filter(([x, y]) => Number.isFinite(x) && Number.isFinite(y));
       if (s.style === "bar") hasBar = true;
       for (const [, y] of points) ys.push(y);
-      prepared.push({ s, color: c, segments: [], points });
+      const filled = s.style === "line" && s.fill === true && points.length > 1; // distribution curves
+      prepared.push({ s, color: c, segments: filled ? [points] : [], points });
     }
   });
 
@@ -166,7 +168,7 @@ export default function GraphView({ graph, color = "#7AA2FF", width = 480, heigh
       <g clipPath={`url(#${clipId})`}>
         {/* soft color under formula curves (unless turned off) */}
         {prepared.map((p, i) =>
-          p.s.kind === "function" && p.s.fill !== false ? (
+          (p.s.kind === "function" ? p.s.fill !== false : p.s.fill === true && p.segments.length > 0) ? (
             <g key={`a${i}`}>
               {p.segments.map((seg, j) => (
                 <polygon key={j} points={area(seg)} fill={p.color} fillOpacity={0.12} />
@@ -191,7 +193,7 @@ export default function GraphView({ graph, color = "#7AA2FF", width = 480, heigh
               );
             }
             if (p.s.style === "bar") {
-              const w = barWidth(p.points);
+              const w = p.s.barWidth ? Math.max(1, (p.s.barWidth / (xMax - xMin)) * plotW) : barWidth(p.points); // histograms: one bin wide
               return (
                 <g key={i}>
                   {p.points.map(([x, y], j) => (

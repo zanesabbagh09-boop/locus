@@ -6,7 +6,7 @@ export type SeriesStyle = {
   color?: string; // "#RRGGBB"
   width?: number; // line thickness, 1–6
   dash?: "solid" | "dashed" | "dotted";
-  fill?: boolean; // formulas: soft fill under the curve (default on)
+  fill?: boolean; // formulas & distributions: soft fill under the curve (default on)
   marker?: "circle" | "square" | "triangle" | "none"; // data dots
   markerSize?: number; // 2–12
   pointColors?: string[]; // data: one color per point/bar (overrides color)
@@ -18,8 +18,30 @@ export type DataSeries = {
   style: "line" | "scatter" | "bar";
   points: [number, number][]; // (x, y) pairs
   label: string;
+  trend?: "none" | "linear"; // also draw a least-squares line through the points
+  barWidth?: number; // bars: width in x units (only set by histograms, so the bars touch)
 } & SeriesStyle;
-export type Series = FunctionSeries | DataSeries;
+
+// Statistics series. Before drawing, expandGraph() turns these into basic series.
+export type DistributionName =
+  | "normal" | "skew-normal" | "gamma" | "exponential" | "lognormal" | "t"
+  | "chi-square" | "beta" | "uniform" | "binomial" | "poisson";
+export type DistributionSeries = {
+  kind: "distribution";
+  dist: DistributionName;
+  params: Record<string, number>; // e.g. { mu: 0, sigma: 1 }
+  label: string;
+} & SeriesStyle;
+export type HistogramSeries = {
+  kind: "histogram";
+  values: number[]; // raw measurements
+  bins: number; // number of bars
+  density?: boolean; // true: total bar area = 1 (so a curve can be laid on top)
+  label: string;
+} & SeriesStyle;
+
+export type BasicSeries = FunctionSeries | DataSeries; // what the drawing code understands
+export type Series = BasicSeries | DistributionSeries | HistogramSeries;
 
 export type GraphSpec = {
   id: string; // short letters/digits, used for \label{fig:<id>}
@@ -35,7 +57,7 @@ export type GraphSpec = {
 };
 
 // Keeps graphs small enough to store and draw quickly.
-export const GRAPH_LIMITS = { graphs: 12, series: 6, points: 500, labelLength: 80 };
+export const GRAPH_LIMITS = { graphs: 12, series: 6, points: 500, labelLength: 80, values: 5000 };
 
 // All of a document's graphs, plus which one (if any) is ★ featured on Discover.
 export type DocumentGraphs = { list: GraphSpec[]; featuredId: string | null };

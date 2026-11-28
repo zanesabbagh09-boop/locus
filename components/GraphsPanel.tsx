@@ -6,7 +6,17 @@ import { parse, MAX_EXPR_LENGTH } from "@/lib/graphs/expr";
 import { graphToLatex } from "@/lib/graphs/pgf";
 import { GRAPH_SWATCHES, seriesColor } from "@/lib/graphs/colors";
 import { findGraphInSource } from "@/lib/graphs/paper";
-import { GRAPH_LIMITS, type DocumentGraphs, type GraphSpec, type Series } from "@/lib/graphs/types";
+import { DISTRIBUTIONS, distributionProblem, linearFit } from "@/lib/graphs/stats";
+import {
+  GRAPH_LIMITS,
+  type DataSeries,
+  type DistributionName,
+  type DistributionSeries,
+  type DocumentGraphs,
+  type GraphSpec,
+  type HistogramSeries,
+  type Series,
+} from "@/lib/graphs/types";
 
 const LABEL = "mb-1.5 block text-xs uppercase text-paper/50";
 const INPUT = "w-full border border-paper/20 bg-transparent px-3 py-2 text-sm text-paper outline-none focus:border-paper/60";
@@ -189,11 +199,135 @@ function DataField({ points, onChange }: { points: [number, number][]; onChange:
   );
 }
 
+// ---------- statistics series ----------
+
+const short = (n: number) => String(Number(n.toPrecision(4))); // 2.000137 → "2"
+const defaultParams = (dist: DistributionName) => Object.fromEntries(DISTRIBUTIONS[dist].params.map((q) => [q.key, q.default]));
+
+// Pick a curve, then one number box per setting it has (μ, σ, …).
+function DistributionFields({ s, onChange }: { s: DistributionSeries; onChange: (s: DistributionSeries) => void }) {
+  const info = DISTRIBUTIONS[s.dist];
+  const problem = distributionProblem(s.dist, s.params);
+  return (
+    <div className="flex flex-col gap-3">
+      <label className="block">
+        <span className={LABEL}>Curve</span>
+        <select
+          className={INPUT}
+          value={s.dist}
+          onChange={(e) => {
+            const dist = e.target.value as DistributionName;
+            onChange({ ...s, dist, params: defaultParams(dist) }); // new curve: start from its usual settings
+          }}
+        >
+          {(Object.keys(DISTRIBUTIONS) as DistributionName[]).map((d) => (
+            <option key={d} value={d} className="bg-ink">
+              {DISTRIBUTIONS[d].label}
+            </option>
+          ))}
+        </select>
+      </label>
+      {/* key: new number boxes when the curve changes, so they show the new defaults */}
+      <div key={s.dist} className="grid gap-3 sm:grid-cols-3">
+        {info.params.map((q) => (
+          <NumberField key={q.key} label={q.label} value={s.params[q.key] ?? q.default} onChange={(n) => onChange({ ...s, params: { ...s.params, [q.key]: n } })} />
+        ))}
+      </div>
+      {problem ? (
+        <span className={ERROR}>{problem}</span>
+      ) : (
+        <span className="block text-xs text-paper/40">
+          {info.discrete ? "Bars at 0, 1, 2, … inside your x window: the chance of each count." : "Drawn across your x window. The total area under it is 1."}
+        </span>
+      )}
+    </div>
+  );
+}
+
+// Raw measurements: any mix of commas, spaces, semicolons and new lines.
+function parseValues(text: string) {
+  const parts = text.split(/[\s,;]+/).filter(Boolean);
+  const values = parts.map(Number).filter((n) => Number.isFinite(n));
+  return { values: values.slice(0, GRAPH_LIMITS.values), skipped: parts.length - values.length };
+}
+
+function HistogramFields({ s, onChange }: { s: HistogramSeries; onChange: (s: HistogramSeries) => void }) {
+  const [text, setText] = useState(s.values.join(", "));
+  const { skipped } = parseValues(text);
+  const lo = s.values.length ? Math.min(...s.values) : null;
+  const hi = s.values.length ? Math.max(...s.values) : null;
+  return (
+    <div className="flex flex-col gap-4">
+      <label className="block">
+        <span className={LABEL}>Values: your raw measurements, up to {GRAPH_LIMITS.values}</span>
+        <textarea
+          rows={4}
+          className={`${INPUT} font-mono`}
+          placeholder="4.1, 5.3, 5.0, 6.2, 4.8, 5.5"
+          value={text}
+          onChange={(e) => {
+            setText(e.target.value);
+            onChange({ ...s, values: parseValues(e.target.value).values });
+          }}
+        />
+        {skipped > 0 && <span className={ERROR}>{skipped} skipped: not a number</span>}
+        {lo !== null && hi !== null && (
+          <span className="mt-1 block text-xs text-paper/40">
+            {s.values.length} values, from {short(lo)} to {short(hi)}. Set &quot;x from&quot; and &quot;x to&quot; to cover them.
+          </span>
+        )}
+      </label>
+      <Slider label="Bars (bins)" value={s.bins} min={1} max={50} step={1} onChange={(bins) => onChange({ ...s, bins })} />
+      <div>
+        <span className={LABEL}>Bar height</span>
+        <Choice
+          options={[
+            { value: "count", label: "Count" },
+            { value: "density", label: "Density" },
+          ]}
+          value={s.density ? "density" : "count"}
+          onPick={(v) => onChange({ ...s, density: v === "density" ? true : undefined })}
+        />
+        <span className="mt-1 block text-xs text-paper/40">
+          {s.density ? "Total bar area = 1, so a distribution curve can sit right on top." : "How many values land in each bar."}
+        </span>
+      </div>
+    </div>
+  );
+}
+
+// Least-squares line through the data, with its equation and R² (1 = a perfect line).
+function TrendChoice({ s, onChange }: { s: DataSeries; onChange: (s: DataSeries) => void }) {
+  const fit = s.trend === "linear" ? linearFit(s.points) : null;
+  return (
+    <div className="mt-3">
+      <span className={LABEL}>Trend line</span>
+      <Choice
+        options={[
+          { value: "none", label: "None" },
+          { value: "linear", label: "Linear fit" },
+        ]}
+        value={s.trend ?? "none"}
+        onPick={(v) => onChange({ ...s, trend: v === "linear" ? "linear" : undefined })}
+      />
+      {s.trend === "linear" &&
+        (fit ? (
+          <span className="mt-2 block font-mono text-xs text-paper/70">
+            y = {short(fit.slope)}x {fit.intercept < 0 ? "−" : "+"} {short(Math.abs(fit.intercept))} · R² = {fit.r2.toFixed(3)}
+          </span>
+        ) : (
+          <span className={ERROR}>Needs at least 2 points with different x values</span>
+        ))}
+    </div>
+  );
+}
+
 // ---------- the STYLE section of one series ----------
 
 function StyleControls({ s, color, onChange }: { s: Series; color: string; onChange: (s: Series) => void }) {
   const isData = s.kind === "data";
-  const hasLine = s.kind === "function" || (s.kind === "data" && s.style === "line");
+  const curve = s.kind === "distribution" && !DISTRIBUTIONS[s.dist].discrete; // continuous distributions are lines
+  const hasLine = s.kind === "function" || curve || (s.kind === "data" && s.style === "line");
   const hasMarkers = s.kind === "data" && s.style !== "bar";
   const eachColor = isData && Array.isArray(s.pointColors);
   const pointWord = s.kind === "data" && s.style === "bar" ? "bar" : "point";
@@ -268,7 +402,7 @@ function StyleControls({ s, color, onChange }: { s: Series; color: string; onCha
           </>
         )}
 
-        {s.kind === "function" && (
+        {(s.kind === "function" || curve) && (
           <div>
             <span className={LABEL}>Fill under the curve</span>
             <Choice
@@ -332,7 +466,9 @@ function GraphEditor({
 }) {
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [version, setVersion] = useState(0); // bumped on Remove, so each series box starts fresh
-  const errors = graph.series.map((s) => (s.kind === "function" ? formulaError(s.expr) : null));
+  const errors = graph.series.map((s) =>
+    s.kind === "function" ? formulaError(s.expr) : s.kind === "distribution" ? distributionProblem(s.dist, s.params) : null,
+  );
   const badY = graph.yMin !== undefined && graph.yMax !== undefined && !(graph.yMax > graph.yMin);
   const canInsert = graph.series.length > 0 && errors.every((e) => e === null) && graph.xMax > graph.xMin && !badY;
   // Is this graph in the paper, and does the paper have the current version?
@@ -406,14 +542,18 @@ function GraphEditor({
           <div className="mb-3 flex items-center justify-between">
             <span className="flex items-center gap-2 text-xs uppercase text-paper/50">
               <span className="h-2.5 w-2.5" style={{ background: seriesColor(s, i, color) }} aria-hidden="true" />
-              {s.kind === "function" ? `Formula ${i + 1}` : `Data ${i + 1}`}
+              {{ function: "Formula", data: "Data", distribution: "Distribution", histogram: "Histogram" }[s.kind]} {i + 1}
             </span>
             <button className={SMALL} onClick={() => removeSeries(i)}>
               Remove
             </button>
           </div>
 
-          {s.kind === "function" ? (
+          {s.kind === "distribution" ? (
+            <DistributionFields s={s} onChange={(next) => setSeries(i, next)} />
+          ) : s.kind === "histogram" ? (
+            <HistogramFields s={s} onChange={(next) => setSeries(i, next)} />
+          ) : s.kind === "function" ? (
             <label className="block">
               <span className={LABEL}>y =</span>
               <input
@@ -443,6 +583,7 @@ function GraphEditor({
                 />
               </div>
               <DataField points={s.points} onChange={(points) => setSeries(i, { ...s, points })} />
+              <TrendChoice s={s} onChange={(next) => setSeries(i, next)} />
             </>
           )}
 
@@ -461,6 +602,16 @@ function GraphEditor({
         </button>
         <button className={BUTTON} disabled={full} onClick={() => set({ series: [...graph.series, { kind: "data", style: "scatter", points: [], label: "" }] })}>
           + Data
+        </button>
+        <button
+          className={BUTTON}
+          disabled={full}
+          onClick={() => set({ series: [...graph.series, { kind: "distribution", dist: "normal", params: defaultParams("normal"), label: "" }] })}
+        >
+          + Distribution
+        </button>
+        <button className={BUTTON} disabled={full} onClick={() => set({ series: [...graph.series, { kind: "histogram", values: [], bins: 10, label: "" }] })}>
+          + Histogram
         </button>
       </div>
 
