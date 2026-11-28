@@ -77,6 +77,7 @@ export default function PostActions({
   onToggle,
   cite,
   discuss,
+  buildOn,
 }: {
   endorse: EndorseState;
   signedIn: boolean;
@@ -84,6 +85,7 @@ export default function PostActions({
   onToggle: () => void;
   cite?: Citable; // papers only
   discuss?: { count: number; open: boolean; onToggle: () => void };
+  buildOn?: { count: number; open: boolean; onToggle: () => void }; // papers only
 }) {
   const [citing, setCiting] = useState(false);
   const [copied, setCopied] = useState("");
@@ -115,6 +117,11 @@ export default function PostActions({
       {discuss && (
         <IconButton label={discuss.open ? "Hide discussion" : "Discuss"} pressed={discuss.open} onClick={discuss.onToggle} count={discuss.count}>
           <Icon.comment />
+        </IconButton>
+      )}
+      {buildOn && (
+        <IconButton label={buildOn.open ? "Close" : "Build on this"} pressed={buildOn.open} onClick={buildOn.onToggle} count={buildOn.count}>
+          <Icon.buildOn />
         </IconButton>
       )}
       {cite && (

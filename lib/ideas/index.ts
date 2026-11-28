@@ -7,6 +7,7 @@ export type Idea = {
   field: string;
   body: string; // text with $math$ and $$display math$$
   createdAt: number; // ms since 1970
+  buildsOn: string | null; // the paper this idea builds on, if any
 };
 
 export const IDEA_MAX_LENGTH = 1000; // must match the database rule
@@ -21,13 +22,14 @@ function toIdea(row: Row): Idea {
     field: row.field,
     body: row.body,
     createdAt: Date.parse(row.created_at),
+    buildsOn: row.builds_on ?? null,
   };
 }
 
 export async function listIdeas(field?: string): Promise<Idea[]> {
   let query = createClient()
     .from("ideas")
-    .select("id, author_id, author_name, field, body, created_at")
+    .select("id, author_id, author_name, field, body, created_at, builds_on")
     .order("created_at", { ascending: false })
     .limit(50);
   if (field) query = query.eq("field", field);
@@ -36,7 +38,7 @@ export async function listIdeas(field?: string): Promise<Idea[]> {
   return (data ?? []).map(toIdea);
 }
 
-export async function postIdea(body: string, field: string): Promise<Idea> {
+export async function postIdea(body: string, field: string, buildsOn: string | null = null): Promise<Idea> {
   const supabase = createClient();
   const { data: userData } = await supabase.auth.getUser();
   const user = userData.user;
@@ -53,8 +55,8 @@ export async function postIdea(body: string, field: string): Promise<Idea> {
 
   const { data, error } = await supabase
     .from("ideas")
-    .insert({ author_name: authorName, field, body: text })
-    .select("id, author_id, author_name, field, body, created_at")
+    .insert({ author_name: authorName, field, body: text, builds_on: buildsOn })
+    .select("id, author_id, author_name, field, body, created_at, builds_on")
     .single();
   if (error) throw error;
   return toIdea(data);

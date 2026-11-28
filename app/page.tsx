@@ -6,7 +6,8 @@ import SiteHeader from "@/components/SiteHeader";
 import SiteFooter from "@/components/SiteFooter";
 import MathText from "@/components/MathText";
 import ReportLink from "@/components/ReportLink";
-import { IdeaPost, PaperCard } from "@/components/FeedCards";
+import { IdeaPost, PaperCard, PaperQuote } from "@/components/FeedCards";
+import BuildOnBox from "@/components/BuildOnBox";
 import PointCloud, { type CloudItem } from "@/components/PointCloud";
 import { listPublications, type PublicationSummary } from "@/lib/publications";
 import { listIdeas, deleteIdea, type Idea } from "@/lib/ideas";
@@ -81,6 +82,14 @@ export default function Home() {
     }
   }
   const toggleThread = (key: string) => setOpenThread((k) => (k === key ? null : key));
+
+  // Papers by id (for quote cards), and how many ideas build on each one.
+  const papersById = useMemo(() => new Map((all ?? []).flatMap((it) => (it.kind === "article" ? [[it.id, it.publication] as const] : []))), [all]);
+  const buildCounts = useMemo(() => {
+    const m: Record<string, number> = {};
+    for (const it of all ?? []) if (it.kind === "idea" && it.idea.buildsOn) m[it.idea.buildsOn] = (m[it.idea.buildsOn] ?? 0) + 1;
+    return m;
+  }, [all]);
 
   useEffect(() => {
     createClient()
@@ -204,6 +213,7 @@ export default function Home() {
                   isMine={myUserId === item.publication.authorId}
                   onToggle={() => toggleEndorse("paper", item.id)}
                   discuss={{ count: commentCounts[postKey("paper", item.id)] ?? 0, open: openThread === postKey("paper", item.id), onToggle: () => toggleThread(postKey("paper", item.id)) }}
+                  buildOn={{ count: buildCounts[item.id] ?? 0, open: openThread === `build:${item.id}`, onToggle: () => toggleThread(`build:${item.id}`) }}
                   cite={item.publication}
                 />
               }
@@ -211,6 +221,15 @@ export default function Home() {
               thread={
                 openThread === postKey("paper", item.id) ? (
                   <Discussion kind="paper" targetId={item.id} me={myUserId} postAuthorId={item.publication.authorId} onCount={(n) => setCommentCounts((c) => ({ ...c, [postKey("paper", item.id)]: n }))} />
+                ) : openThread === `build:${item.id}` ? (
+                  <BuildOnBox
+                    paper={item.publication}
+                    signedIn={myUserId !== null}
+                    onPosted={(idea) => {
+                      setAll((items) => [{ kind: "idea" as const, id: idea.id, date: idea.createdAt, idea }, ...(items ?? [])]); // new idea at the top
+                      setOpenThread(null);
+                    }}
+                  />
                 ) : null
               }
             />
@@ -220,6 +239,7 @@ export default function Home() {
               idea={item.idea}
               avatarUrl={avatars[item.idea.authorId]}
               date={shortDate(item.date)}
+              quote={item.idea.buildsOn && papersById.get(item.idea.buildsOn) ? <PaperQuote publication={papersById.get(item.idea.buildsOn)!} /> : null}
               thread={
                 openThread === postKey("idea", item.id) ? (
                   <Discussion kind="idea" targetId={item.id} me={myUserId} postAuthorId={item.idea.authorId} onCount={(n) => setCommentCounts((c) => ({ ...c, [postKey("idea", item.id)]: n }))} />

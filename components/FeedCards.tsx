@@ -6,6 +6,7 @@ import Avatar from "@/components/Avatar";
 import GraphView from "@/components/GraphView";
 import MathText from "@/components/MathText";
 import PdfThumb from "@/components/PdfThumb";
+import { Icon } from "@/components/PostActions";
 import { fieldColor } from "@/lib/fields";
 import type { PublicationSummary } from "@/lib/publications";
 import type { Idea } from "@/lib/ideas";
@@ -76,15 +77,39 @@ export function PaperCard({ publication: p, avatarUrl, date, bar, report, thread
 }
 
 // An idea: just the author and their words.
-export function IdeaPost({ idea, avatarUrl, date, actions, thread }: { idea: Idea; avatarUrl?: string; date: string; actions?: ReactNode; thread?: ReactNode }) {
+export function IdeaPost({ idea, avatarUrl, date, actions, thread, quote }: { idea: Idea; avatarUrl?: string; date: string; actions?: ReactNode; thread?: ReactNode; quote?: ReactNode }) {
   return (
     <article className="locus-rise border-b border-paper/10 py-8">
       <AuthorRow authorId={idea.authorId} name={idea.authorName} avatarUrl={avatarUrl} field={idea.field} kind="IDEA" date={date} />
       <div className="mt-3 sm:ml-[46px]">
         <MathText text={idea.body} className="text-base leading-7 text-paper/90" />
+        {quote && <div className="mt-3">{quote}</div>}
         {actions && <div className="mt-4">{actions}</div>}
         {thread}
       </div>
     </article>
+  );
+}
+
+// The paper an idea builds on, as a small card that links to it.
+export function PaperQuote({ publication: p }: { publication: PublicationSummary }) {
+  const color = fieldColor(p.field);
+  return (
+    <Link
+      href={`/p/${p.slug}`}
+      style={{ "--field": color } as CSSProperties}
+      className="flex items-center gap-3 border border-paper/15 px-4 py-3 transition-colors hover:border-[var(--field)]"
+    >
+      <span className="shrink-0 text-accent">
+        <Icon.buildOn />
+      </span>
+      <span className="min-w-0">
+        <span className="block text-[10px] uppercase" style={{ color }}>
+          Builds on · {p.field}
+        </span>
+        <span className="block truncate text-sm font-medium text-paper">{p.title}</span>
+        <span className="block text-[11px] uppercase text-paper/45">{p.authorName}</span>
+      </span>
+    </Link>
   );
 }
