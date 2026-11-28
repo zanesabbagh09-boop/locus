@@ -1,4 +1,5 @@
 import { createClient } from "@/lib/supabase/client";
+import { deleteAllImages } from "@/lib/images/store";
 import type { DocumentStore, TheoremDocument } from "./types";
 import { EMPTY_GRAPHS, type DocumentGraphs } from "@/lib/graphs/types";
 
@@ -70,6 +71,7 @@ export const supabaseStore: DocumentStore = {
 
   async remove(id) {
     const { error } = await createClient().from("documents").delete().eq("id", id);
+    if (!error) await deleteAllImages(id).catch(() => {}); // its uploaded images go too (best effort: the paper is already gone)
     if (error) throw error;
   },
 };

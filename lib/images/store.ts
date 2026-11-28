@@ -105,3 +105,12 @@ export async function deleteImage(docId: string, name: string) {
   cache.get(key)?.then((l) => URL.revokeObjectURL(l.url)).catch(() => {});
   cache.delete(key);
 }
+
+// Delete every image of a paper (when the paper itself is deleted).
+export async function deleteAllImages(docId: string) {
+  const list = await listImages(docId);
+  if (list.length === 0) return;
+  const dir = await folder(docId);
+  const { error } = await createClient().storage.from(BUCKET).remove(list.map((i) => `${dir}/${i.name}`));
+  if (error) throw new Error(error.message);
+}
