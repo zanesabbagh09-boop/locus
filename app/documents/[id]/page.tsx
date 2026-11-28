@@ -5,10 +5,12 @@ import { Suspense, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import Editor from "@monaco-editor/react";
 import GraphsPanel from "@/components/GraphsPanel";
+import ChemistryPanel from "@/components/ChemistryPanel";
 import EditorToolbar from "@/components/EditorToolbar";
 import { graphToLatex } from "@/lib/graphs/pgf";
 import { EMPTY_GRAPHS, type DocumentGraphs } from "@/lib/graphs/types";
 import { PGFPLOTS_PREAMBLE } from "@/lib/graphs/pgf";
+import { EXAMPLE_REACTION, HAS_MHCHEM, MHCHEM_PREAMBLE, type Reaction } from "@/lib/chem/reaction";
 import { findGraphInSource, replaceGraphInSource, removeGraphFromSource } from "@/lib/graphs/paper";
 import { fieldColor } from "@/lib/fields";
 import Wordmark from "@/components/Wordmark";
@@ -50,7 +52,8 @@ const [title, setTitle] = useState("Untitled Article");
 const [author, setAuthor] = useState("Your Name");
 const [abstract, setAbstract] = useState("");
 const [field, setField] = useState("");
-const [activeEditorTab, setActiveEditorTab] = useState<"latex" | "design" | "graphs">("latex");
+const [activeEditorTab, setActiveEditorTab] = useState<"latex" | "design" | "graphs" | "chemistry">("latex");
+const [reactionDraft, setReactionDraft] = useState<Reaction>(EXAMPLE_REACTION); // the CHEMISTRY tab's boxes, kept while the page is open
 const [graphs, setGraphs] = useState<DocumentGraphs>(EMPTY_GRAPHS);
 const cursorOffsetRef = useRef<number | null>(null); // where the cursor last was in the LaTeX (for Insert)
 
@@ -193,7 +196,17 @@ function safeInsertPoint(source: string, at: number, end: number) {
   return end !== -1 ? Math.min(spot, end) : spot;
 }
 
+// The package each kind of snippet needs in the preamble.
+const PGFPLOTS = { line: PGFPLOTS_PREAMBLE, test: /\\usepackage(\[[^\]]*\])?\{[^}]*pgfplots/ };
+const MHCHEM = { line: MHCHEM_PREAMBLE, test: HAS_MHCHEM };
+
 function insertGraph(latex: string) {
+  insertSnippet(latex, PGFPLOTS);
+}
+
+// Put LaTeX into the paper and make sure the preamble loads the package it needs.
+// inline: exactly at the cursor (a reaction inside a sentence). Otherwise on its own lines, never inside another block.
+function insertSnippet(latex: string, pkg: { line: string; test: RegExp }, inline = false) {
   setCode((current) => {
     let source = current;
     const beginTag = "\\begin{document}";
@@ -203,13 +216,13 @@ function insertGraph(latex: string) {
     if (at === null || begin === -1 || at < begin + beginTag.length || (end !== -1 && at > end)) {
       at = end !== -1 ? end : source.length;
     }
-    at = safeInsertPoint(source, at, end);
-    const piece = "\n" + latex + "\n";
+    if (!inline) at = safeInsertPoint(source, at, end);
+    const piece = inline ? latex : "\n" + latex + "\n";
     source = source.slice(0, at) + piece + source.slice(at);
-    let after = at + piece.length; // the next Insert goes right below this graph
-    if (!/\\usepackage(\[[^\]]*\])?\{[^}]*pgfplots/.test(source) && begin !== -1) {
-      source = source.slice(0, begin) + PGFPLOTS_PREAMBLE + "\n\n" + source.slice(begin);
-      after += PGFPLOTS_PREAMBLE.length + 2; // everything below moved down by the added lines
+    let after = at + piece.length; // the next Insert goes right after this one
+    if (!pkg.test.test(source) && begin !== -1) {
+      source = source.slice(0, begin) + pkg.line + "\n\n" + source.slice(begin);
+      after += pkg.line.length + 2; // everything below moved down by the added lines
     }
     cursorOffsetRef.current = after;
     return source;
@@ -512,7 +525,7 @@ useEffect(() => {
     <button
       onClick={() => setActiveEditorTab("latex")}
       className={`h-full border-b-2 px-1 text-xs transition-colors ${
-        activeEditorTab !== "graphs"
+        activeEditorTab === "latex" || activeEditorTab === "design"
           ? "border-paper text-paper"
           : "border-transparent text-paper/40 hover:text-paper"
       }`}
@@ -530,15 +543,34 @@ useEffect(() => {
     >
       GRAPHS
     </button>
+
+    <button
+      onClick={() => setActiveEditorTab("chemistry")}
+      className={`h-full border-b-2 px-1 text-xs transition-colors ${
+        activeEditorTab === "chemistry"
+          ? "border-paper text-paper"
+          : "border-transparent text-paper/40 hover:text-paper"
+      }`}
+    >
+      CHEMISTRY
+    </button>
   </div>
 
   <span className="text-xs text-paper/40">
-    {activeEditorTab === "graphs" ? "GRAPHS" : activeEditorTab === "design" ? "ALL SETTINGS" : "LATEX EDITOR"}
+    {activeEditorTab === "chemistry" ? "CHEMISTRY" : activeEditorTab === "graphs" ? "GRAPHS" : activeEditorTab === "design" ? "ALL SETTINGS" : "LATEX EDITOR"}
   </span>
 </div>
 
           <div className="min-h-0 flex-1">
-  {activeEditorTab === "graphs" ? (
+  {activeEditorTab === "chemistry" ? (
+    <ChemistryPanel
+      draft={reactionDraft}
+      onDraft={setReactionDraft}
+      source={code}
+      onInsert={(latex, inline) => insertSnippet(latex, MHCHEM, inline)}
+      onChangeSource={setCode}
+    />
+  ) : activeEditorTab === "graphs" ? (
     <GraphsPanel
       graphs={graphs}
       color={fieldColor(field)}

@@ -688,7 +688,7 @@ function StyleControls({ s, color, onChange }: { s: Series; color: string; onCha
 }
 
 // null = this series can be drawn; otherwise what to fix first.
-function seriesError(s: Series): string | null {
+export function seriesError(s: Series): string | null {
   switch (s.kind) {
     case "function": return formulaError(s.expr);
     case "distribution": return distributionProblem(s.dist, s.params);

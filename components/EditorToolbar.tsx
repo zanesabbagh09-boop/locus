@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { parse } from "@/lib/graphs/expr";
+import { seriesError } from "@/components/GraphsPanel";
 import type { GraphSpec } from "@/lib/graphs/types";
 
 // Every toolbar button: a yellow icon in a square outline; filled while its menu is open.
@@ -171,17 +171,11 @@ function Svg({ children }: { children: ReactNode }) {
 }
 
 // A graph can be inserted when it has something to draw and every formula is valid.
+// Same checks as the GRAPHS tab, for every kind of series.
 function graphIsReady(g: GraphSpec) {
   if (g.series.length === 0 || !(g.xMax > g.xMin)) return false;
-  return g.series.every((s) => {
-    if (s.kind !== "function") return true;
-    try {
-      parse(s.expr);
-      return true;
-    } catch {
-      return false;
-    }
-  });
+  if (g.xLog && !(g.xMin > 0)) return false;
+  return g.series.every((s) => seriesError(s) === null);
 }
 
 export type EditorToolbarProps = {

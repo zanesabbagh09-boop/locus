@@ -1,4 +1,5 @@
 import katex from "katex";
+import "katex/contrib/mhchem"; // adds \ce{…} (chemistry) to KaTeX
 import "katex/dist/katex.min.css";
 
 // Splits text into plain parts and math parts:
