@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useParams } from "next/navigation";
 import SiteHeader from "@/components/SiteHeader";
 import Avatar from "@/components/Avatar";
+import FollowBar from "@/components/FollowBar";
 import { IdeaPost, PaperCard } from "@/components/FeedCards";
 import { listPublications, type PublicationSummary } from "@/lib/publications";
 import { listIdeas, type Idea } from "@/lib/ideas";
@@ -90,6 +91,7 @@ function ProfileContent() {
                   {data.papers.length} paper{data.papers.length === 1 ? "" : "s"} · {data.ideas.length} idea{data.ideas.length === 1 ? "" : "s"} · {data.endorsed} endorsement
                   {data.endorsed === 1 ? "" : "s"} received
                 </p>
+                <FollowBar userId={id} me={me} />
               </div>
               {mine && (
                 <Link href="/settings" className="border border-accent/50 px-3 py-2 text-xs uppercase text-accent transition-colors hover:bg-accent hover:text-ink">

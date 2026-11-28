@@ -19,6 +19,8 @@ export const Icon = {
   comment: () => svg(<path d="M4 5h16v11H9l-5 4z" />),
   buildOn: () => svg(<path d="M4 9h12l-3-3M20 15H8l3 3" />),
   flag: () => svg(<path d="M6 21V4M6 4h11l-2.5 4L17 12H6" />),
+  userPlus: () => svg(<><circle cx="9" cy="8" r="3.5" /><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6M18 8v6M15 11h6" /></>),
+  userCheck: () => svg(<><circle cx="9" cy="8" r="3.5" /><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6M15.5 11l2 2 3.5-3.5" /></>),
   send: () => svg(<path d="M4 12l16-8-6 16-2.5-6.5z" />),
   gear: () => svg(<><circle cx="12" cy="12" r="3.2" /><path d="M12 3v2.5M12 18.5V21M3 12h2.5M18.5 12H21M5.6 5.6l1.8 1.8M16.6 16.6l1.8 1.8M5.6 18.4l1.8-1.8M16.6 7.4l1.8-1.8" /></>),
 };

@@ -17,6 +17,7 @@ import { avatarsFor } from "@/lib/profile/avatar";
 import PostActions, { Icon, IconButton } from "@/components/PostActions";
 import Discussion from "@/components/Discussion";
 import { commentCountsFor } from "@/lib/social/comments";
+import { myFollowees } from "@/lib/social/follow";
 import { endorsementsFor, postKey, setEndorsed, type EndorseState, type PostKind } from "@/lib/social/endorse";
 
 // One feed, two kinds of item.
@@ -61,6 +62,11 @@ export default function Home() {
   const [endorsements, setEndorsements] = useState<Record<string, EndorseState>>({});
   const [commentCounts, setCommentCounts] = useState<Record<string, number>>({});
   const [openThread, setOpenThread] = useState<string | null>(null); // one discussion open at a time
+  const [feedMode, setFeedMode] = useState<"all" | "following">("all");
+  const [followees, setFollowees] = useState<Set<string>>(new Set());
+  useEffect(() => {
+    if (myUserId) myFollowees(myUserId).then(setFollowees).catch(() => {});
+  }, [myUserId]);
   // Every endorsement count on the feed (and which are yours), in one query. Runs again once we know who you are.
   useEffect(() => {
     if (!all) return;
@@ -120,7 +126,9 @@ export default function Home() {
     };
   }, []);
 
-  const feed = all === null ? null : activeField === "ALL" ? all : all.filter((item) => fieldOf(item) === activeField);
+  const authorOf = (item: FeedItem) => (item.kind === "article" ? item.publication.authorId : item.idea.authorId);
+  const pool = all === null ? null : feedMode === "following" ? all.filter((item) => followees.has(authorOf(item))) : all; // FOR YOU / FOLLOWING
+  const feed = pool === null ? null : activeField === "ALL" ? pool : pool.filter((item) => fieldOf(item) === activeField);
 
   // What the point cloud draws: papers with their sections, ideas as single dots.
   const cloudItems = useMemo<CloudItem[]>(
@@ -166,6 +174,16 @@ export default function Home() {
           </div>
         )}
 
+        {myUserId && (
+          <div className="flex gap-2 pt-6">
+            {(["all", "following"] as const).map((m) => (
+              <button key={m} aria-pressed={feedMode === m} onClick={() => setFeedMode(m)} className={`${FILTER} ${feedMode === m ? FILTER_ON : FILTER_OFF}`}>
+                {m === "all" ? "FOR YOU" : `FOLLOWING (${followees.size})`}
+              </button>
+            ))}
+          </div>
+        )}
+
         {/* Fields */}
         <div className="flex flex-wrap gap-2 border-b border-paper/10 py-6">
           {["ALL", ...FIELDS].map((field) => (
@@ -187,7 +205,9 @@ export default function Home() {
             <p className="text-base leading-7 text-paper/70">
               {failed
                 ? "Discover could not be loaded. Please try again."
-                : activeField === "ALL"
+                : feedMode === "following"
+                  ? "Nothing from people you follow yet. Visit a profile and press Follow."
+                  : activeField === "ALL"
                   ? "Nothing has been shared yet."
                   : `Nothing has been shared in ${activeField} yet.`}
             </p>
