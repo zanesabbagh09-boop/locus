@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import MathText from "@/components/MathText";
 import { FBD_LIMITS, PRESETS, fbdProblem, fbdShapes, fbdToLatex, findFbdsInSource, type FoundFbd, type FreeBody, type Force } from "@/lib/physics/fbd";
 
@@ -149,12 +149,14 @@ export default function PhysicsPanel({
   onInsert,
   source,
   onChangeSource,
+  children,
 }: {
   draft: FreeBody; // kept by the page, so switching tabs doesn't clear it
   onDraft: (b: FreeBody) => void;
   onInsert: (latex: string) => void;
   source: string;
   onChangeSource: (update: (source: string) => string) => void;
+  children?: ReactNode; // more physics tools, shown below (circuits)
 }) {
   const [editing, setEditing] = useState<{ index: number; json: string } | null>(null);
   const [confirming, setConfirming] = useState<number | null>(null);
@@ -300,6 +302,8 @@ export default function PhysicsPanel({
             </div>
           ))}
         </section>
+
+        {children}
       </div>
     </div>
   );

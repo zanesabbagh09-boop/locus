@@ -9,6 +9,7 @@ import ChemistryPanel from "@/components/ChemistryPanel";
 import ImagesPanel from "@/components/ImagesPanel";
 import StructuresSection from "@/components/StructuresSection";
 import PhysicsPanel from "@/components/PhysicsPanel";
+import CircuitsSection from "@/components/CircuitsSection";
 import EditorToolbar from "@/components/EditorToolbar";
 import { graphToLatex } from "@/lib/graphs/pgf";
 import { EMPTY_GRAPHS, type DocumentGraphs } from "@/lib/graphs/types";
@@ -18,6 +19,7 @@ import { GRAPHICX_PREAMBLE, HAS_GRAPHICX, referencedImages } from "@/lib/images/
 import { loadImage } from "@/lib/images/store";
 import { CHEMFIG_PREAMBLE, EXAMPLE_STRUCTURE, HAS_CHEMFIG, type Structure } from "@/lib/chem/structure";
 import { EXAMPLE_FBD, HAS_TIKZ, TIKZ_PREAMBLE, type FreeBody } from "@/lib/physics/fbd";
+import { CIRCUITIKZ_PREAMBLE, EXAMPLE_CIRCUIT, HAS_CIRCUITIKZ, type Circuit } from "@/lib/physics/circuit";
 import { USES_CHEMFIG, loadTexHelper } from "@/lib/tex/helpers";
 import type { CompileInput } from "@/lib/compiler";
 import { findGraphInSource, replaceGraphInSource, removeGraphFromSource } from "@/lib/graphs/paper";
@@ -65,6 +67,7 @@ const [activeEditorTab, setActiveEditorTab] = useState<"latex" | "design" | "gra
 const [reactionDraft, setReactionDraft] = useState<Reaction>(EXAMPLE_REACTION); // the CHEMISTRY tab's boxes, kept while the page is open
 const [structureDraft, setStructureDraft] = useState<Structure>(EXAMPLE_STRUCTURE); // same, for structures
 const [fbdDraft, setFbdDraft] = useState<FreeBody>(EXAMPLE_FBD); // the PHYSICS tab's diagram
+const [circuitDraft, setCircuitDraft] = useState<Circuit>(EXAMPLE_CIRCUIT); // and its circuit
 const [graphs, setGraphs] = useState<DocumentGraphs>(EMPTY_GRAPHS);
 const cursorOffsetRef = useRef<number | null>(null); // where the cursor last was in the LaTeX (for Insert)
 
@@ -213,6 +216,7 @@ const MHCHEM = { line: MHCHEM_PREAMBLE, test: HAS_MHCHEM };
 const GRAPHICX = { line: GRAPHICX_PREAMBLE, test: HAS_GRAPHICX };
 const CHEMFIG = { line: CHEMFIG_PREAMBLE, test: HAS_CHEMFIG };
 const TIKZ = { line: TIKZ_PREAMBLE, test: HAS_TIKZ };
+const CIRCUITIKZ = { line: CIRCUITIKZ_PREAMBLE, test: HAS_CIRCUITIKZ };
 
 function insertGraph(latex: string) {
   insertSnippet(latex, PGFPLOTS);
@@ -627,7 +631,15 @@ useEffect(() => {
       source={code}
       onChangeSource={setCode}
       onInsert={(latex) => insertSnippet(latex, TIKZ)}
-    />
+    >
+      <CircuitsSection
+        draft={circuitDraft}
+        onDraft={setCircuitDraft}
+        source={code}
+        onChangeSource={setCode}
+        onInsert={(latex) => insertSnippet(latex, CIRCUITIKZ)}
+      />
+    </PhysicsPanel>
   ) : activeEditorTab === "images" ? (
     <ImagesPanel
       documentId={documentId}
