@@ -11,6 +11,7 @@ export type PublicationSummary = {
   id: string;
   slug: string;
   authorName: string;
+  authorId: string; // whose paper (for their photo on Discover)
   title: string;
   abstract: string;
   field: string;
@@ -30,8 +31,8 @@ export type Publication = PublicationSummary & {
   pdfPath: string;
 };
 
-const SUMMARY_COLUMNS = "id, slug, author_name, title, abstract, field, published_at, updated_at, pdf_path, sections, featured_graph";
-const FULL_COLUMNS = `${SUMMARY_COLUMNS}, author_id, document_id, source, design`;
+const SUMMARY_COLUMNS = "id, slug, author_id, author_name, title, abstract, field, published_at, updated_at, pdf_path, sections, featured_graph";
+const FULL_COLUMNS = `${SUMMARY_COLUMNS}, document_id, source, design`; // author_id is already in the summary
 
 // The database row shape (snake_case), loosely typed.
 type Row = Record<string, any>;
@@ -41,6 +42,7 @@ function toSummary(row: Row): PublicationSummary {
     id: row.id,
     slug: row.slug,
     authorName: row.author_name,
+    authorId: row.author_id,
     title: row.title,
     abstract: row.abstract,
     field: row.field,

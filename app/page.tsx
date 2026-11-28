@@ -6,13 +6,15 @@ import SiteHeader from "@/components/SiteHeader";
 import SiteFooter from "@/components/SiteFooter";
 import MathText from "@/components/MathText";
 import ReportLink from "@/components/ReportLink";
-import PdfThumb from "@/components/PdfThumb";
-import GraphView from "@/components/GraphView";
+import { IdeaPost, PaperCard } from "@/components/FeedCards";
 import PointCloud, { type CloudItem } from "@/components/PointCloud";
 import { listPublications, type PublicationSummary } from "@/lib/publications";
 import { listIdeas, deleteIdea, type Idea } from "@/lib/ideas";
 import { createClient } from "@/lib/supabase/client";
 import { FIELDS, fieldColor } from "@/lib/fields";
+import { avatarsFor } from "@/lib/profile/avatar";
+import PostActions, { Icon, IconButton } from "@/components/PostActions";
+import { endorsementsFor, postKey, setEndorsed, type EndorseState, type PostKind } from "@/lib/social/endorse";
 
 // One feed, two kinds of item.
 type FeedItem =
@@ -32,17 +34,11 @@ function shortDate(ms: number) {
     .toUpperCase();
 }
 
-const EYEBROW = "flex items-center gap-2 text-xs font-medium text-paper/50";
-const BYLINE = "mt-3 text-xs text-paper/45";
 const SMALL_LINK = "text-xs text-paper/55 underline underline-offset-4 transition-colors hover:text-paper";
+const NO_ENDORSE: EndorseState = { count: 0, mine: false };
 const FILTER = "border px-4 py-2.5 text-xs transition-colors duration-200";
 const FILTER_ON = "border-accent bg-accent text-ink";
 const FILTER_OFF = "border-accent/50 text-accent hover:bg-accent hover:text-ink";
-
-// The small colored dot for a field.
-function FieldDot({ field }: { field: string }) {
-  return <span aria-hidden="true" className="inline-block h-2 w-2 shrink-0 rounded-full" style={{ background: fieldColor(field) }} />;
-}
 
 export default function Home() {
   const [activeField, setActiveField] = useState<string>("ALL");
@@ -50,6 +46,35 @@ export default function Home() {
   const [failed, setFailed] = useState(false);
   const [myUserId, setMyUserId] = useState<string | null>(null); // to show Delete on your own ideas
   const [confirmingDeleteId, setConfirmingDeleteId] = useState<string | null>(null);
+  const [avatars, setAvatars] = useState<Record<string, string>>({}); // author id → photo link
+
+  // Once the feed is in: every author's photo, in one query.
+  useEffect(() => {
+    if (!all) return;
+    const ids = all.map((item) => ("publication" in item ? item.publication.authorId : item.idea.authorId));
+    avatarsFor(ids).then(setAvatars).catch(() => {});
+  }, [all]);
+
+  const [endorsements, setEndorsements] = useState<Record<string, EndorseState>>({});
+  // Every endorsement count on the feed (and which are yours), in one query. Runs again once we know who you are.
+  useEffect(() => {
+    if (!all) return;
+    const posts = all.map((item) => ({ kind: item.kind === "article" ? ("paper" as const) : ("idea" as const), id: item.id }));
+    endorsementsFor(posts, myUserId).then(setEndorsements).catch(() => {});
+  }, [all, myUserId]);
+
+  // Endorse / un-endorse: the button changes at once; if saving fails, it changes back.
+  async function toggleEndorse(kind: PostKind, id: string) {
+    const key = postKey(kind, id);
+    const before = endorsements[key] ?? NO_ENDORSE;
+    const after = { count: before.count + (before.mine ? -1 : 1), mine: !before.mine };
+    setEndorsements((e) => ({ ...e, [key]: after }));
+    try {
+      await setEndorsed(kind, id, after.mine);
+    } catch {
+      setEndorsements((e) => ({ ...e, [key]: before }));
+    }
+  }
 
   useEffect(() => {
     createClient()
@@ -161,77 +186,58 @@ export default function Home() {
 
         {feed?.map((item) =>
           item.kind === "article" ? (
-            /* ---------- Paper ---------- */
-            <article key={item.id} className="flex gap-6 border-b border-paper/10 py-7">
-              <div className="min-w-0 flex-1">
-                <p className={EYEBROW}>
-                  <FieldDot field={item.publication.field} />
-                  <span style={{ color: fieldColor(item.publication.field) }}>{item.publication.field.toUpperCase()}</span> · PAPER
-                </p>
-                <Link href={`/p/${item.publication.slug}`}>
-                  <h2 className="mt-2 text-lg font-semibold leading-snug tracking-tight transition-opacity hover:opacity-80">
-                    {item.publication.title}
-                  </h2>
-                </Link>
-                {item.publication.abstract && (
-                  <p className="mt-1.5 line-clamp-2 text-sm leading-6 text-paper/65">{item.publication.abstract}</p>
-                )}
-                <p className={BYLINE}>
-                  {item.publication.authorName.toUpperCase()} · {shortDate(item.date)}
-                </p>
-              </div>
-              {/* Same link as the title; hidden from keyboard/screen readers so it isn't announced twice. */}
-              <Link
-                href={`/p/${item.publication.slug}`}
-                tabIndex={-1}
-                aria-hidden="true"
-                className="hidden shrink-0 gap-3 transition-opacity hover:opacity-85 sm:flex"
-              >
-                {item.publication.featuredGraph && (
-                  <div className="hidden border border-dashed border-paper/25 md:block" style={{ width: 176, height: 110 }}>
-                    <GraphView graph={item.publication.featuredGraph} color={fieldColor(item.publication.field)} width={174} height={108} compact />
-                  </div>
-                )}
-                <PdfThumb url={item.publication.pdfUrl} />
-              </Link>
-            </article>
+            <PaperCard
+              key={item.id}
+              publication={item.publication}
+              avatarUrl={avatars[item.publication.authorId]}
+              date={shortDate(item.date)}
+              bar={
+                <PostActions
+                  endorse={endorsements[postKey("paper", item.id)] ?? NO_ENDORSE}
+                  signedIn={myUserId !== null}
+                  isMine={myUserId === item.publication.authorId}
+                  onToggle={() => toggleEndorse("paper", item.id)}
+                  cite={item.publication}
+                />
+              }
+            />
           ) : (
-            /* ---------- Idea ---------- */
-            <article key={item.id} className="border-b border-paper/10 py-7">
-              <p className={EYEBROW}>
-                <FieldDot field={item.idea.field} />
-                <span style={{ color: fieldColor(item.idea.field) }}>{item.idea.field.toUpperCase()}</span> · IDEA
-              </p>
-              <MathText text={item.idea.body} className="mt-2 text-base leading-7" />
-              <p className={BYLINE}>
-                {item.idea.authorName.toUpperCase()} · {shortDate(item.date)}
-              </p>
-
-              {myUserId !== item.idea.authorId && (
-                <div className="mt-3">
+            <IdeaPost
+              key={item.id}
+              idea={item.idea}
+              avatarUrl={avatars[item.idea.authorId]}
+              date={shortDate(item.date)}
+              actions={
+                <div className="flex flex-wrap items-center gap-4">
+                  <PostActions
+                    endorse={endorsements[postKey("idea", item.id)] ?? NO_ENDORSE}
+                    signedIn={myUserId !== null}
+                    isMine={myUserId === item.idea.authorId}
+                    onToggle={() => toggleEndorse("idea", item.id)}
+                  />
+                  {myUserId === item.idea.authorId ? (
+                  <div className="flex gap-3">
+                    {confirmingDeleteId === item.id ? (
+                      <>
+                        <IconButton label="Delete permanently" danger onClick={() => removeIdea(item.id)}>
+                          <Icon.trash />
+                        </IconButton>
+                        <IconButton label="Keep it" onClick={() => setConfirmingDeleteId(null)}>
+                          <Icon.close />
+                        </IconButton>
+                      </>
+                    ) : (
+                      <IconButton label="Delete" onClick={() => setConfirmingDeleteId(item.id)}>
+                        <Icon.trash />
+                      </IconButton>
+                    )}
+                  </div>
+                ) : (
                   <ReportLink kind="idea" targetId={item.id} />
+                )}
                 </div>
-              )}
-
-              {myUserId === item.idea.authorId && (
-                <div className="mt-3 flex gap-5">
-                  {confirmingDeleteId === item.id ? (
-                    <>
-                      <button onClick={() => removeIdea(item.id)} className={SMALL_LINK}>
-                        Delete permanently
-                      </button>
-                      <button onClick={() => setConfirmingDeleteId(null)} className={SMALL_LINK}>
-                        Keep it
-                      </button>
-                    </>
-                  ) : (
-                    <button onClick={() => setConfirmingDeleteId(item.id)} className={SMALL_LINK}>
-                      Delete
-                    </button>
-                  )}
-                </div>
-              )}
-            </article>
+              }
+            />
           ),
         )}
       </section>

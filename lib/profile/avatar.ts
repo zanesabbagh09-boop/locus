@@ -1,0 +1,87 @@
+// Author photos: 256 × 256 JPEGs in the public "avatars" bucket at <user id>/a<8 letters>.jpg.
+// The path lives in profiles.avatar_path (anyone can read it; only the owner can change it).
+import { createClient } from "@/lib/supabase/client";
+
+const BUCKET = "avatars";
+const SIZE = 256;
+const MAX_BYTES = 512 * 1024; // same as the bucket's limit
+
+export const avatarUrl = (path: string) => createClient().storage.from(BUCKET).getPublicUrl(path).data.publicUrl;
+
+// Largest square from the middle of the photo, shrunk to 256 px, re-drawn as JPEG
+// (which drops hidden data like GPS location and applies the phone's rotation).
+export async function prepareAvatar(file: File): Promise<Blob> {
+  if (!file.type.startsWith("image/")) throw new Error("That isn't an image.");
+  if (file.size > 40 * 1024 * 1024) throw new Error("That image is over 40 MB.");
+  let bitmap: ImageBitmap;
+  try {
+    bitmap = await createImageBitmap(file);
+  } catch {
+    throw new Error("This browser can't read that image. Use PNG or JPEG.");
+  }
+  try {
+    const s = Math.min(bitmap.width, bitmap.height);
+    const canvas = document.createElement("canvas");
+    canvas.width = SIZE;
+    canvas.height = SIZE;
+    const ctx = canvas.getContext("2d");
+    if (!ctx) throw new Error("Couldn't convert the image.");
+    ctx.fillStyle = "#FFFFFF"; // JPEG has no transparency
+    ctx.fillRect(0, 0, SIZE, SIZE);
+    ctx.drawImage(bitmap, (bitmap.width - s) / 2, (bitmap.height - s) / 2, s, s, 0, 0, SIZE, SIZE);
+    const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, "image/jpeg", 0.85));
+    if (!blob || blob.size > MAX_BYTES) throw new Error("Couldn't shrink that image enough.");
+    return blob;
+  } finally {
+    bitmap.close();
+  }
+}
+
+async function myId() {
+  const { data } = await createClient().auth.getUser();
+  if (!data.user) throw new Error("Sign in to set a photo.");
+  return data.user.id;
+}
+
+export async function getMyAvatar(): Promise<string | null> {
+  const id = await myId();
+  const { data } = await createClient().from("profiles").select("avatar_path").eq("id", id).maybeSingle();
+  return data?.avatar_path ? avatarUrl(data.avatar_path) : null;
+}
+
+// New file first, then point the profile at it, then delete the old file: a failure never leaves a broken photo.
+export async function setMyAvatar(file: File): Promise<string> {
+  const id = await myId();
+  const blob = await prepareAvatar(file);
+  const supabase = createClient();
+  const path = `${id}/a${Math.random().toString(36).slice(2, 10).padEnd(8, "0")}.jpg`;
+  const { data: old } = await supabase.from("profiles").select("avatar_path").eq("id", id).maybeSingle();
+  const up = await supabase.storage.from(BUCKET).upload(path, blob, { contentType: "image/jpeg", upsert: false, cacheControl: "31536000" });
+  if (up.error) throw new Error(up.error.message);
+  const { error } = await supabase.from("profiles").upsert({ id, avatar_path: path, updated_at: new Date().toISOString() });
+  if (error) {
+    await supabase.storage.from(BUCKET).remove([path]); // undo the upload
+    throw new Error(error.message);
+  }
+  if (old?.avatar_path) await supabase.storage.from(BUCKET).remove([old.avatar_path]); // best effort
+  return avatarUrl(path);
+}
+
+export async function removeMyAvatar() {
+  const id = await myId();
+  const supabase = createClient();
+  const { data: old } = await supabase.from("profiles").select("avatar_path").eq("id", id).maybeSingle();
+  const { error } = await supabase.from("profiles").upsert({ id, avatar_path: null, updated_at: new Date().toISOString() });
+  if (error) throw new Error(error.message);
+  if (old?.avatar_path) await supabase.storage.from(BUCKET).remove([old.avatar_path]);
+}
+
+// Photos for many authors in one query (for Discover). id → photo link.
+export async function avatarsFor(authorIds: string[]): Promise<Record<string, string>> {
+  const ids = [...new Set(authorIds)].filter(Boolean).slice(0, 200);
+  if (ids.length === 0) return {};
+  const { data } = await createClient().from("profiles").select("id, avatar_path").in("id", ids);
+  const out: Record<string, string> = {};
+  for (const r of data ?? []) if (r.avatar_path) out[r.id] = avatarUrl(r.avatar_path);
+  return out;
+}
