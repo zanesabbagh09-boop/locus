@@ -1,33 +1,52 @@
-// Endorsements: "I vouch for this". One row per person per post (the database forbids doubles).
+// Votes: one per person per post, +1 (up) or −1 (down). The database forbids doubles.
 import { createClient } from "@/lib/supabase/client";
 
 export type PostKind = "paper" | "idea";
-export type EndorseState = { count: number; mine: boolean };
+export type Vote = -1 | 0 | 1; // 0 = no vote
+// count = score (ups − downs); mine = you upvoted; vote = your vote.
+export type EndorseState = { count: number; mine: boolean; up: number; down: number; vote: Vote };
 export const postKey = (kind: PostKind, id: string) => `${kind}:${id}`;
 
-// Every count on the feed, plus which ones are yours, in one query.
+// Every post's votes, plus yours, in one query.
 export async function endorsementsFor(posts: { kind: PostKind; id: string }[], me: string | null): Promise<Record<string, EndorseState>> {
   const out: Record<string, EndorseState> = {};
-  for (const p of posts) out[postKey(p.kind, p.id)] = { count: 0, mine: false };
+  for (const p of posts) out[postKey(p.kind, p.id)] = { count: 0, mine: false, up: 0, down: 0, vote: 0 };
   const ids = [...new Set(posts.map((p) => p.id))].slice(0, 500);
   if (ids.length === 0) return out;
-  const { data, error } = await createClient().from("endorsements").select("kind, target_id, user_id").in("target_id", ids).limit(20000);
+  const { data, error } = await createClient().from("endorsements").select("kind, target_id, user_id, value").in("target_id", ids).limit(20000);
   if (error) throw new Error(error.message);
   for (const row of data ?? []) {
     const s = out[postKey(row.kind as PostKind, row.target_id)];
     if (!s) continue;
-    s.count++;
-    if (row.user_id === me) s.mine = true;
+    const v: Vote = row.value === -1 ? -1 : 1;
+    if (v === 1) s.up++;
+    else s.down++;
+    s.count = s.up - s.down;
+    if (row.user_id === me) {
+      s.vote = v;
+      s.mine = v === 1;
+    }
   }
   return out;
 }
 
-export async function setEndorsed(kind: PostKind, id: string, on: boolean) {
+// Cast, switch, or take back (0) your vote.
+export async function setVote(kind: PostKind, id: string, vote: Vote) {
   const supabase = createClient();
   const { data } = await supabase.auth.getUser();
-  if (!data.user) throw new Error("Sign in to endorse.");
-  const { error } = on
-    ? await supabase.from("endorsements").insert({ user_id: data.user.id, kind, target_id: id })
-    : await supabase.from("endorsements").delete().eq("user_id", data.user.id).eq("kind", kind).eq("target_id", id);
-  if (error && !(on && error.code === "23505")) throw new Error(error.message); // 23505 = already endorsed: fine
+  if (!data.user) throw new Error("Sign in to vote.");
+  const { error } =
+    vote === 0
+      ? await supabase.from("endorsements").delete().eq("user_id", data.user.id).eq("kind", kind).eq("target_id", id)
+      : await supabase.from("endorsements").upsert({ user_id: data.user.id, kind, target_id: id, value: vote }, { onConflict: "user_id,kind,target_id" });
+  if (error) throw new Error(error.message);
+}
+
+// Controversial = enough votes, close to evenly split. Returns the rank C = n^b, or null if it doesn't qualify.
+//   n = up + down (how many care), b = min/max (1 = perfectly split)
+export function controversy(s: EndorseState): number | null {
+  const n = s.up + s.down;
+  if (n < 4 || s.up === 0 || s.down === 0) return null;
+  const b = Math.min(s.up, s.down) / Math.max(s.up, s.down);
+  return b >= 0.6 ? Math.pow(n, b) : null;
 }

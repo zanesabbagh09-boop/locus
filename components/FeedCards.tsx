@@ -6,7 +6,7 @@ import Avatar from "@/components/Avatar";
 import GraphView from "@/components/GraphView";
 import MathText from "@/components/MathText";
 import { Icon } from "@/components/PostActions";
-import { fieldColor } from "@/lib/fields";
+import { fieldColor, fieldHex } from "@/lib/fields";
 import type { PublicationSummary } from "@/lib/publications";
 import type { Idea } from "@/lib/ideas";
 
@@ -44,7 +44,7 @@ export function PaperCard({ publication: p, avatarUrl, date, bar, report, thread
         {p.featuredGraph && !p.coverUrl ? (
           <>
             <div className="flex justify-center px-4 pt-5">
-              <GraphView graph={p.featuredGraph} color={color} width={760} height={200} compact />
+              <GraphView graph={p.featuredGraph} color={fieldHex(p.field)} width={760} height={200} compact />
             </div>
             <h2 className="px-5 pt-5 text-2xl font-bold leading-tight tracking-[-0.03em] text-paper transition-colors group-hover:text-[var(--field)] md:text-[28px]">{p.title}</h2>
           </>

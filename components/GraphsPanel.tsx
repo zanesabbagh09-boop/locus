@@ -132,7 +132,7 @@ function Slider({ label, value, min, max, step, onChange }: { label: string; val
         {label}
         <span className="font-mono text-paper/70">{value}</span>
       </span>
-      <input type="range" min={min} max={max} step={step} value={value} onChange={(e) => onChange(Number(e.target.value))} className="w-full accent-[#F9F21F]" />
+      <input type="range" min={min} max={max} step={step} value={value} onChange={(e) => onChange(Number(e.target.value))} className="w-full accent-white" />
     </label>
   );
 }

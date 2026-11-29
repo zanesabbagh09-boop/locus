@@ -1,27 +1,34 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { FIELDS, fieldColor } from "@/lib/fields";
+import { fieldHex, dimHex } from "@/lib/fields";
+// links = ids of other posts this one builds on.
+// Day mode: darken field colors on the canvas so they read on white.
+const tone = (hex: string) => (document.documentElement.dataset.theme === "day" ? dimHex(hex) : hex);
+export type CloudItem = { id: string; field: string; title: string; sections: string[]; date: number; href?: string; links?: string[] };
 
-export type CloudItem = { id: string; field: string; title: string; sections: string[]; href?: string };
-
-type Dot = {
-  x: number;
-  y: number;
-  r: number;
-  color: string;
+type Node = {
+  kind: "field" | "post" | "section";
   field: string;
+  color: string;
   label: string;
   detail: string;
   href?: string;
-  group: string; // which paper/idea this dot belongs to
-  first: boolean; // the paper's first dot (gets a ring)
+  r: number; // radius in pixels
+  charge: number; // how hard it pushes the others away
+  x: number;
+  y: number;
+  vx: number;
+  vy: number;
+  held: boolean; // being dragged right now
+  phase: number; // offsets its drift so dots don't move in lockstep
 };
+type Link = { a: number; b: number; len: number }; // len = the spring's resting length
 
-const HEIGHT = 300;
+const HEIGHT = 380;
 
-// Repeatable "random" numbers from a string, so every dot lands in the same place on every visit.
+// Repeatable "random" numbers from a string, so the network starts the same way every visit.
 function seededRandom(seed: string) {
   let h = 2166136261;
   for (let i = 0; i < seed.length; i++) h = Math.imul(h ^ seed.charCodeAt(i), 16777619);
@@ -33,8 +40,88 @@ function seededRandom(seed: string) {
   };
 }
 
-// The locus of everything published: one dot per section of each paper (one per idea),
-// grouped by field, joined into a network. Hover shows what a dot is; click opens the paper.
+// The network: one hub per field, every post tied to its field's hub,
+// every section tied to its paper, every idea tied to the paper it builds on.
+function buildGraph(items: CloudItem[]) {
+  const nodes: Node[] = [];
+  const links: Link[] = [];
+  const at = new Map<string, number>(); // id → node index
+  const rand = seededRandom(items.map((i) => i.id).join("|"));
+  const add = (n: Pick<Node, "kind" | "field" | "color" | "label" | "detail" | "href" | "r" | "charge">) => {
+    nodes.push({ ...n, x: (rand() - 0.5) * 400, y: (rand() - 0.5) * 240, vx: 0, vy: 0, held: false, phase: rand() * Math.PI * 2 });
+    return nodes.length - 1;
+  };
+  const hub = (field: string) => {
+    const key = `field:${field}`;
+    if (!at.has(key)) at.set(key, add({ kind: "field", field, color: fieldHex(field), label: field.toLowerCase(), detail: "", r: 7, charge: 3 }));
+    return at.get(key)!;
+  };
+  for (const item of items) {
+    const color = fieldHex(item.field);
+    const post = add({ kind: "post", field: item.field, color, label: item.title, detail: "", href: item.href, r: 4 + Math.min(item.sections.length, 10) * 0.35, charge: 1.5 });
+    at.set(item.id, post);
+    links.push({ a: hub(item.field), b: post, len: 80 });
+    for (const section of item.sections) {
+      const s = add({ kind: "section", field: item.field, color, label: item.title, detail: section, href: item.href, r: 2.2, charge: 0.4 });
+      links.push({ a: post, b: s, len: 24 });
+    }
+  }
+  for (const item of items)
+    for (const target of item.links ?? []) {
+      const a = at.get(item.id);
+      const b = at.get(target);
+      if (a !== undefined && b !== undefined) links.push({ a, b, len: 110 });
+    }
+  // Who is tied to whom, for hover highlighting.
+  const near = nodes.map(() => new Set<number>());
+  for (const l of links) {
+    near[l.a].add(l.b);
+    near[l.b].add(l.a);
+  }
+  return { nodes, links, near };
+}
+
+// One step of physics: everything repels, links pull like springs, a weak pull keeps it centered.
+function tick(nodes: Node[], links: Link[], heat: number) {
+  for (let i = 0; i < nodes.length; i++)
+    for (let j = i + 1; j < nodes.length; j++) {
+      const p = nodes[i];
+      const q = nodes[j];
+      let dx = q.x - p.x;
+      const dy = q.y - p.y;
+      if (dx === 0 && dy === 0) dx = 1;
+      const f = (70 * p.charge * q.charge * heat) / Math.max(dx * dx + dy * dy, 25);
+      p.vx -= dx * f;
+      p.vy -= dy * f;
+      q.vx += dx * f;
+      q.vy += dy * f;
+    }
+  for (const l of links) {
+    const p = nodes[l.a];
+    const q = nodes[l.b];
+    const dx = q.x - p.x;
+    const dy = q.y - p.y;
+    const d = Math.hypot(dx, dy) || 1;
+    const f = ((d - l.len) / d) * 0.06 * heat;
+    p.vx += dx * f;
+    p.vy += dy * f;
+    q.vx -= dx * f;
+    q.vy -= dy * f;
+  }
+  for (const n of nodes) {
+    n.vx -= n.x * 0.004 * heat;
+    n.vy -= n.y * 0.009 * heat; // stronger up/down: the map is wider than it is tall
+    if (n.held) {
+      n.vx = n.vy = 0;
+      continue;
+    }
+    n.vx *= 0.7;
+    n.vy *= 0.7;
+    n.x += n.vx;
+    n.y += n.vy;
+  }
+}
+
 export default function PointCloud({
   items,
   activeField,
@@ -48,70 +135,20 @@ export default function PointCloud({
   const wrapRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [width, setWidth] = useState(0);
-  const [hovered, setHovered] = useState<Dot | null>(null);
+  const [hovered, setHovered] = useState<number | null>(null);
+  const graph = useMemo(() => buildGraph(items), [items]);
 
-  // Dot positions in 0..1 coordinates (multiplied by the canvas size when drawing).
-  const dots = useMemo(() => {
-    const out: Dot[] = [];
-    for (const item of items) {
-      const index = (FIELDS as readonly string[]).indexOf(item.field);
-      const slot = index === -1 ? FIELDS.length - 1 : index;
-      const angle = (slot / FIELDS.length) * Math.PI * 2 - Math.PI / 2; // first field at the top
-      const rand = seededRandom(item.id);
-      const spread = () => rand() + rand() + rand() - 1.5; // mostly near 0, sometimes up to ±1.5
-
-      // Each paper is a clump near its field's spot; each section is a dot inside the clump.
-      const clumpX = 0.5 + Math.cos(angle) * 0.32 + spread() * 0.05;
-      const clumpY = 0.5 + Math.sin(angle) * 0.3 + spread() * 0.08;
-      const parts = item.sections.length > 0 ? item.sections : [""];
-      parts.forEach((section, k) => {
-        out.push({
-          x: clumpX + spread() * 0.02,
-          y: clumpY + spread() * 0.045,
-          r: item.sections.length > 0 ? 2.2 : 3,
-          color: fieldColor(item.field),
-          field: item.field,
-          label: item.title,
-          detail: section,
-          href: item.href,
-          group: item.id,
-          first: k === 0,
-        });
-      });
-    }
-    return out;
-  }, [items]);
-
-  // Lines: each paper's sections in a chain, plus a faint dashed link from each paper/idea
-  // to its nearest neighbour in the same field.
-  const links = useMemo(() => {
-    const chain: [Dot, Dot][] = [];
-    for (let i = 1; i < dots.length; i++) if (dots[i].group === dots[i - 1].group) chain.push([dots[i - 1], dots[i]]);
-
-    const near: [Dot, Dot][] = [];
-    const seen = new Set<string>();
-    const heads = dots.filter((d) => d.first);
-    for (const h of heads) {
-      let best: Dot | null = null;
-      let bestDistance = Infinity;
-      for (const o of heads) {
-        if (o === h || o.field !== h.field) continue;
-        const distance = (o.x - h.x) ** 2 + (o.y - h.y) ** 2;
-        if (distance < bestDistance) {
-          bestDistance = distance;
-          best = o;
-        }
-      }
-      if (best) {
-        const key = [h.group, best.group].sort().join("|");
-        if (!seen.has(key)) {
-          seen.add(key);
-          near.push([h, best]);
-        }
-      }
-    }
-    return { chain, near };
-  }, [dots]);
+  // Things the animation loop reads without restarting.
+  const heat = useRef(1); // 1 = moving a lot, ~0 = settled
+  const view = useRef({ s: 1, ox: 0, oy: 0 }); // screen = world × s + offset
+  const live = useRef({ hovered: null as number | null, field: activeField });
+  const drag = useRef<{ i: number; x: number; y: number; moved: boolean } | null>(null);
+  useEffect(() => {
+    live.current = { hovered, field: activeField };
+  }, [hovered, activeField]);
+  useEffect(() => {
+    heat.current = 1;
+  }, [graph]);
 
   // Keep the canvas as wide as its container.
   useEffect(() => {
@@ -122,10 +159,11 @@ export default function PointCloud({
     return () => observer.disconnect();
   }, []);
 
-  // Draw: links first, then glowing dots, then rings. Dots outside the chosen field fade back.
+  // Animation loop: physics until settled, a gentle drift forever (unless reduced motion is on).
   useEffect(() => {
     const canvas = canvasRef.current;
-    if (!canvas || width === 0) return;
+    const { nodes, links, near } = graph;
+    if (!canvas || width === 0 || nodes.length === 0) return;
     const pixelRatio = window.devicePixelRatio || 1;
     canvas.width = width * pixelRatio;
     canvas.height = HEIGHT * pixelRatio;
@@ -133,120 +171,163 @@ export default function PointCloud({
     canvas.style.height = `${HEIGHT}px`;
     const ctx = canvas.getContext("2d");
     if (!ctx) return;
-    ctx.scale(pixelRatio, pixelRatio);
-    const faded = (d: Dot) => activeField !== "ALL" && d.field !== activeField;
-    const line = (a: Dot, b: Dot) => {
-      ctx.beginPath();
-      ctx.moveTo(a.x * width, a.y * HEIGHT);
-      ctx.lineTo(b.x * width, b.y * HEIGHT);
-      ctx.stroke();
+    const font = getComputedStyle(canvas).fontFamily;
+    const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    let frame = 0;
+
+    const draw = (time: number) => {
+      if (heat.current > 0.005) {
+        tick(nodes, links, heat.current);
+        heat.current *= 0.98;
+      }
+      // Fit everything in view (frozen while dragging, so the dot stays under your finger).
+      if (!drag.current) {
+        let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+        for (const n of nodes) {
+          minX = Math.min(minX, n.x);
+          maxX = Math.max(maxX, n.x);
+          minY = Math.min(minY, n.y);
+          maxY = Math.max(maxY, n.y);
+        }
+        const s = Math.min(1.4, (width - 80) / Math.max(maxX - minX, 1), (HEIGHT - 70) / Math.max(maxY - minY, 1));
+        view.current = { s, ox: width / 2 - ((minX + maxX) / 2) * s, oy: HEIGHT / 2 - ((minY + maxY) / 2) * s };
+      }
+      const { s, ox, oy } = view.current;
+      const SX = (n: Node) => n.x * s + ox + (still ? 0 : Math.sin(time / 1600 + n.phase) * 1.2);
+      const SY = (n: Node) => n.y * s + oy + (still ? 0 : Math.cos(time / 1900 + n.phase) * 1.2);
+      const { hovered: h, field } = live.current;
+      const lit = (i: number) => (h !== null ? i === h || near[h].has(i) : field === "ALL" || nodes[i].field === field);
+
+      ctx.setTransform(pixelRatio, 0, 0, pixelRatio, 0, 0);
+      ctx.clearRect(0, 0, width, HEIGHT);
+
+      ctx.lineWidth = 1;
+      for (const l of links) {
+        const on = lit(l.a) && lit(l.b);
+        ctx.globalAlpha = on ? (h !== null ? 0.95 : 0.45) : 0.05;
+        ctx.strokeStyle = tone(nodes[l.b].color);
+        ctx.beginPath();
+        ctx.moveTo(SX(nodes[l.a]), SY(nodes[l.a]));
+        ctx.lineTo(SX(nodes[l.b]), SY(nodes[l.b]));
+        ctx.stroke();
+      }
+
+      nodes.forEach((n, i) => {
+        ctx.globalAlpha = lit(i) ? 1 : 0.12;
+        ctx.fillStyle = tone(n.color);
+        ctx.shadowColor = n.color;
+        ctx.shadowBlur = i === h ? 14 : 0;
+        ctx.beginPath();
+        ctx.arc(SX(n), SY(n), i === h ? n.r + 2 : n.r, 0, Math.PI * 2);
+        ctx.fill();
+        if (n.kind === "field") {
+          ctx.shadowBlur = 0;
+          ctx.strokeStyle = tone(n.color);
+          ctx.beginPath();
+          ctx.arc(SX(n), SY(n), n.r + 4, 0, Math.PI * 2);
+          ctx.stroke();
+        }
+      });
+      ctx.shadowBlur = 0;
+
+      // Theme colors, read fresh each draw so the canvas follows day/night mode.
+      const css = getComputedStyle(document.documentElement);
+      const INK = css.getPropertyValue("--color-ink").trim() || "#000000";
+      const PAPER = css.getPropertyValue("--color-paper").trim() || "#ffffff";
+
+      // Field names under their hubs.
+      ctx.font = `600 13px ${font}`;
+      ctx.textAlign = "center";
+      ctx.textBaseline = "top";
+      ctx.fillStyle = PAPER;
+      nodes.forEach((n, i) => {
+        if (n.kind !== "field") return;
+        ctx.globalAlpha = lit(i) ? 1 : 0.25;
+        ctx.fillText(n.label, SX(n), SY(n) + n.r + 8);
+      });
+
+      // What you're hovering: its title (and section) above it.
+      if (h !== null && nodes[h].kind !== "field") {
+        const n = nodes[h];
+        const text = n.detail ? `${n.label} · ${n.detail}` : n.label;
+        const w = Math.min(ctx.measureText(text).width, width - 24);
+        const x = Math.min(Math.max(SX(n), w / 2 + 12), width - w / 2 - 12);
+        const y = SY(n) - n.r - 30;
+        ctx.globalAlpha = 1;
+        ctx.fillStyle = INK;
+        ctx.fillRect(x - w / 2 - 6, y - 3, w + 12, 22);
+        ctx.fillStyle = PAPER;
+        ctx.fillText(text, x, y, width - 24);
+      }
+
+      frame = requestAnimationFrame(draw);
     };
+    frame = requestAnimationFrame(draw);
+    return () => cancelAnimationFrame(frame);
+  }, [graph, width]);
 
-    ctx.lineWidth = 1;
-    for (const [a, b] of links.chain) {
-      ctx.globalAlpha = faded(a) ? 0.06 : 0.45;
-      ctx.strokeStyle = a.color;
-      line(a, b);
-    }
-    ctx.setLineDash([3, 4]);
-    for (const [a, b] of links.near) {
-      ctx.globalAlpha = faded(a) ? 0.04 : 0.28;
-      ctx.strokeStyle = a.color;
-      line(a, b);
-    }
-    ctx.setLineDash([]);
-
-    for (const d of dots) {
-      ctx.globalAlpha = faded(d) ? 0.15 : 0.95;
-      ctx.fillStyle = d.color;
-      ctx.shadowColor = d.color;
-      ctx.shadowBlur = faded(d) ? 0 : 8; // glow
-      ctx.beginPath();
-      ctx.arc(d.x * width, d.y * HEIGHT, d === hovered ? d.r + 2.5 : d.r, 0, Math.PI * 2);
-      ctx.fill();
-    }
-    ctx.shadowBlur = 0;
-
-    for (const d of dots) {
-      if (!d.first || !d.href) continue; // a ring marks where each paper starts
-      ctx.globalAlpha = faded(d) ? 0.1 : 0.75;
-      ctx.strokeStyle = d.color;
-      ctx.beginPath();
-      ctx.arc(d.x * width, d.y * HEIGHT, d.r + 4, 0, Math.PI * 2);
-      ctx.stroke();
-    }
-  }, [dots, links, width, activeField, hovered]);
-
-  // The dot under the mouse (within 12px), if any.
-  function dotAt(clientX: number, clientY: number): Dot | null {
+  // The dot under the pointer (within 14px), if any.
+  function nodeAt(clientX: number, clientY: number): number | null {
     const rect = canvasRef.current?.getBoundingClientRect();
     if (!rect) return null;
-    const mx = clientX - rect.left;
-    const my = clientY - rect.top;
-    let best: Dot | null = null;
-    let bestDistance = 12 * 12;
-    for (const d of dots) {
-      const dx = d.x * width - mx;
-      const dy = d.y * HEIGHT - my;
-      if (dx * dx + dy * dy < bestDistance) {
-        best = d;
-        bestDistance = dx * dx + dy * dy;
+    const { s, ox, oy } = view.current;
+    let best: number | null = null;
+    let bestDistance = 14 * 14;
+    for (let i = 0; i < graph.nodes.length; i++) {
+      const n = graph.nodes[i];
+      const d = (n.x * s + ox - (clientX - rect.left)) ** 2 + (n.y * s + oy - (clientY - rect.top)) ** 2;
+      if (d < bestDistance) {
+        best = i;
+        bestDistance = d;
       }
     }
     return best;
   }
 
-  const counts = new Map<string, number>();
-  for (const item of items) counts.set(item.field, (counts.get(item.field) ?? 0) + 1);
-
   return (
-    <div className="flex flex-col gap-5 md:flex-row">
-      {/* +2 = room for the 1px dashed border top and bottom */}
-      <div ref={wrapRef} className="relative min-w-0 flex-1 border border-dashed border-paper/30" style={{ height: HEIGHT + 2 }}>
-        <canvas
-          ref={canvasRef}
-          aria-hidden="true"
-          className={hovered?.href ? "cursor-pointer" : ""}
-          onMouseMove={(e) => setHovered(dotAt(e.clientX, e.clientY))}
-          onMouseLeave={() => setHovered(null)}
-          onClick={(e) => {
-            const d = dotAt(e.clientX, e.clientY);
-            if (d?.href) router.push(d.href);
-          }}
-        />
-        {hovered && (
-          <div
-            className="pointer-events-none absolute z-10 max-w-[240px] border bg-ink px-3 py-2 font-mono text-xs leading-5"
-            style={{
-              left: Math.min(Math.max(hovered.x * width - 20, 0), Math.max(width - 240, 0)),
-              top: hovered.y * HEIGHT + 14,
-              borderColor: hovered.color,
-            }}
-          >
-            <p className="uppercase" style={{ color: hovered.color }}>
-              {hovered.label}
-            </p>
-            {hovered.detail && <p className="uppercase text-paper/60">{hovered.detail}</p>}
-          </div>
-        )}
-      </div>
-
-      <ul className="grid grid-cols-2 gap-x-3 gap-y-1 font-mono md:w-60 md:grid-cols-1 md:self-end">
-        {FIELDS.map((field) => (
-          <li key={field}>
-            <button
-              onClick={() => onPickField(activeField === field ? "ALL" : field)}
-              aria-pressed={activeField === field}
-              style={{ "--field": fieldColor(field) } as CSSProperties}
-              className={`flex w-full items-center gap-2 border px-2.5 py-1.5 text-left text-xs uppercase transition-colors hover:border-[var(--field)] ${activeField === field ? "border-[var(--field)]" : "border-transparent"}`}
-            >
-              <span aria-hidden="true" className="h-2 w-2 shrink-0 rounded-full" style={{ background: fieldColor(field) }} />
-              <span className="text-[var(--field)]">{field}</span>
-              <span className="ml-auto text-[var(--field)] opacity-60">{counts.get(field) ?? 0}</span>
-            </button>
-          </li>
-        ))}
-      </ul>
+    <div ref={wrapRef} className="relative" style={{ height: HEIGHT }}>
+      <canvas
+        ref={canvasRef}
+        aria-hidden="true"
+        className={`touch-none ${hovered !== null ? "cursor-grab" : ""}`}
+        onPointerDown={(e) => {
+          const i = nodeAt(e.clientX, e.clientY);
+          if (i === null) return;
+          drag.current = { i, x: e.clientX, y: e.clientY, moved: false };
+          graph.nodes[i].held = true;
+          setHovered(i);
+          e.currentTarget.setPointerCapture(e.pointerId);
+        }}
+        onPointerMove={(e) => {
+          const d = drag.current;
+          if (!d) {
+            const i = nodeAt(e.clientX, e.clientY);
+            if (i !== hovered) setHovered(i);
+            return;
+          }
+          if (Math.abs(e.clientX - d.x) + Math.abs(e.clientY - d.y) > 4) d.moved = true;
+          if (!d.moved) return;
+          const rect = e.currentTarget.getBoundingClientRect();
+          const { s, ox, oy } = view.current;
+          const n = graph.nodes[d.i];
+          n.x = (e.clientX - rect.left - ox) / s;
+          n.y = (e.clientY - rect.top - oy) / s;
+          heat.current = Math.max(heat.current, 0.3); // wake the physics so its neighbours follow
+        }}
+        onPointerUp={() => {
+          const d = drag.current;
+          if (!d) return;
+          drag.current = null;
+          const n = graph.nodes[d.i];
+          n.held = false;
+          if (d.moved) return;
+          if (n.kind === "field") onPickField(activeField === n.field ? "ALL" : n.field);
+          else if (n.href) router.push(n.href);
+        }}
+        onPointerLeave={() => {
+          if (!drag.current) setHovered(null);
+        }}
+      />
     </div>
   );
 }

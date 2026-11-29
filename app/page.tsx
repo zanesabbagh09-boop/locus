@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, type CSSProperties } from "react";
 import Link from "next/link";
 import SiteHeader from "@/components/SiteHeader";
 import SiteFooter from "@/components/SiteFooter";
@@ -19,7 +19,7 @@ import PostActions, { Icon, IconButton } from "@/components/PostActions";
 import Discussion from "@/components/Discussion";
 import { commentCountsFor } from "@/lib/social/comments";
 import { myFollowees } from "@/lib/social/follow";
-import { endorsementsFor, postKey, setEndorsed, type EndorseState, type PostKind } from "@/lib/social/endorse";
+import { controversy, endorsementsFor, postKey, setVote, type EndorseState, type PostKind, type Vote } from "@/lib/social/endorse";
 
 // One feed, two kinds of item.
 type FeedItem =
@@ -36,14 +36,14 @@ function shortDate(ms: number) {
   const thisYear = d.getFullYear() === new Date().getFullYear();
   return d
     .toLocaleDateString("en-US", thisYear ? { month: "short", day: "numeric" } : { month: "short", day: "numeric", year: "numeric" })
-    .toUpperCase();
+    .toLowerCase();
 }
 
-const SMALL_LINK = "text-xs text-paper/55 underline underline-offset-4 transition-colors hover:text-paper";
-const NO_ENDORSE: EndorseState = { count: 0, mine: false };
-const FILTER = "border px-4 py-2.5 text-xs transition-colors duration-200";
-const FILTER_ON = "border-accent bg-accent text-ink";
-const FILTER_OFF = "border-accent/50 text-accent hover:bg-accent hover:text-ink";
+const SMALL_LINK = "text-xs text-paper underline underline-offset-4 transition-colors hover:text-paper";
+const NO_ENDORSE: EndorseState = { count: 0, mine: false, up: 0, down: 0, vote: 0 };
+const FILTER = "shrink-0 whitespace-nowrap py-1 text-base font-semibold lowercase underline-offset-[6px] transition-colors";
+const FILTER_ON = "text-paper underline decoration-2";
+const FILTER_OFF = "text-paper/40 hover:text-paper";
 
 export default function Home() {
   const [activeField, setActiveField] = useState<string>("ALL");
@@ -52,6 +52,11 @@ export default function Home() {
   const [myUserId, setMyUserId] = useState<string | null>(null); // to show Delete on your own ideas
   const [confirmingDeleteId, setConfirmingDeleteId] = useState<string | null>(null);
   const [avatars, setAvatars] = useState<Record<string, string>>({}); // author id → photo link
+  const [showMap, setShowMap] = useState<boolean | null>(null); // null until we know the screen size
+  // Map open on big screens, folded on phones (no hover on touch).
+  useEffect(() => {
+    setShowMap(window.matchMedia("(min-width: 1024px)").matches);
+  }, []);
 
   // Once the feed is in: every author's photo, in one query.
   useEffect(() => {
@@ -63,7 +68,7 @@ export default function Home() {
   const [endorsements, setEndorsements] = useState<Record<string, EndorseState>>({});
   const [commentCounts, setCommentCounts] = useState<Record<string, number>>({});
   const [openThread, setOpenThread] = useState<string | null>(null); // one discussion open at a time
-  const [feedMode, setFeedMode] = useState<"all" | "following">("all");
+  const [feedMode, setFeedMode] = useState<"all" | "following" | "controversial">("all");
   const [followees, setFollowees] = useState<Set<string>>(new Set());
   useEffect(() => {
     if (myUserId) myFollowees(myUserId).then(setFollowees).catch(() => {});
@@ -76,14 +81,17 @@ export default function Home() {
     commentCountsFor(posts).then(setCommentCounts).catch(() => {});
   }, [all, myUserId]);
 
-  // Endorse / un-endorse: the button changes at once; if saving fails, it changes back.
-  async function toggleEndorse(kind: PostKind, id: string) {
+  // Vote: the arrows change at once; if saving fails, they change back. Same arrow again = take it back.
+  async function castVote(kind: PostKind, id: string, want: Vote) {
     const key = postKey(kind, id);
     const before = endorsements[key] ?? NO_ENDORSE;
-    const after = { count: before.count + (before.mine ? -1 : 1), mine: !before.mine };
+    const vote: Vote = before.vote === want ? 0 : want;
+    const up = before.up - (before.vote === 1 ? 1 : 0) + (vote === 1 ? 1 : 0);
+    const down = before.down - (before.vote === -1 ? 1 : 0) + (vote === -1 ? 1 : 0);
+    const after: EndorseState = { up, down, count: up - down, vote, mine: vote === 1 };
     setEndorsements((e) => ({ ...e, [key]: after }));
     try {
-      await setEndorsed(kind, id, after.mine);
+      await setVote(kind, id, vote);
     } catch {
       setEndorsements((e) => ({ ...e, [key]: before }));
     }
@@ -138,7 +146,16 @@ export default function Home() {
   }, []);
 
   const authorOf = (item: FeedItem) => (item.kind === "article" ? item.publication.authorId : item.idea.authorId);
-  const pool = all === null ? null : feedMode === "following" ? all.filter((item) => followees.has(authorOf(item))) : all; // FOR YOU / FOLLOWING
+  // Controversial rank C = n^b (lib/social/endorse.ts); null = doesn't qualify.
+  const rankOf = (item: FeedItem) => controversy(endorsements[postKey(item.kind === "article" ? "paper" : "idea", item.id)] ?? NO_ENDORSE);
+  const pool =
+    all === null
+      ? null
+      : feedMode === "following"
+        ? all.filter((item) => followees.has(authorOf(item)))
+        : feedMode === "controversial"
+          ? all.filter((item) => rankOf(item) !== null).sort((a, b) => rankOf(b)! - rankOf(a)!)
+          : all;
   const feed = pool === null ? null : activeField === "ALL" ? pool : pool.filter((item) => fieldOf(item) === activeField);
 
   // What the point cloud draws: papers with their sections, ideas as single dots.
@@ -148,6 +165,7 @@ export default function Home() {
         item.kind === "article"
           ? {
               id: item.id,
+              date: item.date,
               field: item.publication.field,
               title: item.publication.title,
               sections: item.publication.sections,
@@ -155,7 +173,9 @@ export default function Home() {
             }
           : {
               id: item.id,
+              date: item.date,
               field: item.idea.field,
+              links: item.idea.buildsOn ? [item.idea.buildsOn] : [],
               title: item.idea.body.replace(/\$/g, "").slice(0, 80) + (item.idea.body.length > 80 ? "…" : ""),
               sections: [],
             },
@@ -173,52 +193,60 @@ export default function Home() {
     <main className="min-h-screen bg-ink text-paper">
       <SiteHeader active="discover" />
 
-      <div className="mx-auto flex max-w-[1240px] gap-12 px-6">
-      <section className="min-w-0 max-w-[860px] flex-1 pb-24 pt-10 lg:pt-14">
-        <h1 className="text-6xl font-semibold leading-none tracking-[-0.045em] text-accent md:text-8xl lg:text-9xl">DISCOVER</h1>
-        <p className="mt-6 max-w-xl text-xs uppercase leading-6 text-accent">
-          Every dot is a section of a paper or an idea shared on locus. Hover to see it, click to read.
+      <div className="mx-auto max-w-[908px] px-6 pt-8 lg:pt-10">
+        <h1 className="text-5xl font-semibold leading-none tracking-[-0.045em] text-accent transition-colors duration-300 md:text-6xl lg:text-7xl" style={activeField === "ALL" ? undefined : { color: fieldColor(activeField) }}>DISCOVER</h1>
+        <p className="mt-4 max-w-2xl text-lg leading-7 tracking-[-0.01em] text-paper">
+          papers, their sections, and ideas — and what builds on what. drag the dots, click to read.
         </p>
+      </div>
 
+      <div className="mx-auto flex max-w-[908px] gap-12 px-6">
+      <section className="min-w-0 max-w-[860px] flex-1 pb-24">
         {all !== null && all.length > 0 && (
-          <div className="mt-8 border-b border-paper/10 pb-8">
-            <PointCloud items={cloudItems} activeField={activeField} onPickField={setActiveField} />
+          <div className="pt-6">
+            <button
+              onClick={() => setShowMap((v) => !v)}
+              aria-expanded={showMap === true}
+              className="text-xs text-accent/70 transition-colors hover:text-accent"
+            >
+              {showMap ? "▾ hide map" : "▸ show map"}
+            </button>
+            {showMap && (
+              <div className="mt-4">
+                <PointCloud items={cloudItems} activeField={activeField} onPickField={setActiveField} />
+              </div>
+            )}
           </div>
         )}
 
-        {myUserId && (
-          <div className="flex gap-2 pt-6">
-            {(["all", "following"] as const).map((m) => (
+        {/* Filters: one row, scrolls sideways, sticks to the top while you scroll */}
+        <div className="sticky top-0 z-20 mt-6 border-y border-paper/10 bg-ink/95 backdrop-blur">
+          <div className="flex items-center gap-5 overflow-x-auto py-4 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+            {((myUserId ? ["all", "following", "controversial"] : ["all", "controversial"]) as ("all" | "following" | "controversial")[]).map((m) => (
               <button key={m} aria-pressed={feedMode === m} onClick={() => setFeedMode(m)} className={`${FILTER} ${feedMode === m ? FILTER_ON : FILTER_OFF}`}>
-                {m === "all" ? "FOR YOU" : `FOLLOWING (${followees.size})`}
+                {m === "all" ? "for you" : m === "following" ? `following (${followees.size})` : "controversial"}
+              </button>
+            ))}
+            <span aria-hidden className="mx-1 h-6 w-px shrink-0 bg-paper/20" />
+            {["ALL", ...FIELDS].map((field) => (
+              <button key={field} aria-pressed={activeField === field} onClick={() => setActiveField(field)} className={`${FILTER} ${activeField === field ? FILTER_ON : FILTER_OFF}`} style={activeField === field && field !== "ALL" ? { color: fieldColor(field) } : undefined}>
+                {field.toLowerCase()}
               </button>
             ))}
           </div>
-        )}
-
-        {/* Fields */}
-        <div className="flex flex-wrap gap-2 border-b border-paper/10 py-6">
-          {["ALL", ...FIELDS].map((field) => (
-            <button
-              key={field}
-              aria-pressed={activeField === field}
-              onClick={() => setActiveField(field)}
-              className={`${FILTER} ${activeField === field ? FILTER_ON : FILTER_OFF}`}
-            >
-              {field.toUpperCase()}
-            </button>
-          ))}
         </div>
 
-        {feed === null && <p className="py-10 text-xs text-paper/50">LOADING…</p>}
+        {feed === null && <p className="py-10 text-xs text-paper">LOADING…</p>}
 
         {feed !== null && feed.length === 0 && (
           <div className="py-16">
-            <p className="text-base leading-7 text-paper/70">
+            <p className="text-base leading-7 text-paper">
               {failed
                 ? "Discover could not be loaded. Please try again."
                 : feedMode === "following"
                   ? "Nothing from people you follow yet. Visit a profile and press Follow."
+                  : feedMode === "controversial"
+                  ? "Nothing controversial yet. A post lands here when its votes are close to evenly split."
                   : activeField === "ALL"
                   ? "Nothing has been shared yet."
                   : `Nothing has been shared in ${activeField} yet.`}
@@ -243,7 +271,7 @@ export default function Home() {
                   endorse={endorsements[postKey("paper", item.id)] ?? NO_ENDORSE}
                   signedIn={myUserId !== null}
                   isMine={myUserId === item.publication.authorId}
-                  onToggle={() => toggleEndorse("paper", item.id)}
+                  onVote={(v) => castVote("paper", item.id, v)}
                   discuss={{ count: commentCounts[postKey("paper", item.id)] ?? 0, open: openThread === postKey("paper", item.id), onToggle: () => toggleThread(postKey("paper", item.id)) }}
                   buildOn={{ count: buildCounts[item.id] ?? 0, open: openThread === `build:${item.id}`, onToggle: () => toggleThread(`build:${item.id}`) }}
                   cite={item.publication}
@@ -278,12 +306,12 @@ export default function Home() {
                 ) : null
               }
               actions={
-                <div className="flex flex-wrap items-center gap-4">
+                <div className="flex flex-wrap items-center gap-4" style={{ "--tone": fieldColor(item.idea.field) } as CSSProperties}>
                   <PostActions
                     endorse={endorsements[postKey("idea", item.id)] ?? NO_ENDORSE}
                     signedIn={myUserId !== null}
                     isMine={myUserId === item.idea.authorId}
-                    onToggle={() => toggleEndorse("idea", item.id)}
+                    onVote={(v) => castVote("idea", item.id, v)}
                     discuss={{ count: commentCounts[postKey("idea", item.id)] ?? 0, open: openThread === postKey("idea", item.id), onToggle: () => toggleThread(postKey("idea", item.id)) }}
                   />
                   {myUserId === item.idea.authorId ? (
@@ -312,15 +340,6 @@ export default function Home() {
           ),
         )}
       </section>
-      <DiscoverSidebar
-        posts={sidebarPosts}
-        endorsements={endorsements}
-        comments={commentCounts}
-        avatars={avatars}
-        me={myUserId}
-        followees={followees}
-        onFollowees={setFollowees}
-      />
       </div>
 
       <SiteFooter />

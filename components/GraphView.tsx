@@ -5,9 +5,9 @@ import { evaluate, parse, sampleFunction, type Node as ExprNode } from "@/lib/gr
 import { isHexColor, seriesColor } from "@/lib/graphs/colors";
 import { yLabelUpright } from "@/lib/graphs/pgf";
 
-const FRAME = "rgba(238, 235, 221, 0.35)";
-const AXIS = "rgba(238, 235, 221, 0.18)";
-const LABEL = "rgba(238, 235, 221, 0.7)";
+const FRAME = "rgba(255, 255, 255, 0.35)";
+const AXIS = "rgba(255, 255, 255, 0.18)";
+const LABEL = "rgba(255, 255, 255, 0.7)";
 const SANS = { fontFamily: "var(--font-geist-sans), sans-serif" }; // same font as the site's buttons
 const DASH = { solid: undefined, dashed: "7 5", dotted: "1 4" } as const;
 
@@ -25,7 +25,7 @@ function ticks(min: number, max: number) {
   return values;
 }
 const fmt = (v: number) => String(Math.round(v * 1e6) / 1e6);
-const NOTE = "rgba(238, 235, 221, 0.9)";
+const NOTE = "rgba(255, 255, 255, 0.9)";
 // Tick text: very big or very small numbers as 1e+5 / 1e-4, so log axes stay readable.
 const tickText = (v: number) => (Math.abs(v) >= 1e5 || (v !== 0 && Math.abs(v) < 1e-3) ? v.toExponential(0) : fmt(v));
 // Log axis ticks: every power of 10 between the ends.

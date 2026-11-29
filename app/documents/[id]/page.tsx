@@ -23,7 +23,7 @@ import { CIRCUITIKZ_PREAMBLE, EXAMPLE_CIRCUIT, HAS_CIRCUITIKZ, type Circuit } fr
 import { USES_CHEMFIG, loadTexHelper } from "@/lib/tex/helpers";
 import type { CompileInput } from "@/lib/compiler";
 import { findGraphInSource, replaceGraphInSource, removeGraphFromSource } from "@/lib/graphs/paper";
-import { fieldColor } from "@/lib/fields";
+import { fieldHex } from "@/lib/fields";
 import Wordmark from "@/components/Wordmark";
 import { compiler } from "@/lib/compiler";
 import PdfViewer from "@/components/PdfViewer";
@@ -670,7 +670,7 @@ useEffect(() => {
   ) : activeEditorTab === "graphs" ? (
     <GraphsPanel
       graphs={graphs}
-      color={fieldColor(field)}
+      color={fieldHex(field)}
       onChange={setGraphs}
       onInsert={insertGraph}
       source={code}

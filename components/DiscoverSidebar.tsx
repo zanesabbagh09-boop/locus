@@ -10,7 +10,7 @@ import { setFollowing } from "@/lib/social/follow";
 export type SidebarPost = { kind: PostKind; id: string; authorId: string; authorName: string; field: string; date: number; title: string };
 
 const BOX = "flex flex-col gap-4 border border-paper/15 p-5";
-const HEADING = "text-xs uppercase text-accent";
+const HEADING = "text-sm lowercase text-accent";
 const WEEK = 7 * 24 * 60 * 60 * 1000;
 
 function Dot({ field }: { field: string }) {
@@ -70,15 +70,15 @@ export default function DiscoverSidebar({
     <a key={p.id} href={`#post-${p.id}`} className="flex gap-3 transition-opacity hover:opacity-75">
       <Dot field={p.field} />
       <span className="min-w-0">
-        <span className="line-clamp-2 text-sm leading-5 text-paper/90">{p.title}</span>
-        <span className="mt-1 block text-[10px] uppercase text-paper/45">{meta}</span>
+        <span className="line-clamp-2 text-sm leading-5 text-paper">{p.title}</span>
+        <span className="mt-1 block text-[11px] text-paper">{meta}</span>
       </span>
     </a>
   );
 
   return (
     <aside className="hidden w-[300px] shrink-0 xl:block">
-      <div className="sticky top-8 flex flex-col gap-6 pt-14">
+      <div className="sticky top-6 flex flex-col gap-6 pt-6">
         {trending.length > 0 && (
           <div className={BOX}>
             <h2 className={HEADING}>Trending this week</h2>
@@ -94,8 +94,8 @@ export default function DiscoverSidebar({
                 <Link href={`/u/${a.id}`} className="flex min-w-0 flex-1 items-center gap-3 transition-opacity hover:opacity-75">
                   <Avatar url={avatars[a.id]} name={a.name} size={32} color={fieldColor(a.field)} />
                   <span className="min-w-0">
-                    <span className="block truncate text-xs uppercase text-paper/90">{a.name}</span>
-                    <span className="block text-[10px] uppercase" style={{ color: fieldColor(a.field) }}>
+                    <span className="block truncate text-sm text-paper">{a.name}</span>
+                    <span className="block text-[11px] lowercase" style={{ color: fieldColor(a.field) }}>
                       {a.field} · ✓ {a.endorsed}
                     </span>
                   </span>

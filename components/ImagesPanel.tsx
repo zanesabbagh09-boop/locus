@@ -82,7 +82,7 @@ function ImageCard({
           step={5}
           value={Math.round(settings.width * 100)}
           onChange={(e) => onSettings({ ...settings, width: Number(e.target.value) / 100 })}
-          className="w-full accent-[#F9F21F]"
+          className="w-full accent-white"
         />
       </label>
       <div className="flex flex-wrap items-center gap-2">

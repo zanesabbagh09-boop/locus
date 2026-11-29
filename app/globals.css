@@ -2,14 +2,14 @@
 
 /* locus colors: change them here and the whole site follows. */
 @theme {
-  --color-ink: #03061C;    /* background */
-  --color-paper: #EEEBDD;  /* text and lines (warm off-white) */
-  --color-accent: #F9F21F; /* logo, Create, filters, links */
+  --color-ink: #000000;    /* background */
+  --color-paper: #FFFFFF;  /* text and lines */
+  --color-accent: #FFFFFF; /* logo, Create, filters, links */
 }
 
 :root {
-  --background: #03061C;
-  --foreground: #EEEBDD;
+  --background: #000000;
+  --foreground: #FFFFFF;
 }
 
 @theme inline {
@@ -18,7 +18,21 @@
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
 }
+/* Day mode: black and white swap. Turned on by data-theme="day" on <html>. */
+[data-theme="day"] {
+  --color-ink: #FFFFFF;
+  --color-paper: #000000;
+  --color-accent: #000000;
+  --background: #FFFFFF;
+  --foreground: #000000;
+  --field-dim: 45%;
+}
 
+/* Selected text inverts: text color becomes the highlight, background color becomes the text. */
+::selection {
+  background: var(--color-paper);
+  color: var(--color-ink);
+}
 body {
   background: var(--background);
   color: var(--foreground);

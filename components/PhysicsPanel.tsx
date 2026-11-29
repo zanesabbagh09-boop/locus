@@ -13,8 +13,8 @@ const PRIMARY =
   "border border-accent bg-accent px-3 py-2 text-xs uppercase text-ink transition-colors hover:bg-transparent hover:text-accent disabled:opacity-40 disabled:hover:bg-accent disabled:hover:text-ink";
 const SMALL = "text-xs uppercase text-paper/50 underline underline-offset-4 hover:text-paper";
 const ACTION = "border border-accent/50 bg-ink px-2 py-1 text-[10px] uppercase text-accent transition-colors hover:bg-accent hover:text-ink";
-const PAPER = "rgba(238, 235, 221, 0.85)";
-const ACCENT = "#F9F21F";
+const PAPER = "rgba(255, 255, 255, 0.85)";
+const ACCENT = "#FFFFFF";
 
 // A label rendered with KaTeX, the same LaTeX the PDF uses. Anchored like TikZ:
 // "start" = its left edge at x, "end" = its right edge at x, "middle" = centered on x.
@@ -56,7 +56,7 @@ function FbdPreview({ body, unit = 60 }: { body: FreeBody; unit?: number }) {
     <svg viewBox={`0 0 ${w} ${h}`} width={w} style={{ maxWidth: "100%", overflow: "visible" }} role="img" aria-label="Free-body diagram preview">
       {shapes.map((s, i) => {
         if (s.t === "poly")
-          return <polygon key={i} points={s.pts.map(([x, y]) => `${X(x)},${Y(y)}`).join(" ")} fill={s.fill ? "rgba(238, 235, 221, 0.08)" : "none"} stroke={PAPER} strokeWidth={1.5} />;
+          return <polygon key={i} points={s.pts.map(([x, y]) => `${X(x)},${Y(y)}`).join(" ")} fill={s.fill ? "rgba(255, 255, 255, 0.08)" : "none"} stroke={PAPER} strokeWidth={1.5} />;
         if (s.t === "dot") return <circle key={i} cx={X(s.at[0])} cy={Y(s.at[1])} r={5} fill={PAPER} />;
         if (s.t === "text") {
           if (s.angle === undefined) return <Label key={i} x={X(s.at[0])} y={Y(s.at[1])} text={s.text} align="middle" color={PAPER} />;
@@ -115,7 +115,7 @@ function ForceRow({ force, onChange, onRemove }: { force: Force; onChange: (f: F
           Angle <span className="font-mono text-paper/70">{angle}°</span>
         </span>
         <div className="flex items-center gap-2">
-          <input type="range" min={0} max={355} step={5} value={angle} onChange={(e) => onChange({ ...force, angle: Number(e.target.value) })} className="w-full accent-[#F9F21F]" />
+          <input type="range" min={0} max={355} step={5} value={angle} onChange={(e) => onChange({ ...force, angle: Number(e.target.value) })} className="w-full accent-white" />
           {QUICK.map(([arrow, a]) => (
             <button key={a} type="button" title={`${a}°`} onClick={() => onChange({ ...force, angle: a })} className={`${CHOICE} px-2 ${angle === a ? ON : OFF}`}>
               {arrow}
@@ -127,7 +127,7 @@ function ForceRow({ force, onChange, onRemove }: { force: Force; onChange: (f: F
         <span className={`${LABEL} flex justify-between`}>
           Length <span className="font-mono text-paper/70">{force.length.toFixed(1)}</span>
         </span>
-        <input type="range" min={0.4} max={2.5} step={0.1} value={force.length} onChange={(e) => onChange({ ...force, length: Number(e.target.value) })} className="w-full accent-[#F9F21F]" />
+        <input type="range" min={0.4} max={2.5} step={0.1} value={force.length} onChange={(e) => onChange({ ...force, length: Number(e.target.value) })} className="w-full accent-white" />
       </label>
       <button type="button" className={`${SMALL} self-center`} onClick={onRemove}>
         Remove
@@ -233,7 +233,7 @@ export default function PhysicsPanel({
               <span className={`${LABEL} flex justify-between`}>
                 Incline θ <span className="font-mono text-paper/70">{b.incline}°</span>
               </span>
-              <input type="range" min={0} max={60} step={5} value={b.incline} onChange={(e) => set({ incline: Number(e.target.value) })} className="w-full accent-[#F9F21F]" />
+              <input type="range" min={0} max={60} step={5} value={b.incline} onChange={(e) => set({ incline: Number(e.target.value) })} className="w-full accent-white" />
             </label>
           </div>
           <div className="flex flex-col gap-2">

@@ -20,6 +20,8 @@ export type PublicationSummary = {
   pdfUrl: string; // public link to the PDF (with a ?v= cache-buster)
   sections: string[]; // section titles, one dot each in the Discover point cloud
   featuredGraph: GraphSpec | null; // the author’s ★ graph, drawn next to the PDF preview
+  excerpt: string; // the start of the paper's own words, for cards when there's no abstract
+  coverUrl: string | null; // optional cover image
 };
 
 // Everything, for the reading page and the editor.
@@ -29,9 +31,10 @@ export type Publication = PublicationSummary & {
   source: string;
   design: DesignSettings;
   pdfPath: string;
+  coverPath: string | null;
 };
 
-const SUMMARY_COLUMNS = "id, slug, author_id, author_name, title, abstract, field, published_at, updated_at, pdf_path, sections, featured_graph";
+const SUMMARY_COLUMNS = "id, slug, author_id, author_name, title, abstract, field, published_at, updated_at, pdf_path, sections, featured_graph, excerpt, cover_path";
 const FULL_COLUMNS = `${SUMMARY_COLUMNS}, document_id, source, design`; // author_id is already in the summary
 
 // The database row shape (snake_case), loosely typed.
@@ -50,6 +53,8 @@ function toSummary(row: Row): PublicationSummary {
     updatedAt: Date.parse(row.updated_at),
     sections: row.sections ?? [],
     featuredGraph: sanitizeGraph(row.featured_graph),
+    excerpt: row.excerpt ?? "",
+    coverUrl: row.cover_path ? createClient().storage.from("covers").getPublicUrl(row.cover_path).data.publicUrl : null,
     // new link after every update → no stale PDFs
     pdfUrl: `${createClient().storage.from("publications").getPublicUrl(row.pdf_path).data.publicUrl}?v=${Date.parse(row.updated_at)}`,
   };
@@ -64,6 +69,7 @@ function toPublication(row: Row): Publication {
     source: row.source,
     design: row.design,
     pdfPath: row.pdf_path,
+    coverPath: row.cover_path ?? null,
   };
 }
 
@@ -75,7 +81,67 @@ export function extractSections(source: string): string[] {
     .slice(0, 60);
 }
 
-// "Why Linear Maps Preserve Structure!" → "why-linear-maps-preserve-structure-3f2c"
+// The first ~240 characters of the paper's own words (LaTeX stripped, inline $math$ kept).
+export function excerptFrom(source: string): string {
+  const body = source.split("\\begin{document}")[1] ?? source;
+  const text = body
+    .replace(/(^|[^\\])%.*$/gm, "$1") // comments
+    .replace(/\\begin\{(figure|table|tikzpicture|axis|equation|align|gather|circuitikz)\*?\}[\s\S]*?\\end\{\1\*?\}/g, " ") // pictures, display math
+    .replace(/\\\[[\s\S]*?\\\]/g, " ")
+    .replace(/\\(?:sub)*section\*?\{[^}]*\}/g, " ") // headings
+    .replace(/\\(?:textbf|textit|emph|underline|text)\{([^}]*)\}/g, "$1") // keep styled words
+    .replace(/\\[a-zA-Z]+\*?(\[[^\]]*\])?(\{[^}]*\})?/g, " ") // drop every other command
+    .replace(/[{}~]/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+  if (text.length <= 240) return text;
+  let cut = text.slice(0, 240);
+  if (cut.split("$").length % 2 === 0) cut = cut.slice(0, cut.lastIndexOf("$")); // don't cut inside $math$
+  return cut.trim() + "…";
+}
+
+// Shrink an image in the browser (max width, JPEG). Re-drawing it also drops hidden data like GPS.
+async function shrinkImage(file: File, maxWidth: number): Promise<Blob> {
+  if (!file.type.startsWith("image/")) throw new Error("Choose an image file.");
+  const bitmap = await createImageBitmap(file);
+  const scale = Math.min(1, maxWidth / bitmap.width);
+  const canvas = document.createElement("canvas");
+  canvas.width = Math.round(bitmap.width * scale);
+  canvas.height = Math.round(bitmap.height * scale);
+  canvas.getContext("2d")!.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+  bitmap.close();
+  return new Promise((resolve, reject) =>
+    canvas.toBlob((b) => (b ? resolve(b) : reject(new Error("Couldn't read that image."))), "image/jpeg", 0.85),
+  );
+}
+
+// Add or replace a paper's cover. New file name each time, so no one sees a stale cached cover.
+export async function setCover(publication: Publication, file: File): Promise<string> {
+  const supabase = createClient();
+  const { data: userData } = await supabase.auth.getUser();
+  if (!userData.user) throw new Error("Sign in first.");
+  const blob = await shrinkImage(file, 1600);
+  const path = `${userData.user.id}/${publication.id}-${crypto.randomUUID().slice(0, 8)}.jpg`;
+  const { error: uploadError } = await supabase.storage.from("covers").upload(path, blob, { contentType: "image/jpeg" });
+  if (uploadError) throw uploadError;
+  const { error } = await supabase.from("publications").update({ cover_path: path }).eq("id", publication.id);
+  if (error) {
+    await supabase.storage.from("covers").remove([path]);
+    throw error;
+  }
+  if (publication.coverPath) await supabase.storage.from("covers").remove([publication.coverPath]);
+  return path;
+}
+
+export async function removeCover(publication: Publication): Promise<void> {
+  if (!publication.coverPath) return;
+  const supabase = createClient();
+  const { error } = await supabase.from("publications").update({ cover_path: null }).eq("id", publication.id);
+  if (error) throw error;
+  await supabase.storage.from("covers").remove([publication.coverPath]);
+}
+
+// "Why Linear Maps Preserve Structure!\" → "why-linear-maps-preserve-structure-3f2c"
 function makeSlug(title: string): string {
   const base =
     title
@@ -161,6 +227,7 @@ export async function publishDocument(doc: TheoremDocument, pdf: Blob): Promise<
       source: doc.source,
       design: doc.design,
       sections: extractSections(doc.source),
+      excerpt: excerptFrom(doc.source),
       featured_graph: doc.graphs?.list.find((g) => g.id === doc.graphs?.featuredId) ?? null,
       pdf_path: pdfPath,
       published_at: existing ? new Date(existing.publishedAt).toISOString() : now,
@@ -177,6 +244,7 @@ export async function unpublish(publication: Publication): Promise<void> {
   const supabase = createClient();
   const { error: fileError } = await supabase.storage.from("publications").remove([publication.pdfPath]);
   if (fileError) throw fileError;
+  if (publication.coverPath) await supabase.storage.from("covers").remove([publication.coverPath]);
   const { error } = await supabase.from("publications").delete().eq("id", publication.id);
   if (error) throw error;
 }
