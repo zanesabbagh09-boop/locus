@@ -5,6 +5,7 @@
   --color-ink: #000000;    /* background */
   --color-paper: #FFFFFF;  /* text and lines */
   --color-accent: #FFFFFF; /* logo, Create, filters, links */
+  --color-panel: #1e1e1e;  /* editor background */
 }
 
 :root {
@@ -26,6 +27,7 @@
   --background: #FFFFFF;
   --foreground: #000000;
   --field-dim: 45%;
+  --color-panel: #FFFFFF;
 }
 
 /* Selected text inverts: text color becomes the highlight, background color becomes the text. */

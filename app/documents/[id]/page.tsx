@@ -31,6 +31,7 @@ import PublishBar from "@/components/PublishBar";
 import { buildCompileInput } from "@/lib/design/buildCompileInput";
 import { useParams } from "next/navigation";
 import { documentStore, type TheoremDocument } from "@/lib/documents";
+import { useTheme } from "@/lib/useTheme";
 
 
 
@@ -56,6 +57,7 @@ Begin writing your article here.
 \end{document}`;
 
 function ArticlePage() {
+  const theme = useTheme();
   const [code, setCode] = useState(starterCode);
 const [draftLoaded, setDraftLoaded] = useState(false);
 const [saveStatus, setSaveStatus] = useState("Loading draft...");
@@ -562,7 +564,7 @@ useEffect(() => {
 </div>
         </aside>
 
-        <section className="flex min-w-0 flex-1 flex-col bg-[#1e1e1e]">
+        <section className="flex min-w-0 flex-1 flex-col bg-panel">
           <div className="flex h-11 shrink-0 items-center justify-between border-b border-paper/10 px-5">
   <div className="flex h-full items-center gap-6">
     <button
@@ -700,7 +702,7 @@ useEffect(() => {
     <Editor
       height="100%"
       language="latex"
-      theme="vs-dark"
+      theme={theme === "day" ? "vs" : "vs-dark"}
       value={code}
       onChange={(value) => setCode(value ?? "")}
       onMount={(editor) => {
