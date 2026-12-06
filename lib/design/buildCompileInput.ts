@@ -118,6 +118,23 @@ function buildDesignSty(d: DesignSettings, m: DocumentMetadata): string {
   ].join("\n");
 }
 
+// ---------- the compiler's .aux cache ----------
+// The compiler keeps each successful compile's .aux file (cross-references, table of contents) and replays it
+// into the next compile whose main.tex has the same preamble (the text before \begin{document}).
+// Our main.tex is a tiny wrapper with no \begin{document}, so every document looked identical and they all
+// shared ONE .aux. One written by a paper with other packages got replayed into a paper without them:
+// "main.aux: Undefined control sequence". A failed compile never refreshes the cache, so it stayed broken.
+// Fix: main.tex starts with a comment holding a fingerprint of the real preamble (the source's + the Design
+// panel's), ending in the "\begin{document}" marker the compiler looks for. TeX ignores comments.
+function fingerprint(text: string): string {
+  let h = 0x811c9dc5; // FNV-1a, 32-bit
+  for (let i = 0; i < text.length; i++) {
+    h ^= text.charCodeAt(i);
+    h = Math.imul(h, 0x01000193);
+  }
+  return (h >>> 0).toString(16).padStart(8, "0");
+}
+
 // ---------- the 3-file project ----------
 
 export function buildCompileInput(
@@ -125,11 +142,16 @@ export function buildCompileInput(
   design: DesignSettings,
   metadata: DocumentMetadata
 ): CompileInput {
+  const begin = source.indexOf("\\begin{document}");
+  const preamble = begin === -1 ? source : source.slice(0, begin);
+  const cacheKey = fingerprint(preamble + JSON.stringify(design)); // title/author/abstract left out: they don't change which commands exist
   return {
     mainFile: "main.tex",
     files: {
       // Tiny wrapper: right after the user's \documentclass, load the design file; then read their source.
-      "main.tex": "\\AddToHook{class/after}{\\RequirePackage{theorem-design}}\n\\input{source.tex}\n",
+      "main.tex":
+        `% aux cache key ${cacheKey}: \\begin{document}\n` +
+        "\\AddToHook{class/after}{\\RequirePackage{theorem-design}}\n\\input{source.tex}\n",
       "source.tex": source, // the editor's text, never modified
       "theorem-design.sty": buildDesignSty(design, metadata),
     },

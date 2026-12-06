@@ -75,7 +75,7 @@ export default function PdfThumb({ url, width = 176, height = 110, zoom = 260, t
     };
   }, [nearScreen, url, width, zoom, top]);
 
-  if (failed) return <div aria-hidden="true" className="shrink-0 rounded-sm bg-paper/10" style={{ width, height }} />;
+  if (failed) return <div aria-hidden="true" className="shrink-0 rounded-sm bg-panel" style={{ width, height }} />;
   return (
     <div
       ref={boxRef}

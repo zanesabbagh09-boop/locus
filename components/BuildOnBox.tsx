@@ -28,14 +28,14 @@ export default function BuildOnBox({ paper, signedIn, onPosted }: { paper: Publi
 
   if (!signedIn) {
     return (
-      <Link href="/sign-in" className="mt-5 block text-xs uppercase text-accent underline-offset-4 hover:underline">
+      <Link href="/sign-in" className="mt-5 block text-xs lowercase text-accent underline-offset-4 hover:underline">
         Sign in to build on this →
       </Link>
     );
   }
   return (
     <div className="mt-5 flex flex-col gap-2 border-l border-accent/30 pl-5">
-      <p className="text-[11px] uppercase text-paper/50">Build on “{paper.title}”: your idea will link to it</p>
+      <p className="text-[11px] lowercase text-muted">Build on “{paper.title}”: your idea will link to it</p>
       <div className="flex items-end gap-3">
         <textarea
           rows={3}
@@ -50,14 +50,14 @@ export default function BuildOnBox({ paper, signedIn, onPosted }: { paper: Publi
               post(); // ⌘↵ posts
             }
           }}
-          className="flex-1 border border-accent/40 bg-transparent px-3 py-2 text-sm text-paper outline-none placeholder:text-paper/35 focus:border-accent"
+          className="flex-1 border border-accent/40 bg-transparent px-3 py-2 text-sm text-paper outline-none placeholder:text-faint focus:border-accent"
         />
         <IconButton label={busy ? "Posting…" : "Post idea (⌘↵)"} disabled={busy || !body.trim()} onClick={post}>
           <Icon.send />
         </IconButton>
       </div>
-      <p className="flex justify-between text-[10px] uppercase text-paper/35">
-        <span>{error && <span className="text-[#F687B3]">{error}</span>}</span>
+      <p className="flex justify-between text-[10px] lowercase text-faint">
+        <span>{error && <span className="text-[#dc322f]">{error}</span>}</span>
         <span className="font-mono">
           {body.length}/{IDEA_MAX_LENGTH}
         </span>

@@ -31,7 +31,7 @@ export default function FollowBar({ userId, me }: { userId: string; me: string |
   const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`;
   return (
     <div className="mt-4 flex flex-wrap items-center gap-4">
-      <span className="text-xs uppercase text-paper/60">
+      <span className="text-xs lowercase text-muted">
         {plural(counts.followers, "follower")} · {counts.following} following
       </span>
       {me !== userId &&

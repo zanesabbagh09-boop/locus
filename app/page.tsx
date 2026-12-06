@@ -6,10 +6,12 @@ import SiteHeader from "@/components/SiteHeader";
 import SiteFooter from "@/components/SiteFooter";
 import MathText from "@/components/MathText";
 import ReportLink from "@/components/ReportLink";
-import { IdeaPost, PaperCard, PaperQuote } from "@/components/FeedCards";
+import { FeedGrid, IdeaPost, PaperCard, PaperQuote } from "@/components/FeedCards";
 import BuildOnBox from "@/components/BuildOnBox";
 import DiscoverSidebar, { type SidebarPost } from "@/components/DiscoverSidebar";
-import PointCloud, { type CloudItem } from "@/components/PointCloud";
+import { type CloudItem } from "@/components/PointCloud";
+import LocusMachine from "@/components/LocusMachine";
+import Nebula from "@/components/Nebula";
 import { listPublications, type PublicationSummary } from "@/lib/publications";
 import { listIdeas, deleteIdea, type Idea } from "@/lib/ideas";
 import { createClient } from "@/lib/supabase/client";
@@ -43,7 +45,7 @@ const SMALL_LINK = "text-xs text-paper underline underline-offset-4 transition-c
 const NO_ENDORSE: EndorseState = { count: 0, mine: false, up: 0, down: 0, vote: 0 };
 const FILTER = "shrink-0 whitespace-nowrap py-1 text-base font-semibold lowercase underline-offset-[6px] transition-colors";
 const FILTER_ON = "text-paper underline decoration-2";
-const FILTER_OFF = "text-paper/40 hover:text-paper";
+const FILTER_OFF = "text-faint hover:text-paper";
 
 export default function Home() {
   const [activeField, setActiveField] = useState<string>("ALL");
@@ -53,6 +55,7 @@ export default function Home() {
   const [confirmingDeleteId, setConfirmingDeleteId] = useState<string | null>(null);
   const [avatars, setAvatars] = useState<Record<string, string>>({}); // author id → photo link
   const [showMap, setShowMap] = useState<boolean | null>(null); // null until we know the screen size
+  const [mapView, setMapView] = useState<"locus" | "nebula">("locus");
   // Map open on big screens, folded on phones (no hover on touch).
   useEffect(() => {
     setShowMap(window.matchMedia("(min-width: 1024px)").matches);
@@ -165,6 +168,7 @@ export default function Home() {
         item.kind === "article"
           ? {
               id: item.id,
+              kind: "paper" as const,
               date: item.date,
               field: item.publication.field,
               title: item.publication.title,
@@ -173,8 +177,10 @@ export default function Home() {
             }
           : {
               id: item.id,
+              kind: "idea" as const,
               date: item.date,
               field: item.idea.field,
+              href: `#post-${item.id}`, // clicking an idea scrolls to it in the feed
               links: item.idea.buildsOn ? [item.idea.buildsOn] : [],
               title: item.idea.body.replace(/\$/g, "").slice(0, 80) + (item.idea.body.length > 80 ? "…" : ""),
               sections: [],
@@ -193,15 +199,15 @@ export default function Home() {
     <main className="min-h-screen bg-ink text-paper">
       <SiteHeader active="discover" />
 
-      <div className="mx-auto max-w-[908px] px-6 pt-8 lg:pt-10">
-        <h1 className="text-5xl font-semibold leading-none tracking-[-0.045em] text-accent transition-colors duration-300 md:text-6xl lg:text-7xl" style={activeField === "ALL" ? undefined : { color: fieldColor(activeField) }}>DISCOVER</h1>
-        <p className="mt-4 max-w-2xl text-lg leading-7 tracking-[-0.01em] text-paper">
-          papers, their sections, and ideas — and what builds on what. drag the dots, click to read.
+      <div className="mx-auto max-w-[1180px] px-6 pt-8 lg:pt-10">
+        <h1 className="text-5xl font-normal leading-none text-accent transition-colors duration-300 md:text-6xl lg:text-7xl" style={activeField === "ALL" ? undefined : { color: fieldColor(activeField) }}>discover</h1>
+        <p className="mt-4 max-w-2xl text-lg leading-7 text-paper">
+          every paper and idea, written on its field's line as time goes on. the pen reads them back one by one: point at a post to send it there, click to read.
         </p>
       </div>
 
-      <div className="mx-auto flex max-w-[908px] gap-12 px-6">
-      <section className="min-w-0 max-w-[860px] flex-1 pb-24">
+      <div className="mx-auto flex max-w-[1180px] gap-12 px-6">
+      <section className="min-w-0 flex-1 pb-24">
         {all !== null && all.length > 0 && (
           <div className="pt-6">
             <button
@@ -213,21 +219,33 @@ export default function Home() {
             </button>
             {showMap && (
               <div className="mt-4">
-                <PointCloud items={cloudItems} activeField={activeField} onPickField={setActiveField} />
+                {/* two ways to see the same posts */}
+                <div className="mb-2 flex gap-5 font-mono text-[13px]">
+                  {(["locus", "nebula"] as const).map((v) => (
+                    <button key={v} type="button" aria-pressed={mapView === v} onClick={() => setMapView(v)} className={mapView === v ? "text-paper" : "text-faint hover:text-paper"}>
+                      {"\\" + v}
+                    </button>
+                  ))}
+                </div>
+                {mapView === "locus" ? (
+                  <LocusMachine items={cloudItems} activeField={activeField} onPickField={setActiveField} />
+                ) : (
+                  <Nebula items={cloudItems} activeField={activeField} onPickField={setActiveField} />
+                )}
               </div>
             )}
           </div>
         )}
 
         {/* Filters: one row, scrolls sideways, sticks to the top while you scroll */}
-        <div className="sticky top-0 z-20 mt-6 border-y border-paper/10 bg-ink/95 backdrop-blur">
+        <div className="sticky top-0 z-20 mt-6 border-y border-rule bg-ink/95 backdrop-blur">
           <div className="flex items-center gap-5 overflow-x-auto py-4 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
             {((myUserId ? ["all", "following", "controversial"] : ["all", "controversial"]) as ("all" | "following" | "controversial")[]).map((m) => (
               <button key={m} aria-pressed={feedMode === m} onClick={() => setFeedMode(m)} className={`${FILTER} ${feedMode === m ? FILTER_ON : FILTER_OFF}`}>
                 {m === "all" ? "for you" : m === "following" ? `following (${followees.size})` : "controversial"}
               </button>
             ))}
-            <span aria-hidden className="mx-1 h-6 w-px shrink-0 bg-paper/20" />
+            <span aria-hidden className="mx-1 h-6 w-px shrink-0 bg-rule" />
             {["ALL", ...FIELDS].map((field) => (
               <button key={field} aria-pressed={activeField === field} onClick={() => setActiveField(field)} className={`${FILTER} ${activeField === field ? FILTER_ON : FILTER_OFF}`} style={activeField === field && field !== "ALL" ? { color: fieldColor(field) } : undefined}>
                 {field.toLowerCase()}
@@ -236,7 +254,7 @@ export default function Home() {
           </div>
         </div>
 
-        {feed === null && <p className="py-10 text-xs text-paper">LOADING…</p>}
+        {feed === null && <p className="py-10 text-xs text-paper">loading…</p>}
 
         {feed !== null && feed.length === 0 && (
           <div className="py-16">
@@ -259,7 +277,10 @@ export default function Home() {
           </div>
         )}
 
-        {feed?.map((item) =>
+        {feed && feed.length > 0 && (
+        <div className="mt-6">
+        <FeedGrid>
+        {feed.map((item) =>
           item.kind === "article" ? (
             <PaperCard
               key={item.id}
@@ -275,9 +296,10 @@ export default function Home() {
                   discuss={{ count: commentCounts[postKey("paper", item.id)] ?? 0, open: openThread === postKey("paper", item.id), onToggle: () => toggleThread(postKey("paper", item.id)) }}
                   buildOn={{ count: buildCounts[item.id] ?? 0, open: openThread === `build:${item.id}`, onToggle: () => toggleThread(`build:${item.id}`) }}
                   cite={item.publication}
+                  small
                 />
               }
-              report={myUserId !== item.publication.authorId ? <ReportLink kind="publication" targetId={item.id} /> : null}
+              report={myUserId !== item.publication.authorId ? <ReportLink small kind="publication" targetId={item.id} /> : null}
               thread={
                 openThread === postKey("paper", item.id) ? (
                   <Discussion kind="paper" targetId={item.id} me={myUserId} postAuthorId={item.publication.authorId} onCount={(n) => setCommentCounts((c) => ({ ...c, [postKey("paper", item.id)]: n }))} />
@@ -306,38 +328,42 @@ export default function Home() {
                 ) : null
               }
               actions={
-                <div className="flex flex-wrap items-center gap-4" style={{ "--tone": fieldColor(item.idea.field) } as CSSProperties}>
+                <div className="flex flex-wrap items-center gap-1" style={{ "--tone": fieldColor(item.idea.field) } as CSSProperties}>
                   <PostActions
                     endorse={endorsements[postKey("idea", item.id)] ?? NO_ENDORSE}
                     signedIn={myUserId !== null}
                     isMine={myUserId === item.idea.authorId}
                     onVote={(v) => castVote("idea", item.id, v)}
                     discuss={{ count: commentCounts[postKey("idea", item.id)] ?? 0, open: openThread === postKey("idea", item.id), onToggle: () => toggleThread(postKey("idea", item.id)) }}
+                    small
                   />
                   {myUserId === item.idea.authorId ? (
-                  <div className="flex gap-3">
+                  <div className="flex gap-1">
                     {confirmingDeleteId === item.id ? (
                       <>
-                        <IconButton label="Delete permanently" danger onClick={() => removeIdea(item.id)}>
+                        <IconButton small label="Delete permanently" danger onClick={() => removeIdea(item.id)}>
                           <Icon.trash />
                         </IconButton>
-                        <IconButton label="Keep it" onClick={() => setConfirmingDeleteId(null)}>
+                        <IconButton small label="Keep it" onClick={() => setConfirmingDeleteId(null)}>
                           <Icon.close />
                         </IconButton>
                       </>
                     ) : (
-                      <IconButton label="Delete" onClick={() => setConfirmingDeleteId(item.id)}>
+                      <IconButton small label="Delete" onClick={() => setConfirmingDeleteId(item.id)}>
                         <Icon.trash />
                       </IconButton>
                     )}
                   </div>
                 ) : (
-                  <ReportLink kind="idea" targetId={item.id} />
+                  <ReportLink small kind="idea" targetId={item.id} />
                 )}
                 </div>
               }
             />
           ),
+        )}
+        </FeedGrid>
+        </div>
         )}
       </section>
       </div>

@@ -1,20 +1,13 @@
 "use client";
 
-import { useState, type ReactNode } from "react";
+import { useRef, useState, type ReactNode } from "react";
 import MathText from "@/components/MathText";
 import { FBD_LIMITS, PRESETS, fbdProblem, fbdShapes, fbdToLatex, findFbdsInSource, type FoundFbd, type FreeBody, type Force } from "@/lib/physics/fbd";
+import { BUTTON, CODE, Choice, Figure, HINT, Heading, InPaper, InPaperList, LABEL, NOTICE, PRIMARY, Problem, SLIDER, SMALL, chip } from "@/components/panelUi";
 
-const LABEL = "mb-1.5 block text-xs uppercase text-paper/50";
-const INPUT = "w-full border border-paper/20 bg-transparent px-3 py-2 font-mono text-sm text-paper outline-none focus:border-paper/60";
-const CHOICE = "border px-2.5 py-1.5 text-xs uppercase transition-colors";
-const ON = "border-accent bg-accent text-ink";
-const OFF = "border-accent/50 text-accent hover:bg-accent hover:text-ink";
-const PRIMARY =
-  "border border-accent bg-accent px-3 py-2 text-xs uppercase text-ink transition-colors hover:bg-transparent hover:text-accent disabled:opacity-40 disabled:hover:bg-accent disabled:hover:text-ink";
-const SMALL = "text-xs uppercase text-paper/50 underline underline-offset-4 hover:text-paper";
-const ACTION = "border border-accent/50 bg-ink px-2 py-1 text-[10px] uppercase text-accent transition-colors hover:bg-accent hover:text-ink";
-const PAPER = "rgba(255, 255, 255, 0.85)";
-const ACCENT = "#FFFFFF";
+// The preview follows the theme (gold on Solarized, white at night); the PDF itself is always black on white.
+const PAPER = "var(--color-paper)"; // the object, its name, the angles
+const ACCENT = "var(--color-accent)"; // the forces
 
 // A label rendered with KaTeX, the same LaTeX the PDF uses. Anchored like TikZ:
 // "start" = its left edge at x, "end" = its right edge at x, "middle" = centered on x.
@@ -33,6 +26,7 @@ function Label({ x, y, text, align, color }: { x: number; y: number; text: strin
 }
 
 // The same shapes the PDF draws, as SVG. y is flipped: math has y up, the screen has y down.
+// Colors go in style (not attributes) so the theme's CSS variables work in every browser.
 function FbdPreview({ body, unit = 60 }: { body: FreeBody; unit?: number }) {
   const shapes = fbdShapes(body);
   const pts: [number, number][] = [];
@@ -56,8 +50,15 @@ function FbdPreview({ body, unit = 60 }: { body: FreeBody; unit?: number }) {
     <svg viewBox={`0 0 ${w} ${h}`} width={w} style={{ maxWidth: "100%", overflow: "visible" }} role="img" aria-label="Free-body diagram preview">
       {shapes.map((s, i) => {
         if (s.t === "poly")
-          return <polygon key={i} points={s.pts.map(([x, y]) => `${X(x)},${Y(y)}`).join(" ")} fill={s.fill ? "rgba(255, 255, 255, 0.08)" : "none"} stroke={PAPER} strokeWidth={1.5} />;
-        if (s.t === "dot") return <circle key={i} cx={X(s.at[0])} cy={Y(s.at[1])} r={5} fill={PAPER} />;
+          return (
+            <polygon
+              key={i}
+              points={s.pts.map(([x, y]) => `${X(x)},${Y(y)}`).join(" ")}
+              strokeWidth={1.5}
+              style={{ fill: s.fill ? `color-mix(in srgb, ${PAPER} 10%, transparent)` : "none", stroke: PAPER }}
+            />
+          );
+        if (s.t === "dot") return <circle key={i} cx={X(s.at[0])} cy={Y(s.at[1])} r={5} style={{ fill: PAPER }} />;
         if (s.t === "text") {
           if (s.angle === undefined) return <Label key={i} x={X(s.at[0])} y={Y(s.at[1])} text={s.text} align="middle" color={PAPER} />;
           const c = Math.cos((s.angle * Math.PI) / 180);
@@ -71,7 +72,7 @@ function FbdPreview({ body, unit = 60 }: { body: FreeBody; unit?: number }) {
           const p2 = [X(cx + s.r * Math.cos(a(s.to))), Y(cy + s.r * Math.sin(a(s.to)))];
           return (
             <g key={i}>
-              <path d={`M ${p1[0]} ${p1[1]} A ${s.r * unit} ${s.r * unit} 0 0 0 ${p2[0]} ${p2[1]}`} fill="none" stroke={PAPER} strokeWidth={1.2} />
+              <path d={`M ${p1[0]} ${p1[1]} A ${s.r * unit} ${s.r * unit} 0 0 0 ${p2[0]} ${p2[1]}`} fill="none" strokeWidth={1.2} style={{ stroke: PAPER }} />
               <Label x={X(s.labelAt[0])} y={Y(s.labelAt[1])} text={s.label} align="middle" color={PAPER} />
             </g>
           );
@@ -90,8 +91,8 @@ function FbdPreview({ body, unit = 60 }: { body: FreeBody; unit?: number }) {
         const c = Math.cos((s.angle * Math.PI) / 180);
         return (
           <g key={i}>
-            <line x1={x1} y1={y1} x2={bx} y2={by} stroke={ACCENT} strokeWidth={2.5} strokeLinecap="round" />
-            <polygon points={`${x2},${y2} ${bx - uy * 5},${by + ux * 5} ${bx + uy * 5},${by - ux * 5}`} fill={ACCENT} />
+            <line x1={x1} y1={y1} x2={bx} y2={by} strokeWidth={2.5} strokeLinecap="round" style={{ stroke: ACCENT }} />
+            <polygon points={`${x2},${y2} ${bx - uy * 5},${by + ux * 5} ${bx + uy * 5},${by - ux * 5}`} style={{ fill: ACCENT }} />
             <Label x={x2 + ux * 10} y={y2 + uy * 18} text={s.label} align={c > 0.3 ? "start" : c < -0.3 ? "end" : "middle"} color={ACCENT} />
           </g>
         );
@@ -100,38 +101,51 @@ function FbdPreview({ body, unit = 60 }: { body: FreeBody; unit?: number }) {
   );
 }
 
-const QUICK: [string, number][] = [["→", 0], ["↑", 90], ["←", 180], ["↓", 270]];
+const QUICK: { value: string; label: string; title: string }[] = [
+  { value: "0", label: "→", title: "0° (right)" },
+  { value: "90", label: "↑", title: "90° (up)" },
+  { value: "180", label: "←", title: "180° (left)" },
+  { value: "270", label: "↓", title: "270° (down)" },
+];
 
+// One force: its label on top (like a line on a graph), then which way it points and how long it is.
 function ForceRow({ force, onChange, onRemove }: { force: Force; onChange: (f: Force) => void; onRemove: () => void }) {
   const angle = ((Math.round(force.angle) % 360) + 360) % 360;
   return (
-    <div className="grid gap-3 border border-paper/10 p-3 sm:grid-cols-[8rem_1fr_9rem_auto] sm:items-end">
-      <label className="block">
-        <span className={LABEL}>Label</span>
-        <input className={INPUT} value={force.label} maxLength={FBD_LIMITS.label} placeholder="$\vec{F}$" onChange={(e) => onChange({ ...force, label: e.target.value })} />
-      </label>
-      <div>
-        <span className={`${LABEL} flex justify-between`}>
-          Angle <span className="font-mono text-paper/70">{angle}°</span>
-        </span>
-        <div className="flex items-center gap-2">
-          <input type="range" min={0} max={355} step={5} value={angle} onChange={(e) => onChange({ ...force, angle: Number(e.target.value) })} className="w-full accent-white" />
-          {QUICK.map(([arrow, a]) => (
-            <button key={a} type="button" title={`${a}°`} onClick={() => onChange({ ...force, angle: a })} className={`${CHOICE} px-2 ${angle === a ? ON : OFF}`}>
-              {arrow}
-            </button>
-          ))}
-        </div>
+    <div className="border-l-2 border-accent pl-4">
+      <div className="mb-2.5 flex items-center gap-3 font-mono text-[12.5px]">
+        <span className="shrink-0 text-soft">\force</span>
+        <input
+          aria-label="Label"
+          value={force.label}
+          maxLength={FBD_LIMITS.label}
+          placeholder="its label, like $\vec{F}$"
+          onChange={(e) => onChange({ ...force, label: e.target.value })}
+          className="min-w-0 flex-1 border-b border-transparent bg-transparent py-0.5 text-paper outline-none transition-colors placeholder:text-faint focus:border-rule"
+        />
+        <button type="button" aria-label="Remove" title="Remove" className="shrink-0 px-1 text-faint transition-colors hover:text-[#dc322f]" onClick={onRemove}>
+          ✕
+        </button>
       </div>
-      <label className="block">
-        <span className={`${LABEL} flex justify-between`}>
-          Length <span className="font-mono text-paper/70">{force.length.toFixed(1)}</span>
-        </span>
-        <input type="range" min={0.4} max={2.5} step={0.1} value={force.length} onChange={(e) => onChange({ ...force, length: Number(e.target.value) })} className="w-full accent-white" />
-      </label>
-      <button type="button" className={`${SMALL} self-center`} onClick={onRemove}>
-        Remove
-      </button>
+      <div className="grid gap-4 @md:grid-cols-[1fr_9rem] @md:items-end">
+        <div>
+          <span className={`${LABEL} flex justify-between`}>
+            direction
+            <span className="text-faint">{angle}°</span>
+          </span>
+          <div className="flex items-center gap-3">
+            <input aria-label="Direction" type="range" min={0} max={355} step={5} value={angle} onChange={(e) => onChange({ ...force, angle: Number(e.target.value) })} className={SLIDER} />
+            <Choice options={QUICK} value={QUICK.some((q) => Number(q.value) === angle) ? String(angle) : null} onPick={(v) => onChange({ ...force, angle: Number(v) })} />
+          </div>
+        </div>
+        <label className="block">
+          <span className={`${LABEL} flex justify-between`}>
+            length
+            <span className="text-faint">{force.length.toFixed(1)}</span>
+          </span>
+          <input type="range" min={0.4} max={2.5} step={0.1} value={force.length} onChange={(e) => onChange({ ...force, length: Number(e.target.value) })} className={SLIDER} />
+        </label>
+      </div>
     </div>
   );
 }
@@ -142,6 +156,8 @@ function withoutBlock(source: string, f: FoundFbd) {
   if (source[f.blockStart - 1] === "\n" && source[end] === "\n") end++;
   return source.slice(0, f.blockStart) + source.slice(end);
 }
+
+const same = (a: FreeBody, b: FreeBody) => JSON.stringify(a) === JSON.stringify(b);
 
 export default function PhysicsPanel({
   draft,
@@ -161,6 +177,7 @@ export default function PhysicsPanel({
   const [editing, setEditing] = useState<{ index: number; json: string } | null>(null);
   const [confirming, setConfirming] = useState<number | null>(null);
   const [notice, setNotice] = useState("");
+  const topRef = useRef<HTMLDivElement>(null);
   const b = draft;
   const problem = fbdProblem(b);
   const inPaper = findFbdsInSource(source);
@@ -174,26 +191,27 @@ export default function PhysicsPanel({
     if (!editing) return onInsert(fbdToLatex(b));
     const target = inPaper[editing.index];
     setEditing(null);
-    if (!target || JSON.stringify(target.body) !== editing.json) return setNotice("That diagram changed in the LaTeX. Click Edit on it again.");
+    if (!target || JSON.stringify(target.body) !== editing.json) return setNotice("that diagram changed in the latex. click edit on it again.");
     change((src) => src.slice(0, target.blockStart) + fbdToLatex(b) + src.slice(target.blockEnd));
-    setNotice("Updated in your paper ✓");
+    setNotice("updated in your paper ✓");
   };
   const startEdit = (f: FoundFbd, i: number) => {
     onDraft(f.body);
     setEditing({ index: i, json: JSON.stringify(f.body) });
     setConfirming(null);
     setNotice("");
+    topRef.current?.scrollIntoView({ behavior: "smooth" });
   };
   const remove = (f: FoundFbd) => {
     change((src) => withoutBlock(src, f));
     setConfirming(null);
     setEditing(null);
-    setNotice("Deleted from your paper");
+    setNotice("deleted from your paper");
   };
 
   return (
     <div
-      className="h-full overflow-y-auto p-6"
+      className="@container h-full overflow-y-auto px-6 py-5"
       onKeyDown={(e) => {
         if (e.key === "Enter" && e.target instanceof HTMLInputElement && e.target.type !== "range") {
           e.preventDefault();
@@ -201,43 +219,46 @@ export default function PhysicsPanel({
         }
       }}
     >
-      <div className="mx-auto flex max-w-3xl flex-col gap-8">
+      <div ref={topRef} className="mx-auto flex max-w-3xl flex-col gap-6">
         <section className="flex flex-col gap-4">
-          <h2 className="text-xs uppercase text-accent">{editing ? `Editing diagram ${editing.index + 1}` : "Free-body diagram"}</h2>
+          <Heading cmd={editing ? `\\freebody ${editing.index + 1}` : "\\freebody"} note={editing ? "editing the one in your paper" : "a free-body diagram, drawn with tikz"} />
           <div>
-            <span className={LABEL}>Start from</span>
+            <span className={LABEL}>start from</span>
             <div className="flex flex-wrap gap-1.5">
               {PRESETS.map((p) => (
-                <button key={p.name} type="button" onClick={() => onDraft(p.body)} className={`${CHOICE} ${OFF}`}>
+                <button key={p.name} type="button" onClick={() => onDraft(p.body)} className={chip(same(p.body, b))}>
                   {p.name}
                 </button>
               ))}
             </div>
           </div>
-          <div className="grid gap-3 sm:grid-cols-[auto_8rem_1fr] sm:items-end">
+          <div className="grid gap-4 @lg:grid-cols-[auto_9rem_1fr] @lg:items-end">
             <div>
-              <span className={LABEL}>Object</span>
-              <div className="flex gap-1.5">
-                {(["box", "dot"] as const).map((shape) => (
-                  <button key={shape} type="button" onClick={() => set({ shape })} className={`${CHOICE} ${b.shape === shape ? ON : OFF}`}>
-                    {shape === "box" ? "Box" : "Point"}
-                  </button>
-                ))}
-              </div>
+              <span className={LABEL}>object</span>
+              <Choice
+                options={[
+                  { value: "box" as const, label: "box" },
+                  { value: "dot" as const, label: "point" },
+                ]}
+                value={b.shape}
+                onPick={(shape) => set({ shape })}
+              />
             </div>
             <label className="block">
-              <span className={LABEL}>Name</span>
-              <input className={INPUT} value={b.name} maxLength={FBD_LIMITS.label} placeholder="$m$" onChange={(e) => set({ name: e.target.value })} />
+              <span className={LABEL}>name</span>
+              <input className={CODE} value={b.name} maxLength={FBD_LIMITS.label} placeholder="$m$" onChange={(e) => set({ name: e.target.value })} />
             </label>
             <label className="block">
               <span className={`${LABEL} flex justify-between`}>
-                Incline θ <span className="font-mono text-paper/70">{b.incline}°</span>
+                incline θ<span className="text-faint">{b.incline}°</span>
               </span>
-              <input type="range" min={0} max={60} step={5} value={b.incline} onChange={(e) => set({ incline: Number(e.target.value) })} className="w-full accent-white" />
+              <input type="range" min={0} max={60} step={5} value={b.incline} onChange={(e) => set({ incline: Number(e.target.value) })} className={SLIDER} />
             </label>
           </div>
-          <div className="flex flex-col gap-2">
-            <span className={LABEL}>Forces (0° = right, 90° = up)</span>
+          <div className="flex flex-col gap-4">
+            <span className={`${LABEL} !mb-0`}>
+              forces <span className="text-faint">· 0° points right, 90° up</span>
+            </span>
             {b.forces.map((f, j) => (
               <ForceRow key={j} force={f} onChange={(next) => setForce(j, next)} onRemove={() => set({ forces: b.forces.filter((_, k) => k !== j) })} />
             ))}
@@ -245,63 +266,49 @@ export default function PhysicsPanel({
               type="button"
               disabled={b.forces.length >= FBD_LIMITS.forces}
               onClick={() => set({ forces: [...b.forces, { label: "$\\vec{F}$", angle: 0, length: 1.2 }] })}
-              className={`${CHOICE} ${OFF} self-start disabled:opacity-40`}
+              className={`${BUTTON} self-start`}
             >
-              + Force
+              + force
             </button>
           </div>
-          <div className="flex justify-center border border-dashed border-paper/25 p-4">
+          <Figure caption={b.caption} onCaption={(caption) => set({ caption })} placeholder="what it shows (optional)">
             <FbdPreview body={b} />
-          </div>
-          <label className="block">
-            <span className={LABEL}>Caption (optional)</span>
-            <input className={`${INPUT} font-sans`} value={b.caption} maxLength={200} placeholder="Forces on a block on a 30° incline" onChange={(e) => set({ caption: e.target.value })} />
-          </label>
-          {problem ? <p className="text-xs text-[#F687B3]">{problem}</p> : <p className="text-xs text-paper/40">Labels use LaTeX: $\vec{"{F}"}$, $m\vec{"{g}"}$, $\mu N$.</p>}
+          </Figure>
+          {problem ? <Problem text={problem} /> : <p className={HINT}>labels take latex: $\vec{"{F}"}$, $m\vec{"{g}"}$, $\mu N$.</p>}
           <div className="flex flex-wrap items-center gap-3">
             <button type="button" disabled={!!problem} onClick={submit} className={PRIMARY}>
-              {editing ? "Update in paper ↻" : "Insert at cursor ↵"}
+              {editing ? "update in paper ↻" : "insert at cursor ↵"}
             </button>
             {editing && (
               <button type="button" className={SMALL} onClick={() => setEditing(null)}>
-                Cancel
+                cancel
               </button>
             )}
-            {notice && <span className="text-xs text-paper/70">{notice}</span>}
+            {notice && <span className={NOTICE}>{notice}</span>}
           </div>
         </section>
 
-        <section className="flex flex-col gap-3">
-          <h2 className="text-xs uppercase text-accent">Diagrams in your paper ({inPaper.length})</h2>
-          {inPaper.length === 0 && <p className="text-xs text-paper/40">No diagrams yet.</p>}
+        <InPaperList count={inPaper.length} noun={["diagram", "diagrams"]}>
           {inPaper.map((f, i) => (
-            <div key={`${i}-${f.blockStart}`} className={`group relative flex items-center gap-4 border px-3 py-2 transition-colors ${editing?.index === i ? "border-accent" : "border-paper/10 hover:border-paper/30"}`}>
-              <FbdPreview body={f.body} unit={26} />
-              <span className="text-sm text-paper/80">{f.body.caption || `Diagram ${i + 1}`}</span>
-              <div className={`absolute right-2 top-2 flex gap-1.5 transition-opacity ${confirming === i ? "opacity-100" : "opacity-0 group-hover:opacity-100 group-focus-within:opacity-100"}`}>
-                {confirming === i ? (
-                  <>
-                    <button type="button" className={ACTION} onClick={() => remove(f)}>
-                      Delete it
-                    </button>
-                    <button type="button" className={ACTION} onClick={() => setConfirming(null)}>
-                      Keep
-                    </button>
-                  </>
-                ) : (
-                  <>
-                    <button type="button" className={ACTION} onClick={() => startEdit(f, i)}>
-                      Edit
-                    </button>
-                    <button type="button" className={ACTION} onClick={() => setConfirming(i)}>
-                      Delete
-                    </button>
-                  </>
-                )}
+            <InPaper
+              key={`${i}-${f.blockStart}`}
+              label={`diagram ${i + 1}`}
+              active={editing?.index === i}
+              onEdit={() => startEdit(f, i)}
+              confirming={confirming === i}
+              onAskDelete={() => setConfirming(i)}
+              onDelete={() => remove(f)}
+              onKeep={() => setConfirming(null)}
+            >
+              <div className="flex items-center gap-4 pt-1">
+                <span className="shrink-0">
+                  <FbdPreview body={f.body} unit={26} />
+                </span>
+                {f.body.caption && <span className="min-w-0 truncate text-[15px] text-soft">{f.body.caption}</span>}
               </div>
-            </div>
+            </InPaper>
           ))}
-        </section>
+        </InPaperList>
 
         {children}
       </div>

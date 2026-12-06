@@ -1,21 +1,16 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import Link from "next/link";
 import { findGraphInSource } from "@/lib/graphs/paper"; // finds any figure by its \label{fig:<id>}
 import { DEFAULT_IMAGE_SETTINGS, MAX_IMAGES, imageId, imageToLatex, settingsFromFigure, type ImageSettings } from "@/lib/images/figure";
 import { deleteImage, listImages, loadImage, uploadImage, type StoredImage } from "@/lib/images/store";
-
-const LABEL = "mb-1.5 block text-xs uppercase text-paper/50";
-const INPUT = "w-full border border-paper/20 bg-transparent px-3 py-2 text-sm text-paper outline-none focus:border-paper/60";
-const BUTTON =
-  "border border-accent/50 px-3 py-2 text-xs uppercase text-accent transition-colors hover:bg-accent hover:text-ink disabled:opacity-40 disabled:hover:bg-transparent disabled:hover:text-accent";
-const PRIMARY =
-  "border border-accent bg-accent px-3 py-2 text-xs uppercase text-ink transition-colors hover:bg-transparent hover:text-accent disabled:opacity-40";
-const SMALL = "text-xs uppercase text-paper/50 underline underline-offset-4 hover:text-paper";
-const ERROR = "text-xs text-[#F687B3]";
+import { ERROR, HINT, Heading, LABEL, PRIMARY, SLIDER, SMALL } from "@/components/panelUi";
 
 const messageOf = (e: unknown) => (e instanceof Error ? e.message : "Something went wrong");
 
+// One image, shown the way it will sit in the paper: the picture, its caption typed right under it,
+// how wide it is, and one clear next step.
 function ImageCard({
   image,
   url,
@@ -40,26 +35,23 @@ function ImageCard({
   const [confirm, setConfirm] = useState(false);
   const latex = imageToLatex(image.name, settings);
   const upToDate = placed !== null && placed === latex;
+  const width = Math.round(settings.width * 100);
   return (
-    <div className="flex flex-col gap-3 border border-paper/15 p-4">
-      <div className="flex h-44 items-center justify-center bg-paper/5">
+    <figure className="flex flex-col border border-rule bg-ink">
+      <div className="flex h-48 items-center justify-center p-3">
         {url ? (
           // eslint-disable-next-line @next/next/no-img-element -- a local blob: preview, not a page image
-          <img src={url} alt={settings.caption || image.name} className="max-h-44 max-w-full object-contain" />
+          <img src={url} alt={settings.caption || image.name} className="max-h-full max-w-full object-contain" />
         ) : (
-          <span className="text-xs uppercase text-paper/40">Loading…</span>
+          <span className={HINT}>loading…</span>
         )}
       </div>
-      <div className="flex justify-between text-[10px] uppercase text-paper/40">
-        <span className="font-mono normal-case">{image.name}</span>
-        <span>{Math.max(1, Math.round(image.size / 1024))} KB</span>
-      </div>
-      <label className="block">
-        <span className={LABEL}>Caption</span>
+      <figcaption className="flex items-baseline gap-3 border-t border-rule px-3 pt-2.5">
+        <span className="shrink-0 font-mono text-[12px] text-faint">\caption</span>
         <input
-          className={INPUT}
+          aria-label="Caption"
           maxLength={200}
-          placeholder="Western blot of …"
+          placeholder="what it shows"
           value={settings.caption}
           onChange={(e) => onSettings({ ...settings, caption: e.target.value })}
           onKeyDown={(e) => {
@@ -68,58 +60,60 @@ function ImageCard({
               onUpdate(latex); // Return updates the paper
             }
           }}
+          className="min-w-0 flex-1 bg-transparent font-serif text-[15px] text-paper outline-none placeholder:text-faint"
         />
-      </label>
-      <label className="block">
-        <span className={`${LABEL} flex justify-between`}>
-          Width
-          <span className="font-mono text-paper/70">{Math.round(settings.width * 100)}% of the text width</span>
-        </span>
-        <input
-          type="range"
-          min={20}
-          max={100}
-          step={5}
-          value={Math.round(settings.width * 100)}
-          onChange={(e) => onSettings({ ...settings, width: Number(e.target.value) / 100 })}
-          className="w-full accent-white"
-        />
-      </label>
-      <div className="flex flex-wrap items-center gap-2">
-        {placed === null ? (
-          <button className={PRIMARY} onClick={() => onInsert(latex)}>
-            Insert into LaTeX →
-          </button>
-        ) : upToDate ? (
-          <span className="border border-paper/30 px-3 py-2 text-xs uppercase text-paper/70">✓ In paper</span>
-        ) : (
-          <button className={PRIMARY} onClick={() => onUpdate(latex)}>
-            Update in paper ↻
-          </button>
-        )}
-        {placed !== null && (
-          <button className={BUTTON} onClick={onRemoveFromPaper}>
-            Remove from paper
-          </button>
-        )}
-        <span className="ml-auto flex gap-3">
-          {confirm ? (
-            <>
-              <button className={SMALL} onClick={onDelete}>
-                Delete image
-              </button>
-              <button className={SMALL} onClick={() => setConfirm(false)}>
-                Keep
-              </button>
-            </>
+      </figcaption>
+      <div className="flex flex-col gap-3 px-3 pb-3 pt-3">
+        <div className="flex items-baseline justify-between gap-3 font-mono text-[11.5px] text-faint">
+          <span className="truncate">{image.name}</span>
+          <span className="shrink-0">{Math.max(1, Math.round(image.size / 1024))} kb</span>
+        </div>
+        <label className="block">
+          <span className={`${LABEL} flex justify-between`}>
+            width
+            <span className="text-faint">{width}% of the text</span>
+          </span>
+          <input type="range" min={20} max={100} step={5} value={width} onChange={(e) => onSettings({ ...settings, width: Number(e.target.value) / 100 })} className={SLIDER} />
+        </label>
+        <div className="flex flex-wrap items-center gap-2">
+          {placed === null ? (
+            <button className={PRIMARY} onClick={() => onInsert(latex)}>
+              insert into paper →
+            </button>
+          ) : upToDate ? (
+            <span className="flex items-center gap-2 px-1 font-mono text-[12.5px] text-soft">
+              <span className="h-1.5 w-1.5 rounded-full bg-[#859900]" />
+              in your paper
+            </span>
           ) : (
-            <button className={SMALL} onClick={() => setConfirm(true)}>
-              Delete
+            <button className={PRIMARY} onClick={() => onUpdate(latex)} title="Replaces this figure's code in your paper">
+              update in paper ↻
             </button>
           )}
-        </span>
+          <span className="ml-auto flex items-center gap-3">
+            {placed !== null && (
+              <button className={SMALL} onClick={onRemoveFromPaper}>
+                take out of paper
+              </button>
+            )}
+            {confirm ? (
+              <>
+                <button className={`${SMALL} !text-[#dc322f]`} onClick={onDelete}>
+                  delete for good
+                </button>
+                <button className={SMALL} onClick={() => setConfirm(false)}>
+                  keep
+                </button>
+              </>
+            ) : (
+              <button className={SMALL} onClick={() => setConfirm(true)}>
+                delete
+              </button>
+            )}
+          </span>
+        </div>
       </div>
-    </div>
+    </figure>
   );
 }
 
@@ -182,7 +176,7 @@ export default function ImagesPanel({
     const list = Array.from(files).slice(0, MAX_IMAGES);
     const problems: string[] = [];
     for (let k = 0; k < list.length; k++) {
-      setBusy(`Uploading ${k + 1} of ${list.length}…`);
+      setBusy(`uploading ${k + 1} of ${list.length}…`);
       try {
         const img = await uploadImage(documentId, list[k]);
         setImages((old) => [...(old ?? []), img]);
@@ -204,9 +198,13 @@ export default function ImagesPanel({
     }
   }
 
+  const count = images?.length ?? 0;
+  const needsSignIn = errors.some((e) => /sign in to use images/i.test(e)); // not a mistake: say how, kindly
   return (
-    <div className="h-full overflow-y-auto p-6">
-      <div className="mx-auto flex max-w-4xl flex-col gap-6">
+    <div className="@container h-full overflow-y-auto px-6 py-5">
+      <div className="mx-auto flex max-w-4xl flex-col gap-5">
+        <Heading cmd="\images" note={count ? `${count} of ${MAX_IMAGES}: photos, gels, micrographs, figures from other software` : "photos, gels, micrographs, figures from other software"} />
+
         <div
           onDragOver={(e) => {
             e.preventDefault();
@@ -218,12 +216,16 @@ export default function ImagesPanel({
             setDragging(false);
             if (!busy) upload(e.dataTransfer.files);
           }}
-          className={`flex flex-col items-center justify-center gap-3 border border-dashed px-6 py-10 text-center transition-colors ${dragging ? "border-accent bg-accent/5" : "border-paper/30"}`}
+          className={`flex flex-col items-center justify-center gap-2 border border-dashed px-6 text-center transition-colors ${count ? "py-6" : "py-12"} ${
+            dragging ? "border-accent bg-ink" : "border-rule-strong"
+          }`}
         >
-          <p className="text-sm uppercase text-paper/80">Drop images here</p>
-          <button className={BUTTON} disabled={!!busy} onClick={() => fileInput.current?.click()}>
-            Choose files
-          </button>
+          <p className="text-[16px] text-soft">
+            drop images here, or{" "}
+            <button type="button" disabled={!!busy} onClick={() => fileInput.current?.click()} className="font-mono text-[14px] text-accent underline-offset-4 hover:underline disabled:opacity-40">
+              {"\\choose"} files
+            </button>
+          </p>
           <input
             ref={fileInput}
             type="file"
@@ -235,24 +237,29 @@ export default function ImagesPanel({
               e.target.value = ""; // so choosing the same file again still works
             }}
           />
-          <p className="max-w-md text-xs leading-5 text-paper/40">
-            PNG or JPEG work best. Big photos are shrunk to 2000 px, and hidden data like GPS location is removed. Up to {MAX_IMAGES} per paper.
-          </p>
-          {busy && <p className="text-xs uppercase text-accent">{busy}</p>}
+          <p className={HINT}>png or jpeg · big photos shrink to 2000 px · hidden data (like gps location) is removed · up to {MAX_IMAGES} per paper</p>
+          {busy && <p className="font-mono text-[12px] text-accent">{busy}</p>}
         </div>
 
-        {errors.map((e, i) => (
-          <p key={i} className={ERROR}>
-            {e}
+        {needsSignIn ? (
+          <p className={HINT}>
+            % images are saved to your account, so adding them needs you signed in.{" "}
+            <Link href="/sign-in" className="text-accent underline-offset-4 hover:underline">
+              \sign-in →
+            </Link>
           </p>
-        ))}
+        ) : (
+          errors.map((e, i) => (
+            <p key={i} className={ERROR}>
+              {e}
+            </p>
+          ))
+        )}
 
         {images === null ? (
-          <p className="text-xs uppercase text-paper/40">Loading images…</p>
-        ) : images.length === 0 ? (
-          <p className="text-sm text-paper/50">No images yet. Drop a photo, a gel, a micrograph, or a figure made in other software.</p>
-        ) : (
-          <div className="grid gap-4 sm:grid-cols-2">
+          <p className={HINT}>% loading images…</p>
+        ) : images.length > 0 ? (
+          <div className="grid gap-4 @xl:grid-cols-2">
             {images.map((img) => (
               <ImageCard
                 key={img.name}
@@ -268,7 +275,7 @@ export default function ImagesPanel({
               />
             ))}
           </div>
-        )}
+        ) : null}
       </div>
     </div>
   );

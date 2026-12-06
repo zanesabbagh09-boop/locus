@@ -1,19 +1,23 @@
 "use client";
 
-import { useEffect, useState, type FormEvent } from "react";
+import { useState, useSyncExternalStore, type FormEvent } from "react";
 import SiteHeader from "@/components/SiteHeader";
 import SiteFooter from "@/components/SiteFooter";
+import { BUTTON, ERROR, HINT, LABEL, PRIMARY, SMALL } from "@/components/panelUi";
 import { createClient } from "@/lib/supabase/client";
 
-const PRIMARY =
-  "border border-paper bg-paper px-5 py-3 text-xs font-semibold text-ink transition-colors hover:bg-transparent hover:text-paper disabled:opacity-50";
-const SECONDARY =
-  "border border-paper px-5 py-3 text-xs font-semibold text-paper transition-colors hover:bg-paper hover:text-ink disabled:opacity-50";
-const INPUT =
-  "w-full border border-paper/60 bg-transparent px-4 py-3 text-sm text-paper outline-none placeholder:text-paper/40 focus:border-paper";
+// 16px type in the boxes: phones zoom into anything smaller when you tap it.
+const FIELD =
+  "w-full border border-rule bg-transparent px-4 py-3 text-[16px] text-paper outline-none transition-colors placeholder:text-faint focus:border-accent";
+
+// The callback sends you back here with ?error=1 if sign-in failed. (Read after hydration: the server can't see it.)
+const never = () => () => {};
+const cameBackWithError = () => new URLSearchParams(window.location.search).has("error");
 
 export default function SignInPage() {
-  const [failed, setFailed] = useState(false);
+  const returnedWithError = useSyncExternalStore(never, cameBackWithError, () => false);
+  const [googleFailed, setGoogleFailed] = useState(false);
+  const failed = googleFailed || returnedWithError;
   const [working, setWorking] = useState(false);
 
   // Email sign-in: step 1 = enter email, step 2 = enter the 6-digit code.
@@ -23,11 +27,6 @@ export default function SignInPage() {
   const [emailWorking, setEmailWorking] = useState(false);
   const [emailMessage, setEmailMessage] = useState("");
 
-  // The callback sends you back here with ?error=1 if sign-in failed.
-  useEffect(() => {
-    setFailed(new URLSearchParams(window.location.search).has("error"));
-  }, []);
-
   async function signInWithGoogle() {
     setWorking(true);
     const { error } = await createClient().auth.signInWithOAuth({
@@ -35,7 +34,7 @@ export default function SignInPage() {
       options: { redirectTo: `${window.location.origin}/auth/callback` },
     });
     if (error) {
-      setFailed(true);
+      setGoogleFailed(true);
       setWorking(false);
     }
     // On success the browser leaves this page for Google, so nothing else runs here.
@@ -90,29 +89,29 @@ export default function SignInPage() {
     <main className="min-h-screen bg-ink text-paper">
       <SiteHeader />
 
-      <section className="mx-auto max-w-[1500px] px-6 py-20 lg:px-12 lg:py-28">
-        <p className="mb-6 text-xs font-medium text-paper/65">LOCUS / SIGN IN</p>
-        <h1 className="max-w-4xl text-5xl font-semibold leading-[1.06] tracking-[-0.045em] md:text-7xl">
-          Sign in.
-        </h1>
-        <p className="mt-7 max-w-xl text-base leading-8 text-paper/80 md:text-lg">
-          Keep your documents in your account, on every device. locus is free.
-        </p>
+      <section className="mx-auto max-w-[760px] px-6 pb-24 pt-16 lg:pt-24">
+        <p className="font-mono text-[13px] text-muted">\signin</p>
+        <h1 className="mt-5 text-5xl leading-none md:text-7xl">sign in.</h1>
+        <p className="mt-6 max-w-xl text-[17px] leading-8 text-soft">Keep your documents in your account, on every device. locus is free.</p>
 
-        <div className="mt-12 border-t border-paper/40 pt-10">
-          <button onClick={signInWithGoogle} disabled={working} className={PRIMARY}>
-            {working ? "OPENING GOOGLE…" : "CONTINUE WITH GOOGLE →"}
-          </button>
+        <div className="mt-10 flex max-w-md flex-col gap-7">
+          <div className="flex flex-col gap-3">
+            <button type="button" onClick={signInWithGoogle} disabled={working} className={`${PRIMARY} py-3 text-[13.5px]`}>
+              {working ? "opening google…" : "continue with google →"}
+            </button>
+            {failed && <p className={ERROR}>sign-in didn&apos;t finish. try again, or use an email code below.</p>}
+          </div>
 
-          {failed && (
-            <p className="mt-6 text-sm text-paper/80">Sign-in didn't complete. Please try again.</p>
-          )}
+          <div className="flex items-center gap-3 font-mono text-[12px] text-faint" aria-hidden="true">
+            <span className="h-px flex-1 bg-rule" />
+            or with an email code
+            <span className="h-px flex-1 bg-rule" />
+          </div>
 
-          <p className="my-10 text-xs font-medium text-paper/55">OR WITH EMAIL</p>
-
-          <div className="max-w-md">
-            {!codeSent ? (
-              <form onSubmit={sendCode} className="flex flex-col gap-4">
+          {!codeSent ? (
+            <form onSubmit={sendCode} className="flex flex-col gap-3">
+              <label className="block">
+                <span className={LABEL}>email</span>
                 <input
                   type="email"
                   required
@@ -120,48 +119,48 @@ export default function SignInPage() {
                   placeholder="you@school.edu"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
-                  className={INPUT}
+                  className={FIELD}
                 />
-                <div>
-                  <button type="submit" disabled={emailWorking} className={SECONDARY}>
-                    {emailWorking ? "SENDING…" : "SEND CODE →"}
-                  </button>
-                </div>
-              </form>
-            ) : (
-              <form onSubmit={verifyCode} className="flex flex-col gap-4">
-                <p className="text-sm leading-7 text-paper/80">
-                  We sent a 6-digit code to <span className="text-paper">{email.trim()}</span>. Check spam
-                  if you don&apos;t see it.
-                </p>
+              </label>
+              <div>
+                <button type="submit" disabled={emailWorking} className={BUTTON}>
+                  {emailWorking ? "sending…" : "send me a code →"}
+                </button>
+              </div>
+              <p className={HINT}>% no password: we email you a 6-digit code each time.</p>
+            </form>
+          ) : (
+            <form onSubmit={verifyCode} className="flex flex-col gap-3">
+              <p className="text-[15.5px] leading-7 text-soft">
+                We sent a 6-digit code to <span className="text-paper">{email.trim()}</span>. Check spam if you don&apos;t see it.
+              </p>
+              <label className="block">
+                <span className={LABEL}>code</span>
                 <input
                   type="text"
                   required
                   inputMode="numeric"
                   autoComplete="one-time-code"
+                  autoFocus
                   placeholder="123456"
                   maxLength={6}
                   value={code}
                   onChange={(e) => setCode(e.target.value.replace(/\D/g, ""))}
-                  className={`${INPUT}`}
+                  className={`${FIELD} font-mono tracking-[0.4em]`}
                 />
-                <div className="flex items-center gap-6">
-                  <button type="submit" disabled={emailWorking || code.length !== 6} className={SECONDARY}>
-                    {emailWorking ? "SIGNING IN…" : "SIGN IN →"}
-                  </button>
-                  <button
-                    type="button"
-                    onClick={useDifferentEmail}
-                    className="text-xs text-paper/65 underline underline-offset-4 hover:text-paper"
-                  >
-                    Use a different email
-                  </button>
-                </div>
-              </form>
-            )}
+              </label>
+              <div className="flex flex-wrap items-center gap-5">
+                <button type="submit" disabled={emailWorking || code.length !== 6} className={PRIMARY}>
+                  {emailWorking ? "signing in…" : "sign in →"}
+                </button>
+                <button type="button" onClick={useDifferentEmail} className={SMALL}>
+                  use a different email
+                </button>
+              </div>
+            </form>
+          )}
 
-            {emailMessage && <p className="mt-6 text-sm text-paper/80">{emailMessage}</p>}
-          </div>
+          {emailMessage && <p className={ERROR}>{emailMessage}</p>}
         </div>
       </section>
 

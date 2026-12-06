@@ -4,18 +4,20 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import SiteHeader from "@/components/SiteHeader";
 import SiteFooter from "@/components/SiteFooter";
-import MathText from "@/components/MathText";
+import { IdeaPost } from "@/components/FeedCards";
+import { BUTTON, ERROR, HINT, INPUT, LABEL, PRIMARY, SMALL, chip } from "@/components/panelUi";
 import { createClient } from "@/lib/supabase/client";
 import { postIdea, IDEA_MAX_LENGTH } from "@/lib/ideas";
-import { FIELDS } from "@/lib/fields";
+import { FIELDS, fieldColor } from "@/lib/fields";
 
-const PRIMARY =
-  "border border-paper bg-paper px-5 py-3 text-xs font-semibold text-ink transition-colors hover:bg-transparent hover:text-paper disabled:opacity-50";
-const TEXT_LINK = "text-sm font-medium underline underline-offset-4 transition-opacity hover:opacity-60";
+// The two ways to publish, as two panels: an idea (written right here) or a paper (written in the editor).
+const CHOICE = (on: boolean) =>
+  `flex flex-col border bg-panel p-6 text-left transition-colors md:p-7 ${on ? "border-accent" : "border-rule hover:border-accent"}`;
 
 export default function PublishPage() {
   const [showIdeaForm, setShowIdeaForm] = useState(false);
   const [signedIn, setSignedIn] = useState<boolean | null>(null); // null = still checking
+  const [me, setMe] = useState<{ id: string; name: string } | null>(null); // for the preview's byline
   const [body, setBody] = useState("");
   const [field, setField] = useState("");
   const [posting, setPosting] = useState(false);
@@ -25,7 +27,12 @@ export default function PublishPage() {
   useEffect(() => {
     createClient()
       .auth.getSession()
-      .then(({ data }) => setSignedIn(!!data.session));
+      .then(({ data }) => {
+        const user = data.session?.user;
+        setSignedIn(!!user);
+        // the same byline postIdea writes: the account's name, or the part of the email before the @
+        if (user) setMe({ id: user.id, name: (user.user_metadata?.full_name as string | undefined)?.trim() || user.email?.split("@")[0] || "Anonymous" });
+      });
   }, []);
 
   async function share() {
@@ -42,116 +49,114 @@ export default function PublishPage() {
     }
   }
 
+  const next = !body.trim() ? "write your idea" : !field ? "choose its field" : null; // what's still missing
   return (
     <main className="min-h-screen bg-ink text-paper">
       <SiteHeader />
 
-      <section className="mx-auto max-w-[1500px] px-6 py-20 lg:px-12 lg:py-28">
-        <p className="mb-6 text-xs font-medium text-paper/65">LOCUS / PUBLISH</p>
-        <h1 className="max-w-4xl text-5xl font-semibold leading-[1.06] tracking-[-0.045em] md:text-7xl">
-          What are you sharing?
-        </h1>
-        <p className="mt-7 max-w-xl text-base leading-8 text-paper/80 md:text-lg">
-          Contribute to the exchange of ideas. Share a thought or publish a complete article.
-        </p>
+      <section className="mx-auto max-w-[980px] px-6 pb-24 pt-16 lg:px-12 lg:pt-24">
+        <p className="font-mono text-[13px] text-muted">\publish</p>
+        <h1 className="mt-5 text-5xl leading-none md:text-7xl">what are you sharing?</h1>
+        <p className="mt-6 max-w-xl text-[17px] leading-8 text-soft">Contribute to the exchange of ideas: share a thought, or publish a whole paper.</p>
 
-        {/* The two choices (your original cards) */}
-        <div className="mt-16 grid gap-6 md:grid-cols-2">
-          <button
-            onClick={() => setShowIdeaForm(!showIdeaForm)}
-            className="border border-paper/50 p-10 text-left transition-colors hover:bg-paper hover:text-ink"
-          >
-            <p className="mb-12 text-xs opacity-60">01 / IDEA</p>
-            <h2 className="mb-4 text-3xl">Share an idea</h2>
-            <p className="text-sm leading-6 opacity-70">
-              Share a question, observation, or developing thought with the community.
-            </p>
-            <p className="mt-10 text-sm">{showIdeaForm ? "Close ↑" : "Continue →"}</p>
+        <div className="mt-12 grid gap-3 md:grid-cols-2">
+          <button type="button" aria-expanded={showIdeaForm} onClick={() => setShowIdeaForm(!showIdeaForm)} className={CHOICE(showIdeaForm)}>
+            <span className="font-mono text-[13px] text-muted">\idea</span>
+            <span className="mt-6 text-[30px] leading-tight text-paper">share an idea</span>
+            <span className="mt-3 text-[15.5px] leading-7 text-soft">A question, an observation, or a thought still in progress. It goes on Discover as soon as you share it.</span>
+            <span className="mt-8 font-mono text-[13px] text-accent">{showIdeaForm ? "close ↑" : "write it here ↓"}</span>
           </button>
-
-          <Link
-            href="/create"
-            className="border border-paper/50 p-10 transition-colors hover:bg-paper hover:text-ink"
-          >
-            <p className="mb-12 text-xs opacity-60">02 / ARTICLE</p>
-            <h2 className="mb-4 text-3xl">Write an article</h2>
-            <p className="text-sm leading-6 opacity-70">
-              Publish a complete piece of writing, research, or theoretical work.
-            </p>
-            <p className="mt-10 text-sm">Continue →</p>
+          <Link href="/create" className={CHOICE(false)}>
+            <span className="font-mono text-[13px] text-muted">\paper</span>
+            <span className="mt-6 text-[30px] leading-tight text-paper">write a paper</span>
+            <span className="mt-3 text-[15.5px] leading-7 text-soft">Research, an essay, or theoretical work, written in LaTeX. Publish it from the editor when it&apos;s ready.</span>
+            <span className="mt-8 font-mono text-[13px] text-accent">open the editor →</span>
           </Link>
         </div>
 
-        {/* The idea form */}
+        {/* The idea, written here, with how it will look on Discover beside it */}
         {showIdeaForm && (
-          <div className="mt-12 border-t border-paper/40 pt-10">
-            <p className="mb-8 text-xs font-medium text-paper/65">SHARE AN IDEA</p>
-
+          <div className="mt-10 border-t border-rule pt-8">
             {signedIn === false ? (
-              <div>
-                <p className="text-base leading-8 text-paper/80">Sharing an idea needs an account.</p>
-                <Link href="/sign-in" className={`mt-4 inline-block ${TEXT_LINK}`}>
-                  Sign in to share →
+              <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3 border border-rule px-4 py-3">
+                <p className="text-[15px] text-soft">Sharing an idea needs an account.</p>
+                <Link href="/sign-in" className={PRIMARY}>
+                  sign in to share →
                 </Link>
               </div>
             ) : posted ? (
-              <div>
-                <p className="text-base leading-8 text-paper/80">Shared. It&apos;s now on Discover.</p>
-                <div className="mt-4 flex gap-6">
-                  <Link href="/" className={TEXT_LINK}>
-                    See it on Discover →
+              <div className="border-l-2 border-[#859900] py-1 pl-5">
+                <p className="text-[17px] text-paper">Shared. It&apos;s on Discover now.</p>
+                <div className="mt-4 flex flex-wrap items-center gap-5">
+                  <Link href="/" className={BUTTON}>
+                    see it on discover →
                   </Link>
-                  <button onClick={() => setPosted(false)} className={TEXT_LINK}>
-                    Share another
+                  <button type="button" onClick={() => setPosted(false)} className={SMALL}>
+                    share another
                   </button>
                 </div>
               </div>
             ) : (
-              <>
-                <textarea
-                  value={body}
-                  onChange={(e) => setBody(e.target.value)}
-                  maxLength={IDEA_MAX_LENGTH}
-                  placeholder="What's on your mind?"
-                  rows={6}
-                  className="w-full resize-none border-b border-paper/40 bg-transparent py-4 text-base leading-8 outline-none placeholder:text-paper/40"
-                />
-
-                <div className="mt-3 flex flex-wrap justify-between gap-4 text-xs text-paper/55">
-                  <span>Use $…$ for inline math and $$…$$ for display math.</span>
-                  <span>
-                    {body.length} / {IDEA_MAX_LENGTH}
-                  </span>
-                </div>
-
-                {body.trim() && (
-                  <div className="mt-8 border-l border-paper/40 pl-6">
-                    <p className="mb-3 text-xs text-paper/55">PREVIEW</p>
-                    <MathText text={body} className="text-lg leading-8" />
+              <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
+                <div className="flex flex-col gap-5">
+                  <label className="block">
+                    <span className={`${LABEL} flex justify-between`}>
+                      your idea
+                      <span className="text-faint">
+                        {body.length} / {IDEA_MAX_LENGTH}
+                      </span>
+                    </span>
+                    <textarea
+                      value={body}
+                      onChange={(e) => setBody(e.target.value)}
+                      onKeyDown={(e) => {
+                        if (e.key === "Enter" && (e.metaKey || e.ctrlKey) && !next && !posting) {
+                          e.preventDefault();
+                          share(); // ⌘↵ shares
+                        }
+                      }}
+                      maxLength={IDEA_MAX_LENGTH}
+                      placeholder="What's on your mind?"
+                      autoFocus // opening the form means you're about to write (and on a phone, this scrolls to it)
+                      rows={7}
+                      className={`${INPUT} resize-y text-[16px] leading-7`}
+                    />
+                  </label>
+                  <p className={HINT}>$…$ for inline math, $$…$$ for display. end with a ? and it&apos;s posted as a \question.</p>
+                  <div>
+                    <span className={LABEL}>field</span>
+                    <div className="flex flex-wrap gap-1.5">
+                      {FIELDS.map((f) => (
+                        <button key={f} type="button" aria-pressed={field === f} onClick={() => setField(f)} className={chip(field === f)}>
+                          <span className="h-2 w-2 rounded-full" style={{ background: fieldColor(f) }} />
+                          {f.toLowerCase()}
+                        </button>
+                      ))}
+                    </div>
                   </div>
-                )}
-
-                <div className="mt-8 flex flex-wrap items-center justify-between gap-4">
-                  <select
-                    value={field}
-                    onChange={(e) => setField(e.target.value)}
-                    className="border border-paper/40 bg-ink px-4 py-3 text-sm text-paper"
-                  >
-                    <option value="">Choose a field</option>
-                    {FIELDS.map((f) => (
-                      <option key={f} value={f}>
-                        {f}
-                      </option>
-                    ))}
-                  </select>
-
-                  <button onClick={share} disabled={posting} className={PRIMARY}>
-                    {posting ? "SHARING…" : "SHARE IDEA →"}
-                  </button>
+                  <div className="flex flex-wrap items-center gap-4">
+                    <button type="button" onClick={share} disabled={posting || next !== null} className={PRIMARY}>
+                      {posting ? "sharing…" : "share idea →"}
+                    </button>
+                    {next ? <span className={HINT}>next: {next}</span> : <span className={`${HINT} max-md:hidden`}>⌘↵ shares it</span>}
+                  </div>
+                  {message && <p className={ERROR}>{message}</p>}
                 </div>
 
-                {message && <p className="mt-6 text-sm text-paper/80">{message}</p>}
-              </>
+                <div>
+                  <span className={LABEL}>how it will look on discover</span>
+                  {body.trim() ? (
+                    <IdeaPost
+                      idea={{ id: "preview", authorId: me?.id ?? "", authorName: me?.name ?? "you", field: field || "?", body, createdAt: 0, buildsOn: null }}
+                      date="today"
+                    />
+                  ) : (
+                    <div className="flex min-h-36 items-center justify-center border border-dashed border-rule px-5">
+                      <p className={HINT}>% your idea shows here as you write it</p>
+                    </div>
+                  )}
+                </div>
+              </div>
             )}
           </div>
         )}

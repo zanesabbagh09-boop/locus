@@ -16,21 +16,14 @@ import {
   type Reaction,
   type ReactionLayout,
 } from "@/lib/chem/reaction";
+import { CODE, Choice, Fold, HINT, Heading, InPaper, InPaperList, LABEL, NOTICE, PRIMARY, Problem, SMALL, Sheet } from "@/components/panelUi";
 
-const LABEL = "mb-1.5 block text-xs uppercase text-paper/50";
-const INPUT = "w-full border border-paper/20 bg-transparent px-3 py-2 font-mono text-sm text-paper outline-none focus:border-paper/60";
-const CHOICE = "border px-2.5 py-1.5 text-xs uppercase transition-colors";
-const PRIMARY =
-  "border border-accent bg-accent px-3 py-2 text-xs uppercase text-ink transition-colors hover:bg-transparent hover:text-accent disabled:opacity-40 disabled:hover:bg-accent disabled:hover:text-ink";
-const SMALL = "text-xs uppercase text-paper/50 underline underline-offset-4 hover:text-paper";
-const ACTION = "border border-accent/50 bg-ink px-2 py-1 text-[10px] uppercase text-accent transition-colors hover:bg-accent hover:text-ink disabled:opacity-40 disabled:hover:bg-ink disabled:hover:text-accent";
-
-const LAYOUTS: { value: ReactionLayout; label: string }[] = [
-  { value: "numbered", label: "Numbered (1)" },
-  { value: "unnumbered", label: "Display" },
-  { value: "inline", label: "In a sentence" },
+const LAYOUTS: { value: ReactionLayout; label: string; title: string }[] = [
+  { value: "numbered", label: "numbered (1)", title: "On its own line, with a number to refer to" },
+  { value: "unnumbered", label: "display", title: "On its own line, no number" },
+  { value: "inline", label: "in a sentence", title: "Inside the text, where your cursor is" },
 ];
-const LAYOUT_NAMES: Record<ReactionLayout, string> = { numbered: "Numbered", unnumbered: "Display", inline: "In a sentence" };
+const LAYOUT_NAMES: Record<ReactionLayout, string> = { numbered: "numbered", unnumbered: "display", inline: "in a sentence" };
 
 // What you type → what you get.
 const CHEAT_SHEET: [string, string][] = [
@@ -85,9 +78,9 @@ export default function ChemistryPanel({
     if (!editing) return onInsert(reactionToLatex(r), r.layout === "inline");
     const target = inPaper[editing.index];
     setEditing(null);
-    if (!target || target.ce !== editing.ce) return setNotice("That reaction changed in the LaTeX. Click Edit on it again.");
+    if (!target || target.ce !== editing.ce) return setNotice("that reaction changed in the latex. click edit on it again.");
     change((src) => src.slice(0, target.blockStart) + reactionToLatex(r) + src.slice(target.blockEnd));
-    setNotice("Updated in your paper ✓");
+    setNotice("updated in your paper ✓");
   };
   const startEdit = (f: FoundReaction, i: number) => {
     const parsed = parseCe(f.ce);
@@ -102,18 +95,18 @@ export default function ChemistryPanel({
     change((src) => withoutBlock(src, f));
     setConfirming(null);
     setEditing(null);
-    setNotice("Deleted from your paper");
+    setNotice("deleted from your paper");
   };
   const box = (label: string, key: "reactants" | "products" | "above" | "below", placeholder: string) => (
     <label className="block">
       <span className={LABEL}>{label}</span>
-      <input className={INPUT} value={r[key]} placeholder={placeholder} maxLength={120} onChange={(e) => set({ [key]: e.target.value } as Partial<Reaction>)} />
+      <input className={CODE} value={r[key]} placeholder={placeholder} maxLength={120} onChange={(e) => set({ [key]: e.target.value } as Partial<Reaction>)} />
     </label>
   );
 
   return (
     <div
-      className="h-full overflow-y-auto p-6"
+      className="@container h-full overflow-y-auto px-6 py-5"
       onKeyDown={(e) => {
         if (e.key === "Enter" && e.target instanceof HTMLInputElement) {
           e.preventDefault();
@@ -121,14 +114,14 @@ export default function ChemistryPanel({
         }
       }}
     >
-      <div ref={topRef} className="mx-auto flex max-w-3xl flex-col gap-8">
+      <div ref={topRef} className="mx-auto flex max-w-3xl flex-col gap-6">
         <section className="flex flex-col gap-4">
-          <h2 className="text-xs uppercase text-accent">{editing ? `Editing reaction ${editing.index + 1}` : "Reaction"}</h2>
-          <div className="grid gap-3 sm:grid-cols-[1fr_auto_1fr] sm:items-end">
-            {box("Reactants", "reactants", "2H2 + O2")}
+          <Heading cmd={editing ? `\\reaction ${editing.index + 1}` : "\\reaction"} note={editing ? "editing the one in your paper" : "an equation, written with mhchem"} />
+          <div className="grid gap-3 @md:grid-cols-[1fr_auto_1fr] @md:items-end">
+            {box("reactants", "reactants", "2H2 + O2")}
             <label className="block">
-              <span className={LABEL}>Arrow</span>
-              <select className={INPUT} value={r.arrow} onChange={(e) => set({ arrow: e.target.value as ArrowKind })}>
+              <span className={LABEL}>arrow</span>
+              <select className={CODE} value={r.arrow} onChange={(e) => set({ arrow: e.target.value as ArrowKind })}>
                 {ARROWS.map((a) => (
                   <option key={a.value} value={a.value} className="bg-ink">
                     {a.label}
@@ -136,98 +129,61 @@ export default function ChemistryPanel({
                 ))}
               </select>
             </label>
-            {box("Products", "products", "2H2O")}
+            {box("products", "products", "2H2O")}
           </div>
-          <div className="grid gap-3 sm:grid-cols-2">
-            {box("Above the arrow (optional)", "above", "\\Delta")}
-            {box("Below the arrow (optional)", "below", "Pt")}
+          <div className="grid gap-3 @sm:grid-cols-2">
+            {box("over the arrow (optional)", "above", "\\Delta")}
+            {box("under the arrow (optional)", "below", "Pt")}
           </div>
           <div>
-            <span className={LABEL}>Layout</span>
-            <div className="flex flex-wrap gap-1.5">
-              {LAYOUTS.map((l) => (
-                <button
-                  key={l.value}
-                  type="button"
-                  aria-pressed={r.layout === l.value}
-                  onClick={() => set({ layout: l.value })}
-                  className={`${CHOICE} ${r.layout === l.value ? "border-accent bg-accent text-ink" : "border-accent/50 text-accent hover:bg-accent hover:text-ink"}`}
-                >
-                  {l.label}
-                </button>
-              ))}
-            </div>
+            <span className={LABEL}>layout</span>
+            <Choice options={LAYOUTS} value={r.layout} onPick={(layout) => set({ layout })} />
           </div>
-          <div className="flex min-h-24 items-center justify-center border border-dashed border-paper/25 px-4 text-lg text-paper">
-            {problem ? <p className="text-xs text-[#F687B3]">{problem}</p> : <div dangerouslySetInnerHTML={{ __html: render(reactionToCe(r), true) }} />}
+          {/* the reaction as it will look */}
+          <div className="flex min-h-24 items-center justify-center overflow-x-auto border border-rule bg-ink px-4 text-lg text-paper">
+            {problem ? <Problem text={problem} /> : <div dangerouslySetInnerHTML={{ __html: render(reactionToCe(r), true) }} />}
           </div>
           <div className="flex flex-wrap items-center gap-3">
             <button type="button" disabled={!!problem} onClick={submit} className={PRIMARY}>
-              {editing ? "Update in paper ↻" : "Insert at cursor ↵"}
+              {editing ? "update in paper ↻" : "insert at cursor ↵"}
             </button>
             {editing ? (
               <button type="button" className={SMALL} onClick={() => setEditing(null)}>
-                Cancel
+                cancel
               </button>
             ) : (
-              <span className="text-xs text-paper/40">Goes where your cursor was in the LaTeX, then takes you there.</span>
+              <span className={HINT}>goes where your cursor was in the latex, then takes you there.</span>
             )}
-            {notice && <span className="text-xs text-paper/70">{notice}</span>}
+            {notice && <span className={NOTICE}>{notice}</span>}
           </div>
         </section>
 
-        <section className="flex flex-col gap-3">
-          <h2 className="text-xs uppercase text-accent">Cheat sheet</h2>
-          <div className="grid gap-2 sm:grid-cols-2">
-            {CHEAT_SHEET.map(([code, meaning]) => (
-              <div key={code} className="flex items-center justify-between gap-3 border border-paper/10 px-3 py-2">
-                <code className="font-mono text-sm text-paper/80">{code}</code>
-                <span className="text-paper" dangerouslySetInnerHTML={{ __html: render(`\\ce{${code}}`, false) }} />
-                <span className="text-[10px] uppercase text-paper/40">{meaning}</span>
-              </div>
-            ))}
-          </div>
-          <p className="text-xs text-paper/40">Greek letters work above and below the arrow: \Delta for heat, \alpha, \beta, …</p>
-        </section>
-
-        <section className="flex flex-col gap-3">
-          <h2 className="text-xs uppercase text-accent">In your paper ({inPaper.length})</h2>
-          {inPaper.length === 0 && <p className="text-xs text-paper/40">No reactions yet.</p>}
+        <InPaperList count={inPaper.length} noun={["reaction", "reactions"]}>
           {inPaper.map((f, i) => {
             const editable = parseCe(f.ce) !== null;
             return (
-              <div
+              <InPaper
                 key={`${i}-${f.ce}`}
-                className={`group relative border px-3 pb-1 pt-6 text-paper transition-colors ${editing?.index === i ? "border-accent" : "border-paper/10 hover:border-paper/30"}`}
+                label={LAYOUT_NAMES[f.layout]}
+                active={editing?.index === i}
+                editable={editable}
+                editTitle={editable ? "Edit it in the boxes above" : "Written by hand: edit it in the LaTeX"}
+                onEdit={() => startEdit(f, i)}
+                confirming={confirming === i}
+                onAskDelete={() => setConfirming(i)}
+                onDelete={() => remove(f)}
+                onKeep={() => setConfirming(null)}
               >
-                <span className="absolute left-3 top-2 text-[10px] uppercase text-paper/35">{LAYOUT_NAMES[f.layout]}</span>
-                <div className="overflow-x-auto" dangerouslySetInnerHTML={{ __html: render(f.ce, true) }} />
-                {/* hover (or keyboard focus) shows the actions; a pending delete stays visible */}
-                <div className={`absolute right-2 top-2 flex gap-1.5 transition-opacity ${confirming === i ? "opacity-100" : "opacity-0 group-hover:opacity-100 group-focus-within:opacity-100"}`}>
-                  {confirming === i ? (
-                    <>
-                      <button type="button" className={ACTION} onClick={() => remove(f)}>
-                        Delete it
-                      </button>
-                      <button type="button" className={ACTION} onClick={() => setConfirming(null)}>
-                        Keep
-                      </button>
-                    </>
-                  ) : (
-                    <>
-                      <button type="button" className={ACTION} disabled={!editable} title={editable ? "Edit" : "Written by hand: edit it in the LaTeX"} onClick={() => startEdit(f, i)}>
-                        Edit
-                      </button>
-                      <button type="button" className={ACTION} onClick={() => setConfirming(i)}>
-                        Delete
-                      </button>
-                    </>
-                  )}
-                </div>
-              </div>
+                <div className="overflow-x-auto text-[14px] text-paper [&_.katex-display]:my-1.5 [&_.katex-display>.katex]:text-left" dangerouslySetInnerHTML={{ __html: render(f.ce, true) }} />
+              </InPaper>
             );
           })}
-        </section>
+        </InPaperList>
+
+        <Fold name="\mhchem" summary="cheat sheet: charges, states, gases, hydrates, isotopes">
+          <Sheet rows={CHEAT_SHEET} codeWidth="w-24" show={(code) => <span className="text-paper" dangerouslySetInnerHTML={{ __html: render(`\\ce{${code}}`, false) }} />} />
+          <p className={`mt-3 ${HINT}`}>greek letters work over and under the arrow: \Delta for heat, \alpha, \beta, …</p>
+        </Fold>
 
         {children}
       </div>

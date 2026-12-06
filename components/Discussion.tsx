@@ -17,7 +17,7 @@ function ago(ms: number) {
   if (s < 3600) return `${Math.floor(s / 60)}M AGO`;
   if (s < 86400) return `${Math.floor(s / 3600)}H AGO`;
   if (s < 7 * 86400) return `${Math.floor(s / 86400)}D AGO`;
-  return new Date(ms).toLocaleDateString("en-US", { month: "short", day: "numeric" }).toUpperCase();
+  return new Date(ms).toLocaleDateString("en-US", { month: "short", day: "numeric" }).toLowerCase();
 }
 
 export default function Discussion({ kind, targetId, me, postAuthorId, onCount }: { kind: PostKind; targetId: string; me: string | null; postAuthorId: string; onCount: (n: number) => void }) {
@@ -89,12 +89,12 @@ export default function Discussion({ kind, targetId, me, postAuthorId, onCount }
       </Link>
       <div className="min-w-0 flex-1">
         <p className="text-xs">
-          <Link href={`/u/${c.authorId}`} className="uppercase text-paper/85 underline-offset-4 hover:underline">
+          <Link href={`/u/${c.authorId}`} className="text-soft underline-offset-4 hover:underline">
             {nameOf(c.authorId)}
           </Link>{" "}
-          <span className="text-paper/40">· {ago(c.createdAt)}</span>
+          <span className="text-faint">· {ago(c.createdAt)}</span>
         </p>
-        <MathText text={c.body} className="mt-1 text-sm leading-6 text-paper/85" />
+        <MathText text={c.body} className="mt-1 text-sm leading-6 text-soft" />
         <div className="mt-2 flex gap-2">
           {me && myName && (
             <IconButton small label="Reply" onClick={() => setReplyTo(parent)}>
@@ -125,32 +125,32 @@ export default function Discussion({ kind, targetId, me, postAuthorId, onCount }
   const threads = (comments ?? []).filter((c) => c.replyTo === null);
   return (
     <div className="mt-5 flex flex-col gap-5 border-l border-accent/30 pl-5">
-      {comments === null && <p className="text-xs uppercase text-paper/40">Loading…</p>}
-      {comments?.length === 0 && <p className="text-xs uppercase text-paper/40">No discussion yet. Start it.</p>}
+      {comments === null && <p className="text-xs lowercase text-faint">Loading…</p>}
+      {comments?.length === 0 && <p className="text-xs lowercase text-faint">No discussion yet. Start it.</p>}
       {threads.map((t) => {
         const replies = (comments ?? []).filter((c) => c.replyTo === t.id);
         return (
           <div key={t.id} className="flex flex-col gap-4">
             {row(t, t)}
-            {replies.length > 0 && <div className="ml-10 flex flex-col gap-4 border-l border-paper/10 pl-4">{replies.map((r) => row(r, t))}</div>}
+            {replies.length > 0 && <div className="ml-10 flex flex-col gap-4 border-l border-rule pl-4">{replies.map((r) => row(r, t))}</div>}
           </div>
         );
       })}
 
       {!me ? (
-        <Link href="/sign-in" className="text-xs uppercase text-accent underline-offset-4 hover:underline">
+        <Link href="/sign-in" className="text-xs lowercase text-accent underline-offset-4 hover:underline">
           Sign in to join the discussion →
         </Link>
       ) : myName === null ? (
-        <Link href="/settings" className="text-xs uppercase text-accent underline-offset-4 hover:underline">
+        <Link href="/settings" className="text-xs lowercase text-accent underline-offset-4 hover:underline">
           Set your public name in Settings first →
         </Link>
       ) : myName === undefined ? null : (
         <div className="flex flex-col gap-2">
           {replyTo && (
-            <p className="flex items-center gap-2 text-[11px] uppercase text-paper/50">
+            <p className="flex items-center gap-2 text-[11px] lowercase text-muted">
               Replying to {nameOf(replyTo.authorId)}
-              <button type="button" aria-label="Stop replying" onClick={() => setReplyTo(null)} className="text-paper/60 hover:text-paper">
+              <button type="button" aria-label="Stop replying" onClick={() => setReplyTo(null)} className="text-muted hover:text-paper">
                 ✕
               </button>
             </p>
@@ -168,14 +168,14 @@ export default function Discussion({ kind, targetId, me, postAuthorId, onCount }
                   post(); // ⌘↵ posts
                 }
               }}
-              className="min-h-10 flex-1 border border-accent/40 bg-transparent px-3 py-2 text-sm text-paper outline-none placeholder:text-paper/35 focus:border-accent"
+              className="min-h-10 flex-1 border border-accent/40 bg-transparent px-3 py-2 text-sm text-paper outline-none placeholder:text-faint focus:border-accent"
             />
             <IconButton label={busy ? "Posting…" : "Post (⌘↵)"} disabled={busy || !body.trim()} onClick={post}>
               <Icon.send />
             </IconButton>
           </div>
-          <p className="flex justify-between text-[10px] uppercase text-paper/35">
-            <span>{error && <span className="text-[#F687B3]">{error}</span>}</span>
+          <p className="flex justify-between text-[10px] lowercase text-faint">
+            <span>{error && <span className="text-[#dc322f]">{error}</span>}</span>
             <span className="font-mono">
               {body.length}/{MAX_COMMENT}
             </span>

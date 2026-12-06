@@ -60,11 +60,11 @@ export default function PrivacyPage() {
       <SiteHeader />
 
       <section className="mx-auto max-w-[1500px] px-6 py-20 lg:px-12 lg:py-28">
-        <p className="mb-6 text-xs font-medium text-paper/65">LOCUS / PRIVACY</p>
-        <h1 className="max-w-4xl text-5xl font-semibold leading-[1.06] tracking-[-0.045em] md:text-7xl">
-          Privacy.
+        <p className="mb-6 font-mono text-sm text-muted">\privacy</p>
+        <h1 className="max-w-4xl text-5xl font-normal leading-[1.06] md:text-7xl">
+          privacy.
         </h1>
-        <p className="mt-7 max-w-xl text-base leading-8 text-paper/80 md:text-lg">
+        <p className="mt-7 max-w-xl text-base leading-8 text-soft md:text-lg">
           What locus stores about you, and what it never does.
         </p>
       </section>
@@ -73,15 +73,15 @@ export default function PrivacyPage() {
         {SECTIONS.map((section) => (
           <div
             key={section.heading}
-            className="grid gap-4 border-t border-paper/40 py-10 md:grid-cols-[220px_minmax(0,1fr)] md:gap-12"
+            className="grid gap-4 border-t border-rule-strong py-10 md:grid-cols-[220px_minmax(0,1fr)] md:gap-12"
           >
-            <h2 className="text-xs font-medium text-paper/75">
-              {section.heading.toUpperCase()}
+            <h2 className="text-xs font-medium text-soft">
+              {section.heading.toLowerCase()}
             </h2>
-            <p className="max-w-2xl text-base leading-8 text-paper/80">{section.body}</p>
+            <p className="max-w-2xl text-base leading-8 text-soft">{section.body}</p>
           </div>
         ))}
-        <p className="border-t border-paper/40 pt-10 text-xs text-paper/55">Last updated {LAST_UPDATED}.</p>
+        <p className="border-t border-rule-strong pt-10 text-xs text-muted">Last updated {LAST_UPDATED}.</p>
       </section>
 
       <SiteFooter />

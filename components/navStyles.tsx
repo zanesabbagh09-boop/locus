@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 
-// Shared look for every sidebar button: a square outline, uppercase, letter-spaced.
+// Shared look for every sidebar button: a square outline, lowercase, letter-spaced.
 export const ITEM =
   "flex w-full items-center gap-3 border px-4 py-3 text-xs font-medium transition-colors";
 export const INACTIVE = "border-accent/50 text-accent hover:bg-accent hover:text-ink";

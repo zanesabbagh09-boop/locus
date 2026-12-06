@@ -1,26 +1,53 @@
 "use client";
 
-import { Suspense, useEffect, useState } from "react";
+import { Suspense, useEffect, useState, type CSSProperties } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import SiteHeader from "@/components/SiteHeader";
 import SiteFooter from "@/components/SiteFooter";
 import PdfViewer from "@/components/PdfViewer";
 import ReportLink from "@/components/ReportLink";
+import Avatar from "@/components/Avatar";
+import GraphView from "@/components/GraphView";
+import MathText from "@/components/MathText";
+import Discussion from "@/components/Discussion";
+import BuildOnBox from "@/components/BuildOnBox";
+import PostActions from "@/components/PostActions";
+import LogoMark from "@/components/LogoMark";
+import { IdeaPost } from "@/components/FeedCards";
+import { fieldColor, fieldHex } from "@/lib/fields";
 import { getPublicationBySlug, type Publication } from "@/lib/publications";
+import { listIdeas, type Idea } from "@/lib/ideas";
+import { avatarsFor } from "@/lib/profile/avatar";
+import { commentCountsFor } from "@/lib/social/comments";
+import { endorsementsFor, postKey, setVote, type EndorseState, type Vote } from "@/lib/social/endorse";
+import { createClient } from "@/lib/supabase/client";
 
-function formatDate(ms: number) {
-  return new Date(ms).toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" });
-}
+// The reading page. Written like the paper's own LaTeX: a \paper[field] header with the field's bar,
+// the title and author, the abstract between \begin{abstract} and \end{abstract}, the same actions as on
+// Discover, then the paper itself on the editor's dark desk, its contents and ★ figure beside it,
+// the ideas that build on it, and the discussion.
 
-const PRIMARY =
-  "border border-paper bg-paper px-5 py-3 text-xs font-semibold text-ink transition-colors hover:bg-transparent hover:text-paper";
-const TEXT_LINK = "text-sm font-medium underline underline-offset-4 transition-opacity hover:opacity-60";
+const NO_ENDORSE: EndorseState = { count: 0, mine: false, up: 0, down: 0, vote: 0 };
+const longDate = (ms: number) => new Date(ms).toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" }).toLowerCase();
+const shortDate = (ms: number) => new Date(ms).toLocaleDateString("en-US", { month: "short", day: "numeric" }).toLowerCase();
+
+const PRIMARY = "border border-accent bg-accent px-3 py-1.5 font-mono text-[13px] text-ink transition-colors hover:bg-transparent hover:text-accent";
+const BUTTON = "border border-rule px-3 py-1.5 font-mono text-[13px] text-soft transition-colors hover:border-accent hover:text-accent";
+const NOTE = "font-mono text-[12px] text-faint";
 
 function ReadingPage() {
   const { slug } = useParams<{ slug: string }>();
   const [publication, setPublication] = useState<Publication | null | undefined>(undefined); // undefined = loading
   const [loadError, setLoadError] = useState(""); // set when loading FAILED (different from not found)
+  const [me, setMe] = useState<string | null>(null);
+  const [endorse, setEndorse] = useState<EndorseState>(NO_ENDORSE);
+  const [comments, setComments] = useState(0);
+  const [ideas, setIdeas] = useState<Idea[]>([]); // ideas that build on this paper, newest first
+  const [avatars, setAvatars] = useState<Record<string, string>>({});
+  const [building, setBuilding] = useState(false); // the "build on this" box is open
+  const [pages, setPages] = useState<number | null>(null);
+  const [page, setPage] = useState(1);
 
   useEffect(() => {
     let cancelled = false;
@@ -38,74 +65,307 @@ function ReadingPage() {
     };
   }, [slug]);
 
+  useEffect(() => {
+    createClient()
+      .auth.getSession()
+      .then(({ data }) => setMe(data.session?.user.id ?? null))
+      .catch(() => {});
+  }, []);
+
+  // The tab says what you're reading.
+  useEffect(() => {
+    if (publication) document.title = `${publication.title} · locus`;
+  }, [publication]);
+
+  // Its score (and your vote), how many comments, and which ideas build on it.
+  const id = publication?.id;
+  const authorId = publication?.authorId;
+  useEffect(() => {
+    if (!id || !authorId) return;
+    let cancelled = false;
+    endorsementsFor([{ kind: "paper", id }], me)
+      .then((r) => !cancelled && setEndorse(r[postKey("paper", id)] ?? NO_ENDORSE))
+      .catch(() => {});
+    commentCountsFor([{ kind: "paper", id }])
+      .then((r) => !cancelled && setComments(r[postKey("paper", id)] ?? 0))
+      .catch(() => {});
+    listIdeas()
+      .then((all) => {
+        if (cancelled) return;
+        const mine = all.filter((i) => i.buildsOn === id).sort((a, b) => b.createdAt - a.createdAt);
+        setIdeas(mine);
+        return avatarsFor([authorId, ...mine.map((i) => i.authorId)]).then((a) => !cancelled && setAvatars(a));
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [id, authorId, me]);
+
+  // Vote: the arrows change at once; if saving fails, they change back. Same arrow again = take it back.
+  async function castVote(want: Vote) {
+    if (!id) return;
+    const before = endorse;
+    const vote: Vote = before.vote === want ? 0 : want;
+    const up = before.up - (before.vote === 1 ? 1 : 0) + (vote === 1 ? 1 : 0);
+    const down = before.down - (before.vote === -1 ? 1 : 0) + (vote === -1 ? 1 : 0);
+    setEndorse({ up, down, count: up - down, vote, mine: vote === 1 });
+    try {
+      await setVote("paper", id, vote);
+    } catch {
+      setEndorse(before);
+    }
+  }
+
   return (
     <main className="min-h-screen bg-ink text-paper">
       <SiteHeader />
 
       {publication === undefined && (
-        <section className="mx-auto max-w-[1500px] px-6 py-20 lg:px-12 lg:py-28">
-          <p className="text-xs font-medium text-paper/65">LOADING…</p>
+        <section className="mx-auto flex max-w-[1180px] items-center gap-4 px-6 py-24 lg:px-12">
+          <LogoMark size={28} className="animate-[spin_5s_linear_infinite] text-accent" />
+          <p className={NOTE}>% opening the paper…</p>
         </section>
       )}
 
       {publication === null && (
-        <section className="mx-auto max-w-[1500px] px-6 py-20 lg:px-12 lg:py-28">
-          <p className="mb-6 text-xs font-medium text-paper/65">LOCUS / PUBLICATION</p>
-          <h1 className="text-5xl font-semibold leading-[1.06] tracking-[-0.045em]">{loadError ? "This publication could not be loaded." : "Publication not found."}</h1>
-          <p className="mt-7 max-w-xl text-base leading-8 text-paper/80">
-            {loadError || "It may have been unpublished, or the link is mistyped."}
-          </p>
-          <Link href="/" className={`mt-6 inline-block ${TEXT_LINK}`}>
-            Back to Discover →
+        <section className="mx-auto max-w-[1180px] px-6 py-20 lg:px-12 lg:py-28">
+          <p className="font-mono text-[13px] text-muted">{"\\paper"}</p>
+          <h1 className="mt-4 text-[44px] leading-tight text-paper">{loadError ? "this paper couldn't be loaded." : "no paper here."}</h1>
+          <p className="mt-4 max-w-xl text-[17px] leading-8 text-soft">{loadError || "it may have been unpublished, or the link is mistyped."}</p>
+          <Link href="/" className="mt-6 inline-block font-mono text-[13px] text-accent underline-offset-4 hover:underline">
+            {"\\discover"} →
           </Link>
         </section>
       )}
 
       {publication && (
-        <>
-          {/* Title block */}
-          <section className="mx-auto max-w-[1500px] px-6 py-20 lg:px-12 lg:py-24">
-            <p className="mb-6 text-xs font-medium text-paper/65">
-              LOCUS / {publication.field.toUpperCase()}
-            </p>
-            <h1 className="max-w-5xl text-5xl font-semibold leading-[1.06] tracking-[-0.045em] md:text-7xl">
-              {publication.title}
-            </h1>
-            <p className="mt-7 text-sm text-paper/75">
-              {publication.authorName} · {formatDate(publication.publishedAt)}
-              {publication.updatedAt - publication.publishedAt > 60_000 && (
-                <span className="text-paper/55"> · updated {formatDate(publication.updatedAt)}</span>
-              )}
-            </p>
-
-            {publication.abstract && (
-              <p className="mt-8 max-w-2xl whitespace-pre-line text-base leading-8 text-paper/80 md:text-lg">
-                {publication.abstract}
-              </p>
-            )}
-
-            <div className="mt-10 flex flex-wrap items-center gap-6">
-              <a href={`${publication.pdfUrl}&download=${publication.slug}.pdf`} className={PRIMARY}>
-                DOWNLOAD PDF ↓
-              </a>
-              <Link href="/" className={TEXT_LINK}>
-                Back to Discover
-              </Link>
-              <ReportLink kind="publication" targetId={publication.id} />
-            </div>
-          </section>
-
-          {/* The paper */}
-          <section className="mx-auto max-w-[1500px] px-6 pb-24 lg:px-12">
-            <div className="h-[85vh] border-y border-paper">
-              <PdfViewer url={publication.pdfUrl} />
-            </div>
-          </section>
-        </>
+        <Paper
+          p={publication}
+          me={me}
+          endorse={endorse}
+          onVote={castVote}
+          comments={comments}
+          onComments={setComments}
+          ideas={ideas}
+          avatars={avatars}
+          building={building}
+          onBuilding={setBuilding}
+          onIdea={(idea) => {
+            setIdeas((list) => [idea, ...list]);
+            setBuilding(false);
+          }}
+          pages={pages}
+          page={page}
+          onPages={setPages}
+          onPage={setPage}
+        />
       )}
 
       <SiteFooter />
     </main>
+  );
+}
+
+function Paper({
+  p,
+  me,
+  endorse,
+  onVote,
+  comments,
+  onComments,
+  ideas,
+  avatars,
+  building,
+  onBuilding,
+  onIdea,
+  pages,
+  page,
+  onPages,
+  onPage,
+}: {
+  p: Publication;
+  me: string | null;
+  endorse: EndorseState;
+  onVote: (v: Vote) => void;
+  comments: number;
+  onComments: (n: number) => void;
+  ideas: Idea[];
+  avatars: Record<string, string>;
+  building: boolean;
+  onBuilding: (open: boolean) => void;
+  onIdea: (idea: Idea) => void;
+  pages: number | null;
+  page: number;
+  onPages: (n: number) => void;
+  onPage: (n: number) => void;
+}) {
+  const color = fieldColor(p.field);
+  const mine = me !== null && me === p.authorId;
+  const updated = p.updatedAt - p.publishedAt > 60_000;
+  const download = `${p.pdfUrl}&download=${p.slug}.pdf`;
+
+  return (
+    <article className="mx-auto max-w-[1180px] px-6 pb-24 pt-10 lg:px-12 lg:pt-14" style={{ "--field": color, "--tone": color } as CSSProperties}>
+      {/* \paper[field] · date, the title and who wrote it, on the field's bar */}
+      <header className="locus-rise border-l-2 border-[var(--field)] pl-5 md:pl-7">
+        <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1 font-mono text-[13px]">
+          <span>
+            <span className="text-muted">{"\\paper"}</span>
+            <span className="text-faint">[</span>
+            <span style={{ color }}>{p.field.toLowerCase()}</span>
+            <span className="text-faint">]</span>
+          </span>
+          <span className="text-faint">
+            {longDate(p.publishedAt)}
+            {updated && <> · updated {longDate(p.updatedAt)}</>}
+          </span>
+        </div>
+        <h1 className="mt-4 max-w-4xl text-[38px] leading-[1.1] text-paper md:text-[54px] md:leading-[1.06]">
+          <MathText inline text={p.title} />
+        </h1>
+        <Link href={`/u/${p.authorId}`} className="mt-5 inline-flex items-center gap-2.5 text-[17px] text-soft transition-colors hover:text-paper">
+          <Avatar url={avatars[p.authorId]} name={p.authorName} size={26} color={fieldHex(p.field)} />
+          {p.authorName}
+        </Link>
+      </header>
+
+      {/* the abstract, the way the paper writes it */}
+      {p.abstract && (
+        <section className="mt-10 max-w-3xl">
+          <p className="font-mono text-[12.5px]">
+            <span className="text-[#859900]">\begin</span>
+            <span className="text-faint">{"{"}</span>
+            <span className="text-[#6c71c4]">abstract</span>
+            <span className="text-faint">{"}"}</span>
+          </p>
+          <MathText text={p.abstract} className="my-3 whitespace-pre-line border-l border-rule pl-5 text-[17px] leading-8 text-soft" />
+          <p className="font-mono text-[12.5px]">
+            <span className="text-[#859900]">\end</span>
+            <span className="text-faint">{"{"}</span>
+            <span className="text-[#6c71c4]">abstract</span>
+            <span className="text-faint">{"}"}</span>
+          </p>
+        </section>
+      )}
+
+      {/* the same actions as on Discover; the pdf, and (for the author) a way back into the editor */}
+      <div className="mt-9 flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-y border-rule py-1.5">
+        <PostActions
+          endorse={endorse}
+          signedIn={me !== null}
+          isMine={mine}
+          onVote={onVote}
+          discuss={{ count: comments, open: false, onToggle: () => document.getElementById("discussion")?.scrollIntoView({ behavior: "smooth", block: "start" }) }}
+          buildOn={{ count: ideas.length, open: building, onToggle: () => onBuilding(!building) }}
+          cite={p}
+        />
+        <div className="flex items-center gap-2">
+          {mine && p.documentId && (
+            <Link href={`/documents/${p.documentId}`} className={BUTTON} title="Open it in the editor">
+              {"\\edit"}
+            </Link>
+          )}
+          <a href={download} className={PRIMARY} title="Download the PDF">
+            ↓ .pdf
+          </a>
+          {!mine && <ReportLink kind="publication" targetId={p.id} small />}
+        </div>
+      </div>
+      {building && (
+        <div className="max-w-2xl">
+          <BuildOnBox paper={p} signedIn={me !== null} onPosted={onIdea} />
+        </div>
+      )}
+
+      {/* the paper on the desk; its contents and ★ figure beside it */}
+      <div className="mt-10 grid gap-x-10 gap-y-10 lg:grid-cols-[minmax(0,1fr)_250px]">
+        <section aria-label="The paper" className="min-w-0">
+          <div className="flex h-10 items-center justify-between border border-b-0 border-rule bg-panel px-4 font-mono text-[12.5px]">
+            <span className="text-soft">{"\\pdf"}</span>
+            <span className="text-faint">
+              {pages === null ? "loading…" : (
+                <>
+                  <span className="hidden lg:inline">page {Math.min(page, pages)} / </span>
+                  {pages} {pages === 1 ? "page" : "pages"}
+                </>
+              )}
+            </span>
+          </div>
+          {/* Wide screens: a scrolling desk. Phones: the pages simply flow down the page (no scroll inside a scroll). */}
+          <div className="locus-desk relative min-h-[420px] border border-rule lg:h-[82vh]">
+            <PdfViewer url={p.pdfUrl} onPageCount={onPages} onPage={onPage} className="px-3 py-4 max-lg:relative lg:absolute lg:inset-0 lg:overflow-auto lg:px-6 lg:py-6" />
+          </div>
+        </section>
+
+        <aside className="flex flex-col gap-9 lg:sticky lg:top-8 lg:self-start">
+          {p.sections.length > 0 && (
+            <nav aria-label="Contents">
+              <p className={NOTE}>% contents</p>
+              <ol className="mt-3 flex flex-col gap-2">
+                {p.sections.map((s, i) => (
+                  <li key={i} className="flex items-baseline gap-3 font-mono text-[13px] leading-5 text-soft">
+                    <span className="w-4 shrink-0 text-right tabular-nums text-faint">{i + 1}</span>
+                    <span>{s.toLowerCase()}</span>
+                  </li>
+                ))}
+              </ol>
+            </nav>
+          )}
+          {p.featuredGraph && (
+            <figure>
+              <p className={NOTE}>% figure ★</p>
+              <div className="mt-3 border border-rule bg-panel px-2 pb-1 pt-2">
+                <GraphView graph={p.featuredGraph} color={fieldHex(p.field)} width={360} height={240} />
+              </div>
+              {p.featuredGraph.title && (
+                <figcaption className="mt-2 text-[14px] leading-6 text-soft">
+                  <span className="font-bold text-paper">figure.</span> <MathText inline text={p.featuredGraph.title} />
+                </figcaption>
+              )}
+            </figure>
+          )}
+          <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1.5 font-mono text-[12.5px]">
+            <dt className="text-faint">\field</dt>
+            <dd style={{ color }}>{p.field.toLowerCase()}</dd>
+            <dt className="text-faint">\date</dt>
+            <dd className="text-soft">{shortDate(p.publishedAt)}</dd>
+            {pages !== null && (
+              <>
+                <dt className="text-faint">\pages</dt>
+                <dd className="text-soft">{pages}</dd>
+              </>
+            )}
+            <dt className="text-faint">\buildson</dt>
+            <dd className="text-soft">{ideas.length === 1 ? "1 idea" : `${ideas.length} ideas`}</dd>
+          </dl>
+        </aside>
+      </div>
+
+      {/* the ideas it started */}
+      {ideas.length > 0 && (
+        <section className="mt-16">
+          <h2 className="font-mono text-[13px] text-muted">
+            {"\\buildson"} <span className="text-faint">% {ideas.length === 1 ? "1 idea builds" : `${ideas.length} ideas build`} on this paper</span>
+          </h2>
+          <div className="mt-4 grid gap-3 md:grid-cols-2">
+            {ideas.map((idea) => (
+              <IdeaPost key={idea.id} idea={idea} avatarUrl={avatars[idea.authorId]} date={shortDate(idea.createdAt)} />
+            ))}
+          </div>
+        </section>
+      )}
+
+      {/* the discussion, always open here */}
+      <section id="discussion" className="mt-16 max-w-3xl scroll-mt-8">
+        <h2 className="font-mono text-[13px] text-muted">
+          {"\\discussion"} <span className="text-faint">% {comments === 0 ? "no comments yet" : comments === 1 ? "1 comment" : `${comments} comments`}</span>
+        </h2>
+        <div className="mt-2">
+          <Discussion kind="paper" targetId={p.id} me={me} postAuthorId={p.authorId} onCount={onComments} />
+        </div>
+      </section>
+    </article>
   );
 }
 

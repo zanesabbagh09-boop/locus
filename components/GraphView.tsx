@@ -1,15 +1,23 @@
 import { useId } from "react";
 import type { GraphSpec } from "@/lib/graphs/types";
-import { expandGraph, type ExpandedSeries } from "@/lib/graphs/expand";
-import { evaluate, parse, sampleFunction, type Node as ExprNode } from "@/lib/graphs/expr";
+import { prepareGraph, type PreparedSeries } from "@/lib/graphs/range";
 import { isHexColor, seriesColor } from "@/lib/graphs/colors";
 import { yLabelUpright } from "@/lib/graphs/pgf";
 
-const FRAME = "rgba(255, 255, 255, 0.35)";
-const AXIS = "rgba(255, 255, 255, 0.18)";
-const LABEL = "rgba(255, 255, 255, 0.7)";
-const SANS = { fontFamily: "var(--font-geist-sans), sans-serif" }; // same font as the site's buttons
+// The on-screen look (the PDF is drawn separately, by pgfplots):
+// two thin axis lines, a faint dot at every tick crossing instead of grid lines, crisp lines (glow is an option),
+// each series named at the end of its line (a dot legend underneath when that won't fit), small typewriter labels
+// (written as the author typed them: units like Hz keep their case), and notes as bright labels with a dashed
+// line down to a ring on what they point at. Colors come from the site's theme, so graphs follow solarized / night.
+const C = {
+  faint: "var(--color-faint)",
+  muted: "var(--color-muted)",
+  soft: "var(--color-soft)",
+  bright: "var(--color-bright)",
+};
+const MONO = { fontFamily: "var(--font-cm-mono), ui-monospace, monospace" };
 const DASH = { solid: undefined, dashed: "7 5", dotted: "1 4" } as const;
+const CHAR = 6.4; // about how wide one typewriter character is at 12px
 
 // A "nice" gap between ticks (1, 2 or 5 × a power of 10), aiming for about 5 ticks.
 function niceStep(range: number) {
@@ -25,7 +33,6 @@ function ticks(min: number, max: number) {
   return values;
 }
 const fmt = (v: number) => String(Math.round(v * 1e6) / 1e6);
-const NOTE = "rgba(255, 255, 255, 0.9)";
 // Tick text: very big or very small numbers as 1e+5 / 1e-4, so log axes stay readable.
 const tickText = (v: number) => (Math.abs(v) >= 1e5 || (v !== 0 && Math.abs(v) < 1e-3) ? v.toExponential(0) : fmt(v));
 // Log axis ticks: every power of 10 between the ends.
@@ -34,28 +41,33 @@ function logTicks(min: number, max: number) {
   for (let k = Math.ceil(Math.log10(min)), n = 0; k <= Math.floor(Math.log10(max)) && n < 50; k++, n++) out.push(10 ** k);
   return out;
 }
-// Like sampleFunction, but evenly spaced in log10(x), so curves stay smooth on a log x axis.
-function sampleLog(node: ExprNode, a: number, b: number, n: number): ([number, number] | null)[] {
-  const la = Math.log10(a);
-  const lb = Math.log10(b);
-  return Array.from({ length: n + 1 }, (_, i) => {
-    const x = 10 ** (la + ((lb - la) * i) / n);
-    const y = evaluate(node, x);
-    return Number.isFinite(y) ? ([x, y] as [number, number]) : null;
-  });
-}
 const plain = (s: string) => s.replace(/[$\\]/g, ""); // "$x$" → "x" for on-screen labels
 const clamp = (n: unknown, lo: number, hi: number, fallback: number) =>
   typeof n === "number" && Number.isFinite(n) ? Math.min(hi, Math.max(lo, n)) : fallback;
 
-function Marker({ shape, x, y, r, color }: { shape: string; x: number; y: number; r: number; color: string }) {
-  if (shape === "none") return null;
-  if (shape === "square") return <rect x={x - r} y={y - r} width={r * 2} height={r * 2} fill={color} />;
-  if (shape === "triangle") return <polygon points={`${x},${y - r * 1.2} ${x - r * 1.1},${y + r * 0.8} ${x + r * 1.1},${y + r * 0.8}`} fill={color} />;
-  return <circle cx={x} cy={y} r={r} fill={color} />;
+// "Spectrum" lines run through the Solarized accents, left to right.
+const SPECTRUM = ["#cb4b16", "#b58900", "#859900", "#2aa198", "#268bd2", "#6c71c4", "#d33682"];
+function spectrumAt(f: number) {
+  const t = Math.min(1, Math.max(0, f)) * (SPECTRUM.length - 1);
+  const i = Math.min(SPECTRUM.length - 2, Math.floor(t));
+  const mix = (a: string, b: string, k: number) => Math.round(parseInt(a, 16) * (1 - k) + parseInt(b, 16) * k);
+  const [a, b] = [SPECTRUM[i], SPECTRUM[i + 1]];
+  const ch = (o: number) => mix(a.slice(o, o + 2), b.slice(o, o + 2), t - i).toString(16).padStart(2, "0");
+  return `#${ch(1)}${ch(3)}${ch(5)}`;
 }
 
-type Prepared = { s: ExpandedSeries; color: string; segments: [number, number][][]; points: [number, number][] };
+// Data dots pop in one after another (capped, so long series don't take forever).
+const pop = (j: number) => ({ animationDelay: `${Math.min(j * 18, 700)}ms` });
+
+function Marker({ shape, x, y, r, color, j }: { shape: string; x: number; y: number; r: number; color: string; j: number }) {
+  if (shape === "none") return null;
+  const common = { fill: color, className: "locus-pop", style: pop(j) };
+  if (shape === "square") return <rect x={x - r} y={y - r} width={r * 2} height={r * 2} {...common} />;
+  if (shape === "triangle") return <polygon points={`${x},${y - r * 1.2} ${x - r * 1.1},${y + r * 0.8} ${x + r * 1.1},${y + r * 0.8}`} {...common} />;
+  return <circle cx={x} cy={y} r={r} {...common} />;
+}
+
+type Prepared = PreparedSeries & { color: string };
 
 type Props = {
   graph: GraphSpec;
@@ -65,112 +77,73 @@ type Props = {
   compact?: boolean; // no numbers or labels: for small previews
 };
 
-export default function GraphView({ graph, color = "#7AA2FF", width = 480, height = 300, compact = false }: Props) {
+export default function GraphView({ graph, color = "#268bd2", width = 480, height = 300, compact = false }: Props) {
   const uid = useId().replace(/[^a-zA-Z0-9_-]/g, "");
   const clipId = `clip${uid}`;
   const glowId = `glow${uid}`;
-  const arrowId = `arrow${uid}`;
+  const specId = `spec${uid}`;
+  const glow = graph.glow === true;
   if (!(graph.xMax > graph.xMin)) {
-    return <p className="text-xs uppercase text-paper/60">Set x-max above x-min</p>;
+    return <p className="font-mono text-xs lowercase text-muted">set x-max above x-min</p>;
   }
-  const eg = expandGraph(graph); // statistics series → plain lines and bars (box plots also set the x window)
-  const { xMin, xMax, categories } = eg;
-  // Log axes need positive ranges; values ≤ 0 can't be shown on them and are skipped.
-  const xLog = graph.xLog === true && xMin > 0;
-  const yLog = graph.yLog === true && !(typeof graph.yMin === "number" && graph.yMin <= 0);
+  // The y window, breaks at asymptotes and one shared scale are worked out in prepareGraph, which the PDF uses too.
+  const P = prepareGraph(graph, compact ? 80 : 200);
+  const { xMin, xMax, xLog, yLog, yMin, yMax } = P;
+  const categories = P.eg.categories; // box plots: one tick per group
   const ok = (x: number, y: number) => (!xLog || x > 0) && (!yLog || y > 0);
-  const sampleOn = (node: ExprNode, a: number, b: number, n: number) => (xLog ? sampleLog(node, a, b, n) : sampleFunction(node, a, b, n));
+  const prepared: Prepared[] = P.series.map((p) => ({ ...p, color: seriesColor(p.s, p.s.slot, color) })); // pieces of one series (trend, shading, box parts) share its color
 
-  // 1) Turn every series into drawable points, collecting all y-values to size the y-axis.
-  const prepared: Prepared[] = [];
-  const ys: number[] = [];
-  let hasFunction = false;
-  let hasBar = false;
-  eg.series.forEach((s) => {
-    const c = seriesColor(s, s.slot, color); // pieces of one series (trend, shading, box parts) share its color
-    if (s.kind === "function") {
-      let node;
-      try {
-        node = parse(s.expr);
-      } catch {
-        return; // an invalid formula is simply not drawn
-      }
-      hasFunction = true;
-      const segments: [number, number][][] = [[]];
-      const [d0, d1] = s.domain ?? [xMin, xMax]; // piecewise: only this piece's stretch
-      for (const p of sampleOn(node, d0, d1, compact ? 80 : 200)) {
-        if (p && ok(p[0], p[1])) {
-          segments[segments.length - 1].push(p);
-          ys.push(p[1]);
-        } else if (segments[segments.length - 1].length > 0) {
-          segments.push([]); // gap (e.g. 1/x at 0): start a new piece of line
-        }
-      }
-      prepared.push({ s, color: c, segments: segments.filter((seg) => seg.length > 1), points: [] });
-    } else {
-      const points = s.points.filter(([x, y]) => Number.isFinite(x) && Number.isFinite(y) && ok(x, y));
-      if (s.style === "bar") hasBar = true;
-      points.forEach(([, y], j) => {
-        ys.push(y);
-        const e = s.errors?.[j];
-        if (e) ys.push(...[y - e[0], y + e[1]].filter((v) => !yLog || v > 0)); // make room for error bars
-      });
-      const filled = s.style === "line" && s.fill === true && points.length > 1; // distribution curves
-      prepared.push({ s, color: c, segments: filled ? [points] : [], points });
+  // Series names: one per series the author named (helper pieces like shading stay out).
+  // Written at the end of each line when every named series has an end to write at and there's room;
+  // otherwise as a dot legend underneath.
+  const legend: { label: string; color: string; spectrum: boolean; end: [number, number] | null }[] = [];
+  const seen = new Set<number>();
+  prepared.forEach((p) => {
+    const label = plain(p.s.label ?? "").trim();
+    if (!label || p.s.quiet || seen.has(p.s.slot)) return;
+    seen.add(p.s.slot);
+    let end: [number, number] | null = null;
+    if (p.s.kind === "function") {
+      const seg = p.segments[p.segments.length - 1];
+      end = seg ? seg[seg.length - 1] : null;
+    } else if (p.s.style !== "bar" && p.points.length > 0 && !p.s.vectors) {
+      end = p.points.reduce((best, q) => (q[0] > best[0] ? q : best), p.points[0]);
     }
+    legend.push({ label: label.length > 24 ? label.slice(0, 23) + "…" : label, color: p.color, spectrum: p.s.spectrum === true, end });
   });
-
-  // 2) y-range. With formulas, ignore the top and bottom 2% so a spike (1/x near 0) doesn't flatten everything.
-  let yMin = 0;
-  let yMax = 1;
-  if (ys.length > 0) {
-    const sorted = [...ys].sort((a, b) => a - b);
-    yMin = hasFunction ? sorted[Math.floor(sorted.length * 0.02)] : sorted[0];
-    yMax = hasFunction ? sorted[Math.ceil(sorted.length * 0.98) - 1] : sorted[sorted.length - 1];
-  }
-  if (yLog) {
-    // log y: breathing room is a slice of a power of 10, not a fixed amount
-    if (!(yMin > 0)) {
-      yMin = 1;
-      yMax = 10;
-    }
-    if (yMax / yMin < 1.0001) {
-      yMin /= 10;
-      yMax *= 10;
-    }
-    const m = (Math.log10(yMax) - Math.log10(yMin)) * 0.1;
-    yMin = 10 ** (Math.log10(yMin) - m);
-    yMax = 10 ** (Math.log10(yMax) + m);
-  } else {
-    if (hasBar) {
-      yMin = Math.min(yMin, 0); // bars start at 0
-      yMax = Math.max(yMax, 0);
-    }
-    if (yMax - yMin < 1e-9) {
-      yMin -= 1;
-      yMax += 1;
-    }
-    const margin = (yMax - yMin) * 0.1; // breathing room above and below
-    yMin -= margin;
-    yMax += margin;
-  }
-
-  // A y-window the author typed wins over the automatic one (each end separately).
-  if (typeof graph.yMin === "number") yMin = graph.yMin;
-  if (typeof graph.yMax === "number") yMax = graph.yMax;
-  if (!(yMax > yMin)) yMax = yMin + 1;
+  const wanted = legend.length ? 22 + Math.max(...legend.map((l) => l.label.length)) * CHAR : 0; // room the names need
+  const endLabels = !compact && legend.length > 0 && legend.every((l) => l.end !== null) && wanted <= width * 0.3;
+  const showLegend = !compact && legend.length > 0 && !endLabels;
+  const endRoom = endLabels ? wanted : 0;
 
   // 3) Math coordinates → pixels.
   // An upright y label sits left of the tick numbers, halfway up, so leave room for both.
   const upright = yLabelUpright(graph);
-  const tickTextW = Math.max(1, ...(yLog ? logTicks(yMin, yMax) : ticks(yMin, yMax)).map((v) => tickText(v).length)) * 7.2; // about 7.2px per character
-  const labelTextW = plain(graph.yLabel).length * 8.6;
-  const padL = compact ? 6 : upright ? Math.ceil(20 + labelTextW + tickTextW) : 64;
-  const padR = compact ? 6 : 16;
-  const padT = compact ? 6 : 16;
-  const padB = compact ? 6 : 50;
-  const plotW = width - padL - padR;
-  const plotH = height - padT - padB;
+  const yTicks = yLog ? logTicks(yMin, yMax) : ticks(yMin, yMax);
+  const tickTextW = Math.max(1, ...yTicks.map((v) => tickText(v).length)) * CHAR;
+  const labelTextW = plain(graph.yLabel).length * 7.2;
+  let padL = compact ? 6 : upright ? Math.ceil(26 + labelTextW + tickTextW) : Math.ceil(36 + tickTextW);
+  const padR = compact ? 6 : 18 + endRoom;
+  const padT = compact ? 8 : 20;
+  const padB = compact ? 8 : 52 + (showLegend ? 26 : 0);
+  let plotW = width - padL - padR;
+  let plotH = height - padT - padB;
+  let H = height; // the drawing's height: one shared scale can make it shorter
+  if (P.equal) {
+    // One unit as long across as up: narrow the plot (kept centered) or make the whole drawing shorter.
+    const ux = plotW / (xMax - xMin);
+    const uy = plotH / (yMax - yMin);
+    if (ux > uy) {
+      const w = (xMax - xMin) * uy;
+      padL += (plotW - w) / 2;
+      plotW = w;
+    } else {
+      const h = (yMax - yMin) * ux;
+      H -= plotH - h;
+      plotH = h;
+    }
+  }
+  const rotX = Math.max(12, padL - tickTextW - 24); // where a rotated y label sits: just left of the numbers
   // Log axes: position by log10 of the value, so 1, 10, 100 are evenly spaced.
   const fx = (x: number) => (xLog ? Math.log10(x) : x);
   const fy = (y: number) => (yLog ? Math.log10(y) : y);
@@ -187,79 +160,110 @@ export default function GraphView({ graph, color = "#7AA2FF", width = 480, heigh
     return Math.max(2, Math.min(40, (gap / (xMax - xMin)) * plotW * 0.6));
   };
   const xTicks = categories ? categories.map((_, j) => j + 1) : xLog ? logTicks(xMin, xMax) : ticks(xMin, xMax); // box plots: one tick per group
-  const yTicks = yLog ? logTicks(yMin, yMax) : ticks(yMin, yMax);
   const scale = compact ? 0.7 : 1;
   const pointColor = (p: Prepared, j: number) => (isHexColor(p.s.pointColors?.[j]) ? p.s.pointColors![j] : p.color);
+  const bottom = padT + plotH;
+  const inX = (v: number) => v >= xMin - 1e-9 && v <= xMax + 1e-9;
+  const inY = (v: number) => v >= yMin - 1e-9 && v <= yMax + 1e-9;
+
+  // Legend layout: left to right (long names are already cut).
+  let legendX = padL;
+  const legendItems = legend.map((l) => {
+    const item = { ...l, text: l.label, x: legendX };
+    legendX += 22 + l.label.length * CHAR + 18;
+    return item;
+  });
+  // End labels: right of the plot, at their line's last height, nudged apart so none overlap.
+  const ends = endLabels
+    ? legend
+        .map((l) => {
+          const [ex, ey] = l.end!;
+          const y = Math.min(bottom, Math.max(padT, sy(Math.min(yMax, Math.max(yMin, ey)))));
+          return { ...l, ex: sx(ex), ey: y, y };
+        })
+        .sort((a, b) => a.y - b.y)
+    : [];
+  for (let k = 1; k < ends.length; k++) ends[k].y = Math.max(ends[k].y, ends[k - 1].y + 15);
+  const overflow = ends.length ? ends[ends.length - 1].y - (bottom + 4) : 0;
+  if (overflow > 0) for (const e of ends) e.y -= overflow;
+  const strokeOf = (p: Prepared) => (p.s.spectrum ? `url(#${specId})` : p.color);
+  const dotColor = (p: Prepared, x: number, j: number) => (p.s.spectrum ? spectrumAt((sx(x) - padL) / plotW) : pointColor(p, j));
 
   return (
-    <svg viewBox={`0 0 ${width} ${height}`} width="100%" style={{ maxWidth: width }} role="img" aria-label={graph.title || "Graph"} className="block">
+    <svg viewBox={`0 0 ${width} ${H}`} width="100%" style={{ maxWidth: width }} role="img" aria-label={graph.title || "Graph"} className="block overflow-visible">
       <defs>
-        <marker id={arrowId} viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
-          <path d="M0,0 L10,5 L0,10 z" fill={NOTE} />
-        </marker>
+        <linearGradient id={specId} gradientUnits="userSpaceOnUse" x1={padL} y1={0} x2={padL + plotW} y2={0}>
+          {SPECTRUM.map((c, k) => (
+            <stop key={c} offset={k / (SPECTRUM.length - 1)} stopColor={c} />
+          ))}
+        </linearGradient>
         <clipPath id={clipId}>
-          <rect x={padL} y={padT} width={plotW} height={plotH} />
+          <rect x={padL} y={padT - 4} width={plotW} height={plotH + 8} />
         </clipPath>
         {/* Glow: a blurred copy of the lines/dots, with the sharp original on top. */}
         <filter id={glowId} x="-20%" y="-20%" width="140%" height="140%">
-          <feGaussianBlur stdDeviation={compact ? 1.5 : 2.5} result="blur" />
+          <feGaussianBlur stdDeviation={compact ? 1.8 : 3.2} result="blur" />
           <feMerge>
+            <feMergeNode in="blur" />
             <feMergeNode in="blur" />
             <feMergeNode in="SourceGraphic" />
           </feMerge>
         </filter>
       </defs>
 
-      {/* Dashed frame, faint zero lines, small tick marks: no grid. */}
-      <rect x={padL} y={padT} width={plotW} height={plotH} fill="none" stroke={FRAME} strokeDasharray="4 4" />
-      {yMin < 0 && yMax > 0 && <line x1={padL} x2={padL + plotW} y1={sy(0)} y2={sy(0)} stroke={AXIS} />}
-      {xMin < 0 && xMax > 0 && <line x1={sx(0)} x2={sx(0)} y1={padT} y2={padT + plotH} stroke={AXIS} />}
-      {!compact && xTicks.map((v) => <line key={`kx${v}`} x1={sx(v)} x2={sx(v)} y1={padT + plotH} y2={padT + plotH + 5} stroke={FRAME} />)}
-      {!compact && yTicks.map((v) => <line key={`ky${v}`} x1={padL - 5} x2={padL} y1={sy(v)} y2={sy(v)} stroke={FRAME} />)}
+      {/* No frame, no grid lines: a faint dot where each pair of ticks cross, faint zero lines, one baseline. */}
+      <g style={{ fill: C.faint }} opacity={0.6}>
+        {xTicks.filter(inX).flatMap((xv) =>
+          yTicks.filter(inY).map((yv) => <circle key={`g${xv}:${yv}`} cx={sx(xv)} cy={sy(yv)} r={compact ? 0.8 : 1.1} />),
+        )}
+      </g>
+      {!yLog && yMin < 0 && yMax > 0 && <line x1={padL} x2={padL + plotW} y1={sy(0)} y2={sy(0)} style={{ stroke: C.faint }} opacity={0.55} />}
+      {!xLog && xMin < 0 && xMax > 0 && <line x1={sx(0)} x2={sx(0)} y1={padT} y2={bottom} style={{ stroke: C.faint }} opacity={0.55} />}
+      <line x1={padL} x2={padL + plotW} y1={bottom + 0.5} y2={bottom + 0.5} style={{ stroke: C.faint }} />
+      {!compact && <line x1={padL - 0.5} x2={padL - 0.5} y1={padT} y2={bottom} style={{ stroke: C.faint }} />}
+      {!compact && xTicks.filter(inX).map((v) => <line key={`kx${v}`} x1={sx(v)} x2={sx(v)} y1={bottom} y2={bottom + 5} style={{ stroke: C.faint }} />)}
 
       <g clipPath={`url(#${clipId})`}>
         {/* soft color under formula curves (unless turned off) */}
         {prepared.map((p, i) =>
-          (!yLog || p.s.closed) && (p.s.kind === "function" ? p.s.fill !== false : p.s.fill === true && p.segments.length > 0) ? (
-            <g key={`a${i}`}>
+          (!yLog || p.s.closed) && (p.s.kind === "function" ? p.s.fill !== false && !p.breaks : p.s.fill === true && p.segments.length > 0) ? (
+            <g key={`a${i}`} className="locus-fade">
               {p.segments.map((seg, j) => (
-                <polygon key={j} points={p.s.closed ? toPoints(seg) : area(seg)} fill={p.color} fillOpacity={p.s.fillOpacity ?? 0.12} />
+                <polygon key={j} points={p.s.closed ? toPoints(seg) : area(seg)} fill={strokeOf(p)} fillOpacity={p.s.fillOpacity ?? 0.1} />
               ))}
             </g>
           ) : null,
         )}
 
-        {/* the glowing lines, bars and dots */}
-        <g filter={`url(#${glowId})`}>
+        {/* the lines, bars and dots (glowing only if the author turned glow on) */}
+        <g filter={glow ? `url(#${glowId})` : undefined}>
           {prepared.map((p, i) => {
-            const strokeWidth = clamp(p.s.width, 1, 6, compact ? 1.5 : 2) * (compact ? 0.75 : 1);
+            const strokeWidth = clamp(p.s.width, 1, 6, compact ? 1.6 : 2.2) * (compact ? 0.8 : 1);
             const dash = DASH[p.s.dash ?? "solid"];
-            const lineProps = { fill: "none", stroke: p.color, strokeWidth, strokeDasharray: dash, strokeLinecap: "round" as const };
+            // Solid lines draw themselves in, left to right (dashed ones can't: the dash pattern is taken).
+            const drawIn = dash ? {} : { pathLength: 1, className: "locus-draw" };
+            const lineProps = { fill: "none", stroke: strokeOf(p), strokeWidth, strokeDasharray: dash, strokeLinecap: "round" as const, strokeLinejoin: "round" as const };
             if (p.s.kind === "function") {
               return (
                 <g key={i}>
                   {p.segments.map((seg, j) => (
-                    <polyline key={j} points={toPoints(seg)} {...lineProps} />
+                    <polyline key={j} points={toPoints(seg)} {...lineProps} {...drawIn} />
                   ))}
                 </g>
               );
             }
             if (p.s.style === "bar") {
               const w = p.s.barWidth ? Math.max(1, (p.s.barWidth / (xMax - xMin)) * plotW) : barWidth(p.points); // histograms: one bin wide
+              // A bar: a faint body with a bright edge on its value. Touching bars (a histogram) keep a hairline
+              // gap, so two bars of the same height still read as two.
+              const inset = w > 8 ? 1 : 0;
               return (
                 <g key={i}>
                   {p.points.map(([x, y], j) => (
-                    <rect
-                      key={j}
-                      x={sx(x) - w / 2}
-                      y={Math.min(sy(y), baseY)}
-                      width={w}
-                      height={Math.abs(baseY - sy(y))}
-                      fill={pointColor(p, j)}
-                      fillOpacity={0.22}
-                      stroke={pointColor(p, j)}
-                      strokeWidth={1.2}
-                    />
+                    <g key={j} className="locus-pop" style={pop(j)}>
+                      <rect x={sx(x) - w / 2 + inset} y={Math.min(sy(y), baseY)} width={w - 2 * inset} height={Math.abs(baseY - sy(y))} fill={pointColor(p, j)} fillOpacity={0.2} />
+                      {y !== 0 && <line x1={sx(x) - w / 2 + inset} x2={sx(x) + w / 2 - inset} y1={sy(y)} y2={sy(y)} stroke={pointColor(p, j)} strokeWidth={2} />}
+                    </g>
                   ))}
                 </g>
               );
@@ -267,7 +271,7 @@ export default function GraphView({ graph, color = "#7AA2FF", width = 480, heigh
             if (p.s.vectors) {
               // vector field: a line plus a filled triangle head per arrow
               return (
-                <g key={i} stroke={p.color} strokeWidth={strokeWidth} strokeLinecap="round" fill={p.color}>
+                <g key={i} stroke={p.color} strokeWidth={strokeWidth} strokeLinecap="round" fill={p.color} className="locus-fade">
                   {p.s.vectors.map(([x, y, dx, dy], j) => {
                     const x1 = sx(x);
                     const y1 = sy(y);
@@ -280,11 +284,11 @@ export default function GraphView({ graph, color = "#7AA2FF", width = 480, heigh
                     const h = Math.min(7 * scale, len * 0.45); // head length
                     const bx = x2 - ux * h;
                     const by = y2 - uy * h;
-                    const w = h * 0.45; // head half-width
+                    const hw = h * 0.45; // head half-width
                     return (
                       <g key={j}>
                         <line x1={x1} y1={y1} x2={bx} y2={by} strokeDasharray={dash} />
-                        <polygon points={`${x2},${y2} ${bx - uy * w},${by + ux * w} ${bx + uy * w},${by - ux * w}`} stroke="none" />
+                        <polygon points={`${x2},${y2} ${bx - uy * hw},${by + ux * hw} ${bx + uy * hw},${by - ux * hw}`} stroke="none" />
                       </g>
                     );
                   })}
@@ -295,9 +299,9 @@ export default function GraphView({ graph, color = "#7AA2FF", width = 480, heigh
             const shape = p.s.marker ?? "circle";
             return (
               <g key={i}>
-                {p.s.style === "line" && !p.s.noLine && <polyline points={toPoints(p.points)} {...lineProps} />}
+                {p.s.style === "line" && !p.s.noLine && <polyline points={toPoints(p.points)} {...lineProps} {...drawIn} />}
                 {p.points.map(([x, y], j) => (
-                  <Marker key={j} shape={shape} x={sx(x)} y={sy(y)} r={r} color={pointColor(p, j)} />
+                  <Marker key={j} j={j} shape={shape} x={sx(x)} y={sy(y)} r={r} color={dotColor(p, x, j)} />
                 ))}
               </g>
             );
@@ -305,22 +309,24 @@ export default function GraphView({ graph, color = "#7AA2FF", width = 480, heigh
         </g>
 
         {/* error bars: a line from y − down to y + up, with small caps */}
-        <g filter={`url(#${glowId})`}>
+        <g filter={glow ? `url(#${glowId})` : undefined} className="locus-fade">
           {prepared.map((p, i) => {
             const errs = p.s.kind === "data" ? p.s.errors : undefined;
             if (!errs) return null;
-            const cap = 5 * scale;
+            const cap = 4 * scale;
             return (
               <g key={`e${i}`}>
                 {p.points.map(([x, y], j) => {
                   const e = errs[j];
                   if (!e || (e[0] <= 0 && e[1] <= 0)) return null;
                   const cx = sx(x);
+                  const lo = sy(yLog ? Math.max(y - e[0], yMin) : y - e[0]);
+                  const hi = sy(y + e[1]);
                   return (
-                    <g key={j} stroke={pointColor(p, j)} strokeWidth={1.4}>
-                      <line x1={cx} x2={cx} y1={sy(yLog ? Math.max(y - e[0], yMin) : y - e[0])} y2={sy(y + e[1])} />
-                      <line x1={cx - cap} x2={cx + cap} y1={sy(y + e[1])} y2={sy(y + e[1])} />
-                      <line x1={cx - cap} x2={cx + cap} y1={sy(yLog ? Math.max(y - e[0], yMin) : y - e[0])} y2={sy(yLog ? Math.max(y - e[0], yMin) : y - e[0])} />
+                    <g key={j} stroke={pointColor(p, j)} strokeWidth={1.2}>
+                      <line x1={cx} x2={cx} y1={lo} y2={hi} />
+                      <line x1={cx - cap} x2={cx + cap} y1={hi} y2={hi} />
+                      <line x1={cx - cap} x2={cx + cap} y1={lo} y2={lo} />
                     </g>
                   );
                 })}
@@ -328,47 +334,35 @@ export default function GraphView({ graph, color = "#7AA2FF", width = 480, heigh
             );
           })}
         </g>
-
-        {/* halo rings around data dots */}
-        {prepared.map((p, i) =>
-          p.s.kind === "data" && p.s.style !== "bar" && (p.s.marker ?? "circle") !== "none" ? (
-            <g key={`h${i}`}>
-              {p.points.map(([x, y], j) => (
-                <circle
-                  key={j}
-                  cx={sx(x)}
-                  cy={sy(y)}
-                  r={(clamp(p.s.markerSize, 2, 12, 6) / 2) * scale * 2.1}
-                  fill="none"
-                  stroke={pointColor(p, j)}
-                  strokeOpacity={0.45}
-                />
-              ))}
-            </g>
-          ) : null,
-        )}
       </g>
 
-      {/* notes: text at (x, y); the arrow starts where it leaves the text's box */}
+      {/* notes: bright text; a dashed line from it down to a ring on what it points at */}
       {!compact &&
         (graph.notes ?? []).map((n, j) => {
           if (!ok(n.x, n.y)) return null;
           const tx = sx(n.x);
           const ty = sy(n.y);
           const text = plain(n.text);
-          let arrow = null;
+          let line = null;
           if (n.to && ok(n.to[0], n.to[1])) {
             const dx = sx(n.to[0]) - tx;
             const dy = sy(n.to[1]) - ty;
-            const t = Math.min(dx ? (text.length * 3.6 + 6) / Math.abs(dx) : Infinity, dy ? 11 / Math.abs(dy) : Infinity);
+            const t = Math.min(dx ? (text.length * CHAR * 0.5 + 6) / Math.abs(dx) : Infinity, dy ? 11 / Math.abs(dy) : Infinity);
             if (t < 1) {
-              arrow = <line x1={tx + dx * t} y1={ty + dy * t} x2={tx + dx} y2={ty + dy} stroke={NOTE} strokeWidth={1.4} markerEnd={`url(#${arrowId})`} />;
+              const len = Math.hypot(dx, dy);
+              const ring = 5;
+              line = (
+                <>
+                  <line x1={tx + dx * t} y1={ty + dy * t} x2={tx + dx - (dx / len) * ring} y2={ty + dy - (dy / len) * ring} style={{ stroke: C.bright }} strokeWidth={1} strokeDasharray="3 4" />
+                  <circle cx={tx + dx} cy={ty + dy} r={ring} fill="none" style={{ stroke: C.bright }} strokeWidth={1.5} />
+                </>
+              );
             }
           }
           return (
-            <g key={`n${j}`}>
-              {arrow}
-              <text x={tx} y={ty + 4.5} textAnchor="middle" fontSize="12.5" fill={NOTE} style={SANS}>
+            <g key={`n${j}`} className="locus-fade">
+              {line}
+              <text x={tx} y={ty + 4} textAnchor="middle" fontSize="12" letterSpacing="0.04em" style={{ ...MONO, fill: C.bright }}>
                 {text}
               </text>
             </g>
@@ -376,28 +370,51 @@ export default function GraphView({ graph, color = "#7AA2FF", width = 480, heigh
         })}
 
       {!compact && (
-        <g fill={LABEL} style={SANS}>
-          {xTicks.map((v) => (
-            <text key={`tx${v}`} x={sx(v)} y={padT + plotH + 21} textAnchor="middle" fontSize="12.5">
-              {categories ? plain(categories[v - 1] ?? "").toUpperCase() : tickText(v)}
+        <g style={MONO}>
+          {xTicks.filter(inX).map((v) => (
+            <text key={`tx${v}`} x={sx(v)} y={bottom + 20} textAnchor="middle" fontSize="12" style={{ fill: C.muted }}>
+              {categories ? plain(categories[v - 1] ?? "") : tickText(v)}
             </text>
           ))}
-          {yTicks.map((v) => (
-            <text key={`ty${v}`} x={padL - 10} y={sy(v) + 4.5} textAnchor="end" fontSize="12.5">
+          {yTicks.filter(inY).map((v) => (
+            <text key={`ty${v}`} x={padL - 12} y={sy(v) + 4} textAnchor="end" fontSize="12" style={{ fill: C.muted }}>
               {tickText(v)}
             </text>
           ))}
-          <text x={padL + plotW / 2} y={height - 6} textAnchor="middle" fontSize="13.5">
-            {plain(graph.xLabel).toUpperCase()}
+          <text x={padL + plotW / 2} y={bottom + 42} textAnchor="middle" fontSize="12.5" letterSpacing="0.08em" style={{ fill: C.soft }}>
+            {plain(graph.xLabel)}
           </text>
           <text
             {...(upright
-              ? { x: padL - 18 - tickTextW, y: padT + plotH / 2 + 4.5, textAnchor: "end" }
-              : { x: 14, y: padT + plotH / 2, textAnchor: "middle", transform: `rotate(-90 14 ${padT + plotH / 2})` })}
-            fontSize="13.5"
+              ? { x: padL - 22 - tickTextW, y: padT + plotH / 2 + 4, textAnchor: "end" }
+              : { x: rotX, y: padT + plotH / 2, textAnchor: "middle", transform: `rotate(-90 ${rotX} ${padT + plotH / 2})` })}
+            fontSize="12.5"
+            letterSpacing="0.08em"
+            style={{ fill: C.soft }}
           >
-            {plain(graph.yLabel).toUpperCase()}
+            {plain(graph.yLabel)}
           </text>
+          {showLegend &&
+            legendItems.map((l) => (
+              <g key={l.label}>
+                <circle cx={l.x + 4} cy={H - 9} r={3.5} fill={l.spectrum ? spectrumAt(0.6) : l.color} filter={glow ? `url(#${glowId})` : undefined} />
+                <text x={l.x + 16} y={H - 5} fontSize="12" style={{ fill: C.soft }}>
+                  {l.text}
+                </text>
+              </g>
+            ))}
+          {ends.map((e) => (
+            <g key={`end${e.label}`} className="locus-fade">
+              {/* a small dot where the line ends; a faint connector if the name had to move */}
+              <circle cx={e.ex} cy={e.ey} r={2.5} fill={e.spectrum ? spectrumAt((e.ex - padL) / plotW) : e.color} />
+              {(Math.abs(e.y - e.ey) > 2 || e.ex < padL + plotW - 2) && (
+                <polyline points={`${e.ex + 4},${e.ey} ${padL + plotW + 4},${e.y} ${padL + plotW + 8},${e.y}`} fill="none" style={{ stroke: C.faint }} strokeDasharray="2 3" />
+              )}
+              <text x={padL + plotW + 12} y={e.y + 4} fontSize="12" letterSpacing="0.04em" style={{ fill: C.soft }}>
+                {e.label}
+              </text>
+            </g>
+          ))}
         </g>
       )}
     </svg>

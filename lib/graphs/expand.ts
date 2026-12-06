@@ -37,8 +37,8 @@ export const fmt = (n: number) => String(Number(n.toFixed(6)));
 
 // Only the look settings, never the statistics fields.
 function styleOf(s: Series): SeriesStyle {
-  const { color, width, dash, fill, marker, markerSize, pointColors } = s;
-  return { color, width, dash, fill, marker, markerSize, pointColors };
+  const { color, width, dash, fill, marker, markerSize, pointColors, spectrum } = s;
+  return { color, width, dash, fill, marker, markerSize, pointColors, spectrum };
 }
 
 function sample(s: DistributionSeries, a: number, b: number, n: number) {
@@ -74,7 +74,7 @@ function expandDistribution(s: DistributionSeries, slot: number, xMin: number, x
 }
 
 function expandHistogram(s: HistogramSeries, slot: number): ExpandedSeries {
-  const h = histogram(s.values, s.bins, s.density === true);
+  const h = histogram(s.values, s.binWidth, s.density === true);
   const points = h ? h.centers.map((c, i) => [c, h.heights[i]] as [number, number]) : [];
   return { ...styleOf(s), kind: "data", style: "bar", points, barWidth: h?.width, label: s.label, slot };
 }

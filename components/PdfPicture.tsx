@@ -1,18 +1,43 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { useTheme } from "@/lib/useTheme";
 
 type Props = {
   url: string;
   maxWidth?: number; // the whole page is scaled down to fit inside this box (px)
   maxHeight?: number;
-  onDark?: boolean; // draw the black lines light, straight on a dark background
+  onDark?: boolean; // draw the lines in the page's text color with no white page behind them (for the dark themes)
 };
+
+// Black lines on a white page → lines of one color on nothing: how dark a pixel is becomes how opaque it is.
+// Drawn into a new canvas, because pdf.js renders into an opaque one (it would ignore the see-through parts).
+function recolor(page: HTMLCanvasElement, [r, g, b]: number[]): HTMLCanvasElement {
+  const out = document.createElement("canvas");
+  out.width = page.width;
+  out.height = page.height;
+  out.style.cssText = page.style.cssText;
+  const from = page.getContext("2d");
+  const to = out.getContext("2d");
+  if (!from || !to) return page;
+  const img = from.getImageData(0, 0, page.width, page.height);
+  const d = img.data;
+  for (let i = 0; i < d.length; i += 4) {
+    const ink = 255 - Math.min(d[i], d[i + 1], d[i + 2]); // 0 = blank page, 255 = black line
+    d[i] = r;
+    d[i + 1] = g;
+    d[i + 2] = b;
+    d[i + 3] = ink;
+  }
+  to.putImageData(img, 0, 0);
+  return out;
+}
 
 // Page 1 of a PDF, whole and scaled to fit. For one-drawing PDFs (a molecule, a circuit).
 export default function PdfPicture({ url, maxWidth = 420, maxHeight = 240, onDark = false }: Props) {
   const boxRef = useRef<HTMLDivElement>(null);
   const [failed, setFailed] = useState(false);
+  const theme = useTheme(); // redraw in the new color when the theme flips
 
   useEffect(() => {
     let cancelled = false;
@@ -31,9 +56,13 @@ export default function PdfPicture({ url, maxWidth = 420, maxHeight = 240, onDar
         canvas.width = viewport.width;
         canvas.height = viewport.height;
         canvas.style.width = `${viewport.width / pixelRatio}px`;
-        canvas.style.height = `${viewport.height / pixelRatio}px`;
+        canvas.style.height = "auto"; // with the max-width: on a narrow panel it shrinks, keeping its shape
+        canvas.style.maxWidth = "100%";
         await page.render({ canvas, viewport }).promise;
-        if (!cancelled) boxRef.current?.replaceChildren(canvas);
+        if (cancelled || !boxRef.current) return;
+        // onDark: the lines take the box's text color, the theme's (text-paper below): "rgb(238, 178, 31)" → [238, 178, 31]
+        const rgb = (getComputedStyle(boxRef.current).color.match(/[\d.]+/g) ?? ["255", "255", "255"]).slice(0, 3).map(Number);
+        boxRef.current.replaceChildren(onDark ? recolor(canvas, rgb) : canvas);
       } finally {
         pdf.loadingTask.destroy();
       }
@@ -44,9 +73,8 @@ export default function PdfPicture({ url, maxWidth = 420, maxHeight = 240, onDar
     return () => {
       cancelled = true;
     };
-  }, [url, maxWidth, maxHeight]);
+  }, [url, maxWidth, maxHeight, onDark, theme]);
 
-  if (failed) return <p className="text-xs text-paper/40">Couldn&apos;t show the preview.</p>;
-  // onDark: invert (white page → black, black lines → white), then "screen" blending makes the black vanish
-  return <div ref={boxRef} aria-hidden="true" style={onDark ? { filter: "invert(1)", mixBlendMode: "screen" } : undefined} />;
+  if (failed) return <p className="font-mono text-[11.5px] text-faint">% couldn&apos;t show the preview</p>;
+  return <div ref={boxRef} aria-hidden="true" className={onDark ? "max-w-full text-paper" : "max-w-full"} />;
 }

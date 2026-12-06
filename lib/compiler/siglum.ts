@@ -22,9 +22,15 @@ function getEngine(): Promise<SiglumCompiler> {
       // Imported here, not at the top, so it only ever loads in the browser.
       const { SiglumCompiler, resolveRuntime } = await import("@siglum/engine");
       const runtime = await resolveRuntime();
+      // localStorage["locus-debug-tex"] = "1" prints the engine's own log (fetches, retries, timings) to the console.
+      let debug = false;
+      try {
+        debug = localStorage.getItem("locus-debug-tex") === "1";
+      } catch {}
       const engine = new SiglumCompiler({
         ...runtime,
         workerUrl: "/siglum/worker.js", // copied into public/ by scripts/copy-workers.mjs
+        ...(debug ? { onLog: (msg: string) => console.debug(`[tex ${(performance.now() / 1000).toFixed(2)}s]`, msg) } : {}),
       });
       await engine.init();
       return engine;

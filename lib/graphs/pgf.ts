@@ -1,6 +1,6 @@
 import type { GraphSpec } from "./types";
 import { parse, toPgf } from "./expr";
-import { expandGraph } from "./expand";
+import { prepareGraph } from "./range";
 
 // Lines the paper needs once, before \begin{document}, to draw graphs.
 export const PGFPLOTS_PREAMBLE = "\\usepackage{pgfplots}\n\\pgfplotsset{compat=1.18}";
@@ -13,7 +13,10 @@ const MARKS = { circle: "*", square: "square*", triangle: "triangle*", none: "no
 // GraphSpec → a LaTeX figure (pgfplots). Formulas must already be valid (parse() throws otherwise).
 // Colors the author picked are used; series left on "default" are drawn in black.
 export function graphToLatex(g: GraphSpec): string {
-  const eg = expandGraph(g); // statistics series → plain lines and bars (box plots also set the x window)
+  const P = prepareGraph(g); // the same y window, asymptote breaks and scale as on screen
+  const eg = P.eg; // statistics series → plain lines and bars (box plots also set the x window)
+  const prepOf = new Map(P.series.map((p) => [p.s, p])); // each series' pieces of line, exactly as drawn on screen
+  const lim = (n: number) => String(Number(n.toPrecision(6))); // axis ends, keeping tiny log values like 1e-7
 
   // Each picked color gets a name like lcg3k9x0, defined once with \definecolor.
   const colorNames = new Map<string, string>();
@@ -62,18 +65,37 @@ export function graphToLatex(g: GraphSpec): string {
     };
 
     if (s.kind === "function") {
-      const fill = s.fill !== false && !g.yLog; // log y has no 0 to fill down to
-      const [d0, d1] = s.domain ?? [eg.xMin, eg.xMax]; // piecewise: only this piece's stretch
-      add([...line, `domain=${num(d0)}:${num(d1)}`, "samples=200", ...(fill ? ["fill", opacity] : [])], `{${toPgf(parse(s.expr))}}${fill ? " \\closedcycle" : ""}`);
+      const prep = prepOf.get(s);
+      if (prep?.breaks) {
+        // In pieces (tan x, 1/x): the very points drawn on screen, with a break (nan) between pieces,
+        // so the PDF has the same gaps and no wall across an asymptote. No fill under a broken line.
+        const segs = prep.segments;
+        const body = segs
+          .map((seg, k) => {
+            const pts = seg.map(([x, y]) => `(${num(x)},${num(y)})`).join(" ");
+            return k === 0 ? pts : `(${num((segs[k - 1][segs[k - 1].length - 1][0] + seg[0][0]) / 2)},nan) ${pts}`;
+          })
+          .join(" ");
+        add([...line, "mark=none", "unbounded coords=jump"], `coordinates {${body}}`);
+      } else {
+        const fill = s.fill !== false && !g.yLog; // log y has no 0 to fill down to
+        const [d0, d1] = s.domain ?? [eg.xMin, eg.xMax]; // piecewise: only this piece's stretch
+        // Values far off-screen are dropped: pgfplots can't draw 10^15.
+        const span = P.yMax - P.yMin;
+        const keep = P.yLog ? [] : [`restrict y to domain=${lim(P.yMin - 5 * span)}:${lim(P.yMax + 5 * span)}`];
+        add([...line, `domain=${num(d0)}:${num(d1)}`, "samples=200", ...keep, ...(fill ? ["fill", opacity] : [])], `{${toPgf(parse(s.expr))}}${fill ? " \\closedcycle" : ""}`);
+      }
     } else if (s.style === "bar") {
+      // Like on screen: a light body and a full-strength outline, so touching bars (a histogram) stay apart.
+      const barLook = (col: string | null) => [`fill=${col ?? "black"}!25`, `draw=${col ?? "black"}`];
       const bw = s.barWidth ? [`bar width=${num(s.barWidth)}`] : []; // histograms: bars exactly one bin wide (x units)
       if (perPoint) {
         s.points.forEach(([x, y], j) => {
           const pc = colorName(s.pointColors?.[j]) ?? c;
-          add(["ybar", "bar shift=0pt", ...bw, ...(pc ? [`fill=${pc}`, `draw=${pc}`] : ["fill"]), ...eb], `coordinates {${pt(x, y, j)}}`);
+          add(["ybar", "bar shift=0pt", ...bw, ...barLook(pc), ...eb], `coordinates {${pt(x, y, j)}}`);
         });
       } else {
-        add(["ybar", "bar shift=0pt", ...bw, ...(c ? [`fill=${c}`, `draw=${c}`] : ["fill"]), ...eb], withErrors(s.points));
+        add(["ybar", "bar shift=0pt", ...bw, ...barLook(c), ...eb], withErrors(s.points));
       }
     } else if (s.noLine) {
       // shading: color only, no outline, down to the axis
@@ -117,12 +139,12 @@ export function graphToLatex(g: GraphSpec): string {
     "      label style={font=\\large}, tick label style={font=\\normalsize},", // bigger axis text, in the paper's own font
     ...(yLabelUpright(g) ? ["      ylabel style={rotate=-90},"] : []), // short y labels stand upright, halfway up, left of the numbers
     `      xlabel={${escapeText(g.xLabel)}}, ylabel={${escapeText(g.yLabel)}},`,
-    `      xmin=${num(eg.xMin)}, xmax=${num(eg.xMax)},`,
+    `      xmin=${lim(eg.xMin)}, xmax=${lim(eg.xMax)},`,
     ...(g.xLog ? ["      xmode=log, log basis x=10,"] : []),
     ...(g.yLog ? ["      ymode=log, log basis y=10, log origin=infty,"] : []), // bars grow from the bottom edge
     ...(cats ? [`      xtick={${cats.map((_, j) => j + 1).join(",")}}, xticklabels={${cats.map((n) => `{${escapeText(n)}}`).join(",")}},`] : []), // box plots: group names
-    ...(typeof g.yMin === "number" ? [`      ymin=${num(g.yMin)},`] : []),
-    ...(typeof g.yMax === "number" ? [`      ymax=${num(g.yMax)},`] : []),
+    `      ymin=${lim(P.yMin)}, ymax=${lim(P.yMax)},`, // the same window as on screen (blank ends were fitted there)
+    ...(P.equal ? ["      axis equal image,"] : []), // one unit as long across as up: circles stay round
     ...(hasLegend ? ["      legend pos=outer north east,"] : []),
     "    ]",
     ...plots,

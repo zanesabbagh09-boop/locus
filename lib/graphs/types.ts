@@ -10,6 +10,7 @@ export type SeriesStyle = {
   marker?: "circle" | "square" | "triangle" | "none"; // data dots
   markerSize?: number; // 2–12
   pointColors?: string[]; // data: one color per point/bar (overrides color)
+  spectrum?: boolean; // on screen: the line runs through the Solarized accents, left to right (the PDF keeps one color)
 };
 
 export type FunctionSeries = { kind: "function"; expr: string; label: string } & SeriesStyle; // e.g. "x^2"
@@ -37,7 +38,8 @@ export type DistributionSeries = {
 export type HistogramSeries = {
   kind: "histogram";
   values: number[]; // raw measurements
-  bins: number; // number of bars
+  binWidth?: number; // each bar's width in x units; missing = automatic
+  bins?: number; // older graphs stored a bar count: no longer used (bars now line up with round numbers)
   density?: boolean; // true: total bar area = 1 (so a curve can be laid on top)
   label: string;
 } & SeriesStyle;
@@ -82,6 +84,8 @@ export type GraphSpec = {
   xLog?: boolean; // logarithmic x axis (ticks 1, 10, 100, …)
   yLog?: boolean;
   notes?: GraphNote[];
+  glow?: boolean; // on screen: lines and dots glow (off unless turned on)
+  scale?: "equal" | "free"; // equal: one unit as long on x as on y; free: each axis fills the space; missing = automatic
   series: Series[];
 };
 

@@ -26,7 +26,7 @@ export const Icon = {
   gear: () => svg(<><circle cx="12" cy="12" r="3.2" /><path d="M12 3v2.5M12 18.5V21M3 12h2.5M18.5 12H21M5.6 5.6l1.8 1.8M16.6 16.6l1.8 1.8M5.6 18.4l1.8-1.8M16.6 7.4l1.8-1.8" /></>),
 };
 
-// A bare yellow icon (dim at rest, full when hovered or on). The label shows on hover / keyboard focus, and is what screen readers hear.
+// A bare icon: gray at rest, the field color when hovered or on. The label shows on hover / keyboard focus, and is what screen readers hear.
 export function IconButton({
   label,
   onClick,
@@ -42,14 +42,14 @@ export function IconButton({
   onClick?: () => void;
   href?: string;
   pressed?: boolean;
-  danger?: boolean; // pink: a step you can't undo
+  danger?: boolean; // red: a step you can't undo
   disabled?: boolean;
   count?: number;
   small?: boolean; // 32px instead of 40px (inside threads)
   children: ReactNode;
 }) {
-  const color = danger ? "text-[#FF3EA5] hover:opacity-70" : pressed ? "text-[var(--tone,var(--color-accent))]" : "text-[var(--tone,var(--color-accent))] opacity-60 hover:opacity-100";
-  const square = `flex ${small ? "h-8 w-8" : "h-10 w-10"} items-center justify-center transition-colors ${disabled ? "text-[var(--tone,var(--color-accent))] opacity-30" : color}`;
+  const color = danger ? "text-[#dc322f] hover:opacity-70" : pressed ? "text-[var(--tone,var(--color-accent))]" : "text-muted hover:text-[var(--tone,var(--color-accent))]";
+  const square = `flex ${small ? "h-8 w-8" : "h-10 w-10"} items-center justify-center transition-colors ${disabled ? "text-faint opacity-60" : color}`;
   return (
     <span className="group relative inline-flex items-center">
       {href ? (
@@ -61,10 +61,10 @@ export function IconButton({
           {children}
         </button>
       )}
-      {count !== undefined && count > 0 && <span className="-ml-1 pr-1 text-sm tabular-nums text-[var(--tone,var(--color-accent))]">{count}</span>}
+      {count !== undefined && count > 0 && <span className="-ml-1 pr-1 font-mono text-sm tabular-nums text-muted">{count}</span>}
       <span
         role="tooltip"
-        className="pointer-events-none absolute bottom-full left-0 mb-2 whitespace-nowrap bg-paper px-2 py-1 text-xs lowercase text-ink opacity-0 transition-opacity group-hover:opacity-100 group-focus-within:opacity-100"
+        className="pointer-events-none absolute bottom-full left-0 z-20 mb-2 whitespace-nowrap bg-paper px-2 py-1 font-mono text-xs lowercase text-ink opacity-0 transition-opacity group-hover:opacity-100 group-focus-within:opacity-100"
       >
         {label}
       </span>
@@ -81,6 +81,7 @@ export default function PostActions({
   cite,
   discuss,
   buildOn,
+  small,
 }: {
   endorse: EndorseState;
   signedIn: boolean;
@@ -89,6 +90,7 @@ export default function PostActions({
   cite?: Citable; // papers only
   discuss?: { count: number; open: boolean; onToggle: () => void };
   buildOn?: { count: number; open: boolean; onToggle: () => void }; // papers only
+  small?: boolean; // 32px icons (the Discover grid)
 }) {
   const [citing, setCiting] = useState(false);
   const [copied, setCopied] = useState("");
@@ -107,42 +109,42 @@ export default function PostActions({
       {/* ⇑ score ⇓ */}
       <span className="flex items-center">
         {isMine ? (
-          <IconButton label="Score of your work" disabled><Icon.endorse /></IconButton>
+          <IconButton small={small} label="Score of your work" disabled><Icon.endorse /></IconButton>
         ) : signedIn ? (
-          <IconButton label={endorse.vote === 1 ? "Upvoted" : "Upvote"} pressed={endorse.vote === 1} onClick={() => onVote(1)}><Icon.endorse /></IconButton>
+          <IconButton small={small} label={endorse.vote === 1 ? "Upvoted" : "Upvote"} pressed={endorse.vote === 1} onClick={() => onVote(1)}><Icon.endorse /></IconButton>
         ) : (
-          <IconButton label="Sign in to vote" href="/sign-in"><Icon.endorse /></IconButton>
+          <IconButton small={small} label="Sign in to vote" href="/sign-in"><Icon.endorse /></IconButton>
         )}
-        <span className="min-w-[1.25rem] text-center text-sm tabular-nums text-[var(--tone,var(--color-accent))]">{endorse.count}</span>
+        <span className="min-w-[1.25rem] text-center font-mono text-sm tabular-nums text-muted">{endorse.count}</span>
         {isMine ? (
-          <IconButton label="Score of your work" disabled><Icon.downvote /></IconButton>
+          <IconButton small={small} label="Score of your work" disabled><Icon.downvote /></IconButton>
         ) : signedIn ? (
-          <IconButton label={endorse.vote === -1 ? "Downvoted" : "Downvote"} pressed={endorse.vote === -1} onClick={() => onVote(-1)}><Icon.downvote /></IconButton>
+          <IconButton small={small} label={endorse.vote === -1 ? "Downvoted" : "Downvote"} pressed={endorse.vote === -1} onClick={() => onVote(-1)}><Icon.downvote /></IconButton>
         ) : (
-          <IconButton label="Sign in to vote" href="/sign-in"><Icon.downvote /></IconButton>
+          <IconButton small={small} label="Sign in to vote" href="/sign-in"><Icon.downvote /></IconButton>
         )}
       </span>
       {discuss && (
-        <IconButton label={discuss.open ? "Hide comments" : "Comment"} pressed={discuss.open} onClick={discuss.onToggle} count={discuss.count}>
+        <IconButton small={small} label={discuss.open ? "Hide comments" : "Comment"} pressed={discuss.open} onClick={discuss.onToggle} count={discuss.count}>
           <Icon.comment />
         </IconButton>
       )}
       {buildOn && (
-        <IconButton label={buildOn.open ? "Close" : "Build on this"} pressed={buildOn.open} onClick={buildOn.onToggle} count={buildOn.count}>
+        <IconButton small={small} label={buildOn.open ? "Close" : "Build on this"} pressed={buildOn.open} onClick={buildOn.onToggle} count={buildOn.count}>
           <Icon.buildOn />
         </IconButton>
       )}
       {cite && (
-        <IconButton label="Cite" pressed={citing} onClick={() => setCiting((c) => !c)}>
+        <IconButton small={small} label="Cite" pressed={citing} onClick={() => setCiting((c) => !c)}>
           <Icon.cite />
         </IconButton>
       )}
       {cite && citing && (
         <>
-          <IconButton label="Copy BibTeX" onClick={() => copy("BibTeX copied ✓", bibtex(cite, window.location.origin))}>
+          <IconButton small={small} label="Copy BibTeX" onClick={() => copy("BibTeX copied ✓", bibtex(cite, window.location.origin))}>
             <span className="text-xs">bib</span>
           </IconButton>
-          <IconButton label="Copy APA" onClick={() => copy("APA copied ✓", apa(cite, window.location.origin))}>
+          <IconButton small={small} label="Copy APA" onClick={() => copy("APA copied ✓", apa(cite, window.location.origin))}>
             <span className="text-xs">apa</span>
           </IconButton>
         </>

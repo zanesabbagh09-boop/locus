@@ -9,7 +9,7 @@ import { setFollowing } from "@/lib/social/follow";
 
 export type SidebarPost = { kind: PostKind; id: string; authorId: string; authorName: string; field: string; date: number; title: string };
 
-const BOX = "flex flex-col gap-4 border border-paper/15 p-5";
+const BOX = "flex flex-col gap-4 border border-rule p-5";
 const HEADING = "text-sm lowercase text-accent";
 const WEEK = 7 * 24 * 60 * 60 * 1000;
 

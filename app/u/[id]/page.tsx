@@ -6,7 +6,7 @@ import { useParams } from "next/navigation";
 import SiteHeader from "@/components/SiteHeader";
 import Avatar from "@/components/Avatar";
 import FollowBar from "@/components/FollowBar";
-import { IdeaPost, PaperCard } from "@/components/FeedCards";
+import { FeedGrid, IdeaPost, PaperCard } from "@/components/FeedCards";
 import { listPublications, type PublicationSummary } from "@/lib/publications";
 import { listIdeas, type Idea } from "@/lib/ideas";
 import { getPublicProfile } from "@/lib/profile/avatar";
@@ -14,7 +14,7 @@ import { endorsementsFor } from "@/lib/social/endorse";
 import { createClient } from "@/lib/supabase/client";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-const TAB = "border px-4 py-2.5 text-xs uppercase transition-colors";
+const TAB = "border px-4 py-2.5 text-xs lowercase transition-colors";
 
 // "NOV 26" this year, "NOV 26, 2025" before.
 function shortDate(ms: number) {
@@ -71,30 +71,30 @@ function ProfileContent() {
     <main className="min-h-screen bg-ink text-paper">
       <SiteHeader active={mine ? "profile" : undefined} />
       <section className="mx-auto max-w-[860px] px-6 pb-24 pt-14 lg:pt-20">
-        {data === undefined && <p className="text-xs uppercase text-paper/50">Loading…</p>}
+        {data === undefined && <p className="text-xs lowercase text-muted">Loading…</p>}
         {data === null && (
           <div>
-            <h1 className="text-5xl font-semibold tracking-[-0.045em]">No one here.</h1>
-            <Link href="/" className="mt-6 inline-block text-xs uppercase text-accent underline-offset-4 hover:underline">
+            <h1 className="text-5xl font-normal">no one here.</h1>
+            <Link href="/" className="mt-6 inline-block text-xs lowercase text-accent underline-offset-4 hover:underline">
               Back to Discover →
             </Link>
           </div>
         )}
         {data && (
           <>
-            <div className="flex flex-wrap items-start gap-6 border-b border-paper/10 pb-10">
+            <div className="flex flex-wrap items-start gap-6 border-b border-rule pb-10">
               <Avatar url={data.avatarUrl} name={data.name} size={96} />
               <div className="min-w-0 flex-1">
-                <h1 className="text-4xl font-semibold uppercase leading-none tracking-[-0.03em] md:text-6xl">{data.name}</h1>
-                {data.bio && <p className="mt-4 max-w-xl whitespace-pre-wrap text-base leading-7 text-paper/80">{data.bio}</p>}
-                <p className="mt-5 text-xs uppercase text-accent">
+                <h1 className="text-4xl font-normal leading-none md:text-6xl">{data.name}</h1>
+                {data.bio && <p className="mt-4 max-w-xl whitespace-pre-wrap text-base leading-7 text-soft">{data.bio}</p>}
+                <p className="mt-5 text-xs lowercase text-accent">
                   {data.papers.length} paper{data.papers.length === 1 ? "" : "s"} · {data.ideas.length} idea{data.ideas.length === 1 ? "" : "s"} · {data.endorsed} endorsement
                   {data.endorsed === 1 ? "" : "s"} received
                 </p>
                 <FollowBar userId={id} me={me} />
               </div>
               {mine && (
-                <Link href="/settings" className="border border-accent/50 px-3 py-2 text-xs uppercase text-accent transition-colors hover:bg-accent hover:text-ink">
+                <Link href="/settings" className="border border-accent/50 px-3 py-2 text-xs lowercase text-accent transition-colors hover:bg-accent hover:text-ink">
                   Edit profile
                 </Link>
               )}
@@ -110,15 +110,15 @@ function ProfileContent() {
 
             {tab === "papers" &&
               (data.papers.length ? (
-                data.papers.map((p) => <PaperCard key={p.id} publication={p} avatarUrl={data.avatarUrl ?? undefined} date={shortDate(p.publishedAt)} />)
+                <FeedGrid>{data.papers.map((p) => <PaperCard key={p.id} publication={p} avatarUrl={data.avatarUrl ?? undefined} date={shortDate(p.publishedAt)} />)}</FeedGrid>
               ) : (
-                <p className="py-10 text-sm text-paper/50">No papers yet.</p>
+                <p className="py-10 text-sm text-muted">No papers yet.</p>
               ))}
             {tab === "ideas" &&
               (data.ideas.length ? (
-                data.ideas.map((i) => <IdeaPost key={i.id} idea={i} avatarUrl={data.avatarUrl ?? undefined} date={shortDate(i.createdAt)} />)
+                <FeedGrid>{data.ideas.map((i) => <IdeaPost key={i.id} idea={i} avatarUrl={data.avatarUrl ?? undefined} date={shortDate(i.createdAt)} />)}</FeedGrid>
               ) : (
-                <p className="py-10 text-sm text-paper/50">No ideas yet.</p>
+                <p className="py-10 text-sm text-muted">No ideas yet.</p>
               ))}
           </>
         )}

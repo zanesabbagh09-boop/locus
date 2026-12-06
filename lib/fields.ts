@@ -10,16 +10,16 @@ export const FIELDS = [
   "Other",
 ] as const;
 // One color per field: the dot next to posts, the legend, and the point cloud on Discover.
-// Chosen to stay readable on the navy background and not clash with the yellow accent.
+// Solarized's eight accent colors, one per field.
 export const FIELD_COLORS: Record<string, string> = {
-  Mathematics: "#1F8BFF",
-  Physics: "#B14DFF",
-  "Computer Science": "#00F5E1",
-  Economics: "#FF9F0A",
-  Biology: "#39FF6A",
-  Psychology: "#FF2E9A",
-  Philosophy: "#FF3B30",
-  Other: "#FFD60A",
+  Mathematics: "#268bd2", // blue
+  Physics: "#6c71c4", // violet
+  "Computer Science": "#2aa198", // cyan
+  Economics: "#cb4b16", // orange
+  Biology: "#859900", // green
+  Psychology: "#d33682", // magenta
+  Philosophy: "#dc322f", // red
+  Other: "#b58900", // yellow
 };
 
 // Raw hex, for the canvas point cloud and graphs (they can't read CSS variables).
@@ -27,16 +27,7 @@ export function fieldHex(field: string): string {
   return FIELD_COLORS[field] ?? FIELD_COLORS.Other;
 }
 
-// For page styles: same color, darkened in day mode so it stays readable on white.
+// For page styles: the field's color (a theme can darken it with --field-dim, 0% by default).
 export function fieldColor(field: string): string {
   return `color-mix(in oklab, ${fieldHex(field)}, black var(--field-dim, 0%))`;
-}
-// Canvas version of day-mode darkening (canvas can't read CSS): scales a hex color toward black.
-export function dimHex(hex: string, amount = 0.45): string {
-  const n = parseInt(hex.slice(1), 16);
-  const k = 1 - amount;
-  const r = Math.round(((n >> 16) & 255) * k);
-  const g = Math.round(((n >> 8) & 255) * k);
-  const b = Math.round((n & 255) * k);
-  return `#${((1 << 24) | (r << 16) | (g << 8) | b).toString(16).slice(1)}`;
 }

@@ -1,44 +1,72 @@
 @import "tailwindcss";
 
 /* locus colors: change them here and the whole site follows. */
+/* Solarized (the default) = Solarized dark. Page is base03, panels base02, gold for primary text,
+   Solarized's gray steps (base1 / base0 / base01) for everything secondary. */
 @theme {
-  --color-ink: #000000;    /* background */
-  --color-paper: #FFFFFF;  /* text and lines */
-  --color-accent: #FFFFFF; /* logo, Create, filters, links */
-  --color-panel: #1e1e1e;  /* editor background */
+  --color-ink: #002b36;          /* page background (base03) */
+  --color-panel: #073642;        /* editor, cards, hover fills (base02) */
+  --color-paper: #eeb21f;        /* primary text: titles, body, active nav */
+  --color-accent: #ffc53d;       /* logo, \create, filters, links */
+  --color-soft: #93a1a1;         /* descriptions, longer copy (base1) */
+  --color-muted: #839496;        /* labels, meta (base0) */
+  --color-faint: #586e75;        /* inactive nav, hints (base01) */
+  --color-rule: #0b4252;         /* thin dividers and boxes */
+  --color-rule-strong: #586e75;  /* stronger outlines (base01) */
+  --color-bright: #fdf6e3;       /* graph highlights: the lit line, notes (base3) */
 }
 
 :root {
-  --background: #000000;
-  --foreground: #FFFFFF;
+  --background: #002b36;
+  --foreground: #eeb21f;
 }
 
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --font-sans: var(--font-cm-serif);  /* Computer Modern: the LaTeX font, used everywhere */
+  --font-serif: var(--font-cm-serif);
+  --font-mono: var(--font-cm-mono);   /* CMU Typewriter: for \commands */
 }
-/* Day mode: black and white swap. Turned on by data-theme="day" on <html>. */
-[data-theme="day"] {
-  --color-ink: #FFFFFF;
-  --color-paper: #000000;
-  --color-accent: #000000;
-  --background: #FFFFFF;
-  --foreground: #000000;
-  --field-dim: 45%;
-  --color-panel: #FFFFFF;
+/* Night = black, the original locus look: white type on black, gray steps for everything secondary.
+   Turned on by data-theme="black" on <html> (the toggle calls it "night"; the default above is "solarized"). */
+[data-theme="black"] {
+  --color-ink: #000000;          /* page background */
+  --color-panel: #121212;        /* editor, cards, hover fills */
+  --color-paper: #ffffff;        /* primary text */
+  --color-accent: #ffffff;       /* logo, \create, filters, links */
+  --color-soft: #bdbdbd;         /* descriptions, longer copy */
+  --color-muted: #9e9e9e;        /* labels, meta */
+  --color-faint: #616161;        /* inactive nav, hints */
+  --color-rule: #262626;         /* thin dividers and boxes */
+  --color-rule-strong: #5a5a5a;  /* stronger outlines */
+  --color-bright: #ffffff;       /* graph highlights */
+  --background: #000000;
+  --foreground: #ffffff;
 }
 
-/* Selected text inverts: text color becomes the highlight, background color becomes the text. */
+/* Selection like Solarized: a panel-colored highlight, text keeps its color. */
 ::selection {
+  background: color-mix(in oklab, var(--color-panel), var(--color-paper) 18%);
+}
+/* Night: selected text inverts, like the original locus. */
+[data-theme="black"] ::selection {
   background: var(--color-paper);
   color: var(--color-ink);
 }
 body {
   background: var(--background);
   color: var(--foreground);
-  font-family: var(--font-geist-sans), Arial, Helvetica, sans-serif;
+  font-family: var(--font-cm-serif), "Latin Modern Roman", Georgia, serif;
+  font-size: 1.0625rem; /* CM runs small next to sans fonts; nudge it up */
+  text-rendering: optimizeLegibility;
+}
+
+/* Sharper text. Computer Modern has very thin hairlines, and light text on a dark page
+   renders thinner still, so it looks grainy. A hair of stroke fills the strokes back in.
+   Both themes are dark, so it's always on. Raise to 0.3px for bolder, 0 to turn off. */
+body {
+  -webkit-text-stroke: 0.2px currentColor;
 }
 
 /* Big screens: when a page shows the sidebar, push its content right by the sidebar width (w-64 = 16rem). */
@@ -58,3 +86,30 @@ body {
 @media (prefers-reduced-motion: reduce) {
   .locus-rise { animation: none; }
 }
+
+/* Graphs: solid lines draw themselves in, dots pop in, the rest fades in (skipped for people who prefer less motion). */
+@keyframes locus-draw { to { stroke-dashoffset: 0; } }
+.locus-draw { stroke-dasharray: 1; stroke-dashoffset: 1; animation: locus-draw 1.2s cubic-bezier(0.3, 0.6, 0.2, 1) 0.1s forwards; }
+@keyframes locus-pop { from { opacity: 0; transform: scale(0.2); } to { opacity: 1; transform: none; } }
+.locus-pop { transform-box: fill-box; transform-origin: center; animation: locus-pop 0.45s ease-out both; }
+@keyframes locus-fade { from { opacity: 0; } to { opacity: 1; } }
+.locus-fade { animation: locus-fade 0.9s ease-out 0.3s both; }
+@media (prefers-reduced-motion: reduce) {
+  .locus-draw { animation: none; stroke-dashoffset: 0; }
+  .locus-pop, .locus-fade { animation: none; }
+}
+
+/* Editor: a light that runs along the header while compiling. */
+@keyframes locus-progress { from { background-position: -40% 0; } to { background-position: 140% 0; } }
+.locus-progress {
+  background: linear-gradient(90deg, transparent, var(--color-accent), transparent) no-repeat;
+  background-size: 40% 100%;
+  animation: locus-progress 1.1s linear infinite;
+}
+/* Editor: the dark desk the PDF pages sit on, with the graph-paper dots from the map. */
+.locus-desk {
+  background-color: color-mix(in oklab, var(--color-ink), black 22%);
+  background-image: radial-gradient(color-mix(in oklab, var(--color-faint) 35%, transparent) 1px, transparent 1.2px);
+  background-size: 18px 18px;
+}
+@media (prefers-reduced-motion: reduce) { .locus-progress { animation: none; background-size: 100% 100%; opacity: 0.6; } }

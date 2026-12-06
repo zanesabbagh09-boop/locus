@@ -1,9 +1,13 @@
 
 "use client";
 
-import { Suspense, useEffect, useRef, useState } from "react";
+import { Suspense, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
-import Editor from "@monaco-editor/react";
+import Editor, { type Monaco } from "@monaco-editor/react";
+import type { editor as MonacoEditor } from "monaco-editor";
+import { setupLatex } from "@/lib/editor/latex";
+import { readTexLog } from "@/lib/compiler/texErrors";
+import LogoMark from "@/components/LogoMark";
 import GraphsPanel from "@/components/GraphsPanel";
 import ChemistryPanel from "@/components/ChemistryPanel";
 import ImagesPanel from "@/components/ImagesPanel";
@@ -32,6 +36,7 @@ import { buildCompileInput } from "@/lib/design/buildCompileInput";
 import { useParams } from "next/navigation";
 import { documentStore, type TheoremDocument } from "@/lib/documents";
 import { useTheme } from "@/lib/useTheme";
+import { useEditorPrefs } from "@/lib/editorPrefs";
 
 
 
@@ -39,8 +44,8 @@ const starterCode = String.raw`\documentclass{article}
 
 \usepackage{amsmath, amssymb, amsthm}
 
-% Title, author, abstract, fonts, margins and page numbers come from the theorem panels.
-% To override one from here instead, write it yourself, e.g. \title{...}
+% Title, author and abstract come from the side panel; font, margins and page numbers from the toolbar.
+% To set one here instead, write it yourself, e.g. \title{...}
 
 \begin{document}
 
@@ -56,8 +61,62 @@ Begin writing your article here.
 
 \end{document}`;
 
+// Words in the paper's body: comments, commands and markup left out, each formula counted as one word.
+function countWords(source: string) {
+  const start = source.indexOf("\\begin{document}");
+  const end = source.lastIndexOf("\\end{document}");
+  const body = source.slice(Math.max(0, start), end >= 0 ? end : undefined);
+  const text = body
+    .replace(/%.*$/gm, " ")
+    .replace(/\\begin\{(tikzpicture|circuitikz|pgfpicture)\}[\s\S]*?\\end\{\1\}/g, " ") // drawing code (graphs, diagrams) isn't prose
+    .replace(/\\(?:label|ref|eqref|autoref|cite|citep|citet|includegraphics|definecolor|usepackage)\*?(?:\[[^\]]*\])?(?:\{[^}]*\})+/g, " ") // keys, file names, colors
+    .replace(/\$\$[\s\S]*?\$\$|\\\[[\s\S]*?\\\]|\$[^$]*\$/g, " x ")
+    .replace(/\\(?:begin|end)\{[^}]*\}/g, " ")
+    .replace(/\\[a-zA-Z@]+\*?/g, " ")
+    .replace(/[{}[\]\\&~^_]/g, " ");
+  return (text.match(/[A-Za-zÀ-ÿ0-9][A-Za-zÀ-ÿ0-9'’-]*/g) ?? []).length;
+}
+
+// The paper's outline: every \part … \subsubsection, with its line, for the side panel.
+const HEADING = /^\s*\\(part|chapter|section|subsection|subsubsection)\*?\s*(?:\[[^\]]*\])?\s*\{(.*)\}/;
+const LEVEL: Record<string, number> = { part: 0, chapter: 0, section: 0, subsection: 1, subsubsection: 2 };
+function outlineOf(source: string) {
+  return source.split("\n").flatMap((text, i) => {
+    const m = text.match(HEADING);
+    if (!m) return [];
+    const title = m[2].replace(/\\[a-zA-Z@]+\*?\s*/g, "").replace(/[{}$]/g, "").trim();
+    return [{ level: LEVEL[m[1]] ?? 0, title: title || "untitled", line: i + 1 }];
+  });
+}
+
+// A safe file name from the title: "On Biofilms!" → "on-biofilms".
+const fileName = (title: string) => title.trim().toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "article";
+
+// One of \maketitle's fields in the side panel, labelled like the LaTeX it fills in.
+function Meta({ label, after, children }: { label: ReactNode; after?: ReactNode; children: ReactNode }) {
+  return (
+    <div>
+      <p className="mb-1.5 font-mono text-[12.5px]">{label}</p>
+      {children}
+      {after && <p className="mt-1.5 font-mono text-[12.5px]">{after}</p>}
+    </div>
+  );
+}
+const META_INPUT = "w-full border border-rule bg-transparent px-3 py-2 font-serif text-[15px] text-paper outline-none transition-colors placeholder:text-faint focus:border-accent";
+const CMD = "text-[#268bd2]"; // the editor's color for \commands
+const HEAD_BTN = "border border-rule px-3 py-1.5 font-mono text-[13px] text-soft transition-colors hover:border-accent hover:text-accent";
+const MENU_ITEM = "px-3 py-2 text-left font-mono text-[13px] text-soft transition-colors hover:bg-panel hover:text-paper";
+const EDITOR_TABS = [
+  ["latex", "\\latex"],
+  ["graphs", "\\graphs"],
+  ["chemistry", "\\chemistry"],
+  ["physics", "\\physics"],
+  ["images", "\\images"],
+] as const;
+
 function ArticlePage() {
   const theme = useTheme();
+  const prefs = useEditorPrefs(); // which optional tabs (chemistry, physics) are turned on in \settings
   const [code, setCode] = useState(starterCode);
 const [draftLoaded, setDraftLoaded] = useState(false);
 const [saveStatus, setSaveStatus] = useState("Loading draft...");
@@ -66,6 +125,11 @@ const [author, setAuthor] = useState("Your Name");
 const [abstract, setAbstract] = useState("");
 const [field, setField] = useState("");
 const [activeEditorTab, setActiveEditorTab] = useState<"latex" | "design" | "graphs" | "chemistry" | "physics" | "images">("latex");
+// Narrow screens show one pane at a time (phones: project, editor or pdf; tablets: editor or pdf, beside the project).
+// Wide screens show them all, and ignore this.
+const [pane, setPane] = useState<"project" | "editor" | "pdf">("editor");
+// A tab turned off in \settings while it's open (say, from another window) falls back to the LaTeX editor.
+const editorTab = (activeEditorTab === "chemistry" && !prefs.chemistry) || (activeEditorTab === "physics" && !prefs.physics) ? "latex" : activeEditorTab;
 const [reactionDraft, setReactionDraft] = useState<Reaction>(EXAMPLE_REACTION); // the CHEMISTRY tab's boxes, kept while the page is open
 const [structureDraft, setStructureDraft] = useState<Structure>(EXAMPLE_STRUCTURE); // same, for structures
 const [fbdDraft, setFbdDraft] = useState<FreeBody>(EXAMPLE_FBD); // the PHYSICS tab's diagram
@@ -254,6 +318,16 @@ const [isCompiling, setIsCompiling] = useState(false);
 const [compileError, setCompileError] = useState("");
 const [pdfUrl, setPdfUrl] = useState<string | null>(null);
 const [pages, setPages] = useState<number | null>(null);
+const [page, setPage] = useState(1); // the PDF page in view
+const [compileMs, setCompileMs] = useState<number | null>(null); // how long the last good compile took
+const [cursor, setCursor] = useState({ line: 1, col: 1 });
+const editorRef = useRef<MonacoEditor.IStandaloneCodeEditor | null>(null);
+// The site's typewriter font (Computer Modern) for the code. Read from the page's CSS once, in the browser.
+const monoFont = useMemo(
+  () => (typeof document === "undefined" ? "" : getComputedStyle(document.documentElement).getPropertyValue("--font-cm-mono").trim()) || "ui-monospace, monospace",
+  [],
+);
+const monacoRef = useRef<Monaco | null>(null);
 // Live preview bookkeeping (refs: remembered between renders, never redraw the screen)
 const compilingRef = useRef(false); // is a compile running right now?
 const pendingRef = useRef(false); // did something change while it was running?
@@ -334,6 +408,7 @@ async function handleCompile() {
   compilingRef.current = true;
   setIsCompiling(true);
   setCompileError("");
+  const started = performance.now();
 
   try {
     // Build the 3-file project: wrapper + untouched source + generated design file.
@@ -352,6 +427,7 @@ async function handleCompile() {
       return result.pdfUrl;
     });
     setPages(result.pages);
+    setCompileMs(performance.now() - started);
   } catch {
     setCompileError("Could not connect to the compilation service.");
   } finally {
@@ -408,20 +484,79 @@ useEffect(() => {
     const link = document.createElement("a");
 
     link.href = url;
-    link.download = "article.tex";
+    link.download = `${fileName(title)}.tex`;
     link.click();
 
     URL.revokeObjectURL(url);
   }
 
 
+  // What went wrong in the last compile, in plain words (null when it worked).
+  // The paper's text helps point at culprits TeX can't place (a } missing at the very end, a pasted symbol).
+  const problem = useMemo(() => (compileError ? readTexLog(compileError.split("\n")[0], compileError, code) : null), [compileError, code]);
+  const outline = useMemo(() => outlineOf(code), [code]);
+  const words = useMemo(() => countWords(code), [code]);
+  const currentSection = outline.filter((o) => o.line <= cursor.line).at(-1)?.line ?? null;
+  const problemLine = problem && problem.file === "source.tex" && problem.line ? problem.line : null;
+
+  // A red squiggle under the line the error is on (and its message on hover).
+  function markProblem() {
+    const monaco = monacoRef.current;
+    const model = editorRef.current?.getModel();
+    if (!monaco || !model) return;
+    const line = problemLine && problemLine <= model.getLineCount() ? problemLine : null;
+    monaco.editor.setModelMarkers(
+      model,
+      "latex",
+      line && problem
+        ? [{ startLineNumber: line, endLineNumber: line, startColumn: model.getLineFirstNonWhitespaceColumn(line) || 1, endColumn: model.getLineMaxColumn(line), message: problem.friendly, severity: monaco.MarkerSeverity.Error }]
+        : [],
+    );
+  }
+  const markProblemRef = useRef(markProblem);
+  useEffect(() => {
+    markProblemRef.current = markProblem;
+    markProblem();
+  });
+
+  // Put the cursor on a line of the source (switching back to the LaTeX tab, and on narrow screens the editor, if needed).
+  function jumpTo(line: number) {
+    setPane("editor");
+    const go = () => {
+      const ed = editorRef.current;
+      if (!ed) return;
+      ed.revealLineInCenter(line);
+      ed.setPosition({ lineNumber: line, column: 1 });
+      ed.focus();
+    };
+    if (editorTab !== "latex") {
+      setActiveEditorTab("latex");
+      setTimeout(go, 400);
+    } else go();
+  }
+
+  // ⌘↵ / Ctrl+↵ compiles from anywhere on the page (the editor handles its own, plus ⌘S).
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.key === "Enter") {
+        e.preventDefault();
+        latestCompileRef.current();
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
+
+  const saving = saveStatus !== "Saved";
+  const saveLabel = saveStatus === "Saved" ? "saved" : saveStatus.startsWith("Saving") ? "saving…" : "loading…";
+
   if (notFound) {
     return (
       <main className="min-h-screen bg-ink text-paper">
         <section className="mx-auto max-w-[1500px] px-6 py-20 lg:px-12 lg:py-28">
-          <p className="mb-6 text-xs font-medium text-paper/65">LOCUS / DOCUMENT</p>
-          <h1 className="text-5xl font-semibold leading-[1.06] tracking-[-0.045em]">Document not found.</h1>
-          <p className="mt-7 max-w-xl text-base leading-8 text-paper/80">
+          <p className="mb-6 font-mono text-sm text-muted">\document</p>
+          <h1 className="text-5xl font-normal leading-[1.06]">document not found.</h1>
+          <p className="mt-7 max-w-xl text-base leading-8 text-soft">
             It may have been deleted, or it was created in a different browser.
           </p>
           <Link href="/library" className="mt-6 inline-block text-sm font-medium underline underline-offset-4">
@@ -434,48 +569,81 @@ useEffect(() => {
 
   return (
     <main className="flex h-screen flex-col overflow-hidden bg-ink text-paper">
-      <header className="flex h-16 shrink-0 items-center justify-between border-b border-paper px-6">
-        <div className="flex items-center gap-8">
-          <Link href="/"><Wordmark className="text-3xl" scratch={2} /></Link>
-
-          <span className="text-xs text-paper/65">
-            / MY LIBRARY / DOCUMENT
-          </span>
+      <header className="relative flex h-14 shrink-0 items-center justify-between gap-3 border-b border-rule px-4 md:gap-6 md:px-5">
+        <div className="flex min-w-0 items-center gap-3 md:gap-5">
+          <Link href="/" aria-label="locus home">
+            <Wordmark className="text-[28px]" />
+          </Link>
+          <nav className="flex min-w-0 items-baseline gap-2 font-mono text-[13px]">
+            <Link href="/library" className="hidden text-muted transition-colors hover:text-paper md:inline">
+              {"\\library"}
+            </Link>
+            <span className="hidden text-faint md:inline">/</span>
+            <span className="truncate font-serif text-[15px] text-soft">{title.trim() || "untitled"}</span>
+          </nav>
         </div>
 
-        
-<div className="flex items-center gap-3">
-  <span className="text-xs text-paper/50">
-  {saveStatus}
-</span>
-
-  <Link
-    href="/library"
-    className="border border-paper px-4 py-2 text-xs transition-colors hover:bg-paper hover:text-ink"
-  >
-    BACK
-  </Link>
-
-  <button
-    onClick={handleCompile}
-    disabled={isCompiling}
-    className="border border-paper px-4 py-2 text-xs transition-colors hover:bg-paper hover:text-ink disabled:opacity-50"
-  >
-    {isCompiling ? "COMPILING..." : "COMPILE"}
-  </button>
-  <button
-    onClick={() => setPublishOpen(true)}
-    className="border border-paper px-4 py-2 text-xs transition-colors hover:bg-paper hover:text-ink"
-  >
-    PUBLISH
-  </button>
-  <button onClick={downloadTex}
-    className="border border-paper bg-paper px-4 py-2 text-xs font-semibold text-ink transition-colors hover:bg-transparent hover:text-paper"
-  >
-    DOWNLOAD .TEX ↓
-  </button>
-</div>
-
+        <div className="flex shrink-0 items-center gap-2">
+          <span className="mr-1 flex items-center gap-2 font-mono text-xs text-muted md:mr-2" aria-live="polite" title={saveLabel}>
+            <span className={`h-1.5 w-1.5 rounded-full ${saving ? "animate-pulse bg-accent" : "bg-[#859900]"}`} />
+            <span className="hidden md:inline">{saveLabel}</span>
+          </span>
+          <button
+            onClick={handleCompile}
+            disabled={isCompiling}
+            title="Compile now (⌘↵)"
+            className="flex items-center gap-2 border border-accent bg-accent px-3 py-1.5 font-mono text-[13px] text-ink transition-colors hover:bg-transparent hover:text-accent disabled:opacity-70"
+          >
+            {isCompiling ? "\\compiling…" : "\\compile"}
+            <kbd className="hidden font-mono text-[11px] opacity-60 md:inline">⌘↵</kbd>
+          </button>
+          <div className="hidden items-center gap-2 md:flex">
+            <button onClick={() => setPublishOpen(true)} className={HEAD_BTN}>
+              {"\\publish"}
+            </button>
+            <button onClick={downloadTex} title="Download the LaTeX source" className={HEAD_BTN}>
+              ↓ .tex
+            </button>
+            {pdfUrl && !problem && (
+              <a href={pdfUrl} download={`${fileName(title)}.pdf`} title="Download the PDF" className={HEAD_BTN}>
+                ↓ .pdf
+              </a>
+            )}
+          </div>
+          {/* Phones: publish and downloads fold into one menu. */}
+          <details className="relative md:hidden">
+            <summary aria-label="More" title="More" className="flex h-8 w-8 cursor-pointer list-none items-center justify-center border border-rule font-mono text-[15px] text-soft transition-colors hover:border-accent hover:text-accent [&::-webkit-details-marker]:hidden">
+              ⋯
+            </summary>
+            <div className="absolute right-0 top-full z-40 mt-1 flex w-44 flex-col border border-rule bg-ink p-1.5 shadow-[0_12px_40px_rgba(0,0,0,0.4)]">
+              <button
+                onClick={(e) => {
+                  e.currentTarget.closest("details")?.removeAttribute("open");
+                  setPublishOpen(true);
+                }}
+                className={MENU_ITEM}
+              >
+                {"\\publish"}
+              </button>
+              <button
+                onClick={(e) => {
+                  e.currentTarget.closest("details")?.removeAttribute("open");
+                  downloadTex();
+                }}
+                className={MENU_ITEM}
+              >
+                ↓ .tex
+              </button>
+              {pdfUrl && !problem && (
+                <a href={pdfUrl} download={`${fileName(title)}.pdf`} onClick={(e) => e.currentTarget.closest("details")?.removeAttribute("open")} className={MENU_ITEM}>
+                  ↓ .pdf
+                </a>
+              )}
+            </div>
+          </details>
+        </div>
+        {/* while compiling: a light running along the bottom edge */}
+        {isCompiling && <span aria-hidden="true" className="locus-progress absolute inset-x-0 -bottom-px h-px" />}
       </header>
 
       {publishOpen && (
@@ -486,150 +654,128 @@ useEffect(() => {
         />
       )}
 
-      <div className="flex min-h-0 flex-1">
-        <aside className="hidden w-64 shrink-0 border-r border-paper/40 p-5 md:block">
-          <p className="mb-6 text-xs text-paper/50">
-            PROJECT
-          </p>
+      {/* Narrow screens: one pane at a time. Tablets keep the project panel beside it, so only editor / pdf. */}
+      <div role="tablist" aria-label="Panes" className="flex h-10 shrink-0 items-stretch gap-1 border-b border-rule px-3 font-mono text-[13px] lg:hidden">
+        {(["project", "editor", "pdf"] as const).map((p) => (
+          <button
+            key={p}
+            type="button"
+            role="tab"
+            aria-selected={pane === p}
+            onClick={() => setPane(p)}
+            className={`${p === "project" ? "md:hidden" : ""} flex items-center gap-1.5 border-b-2 px-3 transition-colors ${
+              pane === p ? "border-accent text-paper" : "border-transparent text-faint hover:text-soft"
+            }`}
+          >
+            {"\\" + p}
+            {p === "pdf" && (problem ? <span className="h-1.5 w-1.5 rounded-full bg-[#dc322f]" title="The latest change didn't compile" /> : isCompiling ? <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-accent" /> : null)}
+          </button>
+        ))}
+        {problem && pane !== "pdf" && (
+          <button type="button" onClick={() => setPane("pdf")} className="ml-auto flex items-center gap-1.5 self-center truncate text-[12px] text-[#dc322f] hover:underline">
+            1 error{problemLine ? ` · l.${problemLine}` : ""} →
+          </button>
+        )}
+      </div>
 
-          <div className="flex items-center gap-3 border border-paper/40 bg-paper/10 px-3 py-3">
-            <span className="text-sm text-paper/70">TEX</span>
-            <span className="text-sm">article.tex</span>
+      <div className="flex min-h-0 flex-1">
+        <aside className={`${pane === "project" ? "flex w-full" : "hidden"} shrink-0 flex-col overflow-y-auto border-r border-rule md:flex md:w-[272px]`}>
+          {/* The file, and its outline: click a heading to go to it. */}
+          <div className="border-b border-rule px-5 py-5">
+            <p className="font-mono text-[12px] text-faint">% project</p>
+            <div className="mt-3 flex items-center gap-2.5 font-mono text-[13px]">
+              <svg width="14" height="16" viewBox="0 0 14 16" fill="none" aria-hidden="true" className="text-accent">
+                <path d="M1.5 1.5h7l4 4v9h-11z" stroke="currentColor" />
+                <path d="M4 8h6M4 10.5h6M4 13h3.5" stroke="currentColor" strokeOpacity="0.6" />
+              </svg>
+              <span className="text-paper">{fileName(title)}.tex</span>
+              <span className="ml-auto text-faint">{words.toLocaleString()} words</span>
+            </div>
+            {outline.length > 0 ? (
+              <ol className="mt-4 flex flex-col">
+                {outline.map((o) => {
+                  const here = currentSection === o.line && editorTab === "latex";
+                  return (
+                    <li key={o.line}>
+                      <button
+                        type="button"
+                        onClick={() => jumpTo(o.line)}
+                        className={`group flex w-full items-center gap-2 py-1 text-left font-mono text-[12.5px] transition-colors ${here ? "text-paper" : "text-muted hover:text-paper"}`}
+                        style={{ paddingLeft: o.level * 14 }}
+                      >
+                        <span className={`h-1 w-1 shrink-0 rounded-full ${here ? "bg-accent" : "bg-rule-strong"}`} />
+                        <span className="truncate">{o.title.toLowerCase()}</span>
+                        <span className="ml-auto shrink-0 text-faint opacity-0 transition-opacity group-hover:opacity-100">l.{o.line}</span>
+                      </button>
+                    </li>
+                  );
+                })}
+              </ol>
+            ) : (
+              <p className="mt-4 font-mono text-[12px] leading-5 text-faint">add a \section{"{…}"} and it shows up here.</p>
+            )}
           </div>
 
-          <div className="mt-10">
-  <p className="mb-5 text-xs text-paper/50">
-    DOCUMENT SETTINGS
-  </p>
-
-  <div className="space-y-5">
-    <div>
-      <label className="mb-2 block text-xs text-paper/50">
-        TITLE
-      </label>
-      <input
-        value={title}
-        onChange={(e) => setTitle(e.target.value)}
-        placeholder="Untitled Article"
-        className="w-full border border-paper/20 bg-transparent px-3 py-2 text-xs outline-none focus:border-paper"
-      />
-    </div>
-
-    <div>
-      <label className="mb-2 block text-xs text-paper/50">
-        AUTHOR
-      </label>
-      <input
-        value={author}
-        onChange={(e) => setAuthor(e.target.value)}
-        placeholder="Your Name"
-        className="w-full border border-paper/20 bg-transparent px-3 py-2 text-xs outline-none focus:border-paper"
-      />
-    </div>
-
-    <div>
-      <label className="mb-2 block text-xs text-paper/50">
-        ABSTRACT
-      </label>
-      <textarea
-        value={abstract}
-        onChange={(e) => setAbstract(e.target.value)}
-        placeholder="Summarize your article..."
-        rows={5}
-        className="w-full resize-y border border-paper/20 bg-transparent px-3 py-2 text-xs leading-5 outline-none focus:border-paper"
-      />
-    </div>
-
-    <div>
-      <label className="mb-2 block text-xs text-paper/50">
-        FIELD
-      </label>
-      <select
-        value={field}
-        onChange={(e) => setField(e.target.value)}
-        className="w-full border border-paper/20 bg-ink px-3 py-2 text-xs outline-none focus:border-paper"
-      >
-        <option value="">Choose a field</option>
-        <option value="Mathematics">Mathematics</option>
-        <option value="Physics">Physics</option>
-        <option value="Computer Science">Computer Science</option>
-        <option value="Economics">Economics</option>
-        <option value="Biology">Biology</option>
-        <option value="Psychology">Psychology</option>
-        <option value="Philosophy">Philosophy</option>
-        <option value="Other">Other</option>
-      </select>
-    </div>
-  </div>
-</div>
+          {/* \maketitle's fields, labelled like the LaTeX they fill in. */}
+          <div className="flex flex-col gap-5 px-5 py-5">
+            <p className="font-mono text-[12px] leading-5 text-faint">% these fill in \maketitle. a \title{"{…}"} written in your source wins.</p>
+            <Meta label={<span className={CMD}>\title</span>}>
+              <input value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Untitled Article" className={META_INPUT} />
+            </Meta>
+            <Meta label={<span className={CMD}>\author</span>}>
+              <input value={author} onChange={(e) => setAuthor(e.target.value)} placeholder="Your Name" className={META_INPUT} />
+            </Meta>
+            <Meta
+              label={<><span className="text-[#859900]">\begin</span><span className="text-faint">{"{"}</span><span className="text-[#6c71c4]">abstract</span><span className="text-faint">{"}"}</span></>}
+              after={<><span className="text-[#859900]">\end</span><span className="text-faint">{"{"}</span><span className="text-[#6c71c4]">abstract</span><span className="text-faint">{"}"}</span></>}
+            >
+              <textarea value={abstract} onChange={(e) => setAbstract(e.target.value)} placeholder="Summarize your article..." rows={5} className={`${META_INPUT} resize-y text-[14px] leading-6`} />
+            </Meta>
+            <Meta label={<><span className={CMD}>\field</span><span className="text-faint"> % where it shows up on discover</span></>}>
+              <span className="relative block">
+                <span aria-hidden="true" className="pointer-events-none absolute left-3 top-1/2 h-2 w-2 -translate-y-1/2 rounded-full" style={{ background: field ? fieldHex(field) : "transparent", border: field ? "none" : "1px solid var(--color-faint)" }} />
+                <select value={field} onChange={(e) => setField(e.target.value)} className="w-full appearance-none border border-rule bg-ink py-2 pl-8 pr-8 font-mono text-[13px] text-paper outline-none transition-colors focus:border-accent">
+                  <option value="">choose a field</option>
+                  <option value="Mathematics">mathematics</option>
+                  <option value="Physics">physics</option>
+                  <option value="Computer Science">computer science</option>
+                  <option value="Economics">economics</option>
+                  <option value="Biology">biology</option>
+                  <option value="Psychology">psychology</option>
+                  <option value="Philosophy">philosophy</option>
+                  <option value="Other">other</option>
+                </select>
+                <span aria-hidden="true" className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 font-mono text-[11px] text-faint">▾</span>
+              </span>
+            </Meta>
+          </div>
         </aside>
 
-        <section className="flex min-w-0 flex-1 flex-col bg-panel">
-          <div className="flex h-11 shrink-0 items-center justify-between border-b border-paper/10 px-5">
-  <div className="flex h-full items-center gap-6">
-    <button
-      onClick={() => setActiveEditorTab("latex")}
-      className={`h-full border-b-2 px-1 text-xs transition-colors ${
-        activeEditorTab === "latex" || activeEditorTab === "design"
-          ? "border-paper text-paper"
-          : "border-transparent text-paper/40 hover:text-paper"
-      }`}
-    >
-      LATEX
-    </button>
-
-    <button
-      onClick={() => setActiveEditorTab("graphs")}
-      className={`h-full border-b-2 px-1 text-xs transition-colors ${
-        activeEditorTab === "graphs"
-          ? "border-paper text-paper"
-          : "border-transparent text-paper/40 hover:text-paper"
-      }`}
-    >
-      GRAPHS
-    </button>
-
-    <button
-      onClick={() => setActiveEditorTab("chemistry")}
-      className={`h-full border-b-2 px-1 text-xs transition-colors ${
-        activeEditorTab === "chemistry"
-          ? "border-paper text-paper"
-          : "border-transparent text-paper/40 hover:text-paper"
-      }`}
-    >
-      CHEMISTRY
-    </button>
-
-    <button
-      onClick={() => setActiveEditorTab("physics")}
-      className={`h-full border-b-2 px-1 text-xs transition-colors ${
-        activeEditorTab === "physics"
-          ? "border-paper text-paper"
-          : "border-transparent text-paper/40 hover:text-paper"
-      }`}
-    >
-      PHYSICS
-    </button>
-
-    <button
-      onClick={() => setActiveEditorTab("images")}
-      className={`h-full border-b-2 px-1 text-xs transition-colors ${
-        activeEditorTab === "images"
-          ? "border-paper text-paper"
-          : "border-transparent text-paper/40 hover:text-paper"
-      }`}
-    >
-      IMAGES
-    </button>
-  </div>
-
-  <span className="text-xs text-paper/40">
-    {activeEditorTab === "physics" ? "PHYSICS" : activeEditorTab === "images" ? "IMAGES" : activeEditorTab === "chemistry" ? "CHEMISTRY" : activeEditorTab === "graphs" ? "GRAPHS" : activeEditorTab === "design" ? "ALL SETTINGS" : "LATEX EDITOR"}
-  </span>
-</div>
+        <section className={`${pane === "editor" ? "flex" : pane === "project" ? "hidden md:flex" : "hidden"} min-w-0 flex-1 flex-col bg-panel lg:flex`}>
+          <div className="flex h-11 shrink-0 items-end justify-between border-b border-rule px-3">
+            <div className="flex h-full items-end">
+              {EDITOR_TABS.filter(([key]) => (key === "chemistry" ? prefs.chemistry : key === "physics" ? prefs.physics : true)).map(([key, label]) => {
+                const on = editorTab === key || (key === "latex" && editorTab === "design");
+                return (
+                  <button
+                    key={key}
+                    onClick={() => setActiveEditorTab(key)}
+                    className={`h-full border-b-2 px-3 font-mono text-[13px] transition-colors ${on ? "border-accent text-paper" : "border-transparent text-faint hover:text-soft"}`}
+                  >
+                    {label}
+                  </button>
+                );
+              })}
+              {/* more tabs (chemistry, physics) are turned on in settings */}
+              <Link href="/settings#editor" title="More tabs (chemistry, physics) in settings" className="mb-2.5 ml-1 flex h-6 w-6 items-center justify-center border border-transparent font-mono text-[14px] text-faint transition-colors hover:border-rule hover:text-accent">
+                +
+              </Link>
+            </div>
+            <span className="pb-3 font-mono text-[12px] text-faint">{editorTab === "latex" ? "source.tex" : editorTab === "design" ? "\\design" : ""}</span>
+          </div>
 
           <div className="min-h-0 flex-1">
-  {activeEditorTab === "physics" ? (
+  {editorTab === "physics" ? (
     <PhysicsPanel
       draft={fbdDraft}
       onDraft={setFbdDraft}
@@ -645,7 +791,7 @@ useEffect(() => {
         onInsert={(latex) => insertSnippet(latex, CIRCUITIKZ)}
       />
     </PhysicsPanel>
-  ) : activeEditorTab === "images" ? (
+  ) : editorTab === "images" ? (
     <ImagesPanel
       documentId={documentId}
       source={code}
@@ -653,7 +799,7 @@ useEffect(() => {
       onUpdateInPaper={(id, latex) => setCode((c) => replaceGraphInSource(c, id, latex) ?? c)}
       onRemoveFromPaper={(id) => setCode((c) => removeGraphFromSource(c, id) ?? c)}
     />
-  ) : activeEditorTab === "chemistry" ? (
+  ) : editorTab === "chemistry" ? (
     <ChemistryPanel
       draft={reactionDraft}
       onDraft={setReactionDraft}
@@ -669,7 +815,7 @@ useEffect(() => {
         onInsert={(latex, inline) => insertSnippet(latex, CHEMFIG, inline)}
       />
     </ChemistryPanel>
-  ) : activeEditorTab === "graphs" ? (
+  ) : editorTab === "graphs" ? (
     <GraphsPanel
       graphs={graphs}
       color={fieldHex(field)}
@@ -679,7 +825,7 @@ useEffect(() => {
       onUpdateInPaper={(id, latex) => setCode((c) => replaceGraphInSource(c, id, latex) ?? c)}
       onRemoveFromPaper={(id) => setCode((c) => removeGraphFromSource(c, id) ?? c)}
     />
-  ) : activeEditorTab === "latex" ? (
+  ) : editorTab !== "design" ? (
     <div className="flex h-full flex-col">
     <EditorToolbar
       fontFamily={fontFamily} setFontFamily={setFontFamily}
@@ -702,54 +848,76 @@ useEffect(() => {
     <Editor
       height="100%"
       language="latex"
-      theme={theme === "day" ? "vs" : "vs-dark"}
+      theme={theme === "black" ? "locus-black" : "locus-night"}
+      beforeMount={setupLatex}
       value={code}
       onChange={(value) => setCode(value ?? "")}
-      onMount={(editor) => {
-        // Remember the cursor position, so Insert (in the GRAPHS tab) puts the graph there.
+      onMount={(editor, monaco) => {
+        editorRef.current = editor;
+        monacoRef.current = monaco;
+        // Remember the cursor position (Insert in the other tabs puts things there), and show it in the status bar.
         editor.onDidChangeCursorPosition(() => {
           const position = editor.getPosition();
           const model = editor.getModel();
           if (position && model) cursorOffsetRef.current = model.getOffsetAt(position);
+          if (position) setCursor({ line: position.lineNumber, col: position.column });
         });
+        // ⌘↵ compiles now; ⌘S too (instead of the browser's "save page").
+        editor.addCommand(monaco.KeyMod.CtrlCmd | monaco.KeyCode.Enter, () => latestCompileRef.current());
+        editor.addCommand(monaco.KeyMod.CtrlCmd | monaco.KeyCode.KeyS, () => latestCompileRef.current());
+        // Measure the typewriter font again once it has loaded, so the cursor lines up with the letters.
+        document.fonts?.ready.then(() => monaco.editor.remeasureFonts());
+        markProblemRef.current();
       }}
       options={{
         minimap: { enabled: false },
-        fontSize: 14,
+        fontSize: 14.5,
+        lineHeight: 24,
         lineNumbers: "on",
+        lineNumbersMinChars: 3,
+        lineDecorationsWidth: 14,
+        glyphMargin: false,
         wordWrap: "on",
         automaticLayout: true,
         scrollBeyondLastLine: false,
         padding: { top: 20, bottom: 20 },
         tabSize: 2,
-        fontFamily: "monospace",
+        fontFamily: monoFont,
+        renderLineHighlight: "all",
+        cursorBlinking: "smooth",
+        cursorSmoothCaretAnimation: "on",
+        smoothScrolling: true,
+        guides: { indentation: false },
+        overviewRulerBorder: false,
+        hideCursorInOverviewRuler: true,
+        scrollbar: { verticalScrollbarSize: 8, horizontalScrollbarSize: 8, useShadows: false },
       }}
     />
     </div>
     </div>
   ) : (
-    <div className="h-full overflow-y-auto p-8 text-paper">
+    <div className="h-full overflow-y-auto p-8 lowercase text-paper">
       <div className="mx-auto max-w-xl space-y-10">
         <div>
-          <button onClick={() => setActiveEditorTab("latex")} className="mb-6 border border-accent/50 px-3 py-2 text-xs uppercase text-accent transition-colors hover:bg-accent hover:text-ink">
-            ← Back to LaTeX
+          <button onClick={() => setActiveEditorTab("latex")} className="mb-6 border border-accent/50 px-3 py-2 text-xs lowercase text-accent transition-colors hover:bg-accent hover:text-ink">
+            ← {"\\latex"}
           </button>
-          <h2 className="text-xl font-medium">All settings</h2>
-          <p className="mt-2 text-sm text-paper/50">
+          <h2 className="font-mono text-xl text-paper">{"\\design"}</h2>
+          <p className="mt-2 text-sm text-muted">
             Customize the appearance of your entire document.
           </p>
         </div>
 
         <div>
-  <h3 className="mb-4 text-xs text-paper/50">
-    PAGE APPEARANCE
+  <h3 className="mb-4 text-xs text-muted">
+    page appearance
   </h3>
 
   {/* Background color */}
-  <div className="flex items-center justify-between border-b border-paper/15 py-4">
+  <div className="flex items-center justify-between border-b border-rule py-4">
     <div>
       <p className="text-sm">Background color</p>
-      <p className="mt-1 text-xs text-paper/40">
+      <p className="mt-1 text-xs text-faint">
         Default color for every page
       </p>
     </div>
@@ -763,10 +931,10 @@ useEffect(() => {
   </div>
 
   {/* Text color */}
-  <div className="flex items-center justify-between border-b border-paper/15 py-4">
+  <div className="flex items-center justify-between border-b border-rule py-4">
     <div>
       <p className="text-sm">Text color</p>
-      <p className="mt-1 text-xs text-paper/40">
+      <p className="mt-1 text-xs text-faint">
         Default color for document text
       </p>
     </div>
@@ -780,10 +948,10 @@ useEffect(() => {
   </div>
 
   {/* Page margins */}
-  <div className="border-b border-paper/15 py-4">
+  <div className="border-b border-rule py-4">
     <div className="mb-3">
       <p className="text-sm">Page margins</p>
-      <p className="mt-1 text-xs text-paper/40">
+      <p className="mt-1 text-xs text-faint">
         Control the spacing around your document
       </p>
     </div>
@@ -791,7 +959,7 @@ useEffect(() => {
     <select
       value={pageMargin}
       onChange={(e) => setPageMargin(e.target.value)}
-      className="w-full border border-paper/20 bg-ink px-4 py-3 text-sm outline-none focus:border-paper"
+      className="w-full border border-rule bg-ink px-4 py-3 text-sm outline-none focus:border-paper"
     >
       <option value="0.5in">Narrow — 0.5 inches</option>
       <option value="1in">Standard — 1 inch</option>
@@ -800,10 +968,10 @@ useEffect(() => {
   </div>
 
   {/* Paper size */}
-  <div className="border-b border-paper/15 py-4">
+  <div className="border-b border-rule py-4">
     <div className="mb-3">
       <p className="text-sm">Paper size</p>
-      <p className="mt-1 text-xs text-paper/40">
+      <p className="mt-1 text-xs text-faint">
         Choose the dimensions of your document
       </p>
     </div>
@@ -811,7 +979,7 @@ useEffect(() => {
     <select
       value={paperSize}
       onChange={(e) => setPaperSize(e.target.value)}
-      className="w-full border border-paper/20 bg-ink px-4 py-3 text-sm outline-none focus:border-paper"
+      className="w-full border border-rule bg-ink px-4 py-3 text-sm outline-none focus:border-paper"
     >
       <option value="letterpaper">US Letter — 8.5 × 11 in</option>
       <option value="a4paper">A4 — 210 × 297 mm</option>
@@ -827,17 +995,17 @@ useEffect(() => {
   <select
     value={pageOrientation}
     onChange={(e) => setPageOrientation(e.target.value)}
-    className="w-full border border-paper/20 bg-ink px-4 py-3 text-sm outline-none focus:border-paper"
+    className="w-full border border-rule bg-ink px-4 py-3 text-sm outline-none focus:border-paper"
   >
     <option value="portrait">Portrait</option>
     <option value="landscape">Landscape</option>
   </select>
 
-  <p className="mt-2 text-xs leading-5 text-paper/40">
+  <p className="mt-2 text-xs leading-5 text-faint">
     Choose the orientation of your document pages.
   </p>
 </div>
-<div className="mt-8 border-t border-paper/20 pt-6">
+<div className="mt-8 border-t border-rule pt-6">
   <h3 className="mb-4 text-sm font-medium">
     Page numbering
   </h3>
@@ -859,7 +1027,7 @@ useEffect(() => {
     <select
       value={pageNumberPosition}
       onChange={(e) => setPageNumberPosition(e.target.value)}
-      className="w-full border border-paper/20 bg-ink px-4 py-3 text-sm outline-none focus:border-paper"
+      className="w-full border border-rule bg-ink px-4 py-3 text-sm outline-none focus:border-paper"
     >
       <option value="center">Bottom center</option>
       <option value="left">Bottom left</option>
@@ -877,12 +1045,12 @@ useEffect(() => {
       min="1"
       value={startingPageNumber}
       onChange={(e) => setStartingPageNumber(e.target.value)}
-      className="w-full border border-paper/20 bg-ink px-4 py-3 text-sm outline-none focus:border-paper"
+      className="w-full border border-rule bg-ink px-4 py-3 text-sm outline-none focus:border-paper"
     />
   </div>
 </div>
-          <h3 className="mb-4 text-xs text-paper/50">
-            TYPOGRAPHY
+          <h3 className="mb-4 text-xs text-muted">
+            typography
           </h3>
 
           <label className="mb-3 block text-sm">
@@ -892,7 +1060,7 @@ useEffect(() => {
           <select
             value={fontFamily}
             onChange={(e) => setFontFamily(e.target.value)}
-            className="w-full border border-paper/20 bg-ink px-4 py-3 text-sm outline-none focus:border-paper"
+            className="w-full border border-rule bg-ink px-4 py-3 text-sm outline-none focus:border-paper"
           >
             <option value="Computer Modern">Computer Modern</option>
             <option value="Latin Modern">Latin Modern</option>
@@ -912,7 +1080,7 @@ useEffect(() => {
   <select
     value={fontSize}
     onChange={(e) => setFontSize(e.target.value)}
-    className="w-full border border-paper/20 bg-ink px-4 py-3 text-sm outline-none focus:border-paper"
+    className="w-full border border-rule bg-ink px-4 py-3 text-sm outline-none focus:border-paper"
   >
     <option value="10pt">10 pt — Small</option>
     <option value="11pt">11 pt — Compact</option>
@@ -927,7 +1095,7 @@ useEffect(() => {
   <select
     value={lineSpacing}
     onChange={(e) => setLineSpacing(e.target.value)}
-    className="w-full border border-paper/20 bg-ink px-4 py-3 text-sm outline-none focus:border-paper"
+    className="w-full border border-rule bg-ink px-4 py-3 text-sm outline-none focus:border-paper"
   >
     <option value="1.0">Single (1.0)</option>
     <option value="1.15">1.15</option>
@@ -935,7 +1103,7 @@ useEffect(() => {
     <option value="2.0">Double (2.0)</option>
   </select>
 
-  <p className="mt-2 text-xs leading-5 text-paper/40">
+  <p className="mt-2 text-xs leading-5 text-faint">
     Controls the vertical spacing between lines of text.
   </p>
 </div>
@@ -947,7 +1115,7 @@ useEffect(() => {
   <select
     value={paragraphSpacing}
     onChange={(e) => setParagraphSpacing(e.target.value)}
-    className="w-full border border-paper/20 bg-ink px-4 py-3 text-sm outline-none focus:border-paper"
+    className="w-full border border-rule bg-ink px-4 py-3 text-sm outline-none focus:border-paper"
   >
     <option value="0pt">None</option>
     <option value="6pt">Small (6pt)</option>
@@ -955,7 +1123,7 @@ useEffect(() => {
     <option value="18pt">Large (18pt)</option>
   </select>
 
-  <p className="mt-2 text-xs leading-5 text-paper/40">
+  <p className="mt-2 text-xs leading-5 text-faint">
     Controls the space between paragraphs.
   </p>
 </div>
@@ -967,7 +1135,7 @@ useEffect(() => {
   <select
     value={textAlignment}
     onChange={(e) => setTextAlignment(e.target.value)}
-    className="w-full border border-paper/20 bg-ink px-4 py-3 text-sm outline-none focus:border-paper"
+    className="w-full border border-rule bg-ink px-4 py-3 text-sm outline-none focus:border-paper"
   >
     <option value="left">Left</option>
     <option value="center">Center</option>
@@ -975,26 +1143,26 @@ useEffect(() => {
     <option value="justify">Justified</option>
   </select>
 
-  <p className="mt-2 text-xs leading-5 text-paper/40">
+  <p className="mt-2 text-xs leading-5 text-faint">
     Controls how text is aligned across the page.
   </p>
 </div>
-  <p className="mt-2 text-xs leading-5 text-paper/40">
+  <p className="mt-2 text-xs leading-5 text-faint">
     Controls the default size of your document text.
   </p>
 </div>
-          <p className="mt-2 text-xs leading-5 text-paper/40">
+          <p className="mt-2 text-xs leading-5 text-faint">
             Font selection will control the typography of the compiled PDF.
           </p>
         </div>
 
-        <div className="border border-paper/15 p-5">
-          <h3 className="mb-4 text-xs text-paper/50">
-            DESIGN PREVIEW
+        <div className="border border-rule p-5">
+          <h3 className="mb-4 text-xs text-muted">
+            design preview
           </h3>
 
           <div
-            className="p-6"
+            className="p-6 normal-case"
             style={{
               backgroundColor: backgroundColor,
               color: textColor,
@@ -1017,63 +1185,94 @@ useEffect(() => {
   )}
 </div>
 
-          <footer className="flex h-8 shrink-0 items-center justify-between border-t border-paper/10 px-5 text-xs text-paper/40">
-            <span>LOCUS EDITOR</span>
-            <span>LaTeX · UTF-8</span>
+          <footer className="flex h-8 shrink-0 items-center justify-between gap-4 overflow-hidden whitespace-nowrap border-t border-rule px-4 font-mono text-[12px] text-faint">
+            <span className="truncate">
+              ln {cursor.line}, col {cursor.col}
+              <span className="hidden sm:inline"> · {words.toLocaleString()} words</span>
+            </span>
+            <span className="flex items-center gap-4">
+              {problem ? (
+                <button type="button" onClick={() => problemLine && jumpTo(problemLine)} className="flex items-center gap-1.5 text-[#dc322f] hover:underline">
+                  <span className="h-1.5 w-1.5 rounded-full bg-[#dc322f]" />1 error{problemLine ? ` · l.${problemLine}` : ""}
+                </button>
+              ) : (
+                <span className="flex items-center gap-1.5">
+                  <span className={`h-1.5 w-1.5 rounded-full ${pdfUrl ? "bg-[#859900]" : "bg-rule-strong"}`} />
+                  {pdfUrl ? "compiles" : "not compiled yet"}
+                </span>
+              )}
+              <span className="hidden xl:inline">latex · utf-8</span>
+            </span>
           </footer>
         
         </section>
 
-        <aside className="hidden w-[42%] shrink-0 flex-col border-l border-paper/20 bg-[#f5f5f5] text-[#222] lg:flex">
-          <div className="flex h-11 shrink-0 items-center justify-between border-b border-black/10 px-5">
-            <span className="text-xs font-medium">PDF PREVIEW</span>
-            <span className="text-xs text-black/40">
-              {pdfUrl ? `${pages ?? "?"} PAGE(S)` : "NOT COMPILED"}
+        <aside className={`${pane === "pdf" ? "flex min-w-0 flex-1" : "hidden"} flex-col border-l border-rule lg:flex lg:w-[42%] lg:flex-none lg:shrink-0`}>
+          <div className="flex h-11 shrink-0 items-center justify-between border-b border-rule px-4 font-mono text-[13px]">
+            <span className="hidden text-soft lg:inline">{"\\pdf"}</span>
+            <span className="flex items-center gap-2 text-[12px] text-faint">
+              {isCompiling ? (
+                <>
+                  <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-accent" />
+                  compiling…
+                </>
+              ) : pdfUrl ? (
+                `${pages ?? "?"} ${pages === 1 ? "page" : "pages"}${compileMs ? ` · compiled in ${(compileMs / 1000).toFixed(1)}s` : ""}`
+              ) : (
+                "not compiled yet"
+              )}
             </span>
           </div>
 
-          
+          {/* The latest compile failed: what went wrong, in plain words, and where. */}
+          {problem && (
+            <div className="shrink-0 border-b border-rule bg-[color-mix(in_oklab,var(--color-ink),#dc322f_9%)] px-4 py-3">
+              <p className="flex flex-wrap items-baseline gap-x-2 font-mono text-[12px]">
+                <span className="h-1.5 w-1.5 shrink-0 -translate-y-px rounded-full bg-[#dc322f]" />
+                <span className="text-[#dc322f]">{"\\error"}</span>
+                <span className="text-faint">{pdfUrl ? "your latest change didn't compile: below is the last version that did" : "nothing to show until this is fixed"}</span>
+              </p>
+              <p className="mt-2 text-[15px] leading-6 text-paper">{problem.friendly}</p>
+              {problemLine && (
+                <button
+                  type="button"
+                  onClick={() => jumpTo(problemLine)}
+                  className="mt-2.5 flex w-full items-baseline gap-3 border-l-2 border-[#dc322f] bg-ink px-3 py-1.5 text-left font-mono text-[12.5px] transition-colors hover:bg-panel"
+                >
+                  <span className="shrink-0 text-[#dc322f]">l.{problemLine}</span>
+                  <span className="truncate text-soft">{(code.split("\n")[problemLine - 1] ?? "").trim() || problem.near}</span>
+                  <span className="ml-auto shrink-0 text-faint">go to line →</span>
+                </button>
+              )}
+              <details className="mt-2 font-mono text-[11.5px] text-faint">
+                <summary className="cursor-pointer select-none hover:text-soft">full log</summary>
+                <pre className="mt-2 max-h-56 overflow-auto whitespace-pre-wrap text-muted">{compileError}</pre>
+              </details>
+            </div>
+          )}
 
-<div className="flex min-h-0 flex-1 flex-col">
-  {/* Error bar: shown whenever the LATEST compile failed,
-      even if an older working PDF is still on screen below it. */}
-  {compileError && (
-    <details className="shrink-0 border-b border-red-200 bg-red-50 px-4 py-2 text-xs text-red-700">
-      <summary className="cursor-pointer">
-        <span className="font-semibold">
-          {pdfUrl ? "Latest changes didn't compile · showing last working version" : "Compilation failed"}
-        </span>
-        <span className="mt-1 block font-mono text-xs">
-          {compileError.split("\n")[0]}
-        </span>
-      </summary>
-      <pre className="mt-2 max-h-[300px] overflow-auto whitespace-pre-wrap font-mono text-xs">
-        {compileError}
-      </pre>
-    </details>
-  )}
+          {/* The PDF, on a dark desk. */}
+          <div className="locus-desk relative min-h-0 flex-1">
+            {pdfUrl ? (
+              <PdfViewer url={pdfUrl} onPageCount={setPages} onPage={setPage} />
+            ) : !problem ? (
+              <div className="absolute inset-0 flex items-center justify-center p-8">
+                <div className="flex aspect-[8.5/11] w-full max-w-[340px] flex-col items-center justify-center gap-4 border border-dashed border-rule-strong px-8 text-center">
+                  <LogoMark size={34} className={`text-accent ${isCompiling || !draftLoaded ? "animate-[spin_5s_linear_infinite]" : "opacity-60"}`} />
+                  <p className="font-mono text-[13px] text-soft">{isCompiling || !draftLoaded ? "\\compiling" : "\\pdf"}</p>
+                  <p className="font-mono text-[12px] leading-5 text-faint">
+                    {isCompiling ? "the first compile downloads the TeX engine (about 17 MB). after that it's quick." : "your pdf shows up here as you write."}
+                  </p>
+                </div>
+              </div>
+            ) : null}
+          </div>
 
-  <div className="flex min-h-0 flex-1 items-center justify-center overflow-auto p-4">
-    {pdfUrl ? (
-        <PdfViewer url={pdfUrl} onPageCount={setPages} />
-    ) : !compileError ? (
-      <div className="flex aspect-[8.5/11] w-full max-w-[420px] flex-col items-center justify-center border border-black/10 bg-white p-10 text-center shadow-sm">
-        <span className="mb-5 text-3xl text-black/20">∑</span>
-        <h2 className="mb-3 text-lg font-medium">
-          Your document will appear here.
-        </h2>
-        <p className="max-w-[230px] text-xs leading-6 text-black/45">
-          Compile your LaTeX source to generate a PDF preview.
-        </p>
-      </div>
-    ) : null}
-  </div>
-</div>
-
-
-          <div className="flex h-8 shrink-0 items-center justify-between border-t border-black/10 px-5 text-xs text-black/40">
-            <span>PDF VIEWER</span>
-            <span>PAGE 0</span>
+          <div className="flex h-8 shrink-0 items-center justify-between gap-4 overflow-hidden whitespace-nowrap border-t border-rule px-4 font-mono text-[12px] text-faint">
+            <span>{pdfUrl ? `page ${Math.min(page, pages ?? page)} / ${pages ?? 1}` : "page –"}</span>
+            <span className="truncate">
+              {paperSize === "a4paper" ? "a4" : "letter"} · {fontFamily.toLowerCase()} · {fontSize}
+            </span>
           </div>
         </aside>
       </div>

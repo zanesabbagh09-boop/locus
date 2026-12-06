@@ -1,9 +1,11 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, type CSSProperties } from "react";
 import Link from "next/link";
 import SiteHeader from "@/components/SiteHeader";
 import SiteFooter from "@/components/SiteFooter";
+import MathText from "@/components/MathText";
+import { BUTTON, ERROR, HINT, PRIMARY, SMALL } from "@/components/panelUi";
 import {
   documentStore,
   indexedDbStore,
@@ -13,22 +15,115 @@ import {
 import { importLegacyDraft } from "@/lib/documents/importLegacyDraft";
 import { createClient } from "@/lib/supabase/client";
 import { getPublishedSlugsByDocument } from "@/lib/publications";
+import { fieldColor } from "@/lib/fields";
 
-// "November 25, 2026", the same format as the Discover feed
-function formatDate(ms: number) {
-  return new Date(ms).toLocaleDateString("en-US", {
-    month: "long",
-    day: "numeric",
-    year: "numeric",
+// Your documents, each a panel like the posts on Discover, headed the way LaTeX would write it:
+// \draft[physics] while it's private, \paper[physics] once it's published.
+
+// "dec 6" this year, "dec 6, 2025" before.
+function shortDate(ms: number) {
+  const d = new Date(ms);
+  const thisYear = d.getFullYear() === new Date().getFullYear();
+  return d
+    .toLocaleDateString("en-US", thisYear ? { month: "short", day: "numeric" } : { month: "short", day: "numeric", year: "numeric" })
+    .toLowerCase();
+}
+
+// A copy of a document, as a new draft: "(copy)" on the title, edited now.
+async function duplicateDocument(doc: TheoremDocument) {
+  const now = Date.now();
+  await documentStore.save({
+    ...doc,
+    id: crypto.randomUUID(),
+    createdAt: now,
+    updatedAt: now,
+    metadata: { ...doc.metadata, title: `${doc.metadata.title} (copy)` },
+    design: { ...doc.design },
   });
 }
 
-const TEXT_LINK =
-  "text-sm font-medium underline underline-offset-4 transition-opacity hover:opacity-60 disabled:opacity-50";
+function DocumentPanel({
+  doc,
+  slug,
+  onDuplicate,
+  onDelete,
+}: {
+  doc: TheoremDocument;
+  slug: string | undefined; // its public link, if it's published
+  onDuplicate: () => void;
+  onDelete: () => void;
+}) {
+  const [confirming, setConfirming] = useState(false);
+  const field = doc.metadata.field;
+  const color = field ? fieldColor(field) : "var(--color-rule-strong)";
+  const title = doc.metadata.title.trim() || "Untitled";
+  const author = doc.metadata.author.trim();
+  const abstract = doc.metadata.abstract.trim();
+  const open = `/documents/${doc.id}`;
+  return (
+    <article className="locus-rise flex flex-col border-l-2 border-[var(--field)] bg-panel px-5 pb-3 pt-3.5" style={{ "--field": color } as CSSProperties}>
+      <div className="flex items-baseline justify-between gap-4 font-mono text-[13px]">
+        <span>
+          <span className="text-muted">{slug ? "\\paper" : "\\draft"}</span>
+          {field && (
+            <>
+              <span className="text-faint">[</span>
+              <span style={{ color }}>{field.toLowerCase()}</span>
+              <span className="text-faint">]</span>
+            </>
+          )}
+        </span>
+        <span className="shrink-0 text-faint">edited {shortDate(doc.updatedAt)}</span>
+      </div>
+
+      <Link href={open} className="mt-3 w-fit max-w-full text-[26px] leading-tight text-paper underline-offset-[5px] hover:underline">
+        <MathText inline text={title} />
+      </Link>
+      {author && <p className="mt-1 text-[15px] text-soft">{author}</p>}
+      {abstract && (
+        <p className="mt-2.5 line-clamp-2 max-w-3xl text-[15.5px] leading-7 text-soft">
+          <MathText inline text={abstract} />
+        </p>
+      )}
+
+      <div className="mt-3.5 flex flex-wrap items-center gap-x-5 gap-y-2">
+        <Link href={open} className="font-mono text-[13px] text-accent underline-offset-4 hover:underline">
+          open →
+        </Link>
+        {slug ? (
+          <Link href={`/p/${slug}`} className="flex items-center gap-2 font-mono text-[12.5px] text-soft underline-offset-4 transition-colors hover:text-paper hover:underline">
+            <span className="h-1.5 w-1.5 rounded-full bg-[#859900]" />
+            published · read it →
+          </Link>
+        ) : (
+          <span className="font-mono text-[12.5px] text-faint">private</span>
+        )}
+        <span className="ml-auto flex items-center gap-4">
+          <button type="button" className={SMALL} onClick={onDuplicate}>
+            duplicate
+          </button>
+          {confirming ? (
+            <>
+              <button type="button" className={`${SMALL} !text-[#dc322f]`} onClick={onDelete}>
+                delete for good
+              </button>
+              <button type="button" className={SMALL} onClick={() => setConfirming(false)}>
+                keep
+              </button>
+            </>
+          ) : (
+            <button type="button" className={SMALL} onClick={() => setConfirming(true)}>
+              delete
+            </button>
+          )}
+        </span>
+      </div>
+    </article>
+  );
+}
 
 export default function LibraryPage() {
   const [documents, setDocuments] = useState<TheoremDocument[] | null>(null); // null = still loading
-  const [confirmingDeleteId, setConfirmingDeleteId] = useState<string | null>(null);
   const [signedIn, setSignedIn] = useState(false);
   const [browserOnlyCount, setBrowserOnlyCount] = useState(0); // signed in: documents still only in this browser
   const [moving, setMoving] = useState(false);
@@ -66,7 +161,7 @@ export default function LibraryPage() {
         await indexedDbStore.remove(doc.id); // 2) ...only then remove the browser copy
       }
     } catch {
-      setMoveError("Some documents could not be moved. They are still safe in this browser.");
+      setMoveError("Some documents couldn't be moved. They're still safe in this browser.");
     } finally {
       setMoving(false);
       refresh();
@@ -74,143 +169,75 @@ export default function LibraryPage() {
   }
 
   async function duplicate(doc: TheoremDocument) {
-    const now = Date.now();
-    await documentStore.save({
-      ...doc,
-      id: crypto.randomUUID(),
-      createdAt: now,
-      updatedAt: now,
-      metadata: { ...doc.metadata, title: `${doc.metadata.title} (copy)` },
-      design: { ...doc.design },
-    });
+    await duplicateDocument(doc);
     refresh();
   }
 
   async function remove(id: string) {
     await documentStore.remove(id);
-    setConfirmingDeleteId(null);
     refresh();
   }
 
+  const count = documents?.length ?? 0;
   return (
     <main className="min-h-screen bg-ink text-paper">
       <SiteHeader active="library" />
 
-      {/* Introduction */}
-      <section className="mx-auto max-w-[1500px] px-6 py-20 lg:px-12 lg:py-28">
-        <p className="mb-6 text-xs font-medium text-paper/65">LOCUS / LIBRARY</p>
-        <h1 className="max-w-4xl text-5xl font-semibold leading-[1.06] tracking-[-0.045em] md:text-7xl">
-          My Library.
-        </h1>
-        <p className="mt-7 max-w-xl text-base leading-8 text-paper/80 md:text-lg">
-          Your documents. Private until you choose to publish.
-        </p>
-      </section>
+      <section className="mx-auto max-w-[980px] px-6 pb-24 pt-16 lg:px-12 lg:pt-24">
+        <p className="font-mono text-[13px] text-muted">\library</p>
+        <div className="mt-5 flex flex-wrap items-end justify-between gap-6">
+          <h1 className="text-5xl leading-none md:text-7xl">my library.</h1>
+          <Link href="/create" className={PRIMARY}>
+            + new document
+          </Link>
+        </div>
+        <p className="mt-6 max-w-xl text-[17px] leading-8 text-soft">Your documents. Private until you choose to publish.</p>
 
-      {/* Documents */}
-      <section className="mx-auto max-w-[1500px] px-6 pb-24 lg:px-12">
-        <div className="flex flex-wrap items-end justify-between gap-5 border-b border-paper pb-6">
-          <h2 className="text-4xl font-semibold tracking-tight md:text-5xl">Documents</h2>
-          <p className="text-xs text-paper/65">
-            {documents === null
-              ? "LOADING…"
-              : `${documents.length} ${documents.length === 1 ? "DOCUMENT" : "DOCUMENTS"} · ${
-                  signedIn ? "IN YOUR ACCOUNT" : "STORED IN THIS BROWSER"
-                }`}
-          </p>
+        <div className="mt-10 flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1 border-b border-rule pb-3 font-mono text-[12.5px]">
+          <span className="text-muted">{documents === null ? "loading…" : `${count} ${count === 1 ? "document" : "documents"}`}</span>
+          {documents !== null && <span className="text-faint">% {signedIn ? "in your account, on every device" : "stored in this browser"}</span>}
         </div>
 
-        {/* Signed out: explain where documents live */}
+        {/* Signed out: say where the documents live, and how to keep them */}
         {!signedIn && documents !== null && (
-          <div className="flex flex-wrap items-center justify-between gap-4 border-b border-paper/40 py-6">
-            <p className="text-sm text-paper/80">
-              These documents exist only in this browser.
-            </p>
-            <Link href="/sign-in" className={TEXT_LINK}>
-              Sign in to keep them on every device →
+          <div className="mt-4 flex flex-wrap items-center justify-between gap-x-6 gap-y-3 border border-rule px-4 py-3">
+            <p className="text-[15px] text-soft">These live only in this browser.</p>
+            <Link href="/sign-in" className={BUTTON}>
+              sign in to keep them on every device →
             </Link>
           </div>
         )}
 
         {/* Signed in, but some documents are still only in this browser */}
         {signedIn && browserOnlyCount > 0 && (
-          <div className="flex flex-wrap items-center justify-between gap-4 border-b border-paper/40 py-6">
-            <p className="text-sm text-paper/80">
-              {browserOnlyCount} {browserOnlyCount === 1 ? "document is" : "documents are"} saved only
-              in this browser.
+          <div className="mt-4 flex flex-wrap items-center justify-between gap-x-6 gap-y-3 border border-accent px-4 py-3">
+            <p className="text-[15px] text-soft">
+              {browserOnlyCount} {browserOnlyCount === 1 ? "document is" : "documents are"} saved only in this browser.
             </p>
-            <button onClick={moveIntoAccount} disabled={moving} className={TEXT_LINK}>
-              {moving ? "Moving…" : "Move them into your account →"}
+            <button type="button" onClick={moveIntoAccount} disabled={moving} className={PRIMARY}>
+              {moving ? "moving…" : "move into your account →"}
             </button>
-            {moveError && <p className="w-full text-sm text-paper/80">{moveError}</p>}
+            {moveError && <p className={`w-full ${ERROR}`}>{moveError}</p>}
           </div>
         )}
 
         {documents !== null && documents.length === 0 && (
-          <div className="border-b border-paper/40 py-16">
-            <p className="text-base leading-8 text-paper/80">No documents yet.</p>
-            <Link href="/create" className={`mt-4 inline-block ${TEXT_LINK}`}>
-              Create your first document →
+          <div className="mt-6 border-l-2 border-rule-strong py-1 pl-5">
+            <p className="text-[17px] text-soft">No documents yet.</p>
+            <p className={`mt-1 ${HINT}`}>% \create opens the editor with a fresh paper to write into.</p>
+            <Link href="/create" className={`mt-4 inline-block ${PRIMARY}`}>
+              start your first →
             </Link>
           </div>
         )}
 
-        {documents?.map((doc) => (
-          <article
-            key={doc.id}
-            className="grid gap-5 border-b border-paper/40 py-10 md:grid-cols-[220px_minmax(0,1fr)] md:gap-12"
-          >
-            <div>
-              <p className="text-xs font-medium text-paper/75">
-                {doc.metadata.field ? doc.metadata.field.toUpperCase() : "NO FIELD"}
-              </p>
-              <p className="mt-3 text-sm text-paper">
-                {publishedSlugs.has(doc.id) ? "PUBLISHED" : "DRAFT · PRIVATE"}
-              </p>
-              <p className="mt-5 text-sm text-paper/75">{doc.metadata.author}</p>
-              <p className="mt-1 text-xs leading-6 text-paper/55">Edited {formatDate(doc.updatedAt)}</p>
-            </div>
-
-            <div>
-              <h3 className="max-w-3xl text-3xl font-semibold leading-tight tracking-tight md:text-4xl">
-                {doc.metadata.title || "Untitled"}
-              </h3>
-
-              <p className="mt-4 line-clamp-2 max-w-2xl text-base leading-8 text-paper/80">
-                {doc.metadata.abstract.trim() || <span className="text-paper/50">No abstract yet.</span>}
-              </p>
-
-              <div className="mt-6 flex flex-wrap items-center gap-6">
-                <Link href={`/documents/${doc.id}`} className={TEXT_LINK}>
-                  Open →
-                </Link>
-                {publishedSlugs.has(doc.id) && (
-                  <Link href={`/p/${publishedSlugs.get(doc.id)}`} className={TEXT_LINK}>
-                    View publication →
-                  </Link>
-                )}
-                <button onClick={() => duplicate(doc)} className={TEXT_LINK}>
-                  Duplicate
-                </button>
-
-                {confirmingDeleteId === doc.id ? (
-                  <>
-                    <button onClick={() => remove(doc.id)} className={TEXT_LINK}>
-                      Delete permanently
-                    </button>
-                    <button onClick={() => setConfirmingDeleteId(null)} className={TEXT_LINK}>
-                      Cancel
-                    </button>
-                  </>
-                ) : (
-                  <button onClick={() => setConfirmingDeleteId(doc.id)} className={TEXT_LINK}>
-                    Delete
-                  </button>
-                )}
-              </div>
-            </div>
-          </article>
-        ))}
+        {documents !== null && documents.length > 0 && (
+          <div className="mt-4 flex flex-col gap-3">
+            {documents.map((doc) => (
+              <DocumentPanel key={doc.id} doc={doc} slug={publishedSlugs.get(doc.id)} onDuplicate={() => duplicate(doc)} onDelete={() => remove(doc.id)} />
+            ))}
+          </div>
+        )}
       </section>
 
       <SiteFooter />

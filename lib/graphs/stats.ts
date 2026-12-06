@@ -149,24 +149,77 @@ export function pmf(dist: DistributionName, params: Record<string, number>, k: n
 
 // ---------- data ----------
 
-// Raw values → equal-width bars. density: heights scaled so the total bar area is 1.
-export function histogram(values: number[], bins: number, density: boolean) {
+// The smallest "nice" bar width (1, 2, 2.5 or 5 × a power of 10) that is at least raw. Whole numbers skip 2.5.
+function niceWidth(raw: number, whole: boolean) {
+  const mag = 10 ** Math.floor(Math.log10(raw));
+  const steps = whole ? [1, 2, 5, 10] : [1, 2, 2.5, 5, 10];
+  const w = (steps.find((k) => k * mag >= raw * (1 - 1e-9)) ?? 10) * mag;
+  return whole ? Math.max(1, Math.round(w)) : w;
+}
+
+// The biggest round step every value is a multiple of (2, 4, 6 → 2; 1.5, 2, 2.5 → 0.5; 0.1, 0.3 → 0.1),
+// or null for measurements like 4.137.
+function gridStep(v: number[]): number | null {
+  const nonzero = v.filter((x) => x !== 0);
+  if (nonzero.length === 0) return 1;
+  for (const q of [100, 50, 25, 20, 10, 5, 2, 1, 0.5, 0.25, 0.2, 0.1, 0.05, 0.02, 0.01]) {
+    if (nonzero.every((x) => Math.abs(x / q - Math.round(x / q)) < 1e-6)) return q;
+  }
+  return null;
+}
+
+const MAX_BARS = 100;
+
+// Raw values → bars. Each bar covers [edge, edge + width); a value right on an edge goes to the bar on its right.
+// width: the author's bar width, or missing = automatic:
+//   · counts, ratings and rounded readings (values on a grid that repeat: 2, 3, 4, 4, 4) → one bar per value,
+//     centered on it
+//   · anything else → about log2(n) + 1 bars (Sturges' rule), each a nice width (0.5, 1, 2, 5, 10, …), with edges
+//     on round numbers: whole numbers get class edges like 39.5 | 49.5 (the classes 40–49, 50–59, …), other
+//     values edges on multiples of the width (4.0 | 4.5 | 5.0)
+// density: heights scaled so the total bar area is 1 (so a distribution curve can sit right on top).
+export function histogram(values: number[], width: number | undefined, density: boolean) {
   const v = values.filter((x) => Number.isFinite(x));
   if (v.length === 0) return null;
-  let lo = Math.min(...v);
-  let hi = Math.max(...v);
-  if (hi === lo) {
-    lo -= 0.5;
-    hi += 0.5;
+  const lo = Math.min(...v);
+  const hi = Math.max(...v);
+  const span = hi - lo;
+  const whole = v.every((x) => Number.isInteger(x));
+  // edges on round numbers (see above)
+  const aligned = (w: number) => {
+    const offset = whole && Number.isInteger(w) ? -0.5 : whole ? -w / 2 : 0;
+    return Math.floor((lo - offset) / w + 1e-9) * w + offset;
+  };
+  let w: number;
+  let start: number;
+  let perValue = false;
+  const q = gridStep(v);
+  if (typeof width === "number" && Number.isFinite(width) && width > 0) {
+    w = span / width > MAX_BARS ? niceWidth(span / MAX_BARS, whole) : width; // too thin to draw: wider bars
+    start = aligned(w);
+  } else if (span === 0) {
+    w = whole ? 1 : niceWidth(Math.abs(lo) / 10, false); // one value: one bar, centered on it
+    start = lo - w / 2;
+    perValue = true;
+  } else if (q !== null && span / q <= 30 && new Set(v).size <= Math.max(6, v.length / 2)) {
+    w = q;
+    start = lo - q / 2;
+    perValue = true;
+  } else {
+    w = niceWidth(span / Math.ceil(Math.log2(v.length) + 1), whole);
+    if (span / w > MAX_BARS) w = niceWidth(span / MAX_BARS, whole);
+    start = aligned(w);
   }
-  const n = Math.max(1, Math.min(100, Math.round(bins)));
-  const width = (hi - lo) / n;
+  const n = Math.floor((hi - start) / w + 1e-9) + 1;
   const counts = new Array<number>(n).fill(0);
-  for (const x of v) counts[Math.min(n - 1, Math.floor((x - lo) / width))]++;
+  for (const x of v) counts[Math.min(n - 1, Math.max(0, Math.floor((x - start) / w + 1e-9)))]++;
   return {
-    centers: counts.map((_, i) => lo + width * (i + 0.5)),
-    heights: counts.map((c) => (density ? c / (v.length * width) : c)),
-    width,
+    centers: counts.map((_, i) => start + w * (i + 0.5)),
+    heights: counts.map((c) => (density ? c / (v.length * w) : c)),
+    width: w,
+    start, // left edge of the first bar
+    end: start + n * w, // right edge of the last
+    perValue, // one bar per distinct value
   };
 }
 

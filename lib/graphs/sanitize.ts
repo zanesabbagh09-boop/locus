@@ -24,6 +24,7 @@ export function sanitizeGraph(raw: unknown): GraphSpec | null {
       dash: r.dash === "dashed" || r.dash === "dotted" ? r.dash : undefined,
       fill: typeof r.fill === "boolean" ? r.fill : undefined,
       marker: r.marker === "square" || r.marker === "triangle" || r.marker === "none" ? r.marker : undefined,
+      spectrum: r.spectrum === true ? true : undefined,
       pointColors: Array.isArray(r.pointColors)
         ? r.pointColors.filter((c): c is string => typeof c === "string").slice(0, GRAPH_LIMITS.points)
         : undefined,
@@ -58,8 +59,8 @@ export function sanitizeGraph(raw: unknown): GraphSpec | null {
       series.push({ kind: "distribution", dist, params, shade, label: str(r.label), ...style });
     } else if (r.kind === "histogram" && Array.isArray(r.values)) {
       const values = r.values.filter((v): v is number => num(v) !== undefined).slice(0, GRAPH_LIMITS.values);
-      const bins = Math.max(1, Math.min(50, Math.round(num(r.bins) ?? 10)));
-      series.push({ kind: "histogram", values, bins, density: r.density === true ? true : undefined, label: str(r.label), ...style });
+      const binWidth = num(r.binWidth);
+      series.push({ kind: "histogram", values, binWidth: binWidth !== undefined && binWidth > 0 ? binWidth : undefined, density: r.density === true ? true : undefined, label: str(r.label), ...style });
     } else if (r.kind === "boxplot" && Array.isArray(r.groups)) {
       const groups = r.groups
         .filter((gr): gr is Record<string, unknown> => !!gr && typeof gr === "object")
@@ -117,6 +118,8 @@ export function sanitizeGraph(raw: unknown): GraphSpec | null {
     xLog: g.xLog === true ? true : undefined,
     yLog: g.yLog === true ? true : undefined,
     notes,
+    glow: g.glow === true ? true : undefined,
+    scale: g.scale === "equal" || g.scale === "free" ? g.scale : undefined,
     series,
   };
 }

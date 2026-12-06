@@ -7,11 +7,13 @@ import "katex/dist/katex.min.css";
 //   $ ... $    → inline math
 const MATH = /(\$\$[\s\S]+?\$\$|\$[^$\n]+?\$)/g;
 
-export default function MathText({ text, className }: { text: string; className?: string }) {
+// inline: render as a <span> inside running text (line breaks fold into spaces).
+export default function MathText({ text, className, inline }: { text: string; className?: string; inline?: boolean }) {
   const parts = text.split(MATH);
+  const Tag = inline ? "span" : "div";
 
   return (
-    <div className={`whitespace-pre-wrap ${className ?? ""}`}>
+    <Tag className={inline ? className : `whitespace-pre-wrap ${className ?? ""}`}>
       {parts.map((part, i) => {
         const display = part.startsWith("$$") && part.endsWith("$$") && part.length > 4;
         const inline = !display && part.startsWith("$") && part.endsWith("$") && part.length > 2;
@@ -24,6 +26,6 @@ export default function MathText({ text, className }: { text: string; className?
         const html = katex.renderToString(tex, { displayMode: display, throwOnError: false });
         return <span key={i} dangerouslySetInnerHTML={{ __html: html }} />;
       })}
-    </div>
+    </Tag>
   );
 }

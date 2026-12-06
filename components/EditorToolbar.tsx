@@ -4,11 +4,11 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { seriesError } from "@/components/GraphsPanel";
 import type { GraphSpec } from "@/lib/graphs/types";
 
-// Every toolbar button: a yellow icon in a square outline; filled while its menu is open.
-const BTN = "flex h-9 min-w-9 items-center justify-center gap-1.5 border px-2 text-xs uppercase transition-colors";
-const OFF = "border-accent/50 text-accent hover:bg-accent hover:text-ink";
+// Every toolbar button: a quiet square that lights up gold on hover, and fills in while its menu is open.
+const BTN = "flex h-8 min-w-8 items-center justify-center gap-1.5 border px-2 font-mono text-xs lowercase transition-colors";
+const OFF = "border-rule text-muted hover:border-accent hover:text-accent";
 const ON = "border-accent bg-accent text-ink";
-const MENU_ITEM = "flex w-full items-center justify-between gap-4 px-3 py-2 text-left text-xs uppercase text-paper hover:bg-paper/10";
+const MENU_ITEM = "flex w-full items-center justify-between gap-4 px-3 py-2 text-left font-mono text-xs lowercase text-soft hover:bg-panel hover:text-paper";
 
 type Option = { value: string; label: string };
 
@@ -113,8 +113,8 @@ function ToolButton({
         {children}
       </button>
       {open && (
-        <div className="absolute left-0 top-full z-30 mt-1 min-w-[210px] border border-paper/20 bg-ink p-1.5">
-          <p className="px-3 pb-1.5 pt-1 text-xs uppercase text-paper/45">{title}</p>
+        <div className="absolute left-0 top-full z-30 mt-1 min-w-[210px] border border-rule bg-ink p-1.5 shadow-[0_12px_40px_rgba(0,0,0,0.4)]">
+          <p className="px-3 pb-1.5 pt-1 font-mono text-xs lowercase text-faint">% {title.toLowerCase()}</p>
           {menu(() => setOpen(false))}
         </div>
       )}
@@ -142,18 +142,18 @@ function ColorMenu({ swatches, value, onPick }: { swatches: Swatch[]; value: str
         {swatches.map((s) => (
           <button key={s.value} type="button" onClick={() => onPick(s.value)} className="flex flex-col items-center gap-1">
             <span
-              className={`h-8 w-full border ${s.value.toLowerCase() === value.toLowerCase() ? "border-2 border-accent" : "border-paper/30"}`}
+              className={`h-8 w-full border ${s.value.toLowerCase() === value.toLowerCase() ? "border-2 border-accent" : "border-rule-strong"}`}
               style={{ background: s.value }}
             />
-            <span className="text-[10px] uppercase text-paper/60">{s.name}</span>
+            <span className="text-[10px] lowercase text-muted">{s.name}</span>
           </button>
         ))}
       </div>
-      <label className="mt-2 flex items-center justify-between text-xs uppercase text-paper/60">
+      <label className="mt-2 flex items-center justify-between text-xs lowercase text-muted">
         Custom
         <span className="flex items-center gap-2">
-          <span className="font-mono normal-case text-paper/50">{value}</span>
-          <span className="relative h-8 w-12 border border-paper/40" style={{ background: value }}>
+          <span className="font-mono normal-case text-muted">{value}</span>
+          <span className="relative h-8 w-12 border border-rule-strong" style={{ background: value }}>
             <input type="color" value={value} onChange={(e) => onPick(e.target.value)} aria-label="Custom color" className="absolute inset-0 h-full w-full cursor-pointer opacity-0" />
           </span>
         </span>
@@ -206,11 +206,11 @@ export type EditorToolbarProps = {
   onAllSettings: () => void;
 };
 
-// The row of yellow boxed buttons above the LaTeX editor: document design + insert a graph at the cursor.
+// The row of square buttons above the LaTeX editor: document design + insert a graph at the cursor.
 export default function EditorToolbar(p: EditorToolbarProps) {
   const sizeLabel = p.fontSize.replace("pt", "");
   return (
-    <div className="flex shrink-0 flex-wrap items-center gap-1.5 border-b border-paper/10 px-4 py-2">
+    <div className="flex shrink-0 flex-wrap items-center gap-1.5 border-b border-rule px-3 py-2">
       <ToolButton title="Font" menu={(close) => <OptionList options={FONTS} value={p.fontFamily} onPick={(v) => { p.setFontFamily(v); close(); }} />}>
         <span className="text-sm normal-case">Aa</span>
       </ToolButton>
@@ -230,7 +230,7 @@ export default function EditorToolbar(p: EditorToolbarProps) {
         <span className="h-4 w-3.5 border border-current" style={{ background: p.backgroundColor }} />
       </ToolButton>
 
-      <span className="mx-1 h-6 w-px bg-paper/15" aria-hidden="true" />
+      <span className="mx-1 h-6 w-px bg-rule" aria-hidden="true" />
 
       <ToolButton title="Line spacing" menu={(close) => <OptionList options={LINE_SPACINGS} value={p.lineSpacing} onPick={(v) => { p.setLineSpacing(v); close(); }} />}>
         <Svg><path d="M10 6h10M10 12h10M10 18h10M5 4v16M3 6l2-2 2 2M3 18l2 2 2-2" /></Svg>
@@ -265,7 +265,7 @@ export default function EditorToolbar(p: EditorToolbarProps) {
         <span className="font-mono text-sm">#</span>
       </ToolButton>
 
-      <span className="mx-1 h-6 w-px bg-paper/15" aria-hidden="true" />
+      <span className="mx-1 h-6 w-px bg-rule" aria-hidden="true" />
 
       <ToolButton
         title="Insert graph at cursor"
@@ -287,11 +287,11 @@ export default function EditorToolbar(p: EditorToolbarProps) {
                     onClick={() => { p.onInsertGraph(g); close(); }}
                   >
                     {g.title.trim() || `Graph ${i + 1}`}
-                    {p.inPaper.includes(g.id) ? <span className="text-paper/50">in paper ✓</span> : !ready && <span className="text-[#F687B3]">fix it first</span>}
+                    {p.inPaper.includes(g.id) ? <span className="text-muted">in paper ✓</span> : !ready && <span className="text-[#dc322f]">fix it first</span>}
                   </button>
                 );
               })}
-              <button type="button" className={`${MENU_ITEM} text-paper/60`} onClick={() => { p.onOpenGraphs(); close(); }}>
+              <button type="button" className={`${MENU_ITEM} text-muted`} onClick={() => { p.onOpenGraphs(); close(); }}>
                 Edit graphs →
               </button>
             </>
@@ -299,7 +299,7 @@ export default function EditorToolbar(p: EditorToolbarProps) {
         }
       >
         <Svg><path d="M4 20V4M4 20h16M7 15l4-5 3 3 5-7" /></Svg>
-        Graph
+        graph
       </ToolButton>
 
       <button type="button" title="All settings" aria-label="All settings" onClick={p.onAllSettings} className={`${BTN} ${OFF} ml-auto`}>

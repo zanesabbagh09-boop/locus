@@ -9,14 +9,14 @@ export default function SiteFooter() {
       <div className="mx-auto flex max-w-[1500px] flex-wrap items-center justify-between gap-4 px-6 py-7 lg:px-12">
         <Wordmark className="text-xl" scratch={1} />
 
-        <span className="text-sm text-paper/75">Research. Ideas. Discovery.</span>
+        <span className="text-sm text-soft">research. ideas. discovery.</span>
 
         <div className="flex gap-6">
-          <Link href="/privacy" className="text-xs text-paper/65 underline underline-offset-4 hover:text-paper">
-            Privacy
+          <Link href="/privacy" className="font-mono text-sm text-muted underline underline-offset-4 hover:text-paper">
+            \privacy
           </Link>
-          <Link href="/about" className="text-xs text-paper/65 underline underline-offset-4 hover:text-paper">
-            About locus
+          <Link href="/about" className="font-mono text-sm text-muted underline underline-offset-4 hover:text-paper">
+            \about
           </Link>
         </div>
       </div>
