@@ -1,0 +1,135 @@
+// Link-preview images (1200 × 630): what a locus link shows when it's pasted into iMessage, X, Slack, Discord…
+// Drawn like the site: Solarized ink, a field-colored bar, \paper[field] in typewriter type, the title in
+// Computer Modern. Rendered by next/og, which only understands flexbox and plain CSS.
+import { readFile } from "node:fs/promises";
+import { join } from "node:path";
+import { fieldHex } from "@/lib/fields";
+
+export const OG_SIZE = { width: 1200, height: 630 };
+
+const INK = "#002b36";
+const PAPER = "#eeb21f";
+const ACCENT = "#ffc53d";
+const SOFT = "#93a1a1";
+const MUTED = "#839496";
+const FAINT = "#586e75";
+
+// The fonts, read once per server. Text first, then the math symbols and the super/subscripts it lacks.
+let fonts: Promise<{ name: string; data: Buffer; style: "normal" | "italic"; weight: 400 }[]> | null = null;
+export function ogFonts() {
+  fonts ??= (async () => {
+    const dir = join(process.cwd(), "lib/og/fonts");
+    const load = (file: string) => readFile(join(dir, file));
+    const [serif, italic, mono, math, scripts] = await Promise.all([
+      load("og-serif.ttf"),
+      load("og-serif-italic.ttf"),
+      load("og-mono.ttf"),
+      load("og-math.otf"),
+      load("og-scripts.ttf"),
+    ]);
+    return [
+      { name: "Serif", data: serif, style: "normal" as const, weight: 400 as const },
+      { name: "Serif", data: italic, style: "italic" as const, weight: 400 as const },
+      { name: "Mono", data: mono, style: "normal" as const, weight: 400 as const },
+      { name: "Math", data: math, style: "normal" as const, weight: 400 as const },
+      { name: "Scripts", data: scripts, style: "normal" as const, weight: 400 as const },
+    ];
+  })();
+  return fonts;
+}
+
+const SERIF = "Serif, Math, Scripts";
+const MONO = "Mono, Math, Scripts";
+
+// Cut at a word, with an ellipsis.
+function clip(text: string, max: number) {
+  if (text.length <= max) return text;
+  const cut = text.slice(0, max);
+  const space = cut.lastIndexOf(" ");
+  return `${(space > max * 0.6 ? cut.slice(0, space) : cut).replace(/[\s,;:.]+$/, "")}…`;
+}
+
+// The locus mark: twelve dots around one.
+function Mark({ size, color }: { size: number; color: string }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 100 100">
+      <circle cx="50" cy="50" r="9" fill={color} />
+      {Array.from({ length: 12 }, (_, i) => {
+        const a = (i * Math.PI) / 6;
+        return <circle key={i} cx={50 + 36 * Math.cos(a)} cy={50 + 36 * Math.sin(a)} r="7.5" fill={color} />;
+      })}
+    </svg>
+  );
+}
+
+function Footer({ path }: { path: string }) {
+  return (
+    <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", fontFamily: MONO, fontSize: 26 }}>
+      <div style={{ display: "flex", alignItems: "center", gap: 16 }}>
+        <Mark size={44} color={ACCENT} />
+        <span style={{ color: PAPER }}>locus</span>
+      </div>
+      <span style={{ color: FAINT }}>{path}</span>
+    </div>
+  );
+}
+
+// A paper: \paper[field] · date, the title, who wrote it, the start of the abstract, and where it lives.
+export function PaperImage({ title, field, author, date, summary, path }: { title: string; field: string; author: string; date: string; summary: string; path: string }) {
+  const color = fieldHex(field);
+  const shown = clip(title || "Untitled", 150);
+  const size = shown.length <= 40 ? 76 : shown.length <= 72 ? 62 : shown.length <= 110 ? 52 : 44;
+  const room = size >= 62 ? 150 : size >= 52 ? 110 : 0; // how much abstract fits under it
+  return (
+    <div style={{ width: "100%", height: "100%", display: "flex", background: INK }}>
+      <div style={{ width: 14, height: "100%", background: color }} />
+      <div style={{ flex: 1, display: "flex", flexDirection: "column", padding: "54px 72px 48px 64px" }}>
+        <div style={{ display: "flex", justifyContent: "space-between", fontFamily: MONO, fontSize: 28 }}>
+          <span style={{ display: "flex" }}>
+            <span style={{ color: MUTED }}>\paper</span>
+            <span style={{ color: FAINT }}>[</span>
+            <span style={{ color }}>{field.toLowerCase()}</span>
+            <span style={{ color: FAINT }}>]</span>
+          </span>
+          <span style={{ color: FAINT }}>{date}</span>
+        </div>
+        <div style={{ display: "flex", flexDirection: "column", flex: 1, justifyContent: "center" }}>
+          <div style={{ fontFamily: SERIF, fontSize: size, lineHeight: 1.12, color: PAPER }}>{shown}</div>
+          <div style={{ marginTop: 26, fontFamily: SERIF, fontStyle: "italic", fontSize: 32, color: SOFT }}>{`by ${author}`}</div>
+          {room > 0 && summary && (
+            <div style={{ marginTop: 22, fontFamily: SERIF, fontSize: 26, lineHeight: 1.45, color: MUTED }}>{clip(summary, room)}</div>
+          )}
+        </div>
+        <Footer path={path} />
+      </div>
+    </div>
+  );
+}
+
+// The site itself (Discover, the about page, anything without its own picture).
+export function SiteImage() {
+  return (
+    <div style={{ width: "100%", height: "100%", display: "flex", flexDirection: "column", background: INK, padding: "64px 80px 56px" }}>
+      <div style={{ display: "flex", alignItems: "center", gap: 34 }}>
+        <Mark size={132} color={ACCENT} />
+        <span style={{ fontFamily: SERIF, fontSize: 150, color: ACCENT, lineHeight: 1 }}>locus</span>
+      </div>
+      <div style={{ marginTop: 42, fontFamily: SERIF, fontSize: 46, lineHeight: 1.3, color: PAPER, maxWidth: 960 }}>
+        Write, publish, and discover mathematical and academic work.
+      </div>
+      <div style={{ display: "flex", gap: 28, marginTop: "auto", fontFamily: MONO, fontSize: 28 }}>
+        {["\\discover", "\\library", "\\create"].map((cmd, i) => (
+          <span key={cmd} style={{ color: i === 2 ? ACCENT : MUTED }}>
+            {cmd}
+          </span>
+        ))}
+        <span style={{ marginLeft: "auto", color: FAINT }}>locus.pub</span>
+      </div>
+      <div style={{ position: "absolute", left: 0, right: 0, bottom: 0, height: 10, display: "flex" }}>
+        {["#268bd2", "#6c71c4", "#2aa198", "#cb4b16", "#859900", "#d33682", "#dc322f", "#b58900"].map((c) => (
+          <div key={c} style={{ flex: 1, background: c }} />
+        ))}
+      </div>
+    </div>
+  );
+}

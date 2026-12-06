@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import localFont from "next/font/local";
 import "./globals.css";
+import { SITE_DESCRIPTION, SITE_NAME, SITE_URL } from "@/lib/site";
 
 // Computer Modern (Knuth's LaTeX font), self-hosted from app/fonts. OFL license in app/fonts/OFL.txt.
 const cmSerif = localFont({
@@ -26,8 +27,12 @@ const cmMono = localFont({
 });
 
 export const metadata: Metadata = {
-  title: { default: "locus", template: "%s · locus" },
-  description: "Write, publish, and discover mathematical and academic work.",
+  metadataBase: new URL(SITE_URL), // links in previews and tags are absolute: https://locus.pub/…
+  title: { default: SITE_NAME, template: "%s · locus" },
+  description: SITE_DESCRIPTION,
+  applicationName: SITE_NAME,
+  openGraph: { type: "website", siteName: SITE_NAME, locale: "en_US", title: SITE_NAME, description: SITE_DESCRIPTION },
+  twitter: { card: "summary_large_image", title: SITE_NAME, description: SITE_DESCRIPTION },
 };
 
 // Runs before the page paints: applies the saved theme, so night never flashes blue first.

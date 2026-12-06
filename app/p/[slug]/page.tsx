@@ -1,379 +1,113 @@
-"use client";
-
-import { Suspense, useEffect, useState, type CSSProperties } from "react";
-import Link from "next/link";
-import { useParams } from "next/navigation";
+import type { Metadata } from "next";
+import { notFound } from "next/navigation";
+import { Suspense } from "react";
 import SiteHeader from "@/components/SiteHeader";
-import SiteFooter from "@/components/SiteFooter";
-import PdfViewer from "@/components/PdfViewer";
-import ReportLink from "@/components/ReportLink";
-import Avatar from "@/components/Avatar";
-import GraphView from "@/components/GraphView";
-import MathText from "@/components/MathText";
-import Discussion from "@/components/Discussion";
-import BuildOnBox from "@/components/BuildOnBox";
-import PostActions from "@/components/PostActions";
-import LogoMark from "@/components/LogoMark";
-import { IdeaPost } from "@/components/FeedCards";
-import { fieldColor, fieldHex } from "@/lib/fields";
-import { getPublicationBySlug, type Publication } from "@/lib/publications";
-import { listIdeas, type Idea } from "@/lib/ideas";
-import { avatarsFor } from "@/lib/profile/avatar";
-import { commentCountsFor } from "@/lib/social/comments";
-import { endorsementsFor, postKey, setVote, type EndorseState, type Vote } from "@/lib/social/endorse";
-import { createClient } from "@/lib/supabase/client";
+import ReadingPage from "./ReadingPage";
+import { getPaper } from "@/lib/publications/server";
+import { plainSummary, texToPlain } from "@/lib/tex/plain";
+import { SITE_NAME, SITE_URL } from "@/lib/site";
+import type { PaperPage } from "@/lib/publications";
 
-// The reading page. Written like the paper's own LaTeX: a \paper[field] header with the field's bar,
-// the title and author, the abstract between \begin{abstract} and \end{abstract}, the same actions as on
-// Discover, then the paper itself on the editor's dark desk, its contents and ★ figure beside it,
-// the ideas that build on it, and the discussion.
+// A paper's page, read on the server (cached for a few minutes): it arrives with the paper already in it,
+// a real title in the tab, a link preview (opengraph-image.tsx), and the tags Google Scholar and Zotero read.
+// What moves (votes, the pdf, the discussion) wakes up in the browser: ReadingPage.
 
-const NO_ENDORSE: EndorseState = { count: 0, mine: false, up: 0, down: 0, vote: 0 };
-const longDate = (ms: number) => new Date(ms).toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" }).toLowerCase();
-const shortDate = (ms: number) => new Date(ms).toLocaleDateString("en-US", { month: "short", day: "numeric" }).toLowerCase();
+// "2026/11/28": the date format Google Scholar asks for.
+const scholarDate = (ms: number) => {
+  const d = new Date(ms);
+  return `${d.getUTCFullYear()}/${String(d.getUTCMonth() + 1).padStart(2, "0")}/${String(d.getUTCDate()).padStart(2, "0")}`;
+};
 
-const PRIMARY = "border border-accent bg-accent px-3 py-1.5 font-mono text-[13px] text-ink transition-colors hover:bg-transparent hover:text-accent";
-const BUTTON = "border border-rule px-3 py-1.5 font-mono text-[13px] text-soft transition-colors hover:border-accent hover:text-accent";
-const NOTE = "font-mono text-[12px] text-faint";
-
-function ReadingPage() {
-  const { slug } = useParams<{ slug: string }>();
-  const [publication, setPublication] = useState<Publication | null | undefined>(undefined); // undefined = loading
-  const [loadError, setLoadError] = useState(""); // set when loading FAILED (different from not found)
-  const [me, setMe] = useState<string | null>(null);
-  const [endorse, setEndorse] = useState<EndorseState>(NO_ENDORSE);
-  const [comments, setComments] = useState(0);
-  const [ideas, setIdeas] = useState<Idea[]>([]); // ideas that build on this paper, newest first
-  const [avatars, setAvatars] = useState<Record<string, string>>({});
-  const [building, setBuilding] = useState(false); // the "build on this" box is open
-  const [pages, setPages] = useState<number | null>(null);
-  const [page, setPage] = useState(1);
-
-  useEffect(() => {
-    let cancelled = false;
-    getPublicationBySlug(slug)
-      .then((p) => !cancelled && setPublication(p ?? null))
-      .catch((err) => {
-        console.error("[reading page] could not load publication:", err);
-        if (!cancelled) {
-          setLoadError(err?.message ?? String(err));
-          setPublication(null);
-        }
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [slug]);
-
-  useEffect(() => {
-    createClient()
-      .auth.getSession()
-      .then(({ data }) => setMe(data.session?.user.id ?? null))
-      .catch(() => {});
-  }, []);
-
-  // The tab says what you're reading.
-  useEffect(() => {
-    if (publication) document.title = `${publication.title} · locus`;
-  }, [publication]);
-
-  // Its score (and your vote), how many comments, and which ideas build on it.
-  const id = publication?.id;
-  const authorId = publication?.authorId;
-  useEffect(() => {
-    if (!id || !authorId) return;
-    let cancelled = false;
-    endorsementsFor([{ kind: "paper", id }], me)
-      .then((r) => !cancelled && setEndorse(r[postKey("paper", id)] ?? NO_ENDORSE))
-      .catch(() => {});
-    commentCountsFor([{ kind: "paper", id }])
-      .then((r) => !cancelled && setComments(r[postKey("paper", id)] ?? 0))
-      .catch(() => {});
-    listIdeas()
-      .then((all) => {
-        if (cancelled) return;
-        const mine = all.filter((i) => i.buildsOn === id).sort((a, b) => b.createdAt - a.createdAt);
-        setIdeas(mine);
-        return avatarsFor([authorId, ...mine.map((i) => i.authorId)]).then((a) => !cancelled && setAvatars(a));
-      })
-      .catch(() => {});
-    return () => {
-      cancelled = true;
-    };
-  }, [id, authorId, me]);
-
-  // Vote: the arrows change at once; if saving fails, they change back. Same arrow again = take it back.
-  async function castVote(want: Vote) {
-    if (!id) return;
-    const before = endorse;
-    const vote: Vote = before.vote === want ? 0 : want;
-    const up = before.up - (before.vote === 1 ? 1 : 0) + (vote === 1 ? 1 : 0);
-    const down = before.down - (before.vote === -1 ? 1 : 0) + (vote === -1 ? 1 : 0);
-    setEndorse({ up, down, count: up - down, vote, mine: vote === 1 });
-    try {
-      await setVote("paper", id, vote);
-    } catch {
-      setEndorse(before);
-    }
+export async function generateMetadata({ params }: PageProps<"/p/[slug]">): Promise<Metadata> {
+  const { slug } = await params;
+  let p: PaperPage | null;
+  try {
+    p = await getPaper(slug);
+  } catch {
+    return {}; // the database didn't answer: the site's own title and description
   }
+  if (!p) notFound(); // a real 404 (not a page that says "no paper here"), so it drops out of search
 
-  return (
-    <main className="min-h-screen bg-ink text-paper">
-      <SiteHeader />
-
-      {publication === undefined && (
-        <section className="mx-auto flex max-w-[1180px] items-center gap-4 px-6 py-24 lg:px-12">
-          <LogoMark size={28} className="animate-[spin_5s_linear_infinite] text-accent" />
-          <p className={NOTE}>% opening the paper…</p>
-        </section>
-      )}
-
-      {publication === null && (
-        <section className="mx-auto max-w-[1180px] px-6 py-20 lg:px-12 lg:py-28">
-          <p className="font-mono text-[13px] text-muted">{"\\paper"}</p>
-          <h1 className="mt-4 text-[44px] leading-tight text-paper">{loadError ? "this paper couldn't be loaded." : "no paper here."}</h1>
-          <p className="mt-4 max-w-xl text-[17px] leading-8 text-soft">{loadError || "it may have been unpublished, or the link is mistyped."}</p>
-          <Link href="/" className="mt-6 inline-block font-mono text-[13px] text-accent underline-offset-4 hover:underline">
-            {"\\discover"} →
-          </Link>
-        </section>
-      )}
-
-      {publication && (
-        <Paper
-          p={publication}
-          me={me}
-          endorse={endorse}
-          onVote={castVote}
-          comments={comments}
-          onComments={setComments}
-          ideas={ideas}
-          avatars={avatars}
-          building={building}
-          onBuilding={setBuilding}
-          onIdea={(idea) => {
-            setIdeas((list) => [idea, ...list]);
-            setBuilding(false);
-          }}
-          pages={pages}
-          page={page}
-          onPages={setPages}
-          onPage={setPage}
-        />
-      )}
-
-      <SiteFooter />
-    </main>
-  );
+  const title = texToPlain(p.title) || "Untitled";
+  const description = plainSummary(p.abstract || p.excerpt || `A ${p.field.toLowerCase()} paper by ${p.authorName}.`, 200);
+  const path = `/p/${p.slug}`;
+  return {
+    title,
+    description,
+    authors: [{ name: p.authorName, url: `${SITE_URL}/u/${p.authorId}` }],
+    alternates: { canonical: path, types: { "application/pdf": `${path}.pdf` } },
+    openGraph: {
+      type: "article",
+      url: path,
+      siteName: SITE_NAME,
+      title,
+      description,
+      publishedTime: new Date(p.publishedAt).toISOString(),
+      modifiedTime: new Date(p.updatedAt).toISOString(),
+      authors: [p.authorName],
+      section: p.field,
+    },
+    twitter: { card: "summary_large_image", title, description },
+    // Highwire Press tags: what Google Scholar indexes and what Zotero's "save" button reads.
+    other: {
+      citation_title: title,
+      citation_author: p.authorName,
+      citation_publication_date: scholarDate(p.publishedAt),
+      citation_online_date: scholarDate(p.publishedAt),
+      citation_abstract_html_url: `${SITE_URL}${path}`,
+      citation_pdf_url: `${SITE_URL}${path}.pdf`, // next to the page, as Scholar asks
+      citation_language: "en",
+    },
+  };
 }
 
-function Paper({
-  p,
-  me,
-  endorse,
-  onVote,
-  comments,
-  onComments,
-  ideas,
-  avatars,
-  building,
-  onBuilding,
-  onIdea,
-  pages,
-  page,
-  onPages,
-  onPage,
-}: {
-  p: Publication;
-  me: string | null;
-  endorse: EndorseState;
-  onVote: (v: Vote) => void;
-  comments: number;
-  onComments: (n: number) => void;
-  ideas: Idea[];
-  avatars: Record<string, string>;
-  building: boolean;
-  onBuilding: (open: boolean) => void;
-  onIdea: (idea: Idea) => void;
-  pages: number | null;
-  page: number;
-  onPages: (n: number) => void;
-  onPage: (n: number) => void;
-}) {
-  const color = fieldColor(p.field);
-  const mine = me !== null && me === p.authorId;
-  const updated = p.updatedAt - p.publishedAt > 60_000;
-  const download = `${p.pdfUrl}&download=${p.slug}.pdf`;
-
-  return (
-    <article className="mx-auto max-w-[1180px] px-6 pb-24 pt-10 lg:px-12 lg:pt-14" style={{ "--field": color, "--tone": color } as CSSProperties}>
-      {/* \paper[field] · date, the title and who wrote it, on the field's bar */}
-      <header className="locus-rise border-l-2 border-[var(--field)] pl-5 md:pl-7">
-        <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1 font-mono text-[13px]">
-          <span>
-            <span className="text-muted">{"\\paper"}</span>
-            <span className="text-faint">[</span>
-            <span style={{ color }}>{p.field.toLowerCase()}</span>
-            <span className="text-faint">]</span>
-          </span>
-          <span className="text-faint">
-            {longDate(p.publishedAt)}
-            {updated && <> · updated {longDate(p.updatedAt)}</>}
-          </span>
-        </div>
-        <h1 className="mt-4 max-w-4xl text-[38px] leading-[1.1] text-paper md:text-[54px] md:leading-[1.06]">
-          <MathText inline text={p.title} />
-        </h1>
-        <Link href={`/u/${p.authorId}`} className="mt-5 inline-flex items-center gap-2.5 text-[17px] text-soft transition-colors hover:text-paper">
-          <Avatar url={avatars[p.authorId]} name={p.authorName} size={26} color={fieldHex(p.field)} />
-          {p.authorName}
-        </Link>
-      </header>
-
-      {/* the abstract, the way the paper writes it */}
-      {p.abstract && (
-        <section className="mt-10 max-w-3xl">
-          <p className="font-mono text-[12.5px]">
-            <span className="text-[#859900]">\begin</span>
-            <span className="text-faint">{"{"}</span>
-            <span className="text-[#6c71c4]">abstract</span>
-            <span className="text-faint">{"}"}</span>
-          </p>
-          <MathText text={p.abstract} className="my-3 whitespace-pre-line border-l border-rule pl-5 text-[17px] leading-8 text-soft" />
-          <p className="font-mono text-[12.5px]">
-            <span className="text-[#859900]">\end</span>
-            <span className="text-faint">{"{"}</span>
-            <span className="text-[#6c71c4]">abstract</span>
-            <span className="text-faint">{"}"}</span>
-          </p>
-        </section>
-      )}
-
-      {/* the same actions as on Discover; the pdf, and (for the author) a way back into the editor */}
-      <div className="mt-9 flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-y border-rule py-1.5">
-        <PostActions
-          endorse={endorse}
-          signedIn={me !== null}
-          isMine={mine}
-          onVote={onVote}
-          discuss={{ count: comments, open: false, onToggle: () => document.getElementById("discussion")?.scrollIntoView({ behavior: "smooth", block: "start" }) }}
-          buildOn={{ count: ideas.length, open: building, onToggle: () => onBuilding(!building) }}
-          cite={p}
-        />
-        <div className="flex items-center gap-2">
-          {mine && p.documentId && (
-            <Link href={`/documents/${p.documentId}`} className={BUTTON} title="Open it in the editor">
-              {"\\edit"}
-            </Link>
-          )}
-          <a href={download} className={PRIMARY} title="Download the PDF">
-            ↓ .pdf
-          </a>
-          {!mine && <ReportLink kind="publication" targetId={p.id} small />}
-        </div>
-      </div>
-      {building && (
-        <div className="max-w-2xl">
-          <BuildOnBox paper={p} signedIn={me !== null} onPosted={onIdea} />
-        </div>
-      )}
-
-      {/* the paper on the desk; its contents and ★ figure beside it */}
-      <div className="mt-10 grid gap-x-10 gap-y-10 lg:grid-cols-[minmax(0,1fr)_250px]">
-        <section aria-label="The paper" className="min-w-0">
-          <div className="flex h-10 items-center justify-between border border-b-0 border-rule bg-panel px-4 font-mono text-[12.5px]">
-            <span className="text-soft">{"\\pdf"}</span>
-            <span className="text-faint">
-              {pages === null ? "loading…" : (
-                <>
-                  <span className="hidden lg:inline">page {Math.min(page, pages)} / </span>
-                  {pages} {pages === 1 ? "page" : "pages"}
-                </>
-              )}
-            </span>
-          </div>
-          {/* Wide screens: a scrolling desk. Phones: the pages simply flow down the page (no scroll inside a scroll). */}
-          <div className="locus-desk relative min-h-[420px] border border-rule lg:h-[82vh]">
-            <PdfViewer url={p.pdfUrl} onPageCount={onPages} onPage={onPage} className="px-3 py-4 max-lg:relative lg:absolute lg:inset-0 lg:overflow-auto lg:px-6 lg:py-6" />
-          </div>
-        </section>
-
-        <aside className="flex flex-col gap-9 lg:sticky lg:top-8 lg:self-start">
-          {p.sections.length > 0 && (
-            <nav aria-label="Contents">
-              <p className={NOTE}>% contents</p>
-              <ol className="mt-3 flex flex-col gap-2">
-                {p.sections.map((s, i) => (
-                  <li key={i} className="flex items-baseline gap-3 font-mono text-[13px] leading-5 text-soft">
-                    <span className="w-4 shrink-0 text-right tabular-nums text-faint">{i + 1}</span>
-                    <span>{s.toLowerCase()}</span>
-                  </li>
-                ))}
-              </ol>
-            </nav>
-          )}
-          {p.featuredGraph && (
-            <figure>
-              <p className={NOTE}>% figure ★</p>
-              <div className="mt-3 border border-rule bg-panel px-2 pb-1 pt-2">
-                <GraphView graph={p.featuredGraph} color={fieldHex(p.field)} width={360} height={240} />
-              </div>
-              {p.featuredGraph.title && (
-                <figcaption className="mt-2 text-[14px] leading-6 text-soft">
-                  <span className="font-bold text-paper">figure.</span> <MathText inline text={p.featuredGraph.title} />
-                </figcaption>
-              )}
-            </figure>
-          )}
-          <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1.5 font-mono text-[12.5px]">
-            <dt className="text-faint">\field</dt>
-            <dd style={{ color }}>{p.field.toLowerCase()}</dd>
-            <dt className="text-faint">\date</dt>
-            <dd className="text-soft">{shortDate(p.publishedAt)}</dd>
-            {pages !== null && (
-              <>
-                <dt className="text-faint">\pages</dt>
-                <dd className="text-soft">{pages}</dd>
-              </>
-            )}
-            <dt className="text-faint">\buildson</dt>
-            <dd className="text-soft">{ideas.length === 1 ? "1 idea" : `${ideas.length} ideas`}</dd>
-          </dl>
-        </aside>
-      </div>
-
-      {/* the ideas it started */}
-      {ideas.length > 0 && (
-        <section className="mt-16">
-          <h2 className="font-mono text-[13px] text-muted">
-            {"\\buildson"} <span className="text-faint">% {ideas.length === 1 ? "1 idea builds" : `${ideas.length} ideas build`} on this paper</span>
-          </h2>
-          <div className="mt-4 grid gap-3 md:grid-cols-2">
-            {ideas.map((idea) => (
-              <IdeaPost key={idea.id} idea={idea} avatarUrl={avatars[idea.authorId]} date={shortDate(idea.createdAt)} />
-            ))}
-          </div>
-        </section>
-      )}
-
-      {/* the discussion, always open here */}
-      <section id="discussion" className="mt-16 max-w-3xl scroll-mt-8">
-        <h2 className="font-mono text-[13px] text-muted">
-          {"\\discussion"} <span className="text-faint">% {comments === 0 ? "no comments yet" : comments === 1 ? "1 comment" : `${comments} comments`}</span>
-        </h2>
-        <div className="mt-2">
-          <Discussion kind="paper" targetId={p.id} me={me} postAuthorId={p.authorId} onCount={onComments} />
-        </div>
-      </section>
-    </article>
-  );
+// The paper for search engines, in schema.org's words. "<" escaped so nothing in a title can close the script tag.
+function structuredData(p: PaperPage) {
+  const url = `${SITE_URL}/p/${p.slug}`;
+  const name = texToPlain(p.title);
+  return JSON.stringify({
+    "@context": "https://schema.org",
+    "@type": "ScholarlyArticle",
+    headline: name.slice(0, 110),
+    name,
+    ...(p.abstract ? { abstract: texToPlain(p.abstract) } : {}),
+    author: [{ "@type": "Person", name: p.authorName, url: `${SITE_URL}/u/${p.authorId}` }],
+    datePublished: new Date(p.publishedAt).toISOString(),
+    dateModified: new Date(p.updatedAt).toISOString(),
+    url,
+    mainEntityOfPage: url,
+    inLanguage: "en",
+    isAccessibleForFree: true,
+    genre: p.field,
+    encoding: { "@type": "MediaObject", contentUrl: `${url}.pdf`, encodingFormat: "application/pdf" },
+    publisher: { "@type": "Organization", name: SITE_NAME, url: SITE_URL },
+  }).replace(/</g, "\\u003c");
 }
 
-// The slug only exists when someone visits, so the production pre-build needs a Suspense boundary.
-export default function PublicationPage() {
+// The slug is only known when someone visits: the page waits for it inside Suspense (required with cacheComponents),
+// so the site's frame can be sent at once.
+export default function Page({ params }: PageProps<"/p/[slug]">) {
   return (
-    <Suspense fallback={<main className="min-h-screen bg-ink" />}>
-      <ReadingPage />
+    <Suspense
+      fallback={
+        <main className="min-h-screen bg-ink text-paper">
+          <SiteHeader />
+        </main>
+      }
+    >
+      <Reading params={params} />
     </Suspense>
+  );
+}
+
+async function Reading({ params }: Pick<PageProps<"/p/[slug]">, "params">) {
+  const { slug } = await params;
+  const p = await getPaper(slug).catch(() => undefined); // undefined: the server couldn't ask; the browser will try
+  if (p === null) notFound();
+  return (
+    <>
+      {p && <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: structuredData(p) }} />}
+      <ReadingPage slug={slug} initial={p} />
+    </>
   );
 }

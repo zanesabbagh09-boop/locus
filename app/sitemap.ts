@@ -1,0 +1,24 @@
+import type { MetadataRoute } from "next";
+import { connection } from "next/server";
+import { listPaperLinks } from "@/lib/publications/server";
+import { SITE_URL } from "@/lib/site";
+
+// Every paper and every author with one, for search engines (Google Scholar crawls it too).
+// Built when it's asked for, from a list kept for an hour, so a new paper appears without a new deploy.
+export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
+  await connection();
+  let papers: Awaited<ReturnType<typeof listPaperLinks>> = [];
+  try {
+    papers = await listPaperLinks();
+  } catch {
+    // the database didn't answer: just the fixed pages this time
+  }
+  const authors = new Map<string, number>(); // author → their latest change
+  for (const p of papers) authors.set(p.authorId, Math.max(authors.get(p.authorId) ?? 0, p.updatedAt));
+  return [
+    { url: `${SITE_URL}/`, changeFrequency: "hourly", priority: 1 },
+    { url: `${SITE_URL}/about`, changeFrequency: "monthly", priority: 0.3 },
+    ...papers.map((p) => ({ url: `${SITE_URL}/p/${p.slug}`, lastModified: new Date(p.updatedAt), changeFrequency: "monthly" as const, priority: 0.8 })),
+    ...[...authors].map(([id, at]) => ({ url: `${SITE_URL}/u/${id}`, lastModified: new Date(at), changeFrequency: "weekly" as const, priority: 0.5 })),
+  ];
+}

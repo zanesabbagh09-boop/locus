@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { openForPreview } from "@/lib/pdf/preview";
 
 type Props = {
   url: string;
@@ -40,9 +41,7 @@ export default function PdfThumb({ url, width = 176, height = 110, zoom = 260, t
     let cancelled = false;
 
     async function draw() {
-      const pdfjs = await import("pdfjs-dist");
-      pdfjs.GlobalWorkerOptions.workerSrc = "/pdfjs/pdf.worker.min.mjs";
-      const pdf = await pdfjs.getDocument({ url }).promise;
+      const pdf = await openForPreview(url); // only the parts of the file page 1 needs
       try {
         if (cancelled) return;
         const page = await pdf.getPage(1);

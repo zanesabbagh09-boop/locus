@@ -26,14 +26,30 @@ function toIdea(row: Row): Idea {
   };
 }
 
+export const IDEAS_PAGE = 50; // how many listIdeas returns: Discover's first page
+
 export async function listIdeas(field?: string): Promise<Idea[]> {
   let query = createClient()
     .from("ideas")
     .select("id, author_id, author_name, field, body, created_at, builds_on")
     .order("created_at", { ascending: false })
-    .limit(50);
+    .limit(IDEAS_PAGE);
   if (field) query = query.eq("field", field);
   const { data, error } = await query;
+  if (error) throw error;
+  return (data ?? []).map(toIdea);
+}
+
+// Ideas whose words or author contain `term`, newest first: older ones Discover hasn't loaded (see searchPublications).
+export async function searchIdeas(term: string): Promise<Idea[]> {
+  if (term.length < 2) return [];
+  const pattern = `"*${term}*"`;
+  const { data, error } = await createClient()
+    .from("ideas")
+    .select("id, author_id, author_name, field, body, created_at, builds_on")
+    .or(`body.ilike.${pattern},author_name.ilike.${pattern}`)
+    .order("created_at", { ascending: false })
+    .limit(30);
   if (error) throw error;
   return (data ?? []).map(toIdea);
 }

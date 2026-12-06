@@ -1,10 +1,11 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { openForPreview } from "@/lib/pdf/preview";
 
 // The top of a paper's first page, torn off: its real title, author and opening lines, drawn from the PDF.
 // Zoomed past the side margins so the words are big enough to read. Drawn only when it scrolls near the screen,
-// so a long feed doesn't download every PDF at once.
+// so a long feed doesn't download every PDF at once (and then only the parts of it page 1 needs).
 
 // A ragged bottom edge, different for every paper (the same paper always tears the same way).
 export function tornEdge(seed: string) {
@@ -53,9 +54,7 @@ export default function PageFragment({ url, seed, size = "h-[150px]" }: { url: s
     async function draw() {
       const box = holder.current;
       if (!box) return;
-      const pdfjs = await import("pdfjs-dist");
-      pdfjs.GlobalWorkerOptions.workerSrc = "/pdfjs/pdf.worker.min.mjs";
-      const pdf = await pdfjs.getDocument({ url }).promise;
+      const pdf = await openForPreview(url); // only the parts of the file page 1 needs
       try {
         if (cancelled) return;
         const page = await pdf.getPage(1);

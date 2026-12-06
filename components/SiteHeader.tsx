@@ -3,7 +3,8 @@ import AuthButton from "@/components/AuthButton";
 import ProfileChip from "@/components/ProfileChip";
 import LogoMark from "@/components/LogoMark";
 import ThemeToggle from "@/components/ThemeToggle";
-type NavKey = "discover" | "library" | "about" | "settings" | "profile";
+import NotificationsLink from "@/components/NotificationsLink";
+type NavKey = "discover" | "library" | "about" | "settings" | "profile" | "notifications";
 
 const NAV_ITEMS: { key: NavKey; label: string; href: string }[] = [
   { key: "discover", label: "\\discover", href: "/" },
@@ -32,6 +33,7 @@ function NavLinks({ active }: { active?: NavKey }) {
             </Link>
           );
         })}
+        <NotificationsLink active={active === "notifications"} className={LINK} />
       </nav>
       <Link href="/create" className="mt-8 font-mono text-lg lowercase text-accent underline-offset-4 hover:underline">
         \create

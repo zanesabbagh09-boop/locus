@@ -1,19 +1,22 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type CSSProperties, type PointerEvent as ReactPointerEvent } from "react";
+import { useDeferredValue, useEffect, useEffectEvent, useMemo, useRef, useState, useSyncExternalStore, type CSSProperties, type PointerEvent as ReactPointerEvent } from "react";
 import { flushSync } from "react-dom";
 import Link from "next/link";
 import SiteHeader from "@/components/SiteHeader";
 import SiteFooter from "@/components/SiteFooter";
 import ReportLink from "@/components/ReportLink";
+import Avatar from "@/components/Avatar";
+import SearchBox from "@/components/SearchBox";
 import { FeedGrid, FeedSkeleton, FragmentCard, IdeaPost, LeadStory, PaperCard, PaperQuote, type LeadPost } from "@/components/FeedCards";
 import BuildOnBox from "@/components/BuildOnBox";
 import { type CloudItem } from "@/components/PointCloud";
 import LocusMachine from "@/components/LocusMachine";
 import Nebula from "@/components/Nebula";
-import { listPublications, type PublicationSummary } from "@/lib/publications";
+import { listPublications, searchPublications, PUBLICATIONS_PAGE, type PublicationSummary } from "@/lib/publications";
 import type { Fragment } from "@/lib/publications/fragments";
-import { listIdeas, deleteIdea, type Idea } from "@/lib/ideas";
+import { listIdeas, deleteIdea, searchIdeas, IDEAS_PAGE, type Idea } from "@/lib/ideas";
+import { fold, searchable, searchScore, searchTerms, serverTerm } from "@/lib/search";
 import { createClient } from "@/lib/supabase/client";
 import { FIELDS, fieldColor } from "@/lib/fields";
 import { avatarsFor } from "@/lib/profile/avatar";
@@ -59,6 +62,13 @@ function onScreenChange(change: () => void) {
   return () => media.removeEventListener("change", change);
 }
 
+// A search lives in the address (?q=…), so it can be shared and Back comes back to it.
+function onAddressChange(change: () => void) {
+  window.addEventListener("popstate", change);
+  return () => window.removeEventListener("popstate", change);
+}
+const queryInAddress = () => new URLSearchParams(window.location.search).get("q") ?? "";
+
 export default function Home() {
   const [activeField, setActiveField] = useState<string>("ALL");
   const [all, setAll] = useState<FeedItem[] | null>(null); // everything, newest first; null = loading
@@ -72,12 +82,35 @@ export default function Home() {
   const [mapView, setMapView] = useState<"locus" | "nebula">("locus");
   const [loadedAt, setLoadedAt] = useState<number | null>(null); // when the feed arrived: "this week" counts back from here
 
+  // Search: what you type (or what the address says), looked for a moment later so typing stays quick.
+  const [typed, setTyped] = useState<string | null>(null); // null = take it from the address
+  const linkedQuery = useSyncExternalStore(onAddressChange, queryInAddress, () => "");
+  const query = typed ?? linkedQuery;
+  const deferredQuery = useDeferredValue(query);
+  const terms = useMemo(() => searchTerms(deferredQuery), [deferredQuery]);
+  const searching = terms.length > 0;
+  const [found, setFound] = useState<FeedItem[]>([]); // older posts the server found for a search (past the first page)
+  function search(value: string) {
+    setTyped(value);
+    const url = new URL(window.location.href);
+    if (value.trim()) url.searchParams.set("q", value.trim());
+    else url.searchParams.delete("q");
+    window.history.replaceState(null, "", url);
+  }
+
+  // Everything there is to show: the feed, plus whatever a search found further back.
+  const everything = useMemo(() => {
+    if (!all) return null;
+    const have = new Set(all.map((item) => item.id));
+    return [...all, ...found.filter((item) => !have.has(item.id))];
+  }, [all, found]);
+
   // Once the feed is in: every author's photo, in one query.
   useEffect(() => {
-    if (!all) return;
-    const ids = all.map((item) => ("publication" in item ? item.publication.authorId : item.idea.authorId));
+    if (!everything) return;
+    const ids = everything.map((item) => ("publication" in item ? item.publication.authorId : item.idea.authorId));
     avatarsFor(ids).then(setAvatars).catch(() => {});
-  }, [all]);
+  }, [everything]);
 
   const [endorsements, setEndorsements] = useState<Record<string, EndorseState>>({});
   const [commentCounts, setCommentCounts] = useState<Record<string, number>>({});
@@ -89,11 +122,71 @@ export default function Home() {
   }, [myUserId]);
   // Every endorsement count on the feed (and which are yours), in one query. Runs again once we know who you are.
   useEffect(() => {
-    if (!all) return;
-    const posts = all.map((item) => ({ kind: item.kind === "article" ? ("paper" as const) : ("idea" as const), id: item.id }));
+    if (!everything) return;
+    const posts = everything.map((item) => ({ kind: item.kind === "article" ? ("paper" as const) : ("idea" as const), id: item.id }));
     endorsementsFor(posts, myUserId).then(setEndorsements).catch(() => {});
     commentCountsFor(posts).then(setCommentCounts).catch(() => {});
-  }, [all, myUserId]);
+  }, [everything, myUserId]);
+
+  // Discover loads the newest posts (one page of each). When there may be older ones, a search asks the server too.
+  const capped =
+    !!all && (all.filter((item) => item.kind === "article").length >= PUBLICATIONS_PAGE || all.filter((item) => item.kind === "idea").length >= IDEAS_PAGE);
+  const term = serverTerm(terms);
+  useEffect(() => {
+    if (!capped || term.length < 2) return;
+    let cancelled = false;
+    const timer = window.setTimeout(() => {
+      Promise.all([searchPublications(term), searchIdeas(term)])
+        .then(([publications, ideas]) => {
+          if (cancelled) return;
+          const more: FeedItem[] = [
+            ...publications.map((p) => ({ kind: "article" as const, id: p.id, date: p.publishedAt, publication: p })),
+            ...ideas.map((i) => ({ kind: "idea" as const, id: i.id, date: i.createdAt, idea: i })),
+          ];
+          setFound((before) => {
+            const seen = new Set(before.map((item) => item.id));
+            const fresh = more.filter((item) => !seen.has(item.id));
+            return fresh.length ? [...before, ...fresh] : before;
+          });
+        })
+        .catch(() => {});
+    }, 300);
+    return () => {
+      cancelled = true;
+      window.clearTimeout(timer);
+    };
+  }, [capped, term]);
+
+  // Each post's words, ready to search (titles, abstracts, contents, pieces, ideas, names).
+  const index = useMemo(
+    () =>
+      new Map(
+        (everything ?? []).map((item) => [
+          item.id,
+          item.kind === "article"
+            ? searchable({
+                title: item.publication.title,
+                author: item.publication.authorName,
+                field: item.publication.field,
+                contents: item.publication.sections,
+                body: [item.publication.abstract, item.publication.excerpt, ...(item.publication.fragments ?? []).map((f) => f.tex)].join(" "),
+              })
+            : searchable({ author: item.idea.authorName, field: item.idea.field, body: item.idea.body }),
+        ]),
+      ),
+    [everything],
+  );
+  // People whose name has every word you typed: shown above the results. (Someone can sign posts with
+  // different names; any of them counts, and the matching one is shown.)
+  const people = useMemo(() => {
+    if (!searching || !everything) return [];
+    const matches = new Map<string, string>();
+    for (const item of everything) {
+      const [id, name] = item.kind === "article" ? [item.publication.authorId, item.publication.authorName] : [item.idea.authorId, item.idea.authorName];
+      if (!matches.has(id) && terms.every((t) => fold(name).includes(t))) matches.set(id, name);
+    }
+    return [...matches].slice(0, 6);
+  }, [searching, everything, terms]);
 
   // Vote: the arrows change at once; if saving fails, they change back. Same arrow again = take it back.
   async function castVote(kind: PostKind, id: string, want: Vote) {
@@ -167,6 +260,20 @@ export default function Home() {
     return true;
   }
 
+  // A link to one post (/#post-<id>, from your notifications): once the feed is in, bring it into view and light it up.
+  // (Also when you come back to Discover by such a link: the page stays loaded in the background.)
+  const showLinkedPost = useEffectEvent(() => {
+    const id = /^#post-(.+)$/.exec(window.location.hash)?.[1];
+    if (id) requestAnimationFrame(() => pickPost(decodeURIComponent(id)));
+  });
+  const loaded = all !== null;
+  useEffect(() => {
+    if (!loaded) return;
+    showLinkedPost();
+    window.addEventListener("hashchange", showLinkedPost);
+    return () => window.removeEventListener("hashchange", showLinkedPost);
+  }, [loaded]);
+
   // Papers by id (for quote cards), and how many ideas build on each one.
   const papersById = useMemo(() => new Map((all ?? []).flatMap((it) => (it.kind === "article" ? [[it.id, it.publication] as const] : []))), [all]);
   const buildCounts = useMemo(() => {
@@ -208,15 +315,27 @@ export default function Home() {
   const authorOf = (item: FeedItem) => (item.kind === "article" ? item.publication.authorId : item.idea.authorId);
   // Controversial rank C = n^b (lib/social/endorse.ts); null = doesn't qualify.
   const rankOf = (item: FeedItem) => controversy(endorsements[postKey(item.kind === "article" ? "paper" : "idea", item.id)] ?? NO_ENDORSE);
+  const source = searching ? everything : all;
   const pool =
-    all === null
+    source === null
       ? null
       : feedMode === "following"
-        ? all.filter((item) => followees.has(authorOf(item)))
+        ? source.filter((item) => followees.has(authorOf(item)))
         : feedMode === "controversial"
-          ? all.filter((item) => rankOf(item) !== null).sort((a, b) => rankOf(b)! - rankOf(a)!)
-          : all;
-  const feed = pool === null ? null : activeField === "ALL" ? pool : pool.filter((item) => fieldOf(item) === activeField);
+          ? source.filter((item) => rankOf(item) !== null).sort((a, b) => rankOf(b)! - rankOf(a)!)
+          : source;
+  const inField = pool === null ? null : activeField === "ALL" ? pool : pool.filter((item) => fieldOf(item) === activeField);
+  // Searching: only the posts that match, best first (then newest).
+  const feed =
+    inField === null || !searching
+      ? inField
+      : inField
+          .map((item) => ({ item, score: index.get(item.id) ? searchScore(index.get(item.id)!, terms) : 0 }))
+          .filter((m) => m.score > 0)
+          .sort((a, b) => b.score - a.score || b.item.date - a.item.date)
+          .map((m) => m.item);
+  // "in biology · following": what else the results are narrowed to.
+  const scope = [activeField !== "ALL" ? `in ${activeField.toLowerCase()}` : "", feedMode !== "all" ? feedMode : ""].filter(Boolean).join(" · ");
 
   // What the point cloud draws: papers with their sections, ideas as single dots.
   const cloudItems = useMemo<CloudItem[]>(
@@ -326,7 +445,7 @@ export default function Home() {
   const keyOf = (item: FeedItem) => postKey(item.kind === "article" ? "paper" : "idea", item.id);
   const scoreOf = (item: FeedItem) => (endorsements[keyOf(item)]?.count ?? 0) * 3 + (commentCounts[keyOf(item)] ?? 0) * 2;
   let lead: { item: FeedItem; badge: string } | null = null;
-  if (feed && loadedAt !== null && feedMode !== "controversial") {
+  if (feed && loadedAt !== null && feedMode !== "controversial" && !searching) {
     for (const [days, label] of [[7, "week"], [30, "month"]] as const) {
       const recent = feed.filter((item) => loadedAt - item.date <= days * DAY && scoreOf(item) > 0);
       if (recent.length === 0) continue;
@@ -396,22 +515,42 @@ export default function Home() {
           </div>
         )}
 
-        {/* Filters: one row, scrolls sideways, sticks to the top while you scroll */}
+        {/* Search, then the filters (one row that scrolls sideways); the bar sticks to the top while you scroll */}
         <div className="sticky top-0 z-20 mt-6 border-y border-rule bg-ink/95 backdrop-blur">
-          <div className="flex items-center gap-5 overflow-x-auto py-4 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-            {((myUserId ? ["all", "following", "controversial"] : ["all", "controversial"]) as ("all" | "following" | "controversial")[]).map((m) => (
-              <button key={m} aria-pressed={feedMode === m} onClick={() => setFeedMode(m)} className={`${FILTER} ${feedMode === m ? FILTER_ON : FILTER_OFF}`}>
-                {m === "all" ? "for you" : m === "following" ? `following (${followees.size})` : "controversial"}
-              </button>
-            ))}
-            <span aria-hidden className="mx-1 h-6 w-px shrink-0 bg-rule" />
-            {["ALL", ...FIELDS].map((field) => (
-              <button key={field} aria-pressed={activeField === field} onClick={() => setActiveField(field)} className={`${FILTER} ${activeField === field ? FILTER_ON : FILTER_OFF}`} style={activeField === field && field !== "ALL" ? { color: fieldColor(field) } : undefined}>
-                {field.toLowerCase()}
-              </button>
-            ))}
+          <div className="flex flex-col sm:flex-row sm:items-center">
+            <div className="flex items-center border-b border-rule py-3 sm:w-60 sm:shrink-0 sm:self-stretch sm:border-b-0 sm:border-r sm:py-0 sm:pr-5">
+              <SearchBox value={query} onChange={search} />
+            </div>
+            <div className="flex min-w-0 flex-1 items-center gap-5 overflow-x-auto py-4 [scrollbar-width:none] sm:pl-5 [&::-webkit-scrollbar]:hidden">
+              {((myUserId ? ["all", "following", "controversial"] : ["all", "controversial"]) as ("all" | "following" | "controversial")[]).map((m) => (
+                <button key={m} aria-pressed={feedMode === m} onClick={() => setFeedMode(m)} className={`${FILTER} ${feedMode === m ? FILTER_ON : FILTER_OFF}`}>
+                  {m === "all" ? "for you" : m === "following" ? `following (${followees.size})` : "controversial"}
+                </button>
+              ))}
+              <span aria-hidden className="mx-1 h-6 w-px shrink-0 bg-rule" />
+              {["ALL", ...FIELDS].map((field) => (
+                <button key={field} aria-pressed={activeField === field} onClick={() => setActiveField(field)} className={`${FILTER} ${activeField === field ? FILTER_ON : FILTER_OFF}`} style={activeField === field && field !== "ALL" ? { color: fieldColor(field) } : undefined}>
+                  {field.toLowerCase()}
+                </button>
+              ))}
+            </div>
           </div>
         </div>
+
+        {/* What a search found: how many, and anyone whose name matches */}
+        {searching && feed !== null && feed.length > 0 && (
+          <div className="mt-5 flex flex-wrap items-center gap-x-5 gap-y-2 font-mono text-[12.5px]">
+            <span className="text-faint">
+              % {feed.length} {feed.length === 1 ? "result" : "results"} for “{deferredQuery.trim()}”{scope && ` ${scope}`}
+            </span>
+            {people.map(([id, name]) => (
+              <Link key={id} href={`/u/${id}`} className="inline-flex items-center gap-1.5 text-soft transition-colors hover:text-paper">
+                <Avatar url={avatars[id]} name={name} size={18} />
+                <span className="font-serif text-[15px]">{name}</span>
+              </Link>
+            ))}
+          </div>
+        )}
 
         {feed === null && (
           <div className="mt-6">
@@ -420,7 +559,33 @@ export default function Home() {
           </div>
         )}
 
-        {feed !== null && feed.length === 0 && (
+        {searching && feed !== null && feed.length === 0 && (
+          <div className="py-16">
+            <p className="text-base leading-7 text-paper">
+              Nothing matches “{deferredQuery.trim()}”{scope && ` ${scope}`}.
+            </p>
+            <p className="mt-2 font-mono text-[12.5px] text-faint">% every word has to appear in a title, an abstract, its contents, an idea, or a name</p>
+            <div className="mt-4 flex flex-wrap gap-5 font-mono text-[13px]">
+              {scope && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setFeedMode("all");
+                    setActiveField("ALL");
+                  }}
+                  className="text-accent underline-offset-4 hover:underline"
+                >
+                  search everything →
+                </button>
+              )}
+              <button type="button" onClick={() => search("")} className="text-accent underline-offset-4 hover:underline">
+                clear the search
+              </button>
+            </div>
+          </div>
+        )}
+
+        {!searching && feed !== null && feed.length === 0 && (
           <div className="py-16">
             <p className="text-base leading-7 text-paper">
               {failed

@@ -174,19 +174,56 @@ function makeSlug(title: string): string {
 
 // ---------- Reading ----------
 
+export const PUBLICATIONS_PAGE = 50; // how many listPublications returns: Discover's first page
+
 export async function listPublications(field?: string): Promise<PublicationSummary[]> {
   const ask = () => {
     let query = createClient()
       .from("publications")
       .select(fragmentsColumn ? `${SUMMARY_COLUMNS}, fragments` : SUMMARY_COLUMNS)
       .order("published_at", { ascending: false })
-      .limit(50);
+      .limit(PUBLICATIONS_PAGE);
     if (field) query = query.eq("field", field);
     return query;
   };
   let { data, error } = await ask();
   if (fragmentsColumn && isMissingFragments(error)) {
     fragmentsColumn = false; // not added yet: list without it
+    ({ data, error } = await ask());
+  }
+  if (error) throw error;
+  return ((data ?? []) as Row[]).map(toSummary);
+}
+
+// What the reading page shows: the summary, plus the draft it came from (for the author's \edit button).
+// Lighter than getPublicationBySlug: no LaTeX source.
+export type PaperPage = PublicationSummary & { documentId: string | null };
+
+export async function getPaperPage(slug: string): Promise<PaperPage | undefined> {
+  const { data, error } = await createClient()
+    .from("publications")
+    .select(`${SUMMARY_COLUMNS}, document_id`)
+    .eq("slug", slug)
+    .maybeSingle();
+  if (error) throw error;
+  return data ? { ...toSummary(data), documentId: (data as Row).document_id ?? null } : undefined;
+}
+
+// Papers whose title, abstract, opening or author contains `term`, newest first. Discover searches what it has
+// loaded itself; this finds older papers past its first page. (`term` comes from serverTerm: no filter syntax in it.)
+export async function searchPublications(term: string): Promise<PublicationSummary[]> {
+  if (term.length < 2) return [];
+  const pattern = `"*${term}*"`; // quoted, so spaces and dots stay part of the word
+  const ask = () =>
+    createClient()
+      .from("publications")
+      .select(fragmentsColumn ? `${SUMMARY_COLUMNS}, fragments` : SUMMARY_COLUMNS)
+      .or(["title", "abstract", "excerpt", "author_name"].map((column) => `${column}.ilike.${pattern}`).join(","))
+      .order("published_at", { ascending: false })
+      .limit(30);
+  let { data, error } = await ask();
+  if (fragmentsColumn && isMissingFragments(error)) {
+    fragmentsColumn = false;
     ({ data, error } = await ask());
   }
   if (error) throw error;

@@ -1,7 +1,10 @@
-import { type NextRequest } from "next/server";
+import { NextResponse, type NextRequest } from "next/server";
 import { updateSession } from "@/lib/supabase/proxy";
 
 export async function proxy(request: NextRequest) {
+  // /p/<slug>.pdf is the paper's PDF, served from locus.pub by app/pdf/[slug] (Google Scholar wants it beside the page).
+  const pdf = /^\/p\/([a-z0-9-]+)\.pdf$/.exec(request.nextUrl.pathname);
+  if (pdf) return NextResponse.rewrite(new URL(`/pdf/${pdf[1]}`, request.url));
   return await updateSession(request);
 }
 
