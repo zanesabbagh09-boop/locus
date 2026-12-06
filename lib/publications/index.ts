@@ -3,6 +3,7 @@ import type { GraphSpec } from "@/lib/graphs/types";
 import { sanitizeGraph } from "@/lib/graphs/sanitize";
 import type { DesignSettings } from "@/lib/design/buildCompileInput";
 import type { TheoremDocument } from "@/lib/documents";
+import { sanitizeFragments, type Fragment } from "./fragments";
 
 // ---------- Shapes ----------
 
@@ -22,6 +23,7 @@ export type PublicationSummary = {
   featuredGraph: GraphSpec | null; // the author’s ★ graph, drawn next to the PDF preview
   excerpt: string; // the start of the paper's own words, for cards when there's no abstract
   coverUrl: string | null; // optional cover image
+  fragments: Fragment[]; // statements and equations taken from inside the paper, for their own tiles on Discover
 };
 
 // Everything, for the reading page and the editor.
@@ -36,6 +38,22 @@ export type Publication = PublicationSummary & {
 
 const SUMMARY_COLUMNS = "id, slug, author_id, author_name, title, abstract, field, published_at, updated_at, pdf_path, sections, featured_graph, excerpt, cover_path";
 const FULL_COLUMNS = `${SUMMARY_COLUMNS}, document_id, source, design`; // author_id is already in the summary
+
+// The fragments column was added later (one line of SQL in Supabase). Until it exists, every query that
+// mentions it fails, so ask once with it and, if the database doesn't know it yet, carry on without it.
+let fragmentsColumn = true;
+const isMissingFragments = (error: { code?: string; message?: string } | null) =>
+  !!error && (error.code === "42703" || error.code === "PGRST204" || /fragments/.test(error.message ?? ""));
+// The paper's fragments. The extractor (and the KaTeX it checks them with) loads only now, when publishing.
+// Never let a fragment stop a paper from publishing: if reading them fails, publish without.
+async function fragmentsOf(source: string): Promise<Fragment[]> {
+  try {
+    const { extractFragments } = await import("./extractFragments");
+    return extractFragments(source);
+  } catch {
+    return [];
+  }
+}
 
 // The database row shape (snake_case), loosely typed.
 type Row = Record<string, any>;
@@ -55,6 +73,7 @@ function toSummary(row: Row): PublicationSummary {
     featuredGraph: sanitizeGraph(row.featured_graph),
     excerpt: row.excerpt ?? "",
     coverUrl: row.cover_path ? createClient().storage.from("covers").getPublicUrl(row.cover_path).data.publicUrl : null,
+    fragments: sanitizeFragments(row.fragments),
     // new link after every update → no stale PDFs
     pdfUrl: `${createClient().storage.from("publications").getPublicUrl(row.pdf_path).data.publicUrl}?v=${Date.parse(row.updated_at)}`,
   };
@@ -156,16 +175,22 @@ function makeSlug(title: string): string {
 // ---------- Reading ----------
 
 export async function listPublications(field?: string): Promise<PublicationSummary[]> {
-  let query = createClient()
-    .from("publications")
-    .select(SUMMARY_COLUMNS)
-    .order("published_at", { ascending: false })
-    .limit(50);
-  if (field) query = query.eq("field", field);
-
-  const { data, error } = await query;
+  const ask = () => {
+    let query = createClient()
+      .from("publications")
+      .select(fragmentsColumn ? `${SUMMARY_COLUMNS}, fragments` : SUMMARY_COLUMNS)
+      .order("published_at", { ascending: false })
+      .limit(50);
+    if (field) query = query.eq("field", field);
+    return query;
+  };
+  let { data, error } = await ask();
+  if (fragmentsColumn && isMissingFragments(error)) {
+    fragmentsColumn = false; // not added yet: list without it
+    ({ data, error } = await ask());
+  }
   if (error) throw error;
-  return (data ?? []).map(toSummary);
+  return ((data ?? []) as Row[]).map(toSummary);
 }
 
 export async function getPublicationBySlug(slug: string): Promise<Publication | undefined> {
@@ -213,29 +238,31 @@ export async function publishDocument(doc: TheoremDocument, pdf: Blob): Promise<
     .upload(pdfPath, pdf, { upsert: true, contentType: "application/pdf" });
   if (uploadError) throw uploadError;
 
-  // 2) Save the public record (frozen copy of the draft).
-  const { data, error } = await supabase
-    .from("publications")
-    .upsert({
-      id,
-      slug,
-      author_name: doc.metadata.author.trim() || "Anonymous",
-      document_id: doc.id,
-      title,
-      abstract: doc.metadata.abstract.trim(),
-      field: doc.metadata.field,
-      source: doc.source,
-      design: doc.design,
-      sections: extractSections(doc.source),
-      excerpt: excerptFrom(doc.source),
-      featured_graph: doc.graphs?.list.find((g) => g.id === doc.graphs?.featuredId) ?? null,
-      pdf_path: pdfPath,
-      published_at: existing ? new Date(existing.publishedAt).toISOString() : now,
-      updated_at: now,
-    })
-    .select(FULL_COLUMNS)
-    .single();
-  if (error) throw error;
+  // 2) Save the public record (frozen copy of the draft), with the fragments Discover shows from inside it.
+  const record: Row = {
+    id,
+    slug,
+    author_name: doc.metadata.author.trim() || "Anonymous",
+    document_id: doc.id,
+    title,
+    abstract: doc.metadata.abstract.trim(),
+    field: doc.metadata.field,
+    source: doc.source,
+    design: doc.design,
+    sections: extractSections(doc.source),
+    excerpt: excerptFrom(doc.source),
+    featured_graph: doc.graphs?.list.find((g) => g.id === doc.graphs?.featuredId) ?? null,
+    pdf_path: pdfPath,
+    published_at: existing ? new Date(existing.publishedAt).toISOString() : now,
+    updated_at: now,
+  };
+  const save = (row: Row) => supabase.from("publications").upsert(row).select(FULL_COLUMNS).single();
+  let { data, error } = await save(fragmentsColumn ? { ...record, fragments: await fragmentsOf(doc.source) } : record);
+  if (fragmentsColumn && isMissingFragments(error)) {
+    fragmentsColumn = false; // not added yet: publish without them
+    ({ data, error } = await save(record));
+  }
+  if (error || !data) throw error ?? new Error("Publishing failed.");
 
   return toPublication(data);
 }

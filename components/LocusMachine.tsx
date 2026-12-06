@@ -12,7 +12,8 @@ import { FieldLegend, timeTicks, type CloudItem } from "@/components/PointCloud"
 // A pen on a gantry, like a plotter, first writes the whole sheet in one quick pass, then reads it back:
 // it travels to each post, inks it, writes its name beside it, and moves on to the next.
 // The stroke its tip leaves behind is the locus of the pen: one continuous line through everything.
-// Point at a post and the pen goes straight there and holds.
+// Point at a post (here, or its tile in the feed below) and the pen goes straight there and holds.
+// Click one and the page finds it in the feed.
 
 type Glyph = { item: number; x: number; y: number; lane: number; paper: boolean; hex: string; h: number; pw: number; r: number; lines: number };
 type Sheet = {
@@ -111,7 +112,19 @@ function fit(ctx: CanvasRenderingContext2D, text: string, max: number) {
   return s.trimEnd() + "…";
 }
 
-export default function LocusMachine({ items, activeField, onPickField }: { items: CloudItem[]; activeField: string; onPickField: (field: string) => void }) {
+export default function LocusMachine({
+  items,
+  activeField,
+  onPickField,
+  focus,
+  onPickPost,
+}: {
+  items: CloudItem[];
+  activeField: string;
+  onPickField: (field: string) => void;
+  focus?: { readonly current: string | null }; // the post you're pointing at in the feed: the pen goes there too
+  onPickPost?: (id: string) => boolean; // a click on a post; true when the page showed it (in the feed)
+}) {
   const router = useRouter();
   const wrapRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -170,6 +183,13 @@ export default function LocusMachine({ items, activeField, onPickField }: { item
     const trail: { x: number; y: number; t: number }[] = []; // the locus of the pen
     const notes: { g: number; t: number }[] = []; // names already written, drying
     const shown = (g: number) => live.current.field === "ALL" || items[glyphs[g].item].field === live.current.field;
+    // The post you're pointing at: on the sheet, else its tile in the feed (glyph i is item i).
+    const index = new Map(items.map((item, i) => [item.id, i]));
+    const pointed = (): number | null => {
+      if (live.current.hover !== null) return live.current.hover;
+      const g = focus?.current ? index.get(focus.current) : undefined;
+      return g !== undefined && shown(g) ? g : null;
+    };
 
     const curveTo = (to: [number, number], ms: number, lift?: number) => {
       const [x0, y0] = pen;
@@ -229,6 +249,7 @@ export default function LocusMachine({ items, activeField, onPickField }: { item
       const mono = v("--font-cm-mono", "ui-monospace, monospace");
       const tone = (hex: string) => hex; // field colors as they are (both themes are dark)
       const field = live.current.field;
+      const pointing = pointed();
       const { left, right, base } = sheet;
       const t = clock;
 
@@ -329,7 +350,7 @@ export default function LocusMachine({ items, activeField, onPickField }: { item
         if (ink <= 0) continue;
         const G = glyphs[g];
         const on = shown(g);
-        const lit = g === target || g === live.current.hover;
+        const lit = g === target || g === pointing;
         ctx.globalAlpha = (on ? 1 : 0.15) * Math.min(1, ink * 1.5);
         const color = tone(G.hex);
         if (G.paper) {
@@ -484,7 +505,7 @@ export default function LocusMachine({ items, activeField, onPickField }: { item
       if (live.current.visible) {
         clock += dt;
         const t = clock;
-        const hv = live.current.hover;
+        const hv = pointed();
 
         // You point at a post: the pen goes straight there and holds.
         if (hv !== lastHover) {
@@ -545,17 +566,21 @@ export default function LocusMachine({ items, activeField, onPickField }: { item
     if (still) {
       paint();
       const repaint = () => {
-        const hv = live.current.hover;
+        const hv = pointed();
         target = hv ?? newestFirst[0];
         pen = spot(target);
         paint();
       };
       window.addEventListener("locus-machine-repaint", repaint);
-      return () => window.removeEventListener("locus-machine-repaint", repaint);
+      window.addEventListener("locus-focus", repaint); // pointing at a tile in the feed
+      return () => {
+        window.removeEventListener("locus-machine-repaint", repaint);
+        window.removeEventListener("locus-focus", repaint);
+      };
     }
     frame = requestAnimationFrame(loop);
     return () => cancelAnimationFrame(frame);
-  }, [sheet, items, w, h]);
+  }, [sheet, items, w, h, focus]);
 
   useEffect(() => {
     window.dispatchEvent(new Event("locus-machine-repaint"));
@@ -582,10 +607,12 @@ export default function LocusMachine({ items, activeField, onPickField }: { item
   }
 
   function open(g: number) {
-    const href = sheet ? items[sheet.glyphs[g].item]?.href : undefined;
-    if (!href) return;
-    if (href.startsWith("#")) document.querySelector(href)?.scrollIntoView({ behavior: "smooth", block: "start" });
-    else router.push(href);
+    const item = sheet ? items[sheet.glyphs[g].item] : undefined;
+    if (!item) return;
+    if (onPickPost?.(item.id)) return; // the page found it in the feed
+    if (!item.href) return;
+    if (item.href.startsWith("#")) document.querySelector(item.href)?.scrollIntoView({ behavior: "smooth", block: "center" });
+    else router.push(item.href);
   }
 
   return (

@@ -1,16 +1,18 @@
 "use client";
 
-import { useEffect, useMemo, useState, useSyncExternalStore, type CSSProperties } from "react";
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type CSSProperties, type PointerEvent as ReactPointerEvent } from "react";
+import { flushSync } from "react-dom";
 import Link from "next/link";
 import SiteHeader from "@/components/SiteHeader";
 import SiteFooter from "@/components/SiteFooter";
 import ReportLink from "@/components/ReportLink";
-import { FeedGrid, FeedSkeleton, IdeaPost, LeadStory, PaperCard, PaperQuote, type LeadPost } from "@/components/FeedCards";
+import { FeedGrid, FeedSkeleton, FragmentCard, IdeaPost, LeadStory, PaperCard, PaperQuote, type LeadPost } from "@/components/FeedCards";
 import BuildOnBox from "@/components/BuildOnBox";
 import { type CloudItem } from "@/components/PointCloud";
 import LocusMachine from "@/components/LocusMachine";
 import Nebula from "@/components/Nebula";
 import { listPublications, type PublicationSummary } from "@/lib/publications";
+import type { Fragment } from "@/lib/publications/fragments";
 import { listIdeas, deleteIdea, type Idea } from "@/lib/ideas";
 import { createClient } from "@/lib/supabase/client";
 import { FIELDS, fieldColor } from "@/lib/fields";
@@ -25,6 +27,10 @@ import { controversy, endorsementsFor, postKey, setVote, type EndorseState, type
 type FeedItem =
   | { kind: "article"; id: string; date: number; publication: PublicationSummary }
   | { kind: "idea"; id: string; date: number; idea: Idea };
+
+// The mosaic also has pieces from inside papers: after a paper, one of its theorems (or an equation).
+type Tile = FeedItem | { kind: "fragment"; id: string; date: number; publication: PublicationSummary; fragment: Fragment };
+const pieceOf = (p: PublicationSummary) => p.fragments?.find((f) => f.kind === "theorem") ?? p.fragments?.[0];
 
 function fieldOf(item: FeedItem) {
   return item.kind === "article" ? item.publication.field : item.idea.field;
@@ -105,6 +111,61 @@ export default function Home() {
     }
   }
   const toggleThread = (key: string) => setOpenThread((k) => (k === key ? null : key));
+
+  // The post you're pointing at in the feed: the map lights it. Kept out of React state, because re-rendering
+  // the whole feed on every move would re-run KaTeX on every tile; the maps read it as they draw.
+  const feedFocus = useRef<string | null>(null);
+  const pendingFocus = useRef<string | null>(null);
+  const focusTimer = useRef<number | undefined>(undefined);
+  function focusOn(id: string | null) {
+    if (id === pendingFocus.current) return; // already on its way
+    pendingFocus.current = id;
+    window.clearTimeout(focusTimer.current);
+    // A moment's wait, so sweeping the pointer across the mosaic doesn't send the pen everywhere.
+    focusTimer.current = window.setTimeout(() => {
+      if (feedFocus.current === id) return;
+      feedFocus.current = id;
+      window.dispatchEvent(new Event("locus-focus"));
+    }, 120);
+  }
+  const pointAt = (e: ReactPointerEvent) => {
+    if (e.pointerType !== "mouse") return; // touch can't point: a tap is a click
+    focusOn((e.target as Element).closest("[data-post]")?.getAttribute("data-post") ?? null);
+  };
+  // New filters, new tiles: let go of whatever was pointed at.
+  useEffect(() => {
+    window.clearTimeout(focusTimer.current);
+    pendingFocus.current = null;
+    feedFocus.current = null;
+    window.dispatchEvent(new Event("locus-focus"));
+  }, [activeField, feedMode]);
+
+  // A click on a post on the map: find it in the feed (showing everything first if the filters hide it),
+  // bring it to the middle of the screen and light it up. False when the feed doesn't have it.
+  function pickPost(id: string) {
+    let el = document.getElementById(`post-${id}`);
+    if (!el && (feedMode !== "all" || activeField !== "ALL")) {
+      flushSync(() => {
+        setFeedMode("all");
+        setActiveField("ALL");
+      });
+      el = document.getElementById(`post-${id}`);
+    }
+    if (!el) return false;
+    const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    el.scrollIntoView({ behavior: still ? "auto" : "smooth", block: "center" }); // center: the sticky filters would cover a tile scrolled to the top
+    if (!still) {
+      const c = getComputedStyle(el).getPropertyValue("--field").trim() || "currentColor";
+      el.animate(
+        [
+          { boxShadow: `0 0 0 2px ${c}, 0 0 32px color-mix(in oklab, ${c} 40%, transparent)` },
+          { boxShadow: "0 0 0 2px transparent, 0 0 32px transparent" },
+        ],
+        { duration: 1800, delay: 250, easing: "ease-out" },
+      );
+    }
+    return true;
+  }
 
   // Papers by id (for quote cards), and how many ideas build on each one.
   const papersById = useMemo(() => new Map((all ?? []).flatMap((it) => (it.kind === "article" ? [[it.id, it.publication] as const] : []))), [all]);
@@ -277,6 +338,21 @@ export default function Home() {
   }
   const leadPost: LeadPost | null = lead ? (lead.item.kind === "article" ? { kind: "paper", publication: lead.item.publication } : { kind: "idea", idea: lead.item.idea }) : null;
   const mosaic = feed?.filter((item) => item !== lead?.item) ?? null;
+  // The tiles: every post, and after each paper one piece from inside it (the lead's piece opens the mosaic).
+  // Not in "controversial", which ranks posts.
+  const tiles: Tile[] = [];
+  const addPiece = (item: FeedItem) => {
+    if (feedMode === "controversial" || item.kind !== "article") return;
+    const fragment = pieceOf(item.publication);
+    if (fragment) tiles.push({ kind: "fragment", id: `${item.id}:piece`, date: item.date, publication: item.publication, fragment });
+  };
+  if (mosaic) {
+    if (lead) addPiece(lead.item);
+    for (const item of mosaic) {
+      tiles.push(item);
+      addPiece(item);
+    }
+  }
 
   return (
     <main className="min-h-screen bg-ink text-paper">
@@ -285,7 +361,7 @@ export default function Home() {
       <div className="mx-auto max-w-[1180px] px-6 pt-8 lg:pt-10">
         <h1 className="text-5xl font-normal leading-none text-accent transition-colors duration-300 md:text-6xl lg:text-7xl" style={activeField === "ALL" ? undefined : { color: fieldColor(activeField) }}>discover</h1>
         <p className="mt-4 max-w-2xl text-lg leading-7 text-paper">
-          every paper and idea, written on its field&apos;s line as time goes on. the pen reads them back one by one: point at a post to send it there, click to read.
+          every paper and idea, written on its field&apos;s line as time goes on. the pen reads them back one by one: point at a post, on the map or in the feed, to send it there; click one on the map to find it below.
         </p>
       </div>
 
@@ -311,9 +387,9 @@ export default function Home() {
                   ))}
                 </div>
                 {mapView === "locus" ? (
-                  <LocusMachine items={cloudItems} activeField={activeField} onPickField={setActiveField} />
+                  <LocusMachine items={cloudItems} activeField={activeField} onPickField={setActiveField} focus={feedFocus} onPickPost={pickPost} />
                 ) : (
-                  <Nebula items={cloudItems} activeField={activeField} onPickField={setActiveField} />
+                  <Nebula items={cloudItems} activeField={activeField} onPickField={setActiveField} focus={feedFocus} onPickPost={pickPost} />
                 )}
               </div>
             )}
@@ -365,50 +441,55 @@ export default function Home() {
           </div>
         )}
 
-        {lead && leadPost && (
-          <div className="mt-6">
-            <LeadStory
-              post={leadPost}
-              badge={lead.badge}
-              date={shortDate(lead.item.date)}
-              avatarUrl={avatars[lead.item.kind === "article" ? lead.item.publication.authorId : lead.item.idea.authorId]}
-              bar={lead.item.kind === "article" ? paperBar(lead.item.publication) : ideaActions(lead.item.idea)}
-              report={lead.item.kind === "article" && myUserId !== lead.item.publication.authorId ? <ReportLink small kind="publication" targetId={lead.item.id} /> : null}
-              thread={lead.item.kind === "article" ? paperThread(lead.item.publication) : ideaThread(lead.item.idea)}
-            />
-          </div>
-        )}
+        {/* Pointing at a post lights it on the map. */}
+        <div onPointerOver={pointAt} onPointerLeave={(e) => e.pointerType === "mouse" && focusOn(null)}>
+          {lead && leadPost && (
+            <div className="mt-6">
+              <LeadStory
+                post={leadPost}
+                badge={lead.badge}
+                date={shortDate(lead.item.date)}
+                avatarUrl={avatars[lead.item.kind === "article" ? lead.item.publication.authorId : lead.item.idea.authorId]}
+                bar={lead.item.kind === "article" ? paperBar(lead.item.publication) : ideaActions(lead.item.idea)}
+                report={lead.item.kind === "article" && myUserId !== lead.item.publication.authorId ? <ReportLink small kind="publication" targetId={lead.item.id} /> : null}
+                thread={lead.item.kind === "article" ? paperThread(lead.item.publication) : ideaThread(lead.item.idea)}
+              />
+            </div>
+          )}
 
-        {mosaic && mosaic.length > 0 && (
-          <div className={lead ? "mt-3" : "mt-6"}>
-            <FeedGrid>
-              {mosaic.map((item) =>
-                item.kind === "article" ? (
-                  <PaperCard
-                    key={item.id}
-                    publication={item.publication}
-                    avatarUrl={avatars[item.publication.authorId]}
-                    date={shortDate(item.date)}
-                    bar={paperBar(item.publication)}
-                    report={myUserId !== item.publication.authorId ? <ReportLink small kind="publication" targetId={item.id} /> : null}
-                    thread={paperThread(item.publication)}
-                  />
-                ) : (
-                  <IdeaPost
-                    key={item.id}
-                    idea={item.idea}
-                    avatarUrl={avatars[item.idea.authorId]}
-                    date={shortDate(item.date)}
-                    quote={item.idea.buildsOn && papersById.get(item.idea.buildsOn) ? <PaperQuote publication={papersById.get(item.idea.buildsOn)!} /> : null}
-                    answers={ideaAnswers(item.idea)}
-                    thread={ideaThread(item.idea)}
-                    actions={ideaActions(item.idea)}
-                  />
-                ),
-              )}
-            </FeedGrid>
-          </div>
-        )}
+          {tiles.length > 0 && (
+            <div className={lead ? "mt-3" : "mt-6"}>
+              <FeedGrid>
+                {tiles.map((item) =>
+                  item.kind === "fragment" ? (
+                    <FragmentCard key={item.id} publication={item.publication} fragment={item.fragment} date={shortDate(item.date)} />
+                  ) : item.kind === "article" ? (
+                    <PaperCard
+                      key={item.id}
+                      publication={item.publication}
+                      avatarUrl={avatars[item.publication.authorId]}
+                      date={shortDate(item.date)}
+                      bar={paperBar(item.publication)}
+                      report={myUserId !== item.publication.authorId ? <ReportLink small kind="publication" targetId={item.id} /> : null}
+                      thread={paperThread(item.publication)}
+                    />
+                  ) : (
+                    <IdeaPost
+                      key={item.id}
+                      idea={item.idea}
+                      avatarUrl={avatars[item.idea.authorId]}
+                      date={shortDate(item.date)}
+                      quote={item.idea.buildsOn && papersById.get(item.idea.buildsOn) ? <PaperQuote publication={papersById.get(item.idea.buildsOn)!} /> : null}
+                      answers={ideaAnswers(item.idea)}
+                      thread={ideaThread(item.idea)}
+                      actions={ideaActions(item.idea)}
+                    />
+                  ),
+                )}
+              </FeedGrid>
+            </div>
+          )}
+        </div>
       </section>
       </div>
 

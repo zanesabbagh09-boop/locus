@@ -8,6 +8,7 @@ import MathText from "@/components/MathText";
 import PageFragment from "@/components/PageFragment";
 import { fieldColor, fieldHex } from "@/lib/fields";
 import type { PublicationSummary } from "@/lib/publications";
+import type { Fragment } from "@/lib/publications/fragments";
 import type { Idea } from "@/lib/ideas";
 
 // Discover is a mosaic of fragments. Each opens with a header written like LaTeX source, \paper[biology] … nov 28,
@@ -15,7 +16,9 @@ import type { Idea } from "@/lib/ideas";
 //   a paper with a cover takes two columns, the picture beside its words;
 //   a paper with the author's ★ graph shows it as figure 1;
 //   any other paper shows the torn-off top of its real first page;
-//   a short idea is set large, like a pull-quote; an idea ending in "?" is an open \question.
+//   a short idea is set large, like a pull-quote; an idea ending in "?" is an open \question;
+//   a theorem or an equation from inside a paper gets a tile of its own, set the way the paper sets it.
+// Every tile carries data-post (the post it belongs to), so the page can light that post on the map.
 
 const PANEL =
   "locus-rise scroll-mt-8 flex flex-col border-l-2 border-[var(--field)] bg-panel px-5 pb-2 pt-3.5 transition-colors hover:bg-[color-mix(in_oklab,var(--color-panel),var(--field)_6%)]";
@@ -66,6 +69,8 @@ function Tile({ cols, index, children }: { cols: number; index: number; children
 // The grid: newest first, roughly. Small fragments slide up into the gaps the big ones leave (dense packing),
 // so the mosaic stays tight. Columns follow the grid's own width: 3 wide, 2 medium, 1 on phones.
 export function FeedGrid({ children }: { children: ReactNode }) {
+  // The columns come from a line as wide as the grid and 0 tall, not from the grid itself: the grid grows
+  // whenever a tile does, and watching it would set the browser's resize loop off.
   const ref = useRef<HTMLDivElement>(null);
   const [cols, setCols] = useState(1);
   useEffect(() => {
@@ -79,13 +84,16 @@ export function FeedGrid({ children }: { children: ReactNode }) {
     return () => observer.disconnect();
   }, []);
   return (
-    <div ref={ref} className="grid grid-flow-row-dense items-start" style={{ gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))`, gridAutoRows: ROW, columnGap: GAP }}>
-      {Children.toArray(children).map((child, i) => (
-        <Tile key={isValidElement(child) && child.key !== null ? child.key : i} cols={cols} index={i}>
-          {child}
-        </Tile>
-      ))}
-    </div>
+    <>
+      <div ref={ref} aria-hidden="true" />
+      <div className="grid grid-flow-row-dense items-start" style={{ gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))`, gridAutoRows: ROW, columnGap: GAP }}>
+        {Children.toArray(children).map((child, i) => (
+          <Tile key={isValidElement(child) && child.key !== null ? child.key : i} cols={cols} index={i}>
+            {child}
+          </Tile>
+        ))}
+      </div>
+    </>
   );
 }
 
@@ -166,7 +174,7 @@ export function PaperCard({ publication: p, avatarUrl, date, bar, report, thread
   const preview = p.abstract || p.excerpt;
   const wide = !!p.coverUrl;
   return (
-    <article id={`post-${p.id}`} data-span={wide ? 2 : 1} className={`${PANEL} @container`} style={{ "--field": color, "--tone": color } as CSSProperties}>
+    <article id={`post-${p.id}`} data-post={p.id} data-span={wide ? 2 : 1} className={`${PANEL} @container`} style={{ "--field": color, "--tone": color } as CSSProperties}>
       <Header kind="paper" field={p.field} date={date} />
 
       <div className={`mt-4 grid gap-x-6 gap-y-3.5 ${wide ? "@[600px]:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)] @[600px]:items-start" : ""}`}>
@@ -245,6 +253,7 @@ export function IdeaPost({
   return (
     <article
       id={`post-${idea.id}`}
+      data-post={idea.id}
       className={`${PANEL} relative overflow-hidden ${question ? "border-dashed" : ""}`}
       style={{ "--field": color } as CSSProperties}
     >
@@ -284,7 +293,7 @@ export function IdeaPost({
 // The paper an idea builds on, as a one-line reference.
 export function PaperQuote({ publication: p }: { publication: PublicationSummary }) {
   return (
-    <Link href={`/p/${p.slug}`} className="group flex items-baseline gap-2 border-l-2 bg-ink px-3 py-2" style={{ borderColor: fieldColor(p.field) }}>
+    <Link href={`/p/${p.slug}`} data-post={p.id} className="group flex items-baseline gap-2 border-l-2 bg-ink px-3 py-2" style={{ borderColor: fieldColor(p.field) }}>
       <span className="shrink-0 font-mono text-xs text-faint">{"\\buildson"}</span>
       <span className="min-w-0 truncate text-sm text-soft">
         <i className="text-paper underline-offset-4 group-hover:underline">
@@ -293,6 +302,100 @@ export function PaperQuote({ publication: p }: { publication: PublicationSummary
         — {p.authorName}
       </span>
     </Link>
+  );
+}
+
+// ---------- pieces from inside a paper ----------
+
+// amsthm sets definitions and examples upright; theorems, lemmas and the rest in italic.
+const UPRIGHT = new Set(["Definition", "Axiom", "Postulate", "Example", "Remark", "Notation", "Exercise", "Problem"]);
+
+// A display equation as large as its tile allows: a long one shrinks to fit (down to 55%), and scrolls past that,
+// fading out at the right edge while there's more of it to scroll to.
+const FADE = "linear-gradient(to right, #000 calc(100% - 48px), transparent)";
+function FitMath({ tex, size }: { tex: string; size: number }) {
+  const ref = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const box = ref.current;
+    if (!box) return;
+    let width = -1; // the width it was last fitted to
+    let frame = 0;
+    const edge = () => {
+      const more = box.scrollLeft + box.clientWidth < box.scrollWidth - 1;
+      box.style.setProperty("mask-image", more ? FADE : "none");
+      box.style.setProperty("-webkit-mask-image", more ? FADE : "none");
+    };
+    const fit = () => {
+      if (box.clientWidth === width) return; // the size changes its height, never its width: only a new width needs a refit
+      width = box.clientWidth;
+      box.style.fontSize = `${size}px`;
+      const ratio = box.clientWidth / box.scrollWidth;
+      if (ratio < 1) box.style.fontSize = `${Math.max(size * 0.55, Math.floor(size * ratio * 10) / 10)}px`;
+      edge();
+    };
+    const later = () => {
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(fit);
+    };
+    fit(); // before the first paint
+    // The columns change: fit again, a frame later (resizing inside the observer's own callback would set it off again).
+    const observer = new ResizeObserver(later);
+    observer.observe(box);
+    box.addEventListener("scroll", edge, { passive: true });
+    // KaTeX's fonts arriving change how wide the equation sets.
+    document.fonts?.ready.then(() => {
+      width = -1;
+      later();
+    });
+    return () => {
+      observer.disconnect();
+      cancelAnimationFrame(frame);
+      box.removeEventListener("scroll", edge);
+    };
+  }, [tex, size]);
+  return (
+    <div ref={ref} className="overflow-x-auto overflow-y-hidden text-paper" style={{ fontSize: size }}>
+      <MathText text={`$$${tex}$$`} />
+    </div>
+  );
+}
+
+// Roughly how wide an equation sets, in characters: a command draws about one symbol; braces and scripts take no room.
+const symbols = (tex: string) => tex.replace(/\\[a-zA-Z]+/g, "x").replace(/[{}^_\s]|\\[,;:!]/g, "").length;
+
+// A piece of a paper on a tile of its own: one of its statements (\theorem, \lemma, \definition…) or a short
+// display equation, set the way the paper sets it, then a line back to the paper it came from.
+// A long equation asks for two columns.
+export function FragmentCard({ publication: p, fragment: f, date }: { publication: PublicationSummary; fragment: Fragment; date: string }) {
+  const color = fieldColor(p.field);
+  const kind = f.kind === "equation" ? "equation" : f.env.toLowerCase().replace(/[^a-z]/g, "") || "theorem";
+  const wide = f.kind === "equation" && symbols(f.tex) > 30;
+  return (
+    <article data-post={p.id} data-span={wide ? 2 : 1} className={PANEL} style={{ "--field": color } as CSSProperties}>
+      <Header kind={kind} field={p.field} date={date} />
+      {f.kind === "theorem" ? (
+        <p className="mt-3.5 text-[17px] leading-[1.6] text-paper hyphens-auto [&_.katex-display]:overflow-x-auto [&_.katex-display]:overflow-y-hidden">
+          <b>{f.env}</b>
+          {f.title && (
+            <>
+              {" "}(<MathText inline text={f.title} />)
+            </>
+          )}
+          <b>.</b> <MathText inline text={f.tex} className={UPRIGHT.has(f.env) ? undefined : "italic"} />
+        </p>
+      ) : (
+        <div className="mt-1">
+          <FitMath tex={f.tex} size={wide ? 21 : 19} />
+        </div>
+      )}
+      <Link href={`/p/${p.slug}`} className="group mt-auto flex items-baseline gap-2 pb-2.5 pt-2 font-mono text-[12px] text-faint">
+        <span className="shrink-0">% from</span>
+        <i className="min-w-0 truncate font-serif text-[14px] text-soft transition-colors group-hover:text-paper">
+          <MathText inline text={p.title} />
+        </i>
+        <span className="ml-auto shrink-0 text-accent underline-offset-4 group-hover:underline">read →</span>
+      </Link>
+    </article>
   );
 }
 
@@ -343,7 +446,7 @@ export function LeadStory({
     const question = idea.body.trim().endsWith("?");
     const length = readingLength(idea.body);
     return (
-      <article id={`post-${idea.id}`} className="locus-rise relative overflow-hidden border-l-4 border-[var(--field)] bg-panel px-6 pb-3 pt-4 md:px-9" style={{ "--field": color, "--tone": color } as CSSProperties}>
+      <article id={`post-${idea.id}`} data-post={idea.id} className="locus-rise relative overflow-hidden border-l-4 border-[var(--field)] bg-panel px-6 pb-3 pt-4 md:px-9" style={{ "--field": color, "--tone": color } as CSSProperties}>
         {question && (
           <span aria-hidden="true" className="pointer-events-none absolute -bottom-16 right-6 select-none font-serif text-[280px] leading-none" style={{ color, opacity: 0.07 }}>
             ?
@@ -371,7 +474,7 @@ export function LeadStory({
   const other = p.field === "Other";
   const preview = p.abstract || p.excerpt;
   return (
-    <article id={`post-${p.id}`} className="locus-rise @container border-l-4 border-[var(--field)] bg-panel px-6 pb-3 pt-4 md:px-9" style={{ "--field": color, "--tone": color } as CSSProperties}>
+    <article id={`post-${p.id}`} data-post={p.id} className="locus-rise @container border-l-4 border-[var(--field)] bg-panel px-6 pb-3 pt-4 md:px-9" style={{ "--field": color, "--tone": color } as CSSProperties}>
       <Header kind="paper" field={field} date={date} right={right} />
       <div className="mt-5 grid gap-x-10 gap-y-6 @[760px]:grid-cols-[minmax(0,1.05fr)_minmax(0,1fr)] @[760px]:items-center">
         <figure className="min-w-0">

@@ -11,7 +11,8 @@ import { FieldLegend, seededRandom, timeTicks, type CloudItem } from "@/componen
 // in orbit, ideas are smaller stars, and each idea is tied to the paper it builds on by a filament that
 // light keeps travelling along. The core is the locus mark (12 dots around one) spinning like a rotor.
 // Every few seconds it sends out a wave, and a scanner locks onto one post after another, typing out
-// what it found. Point at anything and the machine holds still so you can look.
+// what it found. Point at anything (here, or its tile in the feed below) and the machine holds still so you
+// can look. Click a post and the page finds it in the feed.
 
 type Star = {
   item: number;
@@ -152,7 +153,19 @@ function fit(ctx: CanvasRenderingContext2D, text: string, max: number) {
   return s.trimEnd() + "…";
 }
 
-export default function Nebula({ items, activeField, onPickField }: { items: CloudItem[]; activeField: string; onPickField: (field: string) => void }) {
+export default function Nebula({
+  items,
+  activeField,
+  onPickField,
+  focus,
+  onPickPost,
+}: {
+  items: CloudItem[];
+  activeField: string;
+  onPickField: (field: string) => void;
+  focus?: { readonly current: string | null }; // the post you're pointing at in the feed: the machine holds on it
+  onPickPost?: (id: string) => boolean; // a click on a post; true when the page showed it (in the feed)
+}) {
   const router = useRouter();
   const wrapRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -212,6 +225,15 @@ export default function Nebula({ items, activeField, onPickField }: { items: Clo
     let nextScan = SCAN_EVERY;
     let step = 0; // which post in galaxy.order the scanner is on
 
+    // The post you're pointing at: on the nebula, else its tile in the feed (star i is item i).
+    const index = new Map(items.map((item, i) => [item.id, i]));
+    const pointed = (): { star: number; orbit?: string } | null => {
+      if (live.current.hover) return live.current.hover;
+      const i = focus?.current ? index.get(focus.current) : undefined;
+      if (i === undefined) return null;
+      return live.current.field === "ALL" || galaxy.stars[i].field === live.current.field ? { star: i } : null;
+    };
+
     const project = (rho: number, theta: number, z: number) => {
       const a = theta + rot;
       const s = Math.sin(a);
@@ -228,7 +250,8 @@ export default function Nebula({ items, activeField, onPickField }: { items: Clo
       const ACCENT = v("--color-accent", "#ffc53d");
       const mono = v("--font-cm-mono", "ui-monospace, monospace");
       const tone = (hex: string) => hex; // field colors as they are (both themes are dark)
-      const { hover: hv, field } = live.current;
+      const hv = pointed();
+      const field = live.current.field;
       const shown = (f: string | null) => field === "ALL" || f === field;
       const t = clock;
 
@@ -496,18 +519,19 @@ export default function Nebula({ items, activeField, onPickField }: { items: Clo
       if (live.current.visible) {
         clock += dt;
         if (intro < 1) intro = Math.min(1, intro + dt / 1800);
-        // Pointing at the nebula slows it to a stop; letting go spins it back up.
-        const want = live.current.hover ? 0 : SPIN;
+        // Pointing at the nebula (or a tile in the feed) slows it to a stop; letting go spins it back up.
+        const holding = pointed() !== null;
+        const want = holding ? 0 : SPIN;
         speed += (want - speed) * 0.06;
         rot += speed * dt;
         // The scanner moves on every few seconds (unless you're pointing at something).
-        if (!live.current.hover && intro >= 1 && clock > nextScan) {
+        if (!holding && intro >= 1 && clock > nextScan) {
           step++;
           target = galaxy.order[step % galaxy.order.length];
           lockedAt = clock;
           nextScan = clock + SCAN_EVERY;
         }
-        if (live.current.hover) nextScan = clock + SCAN_EVERY;
+        if (holding) nextScan = clock + SCAN_EVERY;
         paint();
       }
       frame = requestAnimationFrame(loop);
@@ -517,11 +541,15 @@ export default function Nebula({ items, activeField, onPickField }: { items: Clo
       // still mode only repaints when something changes (pointing, filters, theme): see the effect below
       const repaint = () => paint();
       window.addEventListener("locus-nebula-repaint", repaint);
-      return () => window.removeEventListener("locus-nebula-repaint", repaint);
+      window.addEventListener("locus-focus", repaint); // pointing at a tile in the feed
+      return () => {
+        window.removeEventListener("locus-nebula-repaint", repaint);
+        window.removeEventListener("locus-focus", repaint);
+      };
     }
     frame = requestAnimationFrame(loop);
     return () => cancelAnimationFrame(frame);
-  }, [galaxy, items, w, h]);
+  }, [galaxy, items, w, h, focus]);
 
   // Reduced motion: nothing animates, so repaint by hand when what's shown changes.
   useEffect(() => {
@@ -554,10 +582,12 @@ export default function Nebula({ items, activeField, onPickField }: { items: Clo
   }
 
   function open(star: number) {
-    const href = galaxy ? items[galaxy.stars[star].item]?.href : undefined;
-    if (!href) return;
-    if (href.startsWith("#")) document.querySelector(href)?.scrollIntoView({ behavior: "smooth", block: "start" });
-    else router.push(href);
+    const item = galaxy ? items[galaxy.stars[star].item] : undefined;
+    if (!item) return;
+    if (onPickPost?.(item.id)) return; // the page found it in the feed
+    if (!item.href) return;
+    if (item.href.startsWith("#")) document.querySelector(item.href)?.scrollIntoView({ behavior: "smooth", block: "center" });
+    else router.push(item.href);
   }
 
   return (
