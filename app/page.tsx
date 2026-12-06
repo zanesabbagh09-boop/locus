@@ -1,14 +1,12 @@
 "use client";
 
-import { useEffect, useMemo, useState, type CSSProperties } from "react";
+import { useEffect, useMemo, useState, useSyncExternalStore, type CSSProperties } from "react";
 import Link from "next/link";
 import SiteHeader from "@/components/SiteHeader";
 import SiteFooter from "@/components/SiteFooter";
-import MathText from "@/components/MathText";
 import ReportLink from "@/components/ReportLink";
-import { FeedGrid, IdeaPost, PaperCard, PaperQuote } from "@/components/FeedCards";
+import { FeedGrid, FeedSkeleton, IdeaPost, LeadStory, PaperCard, PaperQuote, type LeadPost } from "@/components/FeedCards";
 import BuildOnBox from "@/components/BuildOnBox";
-import DiscoverSidebar, { type SidebarPost } from "@/components/DiscoverSidebar";
 import { type CloudItem } from "@/components/PointCloud";
 import LocusMachine from "@/components/LocusMachine";
 import Nebula from "@/components/Nebula";
@@ -32,7 +30,7 @@ function fieldOf(item: FeedItem) {
   return item.kind === "article" ? item.publication.field : item.idea.field;
 }
 
-// "NOV 26" for this year, "NOV 26, 2025" for older posts.
+// "nov 26" for this year, "nov 26, 2025" for older posts.
 function shortDate(ms: number) {
   const d = new Date(ms);
   const thisYear = d.getFullYear() === new Date().getFullYear();
@@ -41,11 +39,19 @@ function shortDate(ms: number) {
     .toLowerCase();
 }
 
-const SMALL_LINK = "text-xs text-paper underline underline-offset-4 transition-colors hover:text-paper";
 const NO_ENDORSE: EndorseState = { count: 0, mine: false, up: 0, down: 0, vote: 0 };
 const FILTER = "shrink-0 whitespace-nowrap py-1 text-base font-semibold lowercase underline-offset-[6px] transition-colors";
 const FILTER_ON = "text-paper underline decoration-2";
 const FILTER_OFF = "text-faint hover:text-paper";
+const DAY = 24 * 60 * 60 * 1000;
+
+// Big screens open with the map showing; phones start with it folded (no hover on touch). Read after hydration.
+const bigScreenQuery = "(min-width: 1024px)";
+function onScreenChange(change: () => void) {
+  const media = window.matchMedia(bigScreenQuery);
+  media.addEventListener("change", change);
+  return () => media.removeEventListener("change", change);
+}
 
 export default function Home() {
   const [activeField, setActiveField] = useState<string>("ALL");
@@ -54,12 +60,11 @@ export default function Home() {
   const [myUserId, setMyUserId] = useState<string | null>(null); // to show Delete on your own ideas
   const [confirmingDeleteId, setConfirmingDeleteId] = useState<string | null>(null);
   const [avatars, setAvatars] = useState<Record<string, string>>({}); // author id → photo link
-  const [showMap, setShowMap] = useState<boolean | null>(null); // null until we know the screen size
+  const bigScreen = useSyncExternalStore(onScreenChange, () => window.matchMedia(bigScreenQuery).matches, () => false);
+  const [chosenMap, setShowMap] = useState<boolean | null>(null); // null = you haven't opened or closed it
+  const showMap = chosenMap ?? bigScreen;
   const [mapView, setMapView] = useState<"locus" | "nebula">("locus");
-  // Map open on big screens, folded on phones (no hover on touch).
-  useEffect(() => {
-    setShowMap(window.matchMedia("(min-width: 1024px)").matches);
-  }, []);
+  const [loadedAt, setLoadedAt] = useState<number | null>(null); // when the feed arrived: "this week" counts back from here
 
   // Once the feed is in: every author's photo, in one query.
   useEffect(() => {
@@ -103,16 +108,6 @@ export default function Home() {
 
   // Papers by id (for quote cards), and how many ideas build on each one.
   const papersById = useMemo(() => new Map((all ?? []).flatMap((it) => (it.kind === "article" ? [[it.id, it.publication] as const] : []))), [all]);
-  // Everything the sidebar needs, in one simple shape.
-  const sidebarPosts = useMemo<SidebarPost[]>(
-    () =>
-      (all ?? []).map((it) =>
-        it.kind === "article"
-          ? { kind: "paper", id: it.id, authorId: it.publication.authorId, authorName: it.publication.authorName, field: it.publication.field, date: it.date, title: it.publication.title }
-          : { kind: "idea", id: it.id, authorId: it.idea.authorId, authorName: it.idea.authorName, field: it.idea.field, date: it.date, title: it.idea.body.replace(/\$/g, "").slice(0, 140) },
-      ),
-    [all],
-  );
   const buildCounts = useMemo(() => {
     const m: Record<string, number> = {};
     for (const it of all ?? []) if (it.kind === "idea" && it.idea.buildsOn) m[it.idea.buildsOn] = (m[it.idea.buildsOn] ?? 0) + 1;
@@ -136,6 +131,7 @@ export default function Home() {
           ...ideas.map((i) => ({ kind: "idea" as const, id: i.id, date: i.createdAt, idea: i })),
         ];
         setAll(items.sort((a, b) => b.date - a.date)); // newest first
+        setLoadedAt(Date.now());
       })
       .catch(() => {
         if (!cancelled) {
@@ -195,6 +191,93 @@ export default function Home() {
     setAll((items) => items?.filter((item) => item.id !== id) ?? null);
   }
 
+  // Each post's row of actions and its open thread: the same for the lead story and the mosaic.
+  const paperBar = (p: PublicationSummary) => (
+    <PostActions
+      endorse={endorsements[postKey("paper", p.id)] ?? NO_ENDORSE}
+      signedIn={myUserId !== null}
+      isMine={myUserId === p.authorId}
+      onVote={(v) => castVote("paper", p.id, v)}
+      discuss={{ count: commentCounts[postKey("paper", p.id)] ?? 0, open: openThread === postKey("paper", p.id), onToggle: () => toggleThread(postKey("paper", p.id)) }}
+      buildOn={{ count: buildCounts[p.id] ?? 0, open: openThread === `build:${p.id}`, onToggle: () => toggleThread(`build:${p.id}`) }}
+      cite={p}
+      small
+    />
+  );
+  const paperThread = (p: PublicationSummary) =>
+    openThread === postKey("paper", p.id) ? (
+      <Discussion kind="paper" targetId={p.id} me={myUserId} postAuthorId={p.authorId} onCount={(n) => setCommentCounts((c) => ({ ...c, [postKey("paper", p.id)]: n }))} />
+    ) : openThread === `build:${p.id}` ? (
+      <BuildOnBox
+        paper={p}
+        signedIn={myUserId !== null}
+        onPosted={(idea) => {
+          setAll((items) => [{ kind: "idea" as const, id: idea.id, date: idea.createdAt, idea }, ...(items ?? [])]); // new idea at the top
+          setOpenThread(null);
+        }}
+      />
+    ) : null;
+  const ideaActions = (idea: Idea) => (
+    <div className="flex flex-wrap items-center gap-1" style={{ "--tone": fieldColor(idea.field) } as CSSProperties}>
+      <PostActions
+        endorse={endorsements[postKey("idea", idea.id)] ?? NO_ENDORSE}
+        signedIn={myUserId !== null}
+        isMine={myUserId === idea.authorId}
+        onVote={(v) => castVote("idea", idea.id, v)}
+        discuss={{ count: commentCounts[postKey("idea", idea.id)] ?? 0, open: openThread === postKey("idea", idea.id), onToggle: () => toggleThread(postKey("idea", idea.id)) }}
+        small
+      />
+      {myUserId === idea.authorId ? (
+        <div className="flex gap-1">
+          {confirmingDeleteId === idea.id ? (
+            <>
+              <IconButton small label="Delete permanently" danger onClick={() => removeIdea(idea.id)}>
+                <Icon.trash />
+              </IconButton>
+              <IconButton small label="Keep it" onClick={() => setConfirmingDeleteId(null)}>
+                <Icon.close />
+              </IconButton>
+            </>
+          ) : (
+            <IconButton small label="Delete" onClick={() => setConfirmingDeleteId(idea.id)}>
+              <Icon.trash />
+            </IconButton>
+          )}
+        </div>
+      ) : (
+        <ReportLink small kind="idea" targetId={idea.id} />
+      )}
+    </div>
+  );
+  const ideaThread = (idea: Idea) =>
+    openThread === postKey("idea", idea.id) ? (
+      <Discussion kind="idea" targetId={idea.id} me={myUserId} postAuthorId={idea.authorId} onCount={(n) => setCommentCounts((c) => ({ ...c, [postKey("idea", idea.id)]: n }))} />
+    ) : null;
+  // A question's answers are its discussion: the count, and the same toggle.
+  const ideaAnswers = (idea: Idea) => ({
+    count: commentCounts[postKey("idea", idea.id)] ?? 0,
+    open: openThread === postKey("idea", idea.id),
+    onToggle: () => toggleThread(postKey("idea", idea.id)),
+  });
+
+  // The lead story: the best-received post of the last week (an endorsement counts 3, a comment 2),
+  // or of the month when the week was quiet. Not in "controversial", which has its own order.
+  const keyOf = (item: FeedItem) => postKey(item.kind === "article" ? "paper" : "idea", item.id);
+  const scoreOf = (item: FeedItem) => (endorsements[keyOf(item)]?.count ?? 0) * 3 + (commentCounts[keyOf(item)] ?? 0) * 2;
+  let lead: { item: FeedItem; badge: string } | null = null;
+  if (feed && loadedAt !== null && feedMode !== "controversial") {
+    for (const [days, label] of [[7, "week"], [30, "month"]] as const) {
+      const recent = feed.filter((item) => loadedAt - item.date <= days * DAY && scoreOf(item) > 0);
+      if (recent.length === 0) continue;
+      const best = recent.reduce((a, b) => (scoreOf(b) > scoreOf(a) ? b : a)); // a tie goes to the newer one
+      const n = endorsements[keyOf(best)]?.count ?? 0;
+      lead = { item: best, badge: `best of the ${label}${n > 0 ? ` · ${n} endorsement${n === 1 ? "" : "s"}` : ""}` };
+      break;
+    }
+  }
+  const leadPost: LeadPost | null = lead ? (lead.item.kind === "article" ? { kind: "paper", publication: lead.item.publication } : { kind: "idea", idea: lead.item.idea }) : null;
+  const mosaic = feed?.filter((item) => item !== lead?.item) ?? null;
+
   return (
     <main className="min-h-screen bg-ink text-paper">
       <SiteHeader active="discover" />
@@ -202,7 +285,7 @@ export default function Home() {
       <div className="mx-auto max-w-[1180px] px-6 pt-8 lg:pt-10">
         <h1 className="text-5xl font-normal leading-none text-accent transition-colors duration-300 md:text-6xl lg:text-7xl" style={activeField === "ALL" ? undefined : { color: fieldColor(activeField) }}>discover</h1>
         <p className="mt-4 max-w-2xl text-lg leading-7 text-paper">
-          every paper and idea, written on its field's line as time goes on. the pen reads them back one by one: point at a post to send it there, click to read.
+          every paper and idea, written on its field&apos;s line as time goes on. the pen reads them back one by one: point at a post to send it there, click to read.
         </p>
       </div>
 
@@ -211,8 +294,8 @@ export default function Home() {
         {all !== null && all.length > 0 && (
           <div className="pt-6">
             <button
-              onClick={() => setShowMap((v) => !v)}
-              aria-expanded={showMap === true}
+              onClick={() => setShowMap(!showMap)}
+              aria-expanded={showMap}
               className="text-xs text-accent/70 transition-colors hover:text-accent"
             >
               {showMap ? "▾ hide map" : "▸ show map"}
@@ -254,7 +337,12 @@ export default function Home() {
           </div>
         </div>
 
-        {feed === null && <p className="py-10 text-xs text-paper">loading…</p>}
+        {feed === null && (
+          <div className="mt-6">
+            <p className="sr-only">loading…</p>
+            <FeedSkeleton />
+          </div>
+        )}
 
         {feed !== null && feed.length === 0 && (
           <div className="py-16">
@@ -277,93 +365,49 @@ export default function Home() {
           </div>
         )}
 
-        {feed && feed.length > 0 && (
-        <div className="mt-6">
-        <FeedGrid>
-        {feed.map((item) =>
-          item.kind === "article" ? (
-            <PaperCard
-              key={item.id}
-              publication={item.publication}
-              avatarUrl={avatars[item.publication.authorId]}
-              date={shortDate(item.date)}
-              bar={
-                <PostActions
-                  endorse={endorsements[postKey("paper", item.id)] ?? NO_ENDORSE}
-                  signedIn={myUserId !== null}
-                  isMine={myUserId === item.publication.authorId}
-                  onVote={(v) => castVote("paper", item.id, v)}
-                  discuss={{ count: commentCounts[postKey("paper", item.id)] ?? 0, open: openThread === postKey("paper", item.id), onToggle: () => toggleThread(postKey("paper", item.id)) }}
-                  buildOn={{ count: buildCounts[item.id] ?? 0, open: openThread === `build:${item.id}`, onToggle: () => toggleThread(`build:${item.id}`) }}
-                  cite={item.publication}
-                  small
-                />
-              }
-              report={myUserId !== item.publication.authorId ? <ReportLink small kind="publication" targetId={item.id} /> : null}
-              thread={
-                openThread === postKey("paper", item.id) ? (
-                  <Discussion kind="paper" targetId={item.id} me={myUserId} postAuthorId={item.publication.authorId} onCount={(n) => setCommentCounts((c) => ({ ...c, [postKey("paper", item.id)]: n }))} />
-                ) : openThread === `build:${item.id}` ? (
-                  <BuildOnBox
-                    paper={item.publication}
-                    signedIn={myUserId !== null}
-                    onPosted={(idea) => {
-                      setAll((items) => [{ kind: "idea" as const, id: idea.id, date: idea.createdAt, idea }, ...(items ?? [])]); // new idea at the top
-                      setOpenThread(null);
-                    }}
-                  />
-                ) : null
-              }
+        {lead && leadPost && (
+          <div className="mt-6">
+            <LeadStory
+              post={leadPost}
+              badge={lead.badge}
+              date={shortDate(lead.item.date)}
+              avatarUrl={avatars[lead.item.kind === "article" ? lead.item.publication.authorId : lead.item.idea.authorId]}
+              bar={lead.item.kind === "article" ? paperBar(lead.item.publication) : ideaActions(lead.item.idea)}
+              report={lead.item.kind === "article" && myUserId !== lead.item.publication.authorId ? <ReportLink small kind="publication" targetId={lead.item.id} /> : null}
+              thread={lead.item.kind === "article" ? paperThread(lead.item.publication) : ideaThread(lead.item.idea)}
             />
-          ) : (
-            <IdeaPost
-              key={item.id}
-              idea={item.idea}
-              avatarUrl={avatars[item.idea.authorId]}
-              date={shortDate(item.date)}
-              quote={item.idea.buildsOn && papersById.get(item.idea.buildsOn) ? <PaperQuote publication={papersById.get(item.idea.buildsOn)!} /> : null}
-              thread={
-                openThread === postKey("idea", item.id) ? (
-                  <Discussion kind="idea" targetId={item.id} me={myUserId} postAuthorId={item.idea.authorId} onCount={(n) => setCommentCounts((c) => ({ ...c, [postKey("idea", item.id)]: n }))} />
-                ) : null
-              }
-              actions={
-                <div className="flex flex-wrap items-center gap-1" style={{ "--tone": fieldColor(item.idea.field) } as CSSProperties}>
-                  <PostActions
-                    endorse={endorsements[postKey("idea", item.id)] ?? NO_ENDORSE}
-                    signedIn={myUserId !== null}
-                    isMine={myUserId === item.idea.authorId}
-                    onVote={(v) => castVote("idea", item.id, v)}
-                    discuss={{ count: commentCounts[postKey("idea", item.id)] ?? 0, open: openThread === postKey("idea", item.id), onToggle: () => toggleThread(postKey("idea", item.id)) }}
-                    small
-                  />
-                  {myUserId === item.idea.authorId ? (
-                  <div className="flex gap-1">
-                    {confirmingDeleteId === item.id ? (
-                      <>
-                        <IconButton small label="Delete permanently" danger onClick={() => removeIdea(item.id)}>
-                          <Icon.trash />
-                        </IconButton>
-                        <IconButton small label="Keep it" onClick={() => setConfirmingDeleteId(null)}>
-                          <Icon.close />
-                        </IconButton>
-                      </>
-                    ) : (
-                      <IconButton small label="Delete" onClick={() => setConfirmingDeleteId(item.id)}>
-                        <Icon.trash />
-                      </IconButton>
-                    )}
-                  </div>
-                ) : (
-                  <ReportLink small kind="idea" targetId={item.id} />
-                )}
-                </div>
-              }
-            />
-          ),
+          </div>
         )}
-        </FeedGrid>
-        </div>
+
+        {mosaic && mosaic.length > 0 && (
+          <div className={lead ? "mt-3" : "mt-6"}>
+            <FeedGrid>
+              {mosaic.map((item) =>
+                item.kind === "article" ? (
+                  <PaperCard
+                    key={item.id}
+                    publication={item.publication}
+                    avatarUrl={avatars[item.publication.authorId]}
+                    date={shortDate(item.date)}
+                    bar={paperBar(item.publication)}
+                    report={myUserId !== item.publication.authorId ? <ReportLink small kind="publication" targetId={item.id} /> : null}
+                    thread={paperThread(item.publication)}
+                  />
+                ) : (
+                  <IdeaPost
+                    key={item.id}
+                    idea={item.idea}
+                    avatarUrl={avatars[item.idea.authorId]}
+                    date={shortDate(item.date)}
+                    quote={item.idea.buildsOn && papersById.get(item.idea.buildsOn) ? <PaperQuote publication={papersById.get(item.idea.buildsOn)!} /> : null}
+                    answers={ideaAnswers(item.idea)}
+                    thread={ideaThread(item.idea)}
+                    actions={ideaActions(item.idea)}
+                  />
+                ),
+              )}
+            </FeedGrid>
+          </div>
         )}
       </section>
       </div>
