@@ -3,75 +3,13 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { seriesError } from "@/components/GraphsPanel";
 import type { GraphSpec } from "@/lib/graphs/types";
+import { FONTS, LINE_SPACINGS, MARGINS, NUMBER_POSITIONS, ORIENTATIONS, PAGE_SWATCHES, PAPERS, SIZES, TEXT_SWATCHES, type Option, type Swatch } from "@/lib/design/options";
 
 // Every toolbar button: a quiet square that lights up gold on hover, and fills in while its menu is open.
 const BTN = "flex h-8 min-w-8 items-center justify-center gap-1.5 border px-2 font-mono text-xs lowercase transition-colors";
 const OFF = "border-rule text-muted hover:border-accent hover:text-accent";
 const ON = "border-accent bg-accent text-ink";
 const MENU_ITEM = "flex w-full items-center justify-between gap-4 px-3 py-2 text-left font-mono text-xs lowercase text-soft hover:bg-panel hover:text-paper";
-
-type Option = { value: string; label: string };
-
-// The exact values the document's design settings already use.
-const FONTS: Option[] = [
-  { value: "Computer Modern", label: "Computer Modern" },
-  { value: "Latin Modern", label: "Latin Modern" },
-  { value: "Times", label: "Times-style" },
-  { value: "Kp-Fonts", label: "Kp-Fonts" },
-  { value: "Libertinus", label: "Libertinus" },
-  { value: "EB Garamond", label: "EB Garamond" },
-  { value: "Charter", label: "Charter" },
-  { value: "Helvetica", label: "Helvetica-style" },
-  { value: "Fira Sans", label: "Fira Sans" },
-];
-const SIZES: Option[] = [
-  { value: "10pt", label: "10 pt" },
-  { value: "11pt", label: "11 pt" },
-  { value: "12pt", label: "12 pt" },
-  { value: "14pt", label: "14 pt" },
-];
-const LINE_SPACINGS: Option[] = [
-  { value: "1.0", label: "Single" },
-  { value: "1.15", label: "1.15" },
-  { value: "1.5", label: "1.5" },
-  { value: "2.0", label: "Double" },
-];
-const MARGINS: Option[] = [
-  { value: "0.5in", label: "Narrow (0.5 in)" },
-  { value: "1in", label: "Standard (1 in)" },
-  { value: "1.5in", label: "Wide (1.5 in)" },
-];
-const PAPERS: Option[] = [
-  { value: "letterpaper", label: "US Letter" },
-  { value: "a4paper", label: "A4" },
-];
-const ORIENTATIONS: Option[] = [
-  { value: "portrait", label: "Portrait" },
-  { value: "landscape", label: "Landscape" },
-];
-const NUMBER_POSITIONS: Option[] = [
-  { value: "center", label: "Bottom center" },
-  { value: "left", label: "Bottom left" },
-  { value: "right", label: "Bottom right" },
-];
-type Swatch = { value: string; name: string };
-const TEXT_SWATCHES: Swatch[] = [
-  { value: "#111111", name: "Black" },
-  { value: "#444444", name: "Grey" },
-  { value: "#03061C", name: "Ink" },
-  { value: "#111184", name: "Blue" },
-  { value: "#7A1F1F", name: "Red" },
-  { value: "#2F5D3A", name: "Green" },
-  { value: "#FFFFFF", name: "White" },
-];
-const PAGE_SWATCHES: Swatch[] = [
-  { value: "#FFFFFF", name: "White" },
-  { value: "#FAF7F0", name: "Cream" },
-  { value: "#EDEDED", name: "Grey" },
-  { value: "#FFF6D6", name: "Ivory" },
-  { value: "#E6EEFF", name: "Ice" },
-  { value: "#03061C", name: "Navy" },
-];
 
 // A toolbar button that opens a small menu. Closes on outside click or Escape.
 function ToolButton({

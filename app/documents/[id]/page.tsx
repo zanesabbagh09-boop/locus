@@ -15,6 +15,7 @@ import StructuresSection from "@/components/StructuresSection";
 import PhysicsPanel from "@/components/PhysicsPanel";
 import CircuitsSection from "@/components/CircuitsSection";
 import EditorToolbar from "@/components/EditorToolbar";
+import DesignPanel from "@/components/DesignPanel";
 import { graphToLatex } from "@/lib/graphs/pgf";
 import { EMPTY_GRAPHS, type DocumentGraphs } from "@/lib/graphs/types";
 import { PGFPLOTS_PREAMBLE } from "@/lib/graphs/pgf";
@@ -32,7 +33,7 @@ import Wordmark from "@/components/Wordmark";
 import { compiler } from "@/lib/compiler";
 import PdfViewer from "@/components/PdfViewer";
 import PublishBar from "@/components/PublishBar";
-import { buildCompileInput } from "@/lib/design/buildCompileInput";
+import { buildCompileInput, type DesignSettings } from "@/lib/design/buildCompileInput";
 import { useParams } from "next/navigation";
 import { documentStore, type TheoremDocument } from "@/lib/documents";
 import { useTheme } from "@/lib/useTheme";
@@ -351,6 +352,22 @@ const designSettings = {
   showPageNumbers,
   pageNumberPosition,
   startingPageNumber,
+};
+// The \design panel changes settings through this one door; each goes to its own state.
+const setDesign = (p: Partial<DesignSettings>) => {
+  if (p.backgroundColor !== undefined) setBackgroundColor(p.backgroundColor);
+  if (p.textColor !== undefined) setTextColor(p.textColor);
+  if (p.fontFamily !== undefined) setFontFamily(p.fontFamily);
+  if (p.fontSize !== undefined) setFontSize(p.fontSize);
+  if (p.lineSpacing !== undefined) setLineSpacing(p.lineSpacing);
+  if (p.paragraphSpacing !== undefined) setParagraphSpacing(p.paragraphSpacing);
+  if (p.textAlignment !== undefined) setTextAlignment(p.textAlignment);
+  if (p.pageMargin !== undefined) setPageMargin(p.pageMargin);
+  if (p.paperSize !== undefined) setPaperSize(p.paperSize);
+  if (p.pageOrientation !== undefined) setPageOrientation(p.pageOrientation);
+  if (p.showPageNumbers !== undefined) setShowPageNumbers(p.showPageNumbers);
+  if (p.pageNumberPosition !== undefined) setPageNumberPosition(p.pageNumberPosition);
+  if (p.startingPageNumber !== undefined) setStartingPageNumber(p.startingPageNumber);
 };
 
 // The draft exactly as it is on screen right now.
@@ -896,292 +913,7 @@ useEffect(() => {
     </div>
     </div>
   ) : (
-    <div className="h-full overflow-y-auto p-8 lowercase text-paper">
-      <div className="mx-auto max-w-xl space-y-10">
-        <div>
-          <button onClick={() => setActiveEditorTab("latex")} className="mb-6 border border-accent/50 px-3 py-2 text-xs lowercase text-accent transition-colors hover:bg-accent hover:text-ink">
-            ← {"\\latex"}
-          </button>
-          <h2 className="font-mono text-xl text-paper">{"\\design"}</h2>
-          <p className="mt-2 text-sm text-muted">
-            Customize the appearance of your entire document.
-          </p>
-        </div>
-
-        <div>
-  <h3 className="mb-4 text-xs text-muted">
-    page appearance
-  </h3>
-
-  {/* Background color */}
-  <div className="flex items-center justify-between border-b border-rule py-4">
-    <div>
-      <p className="text-sm">Background color</p>
-      <p className="mt-1 text-xs text-faint">
-        Default color for every page
-      </p>
-    </div>
-
-    <input
-      type="color"
-      value={backgroundColor}
-      onChange={(e) => setBackgroundColor(e.target.value)}
-      className="h-10 w-14 cursor-pointer border-0 bg-transparent"
-    />
-  </div>
-
-  {/* Text color */}
-  <div className="flex items-center justify-between border-b border-rule py-4">
-    <div>
-      <p className="text-sm">Text color</p>
-      <p className="mt-1 text-xs text-faint">
-        Default color for document text
-      </p>
-    </div>
-
-    <input
-      type="color"
-      value={textColor}
-      onChange={(e) => setTextColor(e.target.value)}
-      className="h-10 w-14 cursor-pointer border-0 bg-transparent"
-    />
-  </div>
-
-  {/* Page margins */}
-  <div className="border-b border-rule py-4">
-    <div className="mb-3">
-      <p className="text-sm">Page margins</p>
-      <p className="mt-1 text-xs text-faint">
-        Control the spacing around your document
-      </p>
-    </div>
-
-    <select
-      value={pageMargin}
-      onChange={(e) => setPageMargin(e.target.value)}
-      className="w-full border border-rule bg-ink px-4 py-3 text-sm outline-none focus:border-paper"
-    >
-      <option value="0.5in">Narrow — 0.5 inches</option>
-      <option value="1in">Standard — 1 inch</option>
-      <option value="1.5in">Wide — 1.5 inches</option>
-    </select>
-  </div>
-
-  {/* Paper size */}
-  <div className="border-b border-rule py-4">
-    <div className="mb-3">
-      <p className="text-sm">Paper size</p>
-      <p className="mt-1 text-xs text-faint">
-        Choose the dimensions of your document
-      </p>
-    </div>
-
-    <select
-      value={paperSize}
-      onChange={(e) => setPaperSize(e.target.value)}
-      className="w-full border border-rule bg-ink px-4 py-3 text-sm outline-none focus:border-paper"
-    >
-      <option value="letterpaper">US Letter — 8.5 × 11 in</option>
-      <option value="a4paper">A4 — 210 × 297 mm</option>
-    </select>
-  </div>
-</div>
-<div>
-  <div className="mt-6">
-  <label className="mb-3 block text-sm">
-    Page orientation
-  </label>
-
-  <select
-    value={pageOrientation}
-    onChange={(e) => setPageOrientation(e.target.value)}
-    className="w-full border border-rule bg-ink px-4 py-3 text-sm outline-none focus:border-paper"
-  >
-    <option value="portrait">Portrait</option>
-    <option value="landscape">Landscape</option>
-  </select>
-
-  <p className="mt-2 text-xs leading-5 text-faint">
-    Choose the orientation of your document pages.
-  </p>
-</div>
-<div className="mt-8 border-t border-rule pt-6">
-  <h3 className="mb-4 text-sm font-medium">
-    Page numbering
-  </h3>
-
-  <label className="flex items-center gap-3 text-sm">
-    <input
-      type="checkbox"
-      checked={showPageNumbers}
-      onChange={(e) => setShowPageNumbers(e.target.checked)}
-    />
-    Show page numbers
-  </label>
-
-  <div className="mt-6">
-    <label className="mb-3 block text-sm">
-      Number position
-    </label>
-
-    <select
-      value={pageNumberPosition}
-      onChange={(e) => setPageNumberPosition(e.target.value)}
-      className="w-full border border-rule bg-ink px-4 py-3 text-sm outline-none focus:border-paper"
-    >
-      <option value="center">Bottom center</option>
-      <option value="left">Bottom left</option>
-      <option value="right">Bottom right</option>
-    </select>
-  </div>
-
-  <div className="mt-6">
-    <label className="mb-3 block text-sm">
-      Starting page number
-    </label>
-
-    <input
-      type="number"
-      min="1"
-      value={startingPageNumber}
-      onChange={(e) => setStartingPageNumber(e.target.value)}
-      className="w-full border border-rule bg-ink px-4 py-3 text-sm outline-none focus:border-paper"
-    />
-  </div>
-</div>
-          <h3 className="mb-4 text-xs text-muted">
-            typography
-          </h3>
-
-          <label className="mb-3 block text-sm">
-            Document font
-          </label>
-
-          <select
-            value={fontFamily}
-            onChange={(e) => setFontFamily(e.target.value)}
-            className="w-full border border-rule bg-ink px-4 py-3 text-sm outline-none focus:border-paper"
-          >
-            <option value="Computer Modern">Computer Modern</option>
-            <option value="Latin Modern">Latin Modern</option>
-            <option value="Times">Times-style (newtx)</option>
-            <option value="Kp-Fonts">Kp-Fonts</option>
-            <option value="Libertinus">Libertinus</option>
-            <option value="EB Garamond">EB Garamond</option>
-            <option value="Charter">Charter</option>
-            <option value="Helvetica">Helvetica-style (TeX Gyre Heros)</option>
-            <option value="Fira Sans">Fira Sans</option>
-          </select>
-<div className="mt-6">
-  <label className="mb-3 block text-sm">
-    Font size
-  </label>
-
-  <select
-    value={fontSize}
-    onChange={(e) => setFontSize(e.target.value)}
-    className="w-full border border-rule bg-ink px-4 py-3 text-sm outline-none focus:border-paper"
-  >
-    <option value="10pt">10 pt — Small</option>
-    <option value="11pt">11 pt — Compact</option>
-    <option value="12pt">12 pt — Standard</option>
-    <option value="14pt">14 pt — Large</option>
-  </select>
-<div className="mt-6">
-  <label className="mb-3 block text-sm">
-    Line spacing
-  </label>
-
-  <select
-    value={lineSpacing}
-    onChange={(e) => setLineSpacing(e.target.value)}
-    className="w-full border border-rule bg-ink px-4 py-3 text-sm outline-none focus:border-paper"
-  >
-    <option value="1.0">Single (1.0)</option>
-    <option value="1.15">1.15</option>
-    <option value="1.5">1.5</option>
-    <option value="2.0">Double (2.0)</option>
-  </select>
-
-  <p className="mt-2 text-xs leading-5 text-faint">
-    Controls the vertical spacing between lines of text.
-  </p>
-</div>
-<div className="mt-6">
-  <label className="mb-3 block text-sm">
-    Paragraph spacing
-  </label>
-
-  <select
-    value={paragraphSpacing}
-    onChange={(e) => setParagraphSpacing(e.target.value)}
-    className="w-full border border-rule bg-ink px-4 py-3 text-sm outline-none focus:border-paper"
-  >
-    <option value="0pt">None</option>
-    <option value="6pt">Small (6pt)</option>
-    <option value="12pt">Medium (12pt)</option>
-    <option value="18pt">Large (18pt)</option>
-  </select>
-
-  <p className="mt-2 text-xs leading-5 text-faint">
-    Controls the space between paragraphs.
-  </p>
-</div>
-<div className="mt-6">
-  <label className="mb-3 block text-sm">
-    Text alignment
-  </label>
-
-  <select
-    value={textAlignment}
-    onChange={(e) => setTextAlignment(e.target.value)}
-    className="w-full border border-rule bg-ink px-4 py-3 text-sm outline-none focus:border-paper"
-  >
-    <option value="left">Left</option>
-    <option value="center">Center</option>
-    <option value="right">Right</option>
-    <option value="justify">Justified</option>
-  </select>
-
-  <p className="mt-2 text-xs leading-5 text-faint">
-    Controls how text is aligned across the page.
-  </p>
-</div>
-  <p className="mt-2 text-xs leading-5 text-faint">
-    Controls the default size of your document text.
-  </p>
-</div>
-          <p className="mt-2 text-xs leading-5 text-faint">
-            Font selection will control the typography of the compiled PDF.
-          </p>
-        </div>
-
-        <div className="border border-rule p-5">
-          <h3 className="mb-4 text-xs text-muted">
-            design preview
-          </h3>
-
-          <div
-            className="p-6 normal-case"
-            style={{
-              backgroundColor: backgroundColor,
-              color: textColor,
-            }}
-          >
-            <p className="mb-4 text-lg font-semibold">
-              Theorem 1.1
-            </p>
-            <p className="text-sm leading-7">
-              Let A be an invertible matrix. Then its determinant
-              is nonzero.
-            </p>
-            <p className="mt-5 text-xs italic">
-              Proof. Follows from the invertibility criterion.
-            </p>
-          </div>
-        </div>
-      </div>
-    </div>
+    <DesignPanel design={designSettings} onChange={setDesign} onBack={() => setActiveEditorTab("latex")} />
   )}
 </div>
 

@@ -1,13 +1,38 @@
 // Live previews of one drawing (a molecule, a circuit): compile a tiny document whose page is just the drawing.
 import { compiler } from "@/lib/compiler";
 import { loadTexHelper } from "@/lib/tex/helpers";
+import { readTexLog } from "@/lib/compiler/texErrors";
 
 export type DrawingPreview = { ok: true; pdfUrl: string } | { ok: false; error: string };
 
 const cache = new Map<string, Promise<DrawingPreview>>(); // same document → same picture, no recompile
 
+type Kind = "structure" | "circuit";
+
+// Why the drawing failed, said about the drawing, not about the package's insides.
+// Shown after "chemfig can't draw this yet:" (or circuitikz), so it starts lowercase.
+function explain(error: string, log: string, kind: Kind): string {
+  const text = `${log}\n${error}`;
+  const flat = text.replace(/\n/g, ""); // TeX wraps its log at 79 characters, even mid-word
+  const key = flat.match(/I do not know the key '\/(?:[^/']+\/)*([^'/]+)'/);
+  if (key) return `"${key[1].replace(/ /g, "")}" isn't a ${kind === "circuit" ? "part or option" : "bond or option"} it knows: check the spelling.`;
+  if (/Giving up on this path|forget a semicolon/.test(flat)) return "a \\draw is missing its ; at the end.";
+  if (/File ended while scanning|Runaway argument|Paragraph ended before/.test(text)) return kind === "structure" ? "a ( or [ is never closed." : "a [ ( or { is never closed.";
+  // (the drawing is the preview's main.tex, so drop the note meant for the paper's own setup file)
+  const said = (readTexLog(error, log)?.friendly ?? error)
+    .replace(/ \(in locus's own setup[^)]*\)$/, "")
+    .replace(/^Package \S+ Error:\s*/i, "")
+    .trim();
+  // Names like \CF_grab… or \pgf@x come from inside the package and mean nothing here: say what usually causes it.
+  if (!said || /\\[A-Za-z]*[_@]|\\pgf|\\tikz/.test(said))
+    return kind === "structure"
+      ? "check that every ( and [ is closed, and that each bond has an atom at both ends."
+      : "check the brackets, the coordinates, and the ; that ends each \\draw.";
+  return said.charAt(0).toLowerCase() + said.slice(1);
+}
+
 // standalone crops the page to the drawing (plus a 4pt border).
-function previewDocument(preamble: string, body: string, needsSimplekv: boolean): Promise<DrawingPreview> {
+function previewDocument(preamble: string, body: string, needsSimplekv: boolean, kind: Kind): Promise<DrawingPreview> {
   const main = `\\documentclass[border=4pt]{standalone}\n${preamble}\n\\begin{document}\n${body}\n\\end{document}\n`;
   let hit = cache.get(main);
   if (!hit) {
@@ -19,9 +44,7 @@ function previewDocument(preamble: string, body: string, needsSimplekv: boolean)
       }
       const result = await compiler.compile({ mainFile: "main.tex", files });
       if (result.ok) return { ok: true, pdfUrl: result.pdfUrl };
-      // the first real error line, without the "file:line:" prefix
-      const line = result.log.split("\n").find((l) => /:\d+: /.test(l)) ?? result.error;
-      return { ok: false, error: line.replace(/^.*?:\d+:\s*/, "") };
+      return { ok: false, error: explain(result.error, result.log, kind) };
     })();
     if (cache.size > 40) {
       // keep it small: forget the oldest drawing, and free its PDF
@@ -36,6 +59,6 @@ function previewDocument(preamble: string, body: string, needsSimplekv: boolean)
   return hit;
 }
 
-export const previewStructure = (code: string) => previewDocument("\\usepackage{chemfig}", `\\chemfig{${code}}`, true);
+export const previewStructure = (code: string) => previewDocument("\\usepackage{chemfig}", `\\chemfig{${code}}`, true, "structure");
 export const previewCircuit = (code: string) =>
-  previewDocument("\\usepackage[american]{circuitikz}", `\\begin{circuitikz}\n${code}\n\\end{circuitikz}`, false);
+  previewDocument("\\usepackage[american]{circuitikz}", `\\begin{circuitikz}\n${code}\n\\end{circuitikz}`, false, "circuit");

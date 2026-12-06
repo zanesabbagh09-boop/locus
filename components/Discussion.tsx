@@ -10,20 +10,20 @@ import { getMyName, profilesFor, type PublicProfile } from "@/lib/profile/avatar
 import { MAX_COMMENT, addComment, deleteComment, listComments, type Comment } from "@/lib/social/comments";
 import type { PostKind } from "@/lib/social/endorse";
 
-// "NOW", "5M AGO", "3H AGO", "2D AGO", then a date.
+// "now", "5m ago", "3h ago", "2d ago", then a date.
 function ago(ms: number) {
   const s = (Date.now() - ms) / 1000;
-  if (s < 60) return "NOW";
-  if (s < 3600) return `${Math.floor(s / 60)}M AGO`;
-  if (s < 86400) return `${Math.floor(s / 3600)}H AGO`;
-  if (s < 7 * 86400) return `${Math.floor(s / 86400)}D AGO`;
+  if (s < 60) return "now";
+  if (s < 3600) return `${Math.floor(s / 60)}m ago`;
+  if (s < 86400) return `${Math.floor(s / 3600)}h ago`;
+  if (s < 7 * 86400) return `${Math.floor(s / 86400)}d ago`;
   return new Date(ms).toLocaleDateString("en-US", { month: "short", day: "numeric" }).toLowerCase();
 }
 
 export default function Discussion({ kind, targetId, me, postAuthorId, onCount }: { kind: PostKind; targetId: string; me: string | null; postAuthorId: string; onCount: (n: number) => void }) {
   const [comments, setComments] = useState<Comment[] | null>(null); // null = loading
   const [people, setPeople] = useState<Record<string, PublicProfile>>({});
-  const [myName, setMyName] = useState<string | null | undefined>(undefined); // undefined = checking, null = not set
+  const [fetchedName, setMyName] = useState<string | null | undefined>(undefined); // undefined = checking, null = not set
   const [body, setBody] = useState("");
   const [replyTo, setReplyTo] = useState<Comment | null>(null);
   const [confirming, setConfirming] = useState<string | null>(null);
@@ -42,12 +42,12 @@ export default function Discussion({ kind, targetId, me, postAuthorId, onCount }
       })
       .catch(() => !cancelled && setComments([]));
     if (me) getMyName().then((n) => !cancelled && setMyName(n)).catch(() => setMyName(null));
-    else setMyName(null);
     return () => {
       cancelled = true;
     };
   }, [kind, targetId, me]);
 
+  const myName = me ? fetchedName : null; // signed out: no name to post under
   const nameOf = (id: string) => people[id]?.name || "Someone";
   const update = (next: Comment[]) => {
     setComments(next);
@@ -88,13 +88,13 @@ export default function Discussion({ kind, targetId, me, postAuthorId, onCount }
         <Avatar url={people[c.authorId]?.avatarUrl} name={nameOf(c.authorId)} size={28} />
       </Link>
       <div className="min-w-0 flex-1">
-        <p className="text-xs">
-          <Link href={`/u/${c.authorId}`} className="text-soft underline-offset-4 hover:underline">
+        <p className="flex flex-wrap items-baseline gap-x-2 text-[14px]">
+          <Link href={`/u/${c.authorId}`} className="text-paper underline-offset-4 hover:underline">
             {nameOf(c.authorId)}
-          </Link>{" "}
-          <span className="text-faint">· {ago(c.createdAt)}</span>
+          </Link>
+          <span className="font-mono text-[11.5px] text-faint">{ago(c.createdAt)}</span>
         </p>
-        <MathText text={c.body} className="mt-1 text-sm leading-6 text-soft" />
+        <MathText text={c.body} className="mt-1 text-[15.5px] leading-7 text-soft" />
         <div className="mt-2 flex gap-2">
           {me && myName && (
             <IconButton small label="Reply" onClick={() => setReplyTo(parent)}>
@@ -124,9 +124,9 @@ export default function Discussion({ kind, targetId, me, postAuthorId, onCount }
 
   const threads = (comments ?? []).filter((c) => c.replyTo === null);
   return (
-    <div className="mt-5 flex flex-col gap-5 border-l border-accent/30 pl-5">
-      {comments === null && <p className="text-xs lowercase text-faint">Loading…</p>}
-      {comments?.length === 0 && <p className="text-xs lowercase text-faint">No discussion yet. Start it.</p>}
+    <div className="mt-5 flex flex-col gap-5 border-l border-rule pl-5">
+      {comments === null && <p className="font-mono text-[12px] text-faint">% loading the discussion…</p>}
+      {comments?.length === 0 && <p className="font-mono text-[12px] text-faint">% no discussion yet. start it.</p>}
       {threads.map((t) => {
         const replies = (comments ?? []).filter((c) => c.replyTo === t.id);
         return (
@@ -138,18 +138,18 @@ export default function Discussion({ kind, targetId, me, postAuthorId, onCount }
       })}
 
       {!me ? (
-        <Link href="/sign-in" className="text-xs lowercase text-accent underline-offset-4 hover:underline">
-          Sign in to join the discussion →
+        <Link href="/sign-in" className="w-fit font-mono text-[12.5px] text-accent underline-offset-4 hover:underline">
+          sign in to join the discussion →
         </Link>
       ) : myName === null ? (
-        <Link href="/settings" className="text-xs lowercase text-accent underline-offset-4 hover:underline">
-          Set your public name in Settings first →
+        <Link href="/settings" className="w-fit font-mono text-[12.5px] text-accent underline-offset-4 hover:underline">
+          set your public name in {"\\settings"} first →
         </Link>
       ) : myName === undefined ? null : (
         <div className="flex flex-col gap-2">
           {replyTo && (
-            <p className="flex items-center gap-2 text-[11px] lowercase text-muted">
-              Replying to {nameOf(replyTo.authorId)}
+            <p className="flex items-center gap-2 font-mono text-[12px] text-muted">
+              replying to {nameOf(replyTo.authorId)}
               <button type="button" aria-label="Stop replying" onClick={() => setReplyTo(null)} className="text-muted hover:text-paper">
                 ✕
               </button>
@@ -160,7 +160,7 @@ export default function Discussion({ kind, targetId, me, postAuthorId, onCount }
               rows={2}
               value={body}
               maxLength={MAX_COMMENT}
-              placeholder="Add to the discussion… ($math$ works)"
+              placeholder="add to the discussion… ($math$ works)"
               onChange={(e) => setBody(e.target.value)}
               onKeyDown={(e) => {
                 if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) {
@@ -168,13 +168,13 @@ export default function Discussion({ kind, targetId, me, postAuthorId, onCount }
                   post(); // ⌘↵ posts
                 }
               }}
-              className="min-h-10 flex-1 border border-accent/40 bg-transparent px-3 py-2 text-sm text-paper outline-none placeholder:text-faint focus:border-accent"
+              className="min-h-10 flex-1 border border-rule bg-transparent px-3 py-2 text-[15px] leading-6 text-paper outline-none transition-colors placeholder:text-faint focus:border-accent"
             />
             <IconButton label={busy ? "Posting…" : "Post (⌘↵)"} disabled={busy || !body.trim()} onClick={post}>
               <Icon.send />
             </IconButton>
           </div>
-          <p className="flex justify-between text-[10px] lowercase text-faint">
+          <p className="flex justify-between font-mono text-[11px] text-faint">
             <span>{error && <span className="text-[#dc322f]">{error}</span>}</span>
             <span className="font-mono">
               {body.length}/{MAX_COMMENT}

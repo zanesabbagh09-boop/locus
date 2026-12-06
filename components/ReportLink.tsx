@@ -28,7 +28,7 @@ export default function ReportLink({ kind, targetId, small }: { kind: ReportKind
     );
   }
 
-  if (step === "sent") return <span className="text-[11px] lowercase text-accent">Reported. Thank you.</span>;
+  if (step === "sent") return <span className="font-mono text-[12px] text-soft">reported. thank you.</span>;
 
   if (step === "idle") {
     return (
@@ -44,9 +44,9 @@ export default function ReportLink({ kind, targetId, small }: { kind: ReportKind
         value={reason}
         onChange={(e) => setReason(e.target.value)}
         maxLength={500}
-        placeholder="Why? (optional)"
+        placeholder="why? (optional)"
         autoFocus
-        className="h-10 w-64 border border-accent/40 bg-transparent px-3 text-xs text-paper outline-none placeholder:text-faint focus:border-accent"
+        className="h-9 w-64 max-w-full border border-rule bg-transparent px-3 font-mono text-[12.5px] text-paper outline-none transition-colors placeholder:text-faint focus:border-accent"
       />
       <IconButton
         small={small}
@@ -69,7 +69,7 @@ export default function ReportLink({ kind, targetId, small }: { kind: ReportKind
       <IconButton small={small} label="Cancel" onClick={() => setStep("idle")}>
         <Icon.close />
       </IconButton>
-      {failed && <span className="text-xs text-[#dc322f]">Could not send. Please try again.</span>}
+      {failed && <span className="font-mono text-[12px] text-[#dc322f]">couldn&apos;t send. try again.</span>}
     </span>
   );
 }

@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { Icon, IconButton } from "@/components/PostActions";
 import { followCounts, isFollowing, setFollowing } from "@/lib/social/follow";
 
-// "12 FOLLOWERS · 4 FOLLOWING" and a follow square. No square on your own profile.
+// "12 followers · 4 following" and a follow square. No square on your own profile.
 export default function FollowBar({ userId, me }: { userId: string; me: string | null }) {
   const [counts, setCounts] = useState({ followers: 0, following: 0 });
   const [following, setFollowingState] = useState(false);
@@ -31,7 +31,7 @@ export default function FollowBar({ userId, me }: { userId: string; me: string |
   const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`;
   return (
     <div className="mt-4 flex flex-wrap items-center gap-4">
-      <span className="text-xs lowercase text-muted">
+      <span className="font-mono text-[12.5px] text-muted">
         {plural(counts.followers, "follower")} · {counts.following} following
       </span>
       {me !== userId &&
