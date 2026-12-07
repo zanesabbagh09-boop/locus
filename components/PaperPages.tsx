@@ -1,0 +1,357 @@
+"use client";
+
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore, type CSSProperties } from "react";
+import type { PDFDocumentProxy, RenderTask } from "pdfjs-dist";
+import { openForPreview } from "@/lib/pdf/preview";
+
+// The paper, as part of the page. Its pages flow down the reading page like any other content: scrolling
+// the page scrolls the paper, with no box to scroll inside. A bar follows you down it (which page you're on,
+// zoom, wide, full screen, download) with a line along its bottom edge showing how far through you are.
+//   · Pages are drawn as they come near the screen and let go once they're far behind, so a long paper
+//     costs no more than a short one. The file itself loads in pieces (lib/pdf/preview.ts).
+//   · Each page has its real text laid over it, invisibly: you can select and copy, and the browser's
+//     own find (⌘F) works inside the paper.
+//   · Every page has an address: /p/<slug>#page-3 opens at page 3.
+//   · The section titles are looked up in the text, so the contents beside the paper can jump to them.
+
+const ZOOMS = [0.6, 0.8, 1, 1.25, 1.5, 2]; // × "fit the width"
+const NEAR = "1400px 0px"; // draw a page when it's within about a screen and a half
+const tidy = (s: string) => s.toLowerCase().replace(/\\[a-z]+\*?/g, " ").replace(/[^a-z0-9]+/g, " ").trim();
+
+const never = () => () => {};
+
+type Size = { w: number; h: number }; // a page in PDF points
+
+function PageView({ doc, n, size, width, onSize }: { doc: PDFDocumentProxy; n: number; size: Size; width: number; onSize: (n: number, size: Size) => void }) {
+  const ref = useRef<HTMLDivElement>(null);
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+  const textRef = useRef<HTMLDivElement>(null);
+  const [near, setNear] = useState(false);
+  const scale = width / size.w; // screen px per PDF point
+
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const seen = new IntersectionObserver(([entry]) => setNear(entry.isIntersecting), { rootMargin: NEAR });
+    seen.observe(el);
+    return () => seen.disconnect();
+  }, []);
+
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    const text = textRef.current;
+    if (!canvas || !text) return;
+    if (!near) {
+      // Far away: let the picture go (the space stays, so nothing jumps).
+      canvas.width = 0;
+      canvas.height = 0;
+      text.replaceChildren();
+      return;
+    }
+    let cancelled = false;
+    let task: RenderTask | null = null;
+    (async () => {
+      const page = await doc.getPage(n);
+      if (cancelled) return;
+      const natural = page.getViewport({ scale: 1 });
+      if (Math.abs(natural.width - size.w) > 0.5 || Math.abs(natural.height - size.h) > 0.5) {
+        onSize(n, { w: natural.width, h: natural.height }); // this page isn't the size page 1 is: fix its space, and draw on the next pass
+        return;
+      }
+      // Sharp on Retina screens, but never so big the browser refuses the canvas.
+      const ratio = Math.min(window.devicePixelRatio || 1, 2, Math.sqrt(16_000_000 / (natural.width * natural.height * scale * scale)));
+      const viewport = page.getViewport({ scale: scale * ratio });
+      const next = document.createElement("canvas"); // drawn off-screen, then swapped in: no blank flash on zoom
+      next.width = Math.floor(viewport.width);
+      next.height = Math.floor(viewport.height);
+      task = page.render({ canvas: next, viewport });
+      await task.promise;
+      if (cancelled) return;
+      canvas.width = next.width;
+      canvas.height = next.height;
+      canvas.getContext("2d")?.drawImage(next, 0, 0);
+
+      // The page's text, laid over the picture: invisible, but selectable and findable.
+      const pdfjs = await import("pdfjs-dist");
+      if (cancelled) return;
+      text.replaceChildren();
+      await new pdfjs.TextLayer({ textContentSource: page.streamTextContent(), container: text, viewport: page.getViewport({ scale }) }).render();
+    })().catch((err) => {
+      if (!cancelled && err?.name !== "RenderingCancelledException") console.error("[PaperPages] page", n, err);
+    });
+    return () => {
+      cancelled = true;
+      task?.cancel();
+    };
+  }, [doc, n, near, scale, size.w, size.h, onSize]);
+
+  return (
+    <div className="mx-auto w-fit max-w-none">
+      <div
+        ref={ref}
+        id={`page-${n}`}
+        data-page={n}
+        className="relative scroll-mt-16 bg-white shadow-[0_10px_40px_rgba(0,0,0,0.45)]"
+        style={{ width, height: size.h * scale, "--total-scale-factor": scale } as CSSProperties}
+      >
+        <canvas ref={canvasRef} aria-hidden="true" className="absolute inset-0 h-full w-full" />
+        <div ref={textRef} className="textLayer" />
+      </div>
+      <p className="mb-5 mt-1.5 text-right">
+        <a href={`#page-${n}`} title="A link to this page" className="font-mono text-[11px] text-faint underline-offset-4 transition-colors hover:text-accent hover:underline">
+          p. {n}
+        </a>
+      </p>
+    </div>
+  );
+}
+
+const TOOL = "flex h-8 min-w-8 shrink-0 items-center justify-center whitespace-nowrap px-1.5 font-mono text-[12.5px] text-muted transition-colors hover:text-accent disabled:opacity-35 disabled:hover:text-muted";
+
+export default function PaperPages({
+  url,
+  title,
+  download,
+  sections = [],
+  wide,
+  onWide,
+  onPages,
+  onSectionPages,
+}: {
+  url: string;
+  title: string; // shown in the bar once you've scrolled past the page's own title
+  download: string;
+  sections?: string[]; // the paper's section titles: each is looked up in the text
+  wide: boolean; // the paper takes the whole width (the page hides what's beside it)
+  onWide: (wide: boolean) => void;
+  onPages?: (count: number) => void;
+  onSectionPages?: (pages: (number | null)[]) => void; // the page each section starts on, where it could be found
+}) {
+  const rootRef = useRef<HTMLDivElement>(null);
+  const fitRef = useRef<HTMLDivElement>(null);
+  const [doc, setDoc] = useState<PDFDocumentProxy | null>(null);
+  const [failed, setFailed] = useState(false);
+  const [sizes, setSizes] = useState<Size[]>([]);
+  const [fit, setFit] = useState(0); // the width the pages have to fit
+  const [zoom, setZoom] = useState(1);
+  const [page, setPage] = useState(1);
+  const [progress, setProgress] = useState(0);
+  const [full, setFull] = useState(false);
+  const [jump, setJump] = useState<string | null>(null); // what's typed in the page box, while typing
+
+  // Open the paper. Every page starts with page 1's shape; a page that turns out different fixes itself.
+  useEffect(() => {
+    let cancelled = false;
+    let opened: PDFDocumentProxy | null = null;
+    (async () => {
+      const pdf = await openForPreview(url);
+      opened = pdf;
+      if (cancelled) return void pdf.loadingTask.destroy();
+      const first = (await pdf.getPage(1)).getViewport({ scale: 1 });
+      if (cancelled) return;
+      setSizes(Array.from({ length: pdf.numPages }, () => ({ w: first.width, h: first.height })));
+      setDoc(pdf);
+      onPages?.(pdf.numPages);
+    })().catch((err) => {
+      if (cancelled) return;
+      console.error("[PaperPages] could not open the paper:", err);
+      setFailed(true);
+    });
+    return () => {
+      cancelled = true;
+      opened?.loadingTask.destroy();
+    };
+  }, [url, onPages]);
+
+  const fixSize = useCallback((n: number, size: Size) => setSizes((all) => all.map((s, i) => (i === n - 1 ? size : s))), []);
+
+  // The width to fit: follows the column (and waits for a resize to settle before redrawing).
+  useEffect(() => {
+    const el = fitRef.current;
+    if (!el) return;
+    let timer: number | undefined;
+    let last = 0;
+    const observer = new ResizeObserver(() => {
+      const w = Math.floor(el.clientWidth);
+      if (Math.abs(w - last) < 8) return;
+      window.clearTimeout(timer);
+      const apply = () => {
+        last = w;
+        setFit(w);
+      };
+      if (last === 0) apply();
+      else timer = window.setTimeout(apply, 160);
+    });
+    observer.observe(el);
+    return () => {
+      observer.disconnect();
+      window.clearTimeout(timer);
+    };
+  }, []);
+
+  // Which page you're on, and how far through the paper: read off where the pages are on screen.
+  const count = sizes.length;
+  useEffect(() => {
+    const root = rootRef.current;
+    if (!root || count === 0) return;
+    let frame = 0;
+    const measure = () => {
+      frame = 0;
+      const mark = window.innerHeight * 0.4;
+      const els = root.querySelectorAll<HTMLElement>("[data-page]");
+      let on = 1;
+      let through = 0;
+      for (const el of els) {
+        const r = el.getBoundingClientRect();
+        if (r.top <= mark) {
+          on = Number(el.dataset.page);
+          through = Math.min(1, Math.max(0, (mark - r.top) / Math.max(1, r.height)));
+        } else break;
+      }
+      setPage(on);
+      setProgress(Math.min(1, (on - 1 + through) / count));
+    };
+    const onScroll = () => {
+      if (!frame) frame = requestAnimationFrame(measure);
+    };
+    onScroll();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    root.addEventListener("scroll", onScroll, { passive: true }); // full screen: the reader itself scrolls
+    window.addEventListener("resize", onScroll);
+    return () => {
+      cancelAnimationFrame(frame);
+      window.removeEventListener("scroll", onScroll);
+      root.removeEventListener("scroll", onScroll);
+      window.removeEventListener("resize", onScroll);
+    };
+  }, [count, fit, zoom]);
+
+  const go = (n: number) => document.getElementById(`page-${Math.min(count, Math.max(1, n))}`)?.scrollIntoView({ block: "start" });
+
+  // An address like …#page-3 opens at page 3 (once the pages have their places).
+  const opened = useRef(false);
+  useEffect(() => {
+    if (opened.current || count === 0 || fit === 0) return;
+    opened.current = true;
+    const m = window.location.hash.match(/^#page-(\d+)$/);
+    if (m) requestAnimationFrame(() => document.getElementById(`page-${m[1]}`)?.scrollIntoView({ block: "start" }));
+  }, [count, fit]);
+
+  // Where each section starts: its title (with its number, when it has one) looked up in the pages' text.
+  useEffect(() => {
+    if (!doc || sections.length === 0 || !onSectionPages) return;
+    let cancelled = false;
+    (async () => {
+      const wanted = sections.map(tidy);
+      const found: (number | null)[] = wanted.map(() => null);
+      let next = 0; // sections come in order: look for one at a time
+      for (let n = 1; n <= Math.min(doc.numPages, 80) && next < wanted.length; n++) {
+        const content = await (await doc.getPage(n)).getTextContent();
+        if (cancelled) return;
+        const text = tidy(content.items.map((it) => ("str" in it ? it.str : "")).join(" "));
+        let from = 0;
+        while (next < wanted.length && wanted[next]) {
+          const numbered = text.indexOf(`${next + 1} ${wanted[next]}`, from);
+          const at = numbered >= 0 ? numbered : text.indexOf(wanted[next], from);
+          if (at < 0) break;
+          found[next++] = n;
+          from = at + 1;
+        }
+        if (next < wanted.length && !wanted[next]) next++; // a title with nothing to search for
+      }
+      if (!cancelled) onSectionPages(found);
+    })().catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [doc, sections, onSectionPages]);
+
+  // Full screen: the reader fills the screen and scrolls by itself. (Not every phone allows it: the button hides.)
+  const canFull = useSyncExternalStore(never, () => document.fullscreenEnabled === true, () => false);
+  useEffect(() => {
+    const change = () => setFull(document.fullscreenElement === rootRef.current);
+    document.addEventListener("fullscreenchange", change);
+    return () => document.removeEventListener("fullscreenchange", change);
+  }, []);
+  const toggleFull = () => {
+    if (document.fullscreenElement) void document.exitFullscreen();
+    else void rootRef.current?.requestFullscreen().catch(() => {});
+  };
+
+  const width = Math.max(120, Math.floor(Math.min(fit, 1000) * zoom)); // "fit" stops at a comfortable reading width
+  const zi = ZOOMS.indexOf(zoom);
+
+  return (
+    <div ref={rootRef} className="locus-reader">
+      {/* The bar that follows you down the paper. */}
+      <div className="sticky top-0 z-20 border-y border-rule bg-ink/95 backdrop-blur">
+        <div className="flex h-11 items-center gap-1 px-2 sm:px-3">
+          <span className="hidden shrink-0 font-mono text-[12.5px] text-soft sm:inline">\pdf</span>
+          <span className={`ml-2 hidden min-w-0 flex-1 truncate text-[15px] text-paper transition-opacity duration-300 md:block ${page > 1 || progress > 0.02 ? "" : "opacity-0"}`}>{title}</span>
+          <span className="flex-1 md:hidden" />
+          <label className="flex shrink-0 items-center gap-1.5 font-mono text-[12.5px] text-muted">
+            <span className="sr-only">page</span>
+            <input
+              inputMode="numeric"
+              aria-label="Go to page"
+              value={jump ?? String(page)}
+              onChange={(e) => setJump(e.target.value.replace(/\D/g, "").slice(0, 4))}
+              onFocus={(e) => e.target.select()}
+              onBlur={() => setJump(null)}
+              onKeyDown={(e) => {
+                if (e.key !== "Enter") return;
+                if (jump) go(Number(jump));
+                setJump(null);
+                e.currentTarget.blur();
+              }}
+              className="h-7 w-10 border border-rule bg-transparent text-center text-[12.5px] text-paper outline-none focus:border-accent"
+            />
+            <span className="text-faint">/ {count || "…"}</span>
+          </label>
+          <span aria-hidden="true" className="mx-1 h-5 w-px shrink-0 bg-rule" />
+          <button type="button" className={TOOL} disabled={zi <= 0} onClick={() => setZoom(ZOOMS[zi - 1])} aria-label="Zoom out" title="Zoom out">
+            −
+          </button>
+          <button type="button" className={`${TOOL} w-12 tabular-nums max-sm:hidden`} onClick={() => setZoom(1)} title="Fit the width">
+            {Math.round(zoom * 100)}%
+          </button>
+          <button type="button" className={TOOL} disabled={zi >= ZOOMS.length - 1} onClick={() => setZoom(ZOOMS[zi + 1])} aria-label="Zoom in" title="Zoom in">
+            +
+          </button>
+          <span aria-hidden="true" className="mx-1 h-5 w-px shrink-0 bg-rule" />
+          {!full && (
+            <button type="button" className={`${TOOL} hidden lg:flex`} aria-pressed={wide} onClick={() => onWide(!wide)} title={wide ? "Bring the side notes back" : "Give the paper the whole width"}>
+              {wide ? "→ ←" : "← →"}
+            </button>
+          )}
+          {canFull && (
+            <button type="button" className={TOOL} aria-pressed={full} onClick={toggleFull} title={full ? "Leave full screen (esc)" : "Full screen"}>
+              {full ? "exit ⤡" : "full ⤢"}
+            </button>
+          )}
+          <a href={download} className={TOOL} title="Download the PDF" aria-label="Download the PDF">
+            ↓
+          </a>
+        </div>
+        <span aria-hidden="true" className="absolute -bottom-px left-0 h-px bg-accent transition-[width] duration-150" style={{ width: `${progress * 100}%` }} />
+      </div>
+
+      <div ref={fitRef} className="mx-auto w-full max-w-full">
+        <div className={`pt-6 ${zoom > 1 ? "overflow-x-auto" : ""}`}>
+          {failed ? (
+            <p className="py-16 text-center font-mono text-[13px] text-muted">
+              the pdf couldn&apos;t be shown here.{" "}
+              <a href={download} className="text-accent underline-offset-4 hover:underline">
+                download it instead ↓
+              </a>
+            </p>
+          ) : !doc || fit === 0 ? (
+            <div aria-hidden="true" className="mx-auto mb-6 aspect-[8.5/11] w-full max-w-[820px] animate-pulse bg-panel" />
+          ) : (
+            sizes.map((size, i) => <PageView key={i} doc={doc} n={i + 1} size={size} width={width} onSize={fixSize} />)
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}

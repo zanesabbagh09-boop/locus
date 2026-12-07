@@ -5,21 +5,75 @@ import Link from "next/link";
 import { apa, bibtex, type Citable } from "@/lib/social/cite";
 import type { EndorseState, Vote } from "@/lib/social/endorse";
 
-// Icons: 20px line drawings in the current color.
+// The other icons: line drawings in the current color.
 const svg = (d: ReactNode) => (
   <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
     {d}
   </svg>
 );
+// The action icons are small plants, in keeping with the flower. They move when you point at their button and
+// stay that way while it's on (the moving parts are classes: see "The action icons" in globals.css).
+const plant = (d: ReactNode) => (
+  <svg className="locus-ico" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    {d}
+  </svg>
+);
+const PETAL = "M12 11.2Q9.3 8 12 3Q14.7 8 12 11.2Z";
+const LEAF = "M5.2 8.4C7.6 5.6 11.6 6.6 11 10.6C10.5 13.8 8.6 16.2 5.6 17.4C7.3 15.2 7.9 13.6 7.7 12.2C5.6 12.2 4.6 10.2 5.2 8.4Z";
+// A stem, two leaves, and a bud of three petals lying on top of each other: two of them fan out when it blooms.
+// Filled in, like the cite leaves and the report sign (comment and build on stay as line drawings).
+const flower = (last?: string) => (
+  <>
+    <path d="M12 21V11.2" />
+    <path fill="currentColor" d="M12 16.6Q8.2 16 7.2 12.6Q10.9 13 12 16.6ZM12 16.6Q15.8 16 16.8 12.6Q13.1 13 12 16.6Z" />
+    <path className="fan-l" fill="currentColor" d={PETAL} />
+    <path className="fan-r" fill="currentColor" d={PETAL} />
+    <path className={last} fill="currentColor" d={PETAL} />
+  </>
+);
 export const Icon = {
-  endorse: () => svg(<path d="M7 9Q11 6.5 12 3Q13 6.5 17 9M10 6.5V21M14 6.5V21" />), // ⇑ upvote, curved tip
-  downvote: () => svg(<path d="M17 15Q13 17.5 12 21Q11 17.5 7 15M14 17.5V3M10 17.5V3" />), // ⇓ the same arrow, turned 180°
-  cite: () => svg(<path d="M6 7h4v4c0 3-1.6 5-4 6M14 7h4v4c0 3-1.6 5-4 6" />),
+  endorse: () => plant(flower()), // upvote: a bud that blooms
+  downvote: () => plant(<g transform="translate(0 24) scale(1 -1)">{flower("drop")}</g>), // downvote: the same flower hanging down; it drops a petal
+  // cite: two leaves, set like quotation marks; they lean apart
+  cite: () =>
+    plant(
+      <>
+        <path className="sway-l" fill="currentColor" d={LEAF} />
+        <g transform="translate(8 0)">
+          <path className="sway-r" fill="currentColor" d={LEAF} />
+        </g>
+      </>,
+    ),
   trash: () => svg(<path d="M4 7h16M9 7V4.5h6V7M6.5 7l1 12.5h9l1-12.5M10 11v5M14 11v5" />),
   close: () => svg(<path d="M6 6l12 12M18 6L6 18" />),
-  comment: () => svg(<path d="M4 5h16v11H9l-5 4zM8 9h8M8 12.5h5" />),
-  buildOn: () => svg(<><circle cx="6" cy="5" r="2" /><circle cx="6" cy="19" r="2" /><circle cx="18" cy="7" r="2" /><path d="M6 7v10M18 9c0 5-6 4-11 8" /></>), // branch
-  flag: () => svg(<path d="M12 4l9 16H3zM12 10v4M12 17v.3" />), // warning triangle
+  // comment: a stem that branches, the way a discussion does; two more branches grow
+  comment: () =>
+    plant(
+      <>
+        <path d="M12 21V8.6" />
+        <circle className="fill" cx="12" cy="6.4" r="2.1" />
+        <path d="M12 15.4Q8.6 15 7.6 12.2" />
+        <circle cx="7.2" cy="10.6" r="1.5" />
+        <path d="M12 13Q15.4 12.6 16.4 9.8" />
+        <circle cx="16.8" cy="8.2" r="1.5" />
+        <path className="grow" pathLength={1} d="M12 19Q7.4 19 5.4 16.6" />
+        <circle className="pop" cx="4.6" cy="15.4" r="1.4" />
+        <path className="grow" pathLength={1} d="M12 17.4Q16.8 17.4 18.8 14.8" />
+        <circle className="pop" cx="19.5" cy="13.6" r="1.4" />
+      </>,
+    ),
+  // build on: an offshoot from the paper's stem; its bud opens
+  buildOn: () =>
+    plant(
+      <>
+        <path d="M8.5 21V7" />
+        <circle className="fill" cx="8.5" cy="4.9" r="2" />
+        <path d="M8.5 16.5Q15 16 16 10.6" />
+        <circle cx="16.2" cy="8.8" r="1.7" />
+        <path className="pop" d="M16.2 5.4V3.6M13.4 6.6L12 5.4M19 6.6L20.4 5.4" />
+      </>,
+    ),
+  flag: () => svg(<><path fill="currentColor" d="M12 4l9 16H3z" /><path stroke="var(--color-ink)" d="M12 10v4M12 17v.3" /></>), // warning triangle, filled, with its ! cut out
   userPlus: () => svg(<><circle cx="9" cy="8" r="3.5" /><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6M18 8v6M15 11h6" /></>),
   userCheck: () => svg(<><circle cx="9" cy="8" r="3.5" /><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6M15.5 11l2 2 3.5-3.5" /></>),
   send: () => svg(<path d="M4 12l16-8-6 16-2.5-6.5z" />),

@@ -4,7 +4,7 @@ import { useEffect, useState, useSyncExternalStore, type CSSProperties } from "r
 import Link from "next/link";
 import SiteHeader from "@/components/SiteHeader";
 import SiteFooter from "@/components/SiteFooter";
-import PdfViewer from "@/components/PdfViewer";
+import PaperPages from "@/components/PaperPages";
 import ReportLink from "@/components/ReportLink";
 import Avatar from "@/components/Avatar";
 import GraphView from "@/components/GraphView";
@@ -15,7 +15,8 @@ import PostActions from "@/components/PostActions";
 import LogoMark from "@/components/LogoMark";
 import { IdeaPost } from "@/components/FeedCards";
 import { fieldColor, fieldHex } from "@/lib/fields";
-import { getPaperPage, type PaperPage } from "@/lib/publications";
+import { getPaperPage, listPublications, type PaperPage, type PublicationSummary } from "@/lib/publications";
+import { texToPlain } from "@/lib/tex/plain";
 import { listIdeas, type Idea } from "@/lib/ideas";
 import { avatarsFor } from "@/lib/profile/avatar";
 import { commentCountsFor } from "@/lib/social/comments";
@@ -24,8 +25,9 @@ import { createClient } from "@/lib/supabase/client";
 
 // The reading page. Written like the paper's own LaTeX: a \paper[field] header with the field's bar,
 // the title and author, the abstract between \begin{abstract} and \end{abstract}, the same actions as on
-// Discover, then the paper itself on the editor's dark desk, its contents and ★ figure beside it,
-// the ideas that build on it, and the discussion.
+// Discover, then the paper itself as part of the page (its pages flow down it: components/PaperPages.tsx),
+// its contents and ★ figure beside it,
+// the ideas that build on it, the discussion, and more to read.
 // The server reads the paper first (page.tsx) and hands it over as `initial`, so the page arrives with the
 // paper in it; here it's read again in the browser (in case it changed a moment ago) and everything that
 // moves wakes up: votes, the pdf, the discussion.
@@ -55,7 +57,6 @@ export default function ReadingPage({ slug, initial }: { slug: string; initial?:
   const [avatars, setAvatars] = useState<Record<string, string>>({});
   const [building, setBuilding] = useState(false); // the "build on this" box is open
   const [pages, setPages] = useState<number | null>(null);
-  const [page, setPage] = useState(1);
 
   // Read it again here: the server's copy can be a few minutes old. If this read fails but the server's worked, keep that.
   useEffect(() => {
@@ -160,9 +161,7 @@ export default function ReadingPage({ slug, initial }: { slug: string; initial?:
             setBuilding(false);
           }}
           pages={pages}
-          page={page}
           onPages={setPages}
-          onPage={setPage}
         />
       )}
 
@@ -184,9 +183,7 @@ function Paper({
   onBuilding,
   onIdea,
   pages,
-  page,
   onPages,
-  onPage,
 }: {
   p: PaperPage;
   me: string | null;
@@ -200,15 +197,37 @@ function Paper({
   onBuilding: (open: boolean) => void;
   onIdea: (idea: Idea) => void;
   pages: number | null;
-  page: number;
   onPages: (n: number) => void;
-  onPage: (n: number) => void;
 }) {
   const color = fieldColor(p.field);
   const local = useLocalDates();
   const mine = me !== null && me === p.authorId;
   const updated = p.updatedAt - p.publishedAt > 60_000;
   const download = `${p.pdfUrl}&download=${p.slug}.pdf`;
+  const [wide, setWide] = useState(false); // the paper takes the whole width; the side notes step aside
+  const [sectionPages, setSectionPages] = useState<(number | null)[]>([]); // where each section starts, once found in the text
+  const [copied, setCopied] = useState(false);
+  const [others, setOthers] = useState<PublicationSummary[]>([]); // other papers, for "more to read"
+  useEffect(() => {
+    let cancelled = false;
+    listPublications()
+      .then((list) => !cancelled && setOthers(list.filter((x) => x.id !== p.id)))
+      .catch(() => {}); // nothing more to suggest: the page is fine without it
+    return () => {
+      cancelled = true;
+    };
+  }, [p.id]);
+  const byAuthor = others.filter((x) => x.authorId === p.authorId).slice(0, 3);
+  const inField = others.filter((x) => x.field === p.field && x.authorId !== p.authorId).slice(0, 3);
+  const toPage = (n: number) => document.getElementById(`page-${n}`)?.scrollIntoView({ behavior: "smooth", block: "start" });
+  const share = () =>
+    navigator.clipboard
+      ?.writeText(window.location.href.split("#")[0])
+      .then(() => {
+        setCopied(true);
+        window.setTimeout(() => setCopied(false), 1600);
+      })
+      .catch(() => {});
 
   return (
     <article className="mx-auto max-w-[1180px] px-6 pb-24 pt-10 lg:px-12 lg:pt-14" style={{ "--field": color, "--tone": color } as CSSProperties}>
@@ -224,6 +243,12 @@ function Paper({
           <span className="text-faint">
             {longDate(p.publishedAt, local)}
             {updated && <> · updated {longDate(p.updatedAt, local)}</>}
+            {pages !== null && (
+              <>
+                {" "}
+                · {pages} {pages === 1 ? "page" : "pages"}
+              </>
+            )}
           </span>
         </div>
         <h1 className="mt-4 max-w-4xl text-[38px] leading-[1.1] text-paper md:text-[54px] md:leading-[1.06]">
@@ -271,6 +296,9 @@ function Paper({
               {"\\edit"}
             </Link>
           )}
+          <button type="button" onClick={share} className={BUTTON} title="Copy a link to this paper">
+            {copied ? "copied ✓" : "\\share"}
+          </button>
           <a href={download} className={PRIMARY} title="Download the PDF">
             ↓ .pdf
           </a>
@@ -283,37 +311,48 @@ function Paper({
         </div>
       )}
 
-      {/* the paper on the desk; its contents and ★ figure beside it */}
-      <div className="mt-10 grid gap-x-10 gap-y-10 lg:grid-cols-[minmax(0,1fr)_250px]">
+      {/* the paper itself, part of the page; its contents and ★ figure keep you company beside it */}
+      <div className={`mt-10 grid gap-x-10 gap-y-8 ${wide ? "" : "lg:grid-cols-[minmax(0,1fr)_250px]"}`}>
         <section aria-label="The paper" className="min-w-0">
-          <div className="flex h-10 items-center justify-between border border-b-0 border-rule bg-panel px-4 font-mono text-[12.5px]">
-            <span className="text-soft">{"\\pdf"}</span>
-            <span className="text-faint">
-              {pages === null ? "loading…" : (
-                <>
-                  <span className="hidden lg:inline">page {Math.min(page, pages)} / </span>
-                  {pages} {pages === 1 ? "page" : "pages"}
-                </>
-              )}
-            </span>
-          </div>
-          {/* Wide screens: a scrolling desk. Phones: the pages simply flow down the page (no scroll inside a scroll). */}
-          <div className="locus-desk relative min-h-[420px] border border-rule lg:h-[82vh]">
-            <PdfViewer url={p.pdfUrl} onPageCount={onPages} onPage={onPage} className="px-3 py-4 max-lg:relative lg:absolute lg:inset-0 lg:overflow-auto lg:px-6 lg:py-6" />
-          </div>
+          <PaperPages url={p.pdfUrl} title={texToPlain(p.title)} download={download} sections={p.sections} wide={wide} onWide={setWide} onPages={onPages} onSectionPages={setSectionPages} />
+          <p className="mt-2 flex flex-wrap items-center gap-x-6 gap-y-2 border-t border-rule pt-4 font-mono text-[12.5px] text-faint">
+            <span>% the end{pages !== null && ` · ${pages} ${pages === 1 ? "page" : "pages"}`}</span>
+            <button type="button" onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })} className="text-accent underline-offset-4 hover:underline">
+              ↑ back to the top
+            </button>
+            <a href="#discussion" className="text-accent underline-offset-4 hover:underline">
+              {"\\discussion"} ↓
+            </a>
+          </p>
         </section>
 
-        <aside className="flex flex-col gap-9 lg:sticky lg:top-8 lg:self-start">
+        {/* On phones this comes first: tap a section to jump into the paper. */}
+        <aside className={`flex flex-col gap-9 max-lg:order-first lg:sticky lg:top-16 lg:self-start ${wide ? "lg:hidden" : ""}`}>
           {p.sections.length > 0 && (
             <nav aria-label="Contents">
               <p className={NOTE}>% contents</p>
               <ol className="mt-3 flex flex-col gap-2">
-                {p.sections.map((s, i) => (
-                  <li key={i} className="flex items-baseline gap-3 font-mono text-[13px] leading-5 text-soft">
-                    <span className="w-4 shrink-0 text-right tabular-nums text-faint">{i + 1}</span>
-                    <span>{s.toLowerCase()}</span>
-                  </li>
-                ))}
+                {p.sections.map((s, i) => {
+                  const at = sectionPages[i] ?? null;
+                  const inner = (
+                    <>
+                      <span className="w-4 shrink-0 text-right tabular-nums text-faint">{i + 1}</span>
+                      <span className="min-w-0 flex-1">{s.toLowerCase()}</span>
+                      {at !== null && <span className="shrink-0 text-[11.5px] text-faint">p. {at}</span>}
+                    </>
+                  );
+                  return (
+                    <li key={i} className="font-mono text-[13px] leading-5 text-soft">
+                      {at !== null ? (
+                        <button type="button" onClick={() => toPage(at)} title={`Go to page ${at}`} className="flex w-full items-baseline gap-3 text-left transition-colors hover:text-accent">
+                          {inner}
+                        </button>
+                      ) : (
+                        <span className="flex items-baseline gap-3">{inner}</span>
+                      )}
+                    </li>
+                  );
+                })}
               </ol>
             </nav>
           )}
@@ -357,6 +396,42 @@ function Paper({
             {ideas.map((idea) => (
               <IdeaPost key={idea.id} idea={idea} avatarUrl={avatars[idea.authorId]} date={shortDate(idea.createdAt, local)} />
             ))}
+          </div>
+        </section>
+      )}
+
+      {/* more to read: by the same author, and in the same field */}
+      {(byAuthor.length > 0 || inField.length > 0) && (
+        <section className="mt-16">
+          <h2 className="font-mono text-[13px] text-muted">
+            {"\\more"} <span className="text-faint">% keep reading</span>
+          </h2>
+          <div className="mt-4 grid gap-x-10 gap-y-8 md:grid-cols-2">
+            {[
+              [`by ${p.authorName}`, byAuthor] as const,
+              [`in ${p.field.toLowerCase()}`, inField] as const,
+            ].map(
+              ([label, list]) =>
+                list.length > 0 && (
+                  <div key={label}>
+                    <p className={NOTE}>% {label}</p>
+                    <ul className="mt-2 flex flex-col">
+                      {list.map((x) => (
+                        <li key={x.id}>
+                          <Link href={`/p/${x.slug}`} className="group block border-l-2 py-2.5 pl-4 transition-colors hover:bg-panel" style={{ borderColor: fieldColor(x.field) }}>
+                            <span className="block text-[18px] leading-snug text-paper underline-offset-4 group-hover:underline">
+                              <MathText inline text={x.title} />
+                            </span>
+                            <span className="mt-0.5 block font-mono text-[12px] text-faint">
+                              {x.authorName} · {shortDate(x.publishedAt, local)}
+                            </span>
+                          </Link>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                ),
+            )}
           </div>
         </section>
       )}

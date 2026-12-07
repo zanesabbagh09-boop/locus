@@ -166,3 +166,75 @@ body {
 .locus-feed .locus-card::after, .locus-box::after { right: 0; bottom: 0; border-right-width: 3px; border-bottom-width: 3px; }
 .locus-feed .locus-card:hover,
 .locus-box:hover { border-color: var(--field, var(--color-accent)); background-color: color-mix(in oklab, var(--field, var(--color-accent)) 7%, transparent); }
+
+/* ---------- The reading page: the paper as part of the page (components/PaperPages.tsx) ---------- */
+/* Full screen: the reader fills the screen and scrolls by itself. */
+.locus-reader:fullscreen { overflow-y: auto; background: var(--color-ink); padding: 0 1.5rem 3rem; }
+/* Each page's real text, laid invisibly over its picture, so it can be selected, copied and found.
+   (pdf.js positions the pieces; these are its own rules for the layer, trimmed to what's used.) */
+.locus-reader .textLayer {
+  position: absolute;
+  inset: 0;
+  overflow: clip;
+  line-height: 1;
+  letter-spacing: normal;
+  word-spacing: normal;
+  text-align: initial;
+  text-size-adjust: none;
+  forced-color-adjust: none;
+  transform-origin: 0 0;
+  -webkit-text-stroke: 0;
+  --min-font-size: 1;
+  --text-scale-factor: calc(var(--total-scale-factor) * var(--min-font-size));
+  --min-font-size-inv: calc(1 / var(--min-font-size));
+}
+.locus-reader .textLayer :is(span, br) {
+  color: transparent;
+  position: absolute;
+  white-space: pre;
+  cursor: text;
+  transform-origin: 0% 0%;
+  user-select: text;
+}
+.locus-reader .textLayer > :not(.markedContent),
+.locus-reader .textLayer .markedContent span:not(.markedContent) {
+  --font-height: 0;
+  font-size: calc(var(--text-scale-factor) * var(--font-height));
+  --scale-x: 1;
+  --rotate: 0deg;
+  transform: rotate(var(--rotate)) scaleX(var(--scale-x)) scale(var(--min-font-size-inv));
+}
+.locus-reader .textLayer .markedContent { display: contents; }
+.locus-reader .textLayer ::selection { background: rgb(38 139 210 / 0.35); color: transparent; }
+
+/* ---------- The action icons: small plants (components/PostActions.tsx) ----------
+   Upvote: a bud that blooms. Downvote: a hanging flower that drops a petal. Comment: a stem that branches.
+   Build on: an offshoot that buds. Cite: two leaves, set like quotation marks.
+   They move when you point at their button (.group), and stay that way while the button is on (aria-pressed). */
+.locus-ico :is(.fan-l, .fan-r, .pop, .drop, .sway-l, .sway-r) { transform-box: fill-box; }
+.locus-ico * { transition: transform 0.38s cubic-bezier(0.3, 1.5, 0.5, 1), opacity 0.3s, stroke-dashoffset 0.45s ease-out, fill-opacity 0.3s; }
+.locus-ico .fan-l, .locus-ico .fan-r { transform-origin: 50% 100%; }
+.locus-ico .pop { transform-origin: center; transform: scale(0); opacity: 0; }
+.locus-ico .grow { stroke-dasharray: 1; stroke-dashoffset: 1; opacity: 0; } /* (hidden too: a round-ended dash of no length still shows as a dot) */
+.locus-ico .sway-l { transform-origin: 30% 100%; }
+.locus-ico .sway-r { transform-origin: 30% 100%; }
+.locus-ico .fill { fill: currentColor; fill-opacity: 0; }
+:is(.group:hover, .group:focus-within) .locus-ico .fan-l,
+[aria-pressed="true"] .locus-ico .fan-l { transform: rotate(-42deg); }
+:is(.group:hover, .group:focus-within) .locus-ico .fan-r,
+[aria-pressed="true"] .locus-ico .fan-r { transform: rotate(42deg); }
+:is(.group:hover, .group:focus-within) .locus-ico .drop { transform: translateY(-3.2px); opacity: 0.35; }
+[aria-pressed="true"] .locus-ico .drop { transform: translateY(-3.2px); opacity: 0; }
+:is(.group:hover, .group:focus-within) .locus-ico .pop,
+[aria-pressed="true"] .locus-ico .pop { transform: scale(1); opacity: 1; }
+:is(.group:hover, .group:focus-within) .locus-ico .grow,
+[aria-pressed="true"] .locus-ico .grow { stroke-dashoffset: 0; opacity: 1; }
+:is(.group:hover, .group:focus-within) .locus-ico .sway-l,
+[aria-pressed="true"] .locus-ico .sway-l { transform: rotate(-16deg); }
+:is(.group:hover, .group:focus-within) .locus-ico .sway-r,
+[aria-pressed="true"] .locus-ico .sway-r { transform: rotate(16deg); }
+[aria-pressed="true"] .locus-ico .fill { fill-opacity: 0.32; }
+@media (prefers-reduced-motion: reduce) {
+  .locus-ico * { transition: none; }
+}
+.locus-ico { overflow: visible; }
