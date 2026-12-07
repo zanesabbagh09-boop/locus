@@ -30,3 +30,13 @@ export async function setFollowing(me: string, id: string, on: boolean) {
     : await supabase.from("follows").delete().eq("follower_id", me).eq("followee_id", id);
   if (error && !(on && error.code === "23505")) throw new Error(error.message); // 23505 = already following: fine
 }
+
+// Who follows someone, and who they follow: ids, newest 200.
+export async function listFollowers(id: string): Promise<string[]> {
+  const { data } = await createClient().from("follows").select("follower_id").eq("followee_id", id).limit(200);
+  return (data ?? []).map((r) => r.follower_id as string);
+}
+export async function listFollowing(id: string): Promise<string[]> {
+  const { data } = await createClient().from("follows").select("followee_id").eq("follower_id", id).limit(200);
+  return (data ?? []).map((r) => r.followee_id as string);
+}

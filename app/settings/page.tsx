@@ -7,7 +7,7 @@ import SiteFooter from "@/components/SiteFooter";
 import Avatar from "@/components/Avatar";
 import { BUTTON, ERROR, HINT, LABEL, PRIMARY, SMALL } from "@/components/panelUi";
 import { createClient } from "@/lib/supabase/client";
-import { getMyProfile, removeMyAvatar, setMyAvatar, setMyBio, setMyName, type MyProfile } from "@/lib/profile/avatar";
+import { getMyProfile, removeMyAvatar, setMyAvatar, setMyBio, setMyDetails, setMyName, type MyProfile, type ProfileDetails } from "@/lib/profile/avatar";
 import { setEditorPrefs, useEditorPrefs, type EditorPrefs } from "@/lib/editorPrefs";
 
 // 16px type in the boxes: phones zoom into anything smaller when you tap it.
@@ -75,6 +75,7 @@ export default function SettingsPage() {
   const [me, setMe] = useState<MyProfile | null | undefined>(undefined); // undefined = loading, null = signed out
   const [name, setName] = useState("");
   const [bio, setBio] = useState("");
+  const [details, setDetails] = useState<ProfileDetails>({ affiliation: "", location: "", website: "", orcid: "" });
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<{ text: string; error?: boolean } | null>(null);
   const fileInput = useRef<HTMLInputElement>(null);
@@ -86,6 +87,7 @@ export default function SettingsPage() {
         if (p) {
           setName(p.name);
           setBio(p.bio);
+          setDetails(p.details);
         }
       })
       .catch(() => setMe(null));
@@ -105,13 +107,15 @@ export default function SettingsPage() {
     }
   }
 
-  const changed = me && (name.trim() !== me.name || bio.trim() !== me.bio);
+  const detailsChanged = me && (Object.keys(details) as (keyof ProfileDetails)[]).some((k) => details[k].trim() !== me.details[k]);
+  const changed = me && (name.trim() !== me.name || bio.trim() !== me.bio || detailsChanged);
   const save = () =>
     run(async () => {
       if (!me) return;
       if (name.trim() !== me.name) await setMyName(name);
       if (bio.trim() !== me.bio) await setMyBio(bio);
-      setMe({ ...me, name: name.trim(), bio: bio.trim() });
+      if (detailsChanged) await setMyDetails(details);
+      setMe({ ...me, name: name.trim(), bio: bio.trim(), details });
     }, "saved ✓");
 
   return (
@@ -182,6 +186,22 @@ export default function SettingsPage() {
                   </span>
                   <textarea className={`${FIELD} resize-y leading-7`} rows={3} value={bio} maxLength={280} placeholder="what you study, what you're curious about" onChange={(e) => setBio(e.target.value)} />
                 </label>
+                {/* the rest of the profile page: all optional */}
+                <div className="grid gap-4 sm:grid-cols-2">
+                  {(
+                    [
+                      ["affiliation", "affiliation", "where you work or study"],
+                      ["location", "location", "city, country"],
+                      ["website", "website", "yoursite.com"],
+                      ["orcid", "orcid", "0000-0002-1825-0097"],
+                    ] as const
+                  ).map(([key, label, hint]) => (
+                    <label key={key} className="block">
+                      <span className={LABEL}>{label}</span>
+                      <input className={FIELD} value={details[key]} maxLength={key === "website" ? 200 : 80} placeholder={hint} onChange={(e) => setDetails((d) => ({ ...d, [key]: e.target.value }))} />
+                    </label>
+                  ))}
+                </div>
                 <div className="flex flex-wrap items-center gap-5">
                   <button type="button" className={PRIMARY} disabled={busy || !changed} onClick={save}>
                     {busy ? "saving…" : "save"}

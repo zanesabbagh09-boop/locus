@@ -1,27 +1,31 @@
 "use client";
 
-import { Suspense, useEffect, useState } from "react";
+import { Suspense, useEffect, useState, type CSSProperties, type ReactNode } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import SiteHeader from "@/components/SiteHeader";
 import SiteFooter from "@/components/SiteFooter";
 import Avatar from "@/components/Avatar";
 import FollowBar from "@/components/FollowBar";
-import { FeedGrid, IdeaPost, PaperCard } from "@/components/FeedCards";
+import MathText from "@/components/MathText";
+import { FieldRose } from "@/components/Petals";
 import { BUTTON, HINT } from "@/components/panelUi";
+import { fieldColor } from "@/lib/fields";
 import { listPublications, type PublicationSummary } from "@/lib/publications";
 import { listIdeas, type Idea } from "@/lib/ideas";
-import { getPublicProfile } from "@/lib/profile/avatar";
-import { endorsementsFor } from "@/lib/social/endorse";
+import { getPublicProfile, profilesFor, type ProfileDetails, type PublicProfile } from "@/lib/profile/avatar";
+import { commentCountsFor } from "@/lib/social/comments";
+import { endorsementsFor, postKey } from "@/lib/social/endorse";
+import { listFollowers, listFollowing } from "@/lib/social/follow";
 import { createClient } from "@/lib/supabase/client";
 
-// Someone's page: who they are, then their papers and ideas as the same panels Discover shows.
+// Someone's page. Who they are (photo, name, bio, where they work, where they are, their site and ORCID),
+// what they've done here in numbers, a flower of the fields they work in (click a petal to see just that
+// field), then their papers and ideas as blueprint boxes, and the people they follow and are followed by.
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-// The same tabs as Discover's field filters: words, the chosen one underlined.
 const TAB = "shrink-0 whitespace-nowrap py-1 text-base font-semibold lowercase underline-offset-[6px] transition-colors";
-const TAB_ON = "text-paper underline decoration-2";
-const TAB_OFF = "text-faint hover:text-paper";
+const LINK = "underline-offset-4 hover:underline";
 
 // "nov 26" this year, "nov 26, 2025" before (the same dates as Discover).
 function shortDate(ms: number) {
@@ -29,18 +33,62 @@ function shortDate(ms: number) {
   const thisYear = d.getFullYear() === new Date().getFullYear();
   return d.toLocaleDateString("en-US", thisYear ? { month: "short", day: "numeric" } : { month: "short", day: "numeric", year: "numeric" }).toLowerCase();
 }
+const monthYear = (ms: number) => new Date(ms).toLocaleDateString("en-US", { month: "long", year: "numeric" }).toLowerCase();
 
-const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`;
+type Loaded = {
+  name: string;
+  bio: string | null;
+  avatarUrl: string | null;
+  details: ProfileDetails;
+  papers: PublicationSummary[];
+  ideas: Idea[];
+  titles: Map<string, PublicationSummary>; // any paper by id, for "builds on"
+  votes: Record<string, number>; // post → endorsements
+  talk: Record<string, number>; // post → comments
+};
+type Tab = "papers" | "ideas" | "followers" | "following";
 
-type Loaded = { name: string; bio: string | null; avatarUrl: string | null; papers: PublicationSummary[]; ideas: Idea[]; endorsed: number };
+// The people behind a list of ids, as rows.
+function People({ ids }: { ids: string[] | null }) {
+  const [people, setPeople] = useState<Record<string, PublicProfile> | null>(null);
+  useEffect(() => {
+    if (!ids) return;
+    let cancelled = false;
+    profilesFor(ids)
+      .then((p) => !cancelled && setPeople(p))
+      .catch(() => !cancelled && setPeople({}));
+    return () => {
+      cancelled = true;
+    };
+  }, [ids]);
+  if (!ids || !people) return <p className={`py-6 ${HINT}`}>% loading…</p>;
+  if (ids.length === 0) return <p className={`py-6 ${HINT}`}>% no one yet</p>;
+  return (
+    <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+      {ids.map((id) => (
+        <li key={id}>
+          <Link href={`/u/${id}`} className="locus-box flex items-center gap-3 px-4 py-3">
+            <Avatar url={people[id]?.avatarUrl ?? undefined} name={people[id]?.name ?? "?"} size={34} />
+            <span className="min-w-0 truncate text-[17px] text-paper">{people[id]?.name ?? "someone"}</span>
+          </Link>
+        </li>
+      ))}
+    </ul>
+  );
+}
 
 function ProfileContent() {
   const { id } = useParams<{ id: string }>();
   const [loaded, setData] = useState<Loaded | null | undefined>(undefined); // undefined = loading, null = no one here
   const valid = UUID.test(id);
   const data = valid ? loaded : null; // not a real id: no one here (and the database isn't even asked)
-  const [tab, setTab] = useState<"papers" | "ideas">("papers");
+  const [tab, setTab] = useState<Tab>("papers");
+  const [field, setField] = useState<string | null>(null); // the petal picked on the flower
+  const [sort, setSort] = useState<"newest" | "endorsed">("newest");
   const [me, setMe] = useState<string | null>(null);
+  const [followers, setFollowers] = useState<string[] | null>(null);
+  const [following, setFollowing] = useState<string[] | null>(null);
+  const [copied, setCopied] = useState(false);
 
   useEffect(() => {
     createClient()
@@ -60,25 +108,80 @@ function ProfileContent() {
         if (!cancelled) setData(null);
         return;
       }
-      // every endorsement on their work, in one query
-      const counts = await endorsementsFor(
-        [...papers.map((p) => ({ kind: "paper" as const, id: p.id })), ...ideas.map((i) => ({ kind: "idea" as const, id: i.id }))],
-        null,
-      ).catch(() => ({}));
-      const endorsed = Object.values(counts).reduce((sum, c) => sum + c.count, 0);
-      if (!cancelled) setData({ name: name || "Anonymous", bio: profile.bio, avatarUrl: profile.avatarUrl, papers, ideas, endorsed });
-      if (!cancelled && papers.length === 0 && ideas.length > 0) setTab("ideas");
+      const posts = [...papers.map((p) => ({ kind: "paper" as const, id: p.id })), ...ideas.map((i) => ({ kind: "idea" as const, id: i.id }))];
+      const [states, talk] = await Promise.all([endorsementsFor(posts, null).catch(() => ({})), commentCountsFor(posts).catch(() => ({}))]);
+      const votes = Object.fromEntries(Object.entries(states).map(([k, s]) => [k, s.count]));
+      if (cancelled) return;
+      setData({ name: name || "Anonymous", bio: profile.bio, avatarUrl: profile.avatarUrl, details: profile, papers, ideas, titles: new Map(pubs.map((p) => [p.id, p])), votes, talk });
+      if (papers.length === 0 && ideas.length > 0) setTab("ideas");
     })().catch(() => !cancelled && setData(null));
+    listFollowers(id)
+      .then((l) => !cancelled && setFollowers(l))
+      .catch(() => !cancelled && setFollowers([]));
+    listFollowing(id)
+      .then((l) => !cancelled && setFollowing(l))
+      .catch(() => !cancelled && setFollowing([]));
     return () => {
       cancelled = true;
     };
   }, [id, valid]);
 
   const mine = me !== null && me === id;
+  const share = () =>
+    navigator.clipboard
+      ?.writeText(window.location.href)
+      .then(() => {
+        setCopied(true);
+        window.setTimeout(() => setCopied(false), 1600);
+      })
+      .catch(() => {});
+
+  // Everything worked out from their posts.
+  const all = data ? [...data.papers.map((p) => ({ field: p.field, date: p.publishedAt })), ...data.ideas.map((i) => ({ field: i.field, date: i.createdAt }))] : [];
+  const counts: Record<string, number> = {};
+  for (const x of all) counts[x.field] = (counts[x.field] ?? 0) + 1;
+  const first = all.length ? Math.min(...all.map((x) => x.date)) : null;
+  const latest = all.length ? Math.max(...all.map((x) => x.date)) : null;
+  const sum = (m: Record<string, number>) => Object.values(m).reduce((a, b) => a + b, 0);
+  const voteOf = (kind: "paper" | "idea", pid: string) => data?.votes[postKey(kind, pid)] ?? 0;
+  const talkOf = (kind: "paper" | "idea", pid: string) => data?.talk[postKey(kind, pid)] ?? 0;
+  const papers = (data?.papers ?? []).filter((p) => !field || p.field === field).sort((a, b) => (sort === "endorsed" ? voteOf("paper", b.id) - voteOf("paper", a.id) || b.publishedAt - a.publishedAt : b.publishedAt - a.publishedAt));
+  const ideas = (data?.ideas ?? []).filter((i) => !field || i.field === field).sort((a, b) => (sort === "endorsed" ? voteOf("idea", b.id) - voteOf("idea", a.id) || b.createdAt - a.createdAt : b.createdAt - a.createdAt));
+  const best = data?.papers.reduce<PublicationSummary | null>((top, p) => (voteOf("paper", p.id) > (top ? voteOf("paper", top.id) : 0) ? p : top), null);
+  const d = data?.details;
+  const site = d?.website ? d.website.replace(/^https?:\/\//, "").replace(/\/$/, "") : "";
+  const facts: [string, ReactNode][] = d
+    ? ([
+        d.affiliation && ["\\affiliation", d.affiliation],
+        d.location && ["\\location", d.location],
+        site && [
+          "\\website",
+          <a key="w" href={d.website} target="_blank" rel="noopener noreferrer nofollow" className={`text-accent ${LINK}`}>
+            {site}
+          </a>,
+        ],
+        d.orcid && [
+          "\\orcid",
+          <a key="o" href={`https://orcid.org/${d.orcid}`} target="_blank" rel="noopener noreferrer" className={`text-accent ${LINK}`}>
+            {d.orcid}
+          </a>,
+        ],
+        first !== null && ["\\since", monthYear(first)],
+        latest !== null && ["\\lastpost", shortDate(latest)],
+      ].filter(Boolean) as [string, ReactNode][])
+    : [];
+  const missing = mine && d ? [!data?.bio && "a bio", !d.affiliation && "where you work or study", !d.website && "a website", !data?.avatarUrl && "a photo"].filter(Boolean) : [];
+  const tabs: [Tab, number | null][] = [
+    ["papers", data?.papers.length ?? 0],
+    ["ideas", data?.ideas.length ?? 0],
+    ["followers", followers?.length ?? null],
+    ["following", following?.length ?? null],
+  ];
+
   return (
     <main className="min-h-screen bg-ink text-paper">
       <SiteHeader active={mine ? "profile" : undefined} />
-      <section className="mx-auto max-w-[1180px] px-6 pb-24 pt-14 lg:px-12 lg:pt-20">
+      <section className="mx-auto max-w-[1180px] px-6 pb-24 pt-12 lg:px-12 lg:pt-16">
         {data === undefined && <p className={HINT}>% loading the profile…</p>}
 
         {data === null && (
@@ -92,54 +195,173 @@ function ProfileContent() {
           </div>
         )}
 
-        {data && (
+        {data && d && (
           <>
-            <header className="flex flex-wrap items-start gap-6 border-b border-rule pb-10">
-              <Avatar url={data.avatarUrl} name={data.name} size={96} />
-              <div className="min-w-0 flex-1">
-                <p className="font-mono text-[13px] text-muted">{"\\author"}</p>
-                <h1 className="mt-3 text-4xl leading-none md:text-6xl">{data.name}</h1>
-                {data.bio && <p className="mt-4 max-w-xl whitespace-pre-wrap text-[17px] leading-8 text-soft">{data.bio}</p>}
-                <p className="mt-5 font-mono text-[12.5px] text-muted">
-                  {plural(data.papers.length, "paper")} · {plural(data.ideas.length, "idea")} · {plural(data.endorsed, "endorsement")} received
-                </p>
-                <FollowBar userId={id} me={me} />
+            {/* who they are, beside the flower of their fields */}
+            <header className="grid items-center gap-x-12 gap-y-8 lg:grid-cols-[minmax(0,1fr)_300px]">
+              <div className="min-w-0">
+                <div className="flex flex-wrap items-start gap-6">
+                  <Avatar url={data.avatarUrl ?? undefined} name={data.name} size={104} />
+                  <div className="min-w-0 flex-1">
+                    <p className="font-mono text-[13px] text-muted">{"\\author"}</p>
+                    <h1 className="mt-3 text-4xl leading-none md:text-6xl">{data.name}</h1>
+                    {d.affiliation && <p className="mt-3 text-[18px] text-soft">{d.affiliation}</p>}
+                    <FollowBar userId={id} me={me} />
+                  </div>
+                </div>
+                {data.bio && <p className="mt-6 max-w-2xl whitespace-pre-wrap text-[18px] leading-8 text-soft">{data.bio}</p>}
+                {facts.length > 0 && (
+                  <dl className="mt-6 grid max-w-2xl grid-cols-[auto_1fr] gap-x-5 gap-y-1.5 font-mono text-[13px]">
+                    {facts.map(([k, v]) => (
+                      <div key={k} className="contents">
+                        <dt className="text-faint">{k}</dt>
+                        <dd className="min-w-0 truncate text-soft">{v}</dd>
+                      </div>
+                    ))}
+                  </dl>
+                )}
+                <div className="mt-6 flex flex-wrap items-center gap-2">
+                  <button type="button" onClick={share} className={BUTTON} title="Copy a link to this profile">
+                    {copied ? "copied ✓" : "\\share"}
+                  </button>
+                  {mine && (
+                    <Link href="/settings" className={BUTTON}>
+                      edit profile
+                    </Link>
+                  )}
+                </div>
+                {missing.length > 0 && (
+                  <p className={`mt-3 ${HINT}`}>
+                    % only you see this: your profile has no {missing.join(", ")} yet.{" "}
+                    <Link href="/settings" className={`text-accent ${LINK}`}>
+                      add in \settings →
+                    </Link>
+                  </p>
+                )}
               </div>
-              {mine && (
-                <Link href="/settings" className={BUTTON}>
-                  edit profile
-                </Link>
+              {all.length > 0 && (
+                <figure className="flex flex-col items-center">
+                  <FieldRose counts={counts} active={field} onPick={setField} />
+                  <figcaption className={`mt-1 text-center ${HINT}`}>{field ? `% showing ${field.toLowerCase()} · click it again for everything` : "% their fields. click a petal to filter."}</figcaption>
+                </figure>
               )}
             </header>
 
-            <div role="tablist" aria-label="What to show" className="flex gap-6 py-6">
-              {(["papers", "ideas"] as const).map((t) => (
-                <button key={t} type="button" role="tab" aria-selected={tab === t} onClick={() => setTab(t)} className={`${TAB} ${tab === t ? TAB_ON : TAB_OFF}`}>
-                  {t} <span className="font-mono text-[13px] font-normal text-faint">{t === "papers" ? data.papers.length : data.ideas.length}</span>
+            {/* in numbers */}
+            <dl className="mt-10 grid grid-cols-2 gap-px border border-rule bg-rule sm:grid-cols-3 lg:grid-cols-6">
+              {[
+                [data.papers.length, data.papers.length === 1 ? "paper" : "papers"],
+                [data.ideas.length, data.ideas.length === 1 ? "idea" : "ideas"],
+                [sum(data.votes), "endorsements"],
+                [sum(data.talk), "comments received"],
+                [followers?.length ?? "…", "followers"],
+                [following?.length ?? "…", "following"],
+              ].map(([n, label]) => (
+                <div key={label} className="bg-ink px-4 py-3.5">
+                  <dd className="text-[28px] leading-none text-paper">{n}</dd>
+                  <dt className="mt-1.5 font-mono text-[12px] text-faint">{label}</dt>
+                </div>
+              ))}
+            </dl>
+
+            <div className="sticky top-0 z-20 mt-8 flex items-center gap-6 overflow-x-auto border-y border-rule bg-ink/95 py-3.5 backdrop-blur [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" role="tablist" aria-label="What to show">
+              {tabs.map(([t, n]) => (
+                <button key={t} type="button" role="tab" aria-selected={tab === t} onClick={() => setTab(t)} className={`${TAB} ${tab === t ? "text-paper underline decoration-2" : "text-faint hover:text-paper"}`}>
+                  {t} {n !== null && <span className="font-mono text-[13px] font-normal text-faint">{n}</span>}
                 </button>
               ))}
+              {(tab === "papers" || tab === "ideas") && (
+                <span className="ml-auto flex shrink-0 items-center gap-3 font-mono text-[12.5px] text-faint">
+                  sort
+                  {(["newest", "endorsed"] as const).map((s) => (
+                    <button key={s} type="button" aria-pressed={sort === s} onClick={() => setSort(s)} className={sort === s ? "text-accent" : "hover:text-paper"}>
+                      {s === "endorsed" ? "most endorsed" : s}
+                    </button>
+                  ))}
+                </span>
+              )}
             </div>
 
-            {tab === "papers" &&
-              (data.papers.length ? (
-                <FeedGrid>
-                  {data.papers.map((p) => (
-                    <PaperCard key={p.id} publication={p} avatarUrl={data.avatarUrl ?? undefined} date={shortDate(p.publishedAt)} />
-                  ))}
-                </FeedGrid>
-              ) : (
-                <p className={`py-6 ${HINT}`}>% no papers yet</p>
-              ))}
-            {tab === "ideas" &&
-              (data.ideas.length ? (
-                <FeedGrid>
-                  {data.ideas.map((i) => (
-                    <IdeaPost key={i.id} idea={i} avatarUrl={data.avatarUrl ?? undefined} date={shortDate(i.createdAt)} />
-                  ))}
-                </FeedGrid>
-              ) : (
-                <p className={`py-6 ${HINT}`}>% no ideas yet</p>
-              ))}
+            <div className="mt-5">
+              {tab === "papers" &&
+                (papers.length ? (
+                  <div className="grid items-stretch gap-4 md:grid-cols-2">
+                    {papers.map((p) => (
+                      <article key={p.id} className="locus-box flex flex-col px-5 pb-3.5 pt-4" style={{ "--field": fieldColor(p.field) } as CSSProperties}>
+                        <p className="flex items-baseline justify-between gap-4 font-mono text-[13px]">
+                          <span>
+                            <span className="text-muted">\paper</span>
+                            <span className="text-faint">[</span>
+                            <span style={{ color: fieldColor(p.field) }}>{p.field.toLowerCase()}</span>
+                            <span className="text-faint">]</span>
+                            {best?.id === p.id && <span className="ml-3 text-accent">★ most endorsed</span>}
+                          </span>
+                          <span className="shrink-0 text-faint">{shortDate(p.publishedAt)}</span>
+                        </p>
+                        <h2 className="mt-3 text-[24px] leading-tight text-paper">
+                          <Link href={`/p/${p.slug}`} className="underline-offset-[5px] hover:underline">
+                            <MathText inline text={p.title} />
+                          </Link>
+                        </h2>
+                        {(p.abstract || p.excerpt) && <MathText inline text={p.abstract || p.excerpt} className="mt-2 line-clamp-3 text-[15.5px] leading-7 text-soft" />}
+                        <p className="mt-auto flex flex-wrap items-center gap-x-5 pt-3.5 font-mono text-[12.5px] text-faint">
+                          <span>{voteOf("paper", p.id)} endorsements</span>
+                          <span>{talkOf("paper", p.id)} comments</span>
+                          <Link href={`/p/${p.slug}`} className={`ml-auto text-[13px] text-accent ${LINK}`}>
+                            read →
+                          </Link>
+                        </p>
+                      </article>
+                    ))}
+                  </div>
+                ) : (
+                  <p className={`py-6 ${HINT}`}>% no papers{field ? ` in ${field.toLowerCase()}` : ""} yet</p>
+                ))}
+
+              {tab === "ideas" &&
+                (ideas.length ? (
+                  <div className="grid items-stretch gap-4 md:grid-cols-2">
+                    {ideas.map((i) => {
+                      const question = i.body.trim().endsWith("?");
+                      const on = i.buildsOn ? data.titles.get(i.buildsOn) : undefined;
+                      return (
+                        <article key={i.id} className={`locus-box flex flex-col px-5 pb-3.5 pt-4 ${question ? "border-dashed" : ""}`} style={{ "--field": fieldColor(i.field) } as CSSProperties}>
+                          <p className="flex items-baseline justify-between gap-4 font-mono text-[13px]">
+                            <span>
+                              <span className="text-muted">{question ? "\\question" : "\\idea"}</span>
+                              <span className="text-faint">[</span>
+                              <span style={{ color: fieldColor(i.field) }}>{i.field.toLowerCase()}</span>
+                              <span className="text-faint">]</span>
+                            </span>
+                            <span className="shrink-0 text-faint">{shortDate(i.createdAt)}</span>
+                          </p>
+                          <MathText text={i.body} className="mt-3 text-[18.5px] leading-[1.5] text-paper" />
+                          {on && (
+                            <p className="mt-2.5 truncate font-mono text-[12px] text-faint">
+                              ↳ builds on{" "}
+                              <Link href={`/p/${on.slug}`} className={`font-serif text-[15px] italic text-soft ${LINK}`}>
+                                <MathText inline text={on.title} />
+                              </Link>
+                            </p>
+                          )}
+                          <p className="mt-auto flex flex-wrap items-center gap-x-5 pt-3.5 font-mono text-[12.5px] text-faint">
+                            <span>{voteOf("idea", i.id)} endorsements</span>
+                            <span>{talkOf("idea", i.id)} comments</span>
+                            <Link href={`/#post-${i.id}`} className={`ml-auto text-[13px] text-accent ${LINK}`}>
+                              see it in the feed →
+                            </Link>
+                          </p>
+                        </article>
+                      );
+                    })}
+                  </div>
+                ) : (
+                  <p className={`py-6 ${HINT}`}>% no ideas{field ? ` in ${field.toLowerCase()}` : ""} yet</p>
+                ))}
+
+              {tab === "followers" && <People ids={followers} />}
+              {tab === "following" && <People ids={following} />}
+            </div>
           </>
         )}
       </section>

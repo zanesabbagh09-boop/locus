@@ -116,19 +116,57 @@ export async function profilesFor(ids: string[]): Promise<Record<string, PublicP
 
 // ---------- bios and whole profiles ----------
 
-export type MyProfile = { id: string; email: string; name: string; bio: string; avatarUrl: string | null };
+// The rest of a profile: where they work or study, where they are, their site, their ORCID.
+// These four columns came later. Until the database has them (the SQL is below), reading falls back to
+// the older columns, and saving them says what's missing.
+//   alter table profiles add column if not exists affiliation text, add column if not exists location text,
+//     add column if not exists website text, add column if not exists orcid text;
+export type ProfileDetails = { affiliation: string; location: string; website: string; orcid: string };
+const DETAILS = "affiliation, location, website, orcid";
+type ProfileRow = Record<string, string | null> | null;
+const detailsOf = (row: ProfileRow): ProfileDetails => ({ affiliation: row?.affiliation ?? "", location: row?.location ?? "", website: row?.website ?? "", orcid: row?.orcid ?? "" });
+// A profile row with the newer columns when they exist, without them when they don't.
+async function profileRow(id: string): Promise<ProfileRow> {
+  const supabase = createClient();
+  const full = await supabase.from("profiles").select(`display_name, bio, avatar_path, ${DETAILS}`).eq("id", id).maybeSingle();
+  if (!full.error) return full.data as ProfileRow;
+  const basic = await supabase.from("profiles").select("display_name, bio, avatar_path").eq("id", id).maybeSingle();
+  return basic.data as ProfileRow;
+}
+
+// Tidied before saving: a site gets https:// when it has none (and must be a web address); an ORCID must look like one.
+export function cleanDetails(d: ProfileDetails): ProfileDetails {
+  const text = (v: string) => v.trim().replace(/\s+/g, " ").slice(0, 80);
+  let website = d.website.trim().slice(0, 200);
+  if (website && !/^https?:\/\//i.test(website)) website = `https://${website}`;
+  if (website && !/^https?:\/\/[^\s/]+\.[^\s/]+/i.test(website)) throw new Error("That website doesn't look like a web address.");
+  const orcid = d.orcid.trim().replace(/^https?:\/\/orcid\.org\//i, "").toUpperCase();
+  if (orcid && !/^\d{4}-\d{4}-\d{4}-\d{3}[\dX]$/.test(orcid)) throw new Error("An ORCID looks like 0000-0002-1825-0097.");
+  return { affiliation: text(d.affiliation), location: text(d.location), website, orcid };
+}
+export async function setMyDetails(details: ProfileDetails) {
+  const id = await myId();
+  const d = cleanDetails(details);
+  const { error } = await createClient()
+    .from("profiles")
+    .upsert({ id, affiliation: d.affiliation || null, location: d.location || null, website: d.website || null, orcid: d.orcid || null, updated_at: new Date().toISOString() });
+  if (error) throw new Error(/column|schema/i.test(error.message) ? "The database doesn't have these profile fields yet (see lib/profile/avatar.ts for the one line of SQL)." : error.message);
+}
+
+export type MyProfile = { id: string; email: string; name: string; bio: string; avatarUrl: string | null; details: ProfileDetails };
 
 export async function getMyProfile(): Promise<MyProfile | null> {
   const supabase = createClient();
   const { data: auth } = await supabase.auth.getUser();
   if (!auth.user) return null;
-  const { data } = await supabase.from("profiles").select("display_name, bio, avatar_path").eq("id", auth.user.id).maybeSingle();
+  const data = await profileRow(auth.user.id);
   return {
     id: auth.user.id,
     email: auth.user.email ?? "",
     name: data?.display_name ?? "",
     bio: data?.bio ?? "",
     avatarUrl: data?.avatar_path ? avatarUrl(data.avatar_path) : null,
+    details: detailsOf(data),
   };
 }
 
@@ -141,7 +179,7 @@ export async function setMyBio(bio: string) {
 }
 
 // Anyone's public profile (for /u/<id>).
-export async function getPublicProfile(id: string): Promise<{ name: string | null; bio: string | null; avatarUrl: string | null }> {
-  const { data } = await createClient().from("profiles").select("display_name, bio, avatar_path").eq("id", id).maybeSingle();
-  return { name: data?.display_name ?? null, bio: data?.bio ?? null, avatarUrl: data?.avatar_path ? avatarUrl(data.avatar_path) : null };
+export async function getPublicProfile(id: string): Promise<{ name: string | null; bio: string | null; avatarUrl: string | null } & ProfileDetails> {
+  const data = await profileRow(id);
+  return { name: data?.display_name ?? null, bio: data?.bio ?? null, avatarUrl: data?.avatar_path ? avatarUrl(data.avatar_path) : null, ...detailsOf(data) };
 }

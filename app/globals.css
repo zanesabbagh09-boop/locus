@@ -238,3 +238,10 @@ body {
   .locus-ico * { transition: none; }
 }
 .locus-ico { overflow: visible; }
+
+/* ---------- The flat flowers (components/Petals.tsx): petals open one after another ---------- */
+@keyframes locus-petal { from { transform: scale(0); } to { transform: scale(1); } }
+.locus-petal { transform-origin: 0 0; animation: locus-petal 0.7s cubic-bezier(0.3, 1.3, 0.5, 1) both; animation-delay: calc(var(--i, 0) * 55ms); transition: opacity 0.2s, fill-opacity 0.2s; }
+@media (prefers-reduced-motion: reduce) {
+  .locus-petal { animation: none; }
+}
