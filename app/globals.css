@@ -99,6 +99,19 @@ body {
   .locus-pop, .locus-fade { animation: none; }
 }
 
+/* About page demos: everything inside holds still while a demo is paused or off screen,
+   and after a jump its animations skip straight to how they end. */
+.locus-paused *, .locus-paused *::before, .locus-paused *::after { animation-play-state: paused !important; }
+.locus-still .locus-draw { animation: none; stroke-dashoffset: 0; }
+.locus-still .locus-pop, .locus-still .locus-fade, .locus-still .locus-fade-fast, .locus-still .locus-rise { animation: none; }
+.locus-fade-fast { animation: locus-fade 0.35s ease-out both; }
+/* A text cursor's blink. */
+@keyframes locus-blink { 50% { opacity: 0; } }
+.locus-caret { animation: locus-blink 1.06s steps(1) infinite; }
+@media (prefers-reduced-motion: reduce) {
+  .locus-fade-fast, .locus-caret { animation: none; }
+}
+
 /* Editor: a light that runs along the header while compiling. */
 @keyframes locus-progress { from { background-position: -40% 0; } to { background-position: 140% 0; } }
 .locus-progress {
@@ -123,3 +136,33 @@ body {
     font-size: max(16px, 1em);
   }
 }
+
+/* ---------- Discover's look: blueprint ----------
+   Outlines on dotted paper, with corner marks in the post's field color (--field).
+   .locus-feed .locus-card = the mosaic's tiles (the lead story too); .locus-box = any other box drawn the same way. */
+.locus-feed .locus-card,
+.locus-box {
+  position: relative;
+  border: 1px solid var(--color-rule-strong);
+  background-color: transparent;
+  background-image: radial-gradient(color-mix(in oklab, var(--color-faint) 30%, transparent) 1px, transparent 1.2px);
+  background-size: 16px 16px;
+  transition: border-color 0.2s, background-color 0.2s;
+}
+.locus-feed .locus-card.border-dashed,
+.locus-box.border-dashed { border-style: dashed; } /* an open question */
+.locus-feed .locus-card::before,
+.locus-feed .locus-card::after,
+.locus-box::before,
+.locus-box::after {
+  content: "";
+  position: absolute;
+  width: 16px;
+  height: 16px;
+  pointer-events: none;
+  border: 0 solid var(--field, var(--color-accent));
+}
+.locus-feed .locus-card::before, .locus-box::before { left: 0; top: 0; border-left-width: 3px; border-top-width: 3px; }
+.locus-feed .locus-card::after, .locus-box::after { right: 0; bottom: 0; border-right-width: 3px; border-bottom-width: 3px; }
+.locus-feed .locus-card:hover,
+.locus-box:hover { border-color: var(--field, var(--color-accent)); background-color: color-mix(in oklab, var(--field, var(--color-accent)) 7%, transparent); }

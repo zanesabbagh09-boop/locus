@@ -9,9 +9,12 @@ import { GRAPH_SWATCHES, seriesColor } from "@/lib/graphs/colors";
 import { findGraphInSource } from "@/lib/graphs/paper";
 import { DISTRIBUTIONS, distributionProblem, histogram, linearFit, probabilityBetween } from "@/lib/graphs/stats";
 import { dataXRange, fitRange } from "@/lib/graphs/range";
+import { DEFAULT_VIEW, is3D, viewOf } from "@/lib/graphs/three";
 import {
   GRAPH_LIMITS,
   type BoxPlotSeries,
+  type Curve3DSeries,
+  type SurfaceSeries,
   type DataSeries,
   type DistributionName,
   type DistributionSeries,
@@ -40,7 +43,7 @@ const MAX_POINT_CHIPS = 60; // per-point color chips shown (more points reuse th
 const newId = () => "g" + Math.random().toString(36).slice(2, 8);
 
 // Every kind of thing a graph can hold, for the "add" menus and the start screen.
-const KINDS: { kind: Series["kind"]; name: string; hint: string; group: "common" | "statistics" | "curves" }[] = [
+const KINDS: { kind: Series["kind"]; name: string; hint: string; group: "common" | "statistics" | "curves" | "3d" }[] = [
   { kind: "function", name: "y = f(x)", hint: "a formula", group: "common" },
   { kind: "data", name: "data points", hint: "measurements, or a table", group: "common" },
   { kind: "distribution", name: "distribution", hint: "normal, t, binomial, …", group: "statistics" },
@@ -50,6 +53,8 @@ const KINDS: { kind: Series["kind"]; name: string; hint: string; group: "common"
   { kind: "polar", name: "polar", hint: "r(θ)", group: "curves" },
   { kind: "piecewise", name: "piecewise", hint: "a formula per stretch of x", group: "curves" },
   { kind: "vectorfield", name: "vector field", hint: "arrows F(x, y)", group: "curves" },
+  { kind: "surface", name: "surface", hint: "z = f(x, y): drag it around", group: "3d" },
+  { kind: "curve3d", name: "space curve", hint: "x(t), y(t), z(t)", group: "3d" },
 ];
 const KIND_COMMAND: Record<Series["kind"], string> = {
   function: "\\formula",
@@ -61,6 +66,8 @@ const KIND_COMMAND: Record<Series["kind"], string> = {
   polar: "\\polar",
   piecewise: "\\piecewise",
   vectorfield: "\\vectorfield",
+  surface: "\\surface",
+  curve3d: "\\spacecurve",
 };
 
 // Nothing typed in yet (just added): not a mistake, just the next thing to do.
@@ -94,6 +101,10 @@ function blankSeries(kind: Series["kind"], starter = false): Series {
       return { kind: "piecewise", pieces: [{ expr: "x^2", from: -5, to: 0 }, { expr: "sqrt(x)", from: 0, to: 5 }], label: "" };
     case "vectorfield":
       return { kind: "vectorfield", fx: "-y", fy: "x", density: 12, label: "" };
+    case "surface":
+      return { kind: "surface", expr: "sin(x) cos(y)", label: "" };
+    case "curve3d":
+      return { kind: "curve3d", xExpr: "cos(t)", yExpr: "sin(t)", zExpr: "t/8", tMin: 0, tMax: 6 * Math.PI, label: "" };
   }
 }
 
@@ -104,6 +115,8 @@ const WINDOWS: Partial<Record<Series["kind"], Partial<GraphSpec>>> = {
   histogram: { xMin: 3.5, xMax: 6.5 },
   parametric: { xMin: -1.5, xMax: 1.5, yMin: -1.5, yMax: 1.5 },
   polar: { xMin: -1, xMax: 2.5 },
+  surface: { xMin: -3, xMax: 3, yMin: -3, yMax: 3, zLabel: "$z$" },
+  curve3d: { xMin: -1.5, xMax: 1.5, yMin: -1.5, yMax: 1.5, zLabel: "$z$" },
 };
 
 function newGraph(kind: Series["kind"] = "function"): GraphSpec {
@@ -134,7 +147,8 @@ function inSight(button: HTMLElement) {
   return r.bottom > box.top && r.top < box.bottom;
 }
 
-function KindMenu({ label, onPick, disabled }: { label: string; onPick: (kind: Series["kind"]) => void; disabled?: boolean }) {
+// only: a graph is flat or 3D, never both, so "add to the plot" offers just the kinds that fit the graph.
+function KindMenu({ label, onPick, disabled, only }: { label: string; onPick: (kind: Series["kind"]) => void; disabled?: boolean; only?: "flat" | "3d" }) {
   const [place, setPlace] = useState<MenuPlace | null>(null);
   const buttonRef = useRef<HTMLButtonElement>(null);
   const menuRef = useRef<HTMLDivElement>(null);
@@ -190,7 +204,7 @@ function KindMenu({ label, onPick, disabled }: { label: string; onPick: (kind: S
             style={{ left: place.left, width: place.width, top: place.top, bottom: place.bottom, maxHeight: place.maxHeight }}
             className="locus-fade fixed z-50 overflow-y-auto border border-rule bg-ink p-1.5 shadow-[0_12px_40px_rgba(0,0,0,0.4)]"
           >
-            {(["common", "statistics", "curves"] as const).map((group) => (
+            {(["common", "statistics", "curves", "3d"] as const).filter((group) => !only || (only === "3d") === (group === "3d")).map((group) => (
               <div key={group} className="py-0.5">
                 <p className="px-3 pb-1 pt-1.5 font-mono text-[11.5px] text-faint">% {group}</p>
                 {KINDS.filter((k) => k.group === group).map((k) => (
@@ -709,6 +723,45 @@ function PiecewiseFields({ s, onChange }: { s: PiecewiseSeries; onChange: (s: Pi
 }
 
 // Arrows on a grid, F = (Fx, Fy).
+function SurfaceFields({ s, onChange }: { s: SurfaceSeries; onChange: (s: SurfaceSeries) => void }) {
+  return (
+    <div className="flex flex-col gap-3">
+      <FormulaInput label="z(x, y) =" value={s.expr} placeholder="sin(x) cos(y)" error={formulaError(s.expr, ["x"], ["y"])} onChange={(expr) => onChange({ ...s, expr })} />
+      <div>
+        <span className={LABEL}>Look</span>
+        <Choice
+          options={[
+            { value: "height", label: "colored by height" },
+            { value: "solid", label: "one color" },
+            { value: "wire", label: "mesh only" },
+          ]}
+          value={s.look ?? "height"}
+          onPick={(look) => onChange({ ...s, look: look === "height" ? undefined : look })}
+        />
+      </div>
+      <span className="block font-mono text-[11.5px] leading-5 text-faint">x and y are the variables. drag the picture to turn it: the pdf is drawn from the view you leave it at.</span>
+    </div>
+  );
+}
+
+function Curve3DFields({ s, onChange }: { s: Curve3DSeries; onChange: (s: Curve3DSeries) => void }) {
+  return (
+    <div className="flex flex-col gap-3">
+      <div className="grid gap-3 sm:grid-cols-3">
+        <FormulaInput label="x(t) =" value={s.xExpr} placeholder="cos(t)" error={formulaError(s.xExpr, ["t"])} onChange={(xExpr) => onChange({ ...s, xExpr })} />
+        <FormulaInput label="y(t) =" value={s.yExpr} placeholder="sin(t)" error={formulaError(s.yExpr, ["t"])} onChange={(yExpr) => onChange({ ...s, yExpr })} />
+        <FormulaInput label="z(t) =" value={s.zExpr} placeholder="t/8" error={formulaError(s.zExpr, ["t"])} onChange={(zExpr) => onChange({ ...s, zExpr })} />
+      </div>
+      <div className="grid gap-3 sm:grid-cols-2">
+        <ConstField label="t from" value={s.tMin} onChange={(tMin) => onChange({ ...s, tMin })} />
+        <ConstField label="t to" value={s.tMax} onChange={(tMax) => onChange({ ...s, tMax })} />
+      </div>
+      {!(s.tMax > s.tMin) && <span className={ERROR}>&quot;t to&quot; must be bigger than &quot;t from&quot;</span>}
+      <span className="block font-mono text-[11.5px] leading-5 text-faint">use t as the variable. the curve is drawn inside the x and y window (see \axes); z fits on its own.</span>
+    </div>
+  );
+}
+
 function VectorFieldFields({ s, onChange }: { s: VectorFieldSeries; onChange: (s: VectorFieldSeries) => void }) {
   return (
     <div className="flex flex-col gap-3">
@@ -831,7 +884,7 @@ function TrendChoice({ s, onChange }: { s: DataSeries; onChange: (s: DataSeries)
 function StyleControls({ s, color, onChange }: { s: Series; color: string; onChange: (s: Series) => void }) {
   const isData = s.kind === "data";
   const curve = s.kind === "distribution" && !DISTRIBUTIONS[s.dist].discrete; // continuous distributions are lines
-  const hasLine = s.kind === "function" || curve || s.kind === "boxplot" || s.kind === "parametric" || s.kind === "polar" || s.kind === "piecewise" || s.kind === "vectorfield" || (s.kind === "data" && s.style === "line");
+  const hasLine = s.kind === "function" || curve || s.kind === "boxplot" || s.kind === "parametric" || s.kind === "polar" || s.kind === "piecewise" || s.kind === "vectorfield" || s.kind === "curve3d" || (s.kind === "data" && s.style === "line");
   const hasMarkers = (s.kind === "data" && s.style !== "bar") || s.kind === "boxplot"; // box plots: outlier dots
   const eachColor = isData && Array.isArray(s.pointColors);
   const pointWord = s.kind === "data" && s.style === "bar" ? "bar" : "point";
@@ -848,7 +901,7 @@ function StyleControls({ s, color, onChange }: { s: Series; color: string; onCha
           <Swatches value={color} onPick={(c) => onChange({ ...s, color: c })} />
         </div>
 
-        {(hasLine || (s.kind === "data" && s.style === "scatter")) && s.kind !== "vectorfield" && s.kind !== "boxplot" && (
+        {(hasLine || (s.kind === "data" && s.style === "scatter")) && s.kind !== "vectorfield" && s.kind !== "boxplot" && s.kind !== "curve3d" && (
           <div>
             <span className={LABEL}>Spectrum (on screen: runs through the field colors, left to right; the PDF uses the color above)</span>
             <Choice options={[{ value: "off", label: "Off" }, { value: "on", label: "On" }]} value={s.spectrum ? "on" : "off"} onPick={(v) => onChange({ ...s, spectrum: v === "on" ? true : undefined })} />
@@ -962,6 +1015,8 @@ export function seriesError(s: Series): string | null {
     case "polar": return formulaError(s.expr, ["theta", "t"]) ?? (s.thetaMax > s.thetaMin ? null : "The θ range is empty");
     case "piecewise": return s.pieces.length === 0 ? "Add a piece" : (s.pieces.map((pc) => formulaError(pc.expr)).find((e) => e !== null) ?? null);
     case "vectorfield": return formulaError(s.fx, ["x"], ["y"]) ?? formulaError(s.fy, ["x"], ["y"]);
+    case "surface": return formulaError(s.expr, ["x"], ["y"]);
+    case "curve3d": return formulaError(s.xExpr, ["t"]) ?? formulaError(s.yExpr, ["t"]) ?? formulaError(s.zExpr, ["t"]) ?? (s.tMax > s.tMin ? null : "The t range is empty");
     default: return null;
   }
 }
@@ -1104,6 +1159,7 @@ function GraphEditor({
   const canFitX = fitX !== null && (fitX[0] !== graph.xMin || fitX[1] !== graph.xMax);
 
   const set = (patch: Partial<GraphSpec>) => onChange({ ...graph, ...patch });
+  const threeD = is3D(graph);
   // After an edit to the author's own numbers (data, histogram values, a parametric or polar curve): if some now fall
   // outside the x window, widen it to show them, so typed values never vanish off the edge. A graph of only such
   // things fits them exactly; one that also has formulas keeps its window and grows to take the data in.
@@ -1141,7 +1197,7 @@ function GraphEditor({
     >
       {/* The graph as it will look, with its caption typed right under it, like a figure. */}
       <figure className="border border-rule bg-ink px-4 pb-3 pt-4">
-        <GraphView graph={graph} color={color} />
+        <GraphView graph={graph} color={color} onView={(view) => set({ view })} />
         <figcaption className="mt-3 flex items-baseline gap-3 border-t border-rule pt-3">
           <span className="shrink-0 font-mono text-[12px] text-faint">\caption</span>
           <input
@@ -1175,7 +1231,11 @@ function GraphEditor({
                 </button>
               </div>
 
-              {s.kind === "vectorfield" ? (
+              {s.kind === "surface" ? (
+                <SurfaceFields s={s} onChange={(next) => setSeries(i, next)} />
+              ) : s.kind === "curve3d" ? (
+                <Curve3DFields s={s} onChange={(next) => setSeries(i, next)} />
+              ) : s.kind === "vectorfield" ? (
                 <VectorFieldFields s={s} onChange={(next) => setSeries(i, next)} />
               ) : s.kind === "parametric" ? (
                 <ParametricFields s={s} onChange={(next) => setSeries(i, next)} />
@@ -1230,7 +1290,7 @@ function GraphEditor({
           );
         })}
         <div>
-          <KindMenu label="+ add to the plot" disabled={full} onPick={(kind) => set({ series: [...graph.series, blankSeries(kind)] })} />
+          <KindMenu label="+ add to the plot" disabled={full} only={graph.series.length === 0 ? undefined : is3D(graph) ? "3d" : "flat"} onPick={(kind) => set({ series: [...graph.series, blankSeries(kind)] })} />
           {full && <span className="ml-3 font-mono text-[12px] text-faint">{GRAPH_LIMITS.series} is the most one graph can hold</span>}
         </div>
       </div>
@@ -1251,7 +1311,26 @@ function GraphEditor({
             <NumberField label="x to" value={graph.xMax} onChange={(n) => set({ xMax: n })} />
             <OptionalNumberField label="y from" value={graph.yMin} onChange={(n) => set({ yMin: n })} />
             <OptionalNumberField label="y to" value={graph.yMax} onChange={(n) => set({ yMax: n })} />
+            {threeD && (
+              <>
+                <label className="block">
+                  <span className={LABEL}>z label</span>
+                  <input maxLength={GRAPH_LIMITS.labelLength} className={INPUT} value={graph.zLabel ?? ""} onChange={(e) => set({ zLabel: e.target.value })} />
+                </label>
+                <div className="flex items-end gap-3 font-mono text-[12px] text-muted">
+                  <span className="pb-2">
+                    view {viewOf(graph).az}°, {viewOf(graph).el}°
+                  </span>
+                  <button type="button" className={`${SMALL} pb-2`} onClick={() => set({ view: DEFAULT_VIEW })}>
+                    reset the view
+                  </button>
+                </div>
+                <OptionalNumberField label="z from" value={graph.zMin} onChange={(n) => set({ zMin: n })} />
+                <OptionalNumberField label="z to" value={graph.zMax} onChange={(n) => set({ zMax: n })} />
+              </>
+            )}
           </div>
+          {threeD && <span className="block font-mono text-[11.5px] leading-5 text-faint">3d: leave y blank to use the same range as x, and z blank to fit. log scales, notes and the settings below are for flat graphs.</span>}
           <div className="flex flex-wrap items-end gap-x-8 gap-y-3">
             <div>
               <span className={LABEL}>log scale (growth, decay, power laws)</span>

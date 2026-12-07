@@ -18,14 +18,16 @@ import type { Idea } from "@/lib/ideas";
 //   any other paper shows the torn-off top of its real first page;
 //   a short idea is set large, like a pull-quote; an idea ending in "?" is an open \question;
 //   a theorem or an equation from inside a paper gets a tile of its own, set the way the paper sets it.
+// Every tile is a .locus-card (the lead story is also .locus-lead) with its header in .locus-card-head and its
+// field's color in --field: the post looks in globals.css restyle the mosaic through those.
 // Every tile carries data-post (the post it belongs to), so the page can light that post on the map.
 
 const PANEL =
-  "locus-rise scroll-mt-8 flex flex-col border-l-2 border-[var(--field)] bg-panel px-5 pb-2 pt-3.5 transition-colors hover:bg-[color-mix(in_oklab,var(--color-panel),var(--field)_6%)]";
+  "locus-card locus-rise scroll-mt-8 flex flex-col border-l-2 border-[var(--field)] bg-panel px-5 pb-2 pt-3.5 transition-colors hover:bg-[color-mix(in_oklab,var(--color-panel),var(--field)_6%)]";
 
 function Header({ kind, field, date, right }: { kind: string; field: string; date: string; right?: ReactNode }) {
   return (
-    <div className="relative flex flex-wrap items-baseline justify-between gap-x-4 gap-y-0.5 font-mono text-[13px]">
+    <div className="locus-card-head relative flex flex-wrap items-baseline justify-between gap-x-4 gap-y-0.5 font-mono text-[13px]">
       <span>
         <span className="text-muted">{"\\" + kind}</span>
         <span className="text-faint">[</span>
@@ -135,7 +137,7 @@ function Contents({ sections, max = 5 }: { sections: string[]; max?: number }) {
 }
 
 // Figure 1: the cover, the ★ graph, or (when there's neither) the top of the paper's first page.
-function PaperVisual({ p, size }: { p: PublicationSummary; size: "card" | "lead" }) {
+export function PaperVisual({ p, size }: { p: PublicationSummary; size: "card" | "lead" }) {
   const lead = size === "lead";
   if (p.coverUrl)
     return (
@@ -446,7 +448,7 @@ export function LeadStory({
     const question = idea.body.trim().endsWith("?");
     const length = readingLength(idea.body);
     return (
-      <article id={`post-${idea.id}`} data-post={idea.id} className="locus-rise relative overflow-hidden border-l-4 border-[var(--field)] bg-panel px-6 pb-3 pt-4 md:px-9" style={{ "--field": color, "--tone": color } as CSSProperties}>
+      <article id={`post-${idea.id}`} data-post={idea.id} className="locus-card locus-lead locus-rise relative overflow-hidden border-l-4 border-[var(--field)] bg-panel px-6 pb-3 pt-4 md:px-9" style={{ "--field": color, "--tone": color } as CSSProperties}>
         {question && (
           <span aria-hidden="true" className="pointer-events-none absolute -bottom-16 right-6 select-none font-serif text-[280px] leading-none" style={{ color, opacity: 0.07 }}>
             ?
@@ -474,7 +476,7 @@ export function LeadStory({
   const other = p.field === "Other";
   const preview = p.abstract || p.excerpt;
   return (
-    <article id={`post-${p.id}`} data-post={p.id} className="locus-rise @container border-l-4 border-[var(--field)] bg-panel px-6 pb-3 pt-4 md:px-9" style={{ "--field": color, "--tone": color } as CSSProperties}>
+    <article id={`post-${p.id}`} data-post={p.id} className="locus-card locus-lead locus-rise @container border-l-4 border-[var(--field)] bg-panel px-6 pb-3 pt-4 md:px-9" style={{ "--field": color, "--tone": color } as CSSProperties}>
       <Header kind="paper" field={field} date={date} right={right} />
       <div className="mt-5 grid gap-x-10 gap-y-6 @[760px]:grid-cols-[minmax(0,1.05fr)_minmax(0,1fr)] @[760px]:items-center">
         <figure className="min-w-0">

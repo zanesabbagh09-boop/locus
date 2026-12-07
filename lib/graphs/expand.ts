@@ -221,6 +221,7 @@ export function expandGraph(g: GraphSpec): ExpandedGraph {
     else if (s.kind === "polar") series.push(expandPolar(s, slot));
     else if (s.kind === "piecewise") series.push(...expandPiecewise(s, slot, xMin, xMax));
     else if (s.kind === "vectorfield") series.push(expandVectorField(s, slot, g, xMin, xMax));
+    else if (s.kind === "surface" || s.kind === "curve3d") return; // 3D: drawn by Graph3D, not here
     else if (s.kind === "data" && s.trend === "linear") {
       series.push({ ...s, trend: undefined, slot });
       const fit = linearFit(s.points);

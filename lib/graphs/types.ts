@@ -66,7 +66,27 @@ export type VectorFieldSeries = {
   label: string;
 } & SeriesStyle;
 
-export type Series = BasicSeries | DistributionSeries | HistogramSeries | BoxPlotSeries | ParametricSeries | PolarSeries | PiecewiseSeries | VectorFieldSeries;
+// 3D. A graph holding one of these is a 3D graph: you can drag it around on screen, and the PDF is drawn
+// from the view you leave it at (lib/graphs/three.ts).
+export type SurfaceSeries = {
+  kind: "surface";
+  expr: string; // z = f(x, y), e.g. "sin(x) cos(y)"
+  look?: "height" | "solid" | "wire"; // colored by height (the default), one color, or just the mesh
+  label: string;
+} & SeriesStyle;
+export type Curve3DSeries = { kind: "curve3d"; xExpr: string; yExpr: string; zExpr: string; tMin: number; tMax: number; label: string } & SeriesStyle; // x(t), y(t), z(t)
+
+export type Series =
+  | BasicSeries
+  | DistributionSeries
+  | HistogramSeries
+  | BoxPlotSeries
+  | ParametricSeries
+  | PolarSeries
+  | PiecewiseSeries
+  | VectorFieldSeries
+  | SurfaceSeries
+  | Curve3DSeries;
 
 // Text on the graph at (x, y), with an optional arrow pointing to "to".
 export type GraphNote = { x: number; y: number; text: string; to?: [number, number] };
@@ -78,8 +98,12 @@ export type GraphSpec = {
   yLabel: string;
   xMin: number;
   xMax: number;
-  yMin?: number; // blank = automatic
+  yMin?: number; // blank = automatic (3D: blank = the same as x)
   yMax?: number;
+  zLabel?: string; // 3D graphs only
+  zMin?: number; // blank = automatic
+  zMax?: number;
+  view?: { az: number; el: number }; // 3D: the angle it's seen from, in degrees (pgfplots' view={az}{el})
   yLabelDir?: "auto" | "upright" | "rotated"; // y label: auto = upright if short
   xLog?: boolean; // logarithmic x axis (ticks 1, 10, 100, …)
   yLog?: boolean;

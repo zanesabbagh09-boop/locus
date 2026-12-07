@@ -1,339 +1,301 @@
-"use client";
-
+import type { Metadata } from "next";
+import type { ReactNode } from "react";
+import Link from "next/link";
+import katex from "katex";
+import "katex/dist/katex.min.css";
 import SiteHeader from "@/components/SiteHeader";
 import SiteFooter from "@/components/SiteFooter";
-import { useState } from "react";
+import Bloom from "@/components/about/Bloom";
+import CompileDemo from "@/components/about/CompileDemo";
+import DesignDemo from "@/components/about/DesignDemo";
+import GraphDemo from "@/components/about/GraphDemo";
+import { SITE_NAME } from "@/lib/site";
+import { ebGaramond, firaSans } from "./typefaces";
 
-const features = [
-  {
-    title: "publish your work",
-    description:
-      "Write, upload, and share mathematical proofs, scientific papers, and original ideas.",
-  },
-  {
-    title: "explore research",
-    description:
-      "Discover publications and ideas across mathematics, science, and other disciplines.",
-  },
-  {
-    title: "engage with ideas",
-    description:
-      "Question existing work, exchange perspectives, and develop ideas with others.",
-  },
-];
-const publications = [
-  {
-    category: "MATHEMATICS",
-    type: "research article",
-    readTime: "8 min read",
-    title: "The Mathematics of Human Behavior",
-    author: "Alex Morgan",
-    date: "November 18, 2026",
-    description:
-      "An exploration of how mathematical models can help us understand patterns in human decision-making.",
-    views: 1240,
-    comments: 18,
-  },
-  {
-    category: "PHYSICS",
-    type: "research article",
-    readTime: "10 min read",
-    title: "Rethinking the Foundations of Classical Mechanics",
-    author: "Jordan Lee",
-    date: "November 15, 2026",
-    description:
-      "Examining the assumptions behind classical mechanics and their relationship to modern physical theory.",
-    views: 890,
-    comments: 12,
-  },
-  {
-    category: "PSYCHOLOGY",
-    type: "research article",
-    readTime: "6 min read",
-    title: "The Zeigarnik Effect: A Mathematical Perspective",
-    author: "Sam Rivera",
-    date: "November 12, 2026",
-    description:
-      "Exploring the relationship between unfinished tasks, memory, and mathematical models of cognition.",
-    views: 650,
-    comments: 9,
-  },
-];
-const questions = [
-  {
-    title: "what is locus?",
-    description:
-      "locus is a platform for publishing, discovering, and discussing research and original ideas.",
-  },
-  {
-    title: "who can publish on locus?",
-    description:
-      "Students, independent researchers, academics, and anyone interested in sharing meaningful work.",
-  },
-  {
-    title: "what can i publish?",
-    description:
-      "Mathematical proofs, scientific papers, research articles, and other intellectual work.",
-  },
-  {
-    title: "how does locus work?",
-    description:
-      "Authors share their work, readers explore publications, and the community engages with ideas.",
-  },
+const DESCRIPTION =
+  "locus typesets your LaTeX in the browser as you write, lets you design every page, draws your graphs for you, and publishes your work where people can find it and build on it.";
+
+// The site's own picture (app/opengraph-image.tsx).
+const OG_IMAGE = { url: "/opengraph-image", width: 1200, height: 630, alt: "locus: write, publish, and discover mathematical and academic work" };
+
+export const metadata: Metadata = {
+  title: "About",
+  description: DESCRIPTION,
+  alternates: { canonical: "/about" },
+  // Next replaces these two objects rather than merging them with the layout's, so everything is repeated here.
+  openGraph: { type: "website", siteName: SITE_NAME, locale: "en_US", title: "About locus", description: DESCRIPTION, url: "/about", images: [OG_IMAGE] },
+  twitter: { card: "summary_large_image", title: "About locus", description: DESCRIPTION, images: [OG_IMAGE] },
+};
+
+// Math for the page and its demos, typeset here on the server: the browser gets HTML, not KaTeX.
+const tex = (src: string, display = false) => katex.renderToString(src, { displayMode: display, throwOnError: false });
+const MATH = {
+  basel: tex(String.raw`\sum_{n=1}^{\infty} \frac{1}{n^2} = \frac{\pi^2}{6}.`, true),
+  sGt1: tex("s > 1"),
+  zeta: tex(String.raw`\zeta(s) = \prod_p \,(1 - p^{-s})^{-1}`),
+};
+// Every setting in the \design panel, counted (lib/design/options.ts): the color pickers take any of 2^24 hex colors,
+// and page numbering can start anywhere from 1 to TeX's largest number, 2^31 − 1 (buildCompileInput.ts).
+// That's 50,136,571,575,493,460,821,222,096,896 designs: finite, but only the panel's share. The LaTeX underneath has no limit.
+const COUNT_WIDE = tex(
+  String.raw`\underbrace{9}_{\text{fonts}} \cdot \underbrace{4^{4}}_{\substack{\text{sizes, line spacings,}\\ \text{paragraph gaps, alignments}}} \cdot \underbrace{2 \cdot 2 \cdot 3}_{\substack{\text{papers, orientations,}\\ \text{margins}}} \cdot \underbrace{\left(2^{24}\right)^{2}}_{\substack{\text{page and}\\ \text{text colors}}} \cdot \underbrace{\left(1 + 3\left(2^{31} - 1\right)\right)}_{\substack{\text{page numbers: off, or}\\ \text{starting anywhere}}} \approx 5.0 \times 10^{28}`,
+  true,
+);
+const COUNT_NARROW = tex(
+  String.raw`\begin{aligned} & 9 \cdot 4^{4} \cdot 2 \cdot 2 \cdot 3 \\ & \quad \cdot \left(2^{24}\right)^{2} \cdot \left(1 + 3\left(2^{31} - 1\right)\right) \\ & \approx 5.0 \times 10^{28} \end{aligned}`,
+  true,
+);
+
+const SECTIONS = [
+  { id: "compile", cmd: "\\compile", title: "it compiles while you write" },
+  { id: "design", cmd: "\\design", title: "infinitely many ways to set a page" },
+  { id: "graphs", cmd: "\\graphs", title: "graphs that draw themselves, in 2D and 3D" },
+  { id: "publish", cmd: "\\publish", title: "then let it out into the world" },
+  { id: "questions", cmd: "\\faq", title: "questions" },
 ];
 
-const navigation = [
-  { label: "\\discovery", href: "#discover" },
-  { label: "\\publishing", href: "#publishing" },
-  { label: "\\research", href: "#research" },
-  { label: "\\questions", href: "#questions" },
+const QUESTIONS: { q: string; a: ReactNode }[] = [
+  {
+    q: "what is locus?",
+    a: "a place to write research in LaTeX, watch it typeset as you go, and publish it where people can read it, discuss it, and build on it.",
+  },
+  {
+    q: "do i need to install anything?",
+    a: "no. the TeX engine (TeX Live's pdfLaTeX, compiled to WebAssembly) runs right in your browser. the first compile downloads it, about 17 MB. after that it's quick.",
+  },
+  {
+    q: "do i need an account?",
+    a: "not to write. without one, your documents stay in your own browser and never reach locus's servers. sign in with Google when you want to publish, comment, or follow people.",
+  },
+  {
+    q: "what can i publish?",
+    a: "papers: anything you can write in LaTeX, from a single proof to a full article, in any field. and ideas: shorter posts, on their own or building on someone's paper.",
+  },
+  {
+    q: "who can see my work?",
+    a: (
+      <>
+        documents in your library are private. what you publish is public, with your name on it. the details are in{" "}
+        <Link href="/privacy" className="font-mono text-[15px] text-accent underline-offset-4 hover:underline">
+          \privacy
+        </Link>
+        .
+      </>
+    ),
+  },
+  {
+    q: "how will people find my work?",
+    a: "on discover: a feed and a map of everything published, with search. each paper also gets a page of its own, with the tags search engines and Google Scholar read, so people can find it from outside locus too.",
+  },
+  {
+    q: "who is locus for?",
+    a: "students, independent researchers, academics: anyone with something worth writing down properly.",
+  },
 ];
 
-export default function Home() {
-  const [activeCategory, setActiveCategory] = useState("ALL");
-  const [sortBy, setSortBy] = useState("LATEST");
-
-  const categories = ["ALL", "MATHEMATICS", "PHYSICS", "PSYCHOLOGY"];
-
-  const filteredPublications =
-  activeCategory === "ALL"
-    ? publications
-    : publications.filter(
-        (publication) => publication.category === activeCategory
-      );
-
-const sortedPublications = [...filteredPublications].sort((a, b) => {
-  if (sortBy === "MOST_READ") {
-    return b.views - a.views;
-  }
-
-  if (sortBy === "MOST_DISCussed") {
-    return b.comments - a.comments;
-  }
-
-  return new Date(b.date).getTime() - new Date(a.date).getTime();
-});
+function ReadMore({ children }: { children: ReactNode }) {
   return (
-    <main className="min-h-screen bg-ink text-paper">
-      {/* Header */}
+    <details className="group mt-6">
+      <summary className="inline-flex cursor-pointer list-none items-center gap-2 font-mono text-[13px] text-muted transition-colors hover:text-accent [&::-webkit-details-marker]:hidden">
+        <span aria-hidden="true" className="inline-block transition-transform group-open:rotate-90">
+          ›
+        </span>
+        <span className="group-open:hidden">read more</span>
+        <span className="hidden group-open:inline">less</span>
+      </summary>
+      <div className="mt-3 flex max-w-[40rem] flex-col gap-3 border-l border-rule pl-5 text-[16px] leading-7 text-soft">{children}</div>
+    </details>
+  );
+}
+
+function Section({ n, id, children, demo }: { n: number; id: string; children: ReactNode; demo?: ReactNode }) {
+  const s = SECTIONS[n - 1];
+  return (
+    <section id={id} aria-labelledby={`${id}-title`} className="scroll-mt-6 border-t border-rule py-16 lg:py-24">
+      <div className="max-w-[46rem]">
+        <p className="font-mono text-[13px]">
+          <span className="text-faint">{n}</span> <span className="ml-2 text-accent">{s.cmd}</span>
+        </p>
+        <h2 id={`${id}-title`} className="mt-4 text-[2.5rem] leading-[1.08] md:text-5xl">
+          {s.title}.
+        </h2>
+        {children}
+      </div>
+      {demo && <div className="mt-10 lg:mt-12">{demo}</div>}
+    </section>
+  );
+}
+
+const LEAD = "mt-6 text-[18px] leading-8 text-soft";
+
+export default function AboutPage() {
+  return (
+    <main className={`min-h-screen bg-ink text-paper ${ebGaramond.variable} ${firaSans.variable}`}>
       <SiteHeader active="about" />
 
-      {/* Section links: jump to parts of this page */}
-      <div className="mx-auto max-w-[1500px] px-6 lg:px-12">
-        <nav className="flex flex-wrap gap-2 border-b border-rule-strong py-5">
-          {navigation.map((item) => (
-            <a
-              key={item.label}
-              href={item.href}
-              className="border border-rule-strong px-4 py-2.5 font-mono text-sm text-paper transition-colors duration-200 hover:bg-paper hover:text-ink"
-            >
-              {item.label}
-            </a>
-          ))}
+      <div className="mx-auto max-w-[1180px] px-6 lg:px-12">
+        {/* The opening: what locus is, beside a locus that blooms. */}
+        <section className="grid items-center gap-x-12 gap-y-8 pb-14 pt-8 xl:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] xl:pb-20 xl:pt-14">
+          <div className="order-2 xl:order-1">
+            <p className="font-mono text-[13px] text-muted">% about locus</p>
+            <h1 className="mt-5 text-5xl leading-[1.04] md:text-6xl 2xl:text-[4.5rem]">every idea starts as a point.</h1>
+            <p className="mt-7 max-w-xl text-[18px] leading-8 text-soft">
+              locus is where you write it out properly: LaTeX that typesets itself while you write, pages you can design any way you like, graphs that
+              draw themselves, and a place to publish all of it, where people can find it, argue with it, and build on it.
+            </p>
+            <div className="mt-9 flex flex-wrap items-center gap-3">
+              <Link
+                href="/create"
+                className="border border-accent bg-accent px-5 py-3 font-mono text-[14px] text-ink transition-colors hover:bg-transparent hover:text-accent"
+              >
+                \create <span aria-hidden="true">→</span> start writing
+              </Link>
+              <Link href="/" className="border border-rule-strong px-5 py-3 font-mono text-[14px] text-paper transition-colors hover:border-accent hover:text-accent">
+                \discover
+              </Link>
+            </div>
+            <p className="mt-4 font-mono text-[12px] text-faint">% no account needed to write. nothing to install.</p>
+          </div>
+          <div className="order-1 xl:order-2">
+            <Bloom />
+          </div>
+        </section>
+
+        {/* Contents, the LaTeX way. */}
+        <nav aria-label="on this page" className="border-t border-rule py-10">
+          <p className="font-mono text-[13px] text-paper">\tableofcontents</p>
+          <ol className="mt-4 flex max-w-[40rem] flex-col">
+            {SECTIONS.map((s, i) => (
+              <li key={s.id}>
+                <a href={`#${s.id}`} className="group flex items-baseline gap-4 py-1.5">
+                  <span className="w-4 shrink-0 font-mono text-[13px] text-faint">{i + 1}</span>
+                  <span className="text-[17px] text-paper transition-colors group-hover:text-accent">{s.title}</span>
+                  <span aria-hidden="true" className="min-w-6 flex-1 -translate-y-1 border-b border-dotted border-rule-strong" />
+                  <span className="font-mono text-[12.5px] text-faint transition-colors group-hover:text-accent">{s.cmd}</span>
+                </a>
+              </li>
+            ))}
+          </ol>
         </nav>
+
+        <Section n={1} id="compile" demo={<CompileDemo math={MATH} />}>
+          <p className={LEAD}>
+            there&apos;s no compile button to hunt for. stop typing for a second and locus typesets the page: real TeX, running in your browser, with
+            nothing to install and no queue to wait in. make a mistake and the last good version stays up, with the line that broke and a plain-english
+            guess at the fix.
+          </p>
+          <ReadMore>
+            <p>
+              locus runs TeX Live&apos;s pdfLaTeX, compiled to WebAssembly, inside your tab. the first compile downloads it, about 17 MB. after that,
+              each compile happens on your own computer.
+            </p>
+            <p>
+              your draft saves itself a moment after you stop typing, and <span className="font-mono text-[15px] text-paper">⌘↵</span> (or{" "}
+              <span className="font-mono text-[15px] text-paper">ctrl ↵</span>) compiles right away if you don&apos;t feel like waiting the second.
+            </p>
+          </ReadMore>
+        </Section>
+
+        <Section n={2} id="design" demo={<DesignDemo math={MATH} />}>
+          <p className={LEAD}>
+            fonts, sizes, spacing, margins, paper, page numbers, the color of the page and the color of the type. change any of it in the design panel
+            and the whole paper resets itself. the LaTeX you wrote doesn&apos;t change at all.
+          </p>
+          <div className="mt-8 overflow-x-auto text-[15px] text-paper">
+            <div className="hidden xl:block" dangerouslySetInnerHTML={{ __html: COUNT_WIDE }} />
+            <div className="xl:hidden" dangerouslySetInnerHTML={{ __html: COUNT_NARROW }} />
+          </div>
+          <p className="mt-2 font-mono text-[12.5px] leading-6 text-faint">
+            % about 50 octillion, from the panel alone. and it&apos;s all LaTeX underneath, so past the panel there&apos;s no limit at all.
+          </p>
+          <ReadMore>
+            <p>
+              the count: nine fonts; four choices each for size, line spacing, the gap between paragraphs, and alignment; two papers, two orientations,
+              three margins; any of 16,777,216 colors for the page and again for the type; and page numbers off, or on the left, center or right,
+              starting from any number TeX can count to.
+            </p>
+            <p>and if the menus still aren&apos;t enough? anything you can write in a LaTeX preamble, you can have.</p>
+          </ReadMore>
+        </Section>
+
+        <Section n={3} id="graphs" demo={<GraphDemo />}>
+          <p className={LEAD}>
+            type a formula, a distribution, a table of measurements, a polar curve, a vector field or a surface, and watch it plot. on screen it draws
+            itself in, and the 3D ones turn when you drag them. in your paper it&apos;s a real pgfplots figure, typeset with everything else.
+          </p>
+          <ReadMore>
+            <p>
+              it plots functions, data points with a trend line, distributions (normal, t, binomial, and more) with shaded probabilities, histograms,
+              box plots, parametric and polar curves, piecewise functions, vector fields, and in 3D, surfaces and curves through space: drag one to the
+              angle you like and the pdf is drawn from there. star one graph and it draws itself on your paper&apos;s card
+              on discover, too.
+            </p>
+            <p>
+              and when it isn&apos;t a graph: <span className="font-mono text-[15px] text-paper">\images</span> takes your pictures, and the{" "}
+              <span className="font-mono text-[15px] text-paper">\chemistry</span> and <span className="font-mono text-[15px] text-paper">\physics</span>{" "}
+              tabs (turn them on in <span className="font-mono text-[15px] text-paper">\settings</span>) draw reactions, molecules, free-body diagrams and
+              circuits.
+            </p>
+          </ReadMore>
+        </Section>
+
+        <Section n={4} id="publish">
+          <p className={LEAD}>publish a paper and it gets a page of its own, then lands on discover, where the right people can find it.</p>
+          <ol className="mt-10 grid gap-px border border-rule bg-rule md:grid-cols-3">
+            {[
+              ["\\publish", "your paper gets its own page and a link to its pdf, and search engines and Google Scholar can read it."],
+              ["\\discover", "it shows up in the feed and on the map, and the theorems and equations inside it surface on their own."],
+              ["\\build", "people comment, upvote, follow you, and write ideas that build on your paper. you hear about each of them."],
+            ].map(([cmd, text], i) => (
+              <li key={cmd} className="flex flex-col gap-3 bg-ink p-6">
+                <p className="font-mono text-[13px]">
+                  <span className="text-faint">0{i + 1}</span> <span className="ml-2 text-accent">{cmd}</span>
+                </p>
+                <p className="text-[16px] leading-7 text-soft">{text}</p>
+              </li>
+            ))}
+          </ol>
+        </Section>
+
+        <section id="questions" aria-labelledby="questions-title" className="scroll-mt-6 border-t border-rule py-16 lg:py-24">
+          <p className="font-mono text-[13px]">
+            <span className="text-faint">5</span> <span className="ml-2 text-accent">\faq</span>
+          </p>
+          <h2 id="questions-title" className="mt-4 text-[2.5rem] leading-[1.08] md:text-5xl">
+            questions.
+          </h2>
+          <div className="mt-10 max-w-[48rem] border-t border-rule">
+            {QUESTIONS.map(({ q, a }) => (
+              <details key={q} className="group border-b border-rule">
+                <summary className="flex cursor-pointer list-none items-baseline gap-4 py-5 text-[19px] text-paper transition-colors hover:text-accent [&::-webkit-details-marker]:hidden">
+                  <span aria-hidden="true" className="w-3 shrink-0 font-mono text-[14px] text-faint transition-transform group-open:rotate-90">
+                    ›
+                  </span>
+                  {q}
+                </summary>
+                <p className="pb-6 pl-7 text-[16px] leading-7 text-soft">{a}</p>
+              </details>
+            ))}
+          </div>
+        </section>
+
+        <section className="border-t border-rule py-16 lg:py-24">
+          <p className="font-mono text-[13px] text-muted">% that&apos;s everything</p>
+          <p className="mt-4 text-4xl leading-tight md:text-5xl">write something worth reading.</p>
+          <div className="mt-8 flex flex-wrap items-center gap-3">
+            <Link
+              href="/create"
+              className="border border-accent bg-accent px-5 py-3 font-mono text-[14px] text-ink transition-colors hover:bg-transparent hover:text-accent"
+            >
+              \create <span aria-hidden="true">→</span> start writing
+            </Link>
+            <Link href="/" className="border border-rule-strong px-5 py-3 font-mono text-[14px] text-paper transition-colors hover:border-accent hover:text-accent">
+              \discover
+            </Link>
+          </div>
+        </section>
       </div>
 
-      {/* Introduction */}
-      <section
-        id="discover"
-        className="mx-auto max-w-[1500px] px-6 py-24 lg:px-12 lg:py-32"
-      >
-        <div className="max-w-[850px]">
-  <p className="mb-6 font-mono text-sm text-muted">
-    % an independent research platform
-  </p>
-
-  <h1 className="max-w-[850px] text-5xl font-normal leading-[1.05] md:text-7xl lg:text-8xl">
-    ideas deserve a place to be developed, challenged, and shared.
-  </h1>
-
-  <p className="mt-9 max-w-xl text-base leading-8 text-soft md:text-lg">
-    locus brings together people interested in mathematics,
-    science, and intellectual discovery. publish your work,
-    explore research, and participate in the exchange of ideas.
-  </p>
-
-  <div className="mt-10 flex flex-wrap gap-3">
-    <a
-      href="#publishing"
-      className="border border-paper bg-paper px-6 py-3 text-sm text-ink transition-colors duration-200 hover:bg-ink hover:text-paper"
-    >
-      start publishing →
-    </a>
-
-    <a
-      href="#research"
-      className="border border-paper px-6 py-3 text-sm transition-colors duration-200 hover:bg-paper hover:text-ink"
-    >
-      explore research
-    </a>
-  </div>
-</div>
-      </section>
-
-      {/* Three-column section */}
-      <section
-        id="publishing"
-        className="mx-auto max-w-[1500px] px-6 pb-16 lg:px-12 lg:pb-24"
-      >
-        <div className="grid gap-8 md:grid-cols-3 md:gap-6">
-          {features.map((feature) => (
-            <article key={feature.title} className="border-t border-paper pt-5">
-              <h2 className="text-2xl font-semibold">
-                {feature.title}
-              </h2>
-
-              <p className="mt-5 max-w-sm text-base leading-7 text-soft">
-                {feature.description}
-              </p>
-
-              <a
-                href="#research"
-                className="mt-12 inline-block border-b border-paper pb-1 text-sm font-medium transition-opacity duration-200 hover:opacity-60"
-              >
-                learn more →
-              </a>
-            </article>
-          ))}
-        </div>
-      </section>
-
-      {/* Discover Research */}
-<section
-  id="research"
-  className="mx-auto max-w-[1500px] px-6 py-20 lg:px-12 lg:py-24"
->
-  <div className="flex items-end justify-between border-b border-paper pb-6">
-    <div>
-      <p className="mb-5 font-mono text-sm text-muted">\discover</p>
-      <h2 className="text-4xl font-semibold md:text-5xl">
-        featured research
-      </h2>
-    </div>
-<div className="flex flex-wrap gap-2 border-b border-rule-strong py-5">
-  {categories.map((category) => (
-    <button
-      key={category}
-      onClick={() => setActiveCategory(category)}
-      className={`border px-4 py-2 text-xs transition-colors duration-200 ${
-        activeCategory === category
-          ? "border-paper bg-paper text-ink"
-          : "border-rule-strong text-paper hover:bg-paper hover:text-ink"
-      }`}
-    >
-      {category.toLowerCase()}
-    </button>
-  ))}
-</div>
-<div className="flex flex-wrap items-center justify-between gap-4 border-b border-rule-strong py-5">
-  <p className="text-xs text-muted">
-    sort by
-  </p>
-
-  <div className="flex flex-wrap gap-2">
-    {[
-      { label: "latest", value: "LATEST" },
-      { label: "most read", value: "MOST_READ" },
-      { label: "most discussed", value: "MOST_DISCussed" },
-    ].map((option) => (
-      <button
-        key={option.value}
-        onClick={() => setSortBy(option.value)}
-        className={`border px-4 py-2 text-xs transition-colors duration-200 ${
-          sortBy === option.value
-            ? "border-paper bg-paper text-ink"
-            : "border-rule-strong text-paper hover:bg-paper hover:text-ink"
-        }`}
-      >
-        {option.label}
-      </button>
-    ))}
-  </div>
-</div>
-    <a
-      href="#research"
-      className="hidden text-sm underline underline-offset-4 transition-opacity hover:opacity-60 md:inline-block"
-    >
-      explore all research →
-    </a>
-  </div>
-
-  <div>
-    {sortedPublications.map((publication) => (
-      <article
-        key={publication.title}
-        className="grid gap-5 border-b border-rule-strong py-10 transition-colors duration-200 md:grid-cols-[220px_minmax(0,1fr)] md:gap-12"
-      >
-     <div>
-        <p className="text-xs font-medium text-muted">
-    {publication.category.toLowerCase()}
-       </p>
-  
-        <p className="mt-3 text-sm text-paper">
-    {publication.type}
-        </p>
-
-        <p className="mt-2 text-sm text-muted">
-    {publication.author}
-        </p>
-
-        <p className="mt-1 text-xs text-muted">
-    {publication.date} · {publication.readTime}
-        </p>
-    </div>
-
-        <div>
-          <h3 className="max-w-3xl text-3xl font-semibold leading-tight md:text-4xl">
-            {publication.title}
-          </h3>
-
-          <p className="mt-4 max-w-2xl text-base leading-8 text-soft">
-            {publication.description}
-          </p>
-
-          <a
-            href="#research"
-            className="mt-5 inline-block text-sm font-medium underline underline-offset-4 transition-opacity hover:opacity-60"
-          >
-            read publication →
-          </a>
-          <p className="mt-5 text-xs text-muted">
-  {publication.views.toLocaleString()} reads · {publication.comments} comments
-</p>
-        </div>
-      </article>
-    ))}
-  </div>
-</section>
-{/* Questions */}
-<section
-  id="questions"
-  className="mx-auto max-w-[1500px] px-6 py-20 lg:px-12 lg:py-24"
->
-  <div className="border-b border-paper pb-6">
-    <p className="mb-5 font-mono text-sm text-muted">\faq</p>
-    <h2 className="text-4xl font-semibold md:text-5xl">
-      questions
-    </h2>
-  </div>
-
-  <div className="grid gap-x-16 md:grid-cols-2">
-    {questions.map((question) => (
-      <article
-        key={question.title}
-        className="border-b border-rule-strong py-8"
-      >
-        <h3 className="text-xl font-semibold">
-          {question.title}
-        </h3>
-        <p className="mt-4 max-w-lg text-base leading-7 text-soft">
-          {question.description}
-        </p>
-      </article>
-    ))}
-  </div>
-</section>
-      {/* Footer */}
       <SiteFooter />
     </main>
   );

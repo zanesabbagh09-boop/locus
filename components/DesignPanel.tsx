@@ -46,7 +46,7 @@ function Group({ cmd, note, children }: { cmd: string; note: string; children: R
 }
 
 // Ready-made colors as squares, then "any color" (the system picker) showing the current hex.
-function Swatches({ label, swatches, value, onPick }: { label: string; swatches: Swatch[]; value: string; onPick: (v: string) => void }) {
+export function Swatches({ label, swatches, value, onPick }: { label: string; swatches: Swatch[]; value: string; onPick: (v: string) => void }) {
   const isSwatch = swatches.some((s) => s.value.toLowerCase() === value.toLowerCase());
   return (
     <div className="flex flex-wrap items-center gap-1.5">
@@ -78,7 +78,7 @@ function Swatches({ label, swatches, value, onPick }: { label: string; swatches:
 }
 
 // The fonts can't all be shown on screen (they're the PDF's), so the sample uses the nearest web font.
-const FONT_STACK: Record<string, string> = {
+export const FONT_STACK: Record<string, string> = {
   "Computer Modern": "var(--font-cm-serif), serif",
   "Latin Modern": "var(--font-cm-serif), serif",
   Times: '"Times New Roman", Times, serif',

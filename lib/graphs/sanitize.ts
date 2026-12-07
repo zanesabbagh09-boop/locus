@@ -87,8 +87,16 @@ export function sanitizeGraph(raw: unknown): GraphSpec | null {
     } else if (r.kind === "vectorfield" && typeof r.fx === "string" && typeof r.fy === "string") {
       const density = Math.max(4, Math.min(25, Math.round(num(r.density) ?? 12)));
       series.push({ kind: "vectorfield", fx: r.fx.slice(0, 200), fy: r.fy.slice(0, 200), density, normalize: r.normalize === true ? true : undefined, label: str(r.label), ...style });
+    } else if (r.kind === "surface" && typeof r.expr === "string") {
+      series.push({ kind: "surface", expr: r.expr.slice(0, 200), look: r.look === "solid" || r.look === "wire" ? r.look : undefined, label: str(r.label), ...style });
+    } else if (r.kind === "curve3d" && typeof r.xExpr === "string" && typeof r.yExpr === "string" && typeof r.zExpr === "string") {
+      const tMin = num(r.tMin) ?? 0;
+      const tMax = num(r.tMax) ?? 2 * Math.PI;
+      series.push({ kind: "curve3d", xExpr: r.xExpr.slice(0, 200), yExpr: r.yExpr.slice(0, 200), zExpr: r.zExpr.slice(0, 200), tMin, tMax, label: str(r.label), ...style });
     }
   }
+
+  const view = g.view && typeof g.view === "object" ? (g.view as Record<string, unknown>) : null; // 3D: the angle it's seen from
 
   // notes: text at (x, y), optional arrow to a point
   const notes = Array.isArray(g.notes)
@@ -107,6 +115,10 @@ export function sanitizeGraph(raw: unknown): GraphSpec | null {
 
   return {
     id: str(g.id, 20),
+    zLabel: typeof g.zLabel === "string" ? str(g.zLabel) : undefined,
+    zMin: num(g.zMin),
+    zMax: num(g.zMax),
+    view: view && num(view.az) !== undefined && num(view.el) !== undefined ? { az: view.az as number, el: view.el as number } : undefined,
     title: str(g.title),
     xLabel: str(g.xLabel),
     yLabel: str(g.yLabel),

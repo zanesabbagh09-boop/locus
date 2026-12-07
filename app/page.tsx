@@ -8,13 +8,12 @@ import SiteFooter from "@/components/SiteFooter";
 import ReportLink from "@/components/ReportLink";
 import Avatar from "@/components/Avatar";
 import SearchBox from "@/components/SearchBox";
-import { FeedGrid, FeedSkeleton, FragmentCard, IdeaPost, LeadStory, PaperCard, PaperQuote, type LeadPost } from "@/components/FeedCards";
+import { FeedSkeleton } from "@/components/FeedCards";
 import BuildOnBox from "@/components/BuildOnBox";
 import { type CloudItem } from "@/components/PointCloud";
-import LocusMachine from "@/components/LocusMachine";
-import Nebula from "@/components/Nebula";
+import Flower from "@/components/Flower";
+import Feed, { type FeedPost } from "@/components/Feed";
 import { listPublications, searchPublications, PUBLICATIONS_PAGE, type PublicationSummary } from "@/lib/publications";
-import type { Fragment } from "@/lib/publications/fragments";
 import { listIdeas, deleteIdea, searchIdeas, IDEAS_PAGE, type Idea } from "@/lib/ideas";
 import { fold, searchable, searchScore, searchTerms, serverTerm } from "@/lib/search";
 import { createClient } from "@/lib/supabase/client";
@@ -30,10 +29,6 @@ import { controversy, endorsementsFor, postKey, setVote, type EndorseState, type
 type FeedItem =
   | { kind: "article"; id: string; date: number; publication: PublicationSummary }
   | { kind: "idea"; id: string; date: number; idea: Idea };
-
-// The mosaic also has pieces from inside papers: after a paper, one of its theorems (or an equation).
-type Tile = FeedItem | { kind: "fragment"; id: string; date: number; publication: PublicationSummary; fragment: Fragment };
-const pieceOf = (p: PublicationSummary) => p.fragments?.find((f) => f.kind === "theorem") ?? p.fragments?.[0];
 
 function fieldOf(item: FeedItem) {
   return item.kind === "article" ? item.publication.field : item.idea.field;
@@ -54,14 +49,6 @@ const FILTER_ON = "text-paper underline decoration-2";
 const FILTER_OFF = "text-faint hover:text-paper";
 const DAY = 24 * 60 * 60 * 1000;
 
-// Big screens open with the map showing; phones start with it folded (no hover on touch). Read after hydration.
-const bigScreenQuery = "(min-width: 1024px)";
-function onScreenChange(change: () => void) {
-  const media = window.matchMedia(bigScreenQuery);
-  media.addEventListener("change", change);
-  return () => media.removeEventListener("change", change);
-}
-
 // A search lives in the address (?q=…), so it can be shared and Back comes back to it.
 function onAddressChange(change: () => void) {
   window.addEventListener("popstate", change);
@@ -76,10 +63,6 @@ export default function Home() {
   const [myUserId, setMyUserId] = useState<string | null>(null); // to show Delete on your own ideas
   const [confirmingDeleteId, setConfirmingDeleteId] = useState<string | null>(null);
   const [avatars, setAvatars] = useState<Record<string, string>>({}); // author id → photo link
-  const bigScreen = useSyncExternalStore(onScreenChange, () => window.matchMedia(bigScreenQuery).matches, () => false);
-  const [chosenMap, setShowMap] = useState<boolean | null>(null); // null = you haven't opened or closed it
-  const showMap = chosenMap ?? bigScreen;
-  const [mapView, setMapView] = useState<"locus" | "nebula">("locus");
   const [loadedAt, setLoadedAt] = useState<number | null>(null); // when the feed arrived: "this week" counts back from here
 
   // Search: what you type (or what the address says), looked for a moment later so typing stays quick.
@@ -337,7 +320,7 @@ export default function Home() {
   // "in biology · following": what else the results are narrowed to.
   const scope = [activeField !== "ALL" ? `in ${activeField.toLowerCase()}` : "", feedMode !== "all" ? feedMode : ""].filter(Boolean).join(" · ");
 
-  // What the point cloud draws: papers with their sections, ideas as single dots.
+  // What the flower draws: every paper and idea, as a light on its field's petal.
   const cloudItems = useMemo<CloudItem[]>(
     () =>
       (all ?? []).map((item) =>
@@ -433,13 +416,6 @@ export default function Home() {
     openThread === postKey("idea", idea.id) ? (
       <Discussion kind="idea" targetId={idea.id} me={myUserId} postAuthorId={idea.authorId} onCount={(n) => setCommentCounts((c) => ({ ...c, [postKey("idea", idea.id)]: n }))} />
     ) : null;
-  // A question's answers are its discussion: the count, and the same toggle.
-  const ideaAnswers = (idea: Idea) => ({
-    count: commentCounts[postKey("idea", idea.id)] ?? 0,
-    open: openThread === postKey("idea", idea.id),
-    onToggle: () => toggleThread(postKey("idea", idea.id)),
-  });
-
   // The lead story: the best-received post of the last week (an endorsement counts 3, a comment 2),
   // or of the month when the week was quiet. Not in "controversial", which has its own order.
   const keyOf = (item: FeedItem) => postKey(item.kind === "article" ? "paper" : "idea", item.id);
@@ -455,208 +431,150 @@ export default function Home() {
       break;
     }
   }
-  const leadPost: LeadPost | null = lead ? (lead.item.kind === "article" ? { kind: "paper", publication: lead.item.publication } : { kind: "idea", idea: lead.item.idea }) : null;
-  const mosaic = feed?.filter((item) => item !== lead?.item) ?? null;
-  // The tiles: every post, and after each paper one piece from inside it (the lead's piece opens the mosaic).
-  // Not in "controversial", which ranks posts.
-  const tiles: Tile[] = [];
-  const addPiece = (item: FeedItem) => {
-    if (feedMode === "controversial" || item.kind !== "article") return;
-    const fragment = pieceOf(item.publication);
-    if (fragment) tiles.push({ kind: "fragment", id: `${item.id}:piece`, date: item.date, publication: item.publication, fragment });
-  };
-  if (mosaic) {
-    if (lead) addPiece(lead.item);
-    for (const item of mosaic) {
-      tiles.push(item);
-      addPiece(item);
+  // ---------- the pieces of the page ----------
+
+  const hasPosts = all !== null && all.length > 0;
+  const flower = (className: string, opts: { legend?: boolean; quiet?: boolean } = {}) =>
+    hasPosts ? (
+      <Flower items={cloudItems} activeField={activeField} onPickField={setActiveField} focus={feedFocus} onPickPost={pickPost} className={className} {...opts} />
+    ) : (
+      <div aria-hidden="true" className={className} />
+    );
+  const title = (size = "text-5xl md:text-6xl lg:text-7xl") => (
+    <h1 className={`${size} font-normal leading-none text-accent transition-colors duration-300`} style={activeField === "ALL" ? undefined : { color: fieldColor(activeField) }}>
+      discover
+    </h1>
+  );
+  // Search, then the filters (one row that scrolls sideways); the bar sticks to the top while you scroll.
+  const bar = (
+    <div className="sticky top-0 z-20 mt-6 border-y border-rule bg-ink/95 backdrop-blur">
+      <div className="flex flex-col sm:flex-row sm:items-center">
+        <div className="flex items-center border-b border-rule py-3 sm:w-60 sm:shrink-0 sm:self-stretch sm:border-b-0 sm:border-r sm:py-0 sm:pr-5">
+          <SearchBox value={query} onChange={search} />
+        </div>
+        <div className="flex min-w-0 flex-1 items-center gap-5 overflow-x-auto py-4 [scrollbar-width:none] sm:pl-5 [&::-webkit-scrollbar]:hidden">
+          {((myUserId ? ["all", "following", "controversial"] : ["all", "controversial"]) as ("all" | "following" | "controversial")[]).map((m) => (
+            <button key={m} aria-pressed={feedMode === m} onClick={() => setFeedMode(m)} className={`${FILTER} ${feedMode === m ? FILTER_ON : FILTER_OFF}`}>
+              {m === "all" ? "for you" : m === "following" ? `following (${followees.size})` : "controversial"}
+            </button>
+          ))}
+          <span aria-hidden className="mx-1 h-6 w-px shrink-0 bg-rule" />
+          {["ALL", ...FIELDS].map((field) => (
+            <button key={field} aria-pressed={activeField === field} onClick={() => setActiveField(field)} className={`${FILTER} ${activeField === field ? FILTER_ON : FILTER_OFF}`} style={activeField === field && field !== "ALL" ? { color: fieldColor(field) } : undefined}>
+              {field.toLowerCase()}
+            </button>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+
+  // What a search found, the loading shape, and the empty states.
+  const notices = (
+    <>
+      {searching && feed !== null && feed.length > 0 && (
+        <div className="mt-5 flex flex-wrap items-center gap-x-5 gap-y-2 font-mono text-[12.5px]">
+          <span className="text-faint">
+            % {feed.length} {feed.length === 1 ? "result" : "results"} for “{deferredQuery.trim()}”{scope && ` ${scope}`}
+          </span>
+          {people.map(([id, name]) => (
+            <Link key={id} href={`/u/${id}`} className="inline-flex items-center gap-1.5 text-soft transition-colors hover:text-paper">
+              <Avatar url={avatars[id]} name={name} size={18} />
+              <span className="font-serif text-[15px]">{name}</span>
+            </Link>
+          ))}
+        </div>
+      )}
+
+      {feed === null && (
+        <div className="mt-6">
+          <p className="sr-only">loading…</p>
+          <FeedSkeleton />
+        </div>
+      )}
+
+      {searching && feed !== null && feed.length === 0 && (
+        <div className="py-16">
+          <p className="text-base leading-7 text-paper">
+            Nothing matches “{deferredQuery.trim()}”{scope && ` ${scope}`}.
+          </p>
+          <p className="mt-2 font-mono text-[12.5px] text-faint">% every word has to appear in a title, an abstract, its contents, an idea, or a name</p>
+          <div className="mt-4 flex flex-wrap gap-5 font-mono text-[13px]">
+            {scope && (
+              <button
+                type="button"
+                onClick={() => {
+                  setFeedMode("all");
+                  setActiveField("ALL");
+                }}
+                className="text-accent underline-offset-4 hover:underline"
+              >
+                search everything →
+              </button>
+            )}
+            <button type="button" onClick={() => search("")} className="text-accent underline-offset-4 hover:underline">
+              clear the search
+            </button>
+          </div>
+        </div>
+      )}
+
+      {!searching && feed !== null && feed.length === 0 && (
+        <div className="py-16">
+          <p className="text-base leading-7 text-paper">
+            {failed
+              ? "Discover could not be loaded. Please try again."
+              : feedMode === "following"
+                ? "Nothing from people you follow yet. Visit a profile and press Follow."
+                : feedMode === "controversial"
+                  ? "Nothing controversial yet. A post lands here when its votes are close to evenly split."
+                  : activeField === "ALL"
+                    ? "Nothing has been shared yet."
+                    : `Nothing has been shared in ${activeField} yet.`}
+          </p>
+          {!failed && (
+            <Link href="/publish" className="mt-4 inline-block text-sm font-medium text-accent underline underline-offset-4 hover:opacity-80">
+              Share the first one →
+            </Link>
+          )}
+        </div>
+      )}
+    </>
+  );
+
+  // The posts as plain records, for the feed (components/Feed.tsx).
+  const posts: FeedPost[] = (feed ?? []).map((item) => {
+    if (item.kind === "article") {
+      const p = item.publication;
+      const report = myUserId !== p.authorId ? <ReportLink small kind="publication" targetId={item.id} /> : null;
+      return { kind: "paper", id: item.id, date: shortDate(item.date), field: p.field, author: p.authorName, authorId: p.authorId, avatar: avatars[p.authorId], p, bar: <>{paperBar(p)}{report}</>, thread: paperThread(p) };
     }
-  }
+    const idea = item.idea;
+    return { kind: "idea", id: item.id, date: shortDate(item.date), field: idea.field, author: idea.authorName, authorId: idea.authorId, avatar: avatars[idea.authorId], idea, parent: (idea.buildsOn && papersById.get(idea.buildsOn)) || null, bar: ideaActions(idea), thread: ideaThread(idea) };
+  });
+  // Pointing at a post lights it on the flower.
+  const pointing = { onPointerOver: pointAt, onPointerLeave: (e: ReactPointerEvent) => e.pointerType === "mouse" && focusOn(null) };
 
   return (
     <main className="min-h-screen bg-ink text-paper">
       <SiteHeader active="discover" />
 
-      <div className="mx-auto max-w-[1180px] px-6 pt-8 lg:pt-10">
-        <h1 className="text-5xl font-normal leading-none text-accent transition-colors duration-300 md:text-6xl lg:text-7xl" style={activeField === "ALL" ? undefined : { color: fieldColor(activeField) }}>discover</h1>
-        <p className="mt-4 max-w-2xl text-lg leading-7 text-paper">
-          every paper and idea, written on its field&apos;s line as time goes on. the pen reads them back one by one: point at a post, on the map or in the feed, to send it there; click one on the map to find it below.
-        </p>
+      {/* The flower fills the screen first; the feed starts under it. */}
+      <div className="relative overflow-hidden border-b border-rule">
+        {flower("h-[calc(100svh-4.25rem)] min-h-[520px] lg:h-svh", { legend: false })}
+        <div className="pointer-events-none absolute left-6 top-8 lg:left-12">
+          {title("text-6xl md:text-7xl lg:text-8xl")}
+          <p className="mt-3 max-w-sm text-[16px] leading-7 text-soft">every paper and idea, in bloom.</p>
+        </div>
+        <a href="#feed" className="absolute bottom-5 right-6 font-mono text-[13px] text-accent underline-offset-4 hover:underline lg:right-12">
+          the feed ↓
+        </a>
       </div>
-
-      <div className="mx-auto flex max-w-[1180px] gap-12 px-6">
-      <section className="min-w-0 flex-1 pb-24">
-        {all !== null && all.length > 0 && (
-          <div className="pt-6">
-            <button
-              onClick={() => setShowMap(!showMap)}
-              aria-expanded={showMap}
-              className="text-xs text-accent/70 transition-colors hover:text-accent"
-            >
-              {showMap ? "▾ hide map" : "▸ show map"}
-            </button>
-            {showMap && (
-              <div className="mt-4">
-                {/* two ways to see the same posts */}
-                <div className="mb-2 flex gap-5 font-mono text-[13px]">
-                  {(["locus", "nebula"] as const).map((v) => (
-                    <button key={v} type="button" aria-pressed={mapView === v} onClick={() => setMapView(v)} className={mapView === v ? "text-paper" : "text-faint hover:text-paper"}>
-                      {"\\" + v}
-                    </button>
-                  ))}
-                </div>
-                {mapView === "locus" ? (
-                  <LocusMachine items={cloudItems} activeField={activeField} onPickField={setActiveField} focus={feedFocus} onPickPost={pickPost} />
-                ) : (
-                  <Nebula items={cloudItems} activeField={activeField} onPickField={setActiveField} focus={feedFocus} onPickPost={pickPost} />
-                )}
-              </div>
-            )}
-          </div>
-        )}
-
-        {/* Search, then the filters (one row that scrolls sideways); the bar sticks to the top while you scroll */}
-        <div className="sticky top-0 z-20 mt-6 border-y border-rule bg-ink/95 backdrop-blur">
-          <div className="flex flex-col sm:flex-row sm:items-center">
-            <div className="flex items-center border-b border-rule py-3 sm:w-60 sm:shrink-0 sm:self-stretch sm:border-b-0 sm:border-r sm:py-0 sm:pr-5">
-              <SearchBox value={query} onChange={search} />
-            </div>
-            <div className="flex min-w-0 flex-1 items-center gap-5 overflow-x-auto py-4 [scrollbar-width:none] sm:pl-5 [&::-webkit-scrollbar]:hidden">
-              {((myUserId ? ["all", "following", "controversial"] : ["all", "controversial"]) as ("all" | "following" | "controversial")[]).map((m) => (
-                <button key={m} aria-pressed={feedMode === m} onClick={() => setFeedMode(m)} className={`${FILTER} ${feedMode === m ? FILTER_ON : FILTER_OFF}`}>
-                  {m === "all" ? "for you" : m === "following" ? `following (${followees.size})` : "controversial"}
-                </button>
-              ))}
-              <span aria-hidden className="mx-1 h-6 w-px shrink-0 bg-rule" />
-              {["ALL", ...FIELDS].map((field) => (
-                <button key={field} aria-pressed={activeField === field} onClick={() => setActiveField(field)} className={`${FILTER} ${activeField === field ? FILTER_ON : FILTER_OFF}`} style={activeField === field && field !== "ALL" ? { color: fieldColor(field) } : undefined}>
-                  {field.toLowerCase()}
-                </button>
-              ))}
-            </div>
-          </div>
-        </div>
-
-        {/* What a search found: how many, and anyone whose name matches */}
-        {searching && feed !== null && feed.length > 0 && (
-          <div className="mt-5 flex flex-wrap items-center gap-x-5 gap-y-2 font-mono text-[12.5px]">
-            <span className="text-faint">
-              % {feed.length} {feed.length === 1 ? "result" : "results"} for “{deferredQuery.trim()}”{scope && ` ${scope}`}
-            </span>
-            {people.map(([id, name]) => (
-              <Link key={id} href={`/u/${id}`} className="inline-flex items-center gap-1.5 text-soft transition-colors hover:text-paper">
-                <Avatar url={avatars[id]} name={name} size={18} />
-                <span className="font-serif text-[15px]">{name}</span>
-              </Link>
-            ))}
-          </div>
-        )}
-
-        {feed === null && (
-          <div className="mt-6">
-            <p className="sr-only">loading…</p>
-            <FeedSkeleton />
-          </div>
-        )}
-
-        {searching && feed !== null && feed.length === 0 && (
-          <div className="py-16">
-            <p className="text-base leading-7 text-paper">
-              Nothing matches “{deferredQuery.trim()}”{scope && ` ${scope}`}.
-            </p>
-            <p className="mt-2 font-mono text-[12.5px] text-faint">% every word has to appear in a title, an abstract, its contents, an idea, or a name</p>
-            <div className="mt-4 flex flex-wrap gap-5 font-mono text-[13px]">
-              {scope && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    setFeedMode("all");
-                    setActiveField("ALL");
-                  }}
-                  className="text-accent underline-offset-4 hover:underline"
-                >
-                  search everything →
-                </button>
-              )}
-              <button type="button" onClick={() => search("")} className="text-accent underline-offset-4 hover:underline">
-                clear the search
-              </button>
-            </div>
-          </div>
-        )}
-
-        {!searching && feed !== null && feed.length === 0 && (
-          <div className="py-16">
-            <p className="text-base leading-7 text-paper">
-              {failed
-                ? "Discover could not be loaded. Please try again."
-                : feedMode === "following"
-                  ? "Nothing from people you follow yet. Visit a profile and press Follow."
-                  : feedMode === "controversial"
-                  ? "Nothing controversial yet. A post lands here when its votes are close to evenly split."
-                  : activeField === "ALL"
-                  ? "Nothing has been shared yet."
-                  : `Nothing has been shared in ${activeField} yet.`}
-            </p>
-            {!failed && (
-              <Link href="/publish" className="mt-4 inline-block text-sm font-medium text-accent underline underline-offset-4 hover:opacity-80">
-                Share the first one →
-              </Link>
-            )}
-          </div>
-        )}
-
-        {/* Pointing at a post lights it on the map. */}
-        <div onPointerOver={pointAt} onPointerLeave={(e) => e.pointerType === "mouse" && focusOn(null)}>
-          {lead && leadPost && (
-            <div className="mt-6">
-              <LeadStory
-                post={leadPost}
-                badge={lead.badge}
-                date={shortDate(lead.item.date)}
-                avatarUrl={avatars[lead.item.kind === "article" ? lead.item.publication.authorId : lead.item.idea.authorId]}
-                bar={lead.item.kind === "article" ? paperBar(lead.item.publication) : ideaActions(lead.item.idea)}
-                report={lead.item.kind === "article" && myUserId !== lead.item.publication.authorId ? <ReportLink small kind="publication" targetId={lead.item.id} /> : null}
-                thread={lead.item.kind === "article" ? paperThread(lead.item.publication) : ideaThread(lead.item.idea)}
-              />
-            </div>
-          )}
-
-          {tiles.length > 0 && (
-            <div className={lead ? "mt-3" : "mt-6"}>
-              <FeedGrid>
-                {tiles.map((item) =>
-                  item.kind === "fragment" ? (
-                    <FragmentCard key={item.id} publication={item.publication} fragment={item.fragment} date={shortDate(item.date)} />
-                  ) : item.kind === "article" ? (
-                    <PaperCard
-                      key={item.id}
-                      publication={item.publication}
-                      avatarUrl={avatars[item.publication.authorId]}
-                      date={shortDate(item.date)}
-                      bar={paperBar(item.publication)}
-                      report={myUserId !== item.publication.authorId ? <ReportLink small kind="publication" targetId={item.id} /> : null}
-                      thread={paperThread(item.publication)}
-                    />
-                  ) : (
-                    <IdeaPost
-                      key={item.id}
-                      idea={item.idea}
-                      avatarUrl={avatars[item.idea.authorId]}
-                      date={shortDate(item.date)}
-                      quote={item.idea.buildsOn && papersById.get(item.idea.buildsOn) ? <PaperQuote publication={papersById.get(item.idea.buildsOn)!} /> : null}
-                      answers={ideaAnswers(item.idea)}
-                      thread={ideaThread(item.idea)}
-                      actions={ideaActions(item.idea)}
-                    />
-                  ),
-                )}
-              </FeedGrid>
-            </div>
-          )}
-        </div>
+      <section id="feed" className="locus-feed mx-auto max-w-[1180px] overflow-x-clip px-6 pb-24" {...pointing}>
+        {bar}
+        {notices}
+        {posts.length > 0 && <Feed posts={posts} leadId={lead?.item.id ?? null} badge={lead?.badge ?? null} />}
       </section>
-      </div>
 
       <SiteFooter />
     </main>

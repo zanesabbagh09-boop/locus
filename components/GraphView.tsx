@@ -3,6 +3,8 @@ import type { GraphSpec } from "@/lib/graphs/types";
 import { prepareGraph, type PreparedSeries } from "@/lib/graphs/range";
 import { isHexColor, seriesColor } from "@/lib/graphs/colors";
 import { yLabelUpright } from "@/lib/graphs/pgf";
+import { is3D, type View } from "@/lib/graphs/three";
+import Graph3D from "@/components/Graph3D";
 
 // The on-screen look (the PDF is drawn separately, by pgfplots):
 // two thin axis lines, a faint dot at every tick crossing instead of grid lines, crisp lines (glow is an option),
@@ -75,9 +77,15 @@ type Props = {
   width?: number;
   height?: number;
   compact?: boolean; // no numbers or labels: for small previews
+  onView?: (view: View) => void; // 3D only: you turned it (the editor keeps the view for the PDF)
 };
 
-export default function GraphView({ graph, color = "#268bd2", width = 480, height = 300, compact = false }: Props) {
+// 3D graphs (a surface, a curve through space) have their own drawing, which you can drag around.
+export default function GraphView(props: Props) {
+  return is3D(props.graph) ? <Graph3D {...props} /> : <Graph2D {...props} />;
+}
+
+function Graph2D({ graph, color = "#268bd2", width = 480, height = 300, compact = false }: Props) {
   const uid = useId().replace(/[^a-zA-Z0-9_-]/g, "");
   const clipId = `clip${uid}`;
   const glowId = `glow${uid}`;

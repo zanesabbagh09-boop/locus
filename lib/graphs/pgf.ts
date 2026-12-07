@@ -1,6 +1,7 @@
 import type { GraphSpec } from "./types";
 import { parse, toPgf } from "./expr";
 import { prepareGraph } from "./range";
+import { HEIGHT_COLORS, is3D, prepare3D, viewOf } from "./three";
 
 // Lines the paper needs once, before \begin{document}, to draw graphs.
 export const PGFPLOTS_PREAMBLE = "\\usepackage{pgfplots}\n\\pgfplotsset{compat=1.18}";
@@ -13,6 +14,7 @@ const MARKS = { circle: "*", square: "square*", triangle: "triangle*", none: "no
 // GraphSpec → a LaTeX figure (pgfplots). Formulas must already be valid (parse() throws otherwise).
 // Colors the author picked are used; series left on "default" are drawn in black.
 export function graphToLatex(g: GraphSpec): string {
+  if (is3D(g)) return graph3DToLatex(g);
   const P = prepareGraph(g); // the same y window, asymptote breaks and scale as on screen
   const eg = P.eg; // statistics series → plain lines and bars (box plots also set the x window)
   const prepOf = new Map(P.series.map((p) => [p.s, p])); // each series' pieces of line, exactly as drawn on screen
@@ -149,6 +151,82 @@ export function graphToLatex(g: GraphSpec): string {
     "    ]",
     ...plots,
     ...notes,
+    "    \\end{axis}",
+    "  \\end{tikzpicture}",
+  ];
+  if (g.title.trim()) lines.push(`  \\caption{${escapeText(g.title)}}`);
+  lines.push(`  \\label{fig:${g.id}}`, "\\end{figure}");
+  return lines.join("\n");
+}
+
+// A 3D graph → a pgfplots figure seen from the view it was left at on screen. Every mesh point is written out
+// as a number (worked out by prepare3D, the same ones the screen draws), so TeX has no formulas to evaluate:
+// it compiles quickly, and the PDF can't differ from the preview.
+function graph3DToLatex(g: GraphSpec): string {
+  const P = prepare3D(g);
+  const view = viewOf(g);
+  const lim = (n: number) => String(Number(n.toPrecision(6)));
+  const colorNames = new Map<string, string>();
+  const colorName = (c: unknown) => {
+    const h = hex(c);
+    if (!h) return null;
+    if (!colorNames.has(h)) colorNames.set(h, `lc${g.id}${colorNames.size}`);
+    return colorNames.get(h)!;
+  };
+  const named = [...P.surfaces, ...P.curves].some((x) => x.s.label.trim() !== "");
+  const plots: string[] = [];
+  const entry = (label: string) => {
+    if (named) plots.push(label.trim() ? `      \\addlegendentry{${escapeText(label)}}` : "      \\addlegendentry{}");
+  };
+  P.surfaces.forEach(({ s, n, z }, k) => {
+    const rows: string[] = [];
+    for (let j = 0; j <= n; j++) {
+      const y = P.y[0] + ((P.y[1] - P.y[0]) * j) / n;
+      const row: string[] = [];
+      for (let i = 0; i <= n; i++) {
+        const zv = z[j * (n + 1) + i];
+        row.push(`(${num(P.x[0] + ((P.x[1] - P.x[0]) * i) / n)},${num(y)},${Number.isNaN(zv) ? "nan" : num(zv)})`);
+      }
+      rows.push("        " + row.join(" "));
+    }
+    const c = colorName(s.color) ?? "black";
+    const look = s.look ?? "height";
+    const style =
+      look === "wire"
+        ? ["mesh", `draw=${c}`]
+        : ["surf", "shader=faceted", "faceted color=black!50", look === "solid" ? `colormap={solid${k}}{color=(${c}!20) color=(${c}!90)}` : "colormap name=locusheight"];
+    plots.push(`      \\addplot3[${[...style, `mesh/rows=${n + 1}`, "z buffer=sort", "unbounded coords=jump", "line width=0.15pt"].join(", ")}] coordinates {\n${rows.join("\n")}\n      };`);
+    entry(s.label);
+  });
+  for (const { s, pts } of P.curves) {
+    const c = colorName(s.color);
+    const opts = [
+      c ? `color=${c}` : "",
+      typeof s.width === "number" ? `line width=${num(Math.min(6, Math.max(1, s.width)) * 0.6)}pt` : "very thick",
+      s.dash === "dashed" ? "dashed" : s.dash === "dotted" ? "dotted" : "",
+      "mark=none",
+    ].filter(Boolean);
+    plots.push(`      \\addplot3[${opts.join(", ")}] coordinates {${pts.map(([x, y, z]) => `(${num(x)},${num(y)},${num(z)})`).join(" ")}};`);
+    entry(s.label);
+  }
+  const rgb = (h: string) => `rgb255=(${parseInt(h.slice(1, 3), 16)},${parseInt(h.slice(3, 5), 16)},${parseInt(h.slice(5, 7), 16)})`;
+  const lines = [
+    "\\begin{figure}[!htbp]",
+    "  \\centering",
+    ...[...colorNames].map(([h, name]) => `  \\definecolor{${name}}{HTML}{${h}}`),
+    "  \\begin{tikzpicture}",
+    "    \\begin{axis}[",
+    "      width=0.8\\linewidth, height=7.5cm,",
+    `      view={${num(view.az)}}{${num(view.el)}},`, // the angle you left it at on screen
+    `      colormap={locusheight}{${HEIGHT_COLORS.map(rgb).join(" ")}},`,
+    "      label style={font=\\large}, tick label style={font=\\normalsize},",
+    `      xlabel={${escapeText(g.xLabel)}}, ylabel={${escapeText(g.yLabel)}}, zlabel={${escapeText(g.zLabel ?? "$z$")}},`,
+    `      xmin=${lim(P.x[0])}, xmax=${lim(P.x[1])}, ymin=${lim(P.y[0])}, ymax=${lim(P.y[1])}, zmin=${lim(P.z[0])}, zmax=${lim(P.z[1])},`,
+    `      restrict z to domain*=${lim(P.z[0])}:${lim(P.z[1])},`, // taller than the window: cut off flat, as on screen
+    "      grid=major, grid style={black!15},",
+    ...(named ? ["      legend pos=outer north east,"] : []),
+    "    ]",
+    ...plots,
     "    \\end{axis}",
     "  \\end{tikzpicture}",
   ];
