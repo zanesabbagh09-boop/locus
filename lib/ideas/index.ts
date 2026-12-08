@@ -1,4 +1,5 @@
 import { createClient } from "@/lib/supabase/client";
+import { sendPulse } from "@/lib/social/pulse";
 
 export type Idea = {
   id: string;
@@ -95,6 +96,7 @@ export async function postIdea(body: string, field: string, buildsOn: string | n
     .select("id, author_id, author_name, field, body, created_at, builds_on")
     .single();
   if (error) throw error;
+  sendPulse("idea", String(data.id)); // (open maps of everything see a spark)
   return toIdea(data);
 }
 

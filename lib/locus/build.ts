@@ -3,7 +3,9 @@
 // the heart; time runs up the stem (rings are sittings in the scriptorium, thorns are referee reports, leaves
 // are journals); ideas are roots, and an open problem is the bulb at a root's tip; people circle it all.
 // Threads join what's joined: an idea to the paper it builds on, a journal to what it accepted, a paper to
-// the papers it cites. The same points have three other arrangements (by field, by time, by person).
+// the papers it cites; a reading list is a vine from paper to paper. A settled problem's bulb opens into a small
+// flower. The plant has seasons: it's in bloom in a busy week, and droops and greys when nothing has been made
+// for a long while. The same points have three other arrangements (by field, by time, by person).
 // Everything here is worked out from ids and dates, so the map is the same on every visit until something new
 // is made. The faint dust is the plant's form; every brighter point belongs to something someone made.
 import { FIELDS, fieldHex } from "@/lib/fields";
@@ -22,17 +24,18 @@ export const LAYOUTS: { key: Layout; label: string; what: string }[] = [
   { key: "time", label: "by time", what: "a dial: around it is time, each ring a kind of thing" },
   { key: "people", label: "by person", what: "each person, with their work around them" },
 ];
-export type Kind = "paper" | "theorem" | "idea" | "problem" | "journal" | "person" | "report" | "note" | "sitting";
+export type Kind = "paper" | "theorem" | "idea" | "problem" | "journal" | "person" | "report" | "note" | "sitting" | "list";
 export const KINDS: { key: Kind; label: string; part: string; color: string }[] = [
   { key: "paper", label: "papers", part: "petals", color: "#ffc53d" },
   { key: "theorem", label: "theorems", part: "the heart", color: "#fdf6e3" },
   { key: "idea", label: "ideas", part: "roots", color: "#2aa198" },
-  { key: "problem", label: "open problems", part: "root tips", color: "#d33682" },
+  { key: "problem", label: "problems", part: "root tips", color: "#d33682" },
   { key: "journal", label: "journals", part: "leaves", color: "#859900" },
   { key: "person", label: "people", part: "circling", color: "#268bd2" },
   { key: "report", label: "referee reports", part: "thorns", color: "#cb4b16" },
   { key: "note", label: "margin notes", part: "dew", color: "#93a1a1" },
   { key: "sitting", label: "sittings", part: "rings", color: "#b58900" },
+  { key: "list", label: "reading lists", part: "vines", color: "#9fd3a0" },
 ];
 const K = Object.fromEntries(KINDS.map((k, i) => [k.key, i])) as Record<Kind, number>;
 export const THREAD = KINDS.length; // a thread between two things
@@ -71,7 +74,20 @@ export type LocusModel = {
   months: { t: number; label: string; count: number }[];
   labels: Record<Layout, LocusLabel[]>;
   counts: Record<Kind, number>;
+  season: Season;
 };
+
+// The plant's season, from how much has been made lately.
+export type Season = { key: "bloom" | "growing" | "resting" | "dormant"; label: string; week: number; quiet: number }; // week: things made in the last seven days; quiet: days since the last one
+const DAY = 86_400_000;
+export function seasonOf(dates: number[], now: number): Season {
+  const made = dates.filter((d) => Number.isFinite(d) && d <= now);
+  const week = made.filter((d) => d > now - 7 * DAY).length;
+  const quiet = made.length ? Math.floor((now - Math.max(...made)) / DAY) : 0;
+  const usual = made.length / Math.max(2, made.length ? (now - Math.min(...made)) / (7 * DAY) : 2); // what a week usually brings
+  const key = !made.length ? "growing" : quiet > 45 ? "dormant" : quiet > 14 ? "resting" : week >= Math.max(3, usual * 1.5) ? "bloom" : "growing";
+  return { key, label: { bloom: "in bloom", growing: "growing", resting: "resting", dormant: "dormant" }[key], week, quiet };
+}
 
 const TAU = Math.PI * 2;
 const GOLDEN = Math.PI * (3 - Math.sqrt(5));
@@ -110,9 +126,10 @@ const HEART: V3 = add(axis(Y1), [0, 0.17, 0]); // where the petals meet
 const CUPPED = 0.42; // how far a petal with no papers yet stands open
 const CROWN: V3 = axis(Y0); // where the roots start
 // A point on a petal: u along it (0 at the heart, 1 at the tip), v across it (-1…1). `open`: 0 a shut bud, 1 fully open.
-function petal(phi: number, u: number, v: number, open: number): V3 {
+// `droop`: how far its tip hangs (a plant nobody has tended for a while).
+function petalAt(phi: number, u: number, v: number, open: number, droop: number): V3 {
   const b0 = lerp(1.45, 1.0, open);
-  const b1 = lerp(1.2, -0.12, open);
+  const b1 = lerp(1.2, -0.12, open) - droop;
   const length = lerp(0.95, 1.78, open);
   const g = b0 - b1;
   const beta = b0 - g * u;
@@ -122,8 +139,17 @@ function petal(phi: number, u: number, v: number, open: number): V3 {
   return [HEART[0] + Math.cos(phi) * r - Math.sin(phi) * v * w, HEART[1] + y + lerp(0.3, 0.14, open) * v * v * w, HEART[2] + Math.sin(phi) * r + Math.cos(phi) * v * w];
 }
 
+// Places on the plant, for whoever draws on it (a spark climbing the stem, the "you are here" ring).
+export const PLACES = { heart: HEART, crown: CROWN, soil: Y0, top: Y1, stem: axis };
+// The way sap goes: up the stem, then out to a place.
+export function sapRoute(to: V3): (t: number) => V3 {
+  return (t) => (t < 0.5 ? axis(lerp(Y0, Y1, t / 0.5)) : bezier(axis(Y1), HEART, mix3(HEART, to, 0.5), to, (t - 0.5) / 0.5));
+}
+
 // `detail`: how finely the plant's own shape is drawn (1 on a big screen, less on a small one).
-export function buildLocus(data: LocusData, now: number, detail = 1): LocusModel {
+export type BuildOptions = { detail?: number };
+export function buildLocus(data: LocusData, now: number, options: BuildOptions = {}): LocusModel {
+  const detail = options.detail ?? 1;
   const P: Record<Layout, number[]> = { plant: [], fields: [], time: [], people: [] };
   const size: number[] = [];
   const alpha: number[] = [];
@@ -138,7 +164,17 @@ export function buildLocus(data: LocusData, now: number, detail = 1): LocusModel
   const byId = new Map<string, Entity>();
 
   // ---- time -------------------------------------------------------------------------------------
-  const dates = [...data.papers.map((p) => p.publishedAt), ...data.ideas.map((i) => i.createdAt), ...data.journals.map((j) => j.createdAt), ...data.sittings.map((s) => s.endedAt)].filter((d) => Number.isFinite(d));
+  const lists = data.lists ?? [];
+  const dates = [...data.papers.map((p) => p.publishedAt), ...data.ideas.map((i) => i.createdAt), ...data.journals.map((j) => j.createdAt), ...data.sittings.map((s) => s.endedAt), ...lists.map((l) => l.createdAt)].filter((d) => Number.isFinite(d));
+  // The season: in bloom, growing, resting or dormant. A plant left alone droops, greys, and drops some of its petals.
+  const season = seasonOf([...dates, ...data.problems.map((p) => p.posedAt), ...data.reports.map((r) => r.createdAt), ...data.notes.map((n) => n.createdAt)], now);
+  const droop = season.key === "dormant" ? 0.75 : season.key === "resting" ? 0.22 : 0;
+  const petal = (phi: number, u: number, v: number, o: number) => petalAt(phi, u, v, o, droop);
+  const fade = season.key === "dormant" ? 0.8 : season.key === "resting" ? 0.3 : 0; // how far its colors have gone grey (the plant's own shape most, what's on it less)
+  const grey = (c: V3, by: number): V3 => {
+    const light = 0.3 * c[0] + 0.5 * c[1] + 0.2 * c[2];
+    return mix3(c, [light * 0.92, light * 0.88, light * 0.8], by);
+  };
   const first = dates.length ? Math.min(...dates) : now - 30 * 86400000;
   const last = Math.max(now, first + 86400000);
   const when = (date: number) => clamp((date - first) / (last - first), 0, 1);
@@ -163,6 +199,7 @@ export function buildLocus(data: LocusData, now: number, detail = 1): LocusModel
   for (const r of data.reports) meet(r.refereeId, r.refereeName, r.createdAt);
   for (const n of data.notes) meet(n.authorId, "", n.createdAt);
   for (const s of data.sittings) meet(s.userId, "", s.endedAt);
+  for (const l of lists) meet(l.ownerId, l.ownerName, l.createdAt);
   const personIds = [...people.keys()].sort((a, b) => (people.get(a)?.seen ?? 0) - (people.get(b)?.seen ?? 0));
   const personAt = new Map<string, V3>(personIds.map((id, i) => [id, personIds.length <= 7 ? [1.9 * Math.cos((i / personIds.length) * TAU), 0, 1.9 * Math.sin((i / personIds.length) * TAU)] : mul(fib(i, personIds.length), 2.25)]));
   const turn = new Map<string, number>(); // how many things each person has placed around them so far
@@ -195,7 +232,8 @@ export function buildLocus(data: LocusData, now: number, detail = 1): LocusModel
     owner.push(o.owner);
     owner2.push(o.owner2 ?? -1);
     kindOf.push(o.kind);
-    base.push(o.color[0], o.color[1], o.color[2]);
+    const color = fade ? grey(o.color, o.kind === FORM ? fade : fade * 0.55) : o.color;
+    base.push(color[0], color[1], color[2]);
   };
   // One of a thing's points: exactly placed on the plant; a loose cluster round the thing everywhere else.
   const dot = (e: Entity, plant: V3, r: () => number, o: { size: number; alpha: number; color: V3; spread?: number }) => {
@@ -336,7 +374,19 @@ export function buildLocus(data: LocusData, now: number, detail = 1): LocusModel
     });
     link(e, idea);
     for (let i = 0; i < 26 + voices.length * 2; i++) dot(e, add(tip, mul(fib(i, 26 + voices.length * 2), 0.045 + 0.01 * r())), r, { size: 1.7, alpha: 0.85, color, spread: 0.04 });
-    core(e, mix3(color, [1, 1, 1], 0.25), 6.5);
+    if (problem.status !== "open") {
+      // settled: the bulb has opened into a small flower of its own
+      const turned = r() * TAU;
+      for (let leaf = 0; leaf < 5; leaf++) {
+        const a = turned + (leaf / 5) * TAU;
+        for (let i = 0; i < 14; i++) {
+          const t = (i / 13) * Math.PI;
+          const [out, side] = [0.11 * Math.sin(t), 0.028 * Math.sin(2 * t)];
+          dot(e, add(tip, [Math.cos(a) * out - Math.sin(a) * side, 0.02 + 0.075 * (i / 13), Math.sin(a) * out + Math.cos(a) * side]), r, { size: 1.8, alpha: 0.92, color: mix3(color, [1, 1, 1], 0.2), spread: 0.04 });
+        }
+      }
+    }
+    core(e, mix3(color, [1, 1, 1], 0.25), problem.status === "open" ? 6.5 : 8.5);
     link(e, problem.solvedBy ? paperOf.get(problem.solvedBy) : undefined);
   });
 
@@ -374,6 +424,49 @@ export function buildLocus(data: LocusData, now: number, detail = 1): LocusModel
       for (let i = 0; i < 38; i++) dot(e, rib(i / 37), r, { size: 1.6, alpha: 0.75, color: mix3(color, [1, 1, 1], 0.25), spread: 0.08 });
       core(e, mix3(color, [1, 1, 1], 0.3), 6);
     });
+
+  // ---- reading lists: vines, from each paper to the next in the order they're to be read ------------------------
+  lists.forEach((list, m) => {
+    const stops = list.paperIds.map((id) => paperOf.get(id)).filter((e): e is Entity => !!e);
+    if (stops.length === 0) return;
+    const r = rng(seedOf(`list:${list.id}`));
+    const color: V3 = [0.62, 0.83, 0.63];
+    const head = stops[0];
+    const e = make("list", list.id, {
+      title: list.title,
+      sub: `a reading list · ${list.ownerName} · ${stops.length} ${stops.length === 1 ? "paper" : "papers"}`,
+      field: null,
+      authorId: list.ownerId,
+      authorName: list.ownerName,
+      date: list.createdAt,
+      href: `/l/${list.slug}`,
+      at: { plant: add(head.at.plant, [0, 0.22, 0]), fields: add(centre(fieldIndex(head.field)), [0, -1.05 - 0.14 * (m % 4), 0]), time: [2.78 * Math.cos(dial(list.createdAt)), 0, 2.78 * Math.sin(dial(list.createdAt))], people: beside(list.ownerId, 0.58) },
+    });
+    for (const stop of stops) link(e, stop);
+    for (let i = 0; i + 1 < stops.length; i++) {
+      const [a, b] = [stops[i], stops[i + 1]];
+      const up = 0.3 + 0.14 * r(); // it arches over the flower
+      const inward = (layout: Layout): [V3, V3] => [mul(mix3(a.at[layout], b.at[layout], 0.33), 0.86), mul(mix3(a.at[layout], b.at[layout], 0.66), 0.86)];
+      const [f1, f2] = inward("fields");
+      const [t1, t2] = inward("time");
+      const [p1, p2] = inward("people");
+      for (let n = 0; n <= 70; n++) {
+        const t = n / 70;
+        const leaf = n % 12 === 6; // a leaf now and then
+        put(
+          {
+            plant: add(bezier(a.at.plant, add(mix3(a.at.plant, b.at.plant, 0.3), [0, up, 0]), add(mix3(a.at.plant, b.at.plant, 0.7), [0, up, 0]), b.at.plant, t), [gauss(r) * 0.008, gauss(r) * 0.008 + (leaf ? 0.02 : 0), gauss(r) * 0.008]),
+            fields: bezier(a.at.fields, f1, f2, b.at.fields, t),
+            time: bezier(a.at.time, t1, t2, b.at.time, t),
+            people: bezier(a.at.people, p1, p2, b.at.people, t),
+          },
+          { size: leaf ? 2.4 : 1.3, alpha: leaf ? 0.9 : 0.6, born: when(list.createdAt), owner: e.i, kind: K.list, color: leaf ? mix3(color, [1, 1, 1], 0.3) : color },
+        );
+      }
+    }
+    for (let n = 0; n < 12; n++) dot(e, mix3(e.at.plant, head.at.plant, n / 12), r, { size: 1.3, alpha: 0.7, color, spread: 0.05 });
+    core(e, mix3(color, [1, 1, 1], 0.3), 5.5);
+  });
 
   // ---- people: they circle the plant ----------------------------------------------------------------------
   const personOf = new Map<string, Entity>();
@@ -544,7 +637,8 @@ export function buildLocus(data: LocusData, now: number, detail = 1): LocusModel
   const form = rng(20261207);
   // The emptier the plant, the more its own shape has to carry: the form glows while little has been made, and
   // steps back as the plant fills with what people make.
-  const gain = lerp(1.75, 1, clamp(entities.length / 150, 0, 1));
+  const gain = lerp(1.75, 1, clamp(entities.length / 150, 0, 1)) * (season.key === "bloom" ? 1.15 : season.key === "resting" ? 0.9 : season.key === "dormant" ? 0.75 : 1);
+
   const some = (n: number) => Math.max(1, Math.round(n * detail));
   const haze = (spread: number): V3 => [gauss(form) * spread, gauss(form) * spread, gauss(form) * spread];
   const far = (): V3 => mul(fib(Math.floor(form() * 4000), 4000), 5.2 + 2.2 * form());
@@ -569,7 +663,9 @@ export function buildLocus(data: LocusData, now: number, detail = 1): LocusModel
     const since = alive ? Math.max(0, when(inField[k][0].publishedAt) - 0.015) : 0;
     for (let i = 0, n = some(alive ? 2800 : 1900); i < n; i++) {
       const [u, v] = [Math.pow(form(), 0.7), form() * 2 - 1];
-      dust(petal(phiOf(k), u, v, open[k]), { color, alpha: alive ? 0.25 : 0.16, born: since, stay: true, fields: add(centre(k), mul(fib(i, n), 0.78)), time: onDial(2.16 + 0.065 * k) });
+      const [fa, fr] = [phiOf(k) + (form() - 0.5) * 1.1, 0.5 + 1.8 * form()];
+      const fallen = season.key === "dormant" && i % 5 < 2; // a dormant plant has dropped some of each petal
+      dust(fallen ? [fr * Math.cos(fa), Y0 + 0.004 + 0.01 * form(), fr * Math.sin(fa)] : petal(phiOf(k), u, v, open[k]), { color, alpha: alive ? 0.25 : 0.16, born: since, stay: true, fields: add(centre(k), mul(fib(i, n), 0.78)), time: onDial(2.16 + 0.065 * k) });
     }
     // its veins, the rib down its middle, and its edge
     for (let vein = -3; vein <= 3; vein++) {
@@ -649,6 +745,13 @@ export function buildLocus(data: LocusData, now: number, detail = 1): LocusModel
     dust([rho * Math.cos(a), Y0 + gauss(form) * 0.006, rho * Math.sin(a)], { color: [0.36, 0.44, 0.46], alpha: 0.085 * (1.25 - rho / 2.6), ...(i % 2 === 0 ? { stay: true, time: onDial(2.95) } : {}) });
   }
 
+  // in bloom, pollen drifts round the flower
+  if (season.key === "bloom")
+    for (let i = 0, n = some(700); i < n; i++) {
+      const away = far();
+      put({ plant: add(add(HEART, [0, 0.45, 0]), mul(fib(i, n), 0.7 + 1.5 * form())), fields: away, time: away, people: away }, { size: 1.2 + form(), alpha: 0.5, born: 0, owner: -1, kind: FORM, color: [1, 0.86, 0.42], only: true, spin: (0.03 + 0.07 * form()) * (form() > 0.5 ? 1 : -1) });
+    }
+
   // ---- words on the map ----------------------------------------------------------------------------------------
   const counts = Object.fromEntries(KINDS.map((k) => [k.key, entities.filter((e) => e.kind === k.key).length])) as Record<Kind, number>;
   const labels: Record<Layout, LocusLabel[]> = {
@@ -658,7 +761,11 @@ export function buildLocus(data: LocusData, now: number, detail = 1): LocusModel
       { text: "now", at: axis(Y1 - 0.14), small: true, aside: 32 },
       { text: short(first), at: axis(Y0 + 0.12), small: true, aside: 46 },
       { text: counts.idea ? `roots · ${counts.idea} ${counts.idea === 1 ? "idea" : "ideas"}` : "roots · ideas", at: [1.55, Y0 - 0.75, 0.4], small: true },
-      ...problems.slice(0, 8).map((p): LocusLabel => ({ text: `problem ${p.no}`, at: add(tipOf.get(p.ideaId) as V3, [0, -0.1, 0]), color: PROBLEM_COLORS[p.status], small: true })),
+      ...problems.slice(0, 8).map((p): LocusLabel => ({ text: `problem ${p.no}${p.status === "open" ? "" : " ∎"}`, at: add(tipOf.get(p.ideaId) as V3, [0, -0.1, 0]), color: PROBLEM_COLORS[p.status], small: true })),
+      ...entities
+        .filter((e) => e.kind === "list")
+        .slice(0, 4)
+        .map((e): LocusLabel => ({ text: e.title.slice(0, 32), at: add(e.at.plant, [0, 0.09, 0]), color: "#9fd3a0", small: true })),
       ...data.journals.slice(0, 6).flatMap((j): LocusLabel[] => (ribOf.has(j.id) ? [{ text: j.name, at: (ribOf.get(j.id) as (s: number) => V3)(1.05), color: fieldHex(j.field), small: true }] : [])),
     ],
     fields: [...FIELDS.map((field, k): LocusLabel => ({ text: `${field.toLowerCase()} · ${inField[k].length}`, at: add(centre(k), [0, 0.98, 0]), color: fieldHex(field) })), ...(personIds.length ? [{ text: "people", at: [0, 0.78, 0] as V3, small: true }] : [])],
@@ -672,6 +779,7 @@ export function buildLocus(data: LocusData, now: number, detail = 1): LocusModel
         ["reports", 1.0],
         ["notes", 0.86],
         ["sittings", 0.6],
+        ["lists", 2.78],
         ["people", 2.95],
       ] as [string, number][]).map(([text, far2]): LocusLabel => ({ text, at: [far2 * Math.cos(-Math.PI / 2 - 0.16), 0, far2 * Math.sin(-Math.PI / 2 - 0.16)], small: true })),
       { text: short(first), at: [3.3 * Math.cos(dial(first)), 0, 3.3 * Math.sin(dial(first))] },
@@ -700,6 +808,7 @@ export function buildLocus(data: LocusData, now: number, detail = 1): LocusModel
     months,
     labels,
     counts,
+    season,
   };
 }
 

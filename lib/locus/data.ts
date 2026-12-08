@@ -13,6 +13,8 @@ import { listProblems, type Problem } from "@/lib/social/problems";
 import { listAllReports } from "@/lib/social/referee";
 import type { Verdict } from "@/lib/social/referee";
 import { listAllSessions } from "@/lib/social/sessions";
+import { listReadingLists, type ReadingList } from "@/lib/social/lists";
+import { staleSince } from "./stale";
 
 export type LocusData = {
   papers: PublicationSummary[];
@@ -27,6 +29,7 @@ export type LocusData = {
   cites: Record<string, string[]>; // slug → the slugs it cites
   votes: Record<string, number>; // "paper:<id>" / "idea:<id>" → endorsements
   talk: Record<string, number>; // the same keys → comments
+  lists?: ReadingList[]; // reading lists, each with its papers in order
 };
 
 const PAGES = 6; // how far back it reads (Discover reads one page)
@@ -41,8 +44,46 @@ async function pages<T>(read: (before?: number) => Promise<T[]>, size: number, w
 }
 const or = <T>(work: Promise<T>, fallback: T) => work.catch(() => fallback);
 
-export async function loadLocus(): Promise<LocusData> {
-  const [papers, ideas, problems, credences, journals, accepted, reports, notes, sittings, cites] = await Promise.all([
+// Everything, read once and kept for a few minutes: the map, the small plants in the sidebar and on profiles,
+// and the pages built from the same data all ask for it, often one after another.
+const KEEP = 4 * 60 * 1000;
+let kept: { at: number; data: Promise<LocusData> } | null = null;
+export function loadLocus(fresh = false): Promise<LocusData> {
+  if (kept && !fresh && Date.now() - kept.at < KEEP && kept.at > staleSince()) return kept.data;
+  const data = readLocus();
+  kept = { at: Date.now(), data };
+  data.catch(() => {
+    if (kept?.data === data) kept = null; // (a failed read isn't kept)
+  });
+  return data;
+}
+
+// One person's share of it: what they wrote, posed, edited, refereed, noted and sat for. Their own plant.
+export function shareOf(data: LocusData, who: string): LocusData {
+  const papers = data.papers.filter((p) => p.authorId === who);
+  const ideas = data.ideas.filter((i) => i.authorId === who);
+  const mine = new Set(papers.map((p) => p.id));
+  const slugs = new Set(papers.map((p) => p.slug));
+  const journals = data.journals.filter((j) => j.editorId === who);
+  return {
+    papers,
+    ideas,
+    problems: data.problems.filter((p) => ideas.some((i) => i.id === p.ideaId)),
+    credences: [],
+    journals,
+    accepted: data.accepted.filter((a) => mine.has(a.paperId) && journals.some((j) => j.id === a.journalId)),
+    reports: data.reports.filter((r) => r.refereeId === who && mine.has(r.paperId)),
+    notes: data.notes.filter((n) => n.authorId === who && mine.has(n.paperId)),
+    sittings: data.sittings.filter((s) => s.userId === who),
+    cites: Object.fromEntries(Object.entries(data.cites).filter(([slug]) => slugs.has(slug))),
+    votes: data.votes,
+    talk: data.talk,
+    lists: (data.lists ?? []).filter((l) => l.ownerId === who),
+  };
+}
+
+async function readLocus(): Promise<LocusData> {
+  const [papers, ideas, problems, credences, journals, accepted, reports, notes, sittings, cites, lists] = await Promise.all([
     pages((before) => listPublications(undefined, before), PUBLICATIONS_PAGE, (p) => p.publishedAt),
     or(
       pages((before) => listIdeas(undefined, before), IDEAS_PAGE, (i) => i.createdAt),
@@ -56,10 +97,11 @@ export async function loadLocus(): Promise<LocusData> {
     or(listAllMarginNotes(), []),
     or(listAllSessions(), []),
     or(listCitations(), {}),
+    or(listReadingLists(), null),
   ]);
   const posts = [...papers.map((p) => ({ kind: "paper" as const, id: p.id })), ...ideas.map((i) => ({ kind: "idea" as const, id: i.id }))];
   const [states, talk] = await Promise.all([or(endorsementsFor(posts, null), {}), or(commentCountsFor(posts), {})]);
   const votes: Record<string, number> = {};
   for (const post of posts) votes[postKey(post.kind, post.id)] = (states as Record<string, { count: number }>)[postKey(post.kind, post.id)]?.count ?? 0;
-  return { papers, ideas, problems: problems ?? [], credences: credences ?? [], journals: journals ?? [], accepted, reports, notes, sittings, cites, votes, talk };
+  return { papers, ideas, problems: problems ?? [], credences: credences ?? [], journals: journals ?? [], accepted, reports, notes, sittings, cites, votes, talk, lists: lists ?? [] };
 }

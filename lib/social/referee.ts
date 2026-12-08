@@ -1,4 +1,5 @@
 import { createClient } from "@/lib/supabase/client";
+import { sendPulse } from "@/lib/social/pulse";
 import { knownMissing, noTable, rememberMissing } from "@/lib/supabase/missing";
 
 // Referee reports: a reader's formal review of a paper. A summary of what it claims, the concerns, and a
@@ -81,6 +82,7 @@ export async function fileReport(paperId: string, verdict: Verdict, summary: str
   if (error?.code === "23505") throw new Error("You've already refereed this paper.");
   if (error && /row-level security/i.test(error.message ?? "")) throw new Error("You can't referee your own paper.");
   if (error || !data) throw error ?? new Error("The report couldn't be filed.");
+  sendPulse("report", paperId);
   return toReport(data as Row);
 }
 // The author's reply under a report (the database lets an author change nothing else).

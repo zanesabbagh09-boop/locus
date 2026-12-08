@@ -12,6 +12,8 @@ import { FieldRose } from "@/components/Petals";
 import { crestOf, primeOf } from "@/lib/profile/crest";
 import CrestMark from "@/components/Crest";
 import GrowthRings from "@/components/GrowthRings";
+import MiniLocus from "@/components/MiniLocus";
+import { markSeen } from "@/lib/locus/seen";
 import Honors from "@/components/Honors";
 import { journalsEditedBy, type Journal } from "@/lib/social/journals";
 import { listSessions, localSessions, spanOf, type WritingSession } from "@/lib/social/sessions";
@@ -34,6 +36,8 @@ const TAB = "shrink-0 whitespace-nowrap py-1 text-base font-semibold lowercase u
 const LINK = "underline-offset-4 hover:underline";
 
 // "nov 26" this year, "nov 26, 2025" before (the same dates as Discover).
+const PLANT_VIEW = { n: 1, target: [0, 0.35, 0] as [number, number, number], dist: 6.4, pitch: 0.14 }; // the whole of a person's plant, in a wide band
+
 function shortDate(ms: number) {
   const d = new Date(ms);
   const thisYear = d.getFullYear() === new Date().getFullYear();
@@ -90,6 +94,7 @@ function ProfileContent() {
   const data = valid ? loaded : null; // not a real id: no one here (and the database isn't even asked)
   const [tab, setTab] = useState<Tab>("papers");
   const [field, setField] = useState<string | null>(null); // the petal picked on the flower
+  const [plant, setPlant] = useState<number | null>(null); // how many things their plant holds (0: nothing to draw)
   const [sort, setSort] = useState<"newest" | "endorsed">("newest");
   const [me, setMe] = useState<string | null>(null);
   const [followers, setFollowers] = useState<string[] | null>(null);
@@ -118,6 +123,7 @@ function ProfileContent() {
       const [states, talk] = await Promise.all([endorsementsFor(posts, null).catch(() => ({})), commentCountsFor(posts).catch(() => ({}))]);
       const votes = Object.fromEntries(Object.entries(states).map(([k, s]) => [k, s.count]));
       if (cancelled) return;
+      markSeen(`person:${id}`);
       setData({ name: name || "Anonymous", bio: profile.bio, avatarUrl: profile.avatarUrl, details: profile, papers, ideas, titles: new Map(pubs.map((p) => [p.id, p])), votes, talk });
       if (papers.length === 0 && ideas.length > 0) setTab("ideas");
     })().catch(() => !cancelled && setData(null));
@@ -283,6 +289,19 @@ function ProfileContent() {
 
         {data && d && (
           <>
+            {/* their own plant: only what they've made, drawn the way the map of everything draws it */}
+            {plant !== 0 && (
+              <figure className="relative mb-10 border border-rule bg-black">
+                <MiniLocus who={id} mode="embed" detail={0.45} speed={0.6} pose={PLANT_VIEW} onReady={setPlant} className="h-[260px] w-full sm:h-[300px]" />
+                <figcaption className="pointer-events-none absolute inset-x-0 bottom-0 flex items-end justify-between gap-4 px-4 py-3 font-mono text-[11.5px] text-[#93a1a1]">
+                  <span>% {mine ? "your" : "their"} plant: everything {mine ? "you've" : `${data.name.split(" ")[0]} has`} made here. drag to turn it.</span>
+                  <Link href={`/locus?who=${id}`} className="pointer-events-auto shrink-0 text-[#ffc53d] underline-offset-4 hover:underline">
+                    find it on \locus →
+                  </Link>
+                </figcaption>
+              </figure>
+            )}
+
             {/* who they are, beside the flower of their fields */}
             <header className="grid items-center gap-x-12 gap-y-8 lg:grid-cols-[minmax(0,1fr)_300px]">
               <div className="min-w-0">

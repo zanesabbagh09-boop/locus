@@ -72,6 +72,12 @@ const ROOMS: [string, string | null, string][] = [
   ["\\cite", null, "papers here cite each other. import a result from another paper into yours with its citation, and that paper lists yours under cited by."],
   ["\\honors", null, "what you've earned, the way an academy records it: a first paper, a named result, a settled problem. each with a certificate."],
   ["\\number", null, "papers are numbered in the order they were published, like a journal's. the number is in the masthead and in the citation."],
+  ["\\tour", "/locus?tour=1", "a walk round the map of everything, root to petal, stopping at what stands out. on the map you can also ask for a thing's constellation, a path between two things, or a poster of the view."],
+  ["\\lineage", null, "every paper has a family tree: what it stands on above it, what grew from it below."],
+  ["\\field", "/f/mathematics", "each field has a page of its own: its petal, its papers, its open problems, its journals, its people."],
+  ["\\gazette", "/gazette", "one week on locus as an issue of a paper, set like the front of an old journal. the site writes it; any past week has its own."],
+  ["\\lists", "/lists", "reading lists: papers in the order they should be read, each with a line on why. on the map, a list is a vine from paper to paper."],
+  ["\\seminars", "/seminars", "a talk on a paper at a set time. the host presents, the room sees the host's page and laser, and questions queue up to be voted on."],
 ];
 
 const QUESTIONS: { q: string; a: ReactNode }[] = [

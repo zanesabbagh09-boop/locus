@@ -1,6 +1,9 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState, type CSSProperties } from "react";
+import { texToPlain } from "@/lib/tex/plain";
+import Ceremony from "@/components/Ceremony";
+import { markSeen } from "@/lib/locus/seen";
 import Link from "next/link";
 import SiteHeader from "@/components/SiteHeader";
 import SiteFooter from "@/components/SiteFooter";
@@ -323,6 +326,7 @@ function Composer({ onPosed }: { onPosed: (p: Problem, idea: Idea) => void }) {
 
 export default function ProblemsPage() {
   const [problems, setProblems] = useState<Problem[] | null | undefined>(undefined); // undefined: loading. null: no table yet
+  const [ceremony, setCeremony] = useState<{ problem: Problem; paper: PublicationSummary } | null>(null); // a problem was just settled
   const [ideas, setIdeas] = useState<Record<string, Idea>>({});
   const [papers, setPapers] = useState<Record<string, PublicationSummary>>({});
   const [avatars, setAvatars] = useState<Record<string, string>>({});
@@ -352,6 +356,7 @@ export default function ProblemsPage() {
       setPapers(Object.fromEntries(settledBy.map((p) => [p.id, p])));
       setAvatars(faces);
       setProblems(list);
+      markSeen(...list.map((x) => `problem:${x.no}`));
     })().catch(() => !cancelled && setFailed(true));
     return () => {
       cancelled = true;
@@ -371,6 +376,7 @@ export default function ProblemsPage() {
   const changed = useCallback((p: Problem, paper: PublicationSummary | null) => {
     setProblems((all) => (all ?? []).map((x) => (x.no === p.no ? p : x)));
     if (paper) setPapers((all) => ({ ...all, [paper.id]: paper }));
+    if (paper && p.status !== "open") setCeremony({ problem: p, paper });
   }, []);
   const gone = useCallback((no: number) => setProblems((all) => (all ?? []).filter((x) => x.no !== no)), []);
   // Your credence on a problem: shown at once, saved behind it.
@@ -464,6 +470,17 @@ export default function ProblemsPage() {
         </div>
         {shown.length > 0 && list.length === 0 && <p className={`mt-6 ${HINT}`}>% none like that. press the petal again to see them all.</p>}
       </section>
+      {ceremony && ideas[ceremony.problem.ideaId] && (
+        <Ceremony
+          no={ceremony.problem.no}
+          status={ceremony.problem.status}
+          statement={ideas[ceremony.problem.ideaId].body}
+          poser={ideas[ceremony.problem.ideaId].authorName}
+          solver={ceremony.paper.authorName}
+          paper={{ title: texToPlain(ceremony.paper.title) || "Untitled", slug: ceremony.paper.slug }}
+          onClose={() => setCeremony(null)}
+        />
+      )}
       <SiteFooter />
     </main>
   );

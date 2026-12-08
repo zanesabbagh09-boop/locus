@@ -1,28 +1,63 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import SiteHeader from "@/components/SiteHeader";
 import LogoMark from "@/components/LogoMark";
 import MathText from "@/components/MathText";
 import CrestMark from "@/components/Crest";
-import LocusMap, { type LocusHandle } from "@/components/LocusMap";
+import LocusMap, { type LocusHandle, type LocusOverlay, type LocusPose } from "@/components/LocusMap";
 import { createClient } from "@/lib/supabase/client";
-import { FIELDS, fieldHex } from "@/lib/fields";
+import { FIELDS, fieldFromSlug, fieldHex, fieldSlug } from "@/lib/fields";
 import { crestOf } from "@/lib/profile/crest";
 import { loadLocus, type LocusData } from "@/lib/locus/data";
-import { buildLocus, colorize, COLOR_BY, FORM, KINDS, LAYOUTS, THREAD, type ColorBy, type Kind, type Layout } from "@/lib/locus/build";
+import { buildLocus, colorize, COLOR_BY, FORM, KINDS, LAYOUTS, PLACES, THREAD, type ColorBy, type Entity, type Kind, type Layout } from "@/lib/locus/build";
+import { constellationName, constellationOf, pathBetween } from "@/lib/locus/graph";
+import { tourOf, type TourStop } from "@/lib/locus/tour";
+import { composePoster, saveCanvas } from "@/lib/locus/poster";
+import { markSeen, seenSet } from "@/lib/locus/seen";
+import { startSound, type LocusSound } from "@/lib/locus/sound";
+import { onPulse, type Pulse } from "@/lib/social/pulse";
+import { texToPlain } from "@/lib/tex/plain";
 
 // \locus: the locus of everything. One map with every public thing on the site in it, as points of light.
 // By default it's a single plant (lib/locus/build.ts says what each part is); the panel rearranges the same
 // points by field, by time or by person, recolors them, hides kinds of thing, and the strip along the bottom
-// plays the whole history back. Press any point to see what it is and what it's joined to.
+// plays the whole history back. Press any point to see what it is and what it's joined to. From there: its
+// constellation (everything it's joined to, lit and lined), or the shortest path to another thing. \tour
+// walks round it; \print saves the view as a poster; with sound on, every thing has a note; with fog on,
+// what you haven't read yet is dim. When someone makes something while you watch, a spark climbs the stem.
 
 const clock = () => Date.now();
 const PANEL = "border border-[#33444a] bg-black/80 backdrop-blur-sm";
 const HEAD = "font-mono text-[10.5px] uppercase tracking-[0.2em] text-[#586e75]";
+const QUIET = "text-[#93a1a1] underline-offset-4 hover:text-[#eee8d5] hover:underline";
 const chip = (on: boolean) => `border px-2 py-0.5 font-mono text-[11.5px] transition-colors ${on ? "border-[#ffc53d] text-[#ffc53d]" : "border-[#33444a] text-[#93a1a1] hover:text-[#eee8d5]"}`;
 const longDate = (ms: number) => new Date(ms).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" }).toLowerCase();
+const isoDay = (ms: number) => new Date(ms - new Date(ms).getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+const plain = (s: string, most = 60) => {
+  const text = texToPlain(s).replace(/\s+/g, " ").trim();
+  return text.length > most ? `${text.slice(0, most - 1)}…` : text;
+};
+const FOGGY = new Set<Kind>(["paper", "theorem", "idea", "problem", "journal", "person", "list"]); // what fog can cover
+const STOP_FOR = 8500; // how long the tour stays at each stop
+
+// Which thing a pulse is about, and what to say when it's heard.
+const pulseId = (p: Pulse) => (!p.id ? null : p.kind === "comment" ? p.id : p.kind === "candle" ? `person:${p.id}` : p.kind === "problem" || p.kind === "settled" ? `problem:${p.id}` : p.kind === "journal" ? `journal:${p.id}` : p.kind === "list" ? `list:${p.id}` : p.kind === "idea" ? `idea:${p.id}` : `paper:${p.id}`);
+function pulseLine(p: Pulse, e: Entity | undefined): string {
+  const title = e ? plain(e.title, 48) : "";
+  if (p.kind === "paper") return e ? `published · ${title} · ${e.authorName}` : "a paper was just published";
+  if (p.kind === "idea") return e ? `${e.authorName} shared an idea` : "someone shared an idea";
+  if (p.kind === "comment") return e ? `a comment on ${title}` : "someone left a comment";
+  if (p.kind === "candle") return `${e ? e.title : "someone"} lit a candle`;
+  if (p.kind === "problem") return `problem ${p.id ?? ""} was posed`;
+  if (p.kind === "settled") return `problem ${p.id ?? ""} was settled ∎`;
+  if (p.kind === "report") return e ? `a referee's report on ${title}` : "a referee's report was filed";
+  if (p.kind === "note") return e ? `a note in the margin of ${title}` : "a note was left in a margin";
+  if (p.kind === "journal") return e ? `${title} accepted a paper` : "a journal accepted a paper";
+  if (p.kind === "list") return e ? `a reading list · ${title}` : "a reading list was started";
+  return e ? `a seminar is live · ${title}` : "a seminar is live";
+}
 
 export default function LocusPage() {
   const [loaded, setLoaded] = useState<{ data: LocusData; at: number; detail: number } | null>(null);
@@ -42,7 +77,18 @@ export default function LocusPage() {
   const [focus, setFocus] = useState<{ i: number; n: number } | null>(null);
   const [now, setNow] = useState(1);
   const [playing, setPlaying] = useState(false);
+  const [capsule, setCapsule] = useState(false); // opened on a day in the past (a link to "the locus on …")
+  const [tour, setTour] = useState<{ stops: TourStop[]; at: number } | null>(null);
+  const [starsOn, setStarsOn] = useState(false); // show the picked thing's constellation
+  const [chain, setChain] = useState<{ from: number; to: number | null; path: number[] | null } | null>(null); // a path: from one thing, to another
+  const [fog, setFog] = useState(false);
+  const [seen, setSeen] = useState<Set<string>>(new Set());
+  const [sound, setSound] = useState(false);
+  const [ticker, setTicker] = useState<{ key: number; text: string }[]>([]);
+  const [printing, setPrinting] = useState(false);
+  const [copied, setCopied] = useState(false);
   const map = useRef<LocusHandle>(null);
+  const voice = useRef<LocusSound | null>(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -53,27 +99,59 @@ export default function LocusPage() {
     loadLocus()
       .then((data) => !cancelled && setLoaded({ data, at: clock(), detail: window.innerWidth < 720 ? 0.55 : 1 })) // a phone draws the plant's own shape with fewer points
       .catch(() => !cancelled && setFailed(true));
+    // what you've explored (for the fog), kept up as you read in other tabs
+    const read = () => setSeen(seenSet());
+    const first = requestAnimationFrame(read);
+    window.addEventListener("locus-seen", read);
+    window.addEventListener("storage", read);
     return () => {
       cancelled = true;
+      cancelAnimationFrame(first);
+      window.removeEventListener("locus-seen", read);
+      window.removeEventListener("storage", read);
     };
   }, []);
-  const model = useMemo(() => (loaded ? buildLocus(loaded.data, loaded.at, loaded.detail) : null), [loaded]);
+  const model = useMemo(() => (loaded ? buildLocus(loaded.data, loaded.at, { detail: loaded.detail }) : null), [loaded]);
   const colors = useMemo(() => (model ? colorize(model, colorBy) : new Float32Array(0)), [model, colorBy]);
 
   const pick = (i: number | null, fly = false) => {
+    if (tour) return;
+    if (chain && chain.to === null && model && i !== null && i !== chain.from) {
+      // the other end of a path
+      setChain({ from: chain.from, to: i, path: pathBetween(model, chain.from, i) });
+      setQuery("");
+      return;
+    }
     setSelected(i);
+    if (i === null) setStarsOn(false);
     if (i !== null && fly) setFocus((f) => ({ i, n: (f?.n ?? 0) + 1 }));
+    const e = i !== null ? model?.entities[i] : undefined;
+    if (e) voice.current?.note(e.field, e.kind, e.i);
   };
-  // A link here can name a thing (/locus?at=paper:<id>) or a person (/locus?who=<id>): open on it.
+  // A link here can name a thing (?at=paper:<id>), a person (?who=<id>), a day (?on=2026-11-20), two ends of a
+  // path (?from=…&to=…), ask for the thing's constellation (&stars=1) or for the tour (?tour=1): open on it.
+  const opened = useRef(false);
   useEffect(() => {
-    if (!model) return;
+    if (!model || opened.current) return; // (once: a map that's read again doesn't open the link again)
     const asked = new URLSearchParams(window.location.search);
-    const id = asked.get("at") ?? (asked.get("who") ? `person:${asked.get("who")}` : null);
-    const found = id ? model.entities.find((e) => e.id === id) : undefined;
-    if (!found) return;
+    const find = (id: string | null) => (id ? model.entities.find((e) => e.id === id) : undefined);
+    const found = find(asked.get("at") ?? (asked.get("who") ? `person:${asked.get("who")}` : null));
+    const [from, to] = [find(asked.get("from")), find(asked.get("to"))];
+    const day = Date.parse(`${asked.get("on") ?? ""}T23:59:59`);
     const frame = requestAnimationFrame(() => {
-      setSelected(found.i);
-      setFocus({ i: found.i, n: 1 });
+      opened.current = true;
+      if (Number.isFinite(day) && day < model.span[1]) {
+        setNow(Math.min(1, Math.max(0, (day - model.span[0]) / (model.span[1] - model.span[0]))));
+        setCapsule(true);
+      }
+      if (from && to) setChain({ from: from.i, to: to.i, path: pathBetween(model, from.i, to.i) });
+      else if (found) {
+        setSelected(found.i);
+        setFocus({ i: found.i, n: 1 });
+        if (asked.get("stars")) setStarsOn(true);
+      } else if (asked.get("tour")) setTour({ stops: tourOf(model), at: 0 });
+      const lit = fieldFromSlug(asked.get("field") ?? "");
+      if (lit) setIsolate(lit); // ?field=mathematics: only that field's light
     });
     return () => cancelAnimationFrame(frame);
   }, [model]);
@@ -82,23 +160,52 @@ export default function LocusPage() {
   const q = query.trim().toLowerCase();
   const found = useMemo(() => (model && q.length >= 2 ? model.entities.filter((e) => `${e.title} ${e.sub} ${e.authorName}`.toLowerCase().includes(q)) : []), [model, q]);
 
+  // The tour shows its own stop's thing; otherwise, what's picked.
+  const shown = tour ? (tour.stops[tour.at].pick ?? null) : selected;
+  const stars = useMemo(() => (model && starsOn && !tour && !chain && selected !== null && model.entities[selected] ? constellationOf(model, selected) : null), [model, starsOn, tour, chain, selected]);
+  const overlay = useMemo<LocusOverlay | null>(() => {
+    const path = chain?.path;
+    if (path) return { lines: path.slice(1).map((b, n) => ({ a: path[n], b })), stops: path };
+    if (stars) return { lines: stars.lines };
+    return null;
+  }, [chain, stars]);
+  const pose = useMemo<LocusPose | null>(() => (tour ? { n: tour.at, ...tour.stops[tour.at].pose } : null), [tour]);
+
+  // What you've explored: what you've opened, what's yours, and the theorems inside papers you've opened.
+  const explored = useMemo(() => {
+    const set = new Set<number>();
+    if (!model) return { set, share: 0 };
+    let all = 0;
+    for (const e of model.entities) {
+      if (!FOGGY.has(e.kind)) continue;
+      all++;
+      const inside = e.kind === "theorem" ? model.entities[e.links[0]] : undefined;
+      if (seen.has(e.id) || (me && e.authorId === me) || (inside && seen.has(inside.id))) set.add(e.i);
+    }
+    return { set, share: all ? set.size / all : 0 };
+  }, [model, seen, me]);
+
   // How lit each point is: off if its kind is switched off, dimmed if something else is being looked at.
   const state = useMemo(() => {
     if (!model) return new Float32Array(0);
     const out = new Float32Array(model.count);
     const kinds = KINDS.map((k) => !hidden.has(k.key));
+    const kindAt = Object.fromEntries(KINDS.map((k, i) => [k.key, i])) as Record<Kind, number>;
     let lit: Set<number> | null = null;
-    if (selected !== null && model.entities[selected]) lit = new Set([selected, ...model.entities[selected].links]);
+    if (chain?.path) lit = new Set(chain.path);
+    else if (stars) lit = new Set(stars.stars);
+    else if (shown !== null && model.entities[shown]) lit = new Set([shown, ...model.entities[shown].links]);
     else if (q.length >= 2) lit = new Set(found.map((e) => e.i));
     else if (mine && me) lit = new Set(model.entities.filter((e) => e.authorId === me).map((e) => e.i));
     for (let i = 0; i < model.count; i++) {
       const kind = model.kindOf[i];
       const a = model.entities[model.owner[i]];
       const b = model.entities[model.owner2[i]];
-      let on = kind === FORM ? !hidden.has("form") : kind === THREAD ? !hidden.has("thread") && !!a && !!b && kinds[KINDS.findIndex((k) => k.key === a.kind)] && kinds[KINDS.findIndex((k) => k.key === b.kind)] : kinds[kind];
+      let on = kind === FORM ? !hidden.has("form") : kind === THREAD ? !hidden.has("thread") && !!a && !!b && kinds[kindAt[a.kind]] && kinds[kindAt[b.kind]] : kinds[kind];
       if (!on) continue;
       let level = 1;
       if (isolate && kind !== FORM && a && a.field !== isolate) level = 0.1;
+      if (fog && kind !== FORM && a && FOGGY.has(a.kind) && !explored.set.has(a.i)) level *= kind === THREAD ? 0.4 : 0.28;
       if (lit) {
         const hit = kind === THREAD ? !!a && !!b && lit.has(a.i) && lit.has(b.i) : !!a && lit.has(a.i);
         level = kind === FORM ? 0.55 : hit ? 1.25 : 0.13;
@@ -107,7 +214,7 @@ export default function LocusPage() {
       out[i] = level;
     }
     return out;
-  }, [model, hidden, isolate, selected, q, found, mine, me]);
+  }, [model, hidden, isolate, shown, stars, chain, q, found, mine, me, fog, explored]);
 
   // Play the history back: from the first thing made here to now.
   useEffect(() => {
@@ -127,6 +234,120 @@ export default function LocusPage() {
     raf = requestAnimationFrame(step);
     return () => cancelAnimationFrame(raf);
   }, [playing]);
+  // With sound on, each thing sounds its note as the playback reaches it.
+  const births = useMemo(() => (model ? model.entities.filter((e) => e.kind !== "person").map((e) => ({ t: (e.date - model.span[0]) / (model.span[1] - model.span[0]), e })).sort((a, b) => a.t - b.t) : []), [model]);
+  const lastNow = useRef(1);
+  useEffect(() => {
+    const before = lastNow.current;
+    lastNow.current = now;
+    if (!playing || !voice.current || now <= before) return;
+    let sounded = 0;
+    for (const birth of births) {
+      if (birth.t <= before) continue;
+      if (birth.t > now || sounded++ >= 4) break;
+      voice.current.note(birth.e.field, birth.e.kind, birth.e.i);
+    }
+  }, [now, playing, births]);
+  useEffect(() => {
+    if (!sound) return;
+    voice.current = startSound();
+    return () => {
+      voice.current?.stop();
+      voice.current = null;
+    };
+  }, [sound]);
+
+  // The tour: stay a while at each stop, then go on; at the end, back to the whole view.
+  const endTour = useCallback(() => {
+    setTour(null);
+    map.current?.reset();
+  }, []);
+  useEffect(() => {
+    if (!tour) return;
+    const next = window.setTimeout(() => (tour.at + 1 < tour.stops.length ? setTour({ ...tour, at: tour.at + 1 }) : endTour()), STOP_FOR);
+    return () => window.clearTimeout(next);
+  }, [tour, endTour]);
+  const startTour = () => {
+    if (!model) return;
+    setLayout("plant");
+    setNow(1);
+    setPlaying(false);
+    setCapsule(false);
+    setChain(null);
+    setStarsOn(false);
+    setSelected(null);
+    setQuery("");
+    setIsolate(null);
+    setTour({ stops: tourOf(model), at: 0 });
+  };
+  useEffect(() => {
+    const key = (e: KeyboardEvent) => {
+      const el = e.target as HTMLElement | null;
+      if (el && (el.tagName === "INPUT" || el.tagName === "TEXTAREA")) return;
+      if (e.key === "Escape") {
+        if (tour) endTour();
+        else if (chain) setChain(null);
+        else if (starsOn) setStarsOn(false);
+      } else if (tour && e.key === "ArrowRight") setTour(tour.at + 1 < tour.stops.length ? { ...tour, at: tour.at + 1 } : tour);
+      else if (tour && e.key === "ArrowLeft") setTour({ ...tour, at: Math.max(0, tour.at - 1) });
+    };
+    window.addEventListener("keydown", key);
+    return () => window.removeEventListener("keydown", key);
+  }, [tour, chain, starsOn, endTour]);
+
+  // Live: when someone makes something, a spark climbs the stem to it, and a line says what it was. A thing
+  // made after this map was drawn isn't on it yet: the map is read again (not more than now and then).
+  const hear = useRef<(pulse: Pulse) => void>(() => {});
+  const waiting = useRef<Pulse[]>([]);
+  const lastRead = useRef(0);
+  const show = useCallback(
+    (pulse: Pulse, e: Entity | undefined) => {
+      map.current?.spark(e ? e.i : PLACES.heart, e?.field ? fieldHex(e.field) : "#ffc53d");
+      voice.current?.chime();
+      const line = { key: clock() + Math.random(), text: pulseLine(pulse, e) };
+      setTicker((lines) => [...lines.slice(-3), line]);
+      window.setTimeout(() => setTicker((lines) => lines.filter((l) => l.key !== line.key)), 9000);
+    },
+    [],
+  );
+  useEffect(() => {
+    hear.current = (pulse) => {
+      if (!model || !loaded) return;
+      const id = pulseId(pulse);
+      const e = id ? model.entities.find((x) => x.id === id) : undefined;
+      if (e || !id || pulse.kind === "candle" || clock() - lastRead.current < 20_000) return show(pulse, e);
+      lastRead.current = clock();
+      waiting.current.push(pulse);
+      window.setTimeout(
+        () =>
+          loadLocus(true)
+            .then((data) => setLoaded({ data, at: clock(), detail: loaded.detail }))
+            .catch(() => waiting.current.splice(0).forEach((p) => show(p, undefined))),
+        1500, // (give the new thing a moment to be readable)
+      );
+    };
+  });
+  useEffect(() => {
+    if (!model || waiting.current.length === 0) return;
+    const pulses = waiting.current.splice(0);
+    const later = window.setTimeout(() => pulses.forEach((p) => show(p, model.entities.find((x) => x.id === pulseId(p)))), 600);
+    return () => window.clearTimeout(later);
+  }, [model, show]);
+  const live = !!model;
+  useEffect(() => (live ? onPulse((pulse) => hear.current(pulse)) : undefined), [live]);
+  // /locus?pulse=demo: what it looks like when people are making things, without waiting for anyone to.
+  useEffect(() => {
+    if (!model || !new URLSearchParams(window.location.search).get("pulse")) return;
+    const newest = (kind: Kind) => model.entities.filter((e) => e.kind === kind).sort((a, b) => b.date - a.date)[0];
+    const acts: [Pulse["kind"], Entity | undefined][] = [
+      ["paper", newest("paper")],
+      ["idea", newest("idea")],
+      ["candle", newest("person")],
+      ["comment", newest("paper")],
+    ];
+    const timers = acts.map(([kind, e], n) => window.setTimeout(() => show({ kind, id: e ? e.id.slice(e.id.indexOf(":") + 1) : null, at: clock() }, e), 2500 + n * 2400));
+    return () => timers.forEach((t) => window.clearTimeout(t));
+  }, [model, show]);
 
   const toggle = (key: string) =>
     setHidden((before) => {
@@ -135,7 +356,10 @@ export default function LocusPage() {
       else next.add(key);
       return next;
     });
-  const picked = model && selected !== null ? model.entities[selected] : null;
+  const picked = model && !tour && !chain && selected !== null ? model.entities[selected] : null;
+  useEffect(() => {
+    if (picked && FOGGY.has(picked.kind) && picked.kind !== "paper") markSeen(picked.id); // looked at here: explored (a paper has to be opened)
+  }, [picked]);
   const open = panel ?? (typeof window !== "undefined" && window.innerWidth >= 1024);
   const tallest = model ? Math.max(1, ...model.months.map((m) => m.count)) : 1;
   const things = model ? model.entities.length : 0;
@@ -150,12 +374,46 @@ export default function LocusPage() {
         : [],
     [model],
   );
+  const span: [number, number] = model ? model.span : [0, 1];
+  const dayShown = span[0] + (span[1] - span[0]) * now;
+  const copyDay = () => {
+    const link = `${window.location.origin}/locus?on=${isoDay(dayShown)}${picked ? `&at=${encodeURIComponent(picked.id)}` : ""}`;
+    navigator.clipboard
+      ?.writeText(link)
+      .then(() => {
+        setCopied(true);
+        window.setTimeout(() => setCopied(false), 1800);
+      })
+      .catch(() => {});
+  };
+  const print = async () => {
+    if (!model || printing) return;
+    setPrinting(true);
+    await new Promise((done) => window.setTimeout(done, 40)); // (let "drawing…" show first)
+    const tall = window.innerWidth < 720 ? 2000 : 4000;
+    const shot = map.current?.poster(Math.round(tall * 0.75), tall);
+    if (shot) {
+      const people = model.counts.person;
+      const made = model.entities.length - people;
+      const poster = composePoster(shot.canvas, {
+        title: "The locus of everything.",
+        line: `${now >= 1 ? longDate(model.span[1]) : `as it was on ${longDate(dayShown)}`}  ·  seen from az ${shot.az.toFixed(0)}°, el ${shot.el.toFixed(0)}°  ·  ${LAYOUTS.find((l) => l.key === layout)?.label}`,
+        fields: FIELDS.map((f) => ({ name: f.toLowerCase(), color: fieldHex(f), count: fieldCounts[f] })),
+        kinds: KINDS.filter((k) => model.counts[k.key] > 0 || k.key === "paper").map((k) => ({ label: k.label, color: k.color, count: model.counts[k.key] })),
+        foot: `${made.toLocaleString()} ${made === 1 ? "thing" : "things"} by ${people} ${people === 1 ? "person" : "people"}  ·  ${model.season.label}`,
+      });
+      await saveCanvas(poster, `locus-${isoDay(now >= 1 ? model.span[1] : dayShown)}.png`);
+    }
+    setPrinting(false);
+  };
+  const stop = tour ? tour.stops[tour.at] : null;
+  const ends = model && chain ? { from: model.entities[chain.from], to: chain.to !== null ? model.entities[chain.to] : null } : null;
 
   return (
     <main className="bg-black text-[#eee8d5]">
       <SiteHeader active="locus" />
       <section aria-label="The locus of everything" className="relative h-[calc(100dvh-4.1rem)] min-h-[520px] overflow-hidden lg:h-[100dvh]">
-        {model && <LocusMap ref={map} model={model} layout={layout} colors={colors} state={state} now={now} turning={turning} speed={speed} labels={words} selected={selected} focus={focus} onPick={(i) => pick(i)} />}
+        {model && <LocusMap ref={map} model={model} layout={layout} colors={colors} state={state} now={now} turning={turning} speed={speed} labels={words && !tour} selected={shown} focus={focus} onPick={(i) => pick(i)} overlay={overlay} pose={pose} />}
         {!model && (
           <div className="absolute inset-0 flex items-center justify-center gap-3">
             {failed ? (
@@ -170,7 +428,7 @@ export default function LocusPage() {
         )}
 
         {/* what this is, and the search */}
-        <div className="pointer-events-none absolute left-4 top-4 max-w-[min(300px,calc(100%-2rem))] sm:left-6 sm:top-5">
+        <div className={`pointer-events-none absolute left-4 top-4 max-w-[min(300px,calc(100%-2rem))] transition-opacity duration-500 sm:left-6 sm:top-5 ${tour ? "opacity-0" : ""}`}>
           <p className="font-mono text-[12px] text-[#93a1a1]">{"\\locus"}</p>
           <h1 className="mt-1 text-[24px] leading-[1.05] text-[#ffc53d] sm:text-[30px]">The locus of everything.</h1>
           <p className="mt-2 hidden font-mono text-[11px] leading-5 text-[#586e75] xl:block">
@@ -178,14 +436,14 @@ export default function LocusPage() {
             <br />% here: every point of light is something someone made on this site.
           </p>
           {model && (
-            <div className="pointer-events-auto mt-3 w-full max-w-[330px]">
+            <div className={`mt-3 w-full max-w-[330px] ${tour ? "" : "pointer-events-auto"}`}>
               <input
                 value={query}
                 onChange={(e) => {
                   setQuery(e.target.value);
-                  setSelected(null);
+                  if (!chain) setSelected(null);
                 }}
-                placeholder={`find one of ${things.toLocaleString()} things…`}
+                placeholder={chain && chain.to === null ? "…or find where the path should lead" : `find one of ${things.toLocaleString()} things…`}
                 aria-label="Find something on the map"
                 className="w-full border border-[#33444a] bg-black/80 px-3 py-1.5 font-mono text-[12.5px] text-[#eee8d5] outline-none transition-colors placeholder:text-[#586e75] focus:border-[#ffc53d]"
               />
@@ -193,21 +451,54 @@ export default function LocusPage() {
                 <ul className={`${PANEL} mt-1 max-h-[38vh] overflow-y-auto border-t-0`}>
                   {found.slice(0, 40).map((e) => (
                     <li key={e.id}>
-                      <button type="button" onClick={() => pick(e.i, true)} className="block w-full truncate px-3 py-1.5 text-left font-mono text-[12px] text-[#93a1a1] transition-colors hover:bg-[#073642] hover:text-[#eee8d5]">
-                        <span style={{ color: KINDS.find((k) => k.key === e.kind)?.color }}>{e.kind}</span> · {e.title.replace(/\$+/g, "").slice(0, 80)}
+                      <button type="button" onClick={() => (pick(e.i, true), setQuery(""))} className="block w-full truncate px-3 py-1.5 text-left font-mono text-[12px] text-[#93a1a1] transition-colors hover:bg-[#073642] hover:text-[#eee8d5]">
+                        <span style={{ color: KINDS.find((k) => k.key === e.kind)?.color }}>{e.kind}</span> · {plain(e.title, 80)}
                       </button>
                     </li>
                   ))}
                   {found.length === 0 && <li className="px-3 py-2 font-mono text-[12px] text-[#586e75]">% nothing here matches that.</li>}
                 </ul>
               )}
+              <p className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 font-mono text-[11.5px]">
+                <button type="button" onClick={startTour} className="text-[#ffc53d] underline-offset-4 hover:underline">
+                  {"▶ \\tour"}
+                </button>
+                <span className="text-[#586e75]" title={model.season.key === "bloom" ? "A busy week: the plant is in bloom." : model.season.key === "dormant" ? "Nothing has been made for a long while: it has drooped and gone grey." : model.season.key === "resting" ? "A quiet few weeks: it's resting." : "Things are being made: it's growing."}>
+                  % {model.season.label}
+                  {model.season.week > 0 ? ` · ${model.season.week} this week` : model.season.quiet > 14 ? ` · quiet for ${model.season.quiet} days` : ""}
+                </span>
+              </p>
             </div>
           )}
           {model && things === 0 && <p className="mt-3 font-mono text-[12px] text-[#93a1a1]">% nothing has been made here yet. this is the form it will fill.</p>}
         </div>
 
+        {/* a day in the past, opened from a link */}
+        {model && capsule && now < 1 && !tour && (
+          <p className={`${PANEL} absolute left-1/2 top-3 -translate-x-1/2 whitespace-nowrap px-3 py-1.5 font-mono text-[12px] text-[#93a1a1] sm:top-5`}>
+            the locus on <span className="text-[#ffc53d]">{longDate(dayShown)}</span>
+            <button type="button" onClick={() => (setNow(1), setCapsule(false))} className={`ml-3 ${QUIET}`}>
+              back to now →
+            </button>
+          </p>
+        )}
+        {/* a path being chosen */}
+        {chain && chain.to === null && ends && (
+          <p className={`${PANEL} absolute left-1/2 top-3 max-w-[calc(100%-1.5rem)] -translate-x-1/2 truncate px-3 py-1.5 font-mono text-[12px] text-[#93a1a1] sm:top-5`}>
+            % a path from <span className="text-[#eee8d5]">{plain(ends.from.title, 30)}</span> to… press the other thing
+            <button type="button" onClick={() => setChain(null)} className={`ml-3 ${QUIET}`}>
+              never mind
+            </button>
+          </p>
+        )}
+        {stars && picked && (
+          <p className="pointer-events-none absolute left-1/2 top-3 max-w-[calc(100%-1.5rem)] -translate-x-1/2 truncate font-mono text-[12.5px] text-[#ffc53d] sm:top-5">
+            ✦ {constellationName(picked)} · {stars.stars.length} {stars.stars.length === 1 ? "star" : "stars"}
+          </p>
+        )}
+
         {/* the panel: arrangement, colors, what's shown, motion */}
-        {model && (
+        {model && !tour && (
           <div className="absolute right-3 top-3 sm:right-5 sm:top-5">
             {!open ? (
               <button type="button" onClick={() => setPanel(true)} className={`${PANEL} px-3 py-1.5 font-mono text-[12px] text-[#93a1a1] hover:text-[#ffc53d]`}>
@@ -268,7 +559,24 @@ export default function LocusPage() {
                   speed
                   <input type="range" min={0.2} max={4} step={0.1} value={speed} onChange={(e) => setSpeed(Number(e.target.value))} className="min-w-0 flex-1 accent-[#ffc53d]" />
                 </label>
-                <button type="button" onClick={() => (map.current?.reset(), setSelected(null), setIsolate(null), setQuery(""))} className="mt-3 font-mono text-[11.5px] text-[#93a1a1] underline-offset-4 hover:text-[#ffc53d] hover:underline">
+                <p className={`mt-3.5 ${HEAD}`}>more</p>
+                <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
+                  <button type="button" aria-pressed={sound} onClick={() => setSound(!sound)} title="A low drone, and a note for each thing: every field has its own. \grow plays the site's history as a tune." className={chip(sound)}>
+                    sound
+                  </button>
+                  <button type="button" aria-pressed={fog} onClick={() => setFog(!fog)} title="Dim what you haven't read yet (remembered in this browser)" className={chip(fog)}>
+                    fog
+                  </button>
+                  <button type="button" onClick={print} disabled={printing} title="Save this view as a poster (a PNG), with a legend and the date" className={chip(false)}>
+                    {printing ? "drawing…" : "\\print"}
+                  </button>
+                </div>
+                {fog && (
+                  <p className="mt-2 font-mono text-[11px] leading-4 text-[#586e75]">
+                    % you&apos;ve explored <span className="text-[#ffc53d]">{Math.round(explored.share * 100)}%</span> of it. open a paper and it clears.
+                  </p>
+                )}
+                <button type="button" onClick={() => (map.current?.reset(), setSelected(null), setIsolate(null), setQuery(""), setChain(null), setStarsOn(false))} className="mt-3 font-mono text-[11.5px] text-[#93a1a1] underline-offset-4 hover:text-[#ffc53d] hover:underline">
                   reset the view
                 </button>
               </div>
@@ -284,7 +592,7 @@ export default function LocusPage() {
                 {picked.kind}
                 {picked.field && <span style={{ color: fieldHex(picked.field) }}> · {picked.field.toLowerCase()}</span>}
               </span>
-              <button type="button" onClick={() => setSelected(null)} aria-label="Let go of it" className="px-1 text-[13px] text-[#586e75] hover:text-[#eee8d5]">
+              <button type="button" onClick={() => pick(null)} aria-label="Let go of it" className="px-1 text-[13px] text-[#586e75] hover:text-[#eee8d5]">
                 ✕
               </button>
             </p>
@@ -303,9 +611,32 @@ export default function LocusPage() {
                   open it →
                 </Link>
               )}
-              <button type="button" onClick={() => setFocus((f) => ({ i: picked.i, n: (f?.n ?? 0) + 1 }))} className="text-[#93a1a1] underline-offset-4 hover:text-[#eee8d5] hover:underline">
+              <button type="button" onClick={() => setFocus((f) => ({ i: picked.i, n: (f?.n ?? 0) + 1 }))} className={QUIET}>
                 go to it
               </button>
+            </p>
+            <p className="mt-1.5 flex flex-wrap items-center gap-x-4 gap-y-1 font-mono text-[12px]">
+              <button type="button" aria-pressed={starsOn} onClick={() => setStarsOn(!starsOn)} title="Everything it's joined to, a few steps out, lit and lined" className={starsOn ? "text-[#ffc53d]" : QUIET}>
+                ✦ its constellation
+              </button>
+              <button type="button" onClick={() => (setChain({ from: picked.i, to: null, path: null }), setStarsOn(false))} title="The shortest chain of joins from this to another thing" className={QUIET}>
+                a path from here…
+              </button>
+              {picked.date < span[1] - 86_400_000 && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setNow(Math.max(0, (new Date(picked.date).setHours(23, 59, 59) - span[0]) / (span[1] - span[0])));
+                    setCapsule(true);
+                    setPlaying(false);
+                    window.history.replaceState(null, "", `/locus?on=${isoDay(picked.date)}&at=${encodeURIComponent(picked.id)}`);
+                  }}
+                  className={QUIET}
+                  title="The whole map as it was the day this was made"
+                >
+                  the locus that day
+                </button>
+              )}
             </p>
             {picked.links.length > 0 && (
               <>
@@ -316,7 +647,7 @@ export default function LocusPage() {
                     return e ? (
                       <li key={e.id}>
                         <button type="button" onClick={() => pick(e.i, true)} className="block w-full truncate py-0.5 text-left font-mono text-[11.5px] text-[#93a1a1] transition-colors hover:text-[#eee8d5]">
-                          <span style={{ color: KINDS.find((k) => k.key === e.kind)?.color }}>{e.kind}</span> · {e.title.replace(/\$+/g, "").slice(0, 60)}
+                          <span style={{ color: KINDS.find((k) => k.key === e.kind)?.color }}>{e.kind}</span> · {plain(e.title)}
                         </button>
                       </li>
                     ) : null;
@@ -327,8 +658,98 @@ export default function LocusPage() {
           </aside>
         )}
 
+        {/* a path: the chain, step by step */}
+        {chain && chain.to !== null && ends?.to && model && !tour && (
+          <aside aria-label="A path between two things" className={`${PANEL} absolute bottom-[5.6rem] left-3 right-3 max-h-[42vh] overflow-y-auto px-4 py-3.5 sm:bottom-auto sm:left-auto sm:right-5 sm:top-[calc(50%-9rem)] sm:w-[300px] ${open ? "lg:right-[272px]" : ""}`}>
+            <p className="flex items-center justify-between gap-3 font-mono text-[11px] text-[#ffc53d]">
+              a path
+              <button type="button" onClick={() => setChain(null)} aria-label="Put the path away" className="px-1 text-[13px] text-[#586e75] hover:text-[#eee8d5]">
+                ✕
+              </button>
+            </p>
+            {chain.path ? (
+              <>
+                <p className="mt-2 line-clamp-6 text-[17px] leading-snug text-[#fdf6e3]">
+                  {chain.path.length - 1} {chain.path.length === 2 ? "step" : "steps"} from <MathText inline text={ends.from.title} /> to <MathText inline text={ends.to.title} />.
+                </p>
+                <ol className="mt-2.5 flex flex-col">
+                  {chain.path.map((i, n) => {
+                    const e = model.entities[i];
+                    return (
+                      <li key={e.id}>
+                        <button type="button" onClick={() => setFocus((f) => ({ i: e.i, n: (f?.n ?? 0) + 1 }))} className="flex w-full items-baseline gap-2 py-0.5 text-left font-mono text-[11.5px] text-[#93a1a1] transition-colors hover:text-[#eee8d5]">
+                          <span className="w-4 shrink-0 text-right tabular-nums text-[#ffc53d]">{n + 1}</span>
+                          <span className="min-w-0 truncate">
+                            <span style={{ color: KINDS.find((k) => k.key === e.kind)?.color }}>{e.kind}</span> · {plain(e.title, 44)}
+                          </span>
+                        </button>
+                      </li>
+                    );
+                  })}
+                </ol>
+                <p className="mt-2.5 font-mono text-[11.5px]">
+                  <button
+                    type="button"
+                    onClick={() =>
+                      navigator.clipboard
+                        ?.writeText(`${window.location.origin}/locus?from=${encodeURIComponent(ends.from.id)}&to=${encodeURIComponent(ends.to?.id ?? "")}`)
+                        .then(() => (setCopied(true), window.setTimeout(() => setCopied(false), 1800)))
+                        .catch(() => {})
+                    }
+                    className={QUIET}
+                  >
+                    {copied ? "copied ✓" : "copy a link to this path"}
+                  </button>
+                </p>
+              </>
+            ) : (
+              <p className="mt-2 text-[15.5px] leading-snug text-[#93a1a1]">Nothing joins them yet. A citation, an idea that builds on one of them, or a list that holds both would.</p>
+            )}
+          </aside>
+        )}
+
+        {/* the tour: what this stop is */}
+        {stop && tour && (
+          <div className={`${PANEL} locus-fade-fast absolute bottom-6 left-1/2 w-[min(560px,calc(100%-1.5rem))] -translate-x-1/2 px-5 py-4`} key={tour.at}>
+            <p className="text-[19px] leading-snug text-[#fdf6e3] sm:text-[21px]">
+              <MathText inline text={stop.caption} />
+            </p>
+            <p className="mt-1.5 font-mono text-[11.5px] leading-5 text-[#93a1a1]">% {stop.sub}</p>
+            <div className="mt-3 flex items-center gap-4 font-mono text-[12px]">
+              <button type="button" onClick={() => setTour({ ...tour, at: Math.max(0, tour.at - 1) })} disabled={tour.at === 0} className={`${QUIET} disabled:opacity-30`} aria-label="The stop before">
+                ◂
+              </button>
+              <span className="tabular-nums text-[#586e75]">
+                {tour.at + 1} / {tour.stops.length}
+              </span>
+              <button type="button" onClick={() => (tour.at + 1 < tour.stops.length ? setTour({ ...tour, at: tour.at + 1 }) : endTour())} className={QUIET} aria-label="The next stop">
+                ▸
+              </button>
+              <span className="relative h-px flex-1 bg-[#33444a]">
+                <span className="absolute inset-y-0 left-0 bg-[#ffc53d]" style={{ animation: `locus-tour ${STOP_FOR}ms linear forwards` }} />
+              </span>
+              <button type="button" onClick={endTour} className={QUIET}>
+                end the tour
+              </button>
+            </div>
+            <style>{"@keyframes locus-tour { from { width: 0 } to { width: 100% } }"}</style>
+          </div>
+        )}
+
+        {/* just now: what people are making while you watch */}
+        {ticker.length > 0 && !tour && (
+          <ul aria-live="polite" className="pointer-events-none absolute bottom-[7.4rem] left-3 flex max-w-[min(360px,calc(100%-1.5rem))] flex-col gap-1 sm:left-5">
+            {ticker.map((line) => (
+              <li key={line.key} className="locus-fade-fast truncate font-mono text-[11.5px] text-[#eee8d5]">
+                <span className="mr-2 inline-block h-1.5 w-1.5 animate-pulse rounded-full bg-[#ffc53d] align-middle" />
+                just now · {line.text}
+              </li>
+            ))}
+          </ul>
+        )}
+
         {/* the legend: what the colors are (press one to see just that) */}
-        {model && (
+        {model && !tour && (
           <div className="absolute bottom-3 left-3 hidden max-w-[46%] sm:left-5 sm:block">
             <p className={HEAD}>{colorBy === "field" ? "fields · papers" : colorBy === "kind" ? "kinds" : colorBy === "person" ? "people" : "age"}</p>
             {colorBy === "age" ? (
@@ -351,6 +772,11 @@ export default function LocusPage() {
                       <span className="min-w-0 flex-1 truncate text-[#93a1a1]">{row.label}</span>
                       <span className="tabular-nums text-[#586e75]">{row.count}</span>
                     </button>
+                    {row.on && colorBy === "field" && (
+                      <Link href={`/f/${fieldSlug(row.key)}`} className="ml-4 block pb-0.5 text-[11px] text-[#ffc53d] underline-offset-4 hover:underline">
+                        its page →
+                      </Link>
+                    )}
                   </li>
                 ))}
               </ul>
@@ -359,13 +785,18 @@ export default function LocusPage() {
         )}
 
         {/* time: every month as a bar; play it back, or drag to any day */}
-        {model && (
+        {model && !tour && (
           <div className="absolute bottom-3 right-3 w-[min(330px,calc(100%-1.5rem))] sm:right-5">
-            <p className="flex items-baseline justify-between font-mono text-[11px] text-[#586e75]">
+            <p className="flex items-baseline justify-between gap-3 font-mono text-[11px] text-[#586e75]">
               <button type="button" onClick={() => (now >= 1 ? (setNow(0), setPlaying(true)) : setPlaying(!playing))} className="text-[#ffc53d] underline-offset-4 hover:underline">
                 {playing ? "❚❚ pause" : now >= 1 ? "▶ \\grow: watch it grow" : "▶ go on"}
               </button>
-              <span className="tabular-nums text-[#93a1a1]">{now >= 1 ? "now" : longDate(model.span[0] + (model.span[1] - model.span[0]) * now)}</span>
+              {now < 1 && !playing && (
+                <button type="button" onClick={copyDay} title="A link that opens the map on this day" className={QUIET}>
+                  {copied ? "copied ✓" : "link to this day"}
+                </button>
+              )}
+              <span className="tabular-nums text-[#93a1a1]">{now >= 1 ? "now" : longDate(dayShown)}</span>
             </p>
             <div className="relative mt-1.5 flex h-9 items-end gap-px" aria-hidden="true">
               {model.months.map((m, i) => (

@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
+import { sendPulse } from "@/lib/social/pulse";
 import { MIN_SESSION, localSessions, recordSession, spanOf } from "@/lib/social/sessions";
 
 // The scriptorium: what focus mode becomes when you light a candle. Pick how long (25 or 50 minutes) and write
@@ -160,6 +161,10 @@ export default function Scriptorium({ words, onBurning }: { words: number; onBur
     setTooShort(false);
     setNow(clock());
     setBurning({ startedAt: clock(), minutes, wordsAtStart: words });
+    createClient()
+      .auth.getSession()
+      .then(({ data }) => sendPulse("candle", data.session?.user.id ?? null))
+      .catch(() => {});
   };
 
   const elapsed = burning ? Math.max(0, (now - burning.startedAt) / 1000) : 0;

@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import ProfilePage from "./ProfilePage";
+import DynamicMarker from "@/components/DynamicMarker";
 import { getAuthor } from "@/lib/publications/server";
 import { plainSummary } from "@/lib/tex/plain";
 import { SITE_NAME } from "@/lib/site";
@@ -30,5 +31,10 @@ export async function generateMetadata({ params }: PageProps<"/u/[id]">): Promis
 }
 
 export default function Page() {
-  return <ProfilePage />;
+  return (
+    <>
+      <ProfilePage />
+      <DynamicMarker />
+    </>
+  );
 }

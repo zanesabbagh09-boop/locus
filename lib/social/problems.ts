@@ -1,4 +1,5 @@
 import { createClient } from "@/lib/supabase/client";
+import { sendPulse } from "@/lib/social/pulse";
 import { knownMissing, noTable, rememberMissing } from "@/lib/supabase/missing";
 
 // Open problems. Whoever shares an idea can pose it as a problem: it gets a number, keeps it, and hangs on
@@ -61,6 +62,7 @@ export async function poseProblem(ideaId: string): Promise<Problem> {
   const { data, error } = await createClient().from("problems").insert({ idea_id: ideaId }).select(COLUMNS).single();
   if (noTable(error)) throw new Error("Open problems aren't set up on this site yet.");
   if (error || !data) throw error ?? new Error("That couldn't be posed.");
+  sendPulse("problem", String((data as Row).no));
   return toProblem(data as Row);
 }
 
@@ -74,6 +76,7 @@ export async function settleProblem(no: number, status: ProblemStatus, paperId: 
     .select(COLUMNS)
     .single();
   if (error || !data) throw error ?? new Error("That couldn't be saved.");
+  if (!open) sendPulse("settled", String(no));
   return toProblem(data as Row);
 }
 

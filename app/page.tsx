@@ -14,6 +14,8 @@ import { type CloudItem } from "@/components/PointCloud";
 import Flower from "@/components/Flower";
 import Feed, { type FeedHandle, type FeedPost } from "@/components/Feed";
 import HowItWorks from "@/components/HowItWorks";
+import MiniLocus from "@/components/MiniLocus";
+import { markSeen } from "@/lib/locus/seen";
 import { listPublications, searchPublications, PUBLICATIONS_PAGE, type PublicationSummary } from "@/lib/publications";
 import { listIdeas, deleteIdea, searchIdeas, IDEAS_PAGE, type Idea } from "@/lib/ideas";
 import { fold, searchable, searchScore, searchTerms, serverTerm } from "@/lib/search";
@@ -108,6 +110,7 @@ export default function Home() {
   const feedRef = useRef<FeedHandle>(null);
   const [followees, setFollowees] = useState<Set<string>>(new Set());
   const [intro, setIntro] = useState(false); // the "what locus is" strip: for visitors who aren't signed in
+  const [guest, setGuest] = useState<boolean | null>(null); // not signed in (null: not known yet): the front of the page is the map of everything
   const [problems, setProblems] = useState<Record<string, { no: number; status: ProblemStatus }>>({}); // ideas posed as open problems, by idea id
   useEffect(() => {
     listProblems()
@@ -220,7 +223,10 @@ export default function Home() {
       setEndorsements((e) => ({ ...e, [key]: before }));
     }
   }
-  const toggleThread = (key: string) => setOpenThread((k) => (k === key ? null : key));
+  const toggleThread = (key: string) => {
+    if (key.startsWith("idea:")) markSeen(key); // (an idea whose discussion you've opened is one you've explored, on \locus)
+    setOpenThread((k) => (k === key ? null : key));
+  };
 
   // The post you're pointing at in the feed: the map lights it. Kept out of React state, because re-rendering
   // the whole feed on every move would re-run KaTeX on every tile; the maps read it as they draw.
@@ -315,6 +321,7 @@ export default function Home() {
           hidden = localStorage.getItem("locus-intro-hidden") !== null;
         } catch {}
         setIntro(!data.session && !hidden);
+        setGuest(!data.session);
       });
   }, []);
 
@@ -635,17 +642,40 @@ export default function Home() {
     <main className="min-h-screen bg-ink text-paper">
       <SiteHeader active="discover" />
 
-      {/* The flower fills the screen first; the feed starts under it. */}
-      <div className="relative overflow-hidden border-b border-rule">
-        {flower("h-[calc(100svh-4.25rem)] min-h-[520px] lg:h-svh", { legend: false })}
-        <div className="pointer-events-none absolute left-6 top-8 lg:left-12">
-          {title("text-6xl md:text-7xl lg:text-8xl")}
-          <p className="mt-3 max-w-sm text-[16px] leading-7 text-soft">every paper and idea, in bloom.</p>
+      {/* The flower fills the screen first; the feed starts under it. For someone who isn't signed in, the
+          first thing is the whole site as one plant, turning (the map of everything, \locus). */}
+      {guest ? (
+        <div className="relative overflow-hidden border-b border-rule bg-black">
+          <MiniLocus detail={0.75} speed={0.55} className="h-[calc(100svh-4.25rem)] min-h-[520px] w-full lg:h-svh" />
+          <div className="pointer-events-none absolute left-6 top-8 max-w-[min(30rem,calc(100%-3rem))] lg:left-12">
+            <h1 className="text-6xl font-normal leading-none text-[#ffc53d] md:text-7xl lg:text-8xl">locus</h1>
+            <p className="mt-4 text-[19px] leading-8 text-[#eee8d5]">Write mathematics. Publish it. Watch it grow.</p>
+            <p className="mt-1 font-mono text-[12px] leading-5 text-[#93a1a1]">% every point of light is a paper, an idea or a proof someone made here.</p>
+            <p className="pointer-events-auto mt-6 flex flex-wrap items-center gap-3">
+              <Link href="/create" className="border border-[#ffc53d] bg-[#ffc53d] px-4 py-2 font-mono text-[13.5px] lowercase text-black transition-colors hover:bg-transparent hover:text-[#ffc53d]">
+                \create a document →
+              </Link>
+              <Link href="/locus?tour=1" className="border border-[#586e75] px-4 py-2 font-mono text-[13.5px] lowercase text-[#eee8d5] transition-colors hover:border-[#ffc53d] hover:text-[#ffc53d]">
+                ▶ take the tour of it
+              </Link>
+            </p>
+          </div>
+          <a href="#feed" className="absolute bottom-5 right-6 font-mono text-[13px] text-[#ffc53d] underline-offset-4 hover:underline lg:right-12">
+            the feed ↓
+          </a>
         </div>
-        <a href="#feed" className="absolute bottom-5 right-6 font-mono text-[13px] text-accent underline-offset-4 hover:underline lg:right-12">
-          the feed ↓
-        </a>
-      </div>
+      ) : (
+        <div className="relative overflow-hidden border-b border-rule">
+          {guest === false ? flower("h-[calc(100svh-4.25rem)] min-h-[520px] lg:h-svh", { legend: false }) : <div aria-hidden="true" className="h-[calc(100svh-4.25rem)] min-h-[520px] lg:h-svh" />}
+          <div className="pointer-events-none absolute left-6 top-8 lg:left-12">
+            {title("text-6xl md:text-7xl lg:text-8xl")}
+            <p className="mt-3 max-w-sm text-[16px] leading-7 text-soft">every paper and idea, in bloom.</p>
+          </div>
+          <a href="#feed" className="absolute bottom-5 right-6 font-mono text-[13px] text-accent underline-offset-4 hover:underline lg:right-12">
+            the feed ↓
+          </a>
+        </div>
+      )}
       {intro && (
         <section aria-label="What locus is" className="mx-auto max-w-[1180px] px-6 pt-10">
           <HowItWorks

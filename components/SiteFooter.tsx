@@ -11,7 +11,16 @@ export default function SiteFooter() {
 
         <span className="text-sm text-soft">research. ideas. discovery.</span>
 
-        <div className="flex gap-6">
+        <div className="flex flex-wrap gap-x-6 gap-y-2">
+          <Link href="/gazette" title="This week on locus" className="font-mono text-sm text-muted underline underline-offset-4 hover:text-paper">
+            \gazette
+          </Link>
+          <Link href="/lists" title="Reading lists" className="font-mono text-sm text-muted underline underline-offset-4 hover:text-paper">
+            \lists
+          </Link>
+          <Link href="/seminars" title="Talks on papers" className="font-mono text-sm text-muted underline underline-offset-4 hover:text-paper">
+            \seminars
+          </Link>
           <a href="/feed.xml" title="Every new paper, for a feed reader" className="font-mono text-sm text-muted underline underline-offset-4 hover:text-paper">
             \feed
           </a>

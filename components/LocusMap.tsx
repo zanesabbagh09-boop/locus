@@ -1,13 +1,16 @@
 "use client";
 
 import { useEffect, useImperativeHandle, useRef, useState, type Ref } from "react";
-import type { Layout, LocusModel, V3 } from "@/lib/locus/build";
+import { sapRoute, type Layout, type LocusModel, type V3 } from "@/lib/locus/build";
 
 // The map of everything, drawn: every point of the model as a soft dot of light (WebGL, one draw call), on black.
 // Drag to turn it, scroll or pinch to move in and out, press a point to pick the thing it belongs to.
 // Changing the arrangement moves every point to its new place; the time cursor (`now`) shows only what
 // existed by then. Words on the map, the ring round the picked thing and the name under the pointer are
-// ordinary elements, moved to follow their points each frame.
+// ordinary elements, moved to follow their points each frame. Lines between things (a constellation, a
+// path), sparks that travel up the stem, and the "you are here" ring are drawn on a second, flat canvas.
+// The same map is used small (`mode`): "embed" turns when dragged but leaves the page's scrolling alone,
+// "still" just turns by itself.
 
 const FOCAL = 2.4;
 const CAMERA: Record<Layout, { target: V3; dist: number; pitch: number }> = {
@@ -25,7 +28,7 @@ attribute vec2 aLook; // size, alpha
 attribute float aBorn, aState, aSpin, aOnly;
 uniform vec2 uYaw, uPitch;
 uniform vec3 uTarget;
-uniform float uDist, uAspect, uFocal, uPoint, uMix, uNow, uSpinFrom, uSpinTo, uPlantFrom, uPlantTo;
+uniform float uDist, uAspect, uFocal, uPoint, uMix, uNow, uSpinFrom, uSpinTo, uPlantFrom, uPlantTo, uGain;
 varying vec3 vColor;
 varying float vAlpha;
 vec3 round(vec3 p, float a) { float c = cos(a), s = sin(a); return vec3(c * p.x + s * p.z, p.y, c * p.z - s * p.x); }
@@ -43,7 +46,7 @@ void main() {
   float here = mix(max(uPlantFrom, 1.0 - aOnly), max(uPlantTo, 1.0 - aOnly), m);
   gl_Position = here * alive * aState < 0.004 ? vec4(2.0, 2.0, 2.0, 1.0) : vec4(r.x * s / uAspect, r.y * s, 0.0, 1.0);
   gl_PointSize = max(1.0, aLook.x * uPoint * s * (1.0 + 1.6 * fresh));
-  vAlpha = aLook.y * aState * alive * here * mix(1.0, 0.45, smoothstep(uDist - 1.0, uDist + 3.5, z)) * (1.0 + 1.2 * fresh);
+  vAlpha = uGain * aLook.y * aState * alive * here * mix(1.0, 0.45, smoothstep(uDist - 1.0, uDist + 3.5, z)) * (1.0 + 1.2 * fresh);
   vColor = mix(aColor, vec3(1.0), 0.5 * fresh);
 }`;
 const FRAGMENT = `
@@ -56,7 +59,20 @@ void main() {
   gl_FragColor = vec4(vColor * a, a);
 }`;
 
-export type LocusHandle = { reset: () => void };
+// What's drawn over the points, flat.
+export type LocusOverlay = {
+  lines?: { a: number; b: number; color?: string }[]; // lines between things (by their place in model.entities)
+  stops?: number[]; // things to number, in order (a path)
+  here?: number | null; // "you are here": a thing…
+  hereAt?: V3 | null; // …or a place on the plant
+};
+// Where the view should go (the tour): onto a thing, or to a place; how far back, how high.
+export type LocusPose = { n: number; entity?: number; target?: V3; dist?: number; pitch?: number };
+export type LocusHandle = {
+  reset: () => void;
+  spark: (to: number | V3, color?: string) => void; // a point of light that climbs the stem and goes to a thing
+  poster: (width: number, height: number) => { canvas: HTMLCanvasElement; az: number; el: number } | null; // the view, drawn large
+};
 
 export default function LocusMap({
   model,
@@ -70,6 +86,9 @@ export default function LocusMap({
   selected,
   focus,
   onPick,
+  overlay,
+  pose,
+  mode = "full",
   ref,
 }: {
   model: LocusModel;
@@ -83,19 +102,24 @@ export default function LocusMap({
   selected: number | null;
   focus: { i: number; n: number } | null; // fly to this thing
   onPick: (i: number | null) => void;
+  overlay?: LocusOverlay | null;
+  pose?: LocusPose | null;
+  mode?: "full" | "embed" | "still";
   ref?: Ref<LocusHandle>;
 }) {
   const frame = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
+  const flat = useRef<HTMLCanvasElement>(null);
   const words = useRef<HTMLDivElement>(null);
   const tip = useRef<HTMLDivElement>(null);
   const ring = useRef<HTMLSpanElement>(null);
   const readout = useRef<HTMLSpanElement>(null);
   const [failed, setFailed] = useState(false);
-  const [generation, setGeneration] = useState(0); // goes up when the drawing has to be set up again
-  const live = useRef({ layout, now, turning, speed, labels, selected, onPick });
+  const [generation, setGeneration] = useState(0); // goes up when the drawing has to be set up again, on a fresh canvas
+  const tries = useRef(0);
+  const live = useRef({ layout, now, turning, speed, labels, selected, onPick, overlay });
   useEffect(() => {
-    live.current = { layout, now, turning, speed, labels, selected, onPick };
+    live.current = { layout, now, turning, speed, labels, selected, onPick, overlay };
   });
   // What the drawing loop shares with the effects below.
   const gl = useRef<{ context: WebGLRenderingContext; buffers: Record<string, WebGLBuffer>; set: (name: string, data: Float32Array) => void } | null>(null);
@@ -104,11 +128,14 @@ export default function LocusMap({
   const shape = useRef({ wide: 1.3, settled: false }); // the frame's width over its height; whether the first view has been set
   const homeOf = (which: Layout) => ({ ...CAMERA[which], dist: Math.min(FAR - 2, Math.max(CAMERA[which].dist, (WIDE[which] * FOCAL) / shape.current.wide)) });
   const lit = useRef<Float32Array>(new Float32Array(0)); // how lit each thing is (0: filtered out)
+  const tools = useRef<Pick<LocusHandle, "spark" | "poster"> | null>(null); // made by the loop below
   useImperativeHandle(ref, () => ({
     reset: () => {
       const home = homeOf(live.current.layout);
       Object.assign(cam.current, { pitchTo: home.pitch, distTo: home.dist, targetTo: [...home.target], follow: -1 });
     },
+    spark: (to, color) => tools.current?.spark(to, color),
+    poster: (width, height) => tools.current?.poster(width, height) ?? null,
   }));
 
   // Set up: the program, the points, the loop.
@@ -116,16 +143,14 @@ export default function LocusMap({
     const el = canvas.current;
     const box = frame.current;
     if (!el || !box) return;
+    // A fresh canvas (this one's picture is gone). If fresh ones keep failing, give up.
+    const fresh = () => setGeneration((n) => n + 1);
+    const again = () => (tries.current++ < 4 ? fresh() : setFailed(true));
     const context = el.getContext("webgl", { antialias: false, alpha: true, premultipliedAlpha: true });
-    if (!context) {
-      const fail = requestAnimationFrame(() => setFailed(true));
-      return () => cancelAnimationFrame(fail);
-    }
-    if (context.isContextLost()) {
-      // dropped for now: set up when it's given back
-      const back = () => setGeneration((n) => n + 1);
-      el.addEventListener("webglcontextrestored", back, { once: true });
-      return () => el.removeEventListener("webglcontextrestored", back);
+    if (!context || context.isContextLost()) {
+      // (a canvas this map let go of itself, when its page was put away, isn't a failure)
+      const retry = requestAnimationFrame(!context ? () => setFailed(true) : el.dataset.released ? fresh : again);
+      return () => cancelAnimationFrame(retry);
     }
     const shader = (type: number, source: string) => {
       const s = context.createShader(type) as WebGLShader;
@@ -142,6 +167,7 @@ export default function LocusMap({
       return () => cancelAnimationFrame(fail);
     }
     context.useProgram(program);
+    const settled = window.setTimeout(() => (tries.current = 0), 3000); // it held: forget earlier failures
     const buffers: Record<string, WebGLBuffer> = {};
     const set = (name: string, data: Float32Array) => {
       buffers[name] ??= context.createBuffer() as WebGLBuffer;
@@ -170,18 +196,24 @@ export default function LocusMap({
     set("state", new Float32Array(model.count).fill(1));
     gl.current = { context, buffers, set };
     const uniform = (name: string) => context.getUniformLocation(program, name);
-    const U = Object.fromEntries(["uYaw", "uPitch", "uTarget", "uDist", "uAspect", "uFocal", "uPoint", "uMix", "uNow", "uSpinFrom", "uSpinTo", "uPlantFrom", "uPlantTo"].map((n) => [n, uniform(n)]));
+    const U = Object.fromEntries(["uYaw", "uPitch", "uTarget", "uDist", "uAspect", "uFocal", "uPoint", "uMix", "uNow", "uSpinFrom", "uSpinTo", "uPlantFrom", "uPlantTo", "uGain"].map((n) => [n, uniform(n)]));
     context.disable(context.DEPTH_TEST);
     context.enable(context.BLEND);
     context.blendFunc(context.ONE, context.ONE); // light adds up
     context.clearColor(0, 0, 0, 0);
 
+    const small = mode !== "full";
     let size = { w: 1, h: 1, dpr: 1 };
+    const pen = flat.current?.getContext("2d") ?? null;
     const fit = () => {
-      const dpr = Math.min(2, window.devicePixelRatio || 1);
+      const dpr = Math.min(small ? 1.5 : 2, window.devicePixelRatio || 1);
       size = { w: Math.max(1, box.clientWidth), h: Math.max(1, box.clientHeight), dpr };
       el.width = Math.round(size.w * dpr);
       el.height = Math.round(size.h * dpr);
+      if (flat.current) {
+        flat.current.width = el.width;
+        flat.current.height = el.height;
+      }
       context.viewport(0, 0, el.width, el.height);
       shape.current.wide = size.w / size.h;
     };
@@ -253,7 +285,7 @@ export default function LocusMap({
       const was = fingers.get(e.pointerId);
       if (!was) return void (over = at);
       fingers.set(e.pointerId, at);
-      if (fingers.size === 2) {
+      if (fingers.size === 2 && mode === "full") {
         const [a, b] = [...fingers.values()];
         const apart = Math.hypot(a.x - b.x, a.y - b.y);
         if (pinch) c.distTo = Math.min(FAR, Math.max(1.3, c.distTo * (pinch / apart)));
@@ -263,7 +295,7 @@ export default function LocusMap({
       }
       moved += Math.abs(at.x - was.x) + Math.abs(at.y - was.y);
       c.yaw += (at.x - was.x) * 0.006;
-      c.pitch = c.pitchTo = Math.min(1.5, Math.max(-1.2, c.pitch + (at.y - was.y) * 0.005));
+      if (mode === "full") c.pitch = c.pitchTo = Math.min(1.5, Math.max(-1.2, c.pitch + (at.y - was.y) * 0.005));
     };
     const up = (e: PointerEvent) => {
       const at = fingers.get(e.pointerId);
@@ -279,50 +311,38 @@ export default function LocusMap({
       c.distTo = Math.min(FAR, Math.max(1.3, c.distTo * Math.exp(e.deltaY * 0.0012)));
     };
     const leave = () => (over = null);
-    el.addEventListener("pointerdown", down);
-    el.addEventListener("pointermove", move);
-    el.addEventListener("pointerup", up);
-    el.addEventListener("pointercancel", up);
-    el.addEventListener("pointerleave", leave);
-    el.addEventListener("wheel", wheel, { passive: false });
-    // If the graphics card drops the picture, ask for it back and set everything up again.
-    const lost = (e: Event) => e.preventDefault();
-    const restored = () => setGeneration((n) => n + 1);
+    if (mode !== "still") {
+      el.addEventListener("pointerdown", down);
+      el.addEventListener("pointermove", move);
+      el.addEventListener("pointerup", up);
+      el.addEventListener("pointercancel", up);
+      el.addEventListener("pointerleave", leave);
+    }
+    if (mode === "full") el.addEventListener("wheel", wheel, { passive: false });
+    // If the graphics card drops the picture, start again on a fresh canvas.
+    let dropped = 0;
+    const lost = (e: Event) => {
+      e.preventDefault();
+      dropped = window.setTimeout(again, 400);
+    };
     el.addEventListener("webglcontextlost", lost);
-    el.addEventListener("webglcontextrestored", restored);
 
-    // The loop (only while the map is on screen).
-    let raf = 0;
-    let seen = true;
-    let before = performance.now();
-    let ticks = 0;
-    const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    const draw = (time: number) => {
-      raf = requestAnimationFrame(draw);
-      const dt = Math.min(0.05, (time - before) / 1000);
-      before = time;
-      if (!seen || document.hidden) return;
-      clock += dt;
-      const now2 = live.current;
+    // One picture of the points: on the screen, or (for a poster) into a picture of another size.
+    const paint = (height: number, aspect: number) => {
       const m = morph.current;
-      if (m.mix < 1) m.mix = Math.min(1, m.mix + dt / 1.7);
-      if (now2.turning && !still && fingers.size === 0) c.yaw += dt * 0.11 * now2.speed;
-      if (c.follow >= 0) c.targetTo = place(c.follow);
-      const k = 1 - Math.exp(-dt * 4.5);
-      c.pitch += (c.pitchTo - c.pitch) * k;
-      c.dist += (c.distTo - c.dist) * k;
-      for (let i = 0; i < 3; i++) c.target[i] += (c.targetTo[i] - c.target[i]) * k;
-
+      const shown = live.current.now;
       context.clear(context.COLOR_BUFFER_BIT);
       context.uniform2f(U.uYaw, Math.sin(c.yaw), Math.cos(c.yaw));
       context.uniform2f(U.uPitch, Math.sin(c.pitch), Math.cos(c.pitch));
       context.uniform3f(U.uTarget, c.target[0], c.target[1], c.target[2]);
       context.uniform1f(U.uDist, c.dist);
-      context.uniform1f(U.uAspect, size.w / size.h);
+      context.uniform1f(U.uAspect, aspect);
       context.uniform1f(U.uFocal, FOCAL);
-      context.uniform1f(U.uPoint, el.height * 0.0034);
+      context.uniform1f(U.uPoint, height * 0.0034);
+      // a small picture crowds the same points into less room: each gives less light, so it doesn't wash out white
+      context.uniform1f(U.uGain, Math.min(1, Math.max(0.22, height / size.dpr / 640)));
       context.uniform1f(U.uMix, m.mix);
-      context.uniform1f(U.uNow, now2.now >= 1 ? 2 : now2.now);
+      context.uniform1f(U.uNow, shown >= 1 ? 2 : shown);
       context.uniform1f(U.uSpinFrom, m.from === "plant" ? clock : 0);
       context.uniform1f(U.uSpinTo, m.to === "plant" ? clock : 0);
       context.uniform1f(U.uPlantFrom, m.from === "plant" ? 1 : 0);
@@ -339,7 +359,207 @@ export default function LocusMap({
       ] as [string, string, number][])
         point(name, attribute, width);
       context.drawArrays(context.POINTS, 0, model.count);
+    };
+
+    // Sparks: a point of light climbs the stem and goes out to a thing (in the other arrangements, straight to it).
+    type Spark = { route: (t: number) => V3; t: number; color: string; trail: [number, number][] };
+    const sparks: Spark[] = [];
+    tools.current = {
+      spark: (to, color = "#ffc53d") => {
+        if (sparks.length > 24) return;
+        const end = typeof to === "number" ? (model.entities[to] ? place(to) : null) : to;
+        if (!end) return;
+        const start: V3 = [...c.target];
+        sparks.push({ route: morph.current.to === "plant" ? sapRoute(end) : (t) => [start[0] + (end[0] - start[0]) * t, start[1] + (end[1] - start[1]) * t, start[2] + (end[2] - start[2]) * t], t: 0, color, trail: [] });
+      },
+      poster: (width, height) => {
+        const most = Math.min(4096, context.getParameter(context.MAX_RENDERBUFFER_SIZE) as number);
+        const scale = Math.min(1, most / width, most / height);
+        const [w, h] = [Math.round(width * scale), Math.round(height * scale)];
+        const target = context.createFramebuffer();
+        const picture = context.createTexture();
+        context.bindTexture(context.TEXTURE_2D, picture);
+        context.texImage2D(context.TEXTURE_2D, 0, context.RGBA, w, h, 0, context.RGBA, context.UNSIGNED_BYTE, null);
+        context.texParameteri(context.TEXTURE_2D, context.TEXTURE_MIN_FILTER, context.LINEAR);
+        context.texParameteri(context.TEXTURE_2D, context.TEXTURE_WRAP_S, context.CLAMP_TO_EDGE);
+        context.texParameteri(context.TEXTURE_2D, context.TEXTURE_WRAP_T, context.CLAMP_TO_EDGE);
+        context.bindFramebuffer(context.FRAMEBUFFER, target);
+        context.framebufferTexture2D(context.FRAMEBUFFER, context.COLOR_ATTACHMENT0, context.TEXTURE_2D, picture, 0);
+        let out: HTMLCanvasElement | null = null;
+        if (context.checkFramebufferStatus(context.FRAMEBUFFER) === context.FRAMEBUFFER_COMPLETE) {
+          context.viewport(0, 0, w, h);
+          const keep = c.dist;
+          // as close as on the screen, counted from where this arrangement fits a picture of this shape
+          c.dist = keep * (Math.max(CAMERA[morph.current.to].dist, (WIDE[morph.current.to] * FOCAL) / (w / h)) / homeOf(morph.current.to).dist);
+          paint(h, w / h);
+          c.dist = keep;
+          const raw = new Uint8Array(w * h * 4);
+          context.readPixels(0, 0, w, h, context.RGBA, context.UNSIGNED_BYTE, raw);
+          out = document.createElement("canvas");
+          out.width = w;
+          out.height = h;
+          const image = new ImageData(w, h);
+          for (let y = 0; y < h; y++) {
+            // (the picture comes back bottom row first, as light on black: turn it over and make it solid)
+            const from = (h - 1 - y) * w * 4;
+            image.data.set(raw.subarray(from, from + w * 4), y * w * 4);
+          }
+          for (let i = 3; i < image.data.length; i += 4) image.data[i] = 255;
+          out.getContext("2d")?.putImageData(image, 0, 0);
+        }
+        context.bindFramebuffer(context.FRAMEBUFFER, null);
+        context.deleteFramebuffer(target);
+        context.deleteTexture(picture);
+        context.viewport(0, 0, el.width, el.height);
+        return out ? { canvas: out, az: ((((c.yaw * 180) / Math.PI) % 360) + 360) % 360, el: (c.pitch * 180) / Math.PI } : null;
+      },
+    };
+
+    // The loop (only while the map is on screen).
+    let raf = 0;
+    let seen = true;
+    let before = performance.now();
+    let ticks = 0;
+    let inked = false; // is anything on the flat canvas?
+    const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const draw = (time: number) => {
+      raf = requestAnimationFrame(draw);
+      if (small && ticks++ % 2 === 1 && fingers.size === 0) return; // a small map draws every other frame
+      const dt = Math.min(0.07, (time - before) / 1000);
+      before = time;
+      if (!seen || document.hidden) return;
+      clock += dt;
+      const now2 = live.current;
+      const m = morph.current;
+      if (m.mix < 1) m.mix = Math.min(1, m.mix + dt / 1.7);
+      if (now2.turning && !still && fingers.size === 0) c.yaw += dt * 0.11 * now2.speed;
+      if (c.follow >= 0 && model.entities[c.follow]) c.targetTo = place(c.follow);
+      const k = 1 - Math.exp(-dt * 4.5);
+      c.pitch += (c.pitchTo - c.pitch) * k;
+      c.dist += (c.distTo - c.dist) * k;
+      for (let i = 0; i < 3; i++) c.target[i] += (c.targetTo[i] - c.target[i]) * k;
+
+      paint(el.height, size.w / size.h);
       if (!el.dataset.ready) el.dataset.ready = "1";
+
+      // the flat canvas: lines between things, numbered stops, "you are here", sparks
+      const o = now2.overlay;
+      const busy = !!(o?.lines?.length || o?.stops?.length || (o?.here ?? null) !== null || o?.hereAt || sparks.length);
+      if (pen && (busy || inked)) {
+        pen.setTransform(size.dpr, 0, 0, size.dpr, 0, 0);
+        pen.clearRect(0, 0, size.w, size.h);
+        inked = busy;
+        if (busy && m.mix > 0.6) {
+          pen.globalCompositeOperation = "lighter";
+          pen.lineCap = "round";
+          for (const line of o?.lines ?? []) {
+            if (!model.entities[line.a] || !model.entities[line.b]) continue;
+            const [ax, ay, ad] = project(place(line.a));
+            const [bx, by, bd] = project(place(line.b));
+            if (ad < 0.3 || bd < 0.3) continue;
+            const color = line.color ?? "#ffc53d";
+            pen.strokeStyle = color;
+            pen.shadowColor = color;
+            pen.shadowBlur = 8;
+            pen.globalAlpha = 0.3;
+            pen.lineWidth = 1;
+            pen.setLineDash([]);
+            pen.beginPath();
+            pen.moveTo(ax, ay);
+            pen.lineTo(bx, by);
+            pen.stroke();
+            // (light runs along it)
+            pen.globalAlpha = 0.9;
+            pen.lineWidth = 1.4;
+            pen.setLineDash([2, 11]);
+            pen.lineDashOffset = -clock * 22;
+            pen.beginPath();
+            pen.moveTo(ax, ay);
+            pen.lineTo(bx, by);
+            pen.stroke();
+          }
+          pen.setLineDash([]);
+          pen.shadowBlur = 0;
+          pen.globalAlpha = 1;
+          pen.globalCompositeOperation = "source-over";
+          (o?.stops ?? []).forEach((i, n) => {
+            if (!model.entities[i]) return;
+            const [x, y, depth] = project(place(i));
+            if (depth < 0.3) return;
+            pen.fillStyle = "#000";
+            pen.strokeStyle = "#ffc53d";
+            pen.lineWidth = 1;
+            pen.beginPath();
+            pen.arc(x, y - 16, 8, 0, Math.PI * 2);
+            pen.fill();
+            pen.stroke();
+            pen.fillStyle = "#ffc53d";
+            pen.font = "10px ui-monospace, monospace";
+            pen.textAlign = "center";
+            pen.textBaseline = "middle";
+            pen.fillText(String(n + 1), x, y - 15.5);
+          });
+          const hereAt = (o?.here ?? null) !== null && model.entities[o?.here as number] ? place(o?.here as number) : (o?.hereAt ?? null);
+          if (hereAt) {
+            const [x, y, depth] = project(hereAt);
+            if (depth > 0.3) {
+              const beat = (clock % 1.8) / 1.8;
+              pen.strokeStyle = "#ffc53d";
+              pen.lineWidth = 1.2;
+              pen.globalAlpha = 1 - beat;
+              pen.beginPath();
+              pen.arc(x, y, 4 + 11 * beat, 0, Math.PI * 2);
+              pen.stroke();
+              pen.globalAlpha = 1;
+              pen.fillStyle = "#ffc53d";
+              pen.beginPath();
+              pen.arc(x, y, 2.6, 0, Math.PI * 2);
+              pen.fill();
+            }
+          }
+          pen.globalCompositeOperation = "lighter";
+          for (let i = sparks.length - 1; i >= 0; i--) {
+            const spark = sparks[i];
+            spark.t += dt / 2.6;
+            if (spark.t >= 1.25) {
+              sparks.splice(i, 1);
+              continue;
+            }
+            const [x, y] = project(spark.route(Math.min(1, ease(Math.min(1, spark.t)))));
+            if (spark.t < 1) spark.trail.push([x, y]);
+            if (spark.trail.length > 16 || spark.t >= 1) spark.trail.shift();
+            pen.fillStyle = spark.color;
+            spark.trail.forEach(([tx, ty], n) => {
+              pen.globalAlpha = (0.5 * (n + 1)) / spark.trail.length;
+              pen.beginPath();
+              pen.arc(tx, ty, 1 + (1.6 * (n + 1)) / spark.trail.length, 0, Math.PI * 2);
+              pen.fill();
+            });
+            if (spark.t < 1) {
+              const glow = pen.createRadialGradient(x, y, 0, x, y, 14);
+              glow.addColorStop(0, "#ffffff");
+              glow.addColorStop(0.25, spark.color);
+              glow.addColorStop(1, "rgba(0,0,0,0)");
+              pen.globalAlpha = 1;
+              pen.fillStyle = glow;
+              pen.beginPath();
+              pen.arc(x, y, 14, 0, Math.PI * 2);
+              pen.fill();
+            } else {
+              // it lands: a ring opens
+              const open = (spark.t - 1) / 0.25;
+              pen.globalAlpha = 1 - open;
+              pen.strokeStyle = spark.color;
+              pen.lineWidth = 1.5;
+              pen.beginPath();
+              pen.arc(x, y, 4 + 26 * open, 0, Math.PI * 2);
+              pen.stroke();
+            }
+          }
+          pen.globalAlpha = 1;
+          pen.globalCompositeOperation = "source-over";
+        }
+      }
 
       // the words, the ring round what's picked, the name under the pointer
       const spans = words.current?.children;
@@ -381,6 +601,7 @@ export default function LocusMap({
           ring.current.style.transform = `translate3d(${Math.round(x)}px, ${Math.round(y)}px, 0) translate(-50%, -50%)`;
         }
       }
+      if (mode === "still") return;
       if (over && fingers.size === 0 && ticks % 3 === 0) hovered = nearest(over);
       if (!over) hovered = -1;
       if (tip.current) {
@@ -397,7 +618,8 @@ export default function LocusMap({
         }
         el.style.cursor = e ? "pointer" : fingers.size ? "grabbing" : "grab";
       }
-      if (readout.current && ticks++ % 8 === 0) {
+      if (!small) ticks++;
+      if (readout.current && ticks % 8 === 0) {
         const az = ((((c.yaw * 180) / Math.PI) % 360) + 360) % 360;
         readout.current.textContent = `az ${az.toFixed(0).padStart(3, "0")}°  el ${((c.pitch * 180) / Math.PI).toFixed(0)}°  ×${(homeOf(m.to).dist / c.dist).toFixed(2)}  ·  ${model.count.toLocaleString()} points`;
       }
@@ -407,6 +629,8 @@ export default function LocusMap({
     watching.observe(box);
     return () => {
       cancelAnimationFrame(raf);
+      window.clearTimeout(dropped);
+      window.clearTimeout(settled);
       watching.disconnect();
       resized.disconnect();
       el.removeEventListener("pointerdown", down);
@@ -416,13 +640,22 @@ export default function LocusMap({
       el.removeEventListener("pointerleave", leave);
       el.removeEventListener("wheel", wheel);
       el.removeEventListener("webglcontextlost", lost);
-      el.removeEventListener("webglcontextrestored", restored);
       gl.current = null;
-      // (The context itself is kept: this canvas is set up again when the page comes back from the background.)
+      tools.current = null;
       for (const buffer of Object.values(buffers)) context.deleteBuffer(buffer);
       context.deleteProgram(program);
     };
-  }, [model, generation]);
+  }, [model, generation, mode]);
+  // When the map is put away (its page left, or kept in the background), give the picture back at once: a
+  // browser only keeps so many. Coming back starts on a fresh canvas. (A new model keeps the same one.)
+  useEffect(() => {
+    const el = canvas.current;
+    return () => {
+      if (!el) return;
+      el.dataset.released = "1";
+      el.getContext("webgl")?.getExtension("WEBGL_lose_context")?.loseContext();
+    };
+  }, [generation]);
 
   // Which points are lit. (The loop's picking reads which things that leaves: a thing is there if its own points are lit.)
   useEffect(() => {
@@ -432,10 +665,10 @@ export default function LocusMap({
       if (owner >= 0 && model.owner2[i] < 0 && state[i] > things[owner]) things[owner] = state[i];
     }
     lit.current = things;
-    gl.current?.set("state", state);
+    gl.current?.set("state", state.length === model.count ? state : new Float32Array(model.count).fill(1));
   }, [model, state, generation]);
   useEffect(() => {
-    gl.current?.set("color", colors);
+    if (colors.length === model.count * 3) gl.current?.set("color", colors);
   }, [model, colors, generation]);
   // A new arrangement: every point sets off for its new place, and the view goes to that arrangement's.
   useEffect(() => {
@@ -454,11 +687,25 @@ export default function LocusMap({
     if (!focus || !model.entities[focus.i]) return;
     Object.assign(cam.current, { follow: focus.i, distTo: Math.min(cam.current.distTo, 3.4) });
   }, [model, focus]);
+  // Take up a pose (the tour): onto a thing or to a place, so far back, so high.
+  useEffect(() => {
+    if (!pose) return;
+    const c = cam.current;
+    const wider = homeOf(morph.current.to).dist / CAMERA[morph.current.to].dist; // a narrow screen stands further back
+    if (pose.entity !== undefined && model.entities[pose.entity]) c.follow = pose.entity;
+    else {
+      c.follow = -1;
+      if (pose.target) c.targetTo = [...pose.target];
+    }
+    if (pose.dist !== undefined) c.distTo = Math.min(FAR, pose.dist * wider);
+    if (pose.pitch !== undefined) c.pitchTo = pose.pitch;
+  }, [model, pose]);
 
   return (
-    <div ref={frame} className="absolute inset-0 touch-none overflow-hidden bg-black">
-      <canvas ref={canvas} aria-label="The locus of everything: a map of every paper, idea, problem and person on locus, as points of light" role="img" className={`h-full w-full cursor-grab ${failed ? "hidden" : "block"}`} />
-      {failed && <p className="absolute inset-0 flex items-center justify-center px-6 text-center font-mono text-[13px] text-[#93a1a1]">this browser can&apos;t draw the map (it needs WebGL). the list on the left still has everything.</p>}
+    <div ref={frame} className={`absolute inset-0 overflow-hidden bg-black ${mode === "full" ? "touch-none" : mode === "embed" ? "touch-pan-y" : "pointer-events-none"}`}>
+      <canvas key={generation} ref={canvas} aria-label="The locus of everything: a map of every paper, idea, problem and person on locus, as points of light" role="img" className={`h-full w-full ${mode === "still" ? "" : "cursor-grab"} ${failed ? "hidden" : "block"}`} />
+      <canvas ref={flat} aria-hidden="true" className="pointer-events-none absolute inset-0 h-full w-full" />
+      {failed && mode === "full" && <p className="absolute inset-0 flex items-center justify-center px-6 text-center font-mono text-[13px] text-[#93a1a1]">this browser can&apos;t draw the map (it needs WebGL). the list on the left still has everything.</p>}
       <div ref={words} aria-hidden="true" className="pointer-events-none absolute left-0 top-0">
         {Array.from({ length: Math.max(...Object.values(model.labels).map((l) => l.length), 0) }, (_, i) => {
           const label = model.labels[layout][i];
@@ -470,8 +717,8 @@ export default function LocusMap({
         })}
       </div>
       <span ref={ring} aria-hidden="true" className="pointer-events-none absolute left-0 top-0 h-7 w-7 rounded-full border border-[#ffc53d] opacity-0 shadow-[0_0_12px_rgba(255,197,61,0.7)]" />
-      <div ref={tip} aria-hidden="true" className="pointer-events-none absolute left-0 top-0 max-w-[320px] truncate border border-[#586e75] bg-black/85 px-2 py-1 font-mono text-[11.5px] text-[#eee8d5] opacity-0" />
-      <span ref={readout} aria-hidden="true" className="pointer-events-none absolute bottom-2 left-1/2 hidden -translate-x-1/2 whitespace-pre font-mono text-[11px] text-[#586e75] sm:block" />
+      {mode !== "still" && <div ref={tip} aria-hidden="true" className="pointer-events-none absolute left-0 top-0 max-w-[320px] truncate border border-[#586e75] bg-black/85 px-2 py-1 font-mono text-[11.5px] text-[#eee8d5] opacity-0" />}
+      {mode === "full" && <span ref={readout} aria-hidden="true" className="pointer-events-none absolute bottom-2 left-1/2 hidden -translate-x-1/2 whitespace-pre font-mono text-[11px] text-[#586e75] sm:block" />}
     </div>
   );
 }

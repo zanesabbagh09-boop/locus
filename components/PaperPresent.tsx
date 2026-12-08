@@ -1,13 +1,17 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import type { PDFDocumentProxy } from "pdfjs-dist";
 
 // \present: a paper as a talk. One page fills the screen at a time, close up (half a page per step, big enough
 // to read from the back of a room) or whole. → and space step forward, ← back, ↓ and ↑ jump between sections.
 // There's a clock, a laser pointer (L), a blank screen (B), and the bar gets out of the way when you stop moving.
+// In a seminar the same screen is shared: the host's every move is told (`onMove`), and everyone else's screen
+// follows it (`lead`): the same page, the same half, the laser where the host points.
 
 export type PresentStop = { label: string; page: number }; // somewhere worth jumping to: a section and the page it starts on
+// Where a talk is: the page, which half (close up), whether the screen is blanked, and the laser (as a share of the page's width and height).
+export type PresentState = { page: number; part: number; closeUp: boolean; blank: boolean; dot: { x: number; y: number } | null };
 
 const clock = () => Date.now();
 const mmss = (seconds: number) => `${Math.floor(seconds / 60)}:${String(Math.floor(seconds % 60)).padStart(2, "0")}`;
@@ -21,22 +25,44 @@ const KEYS: [string, string][] = [
   ["esc", "leave"],
 ];
 
-export default function PaperPresent({ title, pdfUrl, stops = [], onClose }: { title: string; pdfUrl: string; stops?: PresentStop[]; onClose: () => void }) {
+export default function PaperPresent({
+  title,
+  pdfUrl,
+  stops = [],
+  onClose,
+  lead,
+  onMove,
+  label = "\\present",
+  children,
+}: {
+  title: string;
+  pdfUrl: string;
+  stops?: PresentStop[];
+  onClose: () => void;
+  lead?: PresentState | null; // follow someone else's talk (your own keys don't move it)
+  onMove?: (state: PresentState) => void; // tell where your talk is, as it moves
+  label?: string;
+  children?: ReactNode; // drawn over the talk (a seminar's room: who's here, the questions)
+}) {
   const root = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
   const [doc, setDoc] = useState<PDFDocumentProxy | null>(null);
   const [failed, setFailed] = useState(false);
-  const [page, setPage] = useState(1);
-  const [part, setPart] = useState(0); // close up: 0 = the top of the page, 1 = the bottom
-  const [closeUp, setCloseUp] = useState(true);
+  const [ownPage, setPage] = useState(1);
+  const [ownPart, setPart] = useState(0); // close up: 0 = the top of the page, 1 = the bottom
+  const [ownCloseUp, setCloseUp] = useState(true);
   const [view, setView] = useState({ w: 0, h: 0 });
   const [shape, setShape] = useState<{ w: number; h: number; parts: number } | null>(null); // the page as drawn, in screen px
-  const [blank, setBlank] = useState(false);
+  const [ownBlank, setBlank] = useState(false);
   const [laser, setLaser] = useState(false);
-  const [dot, setDot] = useState<{ x: number; y: number } | null>(null);
+  const [ownDot, setDot] = useState<{ x: number; y: number } | null>(null);
+  // Following: the host's place is the place.
+  const following = !!lead;
+  const [page, part, closeUp, blank] = lead ? [lead.page, lead.part, lead.closeUp, lead.blank] : [ownPage, ownPart, ownCloseUp, ownBlank];
   const [bar, setBar] = useState(true);
   const [elapsed, setElapsed] = useState(0);
   const [help, setHelp] = useState(false);
+  const [drawn, setDrawn] = useState(0); // the page that's on the screen
   const count = doc?.numPages ?? 0;
 
   // Open the file.
@@ -99,6 +125,7 @@ export default function PaperPresent({ title, pdfUrl, stops = [], onClose }: { t
       const parts = closeUp && h > room.h + 6 ? 2 : 1;
       setShape({ w: flat.width * scale, h, parts });
       setPart((now) => Math.min(now, parts - 1));
+      setDrawn(page);
     })().catch(() => {});
     return () => {
       cancelled = true;
@@ -108,28 +135,31 @@ export default function PaperPresent({ title, pdfUrl, stops = [], onClose }: { t
 
   const parts = shape?.parts ?? 1;
   const forward = useCallback(() => {
+    if (following) return;
     if (part < parts - 1) setPart(part + 1);
     else if (page < count) {
       setPage(page + 1);
       setPart(0);
     }
-  }, [part, parts, page, count]);
+  }, [following, part, parts, page, count]);
   const back = useCallback(() => {
+    if (following) return;
     if (part > 0) setPart(part - 1);
     else if (page > 1) {
       setPage(page - 1);
       setPart(1); // the bottom of the page before (pulled back to the top if it fits whole)
     }
-  }, [part, page]);
+  }, [following, part, page]);
   const jump = useCallback(
     (direction: 1 | -1) => {
+      if (following) return;
       const pages = [...new Set(stops.map((s) => s.page))].sort((a, b) => a - b);
       const to = direction === 1 ? pages.find((n) => n > page) : [...pages].reverse().find((n) => n < page || (n === page && part > 0));
       if (to === undefined) return;
       setPage(to);
       setPart(0);
     },
-    [stops, page, part],
+    [following, stops, page, part],
   );
 
   // The keys.
@@ -147,21 +177,23 @@ export default function PaperPresent({ title, pdfUrl, stops = [], onClose }: { t
         Backspace: back,
         ArrowDown: () => jump(1),
         ArrowUp: () => jump(-1),
-        Home: () => (setPage(1), setPart(0)),
-        End: () => (setPage(Math.max(1, count)), setPart(0)),
-        f: () => setCloseUp((on) => !on),
-        b: () => setBlank((on) => !on),
-        l: () => setLaser((on) => !on),
+        Home: () => !following && (setPage(1), setPart(0)),
+        End: () => !following && (setPage(Math.max(1, count)), setPart(0)),
+        f: () => !following && setCloseUp((on) => !on),
+        b: () => !following && setBlank((on) => !on),
+        l: () => !following && setLaser((on) => !on),
         "?": () => setHelp((on) => !on),
         Escape: onClose,
       };
+      const el = e.target as HTMLElement | null;
+      if (el && (el.tagName === "INPUT" || el.tagName === "TEXTAREA") && key !== "Escape") return; // (typing a question)
       if (!act[key]) return;
       e.preventDefault();
       act[key]();
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [forward, back, jump, count, onClose]);
+  }, [following, forward, back, jump, count, onClose]);
 
   // Leaving full screen (esc does that first) leaves the talk.
   useEffect(() => {
@@ -190,13 +222,31 @@ export default function PaperPresent({ title, pdfUrl, stops = [], onClose }: { t
   const hide = useRef<ReturnType<typeof setTimeout> | null>(null);
   const stir = (e: { clientX: number; clientY: number }) => {
     setBar(true);
-    if (laser) setDot({ x: e.clientX, y: e.clientY });
+    if (laser && !following) setDot({ x: e.clientX, y: e.clientY });
     if (hide.current) clearTimeout(hide.current);
     hide.current = setTimeout(() => setBar(false), 2600);
   };
   useEffect(() => () => void (hide.current && clearTimeout(hide.current)), []);
 
   const offset = shape && part > 0 ? Math.max(0, shape.h - (view.h - 28)) : 0;
+  // The laser, on your own screen (where the pointer is) or on a follower's (the same spot on the page).
+  const pageLeft = shape ? (view.w - shape.w) / 2 : 0;
+  const dot = lead ? (lead.dot && shape ? { x: pageLeft + lead.dot.x * shape.w, y: 14 - offset + lead.dot.y * shape.h } : null) : laser ? ownDot : null;
+  // Tell where the talk is, as it moves (the laser a dozen times a second at most).
+  const told = useRef({ at: 0, timer: 0 as number | ReturnType<typeof setTimeout> });
+  const laserOn = laser && !following;
+  useEffect(() => {
+    if (!onMove || following) return;
+    const say = () => {
+      told.current.at = clock();
+      onMove({ page, part, closeUp, blank, dot: laserOn && ownDot && shape ? { x: (ownDot.x - pageLeft) / shape.w, y: (ownDot.y - 14 + offset) / shape.h } : null });
+    };
+    clearTimeout(told.current.timer);
+    const wait = 85 - (clock() - told.current.at);
+    if (wait <= 0) say();
+    else told.current.timer = setTimeout(say, wait);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- told when the place changes, not when the teller does
+  }, [page, part, closeUp, blank, laserOn, ownDot, shape, pageLeft, offset, following]);
   const onPage = stops.filter((s) => s.page === page);
   const here = onPage.length === 1 ? onPage[0] : onPage.length === 0 ? stops.filter((s) => s.page < page).pop() : undefined; // several start on this page: don't guess which
   const progress = count ? (page - 1 + (part + 1) / parts) / count : 0;
@@ -208,10 +258,10 @@ export default function PaperPresent({ title, pdfUrl, stops = [], onClose }: { t
       role="dialog"
       aria-modal="true"
       aria-label={`Presenting: ${title}`}
-      className={`fixed inset-0 z-[70] bg-black outline-none ${laser ? "cursor-none" : ""}`}
+      className={`fixed inset-0 z-[70] bg-black outline-none ${laser && !following ? "cursor-none" : ""}`}
       onPointerMove={stir}
       onClick={(e) => {
-        if ((e.target as HTMLElement).closest("button")) return;
+        if ((e.target as HTMLElement).closest("button, input, textarea, a, [data-room]")) return;
         if (e.clientX < view.w * 0.25) back();
         else forward();
       }}
@@ -224,7 +274,7 @@ export default function PaperPresent({ title, pdfUrl, stops = [], onClose }: { t
           <canvas
             ref={canvas}
             aria-hidden="true"
-            className={`bg-white shadow-[0_0_60px_rgba(0,0,0,0.8)] transition-transform duration-500 ease-out ${shape ? "" : "opacity-0"}`}
+            className={`bg-white shadow-[0_0_60px_rgba(0,0,0,0.8)] transition-transform duration-500 ease-out ${shape && drawn === page ? "" : shape ? "opacity-60" : "opacity-0"}`}
             style={shape ? { width: shape.w, height: shape.h, transform: `translateY(${-offset}px)` } : undefined}
           />
         )}
@@ -232,11 +282,11 @@ export default function PaperPresent({ title, pdfUrl, stops = [], onClose }: { t
       {blank && <div className="absolute inset-0 bg-black" />}
 
       {/* the laser */}
-      {laser && dot && <span aria-hidden="true" className="pointer-events-none fixed z-10 h-3.5 w-3.5 -translate-x-1/2 -translate-y-1/2 rounded-full bg-[#ff3b30] shadow-[0_0_14px_5px_rgba(255,59,48,0.65)]" style={{ left: dot.x, top: dot.y }} />}
+      {dot && <span aria-hidden="true" className="pointer-events-none fixed z-10 h-3.5 w-3.5 -translate-x-1/2 -translate-y-1/2 rounded-full bg-[#ff3b30] shadow-[0_0_14px_5px_rgba(255,59,48,0.65)]" style={{ left: dot.x, top: dot.y }} />}
 
       {/* the bar */}
       <div className={`absolute inset-x-0 top-0 flex items-center gap-4 bg-black/80 px-4 py-2 font-mono text-[12.5px] text-[#93a1a1] transition-opacity duration-500 ${bar || help ? "opacity-100" : "pointer-events-none opacity-0"}`}>
-        <span className="text-[#ffc53d]">{"\\present"}</span>
+        <span className="text-[#ffc53d]">{label}</span>
         <span className="min-w-0 flex-1 truncate font-serif text-[15px] text-[#eee8d5]">
           {title}
           {here && <span className="ml-3 font-mono text-[12px] text-[#839496]">§ {here.label}</span>}
@@ -247,12 +297,18 @@ export default function PaperPresent({ title, pdfUrl, stops = [], onClose }: { t
         <span className="tabular-nums">
           {page} / {count || "…"}
         </span>
-        <button type="button" onClick={() => setCloseUp(!closeUp)} aria-pressed={closeUp} className="border border-[#586e75] px-2 py-0.5 text-[#eee8d5] transition-colors hover:border-[#ffc53d] hover:text-[#ffc53d]" title="Close up (half a page at a time) or the whole page (F)">
-          {closeUp ? "close up" : "whole page"}
-        </button>
-        <button type="button" onClick={() => setLaser(!laser)} aria-pressed={laser} className={`border px-2 py-0.5 transition-colors hover:border-[#ffc53d] hover:text-[#ffc53d] ${laser ? "border-[#ff3b30] text-[#ff3b30]" : "border-[#586e75] text-[#eee8d5]"}`} title="A laser pointer (L)">
-          laser
-        </button>
+        {following ? (
+          <span className="text-[#839496]">following the host</span>
+        ) : (
+          <>
+            <button type="button" onClick={() => setCloseUp(!closeUp)} aria-pressed={closeUp} className="border border-[#586e75] px-2 py-0.5 text-[#eee8d5] transition-colors hover:border-[#ffc53d] hover:text-[#ffc53d]" title="Close up (half a page at a time) or the whole page (F)">
+              {closeUp ? "close up" : "whole page"}
+            </button>
+            <button type="button" onClick={() => setLaser(!laser)} aria-pressed={laser} className={`border px-2 py-0.5 transition-colors hover:border-[#ffc53d] hover:text-[#ffc53d] ${laser ? "border-[#ff3b30] text-[#ff3b30]" : "border-[#586e75] text-[#eee8d5]"}`} title="A laser pointer (L)">
+              laser
+            </button>
+          </>
+        )}
         <button type="button" onClick={() => setHelp(!help)} aria-pressed={help} className="border border-[#586e75] px-2 py-0.5 text-[#eee8d5] transition-colors hover:border-[#ffc53d] hover:text-[#ffc53d]" title="The keys (?)">
           keys
         </button>
@@ -270,6 +326,7 @@ export default function PaperPresent({ title, pdfUrl, stops = [], onClose }: { t
           ))}
         </dl>
       )}
+      {children}
       {/* how far through */}
       <span aria-hidden="true" className="absolute bottom-0 left-0 h-[3px] bg-[#ffc53d] transition-[width] duration-300" style={{ width: `${progress * 100}%` }} />
     </div>

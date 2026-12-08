@@ -1,5 +1,6 @@
 // Discussion under papers and ideas. One level of replies (reply_to), like Substack.
 import { createClient } from "@/lib/supabase/client";
+import { sendPulse } from "@/lib/social/pulse";
 import { postKey, type PostKind } from "@/lib/social/endorse";
 
 export type Comment = { id: string; kind: PostKind; targetId: string; authorId: string; replyTo: string | null; body: string; createdAt: number };
@@ -53,6 +54,7 @@ export async function addComment(kind: PostKind, id: string, body: string, reply
     .select("id, kind, target_id, author_id, reply_to, body, created_at")
     .single();
   if (error) throw new Error(error.message);
+  sendPulse("comment", `${kind}:${id}`);
   return toComment(data as Row);
 }
 

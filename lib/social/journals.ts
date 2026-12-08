@@ -1,4 +1,5 @@
 import { createClient } from "@/lib/supabase/client";
+import { sendPulse } from "@/lib/social/pulse";
 import { knownMissing, noTable, rememberMissing } from "@/lib/supabase/missing";
 
 // Journals. Anyone can found one and sit as its editor. Authors submit their published papers; the editor
@@ -165,6 +166,7 @@ export async function decideSubmission(journalId: string, paperId: string, accep
     .select(P)
     .single();
   if (error || !data) throw error ?? new Error("That couldn't be saved.");
+  if (accept) sendPulse("journal", journalId);
   return toPaper(data as Row);
 }
 // Take a paper out: the author withdrawing it, or the editor removing it.

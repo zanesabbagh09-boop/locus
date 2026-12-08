@@ -1,4 +1,5 @@
 import { createClient } from "@/lib/supabase/client";
+import { sendPulse } from "@/lib/social/pulse";
 import { knownMissing, noTable, rememberMissing } from "@/lib/supabase/missing";
 
 // Marginalia: short notes readers leave in the margins of a paper, each pinned to a spot on a page.
@@ -84,6 +85,7 @@ export async function addMarginNote(paperId: string, page: number, y: number, bo
     .select(COLUMNS)
     .single();
   if (error || !data) throw error ?? new Error("The note couldn't be written.");
+  sendPulse("note", paperId);
   return toNote(data as Row);
 }
 

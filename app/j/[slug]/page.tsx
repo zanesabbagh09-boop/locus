@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import JournalPage from "./JournalPage";
+import DynamicMarker from "@/components/DynamicMarker";
 import { getJournalName } from "@/lib/publications/server";
 
 // A journal's page: its masthead, its issues, and (for its editor) the submissions waiting.
@@ -10,5 +11,10 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
 }
 
 export default function Page() {
-  return <JournalPage />;
+  return (
+    <>
+      <JournalPage />
+      <DynamicMarker />
+    </>
+  );
 }

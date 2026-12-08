@@ -1,4 +1,5 @@
 import { createClient } from "@/lib/supabase/client";
+import { sendPulse } from "@/lib/social/pulse";
 import type { GraphSpec } from "@/lib/graphs/types";
 import { sanitizeGraph } from "@/lib/graphs/sanitize";
 import type { DesignSettings } from "@/lib/design/buildCompileInput";
@@ -404,6 +405,7 @@ export async function publishDocument(doc: TheoremDocument, pdf: Blob, sync?: Sy
   // 3) Keep this state as a version (its own copy of the PDF, the source, what changed).
   await recordVersion({ id, title, source: doc.source }, user.id, pdf, note, !!existing);
 
+  sendPulse("paper", String(data.id)); // (open maps of everything see a spark)
   return toPublication(data);
 }
 

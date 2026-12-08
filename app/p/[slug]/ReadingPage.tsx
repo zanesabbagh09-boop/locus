@@ -15,6 +15,8 @@ import PostActions from "@/components/PostActions";
 import OneTimeHint from "@/components/OneTimeHint";
 import PaperReplay from "@/components/PaperReplay";
 import PaperPresent from "@/components/PaperPresent";
+import PaperExtras from "@/components/PaperExtras";
+import SeminarBar from "@/components/SeminarBar";
 import ReadingNow from "@/components/ReadingNow";
 import ProofMap from "@/components/ProofMap";
 import RefereeReports from "@/components/RefereeReports";
@@ -22,6 +24,7 @@ import PaperHistory from "@/components/PaperHistory";
 import { journalsOfPaper, volumeOf, type Journal } from "@/lib/social/journals";
 import { mapName, proofMap, type MapNode } from "@/lib/tex/proofmap";
 import { paperNumber } from "@/lib/publications/number";
+import { markSeen } from "@/lib/locus/seen";
 import LogoMark from "@/components/LogoMark";
 import { IdeaPost } from "@/components/FeedCards";
 import { fieldColor, fieldHex } from "@/lib/fields";
@@ -230,6 +233,7 @@ function Paper({
     };
   }, [p]);
   const margin = useMemo(() => ({ paperId: p.id, paperAuthorId: p.authorId, me }), [p.id, p.authorId, me]); // the notes in the paper's margins
+  useEffect(() => markSeen(`paper:${p.id}`), [p.id]); // (opened: explored, for the fog on \locus)
   const [replaying, setReplaying] = useState(false); // \replay: the paper performing itself
   const [replayCopied, setReplayCopied] = useState(false);
   const [embedCopied, setEmbedCopied] = useState(false);
@@ -471,6 +475,8 @@ function Paper({
           find it on {"\\locus"}
         </Link>
       </div>
+      <PaperExtras paper={p} me={me} className="mt-3" />
+      <SeminarBar paper={{ id: p.id, slug: p.slug, title: texToPlain(p.title), pdfUrl: p.pdfUrl }} stops={p.sections.flatMap((label, i) => (sectionPages[i] ? [{ label: texToPlain(label), page: sectionPages[i] as number }] : []))} me={me} className="mt-4" />
       {/* the statements inside it, each with a card (a link and a picture) of its own */}
       {p.fragments.length > 0 && (
         <p className="mt-3 flex flex-wrap items-center gap-x-2 gap-y-2 font-mono text-[12.5px] text-faint">

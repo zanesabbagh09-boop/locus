@@ -9,6 +9,9 @@ export const FIELDS = [
   "Philosophy",
   "Other",
 ] as const;
+// A field's address: /f/computer-science (and its feed, /feed/computer-science).
+export const fieldSlug = (field: string) => field.toLowerCase().replace(/[^a-z]+/g, "-");
+export const fieldFromSlug = (slug: string) => FIELDS.find((f) => fieldSlug(f) === slug.toLowerCase()) ?? null;
 // One color per field: the dot next to posts, the legend, and the point cloud on Discover.
 // Solarized's eight accent colors, one per field.
 export const FIELD_COLORS: Record<string, string> = {

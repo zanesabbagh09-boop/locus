@@ -1,6 +1,7 @@
 "use client";
 
 import { Suspense, useEffect, useMemo, useState, type CSSProperties } from "react";
+import { markSeen } from "@/lib/locus/seen";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import SiteHeader from "@/components/SiteHeader";
@@ -70,6 +71,7 @@ function Content() {
       setMyPapers(own);
       setToday(clock());
       setJournal(j);
+      markSeen(`journal:${j.id}`);
     })().catch(() => !cancelled && setJournal(null));
     return () => {
       cancelled = true;

@@ -7,6 +7,7 @@ import SiteFooter from "@/components/SiteFooter";
 import MathText from "@/components/MathText";
 import LogoMark from "@/components/LogoMark";
 import { FieldRose } from "@/components/Petals";
+import SettledLedger from "@/components/SettledLedger";
 import { HINT } from "@/components/panelUi";
 import { listPublications, PUBLICATIONS_PAGE, type PublicationSummary } from "@/lib/publications";
 import { buildCounts } from "@/lib/ideas";
@@ -252,6 +253,8 @@ export default function BookPage() {
             </ul>
           </section>
         )}
+        {/* the problems that have been settled: both names on each */}
+        {entries && field === null && <SettledLedger className="mt-16" />}
       </section>
       <SiteFooter />
     </main>

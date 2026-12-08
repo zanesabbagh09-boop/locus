@@ -1,14 +1,12 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
-import Bloom3D from "@/components/Bloom3D";
+import MiniLocus from "@/components/MiniLocus";
 import { documentStore } from "@/lib/documents";
-import { FIELDS, fieldHex } from "@/lib/fields";
 import { texToPlain } from "@/lib/tex/plain";
 
-// What fills the middle of the sidebar: the documents you were last writing, the flower, and a tip.
+// What fills the middle of the sidebar: the documents you were last writing, the plant of everything (small), and a tip.
 
 type Recent = { id: string; title: string; at: number };
 // Kept for a little while: the sidebar is drawn again on every page, and the list rarely changes.
@@ -90,6 +88,13 @@ const TIPS = [
   "found a journal on \\journals. you're its editor; authors submit to you.",
   "any paper can be refereed: a signed report, a verdict, the author's reply.",
   "a paper's \\proofmap shows which lemma each theorem leans on.",
+  "\\tour on \\locus walks the whole map, from the roots to the petals.",
+  "pick anything on \\locus and ask for its constellation, or a path to something else.",
+  "\\print on \\locus saves the map as a poster, like a star chart.",
+  "every paper has a family tree: what it stands on, and what grew from it.",
+  "make a reading list: papers in the order they should be read. it grows as a vine on \\locus.",
+  "\\gazette is this week on locus, set like an old journal's front page.",
+  "hold a seminar on any paper: you present, the room follows your slides and asks.",
 ];
 
 export function SidebarTip() {
@@ -104,7 +109,7 @@ export function SidebarTip() {
       type="button"
       onClick={() => setAt((at + 1) % TIPS.length)}
       title="Another one"
-      className="group mt-5 hidden border-l-2 border-rule-strong py-0.5 pl-3 text-left transition-colors hover:border-accent [@media(min-height:800px)]:block"
+      className="group mt-5 hidden border-l-2 border-rule-strong py-0.5 pl-3 text-left transition-colors hover:border-accent [@media(min-height:1000px)]:block"
     >
       <span className="block font-mono text-[11.5px] text-faint">% did you know</span>
       <span className="mt-1 block text-[14px] leading-[1.45] text-soft transition-colors group-hover:text-paper">{TIPS[at]}</span>
@@ -112,25 +117,39 @@ export function SidebarTip() {
   );
 }
 
-// The flower, small: one petal per field, in the colors the fields have everywhere on the site.
-// Point at a petal for its field's name; press it to go to Discover. (Only when the window is tall enough.)
+// The plant of everything, small (the same data as \locus): a ring marks where the page you're on lives
+// on it. Press it for the whole map. Only when the window is tall enough, and not on the map's own page.
 export function SidebarBloom() {
-  const router = useRouter();
-  const [on, setOn] = useState<string | null>(null);
+  const [at, setAt] = useState<{ path: string; tall: boolean } | null>(null);
+  const [room, setRoom] = useState(false); // is there room for it under what's above? (it takes what's left)
+  const box = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const media = window.matchMedia("(min-height: 820px) and (min-width: 1024px)");
+    const read = () => setAt({ path: window.location.pathname, tall: media.matches });
+    const frame = requestAnimationFrame(read);
+    media.addEventListener("change", read);
+    return () => {
+      cancelAnimationFrame(frame);
+      media.removeEventListener("change", read);
+    };
+  }, []);
+  const wanted = !!at?.tall && !at.path.startsWith("/locus");
+  useEffect(() => {
+    const el = box.current;
+    if (!el || !wanted) return;
+    const measured = new ResizeObserver(() => setRoom(el.clientHeight >= 112));
+    measured.observe(el);
+    return () => measured.disconnect();
+  }, [wanted]);
+  if (!wanted || !at) return null;
   return (
-    <div className="mt-4 hidden min-h-0 flex-1 flex-col items-center justify-center overflow-hidden [@media(min-height:930px)]:flex">
-      <Bloom3D
-        size={200}
-        height={176}
-        title="The locus flower: a petal for each field"
-        lit={on}
-        onPoint={setOn}
-        onPick={() => router.push("/")}
-        petals={FIELDS.map((f) => ({ key: f, color: fieldHex(f), open: 1, pickable: true, name: `${f}: see it on Discover` }))}
-      />
-      <p className="h-5 font-mono text-[11.5px] text-faint" style={on ? { color: fieldHex(on) } : undefined}>
-        {on ? on.toLowerCase() : "% every field, in bloom"}
-      </p>
+    <div ref={box} className="mt-4 hidden max-h-[176px] min-h-0 flex-1 flex-col overflow-hidden [@media(min-height:820px)]:flex">
+      {room && (
+        <Link href="/locus" title="The locus of everything. The ring is where this page is on it." className="group flex min-h-0 flex-1 flex-col">
+          <MiniLocus path={at.path} detail={0.2} speed={0.7} className="min-h-0 w-full flex-1 border border-rule bg-black transition-colors group-hover:border-accent" />
+          <span className="mt-1.5 shrink-0 font-mono text-[11.5px] text-faint transition-colors group-hover:text-accent">% you are here · \locus →</span>
+        </Link>
+      )}
     </div>
   );
 }
