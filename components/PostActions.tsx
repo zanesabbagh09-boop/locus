@@ -44,6 +44,18 @@ export const Icon = {
         </g>
       </>,
     ),
+  // save: a ribbon, like a bookmark, with a bud pressed into it; the bud opens
+  save: () =>
+    plant(
+      <>
+        <path fill="currentColor" d="M7 3.6h10a.6.6 0 0 1 .6.6v16.2L12 16.2l-5.6 4.2V4.2a.6.6 0 0 1 .6-.6Z" />
+        <g fill="var(--color-ink)" stroke="var(--color-ink)" strokeWidth="0.5" transform="translate(12 12.6) scale(0.66) translate(-12 -11.2)">
+          <path className="fan-l" d={PETAL} />
+          <path className="fan-r" d={PETAL} />
+          <path d={PETAL} />
+        </g>
+      </>,
+    ),
   trash: () => svg(<path d="M4 7h16M9 7V4.5h6V7M6.5 7l1 12.5h9l1-12.5M10 11v5M14 11v5" />),
   close: () => svg(<path d="M6 6l12 12M18 6L6 18" />),
   // comment: a stem that branches, the way a discussion does; two more branches grow
@@ -135,6 +147,7 @@ export default function PostActions({
   cite,
   discuss,
   buildOn,
+  save,
   small,
 }: {
   endorse: EndorseState;
@@ -144,6 +157,7 @@ export default function PostActions({
   cite?: Citable; // papers only
   discuss?: { count: number; open: boolean; onToggle: () => void };
   buildOn?: { count: number; open: boolean; onToggle: () => void }; // papers only
+  save?: { on: boolean; onToggle: () => void }; // keep it in your library (private)
   small?: boolean; // 32px icons (the Discover grid)
 }) {
   const [citing, setCiting] = useState(false);
@@ -203,6 +217,16 @@ export default function PostActions({
           </IconButton>
         </>
       )}
+      {save &&
+        (signedIn ? (
+          <IconButton small={small} label={save.on ? "Saved: in your library" : "Save"} pressed={save.on} onClick={save.onToggle}>
+            <Icon.save />
+          </IconButton>
+        ) : (
+          <IconButton small={small} label="Sign in to save" href="/sign-in">
+            <Icon.save />
+          </IconButton>
+        ))}
       {copied && <span className="text-xs lowercase text-accent">{copied}</span>}
     </div>
   );

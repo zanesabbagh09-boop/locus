@@ -12,7 +12,7 @@ import { FeedSkeleton } from "@/components/FeedCards";
 import BuildOnBox from "@/components/BuildOnBox";
 import { type CloudItem } from "@/components/PointCloud";
 import Flower from "@/components/Flower";
-import Feed, { type FeedPost } from "@/components/Feed";
+import Feed, { type FeedHandle, type FeedPost } from "@/components/Feed";
 import { listPublications, searchPublications, PUBLICATIONS_PAGE, type PublicationSummary } from "@/lib/publications";
 import { listIdeas, deleteIdea, searchIdeas, IDEAS_PAGE, type Idea } from "@/lib/ideas";
 import { fold, searchable, searchScore, searchTerms, serverTerm } from "@/lib/search";
@@ -23,6 +23,7 @@ import PostActions, { Icon, IconButton } from "@/components/PostActions";
 import Discussion from "@/components/Discussion";
 import { commentCountsFor } from "@/lib/social/comments";
 import { myFollowees } from "@/lib/social/follow";
+import { mySaves, setSaved } from "@/lib/social/saves";
 import { controversy, endorsementsFor, postKey, setVote, type EndorseState, type PostKind, type Vote } from "@/lib/social/endorse";
 
 // One feed, two kinds of item.
@@ -43,6 +44,7 @@ function shortDate(ms: number) {
     .toLowerCase();
 }
 
+type FeedMode = "all" | "top" | "following" | "controversial";
 const NO_ENDORSE: EndorseState = { count: 0, mine: false, up: 0, down: 0, vote: 0 };
 const FILTER = "shrink-0 whitespace-nowrap py-1 text-base font-semibold lowercase underline-offset-[6px] transition-colors";
 const FILTER_ON = "text-paper underline decoration-2";
@@ -98,11 +100,35 @@ export default function Home() {
   const [endorsements, setEndorsements] = useState<Record<string, EndorseState>>({});
   const [commentCounts, setCommentCounts] = useState<Record<string, number>>({});
   const [openThread, setOpenThread] = useState<string | null>(null); // one discussion open at a time
-  const [feedMode, setFeedMode] = useState<"all" | "following" | "controversial">("all");
+  const [feedMode, setFeedMode] = useState<FeedMode>("all");
+  const [older, setOlder] = useState({ papers: false, ideas: false }); // whether the server may have posts older than the ones loaded
+  const [loadingOlder, setLoadingOlder] = useState(false);
+  const feedRef = useRef<FeedHandle>(null);
   const [followees, setFollowees] = useState<Set<string>>(new Set());
+  const [saves, setSaves] = useState<Set<string>>(new Set()); // the posts you've saved, as "paper:<id>"
   useEffect(() => {
     if (myUserId) myFollowees(myUserId).then(setFollowees).catch(() => {});
+    if (myUserId) mySaves(myUserId).then(setSaves).catch(() => {});
   }, [myUserId]);
+  // Save or unsave: the ribbon changes at once; if saving fails, it changes back.
+  async function toggleSave(kind: PostKind, id: string) {
+    const key = postKey(kind, id);
+    const on = !saves.has(key);
+    const flip = (to: boolean) =>
+      setSaves((before) => {
+        const next = new Set(before);
+        if (to) next.add(key);
+        else next.delete(key);
+        return next;
+      });
+    flip(on);
+    try {
+      await setSaved(kind, id, on);
+    } catch (e) {
+      flip(!on);
+      console.warn(e instanceof Error ? e.message : e);
+    }
+  }
   // Every endorsement count on the feed (and which are yours), in one query. Runs again once we know who you are.
   useEffect(() => {
     if (!everything) return;
@@ -112,8 +138,7 @@ export default function Home() {
   }, [everything, myUserId]);
 
   // Discover loads the newest posts (one page of each). When there may be older ones, a search asks the server too.
-  const capped =
-    !!all && (all.filter((item) => item.kind === "article").length >= PUBLICATIONS_PAGE || all.filter((item) => item.kind === "idea").length >= IDEAS_PAGE);
+  const capped = older.papers || older.ideas;
   const term = serverTerm(terms);
   useEffect(() => {
     if (!capped || term.length < 2) return;
@@ -220,11 +245,16 @@ export default function Home() {
   // bring it to the middle of the screen and light it up. False when the feed doesn't have it.
   function pickPost(id: string) {
     let el = document.getElementById(`post-${id}`);
+    if (!el) {
+      feedRef.current?.showAll(); // it may be further down than the feed has drawn yet
+      el = document.getElementById(`post-${id}`);
+    }
     if (!el && (feedMode !== "all" || activeField !== "ALL")) {
       flushSync(() => {
         setFeedMode("all");
         setActiveField("ALL");
       });
+      feedRef.current?.showAll();
       el = document.getElementById(`post-${id}`);
     }
     if (!el) return false;
@@ -282,6 +312,7 @@ export default function Home() {
           ...ideas.map((i) => ({ kind: "idea" as const, id: i.id, date: i.createdAt, idea: i })),
         ];
         setAll(items.sort((a, b) => b.date - a.date)); // newest first
+        setOlder({ papers: publications.length >= PUBLICATIONS_PAGE, ideas: ideas.length >= IDEAS_PAGE }); // a full page: there may be more
         setLoadedAt(Date.now());
       })
       .catch(() => {
@@ -295,7 +326,33 @@ export default function Home() {
     };
   }, []);
 
+  // The next page of each kind, going back in time from the oldest one loaded.
+  async function loadOlder() {
+    if (!all || loadingOlder) return;
+    setLoadingOlder(true);
+    const oldest = (kind: FeedItem["kind"]) => Math.min(...all.filter((item) => item.kind === kind).map((item) => item.date));
+    try {
+      const [publications, ideas] = await Promise.all([older.papers ? listPublications(undefined, oldest("article")) : [], older.ideas ? listIdeas(undefined, oldest("idea")) : []]);
+      const more: FeedItem[] = [
+        ...publications.map((p) => ({ kind: "article" as const, id: p.id, date: p.publishedAt, publication: p })),
+        ...ideas.map((i) => ({ kind: "idea" as const, id: i.id, date: i.createdAt, idea: i })),
+      ];
+      setAll((items) => {
+        const have = new Set((items ?? []).map((item) => item.id));
+        return [...(items ?? []), ...more.filter((item) => !have.has(item.id))].sort((a, b) => b.date - a.date);
+      });
+      setOlder({ papers: publications.length >= PUBLICATIONS_PAGE, ideas: ideas.length >= IDEAS_PAGE });
+    } catch {
+      // nothing changes: the button is still there to try again
+    } finally {
+      setLoadingOlder(false);
+    }
+  }
+
   const authorOf = (item: FeedItem) => (item.kind === "article" ? item.publication.authorId : item.idea.authorId);
+  // How well a post was received: an endorsement counts 3, a comment 2.
+  const keyOf = (item: FeedItem) => postKey(item.kind === "article" ? "paper" : "idea", item.id);
+  const scoreOf = (item: FeedItem) => (endorsements[keyOf(item)]?.count ?? 0) * 3 + (commentCounts[keyOf(item)] ?? 0) * 2;
   // Controversial rank C = n^b (lib/social/endorse.ts); null = doesn't qualify.
   const rankOf = (item: FeedItem) => controversy(endorsements[postKey(item.kind === "article" ? "paper" : "idea", item.id)] ?? NO_ENDORSE);
   const source = searching ? everything : all;
@@ -306,7 +363,9 @@ export default function Home() {
         ? source.filter((item) => followees.has(authorOf(item)))
         : feedMode === "controversial"
           ? source.filter((item) => rankOf(item) !== null).sort((a, b) => rankOf(b)! - rankOf(a)!)
-          : source;
+          : feedMode === "top"
+            ? [...source].sort((a, b) => scoreOf(b) - scoreOf(a) || b.date - a.date) // best received first, then newest
+            : source;
   const inField = pool === null ? null : activeField === "ALL" ? pool : pool.filter((item) => fieldOf(item) === activeField);
   // Searching: only the posts that match, best first (then newest).
   const feed =
@@ -364,6 +423,7 @@ export default function Home() {
       discuss={{ count: commentCounts[postKey("paper", p.id)] ?? 0, open: openThread === postKey("paper", p.id), onToggle: () => toggleThread(postKey("paper", p.id)) }}
       buildOn={{ count: buildCounts[p.id] ?? 0, open: openThread === `build:${p.id}`, onToggle: () => toggleThread(`build:${p.id}`) }}
       cite={p}
+      save={{ on: saves.has(postKey("paper", p.id)), onToggle: () => toggleSave("paper", p.id) }}
       small
     />
   );
@@ -388,6 +448,7 @@ export default function Home() {
         isMine={myUserId === idea.authorId}
         onVote={(v) => castVote("idea", idea.id, v)}
         discuss={{ count: commentCounts[postKey("idea", idea.id)] ?? 0, open: openThread === postKey("idea", idea.id), onToggle: () => toggleThread(postKey("idea", idea.id)) }}
+        save={{ on: saves.has(postKey("idea", idea.id)), onToggle: () => toggleSave("idea", idea.id) }}
         small
       />
       {myUserId === idea.authorId ? (
@@ -416,12 +477,10 @@ export default function Home() {
     openThread === postKey("idea", idea.id) ? (
       <Discussion kind="idea" targetId={idea.id} me={myUserId} postAuthorId={idea.authorId} onCount={(n) => setCommentCounts((c) => ({ ...c, [postKey("idea", idea.id)]: n }))} />
     ) : null;
-  // The lead story: the best-received post of the last week (an endorsement counts 3, a comment 2),
-  // or of the month when the week was quiet. Not in "controversial", which has its own order.
-  const keyOf = (item: FeedItem) => postKey(item.kind === "article" ? "paper" : "idea", item.id);
-  const scoreOf = (item: FeedItem) => (endorsements[keyOf(item)]?.count ?? 0) * 3 + (commentCounts[keyOf(item)] ?? 0) * 2;
+  // The lead story: the best-received post of the last week, or of the month when the week was quiet.
+  // Not in "top" or "controversial", which have their own order.
   let lead: { item: FeedItem; badge: string } | null = null;
-  if (feed && loadedAt !== null && feedMode !== "controversial" && !searching) {
+  if (feed && loadedAt !== null && feedMode !== "controversial" && feedMode !== "top" && !searching) {
     for (const [days, label] of [[7, "week"], [30, "month"]] as const) {
       const recent = feed.filter((item) => loadedAt - item.date <= days * DAY && scoreOf(item) > 0);
       if (recent.length === 0) continue;
@@ -453,9 +512,9 @@ export default function Home() {
           <SearchBox value={query} onChange={search} />
         </div>
         <div className="flex min-w-0 flex-1 items-center gap-5 overflow-x-auto py-4 [scrollbar-width:none] sm:pl-5 [&::-webkit-scrollbar]:hidden">
-          {((myUserId ? ["all", "following", "controversial"] : ["all", "controversial"]) as ("all" | "following" | "controversial")[]).map((m) => (
+          {((myUserId ? ["all", "top", "following", "controversial"] : ["all", "top", "controversial"]) as FeedMode[]).map((m) => (
             <button key={m} aria-pressed={feedMode === m} onClick={() => setFeedMode(m)} className={`${FILTER} ${feedMode === m ? FILTER_ON : FILTER_OFF}`}>
-              {m === "all" ? "for you" : m === "following" ? `following (${followees.size})` : "controversial"}
+              {m === "all" ? "for you" : m === "following" ? `following (${followees.size})` : m}
             </button>
           ))}
           <span aria-hidden className="mx-1 h-6 w-px shrink-0 bg-rule" />
@@ -573,7 +632,27 @@ export default function Home() {
       <section id="feed" className="locus-feed mx-auto max-w-[1180px] overflow-x-clip px-6 pb-24" {...pointing}>
         {bar}
         {notices}
-        {posts.length > 0 && <Feed posts={posts} leadId={lead?.item.id ?? null} badge={lead?.badge ?? null} />}
+        {posts.length > 0 && (
+          <Feed
+            ref={feedRef}
+            key={`${feedMode}|${activeField}|${searching ? deferredQuery.trim() : ""}`} // new filters: back to the first few
+            posts={posts}
+            leadId={lead?.item.id ?? null}
+            badge={lead?.badge ?? null}
+            footer={
+              searching ? null : older.papers || older.ideas ? (
+                <div className="flex flex-col items-center gap-2 pt-4">
+                  <button type="button" onClick={loadOlder} disabled={loadingOlder} className="border border-rule-strong px-4 py-2 font-mono text-[13px] lowercase text-soft transition-colors hover:border-accent hover:text-accent disabled:opacity-50">
+                    {loadingOlder ? "loading…" : "load older posts ↓"}
+                  </button>
+                  <p className="font-mono text-[11.5px] text-faint">% {posts.length} so far</p>
+                </div>
+              ) : posts.length > 10 ? (
+                <p className="pt-4 text-center font-mono text-[11.5px] text-faint">% that&apos;s everything: {posts.length} posts.</p>
+              ) : null
+            }
+          />
+        )}
       </section>
 
       <SiteFooter />

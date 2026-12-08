@@ -176,7 +176,8 @@ function makeSlug(title: string): string {
 
 export const PUBLICATIONS_PAGE = 50; // how many listPublications returns: Discover's first page
 
-export async function listPublications(field?: string): Promise<PublicationSummary[]> {
+// `before`: only papers published earlier than this (ms since 1970): the next page, going back in time.
+export async function listPublications(field?: string, before?: number): Promise<PublicationSummary[]> {
   const ask = () => {
     let query = createClient()
       .from("publications")
@@ -184,6 +185,7 @@ export async function listPublications(field?: string): Promise<PublicationSumma
       .order("published_at", { ascending: false })
       .limit(PUBLICATIONS_PAGE);
     if (field) query = query.eq("field", field);
+    if (before) query = query.lt("published_at", new Date(before).toISOString());
     return query;
   };
   let { data, error } = await ask();
@@ -191,6 +193,15 @@ export async function listPublications(field?: string): Promise<PublicationSumma
     fragmentsColumn = false; // not added yet: list without it
     ({ data, error } = await ask());
   }
+  if (error) throw error;
+  return ((data ?? []) as Row[]).map(toSummary);
+}
+
+// Papers by id, in no particular order (for the library's saved list). Ones that are gone are simply missing.
+export async function getPublicationsByIds(ids: string[]): Promise<PublicationSummary[]> {
+  const unique = [...new Set(ids)].slice(0, 200);
+  if (unique.length === 0) return [];
+  const { data, error } = await createClient().from("publications").select(SUMMARY_COLUMNS).in("id", unique);
   if (error) throw error;
   return ((data ?? []) as Row[]).map(toSummary);
 }

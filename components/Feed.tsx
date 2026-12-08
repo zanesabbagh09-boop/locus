@@ -1,7 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import type { CSSProperties, ReactNode } from "react";
+import { useEffect, useImperativeHandle, useRef, useState, type CSSProperties, type ReactNode, type Ref } from "react";
+import { flushSync } from "react-dom";
 import Avatar from "@/components/Avatar";
 import MathText from "@/components/MathText";
 import { PaperVisual } from "@/components/FeedCards";
@@ -15,6 +16,8 @@ import type { Idea } from "@/lib/ideas";
 // joined to it by a line. An idea that builds on nothing here is a letter of its own, set as a quotation.
 // Each letter is a blueprint box (globals.css: .locus-box) with its corners marked in its field's color.
 // Every post carries id="post-…" and data-post, so the flower can find it and light it.
+// Only the first few letters are drawn; more are added as you scroll near the end (every paper draws the top of
+// its first page, so drawing a hundred at once is slow). `footer` shows once they're all out.
 
 type Common = {
   id: string;
@@ -144,7 +147,14 @@ function Reply({ post, last }: { post: IdeaPost; last: boolean }) {
   );
 }
 
-export default function Feed({ posts, leadId, badge }: { posts: FeedPost[]; leadId: string | null; badge: string | null }) {
+const STEP = 10; // letters drawn at first, and added each time you near the end
+export type FeedHandle = { showAll: () => void }; // draw every letter now (to scroll to one that isn't out yet)
+
+export default function Feed({ posts, leadId, badge, footer, ref }: { posts: FeedPost[]; leadId: string | null; badge: string | null; footer?: ReactNode; ref?: Ref<FeedHandle> }) {
+  const [count, setCount] = useState(STEP);
+  const end = useRef<HTMLDivElement>(null);
+  useImperativeHandle(ref, () => ({ showAll: () => flushSync(() => setCount(Number.MAX_SAFE_INTEGER)) }), []);
+
   const here = new Set(posts.filter((x) => x.kind === "paper").map((x) => x.id));
   const under = (post: FeedPost) => (post.kind === "idea" && post.parent && here.has(post.parent.id) ? post.parent.id : null); // the paper this idea sits under
   const replies = new Map<string, IdeaPost[]>();
@@ -158,9 +168,19 @@ export default function Feed({ posts, leadId, badge }: { posts: FeedPost[]; lead
     .filter((post) => under(post) === null)
     .sort((a, b) => (a.id === leadId ? -1 : b.id === leadId ? 1 : (place.get(a.id) ?? 0) - (place.get(b.id) ?? 0))); // the best of the week leads
 
+  const more = roots.length > count;
+  // Near the end of what's drawn: draw the next few. (Watched again after each step, in case the end is still in view.)
+  useEffect(() => {
+    const el = end.current;
+    if (!el || !more) return;
+    const watcher = new IntersectionObserver((entries) => entries.some((e) => e.isIntersecting) && setCount((c) => c + STEP), { rootMargin: "900px 0px" });
+    watcher.observe(el);
+    return () => watcher.disconnect();
+  }, [more, count]);
+
   return (
     <div className="mx-auto mt-6 flex max-w-[780px] flex-col gap-5">
-      {roots.map((post) => {
+      {roots.slice(0, count).map((post) => {
         const list = replies.get(post.id) ?? [];
         const lead = post.id === leadId ? badge : null;
         return (
@@ -181,6 +201,7 @@ export default function Feed({ posts, leadId, badge }: { posts: FeedPost[]; lead
           </section>
         );
       })}
+      {more ? <div ref={end} aria-hidden="true" className="h-px" /> : footer}
     </div>
   );
 }

@@ -21,6 +21,7 @@ import { listIdeas, type Idea } from "@/lib/ideas";
 import { avatarsFor } from "@/lib/profile/avatar";
 import { commentCountsFor } from "@/lib/social/comments";
 import { endorsementsFor, postKey, setVote, type EndorseState, type Vote } from "@/lib/social/endorse";
+import { mySaves, setSaved } from "@/lib/social/saves";
 import { createClient } from "@/lib/supabase/client";
 
 // The reading page. Written like the paper's own LaTeX: a \paper[field] header with the field's bar,
@@ -208,6 +209,28 @@ function Paper({
   const [sectionPages, setSectionPages] = useState<(number | null)[]>([]); // where each section starts, once found in the text
   const [copied, setCopied] = useState(false);
   const [others, setOthers] = useState<PublicationSummary[]>([]); // other papers, for "more to read"
+  const [saved, setSavedHere] = useState(false); // kept in your library
+  useEffect(() => {
+    if (!me) return;
+    let cancelled = false;
+    mySaves(me)
+      .then((all) => !cancelled && setSavedHere(all.has(postKey("paper", p.id))))
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [me, p.id]);
+  // The ribbon changes at once; if saving fails, it changes back.
+  async function toggleSave() {
+    const on = !saved;
+    setSavedHere(on);
+    try {
+      await setSaved("paper", p.id, on);
+    } catch (e) {
+      setSavedHere(!on);
+      console.warn(e instanceof Error ? e.message : e);
+    }
+  }
   useEffect(() => {
     let cancelled = false;
     listPublications()
@@ -289,6 +312,7 @@ function Paper({
           discuss={{ count: comments, open: false, onToggle: () => document.getElementById("discussion")?.scrollIntoView({ behavior: "smooth", block: "start" }) }}
           buildOn={{ count: ideas.length, open: building, onToggle: () => onBuilding(!building) }}
           cite={p}
+          save={{ on: saved, onToggle: toggleSave }}
         />
         <div className="flex items-center gap-2">
           {mine && p.documentId && (

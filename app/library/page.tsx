@@ -1,7 +1,8 @@
 "use client";
 
-import { useEffect, useState, type CSSProperties } from "react";
+import { useEffect, useRef, useState, type CSSProperties, type DragEvent } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import SiteHeader from "@/components/SiteHeader";
 import SiteFooter from "@/components/SiteFooter";
 import MathText from "@/components/MathText";
@@ -9,14 +10,19 @@ import { DocFlower } from "@/components/Petals";
 import { BUTTON, ERROR, HINT, PRIMARY, SMALL } from "@/components/panelUi";
 import { documentStore, indexedDbStore, supabaseStore, type TheoremDocument } from "@/lib/documents";
 import { importLegacyDraft } from "@/lib/documents/importLegacyDraft";
+import { importTexFiles } from "@/lib/documents/importTex";
 import { createClient } from "@/lib/supabase/client";
-import { getPublishedSlugsByDocument } from "@/lib/publications";
+import { getPublicationsByIds, getPublishedSlugsByDocument, type PublicationSummary } from "@/lib/publications";
+import { getIdeasByIds, type Idea } from "@/lib/ideas";
+import { listSaved, setSaved } from "@/lib/social/saves";
 import { fieldColor } from "@/lib/fields";
 
 // Your library. A flower grows beside the title: one petal per document, a bud while it's a draft, an open
 // petal once it's published (components/Petals.tsx). Under it: how much you've written, the document you
 // were last in, and the rest as blueprint boxes you can search, filter and sort.
 // Headed the way LaTeX would write it: \draft[physics] while it's private, \paper[physics] once it's out.
+// A .tex file from elsewhere can be brought in (the button, or drop it anywhere on the page), and the papers
+// and ideas you've saved on Discover are kept under "saved".
 
 // "dec 6" this year, "dec 6, 2025" before.
 function shortDate(ms: number) {
@@ -47,6 +53,8 @@ function countWords(source: string) {
     .replace(/[{}[\]\\&~^_]/g, " ");
   return (text.match(/[A-Za-zÀ-ÿ0-9][A-Za-zÀ-ÿ0-9'’-]*/g) ?? []).length;
 }
+
+const clock = () => Date.now(); // read when the list is, never while drawing
 
 // A copy of a document, as a new draft: "(copy)" on the title, edited now.
 async function duplicateDocument(doc: TheoremDocument) {
@@ -128,6 +136,52 @@ function DocumentBox({ row, now, onDuplicate, onDelete }: { row: Row; now: numbe
   );
 }
 
+// A paper or idea you saved on Discover.
+type SavedPost = { at: number } & ({ kind: "paper"; p: PublicationSummary } | { kind: "idea"; idea: Idea });
+
+function SavedBox({ post, onUnsave }: { post: SavedPost; onUnsave: () => void }) {
+  const field = post.kind === "paper" ? post.p.field : post.idea.field;
+  const question = post.kind === "idea" && post.idea.body.trim().endsWith("?");
+  const href = post.kind === "paper" ? `/p/${post.p.slug}` : `/#post-${post.idea.id}`;
+  return (
+    <article className={`locus-box locus-rise flex flex-col px-5 pb-3 pt-4 ${question ? "border-dashed" : ""}`} style={{ "--field": fieldColor(field) } as CSSProperties}>
+      <div className="flex items-baseline justify-between gap-4 font-mono text-[13px]">
+        <span>
+          <span className="text-muted">{post.kind === "paper" ? "\\paper" : question ? "\\question" : "\\idea"}</span>
+          <span className="text-faint">[</span>
+          <span style={{ color: fieldColor(field) }}>{field.toLowerCase()}</span>
+          <span className="text-faint">]</span>
+        </span>
+        <span className="shrink-0 text-faint">saved {shortDate(post.at)}</span>
+      </div>
+      {post.kind === "paper" ? (
+        <>
+          <Link href={href} className="mt-3 w-fit max-w-full text-[24px] leading-tight text-paper underline-offset-[5px] hover:underline">
+            <MathText inline text={post.p.title} />
+          </Link>
+          <p className="mt-1.5 text-[15px] text-soft">{post.p.authorName}</p>
+          {(post.p.abstract || post.p.excerpt) && <MathText inline text={post.p.abstract || post.p.excerpt} className="mt-2 line-clamp-2 text-[15.5px] leading-7 text-soft" />}
+        </>
+      ) : (
+        <>
+          <div className={`mt-3 border-l-2 border-[var(--field)] pl-4 ${question ? "border-dashed" : ""}`}>
+            <MathText text={post.idea.body} className="line-clamp-4 text-[18px] leading-[1.55] text-paper" />
+          </div>
+          <p className="mt-2 text-[15px] text-soft">{post.idea.authorName}</p>
+        </>
+      )}
+      <div className="mt-auto flex flex-wrap items-center gap-x-5 gap-y-2 pt-3.5">
+        <Link href={href} className="font-mono text-[13px] text-accent underline-offset-4 hover:underline">
+          {post.kind === "paper" ? "read it →" : "see it on discover →"}
+        </Link>
+        <button type="button" className={`ml-auto ${SMALL}`} onClick={onUnsave}>
+          unsave
+        </button>
+      </div>
+    </article>
+  );
+}
+
 const TAB = "shrink-0 whitespace-nowrap py-1 text-base font-semibold lowercase underline-offset-[6px] transition-colors";
 
 export default function LibraryPage() {
@@ -138,7 +192,13 @@ export default function LibraryPage() {
   const [moveError, setMoveError] = useState("");
   const [publishedSlugs, setPublishedSlugs] = useState<Map<string, string>>(new Map()); // documentId → slug
   const [now, setNow] = useState(0); // when the list was read: "3 hours ago" counts back from here
-  const [show, setShow] = useState<"all" | "drafts" | "published">("all");
+  const [show, setShow] = useState<"all" | "drafts" | "published" | "saved">("all");
+  const [savedPosts, setSavedPosts] = useState<SavedPost[]>([]); // papers and ideas you saved on Discover
+  const [importing, setImporting] = useState(false);
+  const [importNote, setImportNote] = useState<{ text: string; error?: boolean } | null>(null);
+  const [dragging, setDragging] = useState(false); // a file is being held over the page
+  const fileInput = useRef<HTMLInputElement>(null);
+  const router = useRouter();
   const [sort, setSort] = useState<"edited" | "title" | "longest">("edited");
   const [query, setQuery] = useState("");
 
@@ -149,7 +209,65 @@ export default function LibraryPage() {
     setBrowserOnlyCount(isSignedIn ? (await indexedDbStore.list()).length : 0);
     setPublishedSlugs(isSignedIn ? await getPublishedSlugsByDocument().catch(() => new Map<string, string>()) : new Map());
     setDocuments(await documentStore.list());
-    setNow(Date.now());
+    setNow(clock());
+    // What you saved on Discover (the posts themselves are looked up by id; ones since deleted drop out).
+    const me = data.session?.user.id;
+    if (!me) return setSavedPosts([]);
+    const saved = await listSaved(me);
+    const [papers, ideas] = await Promise.all([
+      getPublicationsByIds(saved.filter((x) => x.kind === "paper").map((x) => x.id)).catch(() => []),
+      getIdeasByIds(saved.filter((x) => x.kind === "idea").map((x) => x.id)).catch(() => []),
+    ]);
+    const paperById = new Map(papers.map((x) => [x.id, x]));
+    const ideaById = new Map(ideas.map((x) => [x.id, x]));
+    setSavedPosts(
+      saved.flatMap((x): SavedPost[] => {
+        const p = paperById.get(x.id);
+        const idea = ideaById.get(x.id);
+        return x.kind === "paper" ? (p ? [{ kind: "paper", at: x.at, p }] : []) : idea ? [{ kind: "idea", at: x.at, idea }] : [];
+      }),
+    );
+  }
+
+  // .tex files from elsewhere, each as a new document. One clean file opens straight in the editor.
+  async function importFiles(files: File[]) {
+    if (files.length === 0 || importing) return;
+    setImporting(true);
+    setImportNote(null);
+    const { imported, problems } = await importTexFiles(files);
+    let kept = 0;
+    try {
+      for (const item of imported) {
+        await documentStore.save(item.document);
+        kept++;
+      }
+    } catch {
+      problems.push("Some files couldn't be saved to your library.");
+    }
+    setImporting(false);
+    const left = [...new Set(imported.flatMap((item) => item.left))];
+    if (kept === 1 && problems.length === 0 && left.length === 0) return router.push(`/documents/${imported[0].document.id}`);
+    setImportNote({
+      text: [
+        kept > 0 ? `imported ${kept} ${kept === 1 ? "document" : "documents"}.` : "",
+        left.length > 0 ? `not brought along: ${left.join(", ")}. add images in the editor's \\images tab, paste a .bib file into \\references, and paste \\input files into the source.` : "",
+        ...problems,
+      ]
+        .filter(Boolean)
+        .join(" "),
+      error: kept === 0,
+    });
+    refresh();
+  }
+  const holdsFiles = (e: DragEvent) => Array.from(e.dataTransfer.types).includes("Files");
+  async function unsave(post: SavedPost) {
+    const id = post.kind === "paper" ? post.p.id : post.idea.id;
+    setSavedPosts((list) => list.filter((x) => x !== post));
+    try {
+      await setSaved(post.kind, id, false);
+    } catch {
+      refresh(); // it's still saved: show it again
+    }
   }
 
   useEffect(() => {
@@ -196,12 +314,27 @@ export default function LibraryPage() {
     .filter((r) => !needle || `${r.title} ${r.doc.metadata.abstract} ${r.doc.metadata.field}`.toLowerCase().includes(needle))
     .sort((a, b) => (sort === "title" ? a.title.localeCompare(b.title) : sort === "longest" ? b.words - a.words : b.doc.updatedAt - a.doc.updatedAt));
   const count = rows.length;
+  const savedListed = savedPosts.filter((x) => !needle || (x.kind === "paper" ? `${x.p.title} ${x.p.authorName} ${x.p.field} ${x.p.abstract}` : `${x.idea.body} ${x.idea.authorName} ${x.idea.field}`).toLowerCase().includes(needle));
 
   return (
     <main className="min-h-screen bg-ink text-paper">
       <SiteHeader active="library" />
 
-      <section className="mx-auto max-w-[1180px] px-6 pb-24 pt-12 lg:px-12 lg:pt-16">
+      <section
+        className={`mx-auto max-w-[1180px] px-6 pb-24 pt-12 lg:px-12 lg:pt-16 ${dragging ? "outline-dashed outline-2 -outline-offset-8 outline-accent" : ""}`}
+        onDragOver={(e) => {
+          if (!holdsFiles(e)) return;
+          e.preventDefault(); // allow the drop
+          setDragging(true);
+        }}
+        onDragLeave={(e) => !e.currentTarget.contains(e.relatedTarget as Node | null) && setDragging(false)}
+        onDrop={(e) => {
+          if (!holdsFiles(e)) return;
+          e.preventDefault();
+          setDragging(false);
+          importFiles(Array.from(e.dataTransfer.files));
+        }}
+      >
         {/* the title, and the flower your documents make */}
         <div className="grid items-center gap-x-12 gap-y-8 lg:grid-cols-[minmax(0,1fr)_340px]">
           <div>
@@ -225,8 +358,26 @@ export default function LibraryPage() {
               <Link href="/create" className={PRIMARY}>
                 + new document
               </Link>
+              <button type="button" className={BUTTON} disabled={importing} onClick={() => fileInput.current?.click()}>
+                {importing ? "importing…" : "↑ import .tex"}
+              </button>
+              <input
+                ref={fileInput}
+                type="file"
+                accept=".tex,.ltx,.latex,.txt,text/x-tex,application/x-tex"
+                multiple
+                className="hidden"
+                onChange={(e) => {
+                  const files = Array.from(e.target.files ?? []);
+                  e.target.value = ""; // so choosing the same file again still works
+                  importFiles(files);
+                }}
+              />
               {documents !== null && <span className={HINT}>% {signedIn ? "in your account, on every device" : "stored in this browser"}</span>}
             </div>
+            <p className={`mt-3 max-w-xl ${importNote ? (importNote.error ? ERROR : "font-mono text-[12px] leading-5 text-muted") : HINT}`} role={importNote ? "status" : undefined}>
+              {importNote ? importNote.text : dragging ? "% let go, and it's imported." : "% have a paper somewhere else? import its .tex file, or drop it anywhere on this page."}
+            </p>
           </div>
           <DocFlower docs={rows.map((r) => ({ id: r.doc.id, title: r.title, field: r.doc.metadata.field, published: !!r.slug, note: `${r.slug ? "published" : "draft"} · edited ${ago(r.doc.updatedAt, now)}` }))} />
         </div>
@@ -280,7 +431,7 @@ export default function LibraryPage() {
           </Link>
         )}
 
-        {count > 0 && (
+        {(count > 0 || savedPosts.length > 0) && (
           <>
             {/* find, filter, sort */}
             <div className="sticky top-0 z-20 mt-8 flex flex-col border-y border-rule bg-ink/95 backdrop-blur sm:flex-row sm:items-center">
@@ -290,12 +441,12 @@ export default function LibraryPage() {
                 <span>{"}"}</span>
               </label>
               <div className="flex min-w-0 flex-1 items-center gap-5 overflow-x-auto py-3.5 [scrollbar-width:none] sm:pl-5 [&::-webkit-scrollbar]:hidden">
-                {(["all", "drafts", "published"] as const).map((t) => (
+                {(signedIn ? (["all", "drafts", "published", "saved"] as const) : (["all", "drafts", "published"] as const)).map((t) => (
                   <button key={t} type="button" aria-pressed={show === t} onClick={() => setShow(t)} className={`${TAB} ${show === t ? "text-paper underline decoration-2" : "text-faint hover:text-paper"}`}>
-                    {t} <span className="font-mono text-[13px] font-normal text-faint">{t === "all" ? count : t === "published" ? published : count - published}</span>
+                    {t} <span className="font-mono text-[13px] font-normal text-faint">{t === "all" ? count : t === "published" ? published : t === "saved" ? savedPosts.length : count - published}</span>
                   </button>
                 ))}
-                <span className="ml-auto flex shrink-0 items-center gap-3 font-mono text-[12.5px] text-faint">
+                <span className={`ml-auto flex shrink-0 items-center gap-3 font-mono text-[12.5px] text-faint ${show === "saved" ? "invisible" : ""}`}>
                   sort
                   {(["edited", "title", "longest"] as const).map((s) => (
                     <button key={s} type="button" aria-pressed={sort === s} onClick={() => setSort(s)} className={sort === s ? "text-accent" : "hover:text-paper"}>
@@ -306,7 +457,22 @@ export default function LibraryPage() {
               </div>
             </div>
 
-            {listed.length === 0 ? (
+            {show === "saved" ? (
+              savedPosts.length === 0 ? (
+                <div className="mt-8 border-l-2 border-rule-strong py-1 pl-5">
+                  <p className="text-[17px] text-soft">Nothing saved yet.</p>
+                  <p className={`mt-1 ${HINT}`}>% press the ribbon under a paper or an idea on \discover, and it&apos;s kept here. only you can see what you save.</p>
+                </div>
+              ) : savedListed.length === 0 ? (
+                <p className={`py-10 ${HINT}`}>% nothing saved matches “{query.trim()}”.</p>
+              ) : (
+                <div className="mt-5 grid items-stretch gap-4 md:grid-cols-2">
+                  {savedListed.map((post) => (
+                    <SavedBox key={post.kind === "paper" ? post.p.id : post.idea.id} post={post} onUnsave={() => unsave(post)} />
+                  ))}
+                </div>
+              )
+            ) : listed.length === 0 ? (
               <p className={`py-10 ${HINT}`}>% nothing here matches{needle ? ` “${query.trim()}”` : ""}.</p>
             ) : (
               <div className="mt-5 grid items-stretch gap-4 md:grid-cols-2">

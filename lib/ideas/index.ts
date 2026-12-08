@@ -28,14 +28,25 @@ function toIdea(row: Row): Idea {
 
 export const IDEAS_PAGE = 50; // how many listIdeas returns: Discover's first page
 
-export async function listIdeas(field?: string): Promise<Idea[]> {
+// `before`: only ideas shared earlier than this (ms since 1970): the next page, going back in time.
+export async function listIdeas(field?: string, before?: number): Promise<Idea[]> {
   let query = createClient()
     .from("ideas")
     .select("id, author_id, author_name, field, body, created_at, builds_on")
     .order("created_at", { ascending: false })
     .limit(IDEAS_PAGE);
   if (field) query = query.eq("field", field);
+  if (before) query = query.lt("created_at", new Date(before).toISOString());
   const { data, error } = await query;
+  if (error) throw error;
+  return (data ?? []).map(toIdea);
+}
+
+// Ideas by id, in no particular order (for the library's saved list). Ones that are gone are simply missing.
+export async function getIdeasByIds(ids: string[]): Promise<Idea[]> {
+  const unique = [...new Set(ids)].slice(0, 200);
+  if (unique.length === 0) return [];
+  const { data, error } = await createClient().from("ideas").select("id, author_id, author_name, field, body, created_at, builds_on").in("id", unique);
   if (error) throw error;
   return (data ?? []).map(toIdea);
 }
