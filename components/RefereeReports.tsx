@@ -1,0 +1,211 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import Link from "next/link";
+import Avatar from "@/components/Avatar";
+import MathText from "@/components/MathText";
+import { BUTTON, ERROR, HINT, PRIMARY, SMALL } from "@/components/panelUi";
+import { fileReport, listReports, replyToReport, withdrawReport, REPORT_LIMITS, VERDICTS, type RefereeReport, type Verdict } from "@/lib/social/referee";
+
+// \referee: formal reviews of the paper, under it. Each is a signed letter: what the paper claims, what
+// worries the referee, a verdict stamped on it. One per referee; never by the author, who can reply under each.
+
+const AREA = "w-full resize-y border border-rule bg-transparent px-3.5 py-3 text-[16.5px] leading-7 text-paper outline-none transition-colors placeholder:text-faint focus:border-accent";
+const shortDate = (ms: number) => new Date(ms).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" }).toLowerCase();
+
+function Stamp({ verdict }: { verdict: Verdict }) {
+  const v = VERDICTS[verdict];
+  return (
+    <span className="inline-block -rotate-2 border-2 px-2 py-0.5 font-mono text-[11px] uppercase leading-none tracking-[0.22em]" style={{ color: v.color, borderColor: v.color }}>
+      {v.label}
+    </span>
+  );
+}
+
+function Report({ report, n, me, paperAuthorId, onChange, onGone }: { report: RefereeReport; n: number; me: string | null; paperAuthorId: string; onChange: (r: RefereeReport) => void; onGone: (id: string) => void }) {
+  const [replying, setReplying] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const run = async (work: () => Promise<void>) => {
+    setBusy(true);
+    setError(null);
+    try {
+      await work();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "That didn't work. Try again.");
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <article id={`report-${n}`} className="locus-box locus-still scroll-mt-24 px-5 py-5 sm:px-7">
+      <header className="flex flex-wrap items-center gap-x-3 gap-y-2">
+        <h3 className="text-[23px] leading-none text-paper">Referee {n}</h3>
+        <Stamp verdict={report.verdict} />
+        <p className="ml-auto flex items-center gap-2 text-[15px] text-soft">
+          <Avatar name={report.refereeName} size={22} seed={report.refereeId} />
+          <Link href={`/u/${report.refereeId}`} className="text-paper underline-offset-4 hover:underline">
+            {report.refereeName}
+          </Link>
+          <span className="font-mono text-[12px] text-faint">· {shortDate(report.createdAt)}</span>
+        </p>
+      </header>
+      <p className="mt-4 font-mono text-[12px] text-faint">% what the paper claims</p>
+      <MathText text={report.summary} className="mt-1 text-[17.5px] leading-[1.6] text-paper [overflow-wrap:anywhere]" />
+      {report.concerns && (
+        <>
+          <p className="mt-4 font-mono text-[12px] text-faint">% concerns</p>
+          <MathText text={report.concerns} className="mt-1 text-[17.5px] leading-[1.6] text-soft [overflow-wrap:anywhere]" />
+        </>
+      )}
+      {report.reply && replying === null && (
+        <div className="mt-5 border-l-2 border-accent pl-4">
+          <p className="font-mono text-[12px] text-faint">% the author replies{report.repliedAt ? ` · ${shortDate(report.repliedAt)}` : ""}</p>
+          <MathText text={report.reply} className="mt-1 text-[17px] leading-[1.6] text-paper [overflow-wrap:anywhere]" />
+        </div>
+      )}
+      {replying !== null && (
+        <div className="mt-4">
+          <textarea value={replying} onChange={(e) => setReplying(e.target.value.slice(0, REPORT_LIMITS.reply))} rows={4} autoFocus placeholder="Your reply to this referee." aria-label="Your reply" className={AREA} />
+          <div className="mt-2 flex items-center gap-3">
+            <button
+              type="button"
+              disabled={busy || !replying.trim()}
+              className={PRIMARY}
+              onClick={() =>
+                run(async () => {
+                  onChange(await replyToReport(report.id, replying));
+                  setReplying(null);
+                })
+              }
+            >
+              reply
+            </button>
+            <button type="button" onClick={() => setReplying(null)} className={SMALL}>
+              cancel
+            </button>
+          </div>
+        </div>
+      )}
+      {(me === paperAuthorId || me === report.refereeId) && replying === null && (
+        <p className="mt-4 flex flex-wrap items-center gap-4 border-t border-rule pt-3">
+          {me === paperAuthorId && (
+            <button type="button" onClick={() => setReplying(report.reply ?? "")} className={BUTTON}>
+              {report.reply ? "change your reply" : "reply to this referee"}
+            </button>
+          )}
+          {me === report.refereeId && (
+            <button type="button" disabled={busy} className={SMALL} onClick={() => run(async () => (await withdrawReport(report.id), onGone(report.id)))}>
+              withdraw your report
+            </button>
+          )}
+        </p>
+      )}
+      {error && <p className={`mt-2 ${ERROR}`}>{error}</p>}
+    </article>
+  );
+}
+
+export default function RefereeReports({ paperId, paperAuthorId, me, onCount }: { paperId: string; paperAuthorId: string; me: string | null; onCount?: (n: number) => void }) {
+  const [reports, setReports] = useState<RefereeReport[] | null>(null); // null: not set up, or still loading
+  const [writing, setWriting] = useState(false);
+  const [verdict, setVerdict] = useState<Verdict>("minor");
+  const [summary, setSummary] = useState("");
+  const [concerns, setConcerns] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    let cancelled = false;
+    listReports(paperId)
+      .then((list) => {
+        if (cancelled) return;
+        setReports(list);
+        onCount?.(list?.length ?? 0);
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [paperId, onCount]);
+
+  if (reports === null) return null;
+  const mine = reports.some((r) => r.refereeId === me);
+  const file = async () => {
+    setBusy(true);
+    setError(null);
+    try {
+      const report = await fileReport(paperId, verdict, summary, concerns);
+      setReports([...reports, report]);
+      onCount?.(reports.length + 1);
+      setWriting(false);
+      setSummary("");
+      setConcerns("");
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "The report couldn't be filed.");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <section id="referee" className="mt-16 max-w-3xl scroll-mt-8">
+      <h2 className="font-mono text-[13px] text-muted">
+        {"\\referee"}{" "}
+        <span className="text-faint">% {reports.length === 0 ? "no one has refereed this paper yet" : reports.length === 1 ? "1 report" : `${reports.length} reports`}. a report is a signed review: a summary, the concerns, a verdict.</span>
+      </h2>
+      <div className="mt-4 flex flex-col gap-5">
+        {reports.map((r, i) => (
+          <Report key={r.id} report={r} n={i + 1} me={me} paperAuthorId={paperAuthorId} onChange={(next) => setReports(reports.map((x) => (x.id === next.id ? next : x)))} onGone={(id) => (setReports(reports.filter((x) => x.id !== id)), onCount?.(reports.length - 1))} />
+        ))}
+      </div>
+
+      {!me ? (
+        <p className={`mt-4 ${HINT}`}>
+          %{" "}
+          <Link href="/sign-in" className="text-accent underline-offset-4 hover:underline">
+            sign in
+          </Link>{" "}
+          to referee it.
+        </p>
+      ) : me === paperAuthorId ? (
+        <p className={`mt-4 ${HINT}`}>% this is your paper: you can&apos;t referee it, but you can reply under each report.</p>
+      ) : mine ? null : !writing ? (
+        <button type="button" onClick={() => setWriting(true)} className={`mt-4 ${BUTTON}`}>
+          referee this paper…
+        </button>
+      ) : (
+        <div className="locus-box locus-still mt-4 px-5 py-5 sm:px-7">
+          <p className="font-mono text-[13px] text-muted">{"\\begin{report}"}</p>
+          <label className="mt-3 block">
+            <span className="font-mono text-[12px] text-faint">% what does the paper claim, in your words?</span>
+            <textarea value={summary} onChange={(e) => setSummary(e.target.value.slice(0, REPORT_LIMITS.summary))} rows={4} autoFocus placeholder="The paper shows that…" className={`mt-1 ${AREA}`} />
+          </label>
+          <label className="mt-3 block">
+            <span className="font-mono text-[12px] text-faint">% concerns: gaps, errors, what would have to change (optional)</span>
+            <textarea value={concerns} onChange={(e) => setConcerns(e.target.value.slice(0, REPORT_LIMITS.concerns))} rows={4} placeholder="In the proof of Lemma 2, …" className={`mt-1 ${AREA}`} />
+          </label>
+          <div className="mt-4 flex flex-wrap items-center gap-2 font-mono text-[12.5px]">
+            <span className="mr-1 text-muted">verdict</span>
+            {(Object.keys(VERDICTS) as Verdict[]).map((v) => (
+              <button key={v} type="button" onClick={() => setVerdict(v)} aria-pressed={verdict === v} className="border px-2.5 py-1 transition-colors" style={verdict === v ? { color: VERDICTS[v].color, borderColor: VERDICTS[v].color } : { color: "var(--color-faint)", borderColor: "var(--color-rule)" }}>
+                {VERDICTS[v].label}
+              </button>
+            ))}
+          </div>
+          <div className="mt-4 flex flex-wrap items-center gap-3">
+            <button type="button" onClick={file} disabled={busy || summary.trim().length < REPORT_LIMITS.summaryMin} className={PRIMARY}>
+              {busy ? "filing…" : "file the report"}
+            </button>
+            <button type="button" onClick={() => setWriting(false)} className={SMALL}>
+              cancel
+            </button>
+            <span className={HINT}>% it&apos;s signed with your name, and public.</span>
+          </div>
+          <p className="mt-3 font-mono text-[13px] text-muted">{"\\end{report}"}</p>
+          {error && <p className={`mt-2 ${ERROR}`}>{error}</p>}
+        </div>
+      )}
+    </section>
+  );
+}

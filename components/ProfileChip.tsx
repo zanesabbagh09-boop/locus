@@ -25,7 +25,7 @@ export default function ProfileChip({ active }: { active?: string }) {
         aria-current={active === "profile" ? "page" : undefined}
         className={`flex min-w-0 flex-1 items-center gap-3 transition-opacity ${active === "profile" ? "" : "hover:opacity-80"}`}
       >
-        <Avatar url={me.avatarUrl} name={me.name || me.email} size={32} />
+        <Avatar url={me.avatarUrl} name={me.name || me.email} size={32} seed={me.id} />
         <span className="truncate text-base font-bold text-paper">{me.name || me.email}</span>
       </Link>
       <IconButton label="Settings" href="/settings" pressed={active === "settings"}>

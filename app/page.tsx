@@ -25,6 +25,7 @@ import Discussion from "@/components/Discussion";
 import { commentCountsFor } from "@/lib/social/comments";
 import { myFollowees } from "@/lib/social/follow";
 import { mySaves, setSaved } from "@/lib/social/saves";
+import { listProblems, type ProblemStatus } from "@/lib/social/problems";
 import { controversy, endorsementsFor, postKey, setVote, type EndorseState, type PostKind, type Vote } from "@/lib/social/endorse";
 
 // One feed, two kinds of item.
@@ -107,6 +108,12 @@ export default function Home() {
   const feedRef = useRef<FeedHandle>(null);
   const [followees, setFollowees] = useState<Set<string>>(new Set());
   const [intro, setIntro] = useState(false); // the "what locus is" strip: for visitors who aren't signed in
+  const [problems, setProblems] = useState<Record<string, { no: number; status: ProblemStatus }>>({}); // ideas posed as open problems, by idea id
+  useEffect(() => {
+    listProblems()
+      .then((list) => setProblems(Object.fromEntries((list ?? []).map((p) => [p.ideaId, { no: p.no, status: p.status }]))))
+      .catch(() => {});
+  }, []);
   const [saves, setSaves] = useState<Set<string>>(new Set()); // the posts you've saved, as "paper:<id>"
   useEffect(() => {
     if (myUserId) myFollowees(myUserId).then(setFollowees).catch(() => {});
@@ -548,7 +555,7 @@ export default function Home() {
           </span>
           {people.map(([id, name]) => (
             <Link key={id} href={`/u/${id}`} className="inline-flex items-center gap-1.5 text-soft transition-colors hover:text-paper">
-              <Avatar url={avatars[id]} name={name} size={18} />
+              <Avatar url={avatars[id]} name={name} size={18} seed={id} />
               <span className="font-serif text-[15px]">{name}</span>
             </Link>
           ))}
@@ -619,7 +626,7 @@ export default function Home() {
       return { kind: "paper", id: item.id, date: shortDate(item.date), field: p.field, author: p.authorName, authorId: p.authorId, avatar: avatars[p.authorId], p, bar: <>{paperBar(p)}{report}</>, thread: paperThread(p) };
     }
     const idea = item.idea;
-    return { kind: "idea", id: item.id, date: shortDate(item.date), field: idea.field, author: idea.authorName, authorId: idea.authorId, avatar: avatars[idea.authorId], idea, parent: (idea.buildsOn && papersById.get(idea.buildsOn)) || null, bar: ideaActions(idea), thread: ideaThread(idea) };
+    return { kind: "idea", id: item.id, date: shortDate(item.date), field: idea.field, author: idea.authorName, authorId: idea.authorId, avatar: avatars[idea.authorId], idea, parent: (idea.buildsOn && papersById.get(idea.buildsOn)) || null, problem: problems[idea.id] ?? null, bar: ideaActions(idea), thread: ideaThread(idea) };
   });
   // Pointing at a post lights it on the flower.
   const pointing = { onPointerOver: pointAt, onPointerLeave: (e: ReactPointerEvent) => e.pointerType === "mouse" && focusOn(null) };

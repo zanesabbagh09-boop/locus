@@ -2,6 +2,7 @@
 
 import { useMemo } from "react";
 import { ERROR, HINT, Heading, SMALL } from "@/components/panelUi";
+import ImportResult, { type Imported } from "@/components/ImportResult";
 import { BIB_FILE, bibAuthors, bibPlain, citedKeys, parseBibtex, placesBibliography } from "@/lib/references/bibtex";
 
 // The \references tab: the paper's sources, as BibTeX (paste what Google Scholar, a journal or Zotero gives you).
@@ -18,7 +19,7 @@ const EXAMPLE = `@article{euler1740,
   year    = {1740}
 }`;
 
-export default function ReferencesPanel({ references, onChange, source, onCite }: { references: string; onChange: (text: string) => void; source: string; onCite: (key: string) => void }) {
+export default function ReferencesPanel({ references, onChange, source, onCite, onImport }: { references: string; onChange: (text: string) => void; source: string; onCite: (key: string) => void; onImport?: (r: Imported) => void }) {
   const bib = useMemo(() => parseBibtex(references), [references]);
   const cited = useMemo(() => citedKeys(source), [source]);
   const known = new Set(bib.entries.map((e) => e.key));
@@ -92,6 +93,7 @@ export default function ReferencesPanel({ references, onChange, source, onCite }
             })}
           </ul>
         )}
+        {onImport && <ImportResult onImport={onImport} />}
       </div>
     </div>
   );

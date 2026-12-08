@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import localFont from "next/font/local";
 import "./globals.css";
 import { SITE_DESCRIPTION, SITE_NAME, SITE_URL } from "@/lib/site";
+import CommandLine from "@/components/CommandLine";
 
 // Computer Modern (Knuth's LaTeX font), self-hosted from app/fonts. OFL license in app/fonts/OFL.txt.
 const cmSerif = localFont({
@@ -31,6 +32,7 @@ export const metadata: Metadata = {
   title: { default: SITE_NAME, template: "%s · locus" },
   description: SITE_DESCRIPTION,
   applicationName: SITE_NAME,
+  alternates: { types: { "application/atom+xml": [{ url: "/feed.xml", title: "locus: new papers" }] } },
   openGraph: { type: "website", siteName: SITE_NAME, locale: "en_US", title: SITE_NAME, description: SITE_DESCRIPTION },
   twitter: { card: "summary_large_image", title: SITE_NAME, description: SITE_DESCRIPTION },
 };
@@ -49,7 +51,11 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       <head>
         <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
       </head>
-      <body className="min-h-full flex flex-col">{children}</body>
+      <body className="min-h-full flex flex-col">
+        {children}
+        {/* press \ anywhere: the whole site by command */}
+        <CommandLine />
+      </body>
     </html>
   );
 }

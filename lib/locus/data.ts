@@ -1,0 +1,65 @@
+// Everything public on locus, read once, for the map of everything (/locus): papers and the statements
+// inside them, ideas, open problems, journals and what they've accepted, referee reports, notes in margins,
+// sittings in the scriptorium, citations, endorsements and comments. Each part that isn't set up yet (or
+// fails) is simply empty: the map draws what there is.
+import { listIdeas, IDEAS_PAGE, type Idea } from "@/lib/ideas";
+import { listCitations, listPublications, PUBLICATIONS_PAGE, type PublicationSummary } from "@/lib/publications";
+import { commentCountsFor } from "@/lib/social/comments";
+import { listCredences, type Credence } from "@/lib/social/credence";
+import { endorsementsFor, postKey } from "@/lib/social/endorse";
+import { listAcceptedPapers, listJournals, type Journal, type JournalPaper } from "@/lib/social/journals";
+import { listAllMarginNotes } from "@/lib/social/margin";
+import { listProblems, type Problem } from "@/lib/social/problems";
+import { listAllReports } from "@/lib/social/referee";
+import type { Verdict } from "@/lib/social/referee";
+import { listAllSessions } from "@/lib/social/sessions";
+
+export type LocusData = {
+  papers: PublicationSummary[];
+  ideas: Idea[];
+  problems: Problem[];
+  credences: Credence[];
+  journals: Journal[];
+  accepted: JournalPaper[];
+  reports: { paperId: string; refereeId: string; refereeName: string; verdict: Verdict; createdAt: number }[];
+  notes: { paperId: string; authorId: string; createdAt: number }[];
+  sittings: { userId: string; minutes: number; words: number; endedAt: number }[];
+  cites: Record<string, string[]>; // slug → the slugs it cites
+  votes: Record<string, number>; // "paper:<id>" / "idea:<id>" → endorsements
+  talk: Record<string, number>; // the same keys → comments
+};
+
+const PAGES = 6; // how far back it reads (Discover reads one page)
+async function pages<T>(read: (before?: number) => Promise<T[]>, size: number, when: (item: T) => number): Promise<T[]> {
+  const all: T[] = [];
+  for (let page = 0; page < PAGES; page++) {
+    const batch = await read(all.length ? when(all[all.length - 1]) : undefined);
+    all.push(...batch);
+    if (batch.length < size) break;
+  }
+  return all;
+}
+const or = <T>(work: Promise<T>, fallback: T) => work.catch(() => fallback);
+
+export async function loadLocus(): Promise<LocusData> {
+  const [papers, ideas, problems, credences, journals, accepted, reports, notes, sittings, cites] = await Promise.all([
+    pages((before) => listPublications(undefined, before), PUBLICATIONS_PAGE, (p) => p.publishedAt),
+    or(
+      pages((before) => listIdeas(undefined, before), IDEAS_PAGE, (i) => i.createdAt),
+      [] as Idea[],
+    ),
+    or(listProblems(), null),
+    or(listCredences(), null),
+    or(listJournals(), null),
+    or(listAcceptedPapers(), []),
+    or(listAllReports(), []),
+    or(listAllMarginNotes(), []),
+    or(listAllSessions(), []),
+    or(listCitations(), {}),
+  ]);
+  const posts = [...papers.map((p) => ({ kind: "paper" as const, id: p.id })), ...ideas.map((i) => ({ kind: "idea" as const, id: i.id }))];
+  const [states, talk] = await Promise.all([or(endorsementsFor(posts, null), {}), or(commentCountsFor(posts), {})]);
+  const votes: Record<string, number> = {};
+  for (const post of posts) votes[postKey(post.kind, post.id)] = (states as Record<string, { count: number }>)[postKey(post.kind, post.id)]?.count ?? 0;
+  return { papers, ideas, problems: problems ?? [], credences: credences ?? [], journals: journals ?? [], accepted, reports, notes, sittings, cites, votes, talk };
+}

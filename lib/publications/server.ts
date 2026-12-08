@@ -4,6 +4,7 @@
 import { cacheLife } from "next/cache";
 import { sanitizeGraph } from "@/lib/graphs/sanitize";
 import type { PaperPage } from "@/lib/publications";
+import { sanitizeFragments, type Fragment } from "@/lib/publications/fragments";
 
 const BASE = process.env.NEXT_PUBLIC_SUPABASE_URL ?? "";
 const KEY = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY ?? "";
@@ -52,6 +53,64 @@ export async function getPaper(slug: string): Promise<PaperPage | null> {
   if (!SLUG.test(slug)) return null;
   const rows = await rest<Row[]>(`publications?select=${COLUMNS}&slug=eq.${slug}&limit=1`);
   return rows[0] ? toPaper(rows[0]) : null;
+}
+
+// The statements and equations taken from inside a paper (for their cards). None if the column isn't there.
+export async function getPaperFragments(slug: string): Promise<Fragment[]> {
+  "use cache";
+  cacheLife("minutes");
+  if (!SLUG.test(slug)) return [];
+  try {
+    const rows = await rest<{ fragments?: unknown }[]>(`publications?select=fragments&slug=eq.${slug}&limit=1`);
+    return sanitizeFragments(rows[0]?.fragments);
+  } catch {
+    return [];
+  }
+}
+
+// How many ideas build on a paper (its results are named after its author once enough do: lib/publications/book.ts).
+export async function countBuilds(paperId: string): Promise<number> {
+  "use cache";
+  cacheLife("minutes");
+  if (!UUID.test(paperId)) return 0;
+  try {
+    return (await rest<unknown[]>(`ideas?select=id&builds_on=eq.${paperId}&limit=50`)).length;
+  } catch {
+    return 0;
+  }
+}
+
+// A journal's name and what it's about (for its page's title). null when there's no such journal (or no journals yet).
+export async function getJournalName(slug: string): Promise<{ name: string; about: string; editorName: string } | null> {
+  "use cache";
+  cacheLife("minutes");
+  if (!SLUG.test(slug)) return null;
+  try {
+    const rows = await rest<Record<string, unknown>[]>(`journals?select=name,about,editor_name&slug=eq.${slug}&limit=1`);
+    return rows[0] ? { name: String(rows[0].name ?? ""), about: String(rows[0].about ?? ""), editorName: String(rows[0].editor_name ?? "") } : null;
+  } catch {
+    return null;
+  }
+}
+
+// The latest papers (for the feeds): all of them, one field's, or one author's.
+export type FeedPaper = { slug: string; title: string; summary: string; authorName: string; authorId: string; field: string; publishedAt: number; updatedAt: number };
+export async function listRecentPapers(only: { field?: string; authorId?: string } = {}): Promise<FeedPaper[]> {
+  "use cache";
+  cacheLife("minutes");
+  if (only.authorId && !UUID.test(only.authorId)) return [];
+  const filter = only.authorId ? `&author_id=eq.${only.authorId}` : only.field ? `&field=eq.${encodeURIComponent(only.field)}` : "";
+  const rows = await rest<Record<string, unknown>[]>(`publications?select=slug,title,abstract,excerpt,author_name,author_id,field,published_at,updated_at&order=published_at.desc&limit=50${filter}`);
+  return rows.map((r) => ({
+    slug: String(r.slug),
+    title: String(r.title ?? ""),
+    summary: String(r.abstract || r.excerpt || ""),
+    authorName: String(r.author_name ?? ""),
+    authorId: String(r.author_id ?? ""),
+    field: String(r.field ?? "Other"),
+    publishedAt: Date.parse(String(r.published_at)),
+    updatedAt: Date.parse(String(r.updated_at)),
+  }));
 }
 
 // Every paper's link and when it last changed, newest first (for the sitemap).

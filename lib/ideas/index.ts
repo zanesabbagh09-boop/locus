@@ -42,6 +42,15 @@ export async function listIdeas(field?: string, before?: number): Promise<Idea[]
   return (data ?? []).map(toIdea);
 }
 
+// How many ideas build on each paper: { paperId: count }, over the most recent thousand that build on anything.
+export async function buildCounts(): Promise<Record<string, number>> {
+  const { data, error } = await createClient().from("ideas").select("builds_on").not("builds_on", "is", null).order("created_at", { ascending: false }).limit(1000);
+  if (error) throw error;
+  const counts: Record<string, number> = {};
+  for (const row of data ?? []) if (row.builds_on) counts[row.builds_on] = (counts[row.builds_on] ?? 0) + 1;
+  return counts;
+}
+
 // Ideas by id, in no particular order (for the library's saved list). Ones that are gone are simply missing.
 export async function getIdeasByIds(ids: string[]): Promise<Idea[]> {
   const unique = [...new Set(ids)].slice(0, 200);

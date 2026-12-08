@@ -1,0 +1,203 @@
+"use client";
+
+import { useEffect, useRef, useState, type MouseEvent, type PointerEvent } from "react";
+import Link from "next/link";
+import CrestMark from "@/components/Crest";
+import MathText from "@/components/MathText";
+import { MARGIN_MAX, type MarginNote } from "@/lib/social/margin";
+
+// One page's margin. A strip down the page's right edge: every note left there shows as its writer's crest,
+// at the height it was written; press a crest to read the note. Press an empty spot to write one of your own,
+// in at most 140 characters (Fermat's margin was too narrow too).
+
+const CARD = "absolute right-8 z-10 w-[min(264px,calc(100vw-5rem))] -translate-y-1/2 border border-[#d9cfae] bg-[#fdf6e3] px-3.5 py-3 text-left text-[#073642] shadow-[0_10px_30px_rgba(0,0,0,0.35)]";
+const shortDate = (ms: number) => new Date(ms).toLocaleDateString("en-US", { month: "short", day: "numeric" }).toLowerCase();
+const within = (y: number) => `${Math.min(92, Math.max(8, y * 100))}%`; // a card stays on its page
+
+export type MarginActions = {
+  me: string | null; // who's reading (null: signed out)
+  canErase: (note: MarginNote) => boolean;
+  onAdd: (page: number, y: number, body: string) => Promise<void>;
+  onErase: (id: string) => Promise<void>;
+};
+
+export default function PageMargin({ page, notes, actions }: { page: number; notes: MarginNote[]; actions: MarginActions }) {
+  const strip = useRef<HTMLDivElement>(null);
+  const [ghost, setGhost] = useState<number | null>(null); // where the pointer is, as a fraction of the page's height
+  const [draft, setDraft] = useState<{ y: number; text: string } | null>(null);
+  const [open, setOpen] = useState<string | null>(null); // the note being read
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const reading = notes.find((n) => n.id === open) ?? null;
+
+  const spot = (e: MouseEvent | PointerEvent) => {
+    const box = strip.current?.getBoundingClientRect();
+    return box && box.height > 0 ? Math.min(0.985, Math.max(0.015, (e.clientY - box.top) / box.height)) : 0.5;
+  };
+  // Escape, or a press anywhere else, puts the card away.
+  useEffect(() => {
+    if (!draft && !open) return;
+    const away = (e: globalThis.MouseEvent) => {
+      if (!strip.current?.contains(e.target as Node)) {
+        setOpen(null);
+        if (!busy) setDraft((d) => (d && !d.text.trim() ? null : d));
+      }
+    };
+    const esc = (e: KeyboardEvent) => {
+      if (e.key !== "Escape") return;
+      setOpen(null);
+      setDraft(null);
+    };
+    document.addEventListener("mousedown", away);
+    document.addEventListener("keydown", esc);
+    return () => {
+      document.removeEventListener("mousedown", away);
+      document.removeEventListener("keydown", esc);
+    };
+  }, [draft, open, busy]);
+
+  const write = async () => {
+    if (!draft || busy) return;
+    setBusy(true);
+    setError(null);
+    try {
+      await actions.onAdd(page, draft.y, draft.text);
+      setDraft(null);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "The note couldn't be written.");
+    } finally {
+      setBusy(false);
+    }
+  };
+  const erase = async (id: string) => {
+    setBusy(true);
+    try {
+      await actions.onErase(id);
+      setOpen(null);
+    } catch {
+      setError("That couldn't be erased.");
+    } finally {
+      setBusy(false);
+    }
+  };
+  const begin = (y: number) => {
+    setOpen(null);
+    setError(null);
+    setDraft({ y, text: "" });
+  };
+
+  return (
+    <div
+      ref={strip}
+      data-margin={page}
+      className="absolute inset-y-0 right-0 z-[5] w-7 cursor-copy transition-colors hover:bg-[rgba(181,137,0,0.07)]"
+      onPointerMove={(e) => e.pointerType === "mouse" && setGhost(spot(e))}
+      onPointerLeave={() => setGhost(null)}
+      onClick={(e) => e.target === e.currentTarget && begin(spot(e))}
+    >
+      {/* where a note would go */}
+      {ghost !== null && !draft && !reading && (
+        <span aria-hidden="true" className="pointer-events-none absolute right-1 flex h-5 w-5 -translate-y-1/2 items-center justify-center rounded-full border border-dashed border-[#b58900] text-[12px] leading-none text-[#b58900]" style={{ top: `${ghost * 100}%` }}>
+          +
+        </span>
+      )}
+
+      {notes.map((note) => (
+        <button
+          key={note.id}
+          type="button"
+          onClick={() => {
+            setDraft(null);
+            setOpen(open === note.id ? null : note.id);
+          }}
+          aria-expanded={open === note.id}
+          aria-label={`A note in the margin by ${note.authorName}`}
+          title={`${note.authorName}: ${note.body}`}
+          className={`absolute right-1 -translate-y-1/2 cursor-pointer rounded-full transition-transform hover:scale-125 ${open === note.id ? "scale-125 ring-2 ring-[#b58900]" : ""}`}
+          style={{ top: `${note.y * 100}%` }}
+        >
+          <CrestMark seed={note.authorId} size={20} />
+        </button>
+      ))}
+      <button type="button" onClick={() => begin(0.5)} className="sr-only">
+        Write a note in the margin of page {page}
+      </button>
+
+      {/* a note, read */}
+      {reading && (
+        <div role="note" className={`${CARD} cursor-auto`} style={{ top: within(reading.y) }} onClick={(e) => e.stopPropagation()}>
+          <p className="text-[16.5px] italic leading-snug [overflow-wrap:anywhere]">
+            <MathText inline text={reading.body} />
+          </p>
+          <p className="mt-2.5 flex flex-wrap items-center gap-x-2 font-mono text-[11px] text-[#839496]">
+            <span>
+              —{" "}
+              <Link href={`/u/${reading.authorId}`} className="text-[#586e75] underline-offset-2 hover:underline">
+                {reading.authorName}
+              </Link>
+              , {shortDate(reading.createdAt)}
+            </span>
+            {actions.canErase(reading) && (
+              <button type="button" onClick={() => erase(reading.id)} disabled={busy} className="ml-auto text-[#93a1a1] underline-offset-2 transition-colors hover:text-[#dc322f] hover:underline">
+                erase
+              </button>
+            )}
+          </p>
+          {error && <p className="mt-1 font-mono text-[11px] text-[#dc322f]">{error}</p>}
+        </div>
+      )}
+
+      {/* a note, being written */}
+      {draft &&
+        (actions.me ? (
+          <form
+            className={`${CARD} cursor-auto`}
+            style={{ top: within(draft.y) }}
+            onClick={(e) => e.stopPropagation()}
+            onSubmit={(e) => {
+              e.preventDefault();
+              write();
+            }}
+          >
+            <textarea
+              value={draft.text}
+              onChange={(e) => setDraft({ y: draft.y, text: e.target.value.replace(/\n/g, " ").slice(0, MARGIN_MAX) })}
+              onKeyDown={(e) => {
+                if (e.key === "Enter" && !e.shiftKey) {
+                  e.preventDefault();
+                  write();
+                }
+              }}
+              rows={3}
+              autoFocus
+              placeholder="a note in the margin…"
+              aria-label={`A note in the margin of page ${page}`}
+              className="w-full resize-none border-0 bg-transparent p-0 text-[16.5px] italic leading-snug text-[#073642] outline-none placeholder:text-[#b3ad98]"
+            />
+            <div className="mt-2 flex items-center gap-2.5 border-t border-[#e4dcc4] pt-2 font-mono text-[11px]">
+              <span className={draft.text.length >= MARGIN_MAX ? "text-[#dc322f]" : "text-[#93a1a1]"}>
+                {draft.text.length}/{MARGIN_MAX}
+              </span>
+              <button type="submit" disabled={busy || !draft.text.trim()} className="ml-auto border border-[#b58900] bg-[#b58900] px-2 py-1 text-[#fdf6e3] transition-opacity disabled:opacity-40">
+                {busy ? "…" : "write it"}
+              </button>
+              <button type="button" onClick={() => setDraft(null)} className="text-[#93a1a1] underline-offset-2 hover:underline">
+                cancel
+              </button>
+            </div>
+            {draft.text.length >= MARGIN_MAX && <p className="mt-1.5 font-mono text-[11px] text-[#93a1a1]">% this margin is too narrow to contain more.</p>}
+            {error && <p className="mt-1.5 font-mono text-[11px] text-[#dc322f]">{error}</p>}
+          </form>
+        ) : (
+          <div className={`${CARD} cursor-auto`} style={{ top: within(draft.y) }} onClick={(e) => e.stopPropagation()}>
+            <p className="text-[16px] italic leading-snug">The margins are open to anyone signed in.</p>
+            <p className="mt-2 font-mono text-[11.5px]">
+              <Link href="/sign-in" className="text-[#b58900] underline-offset-2 hover:underline">
+                sign in to write here →
+              </Link>
+            </p>
+          </div>
+        ))}
+    </div>
+  );
+}

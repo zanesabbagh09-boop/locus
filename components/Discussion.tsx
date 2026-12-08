@@ -85,7 +85,7 @@ export default function Discussion({ kind, targetId, me, postAuthorId, onCount }
   const row = (c: Comment, parent: Comment) => (
     <div key={c.id} className="flex gap-3">
       <Link href={`/u/${c.authorId}`} className="shrink-0">
-        <Avatar url={people[c.authorId]?.avatarUrl} name={nameOf(c.authorId)} size={28} />
+        <Avatar url={people[c.authorId]?.avatarUrl} name={nameOf(c.authorId)} size={28} seed={c.authorId} />
       </Link>
       <div className="min-w-0 flex-1">
         <p className="flex flex-wrap items-baseline gap-x-2 text-[14px]">

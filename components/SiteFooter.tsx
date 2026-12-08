@@ -12,6 +12,9 @@ export default function SiteFooter() {
         <span className="text-sm text-soft">research. ideas. discovery.</span>
 
         <div className="flex gap-6">
+          <a href="/feed.xml" title="Every new paper, for a feed reader" className="font-mono text-sm text-muted underline underline-offset-4 hover:text-paper">
+            \feed
+          </a>
           <Link href="/privacy" className="font-mono text-sm text-muted underline underline-offset-4 hover:text-paper">
             \privacy
           </Link>

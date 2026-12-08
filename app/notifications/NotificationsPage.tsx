@@ -265,7 +265,7 @@ function Row({ note, now, isNew }: { note: Note; now: number; isNew: boolean }) 
         <p className="text-[17px] leading-8 text-soft">
           {who && (
             <span className="mr-2 inline-block align-[-0.4em]">
-              <Avatar url={who.avatarUrl} name={who.name} size={26} color={kind.color} />
+              <Avatar url={who.avatarUrl} name={who.name} size={26} color={kind.color} seed={who.id} />
             </span>
           )}
           {line}

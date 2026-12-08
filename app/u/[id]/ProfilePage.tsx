@@ -9,9 +9,15 @@ import Avatar from "@/components/Avatar";
 import FollowBar from "@/components/FollowBar";
 import MathText from "@/components/MathText";
 import { FieldRose } from "@/components/Petals";
+import { crestOf, primeOf } from "@/lib/profile/crest";
+import CrestMark from "@/components/Crest";
+import GrowthRings from "@/components/GrowthRings";
+import Honors from "@/components/Honors";
+import { journalsEditedBy, type Journal } from "@/lib/social/journals";
+import { listSessions, localSessions, spanOf, type WritingSession } from "@/lib/social/sessions";
 import { BUTTON, HINT } from "@/components/panelUi";
 import { fieldColor } from "@/lib/fields";
-import { listPublications, type PublicationSummary } from "@/lib/publications";
+import { citationCounts, listPublications, type PublicationSummary } from "@/lib/publications";
 import { listIdeas, type Idea } from "@/lib/ideas";
 import { getPublicProfile, profilesFor, type ProfileDetails, type PublicProfile } from "@/lib/profile/avatar";
 import { commentCountsFor } from "@/lib/social/comments";
@@ -68,7 +74,7 @@ function People({ ids }: { ids: string[] | null }) {
       {ids.map((id) => (
         <li key={id}>
           <Link href={`/u/${id}`} className="locus-box flex items-center gap-3 px-4 py-3">
-            <Avatar url={people[id]?.avatarUrl ?? undefined} name={people[id]?.name ?? "?"} size={34} />
+            <Avatar url={people[id]?.avatarUrl ?? undefined} name={people[id]?.name ?? "?"} size={34} seed={id} />
             <span className="min-w-0 truncate text-[17px] text-paper">{people[id]?.name ?? "someone"}</span>
           </Link>
         </li>
@@ -127,6 +133,60 @@ function ProfileContent() {
   }, [id, valid]);
 
   const mine = me !== null && me === id;
+
+  // The journals they edit.
+  const [edits, setEdits] = useState<Journal[]>([]);
+  useEffect(() => {
+    if (!valid) return;
+    let cancelled = false;
+    journalsEditedBy(id)
+      .then((list) => !cancelled && setEdits(list))
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [id, valid]);
+  // How many times papers here cite theirs.
+  const [citations, setCitations] = useState(0);
+  const slugs = data?.papers.map((p) => p.slug).join(",") ?? "";
+  useEffect(() => {
+    if (!slugs) return;
+    let cancelled = false;
+    citationCounts(slugs.split(","))
+      .then((counts) => !cancelled && setCitations(Object.values(counts).reduce((sum, n) => sum + n, 0)))
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [slugs]);
+
+  // Their rings: one for each sitting sealed in the editor's scriptorium (yours fall back to this browser's).
+  const [rings, setRings] = useState<WritingSession[] | null>(null); // null: nothing to show
+  useEffect(() => {
+    let cancelled = false;
+    listSessions(id)
+      .catch(() => null)
+      .then((kept) => {
+        if (cancelled) return;
+        const here = me === id ? localSessions() : [];
+        setRings(kept?.length ? kept : here.length ? here : kept ? [] : null);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [id, me]);
+  // Save your crest as a picture (its colors written in, so it looks the same anywhere).
+  const saveCrest = () => {
+    const svg = document.querySelector<SVGSVGElement>("[data-crest] svg");
+    if (!svg) return;
+    const theme = getComputedStyle(document.documentElement);
+    const text = new XMLSerializer().serializeToString(svg).replace(/var\((--[\w-]+)\)/g, (_, name: string) => theme.getPropertyValue(name).trim() || "#002b36");
+    const link = document.createElement("a");
+    link.href = URL.createObjectURL(new Blob([text.replace(/width="\d+" height="\d+"/, 'width="512" height="512"')], { type: "image/svg+xml" }));
+    link.download = "crest.svg";
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(link.href), 2000);
+  };
   const share = () =>
     navigator.clipboard
       ?.writeText(window.location.href)
@@ -168,6 +228,32 @@ function ProfileContent() {
         ],
         first !== null && ["\\since", monthYear(first)],
         latest !== null && ["\\lastpost", shortDate(latest)],
+        citations > 0 && ["\\citations", <span key="ci" title="Times papers on locus cite theirs">{citations}</span>],
+        edits.length > 0 && [
+          "\\editor",
+          <span key="ed">
+            {edits.map((j, i) => (
+              <span key={j.id}>
+                {i > 0 && ", "}
+                <Link href={`/j/${j.slug}`} className={`italic text-accent ${LINK}`}>
+                  {j.name}
+                </Link>
+              </span>
+            ))}
+          </span>,
+        ],
+        ["\\prime", <span key="p" title="A prime of their own, from their account: everyone on locus has one.">{primeOf(id).toLocaleString()}</span>],
+        [
+          "\\crest",
+          <span key="c" data-crest className="flex items-center gap-2.5" title="Their crest: drawn from their account, the same wherever their name appears.">
+            <CrestMark seed={id} size={24} />
+            {mine && (
+              <button type="button" onClick={saveCrest} className={`text-faint ${LINK} hover:text-accent`}>
+                save it ↓
+              </button>
+            )}
+          </span>,
+        ],
       ].filter(Boolean) as [string, ReactNode][])
     : [];
   const missing = mine && d ? [!data?.bio && "a bio", !d.affiliation && "where you work or study", !d.website && "a website", !data?.avatarUrl && "a photo"].filter(Boolean) : [];
@@ -201,7 +287,7 @@ function ProfileContent() {
             <header className="grid items-center gap-x-12 gap-y-8 lg:grid-cols-[minmax(0,1fr)_300px]">
               <div className="min-w-0">
                 <div className="flex flex-wrap items-start gap-6">
-                  <Avatar url={data.avatarUrl ?? undefined} name={data.name} size={104} />
+                  <Avatar url={data.avatarUrl ?? undefined} name={data.name} size={104} seed={id} />
                   <div className="min-w-0 flex-1">
                     <p className="font-mono text-[13px] text-muted">{"\\author"}</p>
                     <h1 className="mt-3 text-4xl leading-none md:text-6xl">{data.name}</h1>
@@ -224,6 +310,14 @@ function ProfileContent() {
                   <button type="button" onClick={share} className={BUTTON} title="Copy a link to this profile">
                     {copied ? "copied ✓" : "\\share"}
                   </button>
+                  <Link href={`/locus?who=${id}`} className={BUTTON} title="Everything of theirs, lit on the map of everything">
+                    {"\\locus"}
+                  </Link>
+                  {data.papers.length > 0 && (
+                    <a href={`/feed/${id}`} className={BUTTON} title="Their new papers, for a feed reader">
+                      {"\\feed"}
+                    </a>
+                  )}
                   {mine && (
                     <Link href="/settings" className={BUTTON}>
                       edit profile
@@ -241,7 +335,7 @@ function ProfileContent() {
               </div>
               {all.length > 0 && (
                 <figure className="flex flex-col items-center">
-                  <FieldRose counts={counts} active={field} onPick={setField} />
+                  <FieldRose counts={counts} active={field} onPick={setField} shape={crestOf(id)} />
                   <figcaption className={`mt-1 text-center ${HINT}`}>{field ? `% showing ${field.toLowerCase()} · click it again for everything` : "% their fields. click a petal to filter."}</figcaption>
                 </figure>
               )}
@@ -263,6 +357,37 @@ function ProfileContent() {
                 </div>
               ))}
             </dl>
+
+            {/* their rings: sittings in the scriptorium, drawn like a tree's */}
+            {rings && (rings.length > 0 || mine) && (
+              <section id="rings" aria-label="Rings" className="mt-8 grid scroll-mt-24 items-center gap-x-9 gap-y-4 border border-rule px-5 py-5 sm:grid-cols-[auto_minmax(0,1fr)] sm:px-7">
+                <GrowthRings sessions={rings} seed={id} size={156} className="mx-auto" />
+                <div className="min-w-0">
+                  <p className="font-mono text-[13px] text-muted">{"\\rings"}</p>
+                  {rings.length > 0 ? (
+                    <>
+                      <p className="mt-2 text-[24px] leading-tight text-paper">
+                        {rings.length} {rings.length === 1 ? "sitting" : "sittings"} · {spanOf(rings.reduce((sum, r) => sum + r.minutes, 0))} by candlelight
+                      </p>
+                      <p className="mt-2 max-w-xl text-[16px] leading-7 text-soft">
+                        A ring for each sitting sealed in the editor&apos;s {"\\focus"}: the first at the heart, the latest under the bark. A longer sitting leaves a wider ring.
+                      </p>
+                      <p className={`mt-2 ${HINT}`}>
+                        % latest: {shortDate(rings[rings.length - 1].endedAt)} · {spanOf(rings[rings.length - 1].minutes)} · +{rings[rings.length - 1].words.toLocaleString()} words
+                      </p>
+                    </>
+                  ) : (
+                    <>
+                      <p className="mt-2 text-[20px] text-soft">No rings yet.</p>
+                      <p className={`mt-1 ${HINT}`}>% only you see this: open a document, press \focus, and light a candle. each sitting you finish is a ring here.</p>
+                    </>
+                  )}
+                </div>
+              </section>
+            )}
+
+            {/* what they've earned here */}
+            <Honors userId={id} name={data.name} papers={data.papers} votes={data.votes} rings={rings?.length ?? 0} citations={citations} mine={mine} />
 
             <div className="sticky top-0 z-20 mt-8 flex items-center gap-6 overflow-x-auto border-y border-rule bg-ink/95 py-3.5 backdrop-blur [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" role="tablist" aria-label="What to show">
               {tabs.map(([t, n]) => (

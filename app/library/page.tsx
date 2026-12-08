@@ -8,6 +8,7 @@ import SiteFooter from "@/components/SiteFooter";
 import MathText from "@/components/MathText";
 import { DocFlower } from "@/components/Petals";
 import HowItWorks from "@/components/HowItWorks";
+import CrestMark from "@/components/Crest";
 import { BUTTON, ERROR, HINT, PRIMARY, SMALL } from "@/components/panelUi";
 import { documentStore, indexedDbStore, supabaseStore, type TheoremDocument } from "@/lib/documents";
 import { importLegacyDraft } from "@/lib/documents/importLegacyDraft";
@@ -194,6 +195,7 @@ export default function LibraryPage() {
   const [publishedSlugs, setPublishedSlugs] = useState<Map<string, string>>(new Map()); // documentId → slug
   const [now, setNow] = useState(0); // when the list was read: "3 hours ago" counts back from here
   const [show, setShow] = useState<"all" | "drafts" | "published" | "saved">("all");
+  const [owner, setOwner] = useState<{ id: string; name: string } | null>(null); // whose library (signed in): for the bookplate
   const [savedPosts, setSavedPosts] = useState<SavedPost[]>([]); // papers and ideas you saved on Discover
   const [importing, setImporting] = useState(false);
   const [importNote, setImportNote] = useState<{ text: string; error?: boolean } | null>(null);
@@ -212,7 +214,9 @@ export default function LibraryPage() {
     setDocuments(await documentStore.list());
     setNow(clock());
     // What you saved on Discover (the posts themselves are looked up by id; ones since deleted drop out).
-    const me = data.session?.user.id;
+    const user = data.session?.user;
+    const me = user?.id;
+    setOwner(user ? { id: user.id, name: (user.user_metadata?.full_name as string | undefined)?.trim() || user.email?.split("@")[0] || "you" } : null);
     if (!me) return setSavedPosts([]);
     const saved = await listSaved(me);
     const [papers, ideas] = await Promise.all([
@@ -383,7 +387,19 @@ export default function LibraryPage() {
               {importNote ? importNote.text : dragging ? "% let go, and it's imported." : "% have a paper somewhere else? import its .tex file, or drop it anywhere on this page."}
             </p>
           </div>
-          <DocFlower docs={rows.map((r) => ({ id: r.doc.id, title: r.title, field: r.doc.metadata.field, published: !!r.slug, note: `${r.slug ? "published" : "draft"} · edited ${ago(r.doc.updatedAt, now)}` }))} />
+          <div className="flex flex-col items-center">
+            <DocFlower docs={rows.map((r) => ({ id: r.doc.id, title: r.title, field: r.doc.metadata.field, published: !!r.slug, note: `${r.slug ? "published" : "draft"} · edited ${ago(r.doc.updatedAt, now)}` }))} />
+            {/* the bookplate: whose library this is */}
+            {owner && (
+              <p className="mt-3 flex items-center gap-3 border border-rule px-3.5 py-2">
+                <CrestMark seed={owner.id} size={34} />
+                <span className="flex flex-col">
+                  <span className="font-mono text-[10.5px] tracking-[0.3em] text-faint">ex libris</span>
+                  <span className="text-[16px] leading-tight text-paper">{owner.name}</span>
+                </span>
+              </p>
+            )}
+          </div>
         </div>
 
         {/* Signed out: say where the documents live, and how to keep them */}

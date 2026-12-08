@@ -69,6 +69,7 @@ export function Rose({
   size = 300,
   noun,
   title,
+  shape,
 }: {
   petals: RosePetal[];
   active: string | null;
@@ -77,6 +78,7 @@ export function Rose({
   wide?: number;
   noun?: [string, string]; // what a petal counts ("post", "posts"), for screen readers
   title: string;
+  shape?: { curl?: number; plump?: number }; // someone's own flower (their crest's shape)
 }) {
   const [on, setOn] = useState<string | null>(null);
   const most = Math.max(1, ...petals.map((p) => p.count));
@@ -86,6 +88,7 @@ export function Rose({
         size={size}
         height={Math.round(size * 0.8)}
         title={title}
+        shape={shape}
         lit={on ?? active}
         onPoint={setOn}
         onPick={(key) => onPick(active === key ? null : key)}
@@ -122,8 +125,8 @@ export function Rose({
   );
 }
 
-export function FieldRose({ counts, active, onPick, size = 300 }: { counts: Record<string, number>; active: string | null; onPick: (field: string | null) => void; size?: number }) {
-  return <Rose petals={FIELDS.map((f) => ({ key: f, label: f, color: fieldHex(f), count: counts[f] ?? 0 }))} active={active} onPick={onPick} size={size} noun={["post", "posts"]} title="Their work by field, as a flower" />;
+export function FieldRose({ counts, active, onPick, size = 300, shape }: { counts: Record<string, number>; active: string | null; onPick: (field: string | null) => void; size?: number; shape?: { curl?: number; plump?: number } }) {
+  return <Rose petals={FIELDS.map((f) => ({ key: f, label: f, color: fieldHex(f), count: counts[f] ?? 0 }))} active={active} onPick={onPick} size={size} shape={shape} noun={["post", "posts"]} title="Their work by field, as a flower" />;
 }
 
 export type Step = { key: string; label?: string; done: boolean; color?: string };

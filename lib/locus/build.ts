@@ -1,0 +1,737 @@
+// The locus of everything, built: every public thing on the site turned into points of light and arranged as
+// one plant. Papers are clusters on the petal of their field; the statements inside them are the stamens at
+// the heart; time runs up the stem (rings are sittings in the scriptorium, thorns are referee reports, leaves
+// are journals); ideas are roots, and an open problem is the bulb at a root's tip; people circle it all.
+// Threads join what's joined: an idea to the paper it builds on, a journal to what it accepted, a paper to
+// the papers it cites. The same points have three other arrangements (by field, by time, by person).
+// Everything here is worked out from ids and dates, so the map is the same on every visit until something new
+// is made. The faint dust is the plant's form; every brighter point belongs to something someone made.
+import { FIELDS, fieldHex } from "@/lib/fields";
+import { crestOf, seedOf } from "@/lib/profile/crest";
+import { isNamed, resultName } from "@/lib/publications/book";
+import { postKey } from "@/lib/social/endorse";
+import { PROBLEM_COLORS } from "@/lib/social/problems";
+import { VERDICTS } from "@/lib/social/referee";
+import type { LocusData } from "./data";
+
+export type V3 = [number, number, number];
+export type Layout = "plant" | "fields" | "time" | "people";
+export const LAYOUTS: { key: Layout; label: string; what: string }[] = [
+  { key: "plant", label: "the plant", what: "everything as one flower: petals, heart, stem, roots" },
+  { key: "fields", label: "by field", what: "eight spheres, one for each field" },
+  { key: "time", label: "by time", what: "a dial: around it is time, each ring a kind of thing" },
+  { key: "people", label: "by person", what: "each person, with their work around them" },
+];
+export type Kind = "paper" | "theorem" | "idea" | "problem" | "journal" | "person" | "report" | "note" | "sitting";
+export const KINDS: { key: Kind; label: string; part: string; color: string }[] = [
+  { key: "paper", label: "papers", part: "petals", color: "#ffc53d" },
+  { key: "theorem", label: "theorems", part: "the heart", color: "#fdf6e3" },
+  { key: "idea", label: "ideas", part: "roots", color: "#2aa198" },
+  { key: "problem", label: "open problems", part: "root tips", color: "#d33682" },
+  { key: "journal", label: "journals", part: "leaves", color: "#859900" },
+  { key: "person", label: "people", part: "circling", color: "#268bd2" },
+  { key: "report", label: "referee reports", part: "thorns", color: "#cb4b16" },
+  { key: "note", label: "margin notes", part: "dew", color: "#93a1a1" },
+  { key: "sitting", label: "sittings", part: "rings", color: "#b58900" },
+];
+const K = Object.fromEntries(KINDS.map((k, i) => [k.key, i])) as Record<Kind, number>;
+export const THREAD = KINDS.length; // a thread between two things
+export const FORM = KINDS.length + 1; // the plant's own shape (nobody's)
+
+export type Entity = {
+  i: number;
+  id: string; // "paper:<id>"
+  kind: Kind;
+  title: string; // text with $math$
+  sub: string;
+  field: string | null;
+  authorId: string | null;
+  authorName: string;
+  date: number;
+  href: string | null;
+  links: number[]; // what it's joined to
+  at: Record<Layout, V3>; // where it is in each arrangement
+  spin: number; // people circle the plant: radians a second
+};
+export type LocusLabel = { text: string; at: V3; color?: string; small?: boolean; aside?: number }; // aside: pixels to the right of its place
+export type LocusModel = {
+  entities: Entity[];
+  count: number; // points
+  pos: Record<Layout, Float32Array>;
+  size: Float32Array;
+  alpha: Float32Array;
+  born: Float32Array; // 0 (the first thing ever made here) … 1 (now)
+  spin: Float32Array;
+  only: Float32Array; // 1: part of the plant's own shape, so it fades out in the other arrangements
+  owner: Int32Array; // whose point it is (-1: the form)
+  owner2: Int32Array; // a thread's other end
+  kindOf: Uint8Array;
+  base: Float32Array; // colors, by field
+  span: [number, number];
+  months: { t: number; label: string; count: number }[];
+  labels: Record<Layout, LocusLabel[]>;
+  counts: Record<Kind, number>;
+};
+
+const TAU = Math.PI * 2;
+const GOLDEN = Math.PI * (3 - Math.sqrt(5));
+const Y0 = -0.72; // the soil
+const Y1 = 1.38; // the top of the stem
+function rng(seed: number) {
+  let a = seed >>> 0;
+  return () => {
+    a = (a + 0x6d2b79f5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+const gauss = (r: () => number) => Math.sqrt(-2 * Math.log(Math.max(1e-9, r()))) * Math.cos(TAU * r());
+const hex = (h: string): V3 => [parseInt(h.slice(1, 3), 16) / 255, parseInt(h.slice(3, 5), 16) / 255, parseInt(h.slice(5, 7), 16) / 255];
+const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
+const clamp = (n: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, n));
+const add = (a: V3, b: V3): V3 => [a[0] + b[0], a[1] + b[1], a[2] + b[2]];
+const mul = (a: V3, k: number): V3 => [a[0] * k, a[1] * k, a[2] * k];
+const mix3 = (a: V3, b: V3, t: number): V3 => [lerp(a[0], b[0], t), lerp(a[1], b[1], t), lerp(a[2], b[2], t)];
+// Evenly spread directions on a sphere.
+const fib = (i: number, n: number): V3 => {
+  const y = 1 - (2 * (i + 0.5)) / Math.max(1, n);
+  const r = Math.sqrt(Math.max(0, 1 - y * y));
+  return [r * Math.cos(GOLDEN * i), y, r * Math.sin(GOLDEN * i)];
+};
+const bezier = (a: V3, b: V3, c: V3, d: V3, t: number): V3 => {
+  const u = 1 - t;
+  const [w0, w1, w2, w3] = [u * u * u, 3 * u * u * t, 3 * u * t * t, t * t * t];
+  return [a[0] * w0 + b[0] * w1 + c[0] * w2 + d[0] * w3, a[1] * w0 + b[1] * w1 + c[1] * w2 + d[1] * w3, a[2] * w0 + b[2] * w1 + c[2] * w2 + d[2] * w3];
+};
+// The stem leans a little as it climbs.
+const axis = (y: number): V3 => [0.09 * Math.sin(1.9 * (y - Y0)), y, 0.06 * Math.sin(1.3 * (y - Y0) + 1)];
+const HEART: V3 = add(axis(Y1), [0, 0.17, 0]); // where the petals meet
+const CUPPED = 0.42; // how far a petal with no papers yet stands open
+const CROWN: V3 = axis(Y0); // where the roots start
+// A point on a petal: u along it (0 at the heart, 1 at the tip), v across it (-1…1). `open`: 0 a shut bud, 1 fully open.
+function petal(phi: number, u: number, v: number, open: number): V3 {
+  const b0 = lerp(1.45, 1.0, open);
+  const b1 = lerp(1.2, -0.12, open);
+  const length = lerp(0.95, 1.78, open);
+  const g = b0 - b1;
+  const beta = b0 - g * u;
+  const r = 0.12 + (length * (Math.sin(b0) - Math.sin(beta))) / g;
+  const y = (length * (Math.cos(beta) - Math.cos(b0))) / g;
+  const w = lerp(0.22, 0.66, open) * Math.sin(Math.PI * Math.pow(clamp(u, 0, 1), 0.72)) * (1 - 0.18 * u);
+  return [HEART[0] + Math.cos(phi) * r - Math.sin(phi) * v * w, HEART[1] + y + lerp(0.3, 0.14, open) * v * v * w, HEART[2] + Math.sin(phi) * r + Math.cos(phi) * v * w];
+}
+
+// `detail`: how finely the plant's own shape is drawn (1 on a big screen, less on a small one).
+export function buildLocus(data: LocusData, now: number, detail = 1): LocusModel {
+  const P: Record<Layout, number[]> = { plant: [], fields: [], time: [], people: [] };
+  const size: number[] = [];
+  const alpha: number[] = [];
+  const born: number[] = [];
+  const spin: number[] = [];
+  const only: number[] = [];
+  const owner: number[] = [];
+  const owner2: number[] = [];
+  const kindOf: number[] = [];
+  const base: number[] = [];
+  const entities: Entity[] = [];
+  const byId = new Map<string, Entity>();
+
+  // ---- time -------------------------------------------------------------------------------------
+  const dates = [...data.papers.map((p) => p.publishedAt), ...data.ideas.map((i) => i.createdAt), ...data.journals.map((j) => j.createdAt), ...data.sittings.map((s) => s.endedAt)].filter((d) => Number.isFinite(d));
+  const first = dates.length ? Math.min(...dates) : now - 30 * 86400000;
+  const last = Math.max(now, first + 86400000);
+  const when = (date: number) => clamp((date - first) / (last - first), 0, 1);
+  const stemY = (date: number) => lerp(Y0 + 0.06, Y1 - 0.05, when(date));
+  const dial = (date: number) => -Math.PI / 2 + 0.3 + (TAU - 0.6) * when(date); // the dial's angle, with a gap at the top
+
+  // ---- people -----------------------------------------------------------------------------------
+  const people = new Map<string, { name: string; seen: number; works: number }>();
+  const meet = (id: string | null | undefined, name: string, date: number) => {
+    if (!id) return;
+    const known = people.get(id);
+    if (!known) people.set(id, { name: name || "someone", seen: date, works: 1 });
+    else {
+      known.works++;
+      known.seen = Math.min(known.seen, date);
+      if (name && known.name === "someone") known.name = name;
+    }
+  };
+  for (const p of data.papers) meet(p.authorId, p.authorName, p.publishedAt);
+  for (const i of data.ideas) meet(i.authorId, i.authorName, i.createdAt);
+  for (const j of data.journals) meet(j.editorId, j.editorName, j.createdAt);
+  for (const r of data.reports) meet(r.refereeId, r.refereeName, r.createdAt);
+  for (const n of data.notes) meet(n.authorId, "", n.createdAt);
+  for (const s of data.sittings) meet(s.userId, "", s.endedAt);
+  const personIds = [...people.keys()].sort((a, b) => (people.get(a)?.seen ?? 0) - (people.get(b)?.seen ?? 0));
+  const personAt = new Map<string, V3>(personIds.map((id, i) => [id, personIds.length <= 7 ? [1.9 * Math.cos((i / personIds.length) * TAU), 0, 1.9 * Math.sin((i / personIds.length) * TAU)] : mul(fib(i, personIds.length), 2.25)]));
+  const turn = new Map<string, number>(); // how many things each person has placed around them so far
+  const beside = (who: string | null, far: number): V3 => {
+    const home = (who && personAt.get(who)) || [0, 0, 0];
+    const n = turn.get(who ?? "") ?? 0;
+    turn.set(who ?? "", n + 1);
+    return add(home, mul(fib(n, Math.max(8, people.get(who ?? "")?.works ?? 8)), far));
+  };
+
+  // ---- the pieces ---------------------------------------------------------------------------------
+  const make = (kind: Kind, key: string, e: Omit<Entity, "i" | "id" | "kind" | "links" | "spin"> & { spin?: number }): Entity => {
+    const entity: Entity = { i: entities.length, id: `${kind}:${key}`, kind, links: [], spin: 0, ...e };
+    entities.push(entity);
+    byId.set(entity.id, entity);
+    return entity;
+  };
+  const link = (a: Entity | undefined, b: Entity | undefined) => {
+    if (!a || !b || a === b) return;
+    if (!a.links.includes(b.i)) a.links.push(b.i);
+    if (!b.links.includes(a.i)) b.links.push(a.i);
+  };
+  const put = (pos: Record<Layout, V3>, o: { size: number; alpha: number; born: number; owner: number; owner2?: number; kind: number; color: V3; spin?: number; only?: boolean }) => {
+    for (const layout of ["plant", "fields", "time", "people"] as const) P[layout].push(pos[layout][0], pos[layout][1], pos[layout][2]);
+    size.push(o.size);
+    alpha.push(o.alpha);
+    born.push(o.born);
+    spin.push(o.spin ?? 0);
+    only.push(o.only ? 1 : 0);
+    owner.push(o.owner);
+    owner2.push(o.owner2 ?? -1);
+    kindOf.push(o.kind);
+    base.push(o.color[0], o.color[1], o.color[2]);
+  };
+  // One of a thing's points: exactly placed on the plant; a loose cluster round the thing everywhere else.
+  const dot = (e: Entity, plant: V3, r: () => number, o: { size: number; alpha: number; color: V3; spread?: number }) => {
+    const local: V3 = [gauss(r), gauss(r), gauss(r)];
+    const s = o.spread ?? 0.06;
+    put({ plant, fields: add(e.at.fields, mul(local, s)), time: add(e.at.time, [local[0] * s, local[1] * s * 0.1, local[2] * s]), people: add(e.at.people, mul(local, s * 0.8)) }, { size: o.size, alpha: o.alpha, born: when(e.date), owner: e.i, kind: K[e.kind], color: o.color, spin: e.spin });
+  };
+  const core = (e: Entity, color: V3, big: number) => put({ plant: e.at.plant, fields: e.at.fields, time: e.at.time, people: e.at.people }, { size: big, alpha: 1, born: when(e.date), owner: e.i, kind: K[e.kind], color, spin: e.spin });
+
+  // ---- papers: clusters on the petal of their field ----------------------------------------------------
+  const papers = [...data.papers].sort((a, b) => a.publishedAt - b.publishedAt);
+  const few = lerp(2.6, 1, clamp(papers.length / 40, 0, 1)); // while there are few papers, each one is drawn with more light
+  const inField = FIELDS.map((f) => papers.filter((p) => (FIELDS as readonly string[]).includes(p.field) ? p.field === f : f === "Other"));
+  // A field with nothing in it yet is a cupped, dim petal; its first paper opens it, and more open it further.
+  const open = inField.map((list) => (list.length ? clamp(0.55 + 0.15 * Math.sqrt(list.length), 0, 1) : CUPPED));
+  const phiOf = (k: number) => (k / FIELDS.length) * TAU - Math.PI / 2;
+  const centre = (k: number): V3 => [2.3 * Math.cos(phiOf(k)), 0.22 * Math.sin(2 * phiOf(k)), 2.3 * Math.sin(phiOf(k))];
+  const fieldIndex = (field: string | null) => Math.max(0, (FIELDS as readonly string[]).indexOf(field ?? "Other") === -1 ? FIELDS.length - 1 : (FIELDS as readonly string[]).indexOf(field ?? "Other"));
+  const paperSpot = new Map<string, { k: number; u: number; v: number }>();
+  const paperOf = new Map<string, Entity>();
+  const bySlug = new Map<string, Entity>();
+  const builds: Record<string, number> = {};
+  for (const idea of data.ideas) if (idea.buildsOn) builds[idea.buildsOn] = (builds[idea.buildsOn] ?? 0) + 1;
+  let stamen = 0;
+  inField.forEach((list, k) =>
+    list.forEach((p, n) => {
+      const r = rng(seedOf(p.id));
+      const u = list.length === 1 ? 0.56 : 0.24 + 0.66 * ((n + 0.5) / list.length);
+      const v = (r() - 0.5) * 1.2;
+      const votes = data.votes[postKey("paper", p.id)] ?? 0;
+      const talk = data.talk[postKey("paper", p.id)] ?? 0;
+      const color = hex(fieldHex(p.field));
+      const e = make("paper", p.id, {
+        title: p.title || "Untitled",
+        sub: `${p.authorName} · ${p.field.toLowerCase()}`,
+        field: p.field,
+        authorId: p.authorId,
+        authorName: p.authorName,
+        date: p.publishedAt,
+        href: `/p/${p.slug}`,
+        at: { plant: petal(phiOf(k), u, v, open[k]), fields: add(centre(k), mul(fib(n, list.length), 0.6)), time: [(2.16 + 0.065 * k) * Math.cos(dial(p.publishedAt)), 0, (2.16 + 0.065 * k) * Math.sin(dial(p.publishedAt))], people: beside(p.authorId, 0.5) },
+      });
+      paperSpot.set(p.id, { k, u, v });
+      paperOf.set(p.id, e);
+      bySlug.set(p.slug, e);
+      const points = Math.round(clamp(70 + 22 * p.sections.length + 45 * p.fragments.length + 14 * votes + 8 * talk, 70, 520) * few);
+      const su = 0.03 + 0.0035 * Math.sqrt(points);
+      for (let i = 0; i < points; i++) {
+        const at = petal(phiOf(k), clamp(u + gauss(r) * su, 0.04, 1), clamp(v + gauss(r) * su * 2.4, -0.96, 0.96), open[k]);
+        dot(e, [at[0], at[1] + gauss(r) * 0.012, at[2]], r, { size: r() < 0.1 ? 2.5 : 1.45, alpha: 0.72, color, spread: Math.min(0.2, 0.05 + 0.012 * Math.sqrt(points)) });
+      }
+      // endorsements float above it like pollen; comments hang about it
+      for (let i = 0; i < Math.min(30, votes); i++) dot(e, add(petal(phiOf(k), clamp(u + gauss(r) * su, 0.05, 1), v + gauss(r) * 0.25, open[k]), [0, 0.05 + 0.13 * r(), 0]), r, { size: 2, alpha: 0.95, color: [1, 0.82, 0.3], spread: 0.11 });
+      for (let i = 0; i < Math.min(20, talk); i++) dot(e, add(petal(phiOf(k), clamp(u + gauss(r) * su * 1.6, 0.05, 1), v + gauss(r) * 0.3, open[k]), [0, 0.03 * r(), 0]), r, { size: 1.6, alpha: 0.8, color: [0.62, 0.78, 0.86], spread: 0.13 });
+      core(e, mix3(color, [1, 1, 1], 0.35), 6.5 + Math.min(4, votes * 0.5) + (few - 1));
+
+      // the statements inside it: stamens at the heart
+      p.fragments.forEach((f, n2) => {
+        if (f.kind !== "theorem") return;
+        const j = stamen++;
+        const named = isNamed(builds[p.id] ?? 0);
+        const [a, tilt, len] = [GOLDEN * j + r() * 0.5, 0.25 + 0.6 * r(), 0.42 + 0.32 * r()];
+        const along = (s: number): V3 => [HEART[0] + Math.cos(a) * len * s * Math.sin(tilt * s), HEART[1] + 0.04 + len * s * Math.cos(tilt * s), HEART[2] + Math.sin(a) * len * s * Math.sin(tilt * s)];
+        const tone: V3 = named ? [1, 0.77, 0.24] : mix3(color, [1, 1, 1], 0.6);
+        const t = make("theorem", `${p.id}:${n2}`, {
+          title: `${named ? resultName(p.authorName, f.env) : f.env}${f.title ? ` (${f.title})` : ""}. ${f.tex}`,
+          sub: `${p.authorName}, in ${p.title || "Untitled"}`,
+          field: p.field,
+          authorId: p.authorId,
+          authorName: p.authorName,
+          date: p.publishedAt,
+          href: `/p/${p.slug}/card/${n2 + 1}`,
+          at: { plant: along(1), fields: add(e.at.fields, add(mul(fib(n, list.length), 0.2), mul(fib(n2, 3), 0.06))), time: [1.95 * Math.cos(dial(p.publishedAt) + 0.012 * (n2 + 1)), 0, 1.95 * Math.sin(dial(p.publishedAt) + 0.012 * (n2 + 1))], people: add(e.at.people, mul(fib(n2, 3), 0.1)) },
+        });
+        link(t, e);
+        for (let i = 0; i < 26; i++) dot(t, add(along(i / 26), [gauss(r) * 0.004, 0, gauss(r) * 0.004]), r, { size: 1.3, alpha: 0.6, color: tone, spread: 0.03 });
+        for (let i = 0; i < 10; i++) dot(t, add(along(1), [gauss(r) * 0.02, gauss(r) * 0.02, gauss(r) * 0.02]), r, { size: 1.8, alpha: 0.9, color: tone, spread: 0.03 });
+        core(t, tone, named ? 7 : 5);
+      });
+    }),
+  );
+
+  // ---- ideas: roots. an open problem is the bulb at a root's tip ------------------------------------------
+  const ideas = [...data.ideas].sort((a, b) => a.createdAt - b.createdAt);
+  const ideaOf = new Map<string, Entity>();
+  const tipOf = new Map<string, V3>();
+  const ideasIn = FIELDS.map((_, k) => ideas.filter((i) => fieldIndex(i.field) === k));
+  ideas.forEach((idea, j) => {
+    const r = rng(seedOf(idea.id));
+    const [a0, reach, depth, wig, phase] = [GOLDEN * j + r() * 0.6, 0.6 + 1.5 * r(), 0.7 + 1.0 * r(), 0.5 + r(), r() * TAU];
+    const asks = idea.body.trim().endsWith("?");
+    const root = (s: number): V3 => {
+      const az = a0 + 0.35 * Math.sin(s * wig * 4 + phase) * s;
+      const hook = asks && s > 0.84 ? Math.sin(((s - 0.84) / 0.16) * Math.PI) : 0; // a question's root turns up at the tip
+      const rho = reach * (1 - Math.pow(1 - s, 1.7)) * (1 - 0.06 * hook);
+      return [CROWN[0] + rho * Math.cos(az), Y0 - 0.03 - depth * Math.pow(s, 1.25) + 0.1 * hook, CROWN[2] + rho * Math.sin(az)];
+    };
+    const k = fieldIndex(idea.field);
+    const n = ideasIn[k].indexOf(idea);
+    const color = hex(fieldHex(idea.field));
+    const e = make("idea", idea.id, {
+      title: idea.body,
+      sub: `${idea.authorName} · ${asks ? "a question" : "an idea"} · ${idea.field.toLowerCase()}`,
+      field: idea.field,
+      authorId: idea.authorId,
+      authorName: idea.authorName,
+      date: idea.createdAt,
+      href: `/#post-${idea.id}`,
+      at: { plant: root(0.62), fields: add(centre(k), mul(fib(n, ideasIn[k].length), 0.32)), time: [(1.52 + 0.035 * k) * Math.cos(dial(idea.createdAt)), 0, (1.52 + 0.035 * k) * Math.sin(dial(idea.createdAt))], people: beside(idea.authorId, 0.28) },
+    });
+    ideaOf.set(idea.id, e);
+    tipOf.set(idea.id, root(1));
+    const points = 46 + Math.min(60, Math.round(idea.body.length / 8));
+    for (let i = 0; i < points; i++) {
+      const s = i / (points - 1);
+      dot(e, add(root(s), [gauss(r) * 0.008, gauss(r) * 0.008, gauss(r) * 0.008]), r, { size: lerp(1.9, 1.1, s), alpha: 0.7, color, spread: 0.045 });
+    }
+    core(e, mix3(color, [1, 1, 1], 0.3), 4.5 + Math.min(3, (data.votes[postKey("idea", idea.id)] ?? 0) * 0.5));
+    link(e, idea.buildsOn ? paperOf.get(idea.buildsOn) : undefined);
+  });
+  const problems = data.problems.filter((p) => ideaOf.has(p.ideaId));
+  problems.forEach((problem, n) => {
+    const idea = ideaOf.get(problem.ideaId) as Entity;
+    const tip = tipOf.get(problem.ideaId) as V3;
+    const r = rng(seedOf(`problem:${problem.no}`));
+    const color = hex(PROBLEM_COLORS[problem.status]);
+    const voices = data.credences.filter((c) => c.problemNo === problem.no);
+    const k = fieldIndex(idea.field);
+    const e = make("problem", String(problem.no), {
+      title: idea.title,
+      sub: `problem ${problem.no} · ${problem.status}${voices.length ? ` · ${voices.length} ${voices.length === 1 ? "voice" : "voices"}` : ""}`,
+      field: idea.field,
+      authorId: idea.authorId,
+      authorName: idea.authorName,
+      date: problem.posedAt,
+      href: `/problems#problem-${problem.no}`,
+      at: { plant: tip, fields: add(centre(k), mul(fib(n, problems.length), 0.13)), time: [1.34 * Math.cos(dial(problem.posedAt)), 0, 1.34 * Math.sin(dial(problem.posedAt))], people: add(idea.at.people, mul(fib(n, 5), 0.07)) },
+    });
+    link(e, idea);
+    for (let i = 0; i < 26 + voices.length * 2; i++) dot(e, add(tip, mul(fib(i, 26 + voices.length * 2), 0.045 + 0.01 * r())), r, { size: 1.7, alpha: 0.85, color, spread: 0.04 });
+    core(e, mix3(color, [1, 1, 1], 0.25), 6.5);
+    link(e, problem.solvedBy ? paperOf.get(problem.solvedBy) : undefined);
+  });
+
+  // ---- journals: leaves on the stem ---------------------------------------------------------------------
+  const journalOf = new Map<string, Entity>();
+  const ribOf = new Map<string, (s: number) => V3>();
+  data.journals
+    .slice()
+    .sort((a, b) => a.createdAt - b.createdAt)
+    .forEach((journal, m) => {
+      const r = rng(seedOf(journal.id));
+      const y = clamp(stemY(journal.createdAt), Y0 + 0.3, Y1 - 0.3);
+      const a = GOLDEN * m * 1.7 + 0.8;
+      const rib = (s: number): V3 => add(axis(y), [Math.cos(a) * (0.06 + 0.95 * s), 0.34 * Math.sin(Math.PI * s * 0.9) - 0.3 * s * s, Math.sin(a) * (0.06 + 0.95 * s)]);
+      const k = fieldIndex(journal.field);
+      const color = hex(fieldHex(journal.field));
+      const e = make("journal", journal.id, {
+        title: journal.name,
+        sub: `a journal · edited by ${journal.editorName} · no. ${journal.currentIssue}`,
+        field: journal.field,
+        authorId: journal.editorId,
+        authorName: journal.editorName,
+        date: journal.createdAt,
+        href: `/j/${journal.slug}`,
+        at: { plant: rib(0.55), fields: add(centre(k), [0, 1.1 + 0.16 * (m % 4), 0]), time: [1.16 * Math.cos(dial(journal.createdAt)), 0, 1.16 * Math.sin(dial(journal.createdAt))], people: beside(journal.editorId, 0.64) },
+      });
+      journalOf.set(journal.id, e);
+      ribOf.set(journal.id, rib);
+      for (let i = 0; i < 340; i++) {
+        const [s, t] = [r(), r() * 2 - 1];
+        const mid = rib(s);
+        const w = 0.2 * Math.sin(Math.PI * Math.pow(s, 0.8));
+        dot(e, [mid[0] - Math.sin(a) * t * w, mid[1] + 0.03 * t * t, mid[2] + Math.cos(a) * t * w], r, { size: 1.3, alpha: 0.55, color, spread: 0.08 });
+      }
+      for (let i = 0; i < 38; i++) dot(e, rib(i / 37), r, { size: 1.6, alpha: 0.75, color: mix3(color, [1, 1, 1], 0.25), spread: 0.08 });
+      core(e, mix3(color, [1, 1, 1], 0.3), 6);
+    });
+
+  // ---- people: they circle the plant ----------------------------------------------------------------------
+  const personOf = new Map<string, Entity>();
+  personIds.forEach((id, i) => {
+    const who = people.get(id) as { name: string; seen: number; works: number };
+    const r = rng(seedOf(`person:${id}`));
+    const [far, high, a] = [2.0 + 0.4 * r(), HEART[1] + 0.25 + (r() - 0.5) * 1.1, r() * TAU];
+    const crest = crestOf(id);
+    const color = hex(crest.outer);
+    const e = make("person", id, {
+      title: who.name,
+      sub: `${who.works} ${who.works === 1 ? "thing" : "things"} here`,
+      field: null,
+      authorId: id,
+      authorName: who.name,
+      date: who.seen,
+      href: `/u/${id}`,
+      spin: (0.05 + 0.06 * r()) * (r() > 0.5 ? 1 : -1),
+      at: { plant: [far * Math.cos(a), high, far * Math.sin(a)], fields: mul(fib(i, personIds.length), 0.55), time: [2.95 * Math.cos(dial(who.seen)), 0, 2.95 * Math.sin(dial(who.seen))], people: personAt.get(id) as V3 },
+    });
+    personOf.set(id, e);
+    // a lantern: as many ribs as their crest has petals, a band round the middle, and more light inside the more they've made
+    const wide = 0.08 + 0.004 * Math.min(8, who.works);
+    for (let rib = 0; rib < crest.petals; rib++) {
+      const az = (rib / crest.petals) * Math.PI;
+      for (let n = 0; n < 18; n++) {
+        const t = (n / 18) * TAU;
+        dot(e, add(e.at.plant, [wide * Math.sin(t) * Math.cos(az), wide * 1.15 * Math.cos(t), wide * Math.sin(t) * Math.sin(az)]), r, { size: 1.25, alpha: 0.7, color, spread: 0.05 });
+      }
+    }
+    for (let n = 0; n < 16; n++) dot(e, add(e.at.plant, [wide * Math.cos((n / 16) * TAU), 0, wide * Math.sin((n / 16) * TAU)]), r, { size: 1.4, alpha: 0.8, color: hex(crest.core), spread: 0.05 });
+    for (let n = 0; n < 8 + Math.min(20, who.works * 2); n++) dot(e, add(e.at.plant, [gauss(r) * 0.018, gauss(r) * 0.018, gauss(r) * 0.018]), r, { size: 1.6, alpha: 0.8, color: mix3(hex(crest.core), [1, 1, 1], 0.4), spread: 0.035 });
+    core(e, mix3(color, [1, 1, 1], 0.35), 5 + Math.min(3, who.works * 0.3));
+  });
+  for (const e of entities) if (e.kind !== "person" && e.kind !== "theorem") link(e, e.authorId ? personOf.get(e.authorId) : undefined);
+
+  // ---- referee reports: thorns. margin notes: dew. sittings: rings round the stem --------------------------------
+  data.reports.forEach((report, n) => {
+    const paper = paperOf.get(report.paperId);
+    if (!paper) return;
+    const r = rng(seedOf(`report:${report.paperId}:${report.refereeId}`));
+    const [y, a] = [stemY(report.createdAt), r() * TAU];
+    const from = add(axis(y), [Math.cos(a) * 0.045, 0, Math.sin(a) * 0.045]);
+    const to = add(from, [Math.cos(a) * 0.17, 0.05, Math.sin(a) * 0.17]);
+    const color = hex(VERDICTS[report.verdict].color);
+    const e = make("report", `${report.paperId}:${report.refereeId}`, {
+      title: `A referee's report on ${paper.title}`,
+      sub: `${report.refereeName} · ${VERDICTS[report.verdict].label}`,
+      field: paper.field,
+      authorId: report.refereeId,
+      authorName: report.refereeName,
+      date: report.createdAt,
+      href: `${paper.href}#referee`,
+      at: { plant: to, fields: add(paper.at.fields, mul(fib(n, 7), 0.12)), time: [1.0 * Math.cos(dial(report.createdAt)), 0, 1.0 * Math.sin(dial(report.createdAt))], people: beside(report.refereeId, 0.2) },
+    });
+    link(e, paper);
+    link(e, personOf.get(report.refereeId));
+    for (let i = 0; i < 9; i++) dot(e, mix3(from, to, i / 8), r, { size: lerp(1.9, 1.1, i / 8), alpha: 0.85, color, spread: 0.03 });
+    core(e, color, 3.8);
+  });
+  data.notes.forEach((note, n) => {
+    const paper = paperOf.get(note.paperId);
+    const spot = paperSpot.get(note.paperId);
+    if (!paper || !spot) return;
+    const r = rng(seedOf(`note:${note.paperId}:${n}`));
+    const at = add(petal(phiOf(spot.k), clamp(spot.u + gauss(r) * 0.05, 0.05, 1), clamp(spot.v + gauss(r) * 0.14, -0.95, 0.95), open[spot.k]), [0, 0.018, 0]);
+    const e = make("note", `${note.paperId}:${n}`, {
+      title: `A note in the margin of ${paper.title}`,
+      sub: people.get(note.authorId)?.name ?? "someone",
+      field: paper.field,
+      authorId: note.authorId,
+      authorName: people.get(note.authorId)?.name ?? "someone",
+      date: note.createdAt,
+      href: paper.href,
+      at: { plant: at, fields: add(paper.at.fields, mul(fib(n, 9), 0.09)), time: [0.86 * Math.cos(dial(note.createdAt)), 0, 0.86 * Math.sin(dial(note.createdAt))], people: beside(note.authorId, 0.14) },
+    });
+    link(e, paper);
+    for (let i = 0; i < 4; i++) dot(e, add(at, [gauss(r) * 0.012, gauss(r) * 0.006, gauss(r) * 0.012]), r, { size: 1.3, alpha: 0.8, color: [0.9, 0.95, 1], spread: 0.02 });
+    core(e, [0.92, 0.97, 1], 3.6);
+  });
+  data.sittings.forEach((sitting, n) => {
+    const r = rng(seedOf(`sitting:${sitting.userId}:${sitting.endedAt}`));
+    const [y, wide] = [stemY(sitting.endedAt), 0.09 + 0.014 * (n % 5)];
+    const color: V3 = [0.86, 0.66, 0.16];
+    const home = personAt.get(sitting.userId) ?? [0, 0, 0];
+    const a = when(sitting.endedAt) * TAU;
+    const e = make("sitting", `${sitting.userId}:${sitting.endedAt}`, {
+      title: `A sitting by candlelight: ${sitting.minutes} min, +${sitting.words} words`,
+      sub: people.get(sitting.userId)?.name ?? "someone",
+      field: null,
+      authorId: sitting.userId,
+      authorName: people.get(sitting.userId)?.name ?? "someone",
+      date: sitting.endedAt,
+      href: `/u/${sitting.userId}#rings`,
+      at: {
+        plant: add(axis(y), [wide, 0, 0]),
+        fields: [0.2 * Math.cos(when(sitting.endedAt) * 8 * Math.PI), -1 + 2 * when(sitting.endedAt), 0.2 * Math.sin(when(sitting.endedAt) * 8 * Math.PI)],
+        time: [(0.5 + 0.2 * ((seedOf(sitting.userId) % 100) / 100)) * Math.cos(dial(sitting.endedAt)), 0, (0.5 + 0.2 * ((seedOf(sitting.userId) % 100) / 100)) * Math.sin(dial(sitting.endedAt))],
+        people: add(home, [0.72 * Math.cos(a), 0.1 * Math.sin(3 * a), 0.72 * Math.sin(a)]),
+      },
+    });
+    const points = clamp(Math.round(sitting.minutes / 1.2), 8, 50);
+    for (let i = 0; i < points; i++) {
+      const t = (i / points) * TAU + r() * 0.05;
+      dot(e, add(axis(y + 0.012 * Math.sin(t)), [wide * Math.cos(t), 0, wide * Math.sin(t)]), r, { size: 1.25, alpha: 0.6, color, spread: 0.03 });
+    }
+    core(e, color, 2.4);
+  });
+
+  // ---- threads: what's joined to what -----------------------------------------------------------------------
+  const thread = (a: Entity, b: Entity, plant: [V3, V3, V3, V3], color: V3, date: number, points = 44) => {
+    const r = rng(seedOf(`${a.id}>${b.id}`));
+    const inward = (layout: Layout): [V3, V3] => [mul(mix3(a.at[layout], b.at[layout], 0.33), 0.72), mul(mix3(a.at[layout], b.at[layout], 0.66), 0.72)];
+    const [f1, f2] = inward("fields");
+    const [t1, t2] = inward("time");
+    const [p1, p2] = inward("people");
+    for (let i = 0; i <= points; i++) {
+      const t = i / points;
+      put(
+        { plant: add(bezier(plant[0], plant[1], plant[2], plant[3], t), [gauss(r) * 0.006, gauss(r) * 0.006, gauss(r) * 0.006]), fields: bezier(a.at.fields, f1, f2, b.at.fields, t), time: bezier(a.at.time, t1, t2, b.at.time, t), people: bezier(a.at.people, p1, p2, b.at.people, t) },
+        { size: 1.15, alpha: 0.34, born: when(date), owner: a.i, owner2: b.i, kind: THREAD, color },
+      );
+    }
+  };
+  const sap = (from: V3, y: number, to: Entity): [V3, V3, V3, V3] => [from, axis(clamp(y, Y0 + 0.1, Y1 - 0.4)), axis(Y1), to.at.plant]; // up through the stem, out to the petal
+  for (const idea of ideas) {
+    const [e, paper] = [ideaOf.get(idea.id) as Entity, idea.buildsOn ? paperOf.get(idea.buildsOn) : undefined];
+    if (paper) thread(e, paper, sap(CROWN, Y0 + 0.5, paper), mix3(hex(fieldHex(idea.field)), [1, 1, 1], 0.2), idea.createdAt);
+  }
+  for (const problem of problems) {
+    const [e, paper] = [byId.get(`problem:${problem.no}`) as Entity, problem.solvedBy ? paperOf.get(problem.solvedBy) : undefined];
+    if (paper) thread(e, paper, sap(e.at.plant, Y0 + 0.3, paper), hex(PROBLEM_COLORS[problem.status]), problem.settledAt ?? problem.posedAt, 60);
+  }
+  const placed = new Map<string, number>();
+  for (const entry of data.accepted) {
+    const [journal, paper, rib] = [journalOf.get(entry.journalId), paperOf.get(entry.paperId), ribOf.get(entry.journalId)];
+    if (!journal || !paper || !rib) continue;
+    const n = placed.get(entry.journalId) ?? 0;
+    placed.set(entry.journalId, n + 1);
+    const node = rib(clamp(0.2 + 0.14 * n, 0.2, 0.92));
+    link(journal, paper);
+    thread(journal, paper, sap(node, node[1], paper), mix3(hex(fieldHex(journal.field ?? "Other")), [1, 1, 1], 0.3), entry.decidedAt ?? entry.submittedAt);
+  }
+  for (const [slug, cited] of Object.entries(data.cites)) {
+    const from = bySlug.get(slug);
+    for (const other of cited) {
+      const to = bySlug.get(other);
+      if (!from || !to || from === to) continue;
+      link(from, to);
+      const lift = (p: V3): V3 => add(mix3(p, HEART, 0.4), [0, 0.75, 0]);
+      thread(from, to, [from.at.plant, lift(from.at.plant), lift(to.at.plant), to.at.plant], [0.93, 0.91, 0.84], from.date);
+    }
+  }
+
+  // ---- the months along the bottom (and round the dial) ----------------------------------------------------------
+  const short = (date: number) => new Date(date).toLocaleDateString("en-US", { month: "short", year: "numeric" }).toLowerCase();
+  const months: LocusModel["months"] = [];
+  const cursor = new Date(first);
+  cursor.setDate(1);
+  cursor.setHours(0, 0, 0, 0);
+  for (let guard = 0; cursor.getTime() <= last && guard < 240; guard++) {
+    const start = cursor.getTime();
+    cursor.setMonth(cursor.getMonth() + 1);
+    months.push({ t: when(Math.max(first, start)), label: short(start), count: entities.filter((e) => e.kind !== "person" && e.date >= start && e.date < cursor.getTime()).length });
+  }
+
+  // ---- the form: the plant itself, as faint dust (in the other arrangements it becomes shells and far dust) ----------
+  const form = rng(20261207);
+  // The emptier the plant, the more its own shape has to carry: the form glows while little has been made, and
+  // steps back as the plant fills with what people make.
+  const gain = lerp(1.75, 1, clamp(entities.length / 150, 0, 1));
+  const some = (n: number) => Math.max(1, Math.round(n * detail));
+  const haze = (spread: number): V3 => [gauss(form) * spread, gauss(form) * spread, gauss(form) * spread];
+  const far = (): V3 => mul(fib(Math.floor(form() * 4000), 4000), 5.2 + 2.2 * form());
+  // A place on one of the dial's rings; and on one of its spokes (a spoke for each month, and one for now).
+  const onDial = (radius: number, t = form()): V3 => {
+    const [a, out] = [-Math.PI / 2 + 0.3 + (TAU - 0.6) * t, radius * (1 + gauss(form) * 0.0015)];
+    return [out * Math.cos(a), 0, out * Math.sin(a)];
+  };
+  const onSpoke = (): V3 => {
+    const m = Math.floor(form() * (months.length + 1));
+    return onDial(lerp(0.5, 2.74, form()), m < months.length ? months[m].t : 1);
+  };
+  // `stay`: it keeps a place in the other arrangements (a shell, a ring, far dust). The rest is the plant's alone.
+  const dust = (plant: V3, o: { color: V3; alpha: number; size?: number; born?: number; fields?: V3; time?: V3; stay?: boolean }) => {
+    const away = far();
+    put({ plant, fields: o.fields ?? away, time: o.time ?? away, people: away }, { size: o.size ?? 1, alpha: Math.min(1, o.alpha * gain), born: o.born ?? 0, owner: -1, kind: FORM, color: o.color, only: !o.stay });
+  };
+  FIELDS.forEach((field, k) => {
+    const color = hex(fieldHex(field));
+    const pale = mix3(color, [1, 1, 1], 0.28);
+    const alive = inField[k].length > 0;
+    const since = alive ? Math.max(0, when(inField[k][0].publishedAt) - 0.015) : 0;
+    for (let i = 0, n = some(alive ? 2800 : 1900); i < n; i++) {
+      const [u, v] = [Math.pow(form(), 0.7), form() * 2 - 1];
+      dust(petal(phiOf(k), u, v, open[k]), { color, alpha: alive ? 0.25 : 0.16, born: since, stay: true, fields: add(centre(k), mul(fib(i, n), 0.78)), time: onDial(2.16 + 0.065 * k) });
+    }
+    // its veins, the rib down its middle, and its edge
+    for (let vein = -3; vein <= 3; vein++) {
+      if (vein === 0) continue;
+      for (let i = 0, veins = some(alive ? 120 : 70); i < veins; i++) dust(petal(phiOf(k), form(), vein * 0.27 + gauss(form) * 0.014, open[k]), { color: pale, alpha: alive ? 0.34 : 0.19, born: since });
+    }
+    for (let i = 0, rib = some(alive ? 240 : 140); i < rib; i++) dust(petal(phiOf(k), form(), gauss(form) * 0.016, open[k]), { color: pale, alpha: alive ? 0.46 : 0.26, born: since });
+    for (let i = 0, edge = some(alive ? 520 : 320); i < edge; i++) dust(petal(phiOf(k), Math.pow(form(), 0.6), (form() > 0.5 ? 1 : -1) * (0.985 + gauss(form) * 0.006), open[k]), { color: pale, alpha: alive ? 0.46 : 0.28, born: since });
+  });
+  for (let i = 0, dome = some(1400); i < dome; i++) dust(add(HEART, mul(fib(i, dome * 2), 0.13 + 0.09 * form())), { color: [1, 0.78, 0.25], alpha: 0.32, ...(i % 3 === 0 ? { stay: true, time: onDial(1.95) } : {}) });
+  for (let i = 0, sepals = some(600); i < sepals; i++) {
+    const [a, s] = [form() * TAU, form()];
+    dust([HEART[0] + Math.cos(a) * (0.05 + 0.16 * s), HEART[1] - 0.16 + 0.2 * s * s, HEART[2] + Math.sin(a) * (0.05 + 0.16 * s)], { color: [0.45, 0.58, 0.2], alpha: 0.24 });
+  }
+  for (let i = 0, stem = some(5000); i < stem; i++) {
+    const [y, a] = [lerp(Y0, Y1 + 0.02, form()), form() * TAU];
+    const wide = 0.05 * (1 + 0.35 * (1 - (y - Y0) / (Y1 - Y0)));
+    const vessel = i % 5 === 0; // a few bright lines run the length of it
+    const pith = i % 5 === 1; // and a brighter thread runs down the middle
+    const at = vessel ? ((i % 4) / 4) * TAU + 0.6 * Math.sin(3 * y) : a;
+    const out = pith ? wide * 0.22 * form() : wide;
+    dust(add(axis(y), [out * Math.cos(at), 0, out * Math.sin(at)]), { color: vessel || pith ? [0.62, 0.76, 0.36] : [0.42, 0.56, 0.24], alpha: vessel ? 0.6 : pith ? 0.5 : 0.3, size: 1.25, ...(i % 4 === 0 ? { stay: true, time: onDial([0.6, 0.86, 1.0, 1.16, 1.34][(i / 4) % 5]) } : {}) });
+  }
+  const ROOT: V3 = [0.6, 0.53, 0.42];
+  // one taproot straight down from the crown, with short side roots
+  const tap = (s: number): V3 => [CROWN[0] + 0.07 * Math.sin(4.2 * s + 1) * s, Y0 - 0.02 - 2.0 * s, CROWN[2] + 0.07 * Math.cos(3.1 * s) * s];
+  for (let i = 0, n = some(1000); i < n; i++) {
+    const s = Math.pow(form(), 0.85);
+    dust(add(tap(s), haze(0.016 * (1 - 0.8 * s))), { color: mix3([0.55, 0.66, 0.34], ROOT, clamp(s * 3, 0, 1)), alpha: 0.42 * (1 - 0.55 * s), ...(i % 3 === 0 ? { stay: true, time: onSpoke() } : {}) });
+  }
+  for (let b = 0; b < 10; b++) {
+    const [from, a, reach] = [0.12 + 0.07 * b + 0.04 * form(), GOLDEN * b + form(), 0.25 + 0.3 * form()];
+    const start = tap(from);
+    for (let i = 0, n = some(80); i < n; i++) {
+      const s = form();
+      dust(add([start[0] + Math.cos(a) * reach * s, start[1] - reach * (0.35 * s + 0.75 * s * s), start[2] + Math.sin(a) * reach * s], haze(0.004)), { color: ROOT, alpha: 0.24 * (1 - 0.5 * s) });
+    }
+  }
+  // nine more spread from the crown, each with side roots, each side root with hairs
+  for (let m = 0; m < 9; m++) {
+    const [a0, reach, depth, phase] = [(m / 9) * TAU + form() * 0.5, 0.95 + 1.0 * form(), 1.1 + 0.8 * form(), form() * TAU];
+    const root = (s: number, turnBy = 0, shrink = 1): V3 => {
+      const az = a0 + turnBy + 0.3 * Math.sin(s * 5 + phase) * s;
+      const rho = reach * shrink * (1 - Math.pow(1 - s, 1.6));
+      return [CROWN[0] + rho * Math.cos(az), Y0 - 0.02 - depth * shrink * Math.pow(s, 1.2), CROWN[2] + rho * Math.sin(az)];
+    };
+    for (let i = 0, n = some(800); i < n; i++) {
+      const s = form();
+      dust(add(root(s), haze(0.014 * (1 - 0.7 * s))), { color: ROOT, alpha: 0.34 * (1 - 0.35 * s), ...(i % 5 === 0 ? { stay: true, time: onDial(1.52 + 0.035 * ((i / 5) % 8)) } : {}) });
+    }
+    for (let b = 0; b < 6; b++) {
+      const [from, turnBy, shrink] = [0.2 + 0.55 * form(), (form() - 0.5) * 1.7, 0.45 + 0.35 * form()];
+      const start = root(from);
+      const end = root(1, turnBy, shrink + 0.5);
+      const [wander, swing] = [form() * TAU, 0.03 + 0.05 * form()];
+      const side = (s: number): V3 => {
+        const at = mix3(start, [end[0], end[1] - 0.25, end[2]], s);
+        const off = swing * Math.sin(s * 7 + wander) * s; // it wanders, and it sags
+        return [at[0] + off * Math.cos(wander), at[1] - 0.1 * Math.sin(Math.PI * s), at[2] + off * Math.sin(wander)];
+      };
+      for (let i = 0, n = some(200); i < n; i++) {
+        const s = form();
+        dust(add(side(s), haze(0.006)), { color: ROOT, alpha: 0.25 * (1 - 0.4 * s) });
+      }
+      for (let h = 0; h < 3; h++) {
+        const at = side(0.25 + 0.7 * form());
+        const [a, long] = [form() * TAU, 0.1 + 0.2 * form()];
+        for (let i = 0, n = some(45); i < n; i++) {
+          const s = form();
+          dust(add([at[0] + Math.cos(a) * long * 0.7 * s, at[1] - long * s * (0.55 + 0.45 * s), at[2] + Math.sin(a) * long * 0.7 * s], haze(0.003)), { color: ROOT, alpha: 0.17 * (1 - 0.5 * s) });
+        }
+      }
+    }
+  }
+  for (let i = 0, soil = some(1300); i < soil; i++) {
+    const [a, rho] = [form() * TAU, 0.12 + 2.3 * Math.sqrt(form())];
+    dust([rho * Math.cos(a), Y0 + gauss(form) * 0.006, rho * Math.sin(a)], { color: [0.36, 0.44, 0.46], alpha: 0.085 * (1.25 - rho / 2.6), ...(i % 2 === 0 ? { stay: true, time: onDial(2.95) } : {}) });
+  }
+
+  // ---- words on the map ----------------------------------------------------------------------------------------
+  const counts = Object.fromEntries(KINDS.map((k) => [k.key, entities.filter((e) => e.kind === k.key).length])) as Record<Kind, number>;
+  const labels: Record<Layout, LocusLabel[]> = {
+    plant: [
+      ...FIELDS.map((field, k): LocusLabel => ({ text: inField[k].length ? `${field.toLowerCase()} · ${inField[k].length}` : field.toLowerCase(), at: add(petal(phiOf(k), 1.06, 0, open[k]), [0, 0.07, 0]), color: fieldHex(field), small: inField[k].length === 0 })),
+      ...(counts.theorem ? [{ text: `the heart · ${counts.theorem} ${counts.theorem === 1 ? "theorem" : "theorems"}`, at: add(HEART, [0, 1.25, 0]) as V3, small: true }] : []),
+      { text: "now", at: axis(Y1 - 0.14), small: true, aside: 32 },
+      { text: short(first), at: axis(Y0 + 0.12), small: true, aside: 46 },
+      { text: counts.idea ? `roots · ${counts.idea} ${counts.idea === 1 ? "idea" : "ideas"}` : "roots · ideas", at: [1.55, Y0 - 0.75, 0.4], small: true },
+      ...problems.slice(0, 8).map((p): LocusLabel => ({ text: `problem ${p.no}`, at: add(tipOf.get(p.ideaId) as V3, [0, -0.1, 0]), color: PROBLEM_COLORS[p.status], small: true })),
+      ...data.journals.slice(0, 6).flatMap((j): LocusLabel[] => (ribOf.has(j.id) ? [{ text: j.name, at: (ribOf.get(j.id) as (s: number) => V3)(1.05), color: fieldHex(j.field), small: true }] : [])),
+    ],
+    fields: [...FIELDS.map((field, k): LocusLabel => ({ text: `${field.toLowerCase()} · ${inField[k].length}`, at: add(centre(k), [0, 0.98, 0]), color: fieldHex(field) })), ...(personIds.length ? [{ text: "people", at: [0, 0.78, 0] as V3, small: true }] : [])],
+    time: [
+      ...([
+        ["papers", 2.4],
+        ["theorems", 1.95],
+        ["ideas", 1.64],
+        ["problems", 1.34],
+        ["journals", 1.16],
+        ["reports", 1.0],
+        ["notes", 0.86],
+        ["sittings", 0.6],
+        ["people", 2.95],
+      ] as [string, number][]).map(([text, far2]): LocusLabel => ({ text, at: [far2 * Math.cos(-Math.PI / 2 - 0.16), 0, far2 * Math.sin(-Math.PI / 2 - 0.16)], small: true })),
+      { text: short(first), at: [3.3 * Math.cos(dial(first)), 0, 3.3 * Math.sin(dial(first))] },
+      { text: "now", at: [3.3 * Math.cos(dial(last)), 0, 3.3 * Math.sin(dial(last))] },
+    ],
+    people: personIds
+      .slice()
+      .sort((a, b) => (people.get(b)?.works ?? 0) - (people.get(a)?.works ?? 0))
+      .slice(0, 14)
+      .map((id): LocusLabel => ({ text: people.get(id)?.name ?? "someone", at: add(personAt.get(id) as V3, [0, 0.86, 0]), color: crestOf(id).outer })),
+  };
+  return {
+    entities,
+    count: size.length,
+    pos: { plant: new Float32Array(P.plant), fields: new Float32Array(P.fields), time: new Float32Array(P.time), people: new Float32Array(P.people) },
+    size: new Float32Array(size),
+    alpha: new Float32Array(alpha),
+    born: new Float32Array(born),
+    spin: new Float32Array(spin),
+    only: new Float32Array(only),
+    owner: new Int32Array(owner),
+    owner2: new Int32Array(owner2),
+    kindOf: new Uint8Array(kindOf),
+    base: new Float32Array(base),
+    span: [first, last],
+    months,
+    labels,
+    counts,
+  };
+}
+
+// The points' colors, by what you ask: their field (as built), what kind of thing they are, whose they are, or how old.
+export type ColorBy = "field" | "kind" | "person" | "age";
+export const COLOR_BY: { key: ColorBy; label: string }[] = [
+  { key: "field", label: "field" },
+  { key: "kind", label: "kind" },
+  { key: "person", label: "person" },
+  { key: "age", label: "age" },
+];
+export function colorize(model: LocusModel, by: ColorBy): Float32Array {
+  if (by === "field") return model.base;
+  const out = new Float32Array(model.base);
+  const kinds = KINDS.map((k) => hex(k.color));
+  const whose = new Map<string, V3>();
+  for (let i = 0; i < model.count; i++) {
+    const kind = model.kindOf[i];
+    if (kind === FORM) continue; // the form keeps its own colors
+    let c: V3;
+    if (by === "kind") c = kind === THREAD ? [0.6, 0.63, 0.6] : kinds[kind];
+    else if (by === "person") {
+      const who = model.entities[model.owner[i]]?.authorId ?? "";
+      if (!whose.has(who)) whose.set(who, who ? hex(crestOf(who).outer) : [0.6, 0.63, 0.6]);
+      c = whose.get(who) as V3;
+    } else {
+      const t = model.born[i]; // old: blue. then violet, magenta. new: gold
+      c = t < 0.5 ? mix3([0.15, 0.55, 0.82], [0.83, 0.21, 0.51], t * 2) : mix3([0.83, 0.21, 0.51], [1, 0.77, 0.24], (t - 0.5) * 2);
+    }
+    out[i * 3] = c[0];
+    out[i * 3 + 1] = c[1];
+    out[i * 3 + 2] = c[2];
+  }
+  return out;
+}

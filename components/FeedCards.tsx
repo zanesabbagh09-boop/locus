@@ -274,7 +274,7 @@ export function IdeaPost({
         <MathText text={idea.body} className={`${type} text-paper ${size === "big" && !question ? "pl-7" : ""}`} />
       </div>
       <Link href={`/u/${idea.authorId}`} className="relative ml-auto mt-2 flex w-fit items-center gap-2 italic text-soft transition-colors hover:text-paper">
-        — <Avatar url={avatarUrl} name={idea.authorName} size={16} color={color} />
+        — <Avatar url={avatarUrl} name={idea.authorName} size={16} color={color} seed={idea.authorId} />
         {idea.authorName}
       </Link>
       {quote && <div className="relative mt-3">{quote}</div>}
@@ -464,7 +464,7 @@ export function LeadStory({
           <MathText text={idea.body} className={`${length <= 160 ? "text-[34px] leading-[1.2] md:text-[44px]" : "text-[24px] leading-[1.4] md:text-[28px]"} text-paper ${question ? "" : "pl-10 md:pl-12"}`} />
         </div>
         <Link href={`/u/${idea.authorId}`} className="relative ml-auto mt-4 flex w-fit items-center gap-2 text-[17px] italic text-soft transition-colors hover:text-paper">
-          — <Avatar url={avatarUrl} name={idea.authorName} size={20} color={color} />
+          — <Avatar url={avatarUrl} name={idea.authorName} size={20} color={color} seed={idea.authorId} />
           {idea.authorName}
         </Link>
         <div className="relative">{footer}</div>

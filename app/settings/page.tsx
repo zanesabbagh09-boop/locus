@@ -276,7 +276,7 @@ export default function SettingsPage() {
               <div className="border border-dashed border-rule-strong px-4 py-4">
                 <p className={HINT}>% as others see you</p>
                 <div className="mt-3 flex items-start gap-4">
-                  <Avatar url={me.avatarUrl} name={shownName} size={56} />
+                  <Avatar url={me.avatarUrl} name={shownName} size={56} seed={me.id} />
                   <div className="min-w-0 flex-1">
                     <p className="truncate text-[26px] leading-tight text-paper">{shownName}</p>
                     {(tidy.affiliation || tidy.location) && <p className="mt-1 text-[15.5px] leading-6 text-soft">{[tidy.affiliation, tidy.location].filter(Boolean).join(" · ")}</p>}

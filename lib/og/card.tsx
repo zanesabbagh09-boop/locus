@@ -106,6 +106,38 @@ export function PaperImage({ title, field, author, date, summary, path }: { titl
   );
 }
 
+// One statement from inside a paper, as a card: what it's called, the statement itself, and who proved it where.
+// `statement` is plain text (math already turned into unicode: lib/tex/plain.ts). `display`: an equation, centered.
+export function TheoremImage({ label, statement, display, field, author, paper, path, year }: { label: string; statement: string; display?: boolean; field: string; author: string; paper: string; path: string; year: string }) {
+  const color = fieldHex(field);
+  const shown = clip(statement, 400);
+  const size = display ? (shown.length <= 40 ? 72 : shown.length <= 90 ? 54 : 40) : shown.length <= 110 ? 50 : shown.length <= 200 ? 42 : shown.length <= 300 ? 35 : 30;
+  return (
+    <div style={{ width: "100%", height: "100%", display: "flex", background: INK }}>
+      <div style={{ width: 14, height: "100%", background: color }} />
+      <div style={{ flex: 1, display: "flex", flexDirection: "column", padding: "54px 72px 48px 64px" }}>
+        <div style={{ display: "flex", justifyContent: "space-between", fontFamily: MONO, fontSize: 28 }}>
+          <span style={{ display: "flex" }}>
+            <span style={{ color: MUTED }}>{display ? "\\equation" : "\\theorem"}</span>
+            <span style={{ color: FAINT }}>[</span>
+            <span style={{ color }}>{field.toLowerCase()}</span>
+            <span style={{ color: FAINT }}>]</span>
+          </span>
+          <span style={{ color: FAINT }}>{year}</span>
+        </div>
+        <div style={{ display: "flex", flexDirection: "column", flex: 1, justifyContent: "center" }}>
+          {label && <div style={{ fontFamily: SERIF, fontSize: 40, color: ACCENT }}>{label}</div>}
+          <div style={{ marginTop: label ? 18 : 0, fontFamily: SERIF, fontStyle: display ? "normal" : "italic", fontSize: size, lineHeight: 1.3, color: PAPER }}>
+            {shown}
+          </div>
+          <div style={{ marginTop: 26, fontFamily: SERIF, fontSize: 28, color: SOFT }}>{clip(`— ${author}, in “${paper}”`, 90)}</div>
+        </div>
+        <Footer path={path} />
+      </div>
+    </div>
+  );
+}
+
 // The site itself (Discover, the about page, anything without its own picture).
 export function SiteImage() {
   return (

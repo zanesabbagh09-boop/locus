@@ -1,8 +1,11 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState, useSyncExternalStore, type CSSProperties } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type CSSProperties } from "react";
 import type { PDFDocumentProxy, RenderTask } from "pdfjs-dist";
 import { openForPreview } from "@/lib/pdf/preview";
+import PageMargin, { type MarginActions } from "@/components/MarginNotes";
+import OneTimeHint from "@/components/OneTimeHint";
+import { addMarginNote, deleteMarginNote, listMarginNotes, type MarginNote } from "@/lib/social/margin";
 
 // The paper, as part of the page. Its pages flow down the reading page like any other content: scrolling
 // the page scrolls the paper, with no box to scroll inside. A bar follows you down it (which page you're on,
@@ -13,6 +16,7 @@ import { openForPreview } from "@/lib/pdf/preview";
 //     own find (⌘F) works inside the paper.
 //   · Every page has an address: /p/<slug>#page-3 opens at page 3.
 //   · The section titles are looked up in the text, so the contents beside the paper can jump to them.
+//   · The margins are open: readers leave short notes down each page's right edge (components/MarginNotes.tsx).
 
 const ZOOMS = [0.6, 0.8, 1, 1.25, 1.5, 2]; // × "fit the width"
 const NEAR = "1400px 0px"; // draw a page when it's within about a screen and a half
@@ -22,7 +26,25 @@ const never = () => () => {};
 
 type Size = { w: number; h: number }; // a page in PDF points
 
-function PageView({ doc, n, size, width, onSize }: { doc: PDFDocumentProxy; n: number; size: Size; width: number; onSize: (n: number, size: Size) => void }) {
+const NO_NOTES: MarginNote[] = [];
+
+function PageView({
+  doc,
+  n,
+  size,
+  width,
+  onSize,
+  notes,
+  margin,
+}: {
+  doc: PDFDocumentProxy;
+  n: number;
+  size: Size;
+  width: number;
+  onSize: (n: number, size: Size) => void;
+  notes: MarginNote[]; // the notes in this page's margin
+  margin: MarginActions | null; // null: the margins are closed
+}) {
   const ref = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const textRef = useRef<HTMLDivElement>(null);
@@ -96,6 +118,7 @@ function PageView({ doc, n, size, width, onSize }: { doc: PDFDocumentProxy; n: n
       >
         <canvas ref={canvasRef} aria-hidden="true" className="absolute inset-0 h-full w-full" />
         <div ref={textRef} className="textLayer" />
+        {margin && <PageMargin page={n} notes={notes} actions={margin} />}
       </div>
       <p className="mb-5 mt-1.5 text-right">
         <a href={`#page-${n}`} title="A link to this page" className="font-mono text-[11px] text-faint underline-offset-4 transition-colors hover:text-accent hover:underline">
@@ -117,6 +140,9 @@ export default function PaperPages({
   onWide,
   onPages,
   onSectionPages,
+  finds,
+  onFinds,
+  margin,
 }: {
   url: string;
   title: string; // shown in the bar once you've scrolled past the page's own title
@@ -126,6 +152,9 @@ export default function PaperPages({
   onWide: (wide: boolean) => void;
   onPages?: (count: number) => void;
   onSectionPages?: (pages: (number | null)[]) => void; // the page each section starts on, where it could be found
+  finds?: string[]; // more to look up in the text, in the order it appears ("Lemma 2", "Theorem 3"…)
+  onFinds?: (pages: (number | null)[]) => void; // the page each was found on
+  margin?: { paperId: string; paperAuthorId: string; me: string | null }; // given: readers can leave notes in the margins
 }) {
   const rootRef = useRef<HTMLDivElement>(null);
   const fitRef = useRef<HTMLDivElement>(null);
@@ -138,6 +167,47 @@ export default function PaperPages({
   const [progress, setProgress] = useState(0);
   const [full, setFull] = useState(false);
   const [jump, setJump] = useState<string | null>(null); // what's typed in the page box, while typing
+
+  // The notes in the margins. null: closed (no table for them yet, or this isn't a published paper).
+  const [notes, setNotes] = useState<MarginNote[] | null>(null);
+  const [notesShown, setNotesShown] = useState(true);
+  const paperId = margin?.paperId ?? null;
+  useEffect(() => {
+    if (!paperId) return;
+    let cancelled = false;
+    listMarginNotes(paperId)
+      .then((list) => !cancelled && setNotes(list))
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [paperId]);
+  const notesByPage = useMemo(() => {
+    const by = new Map<number, MarginNote[]>();
+    for (const note of notes ?? []) by.set(note.page, [...(by.get(note.page) ?? []), note]);
+    return by;
+  }, [notes]);
+  const me = margin?.me ?? null;
+  const paperAuthorId = margin?.paperAuthorId ?? null;
+  const marginsOpen = notes !== null && notesShown;
+  const marginActions = useMemo<MarginActions | null>(
+    () =>
+      paperId && marginsOpen
+        ? {
+            me,
+            canErase: (note) => !!me && (note.authorId === me || paperAuthorId === me),
+            onAdd: async (page, y, body) => {
+              const note = await addMarginNote(paperId, page, y, body);
+              setNotes((all) => [...(all ?? []), note]);
+            },
+            onErase: async (id) => {
+              await deleteMarginNote(id);
+              setNotes((all) => (all ?? []).filter((n) => n.id !== id));
+            },
+          }
+        : null,
+    [paperId, marginsOpen, me, paperAuthorId],
+  );
 
   // Open the paper. Every page starts with page 1's shape; a page that turns out different fixes itself.
   useEffect(() => {
@@ -266,6 +336,33 @@ export default function PaperPages({
     };
   }, [doc, sections, onSectionPages]);
 
+  // The same for anything else asked for (the proof map's results), each looked for after the one before it.
+  useEffect(() => {
+    if (!doc || !finds?.length || !onFinds) return;
+    let cancelled = false;
+    (async () => {
+      const wanted = finds.map(tidy);
+      const found: (number | null)[] = wanted.map(() => null);
+      let next = 0;
+      for (let n = 1; n <= Math.min(doc.numPages, 80) && next < wanted.length; n++) {
+        const content = await (await doc.getPage(n)).getTextContent();
+        if (cancelled) return;
+        const text = tidy(content.items.map((it) => ("str" in it ? it.str : "")).join(" "));
+        let from = 0;
+        while (next < wanted.length) {
+          const at = wanted[next] ? text.indexOf(wanted[next], from) : -1;
+          if (at < 0) break;
+          found[next++] = n;
+          from = at + 1;
+        }
+      }
+      if (!cancelled) onFinds(found);
+    })().catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [doc, finds, onFinds]);
+
   // Full screen: the reader fills the screen and scrolls by itself. (Not every phone allows it: the button hides.)
   const canFull = useSyncExternalStore(never, () => document.fullscreenEnabled === true, () => false);
   useEffect(() => {
@@ -329,6 +426,17 @@ export default function PaperPages({
               {full ? "exit ⤡" : "full ⤢"}
             </button>
           )}
+          {notes !== null && (
+            <button
+              type="button"
+              className={`${TOOL} ${notesShown ? "text-accent" : ""}`}
+              aria-pressed={notesShown}
+              onClick={() => setNotesShown(!notesShown)}
+              title={notesShown ? "Hide the notes in the margins" : "Show the notes in the margins. Press a page's right edge to leave one."}
+            >
+              ✎{notes.length > 0 ? ` ${notes.length}` : ""}
+            </button>
+          )}
           <a href={download} className={TOOL} title="Download the PDF" aria-label="Download the PDF">
             ↓
           </a>
@@ -336,6 +444,13 @@ export default function PaperPages({
         <span aria-hidden="true" className="absolute -bottom-px left-0 h-px bg-accent transition-[width] duration-150" style={{ width: `${progress * 100}%` }} />
       </div>
 
+      {/* the margins are open: said once, and only where they are */}
+      {marginsOpen && !full && (
+        <OneTimeHint id="margins" className="mt-4">
+          % the margins of this paper are open. press the right edge of a page to leave a note there.
+          <br />% a note is 140 characters at most (fermat&apos;s margin was too narrow too). each is marked with its writer&apos;s crest: press one to read it.
+        </OneTimeHint>
+      )}
       <div ref={fitRef} className="mx-auto w-full max-w-full">
         <div className={`pt-6 ${zoom > 1 ? "overflow-x-auto" : ""}`}>
           {failed ? (
@@ -348,7 +463,7 @@ export default function PaperPages({
           ) : !doc || fit === 0 ? (
             <div aria-hidden="true" className="mx-auto mb-6 aspect-[8.5/11] w-full max-w-[820px] animate-pulse bg-panel" />
           ) : (
-            sizes.map((size, i) => <PageView key={i} doc={doc} n={i + 1} size={size} width={width} onSize={fixSize} />)
+            sizes.map((size, i) => <PageView key={i} doc={doc} n={i + 1} size={size} width={width} onSize={fixSize} notes={notesByPage.get(i + 1) ?? NO_NOTES} margin={marginActions} />)
           )}
         </div>
       </div>

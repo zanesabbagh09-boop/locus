@@ -92,7 +92,7 @@ export default function DiscoverSidebar({
             {suggested.map((a) => (
               <div key={a.id} className="flex items-center gap-3">
                 <Link href={`/u/${a.id}`} className="flex min-w-0 flex-1 items-center gap-3 transition-opacity hover:opacity-75">
-                  <Avatar url={avatars[a.id]} name={a.name} size={32} color={fieldColor(a.field)} />
+                  <Avatar url={avatars[a.id]} name={a.name} size={32} color={fieldColor(a.field)} seed={a.id} />
                   <span className="min-w-0">
                     <span className="block truncate text-sm text-paper">{a.name}</span>
                     <span className="block text-[11px] lowercase" style={{ color: fieldColor(a.field) }}>

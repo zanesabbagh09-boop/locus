@@ -4,6 +4,9 @@ import { sanitizeGraph } from "@/lib/graphs/sanitize";
 import type { DesignSettings } from "@/lib/design/buildCompileInput";
 import type { TheoremDocument } from "@/lib/documents";
 import { sanitizeFragments, type Fragment } from "./fragments";
+import { SITE_URL } from "@/lib/site";
+import { knownMissing, rememberMissing } from "@/lib/supabase/missing";
+import { recordVersion } from "./versions";
 
 // ---------- Shapes ----------
 
@@ -197,6 +200,13 @@ export async function listPublications(field?: string, before?: number): Promise
   return ((data ?? []) as Row[]).map(toSummary);
 }
 
+// One author's papers, newest first.
+export async function listPublicationsBy(authorId: string): Promise<PublicationSummary[]> {
+  const { data, error } = await createClient().from("publications").select(SUMMARY_COLUMNS).eq("author_id", authorId).order("published_at", { ascending: false }).limit(100);
+  if (error) throw error;
+  return ((data ?? []) as Row[]).map(toSummary);
+}
+
 // Papers by id, in no particular order (for the library's saved list). Ones that are gone are simply missing.
 export async function getPublicationsByIds(ids: string[]): Promise<PublicationSummary[]> {
   const unique = [...new Set(ids)].slice(0, 200);
@@ -264,7 +274,71 @@ export async function getPublicationForDocument(documentId: string): Promise<Pub
 // ---------- Writing ----------
 
 // First publish, or update an existing publication of the same draft.
-export async function publishDocument(doc: TheoremDocument, pdf: Blob): Promise<Publication> {
+// Where each line of a paper's source landed in its PDF: [page, points down from the top of that page], or
+// null for a line that set nothing. Saved beside the PDF when a paper is published, for \replay.
+// A paper's LaTeX source by itself (for the proof map).
+export async function getPaperSource(slug: string): Promise<string | null> {
+  const { data, error } = await createClient().from("publications").select("source").eq("slug", slug).maybeSingle();
+  if (error) throw error;
+  return typeof data?.source === "string" ? data.source : null;
+}
+
+// Citations between papers here. When a paper is published, every link to another locus paper in its source
+// or its references (locus.pub/p/<slug>: what "copy BibTeX" writes) is saved in its cites column, so the
+// cited paper can list who cites it. The column (run once in Supabase's SQL editor: scripts/sql/academy.sql):
+//   alter table publications add column if not exists cites text[] not null default '{}';
+let citesColumn = true;
+const HOSTS = [...new Set([SITE_URL.replace(/^https?:\/\//, ""), "locus.pub"])];
+export function citedSlugs(source: string, references = ""): string[] {
+  const found = new Set<string>();
+  for (const host of HOSTS) {
+    const link = new RegExp(`${host.replace(/\./g, "\\.")}/p/([a-z0-9-]{1,120})`, "g");
+    for (const m of `${source}\n${references}`.matchAll(link)) found.add(m[1]);
+  }
+  return [...found].slice(0, 200);
+}
+// The papers that cite this one, newest first. None if the column isn't there yet.
+export async function listCitedBy(slug: string): Promise<PublicationSummary[]> {
+  if (!citesColumn || knownMissing("cites")) return [];
+  const { data, error } = await createClient().from("publications").select(SUMMARY_COLUMNS).contains("cites", [slug]).order("published_at", { ascending: false }).limit(50);
+  if (error) {
+    citesColumn = false;
+    rememberMissing("cites");
+    return [];
+  }
+  return ((data ?? []) as Row[]).map(toSummary).filter((p) => p.slug !== slug);
+}
+// Every citation between papers here: { the citing paper's slug: the slugs it cites } (for the map of everything).
+export async function listCitations(): Promise<Record<string, string[]>> {
+  if (!citesColumn || knownMissing("cites")) return {};
+  const { data, error } = await createClient().from("publications").select("slug, cites").neq("cites", "{}").limit(2000);
+  if (error) {
+    citesColumn = false;
+    rememberMissing("cites");
+    return {};
+  }
+  return Object.fromEntries(((data ?? []) as { slug: string; cites: string[] | null }[]).map((r) => [r.slug, r.cites ?? []]));
+}
+// How many papers cite each of these: { slug: count }.
+export async function citationCounts(slugs: string[]): Promise<Record<string, number>> {
+  if (!citesColumn || knownMissing("cites") || slugs.length === 0) return {};
+  const { data, error } = await createClient().from("publications").select("slug, cites").overlaps("cites", slugs.slice(0, 200)).limit(500);
+  if (error) {
+    citesColumn = false;
+    rememberMissing("cites");
+    return {};
+  }
+  const counts: Record<string, number> = {};
+  for (const row of (data ?? []) as { slug: string; cites: string[] | null }[]) for (const cited of new Set(row.cites ?? [])) if (slugs.includes(cited) && cited !== row.slug) counts[cited] = (counts[cited] ?? 0) + 1;
+  return counts;
+}
+
+export type SyncLine = [number, number] | null;
+// The map's address, from the PDF's: …/<id>.pdf?v=… → …/<id>.sync.json?v=…
+export const syncUrlFor = (pdfUrl: string) => pdfUrl.replace(/\.pdf(\?|$)/, ".sync.json$1");
+
+// `note`: one line on what changed (kept with this version: lib/publications/versions.ts).
+export async function publishDocument(doc: TheoremDocument, pdf: Blob, sync?: SyncLine[] | null, note = ""): Promise<Publication> {
   const supabase = createClient();
   const { data: userData } = await supabase.auth.getUser();
   const user = userData.user;
@@ -285,6 +359,13 @@ export async function publishDocument(doc: TheoremDocument, pdf: Blob): Promise<
     .from("publications")
     .upload(pdfPath, pdf, { upsert: true, contentType: "application/pdf" });
   if (uploadError) throw uploadError;
+  // …and, beside it, where each line of the source landed (for \replay). Best effort: a paper without it still replays, less exactly.
+  if (sync?.some((line) => line)) {
+    await supabase.storage
+      .from("publications")
+      .upload(`${user.id}/${id}.sync.json`, new Blob([JSON.stringify(sync)], { type: "application/json" }), { upsert: true, contentType: "application/json" })
+      .catch(() => {});
+  }
 
   // 2) Save the public record (frozen copy of the draft), with the fragments Discover shows from inside it.
   const record: Row = {
@@ -305,12 +386,23 @@ export async function publishDocument(doc: TheoremDocument, pdf: Blob): Promise<
     updated_at: now,
   };
   const save = (row: Row) => supabase.from("publications").upsert(row).select(FULL_COLUMNS).single();
-  let { data, error } = await save(fragmentsColumn ? { ...record, fragments: await fragmentsOf(doc.source) } : record);
-  if (fragmentsColumn && isMissingFragments(error)) {
-    fragmentsColumn = false; // not added yet: publish without them
-    ({ data, error } = await save(record));
+  // Two columns were added later (fragments, cites). Whichever the database doesn't have yet is left out.
+  const extra: Row = {};
+  if (fragmentsColumn) extra.fragments = await fragmentsOf(doc.source);
+  if (citesColumn) extra.cites = citedSlugs(doc.source, doc.metadata.references ?? "").filter((cited) => cited !== slug);
+  let { data, error } = await save({ ...record, ...extra });
+  for (let tries = 0; error && tries < 2; tries++) {
+    const missing = /cites/.test(error.message ?? "") ? "cites" : isMissingFragments(error) ? "fragments" : null;
+    if (!missing || !(missing in extra)) break;
+    if (missing === "cites") citesColumn = false;
+    else fragmentsColumn = false;
+    delete extra[missing];
+    ({ data, error } = await save({ ...record, ...extra }));
   }
   if (error || !data) throw error ?? new Error("Publishing failed.");
+
+  // 3) Keep this state as a version (its own copy of the PDF, the source, what changed).
+  await recordVersion({ id, title, source: doc.source }, user.id, pdf, note, !!existing);
 
   return toPublication(data);
 }
@@ -320,6 +412,13 @@ export async function unpublish(publication: Publication): Promise<void> {
   const { error: fileError } = await supabase.storage.from("publications").remove([publication.pdfPath]);
   if (fileError) throw fileError;
   if (publication.coverPath) await supabase.storage.from("covers").remove([publication.coverPath]);
+  // …and what was kept beside it: its line map (for \replay) and the PDFs of its earlier versions. Best effort.
+  try {
+    const kept = knownMissing("publication_versions") ? { data: null } : await supabase.from("publication_versions").select("pdf_path").eq("publication_id", publication.id);
+    await supabase.storage.from("publications").remove([publication.pdfPath.replace(/\.pdf$/, ".sync.json"), ...((kept.data ?? []) as { pdf_path: string }[]).map((r) => r.pdf_path)]);
+  } catch {
+    // the paper is still unpublished below
+  }
   const { error } = await supabase.from("publications").delete().eq("id", publication.id);
   if (error) throw error;
 }

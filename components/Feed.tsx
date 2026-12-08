@@ -9,6 +9,7 @@ import { PaperVisual } from "@/components/FeedCards";
 import { fieldColor } from "@/lib/fields";
 import type { PublicationSummary } from "@/lib/publications";
 import type { Idea } from "@/lib/ideas";
+import { PROBLEM_COLORS, type ProblemStatus } from "@/lib/social/problems";
 
 // Discover's feed: letters, in threads.
 // One wide reading column. Every paper is set like a letter (who wrote it, a big title, how it opens, the top
@@ -30,7 +31,7 @@ type Common = {
   thread: ReactNode; // the open discussion, if it's open
 };
 export type PaperPost = Common & { kind: "paper"; p: PublicationSummary };
-export type IdeaPost = Common & { kind: "idea"; idea: Idea; parent: PublicationSummary | null };
+export type IdeaPost = Common & { kind: "idea"; idea: Idea; parent: PublicationSummary | null; problem?: { no: number; status: ProblemStatus } | null }; // problem: it hangs on \problems
 export type FeedPost = PaperPost | IdeaPost;
 
 const tone = (field: string) => ({ "--field": fieldColor(field) }) as CSSProperties;
@@ -41,13 +42,23 @@ const UPRIGHT = new Set(["Definition", "Remark", "Example", "Note"]); // set upr
 function Byline({ post, size, tag }: { post: FeedPost; size: number; tag?: string }) {
   return (
     <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[15px] text-soft">
-      <Avatar url={post.avatar} name={post.author} size={size} color={fieldColor(post.field)} />
+      <Avatar url={post.avatar} name={post.author} size={size} color={fieldColor(post.field)} seed={post.authorId} />
       <Link href={`/u/${post.authorId}`} className={`text-paper ${LINK}`}>
         {post.author}
       </Link>
       <span className="font-mono text-[12px] text-faint">
         · {post.date} · <span style={{ color: fieldColor(post.field) }}>{post.field.toLowerCase()}</span>
       </span>
+      {post.kind === "idea" && post.problem && (
+        <Link
+          href={`/problems#problem-${post.problem.no}`}
+          title="This is an open problem: see it on the wall"
+          className="-rotate-1 border px-1.5 py-0.5 font-mono text-[10.5px] uppercase leading-none tracking-[0.2em] transition-opacity hover:opacity-75"
+          style={{ color: PROBLEM_COLORS[post.problem.status], borderColor: PROBLEM_COLORS[post.problem.status] }}
+        >
+          problem {post.problem.no} · {post.problem.status}
+        </Link>
+      )}
       {tag && <span className="ml-auto font-mono text-[12px] text-faint">{tag}</span>}
     </p>
   );
@@ -66,7 +77,12 @@ function Inside({ p }: { p: PublicationSummary }) {
   if (!f) return null;
   return (
     <div className="mt-5 border-l-2 border-[var(--field)] pl-5">
-      <p className="font-mono text-[12px] text-faint">% from inside</p>
+      <p className="flex items-baseline justify-between gap-3 font-mono text-[12px] text-faint">
+        <span>% from inside</span>
+        <Link href={`/p/${p.slug}/card/${p.fragments.indexOf(f) + 1}`} title="This statement by itself: a card with its own link and picture" className="transition-colors hover:text-accent">
+          its card ↗
+        </Link>
+      </p>
       {f.kind === "theorem" ? (
         <p className="mt-1.5 text-[17.5px] leading-[1.6] text-paper [&_.katex-display]:overflow-x-auto [&_.katex-display]:overflow-y-hidden">
           <b>{f.env}</b>

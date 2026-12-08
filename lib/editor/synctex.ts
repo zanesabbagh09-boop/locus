@@ -69,6 +69,19 @@ export function lineToPdf(map: SyncMap, line: number): PdfSpot | null {
   return best && gap <= 40 ? { page: best.page, x: best.x, y: best.y } : null; // y: the baseline of that piece
 }
 
+// How far down the paper a line of the source reaches: the lowest piece it set, on the last page it set
+// anything on (\maketitle's line reaches to the bottom of the title block). Null for a line that set nothing.
+// \replay uncovers the paper down to here when the line has been typed.
+export function lineExtent(map: SyncMap, line: number): PdfSpot | null {
+  let best: PdfSpot | null = null;
+  for (const m of map.marks) {
+    if (m.line !== line) continue;
+    const y = m.y + m.d;
+    if (!best || m.page > best.page || (m.page === best.page && y > best.y)) best = { page: m.page, x: m.x, y };
+  }
+  return best;
+}
+
 // Which line of the source set the thing at this spot: the nearest piece on the page, where being on the
 // same text line (close in height) matters more than being close along it.
 export function pdfToLine(map: SyncMap, spot: PdfSpot): number | null {

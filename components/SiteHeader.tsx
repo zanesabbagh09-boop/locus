@@ -5,10 +5,14 @@ import LogoMark from "@/components/LogoMark";
 import ThemeToggle from "@/components/ThemeToggle";
 import NotificationsLink from "@/components/NotificationsLink";
 import { SidebarBloom, SidebarRecent, SidebarTip } from "@/components/SidebarExtras";
-type NavKey = "discover" | "library" | "templates" | "about" | "settings" | "profile" | "notifications";
+type NavKey = "discover" | "locus" | "book" | "problems" | "journals" | "library" | "templates" | "about" | "settings" | "profile" | "notifications";
 
 const NAV_ITEMS: { key: NavKey; label: string; href: string }[] = [
   { key: "discover", label: "\\discover", href: "/" },
+  { key: "locus", label: "\\locus", href: "/locus" },
+  { key: "book", label: "\\thebook", href: "/book" },
+  { key: "problems", label: "\\problems", href: "/problems" },
+  { key: "journals", label: "\\journals", href: "/journals" },
   { key: "library", label: "\\library", href: "/library" },
   { key: "templates", label: "\\templates", href: "/templates" },
   { key: "about", label: "\\about", href: "/about" },

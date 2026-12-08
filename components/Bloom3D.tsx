@@ -28,6 +28,7 @@ type Props = {
   onPoint?: (key: string | null) => void;
   onPick?: (key: string) => void;
   spin?: number; // how fast it turns by itself (1 = the usual slow turn, 0 = still)
+  shape?: { curl?: number; plump?: number }; // a flower of its own: how much the petals bend, and how wide they are (1 = as usual)
   title: string;
   className?: string;
 };
@@ -107,7 +108,7 @@ export default function Bloom3D(props: Props) {
 
     function draw(now: number) {
       frame = 0;
-      const { petals, lit = null, spin = 1 } = latest.current;
+      const { petals, lit = null, spin = 1, shape } = latest.current;
       if (petals.length !== dots.length) plant(petals.length);
       if (!born) born = now;
       const dt = last ? Math.min(60, now - last) : 16;
@@ -172,8 +173,8 @@ export default function Bloom3D(props: Props) {
         const o = clamp(opened[i] + (calm ? 0 : 0.025 * Math.sin(now / 2100 + i * 0.8)), 0, 1); // it breathes a little
         const length = R * (0.45 + 0.55 * (petal.length ?? 1)) * (1 - 0.2 * ring) * (0.72 + 0.28 * o);
         const lean = 0.16 + 0.78 * o - 0.26 * ring * o; // how far the petal leans from the stem at its base…
-        const bend = 0.12 + 0.62 * o; // …and how much further by its tip
-        const half = length * clamp(2.3 / inRing, 0.12, 0.32) * (0.6 + 0.4 * o);
+        const bend = (0.12 + 0.62 * o) * (shape?.curl ?? 1); // …and how much further by its tip
+        const half = length * clamp(2.3 / inRing, 0.12, 0.32) * (0.6 + 0.4 * o) * (shape?.plump ?? 1);
         spineR[0] = R * 0.07;
         spineY[0] = 0;
         for (let k = 0; k <= STEPS; k++) {

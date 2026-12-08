@@ -7,7 +7,7 @@ import Editor, { type Monaco } from "@monaco-editor/react";
 import type { editor as MonacoEditor } from "monaco-editor";
 import { setupLatex } from "@/lib/editor/latex";
 import { labelsOf, registerCompletion, setCompletionContext } from "@/lib/editor/complete";
-import { lineToPdf, parseSyncTex, pdfToLine, type PdfSpot, type SyncMap } from "@/lib/editor/synctex";
+import { lineExtent, lineToPdf, parseSyncTex, pdfToLine, type PdfSpot, type SyncMap } from "@/lib/editor/synctex";
 import { BIB_FILE, bibAuthors, bibForCompile, bibPlain, bibliographyHooks, parseBibtex } from "@/lib/references/bibtex";
 import ReferencesPanel from "@/components/ReferencesPanel";
 import { readTexLog } from "@/lib/compiler/texErrors";
@@ -37,6 +37,7 @@ import Wordmark from "@/components/Wordmark";
 import { compiler } from "@/lib/compiler";
 import PdfViewer from "@/components/PdfViewer";
 import PublishBar from "@/components/PublishBar";
+import Scriptorium from "@/components/Scriptorium";
 import { buildCompileInput, type DesignSettings } from "@/lib/design/buildCompileInput";
 import { useParams } from "next/navigation";
 import { documentStore, type TheoremDocument } from "@/lib/documents";
@@ -126,7 +127,7 @@ const EDITOR_KEYS: [string, string][] = [
   ["click a line", "lights that line in the pdf"],
   ["click the pdf", "goes to that line of the source"],
   ["⌥↵", "shows your line in the pdf, even when the pdf is hidden"],
-  ["⌘⇧F", "focus mode: just the source"],
+  ["⌘⇧F", "focus mode: just the source, and a candle to write by"],
   ["drag the divider", "more room for the source, or for the pdf"],
   ["‹", "puts the project panel away"],
 ];
@@ -150,6 +151,7 @@ const [activeEditorTab, setActiveEditorTab] = useState<"latex" | "design" | "gra
 const [pdfWidth, setPdfWidth] = useState(PDF_WIDTH);
 const [projectOpen, setProjectOpen] = useState(true);
 const [focus, setFocus] = useState(false);
+const [candle, setCandle] = useState(false); // a candle is burning in focus mode: the lights go down around the page
 useEffect(() => {
   const frame = requestAnimationFrame(() => {
     try {
@@ -470,6 +472,20 @@ async function getPublishablePdf(): Promise<Blob> {
   return (await fetch(pdfUrl)).blob();
 }
 
+// Where each line of the source landed in the PDF on screen: [page, points down the page], for \replay.
+// Lines before \begin{document} set nothing. (The PDF is current whenever publishing is allowed: see above.)
+function getPublishableSync(): ([number, number] | null)[] | null {
+  const map = syncRef.current;
+  if (!map) return null;
+  const lines = code.split("\n");
+  const body = lines.findIndex((l) => /\\begin\s*\{document\}/.test(l));
+  return lines.map((_, i) => {
+    if (i <= body) return null;
+    const spot = lineExtent(map, i + 1);
+    return spot ? [spot.page, Math.round(spot.y)] : null;
+  });
+}
+
 async function handleCompile() {
   // A compile is already running: note that another one is needed, and stop here.
   // The running compile will start a fresh one when it finishes.
@@ -686,7 +702,7 @@ useEffect(() => {
 
   return (
     <main className="flex h-screen flex-col overflow-hidden bg-ink text-paper">
-      <header className="relative flex h-14 shrink-0 items-center justify-between gap-3 border-b border-rule px-4 md:gap-6 md:px-5">
+      <header className={`relative flex h-14 shrink-0 items-center justify-between gap-3 border-b border-rule px-4 transition-opacity duration-700 md:gap-6 md:px-5 ${candle ? "opacity-30 focus-within:opacity-100 hover:opacity-100" : ""}`}>
         <div className="flex min-w-0 items-center gap-3 md:gap-5">
           <Link href="/" aria-label="locus home">
             <Wordmark className="text-[28px]" />
@@ -787,6 +803,7 @@ useEffect(() => {
         <PublishBar
           getDocument={getPublishDocument}
           getPdf={getPublishablePdf}
+          getSync={getPublishableSync}
           onClose={() => setPublishOpen(false)}
         />
       )}
@@ -889,6 +906,8 @@ useEffect(() => {
         </aside>
 
         <section className={`${focus || pane === "editor" ? "flex" : pane === "project" ? "hidden md:flex" : "hidden"} min-w-0 flex-1 flex-col bg-panel lg:flex ${focus ? "mx-auto max-w-[940px] border-x border-rule" : ""}`}>
+          {/* focus mode is the scriptorium: light a candle, write until it burns down */}
+          {focus && <Scriptorium words={words} onBurning={setCandle} />}
           <div className="flex h-11 shrink-0 items-end justify-between gap-3 overflow-hidden border-b border-rule px-3">
             <div className="flex h-full min-w-0 items-end overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
               {/* the project panel, put away or brought back (remembered) */}
@@ -926,7 +945,13 @@ useEffect(() => {
 
           <div className="min-h-0 flex-1">
   {editorTab === "references" ? (
-    <ReferencesPanel references={references} onChange={setReferences} source={code} onCite={(key) => insertSnippet(`\\cite{${key}}`, NO_PACKAGE, true)} />
+    <ReferencesPanel references={references} onChange={setReferences} source={code} onCite={(key) => insertSnippet(`\\cite{${key}}`, NO_PACKAGE, true)}
+      onImport={(r) => {
+        // a result from another paper: its statement where the cursor is, its paper in the references
+        insertSnippet(r.latex, NO_PACKAGE);
+        setReferences((bib) => (bib.includes(`{${r.bibKey},`) ? bib : `${bib.trim()}${bib.trim() ? "\n\n" : ""}${r.bib}\n`));
+      }}
+    />
   ) : editorTab === "physics" ? (
     <PhysicsPanel
       draft={fbdDraft}

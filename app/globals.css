@@ -257,3 +257,17 @@ body {
   .locus-step { transition: none; }
   .locus-turn { animation: none; }
 }
+
+/* The scriptorium's candle (components/Scriptorium.tsx): a flame that leans and stretches, and its glow. */
+@keyframes locus-flame {
+  0%, 100% { transform: scale(1, 1) rotate(-2deg); }
+  30% { transform: scale(0.94, 1.08) rotate(2deg); }
+  55% { transform: scale(1.05, 0.95) rotate(-1deg); }
+  80% { transform: scale(0.97, 1.05) rotate(3deg); }
+}
+.locus-flame { animation: locus-flame 1.7s ease-in-out infinite; }
+@keyframes locus-glow { 50% { opacity: 0.26; } }
+.locus-glow { animation: locus-glow 2.3s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) {
+  .locus-flame, .locus-glow { animation: none; }
+}

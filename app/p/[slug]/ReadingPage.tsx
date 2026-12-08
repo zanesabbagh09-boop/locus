@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, useSyncExternalStore, type CSSProperties } from "react";
+import { useEffect, useMemo, useState, useSyncExternalStore, type CSSProperties } from "react";
 import Link from "next/link";
 import SiteHeader from "@/components/SiteHeader";
 import SiteFooter from "@/components/SiteFooter";
@@ -13,10 +13,19 @@ import Discussion from "@/components/Discussion";
 import BuildOnBox from "@/components/BuildOnBox";
 import PostActions from "@/components/PostActions";
 import OneTimeHint from "@/components/OneTimeHint";
+import PaperReplay from "@/components/PaperReplay";
+import PaperPresent from "@/components/PaperPresent";
+import ReadingNow from "@/components/ReadingNow";
+import ProofMap from "@/components/ProofMap";
+import RefereeReports from "@/components/RefereeReports";
+import PaperHistory from "@/components/PaperHistory";
+import { journalsOfPaper, volumeOf, type Journal } from "@/lib/social/journals";
+import { mapName, proofMap, type MapNode } from "@/lib/tex/proofmap";
+import { paperNumber } from "@/lib/publications/number";
 import LogoMark from "@/components/LogoMark";
 import { IdeaPost } from "@/components/FeedCards";
 import { fieldColor, fieldHex } from "@/lib/fields";
-import { getPaperPage, listPublications, type PaperPage, type PublicationSummary } from "@/lib/publications";
+import { getPaperPage, getPaperSource, listCitedBy, listPublications, type PaperPage, type PublicationSummary } from "@/lib/publications";
 import { texToPlain } from "@/lib/tex/plain";
 import { listIdeas, type Idea } from "@/lib/ideas";
 import { avatarsFor } from "@/lib/profile/avatar";
@@ -210,6 +219,51 @@ function Paper({
   const [sectionPages, setSectionPages] = useState<(number | null)[]>([]); // where each section starts, once found in the text
   const [copied, setCopied] = useState(false);
   const [others, setOthers] = useState<PublicationSummary[]>([]); // other papers, for "more to read"
+  const [number, setNumber] = useState<number | null>(null); // "locus, no. 143"
+  useEffect(() => {
+    let cancelled = false;
+    paperNumber(p)
+      .then((n) => !cancelled && setNumber(n))
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [p]);
+  const margin = useMemo(() => ({ paperId: p.id, paperAuthorId: p.authorId, me }), [p.id, p.authorId, me]); // the notes in the paper's margins
+  const [replaying, setReplaying] = useState(false); // \replay: the paper performing itself
+  const [replayCopied, setReplayCopied] = useState(false);
+  const [embedCopied, setEmbedCopied] = useState(false);
+  // The proof map (its results and which lean on which, read from the source) and where each is in the pages.
+  const [results, setResults] = useState<MapNode[]>([]);
+  const [resultPages, setResultPages] = useState<(number | null)[]>([]);
+  const [citedBy, setCitedBy] = useState<PublicationSummary[]>([]); // the papers here that cite this one
+  const [inJournals, setInJournals] = useState<{ journal: Journal; issue: number; decidedAt: number }[]>([]);
+  const [reportCount, setReportCount] = useState(0); // referee reports on it
+  useEffect(() => {
+    let cancelled = false;
+    getPaperSource(p.slug)
+      .then((source) => !cancelled && source && setResults(proofMap(source)))
+      .catch(() => {});
+    listCitedBy(p.slug)
+      .then((list) => !cancelled && setCitedBy(list))
+      .catch(() => {});
+    journalsOfPaper(p.id)
+      .then((list) => !cancelled && setInJournals(list))
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [p.slug, p.id, p.updatedAt]);
+  const resultNames = useMemo(() => results.map(mapName), [results]);
+  const showMap = results.length >= 3 || results.some((r) => r.uses.length > 0);
+  const [presenting, setPresenting] = useState(false); // \present: the paper as a talk
+  // A link ending in ?replay (or ?present) opens straight into it.
+  useEffect(() => {
+    const asked = new URLSearchParams(window.location.search);
+    if (!asked.has("replay") && !asked.has("present")) return;
+    const frame = requestAnimationFrame(() => (asked.has("replay") ? setReplaying(true) : setPresenting(true)));
+    return () => cancelAnimationFrame(frame);
+  }, []);
   const [saved, setSavedHere] = useState(false); // kept in your library
   useEffect(() => {
     if (!me) return;
@@ -256,6 +310,14 @@ function Paper({
   return (
     <article className="mx-auto max-w-[1180px] px-6 pb-24 pt-10 lg:px-12 lg:pt-14" style={{ "--field": color, "--tone": color } as CSSProperties}>
       {/* \paper[field] · date, the title and who wrote it, on the field's bar */}
+      {/* the masthead: where this was published, and its number there */}
+      <p className="mb-7 flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1 border-y border-rule py-2 font-mono text-[12px] tracking-[0.22em] text-faint">
+        <span>
+          <span className="text-accent">locus</span>
+          {number !== null && <> · no. {number}</>} · {new Date(p.publishedAt).getFullYear()}
+        </span>
+        <span>research · ideas · discovery</span>
+      </p>
       <header className="locus-rise border-l-2 border-[var(--field)] pl-5 md:pl-7">
         <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1 font-mono text-[13px]">
           <span>
@@ -279,9 +341,27 @@ function Paper({
           <MathText inline text={p.title} />
         </h1>
         <Link href={`/u/${p.authorId}`} className="mt-5 inline-flex items-center gap-2.5 text-[17px] text-soft transition-colors hover:text-paper">
-          <Avatar url={avatars[p.authorId]} name={p.authorName} size={26} color={fieldHex(p.field)} />
+          <Avatar url={avatars[p.authorId]} name={p.authorName} size={26} color={fieldHex(p.field)} seed={p.authorId} />
           {p.authorName}
         </Link>
+        {/* the journals it has been accepted into */}
+        {inJournals.length > 0 && (
+          <p className="mt-3 flex flex-wrap gap-x-5 gap-y-1 text-[16px] text-soft">
+            {inJournals.map(({ journal, issue, decidedAt }) => (
+              <span key={journal.id}>
+                in{" "}
+                <Link href={`/j/${journal.slug}`} className="italic text-paper underline-offset-4 hover:underline">
+                  {journal.name}
+                </Link>
+                <span className="font-mono text-[12px] text-faint">
+                  {" "}
+                  vol. {volumeOf(journal, decidedAt)}, no. {issue}
+                </span>
+              </span>
+            ))}
+          </p>
+        )}
+        <PaperHistory paperId={p.id} updatedAt={p.updatedAt} />
       </header>
 
       {/* the abstract, the way the paper writes it */}
@@ -312,7 +392,7 @@ function Paper({
           onVote={onVote}
           discuss={{ count: comments, open: false, onToggle: () => document.getElementById("discussion")?.scrollIntoView({ behavior: "smooth", block: "start" }) }}
           buildOn={{ count: ideas.length, open: building, onToggle: () => onBuilding(!building) }}
-          cite={p}
+          cite={number !== null ? { ...p, number } : p}
           save={{ on: saved, onToggle: toggleSave }}
         />
         <div className="flex items-center gap-2">
@@ -336,16 +416,115 @@ function Paper({
         </div>
       )}
 
+      {/* \replay: watch the paper being written */}
+      <div className="mt-8 flex flex-wrap items-center gap-x-5 gap-y-2">
+        <button
+          type="button"
+          onClick={() => setReplaying(true)}
+          className="group flex items-center gap-3 border border-accent px-4 py-2 font-mono text-[13.5px] text-accent transition-colors hover:bg-accent hover:text-ink"
+        >
+          <span aria-hidden="true" className="text-[11px]">
+            ▶
+          </span>
+          {"\\replay"}
+          <span className="text-soft transition-colors group-hover:text-ink">watch this paper write itself</span>
+        </button>
+        <button
+          type="button"
+          onClick={() => {
+            document.documentElement.requestFullscreen?.().catch(() => {}); // asked for here, while it's still your click
+            setPresenting(true);
+          }}
+          title="Give this paper as a talk: full screen, arrow keys, a clock and a laser"
+          className="border border-rule px-4 py-2 font-mono text-[13.5px] text-soft transition-colors hover:border-accent hover:text-accent"
+        >
+          {"\\present"}
+        </button>
+        <button
+          type="button"
+          className="font-mono text-[12px] text-faint underline-offset-4 transition-colors hover:text-paper hover:underline"
+          onClick={async () => {
+            try {
+              await navigator.clipboard.writeText(`${window.location.origin}/p/${p.slug}?replay`);
+              setReplayCopied(true);
+              setTimeout(() => setReplayCopied(false), 1800);
+            } catch {}
+          }}
+        >
+          {replayCopied ? "link copied ✓" : "copy a link to the replay"}
+        </button>
+        <button
+          type="button"
+          title="Copy a snippet that shows this paper on another site"
+          className="font-mono text-[12px] text-faint underline-offset-4 transition-colors hover:text-paper hover:underline"
+          onClick={async () => {
+            try {
+              await navigator.clipboard.writeText(`<iframe src="${window.location.origin}/embed/p/${p.slug}" width="560" height="250" style="border:0;max-width:100%" loading="lazy" title="${texToPlain(p.title).replace(/"/g, "&quot;")}"></iframe>`);
+              setEmbedCopied(true);
+              setTimeout(() => setEmbedCopied(false), 1800);
+            } catch {}
+          }}
+        >
+          {embedCopied ? "snippet copied ✓" : "embed </>"}
+        </button>
+        <Link href={`/locus?at=paper:${p.id}`} title="Where this paper sits on the map of everything" className="font-mono text-[12px] text-faint underline-offset-4 transition-colors hover:text-paper hover:underline">
+          find it on {"\\locus"}
+        </Link>
+      </div>
+      {/* the statements inside it, each with a card (a link and a picture) of its own */}
+      {p.fragments.length > 0 && (
+        <p className="mt-3 flex flex-wrap items-center gap-x-2 gap-y-2 font-mono text-[12.5px] text-faint">
+          <span className="mr-1">{"\\cards"}</span>
+          {p.fragments.map((f, i) => (
+            <Link
+              key={i}
+              href={`/p/${p.slug}/card/${i + 1}`}
+              title="This statement by itself, with a link and a picture of its own"
+              className="border border-rule px-2.5 py-1 text-soft transition-colors hover:border-accent hover:text-accent"
+            >
+              {f.kind === "theorem" ? `${f.env.toLowerCase()}${f.title ? `: ${texToPlain(f.title).slice(0, 28)}` : ""}` : "equation"} ↗
+            </Link>
+          ))}
+          <span className="text-faint">% share one result without the whole paper</span>
+        </p>
+      )}
+      {replaying && <PaperReplay slug={p.slug} title={texToPlain(p.title)} pdfUrl={p.pdfUrl} onClose={() => setReplaying(false)} />}
+      {presenting && (
+        <PaperPresent
+          title={texToPlain(p.title)}
+          pdfUrl={p.pdfUrl}
+          stops={p.sections.flatMap((label, i) => (sectionPages[i] ? [{ label: texToPlain(label), page: sectionPages[i] as number }] : []))}
+          onClose={() => setPresenting(false)}
+        />
+      )}
+      <ReadingNow paperId={p.id} me={me} className="mt-3" />
       {/* what this page can do, pointed out once */}
-      <OneTimeHint id="reader" className="mt-8">
+      <OneTimeHint id="reader" className="mt-5">
         % reading on locus: the paper is part of the page, so just scroll.
         <br />% {p.sections?.length ? "press a section in \\contents to jump to it. " : ""}the bar above the paper zooms it, widens it, and fills the screen.
         <br />% the text is real: select it, copy it, or find in it with ⌘F.
       </OneTimeHint>
+      {/* the proof map: its results, and which lean on which */}
+      {showMap && (
+        <details open={results.length <= 10} className="group mt-6 border border-rule px-4 py-3 sm:px-5">
+          <summary className="flex cursor-pointer list-none flex-wrap items-baseline gap-x-3 gap-y-1 font-mono text-[12.5px] text-faint [&::-webkit-details-marker]:hidden">
+            <span aria-hidden="true" className="inline-block text-accent transition-transform group-open:rotate-90">
+              ›
+            </span>
+            <span className="text-paper">{"\\proofmap"}</span>
+            <span>
+              % {results.length} results, {results.reduce((sum, r) => sum + r.uses.length, 0)} dependencies. an arc joins a result to each one it cites.
+            </span>
+          </summary>
+          <div className="mt-4 overflow-x-auto pb-1">
+            <ProofMap nodes={results} pages={resultPages} onPick={(i) => resultPages[i] && document.getElementById(`page-${resultPages[i]}`)?.scrollIntoView({ behavior: "smooth", block: "start" })} />
+          </div>
+        </details>
+      )}
       {/* the paper itself, part of the page; its contents and ★ figure keep you company beside it */}
       <div className={`mt-10 grid gap-x-10 gap-y-8 ${wide ? "" : "lg:grid-cols-[minmax(0,1fr)_250px]"}`}>
         <section aria-label="The paper" className="min-w-0">
-          <PaperPages url={p.pdfUrl} title={texToPlain(p.title)} download={download} sections={p.sections} wide={wide} onWide={setWide} onPages={onPages} onSectionPages={setSectionPages} />
+          <PaperPages url={p.pdfUrl} title={texToPlain(p.title)} download={download} sections={p.sections} wide={wide} onWide={setWide} onPages={onPages} onSectionPages={setSectionPages} finds={resultNames} onFinds={setResultPages} margin={margin} />
           <p className="mt-2 flex flex-wrap items-center gap-x-6 gap-y-2 border-t border-rule pt-4 font-mono text-[12.5px] text-faint">
             <span>% the end{pages !== null && ` · ${pages} ${pages === 1 ? "page" : "pages"}`}</span>
             <button type="button" onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })} className="text-accent underline-offset-4 hover:underline">
@@ -413,7 +592,38 @@ function Paper({
             )}
             <dt className="text-faint">\buildson</dt>
             <dd className="text-soft">{ideas.length === 1 ? "1 idea" : `${ideas.length} ideas`}</dd>
+            {reportCount > 0 && (
+              <>
+                <dt className="text-faint">\refereed</dt>
+                <dd>
+                  <a href="#referee" className="text-soft underline-offset-4 hover:text-accent hover:underline">
+                    {reportCount === 1 ? "1 report" : `${reportCount} reports`} ↓
+                  </a>
+                </dd>
+              </>
+            )}
+            {citedBy.length > 0 && (
+              <>
+                <dt className="text-faint">\citedby</dt>
+                <dd className="text-soft">{citedBy.length === 1 ? "1 paper" : `${citedBy.length} papers`}</dd>
+              </>
+            )}
           </dl>
+          {citedBy.length > 0 && (
+            <nav aria-label="Cited by">
+              <p className={NOTE}>% cited by</p>
+              <ul className="mt-3 flex flex-col gap-2.5">
+                {citedBy.slice(0, 8).map((c) => (
+                  <li key={c.id} className="text-[15px] leading-snug">
+                    <Link href={`/p/${c.slug}`} className="italic text-soft underline-offset-4 transition-colors hover:text-accent hover:underline">
+                      <MathText inline text={c.title || "Untitled"} />
+                    </Link>
+                    <span className="block font-mono text-[11.5px] text-faint">{c.authorName}</span>
+                  </li>
+                ))}
+              </ul>
+            </nav>
+          )}
         </aside>
       </div>
 
@@ -466,6 +676,9 @@ function Paper({
           </div>
         </section>
       )}
+
+      {/* the referees' reports */}
+      <RefereeReports paperId={p.id} paperAuthorId={p.authorId} me={me} onCount={setReportCount} />
 
       {/* the discussion, always open here */}
       <section id="discussion" className="mt-16 max-w-3xl scroll-mt-8">

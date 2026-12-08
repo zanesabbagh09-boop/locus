@@ -4,9 +4,11 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { PRIMARY, SMALL } from "@/components/panelUi";
 import { createClient } from "@/lib/supabase/client";
+import { VERSION_NOTE_MAX } from "@/lib/publications/versions";
 import {
   getPublicationForDocument,
   publishDocument,
+  type SyncLine,
   unpublish,
   type Publication,
 } from "@/lib/publications";
@@ -16,6 +18,7 @@ import { fieldColor } from "@/lib/fields";
 type PublishBarProps = {
   getDocument: () => TheoremDocument; // the draft exactly as it is right now
   getPdf: () => Promise<Blob>; // the current, error-free preview PDF (throws if not ready)
+  getSync?: () => SyncLine[] | null; // where each line of the source landed in that PDF (for \replay)
   onClose: () => void;
 };
 
@@ -24,12 +27,13 @@ type PublishBarProps = {
 
 const CLOSE = "px-1 text-faint transition-colors hover:text-paper";
 
-export default function PublishBar({ getDocument, getPdf, onClose }: PublishBarProps) {
+export default function PublishBar({ getDocument, getPdf, getSync, onClose }: PublishBarProps) {
   const [signedIn, setSignedIn] = useState<boolean | null>(null); // null = still checking
   const [publication, setPublication] = useState<Publication | null | undefined>(undefined); // undefined = loading
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<{ text: string; error?: boolean } | null>(null);
   const [confirmingUnpublish, setConfirmingUnpublish] = useState(false);
+  const [note, setNote] = useState(""); // updating: one line on what changed, kept with the new version
 
   // When the bar opens: are you signed in, and is this draft already published?
   useEffect(() => {
@@ -54,7 +58,8 @@ export default function PublishBar({ getDocument, getPdf, onClose }: PublishBarP
     const isUpdate = !!publication;
     try {
       const pdf = await getPdf(); // refuses if the preview is stale or has errors
-      const result = await publishDocument(getDocument(), pdf);
+      const result = await publishDocument(getDocument(), pdf, getSync?.(), isUpdate ? note : "");
+      setNote("");
       setPublication(result);
       setMessage({ text: isUpdate ? "updated: the public copy matches your draft now." : "published. it's on discover now." });
     } catch (err) {
@@ -120,6 +125,15 @@ export default function PublishBar({ getDocument, getPdf, onClose }: PublishBarP
             </Link>
           </span>
           <span className="ml-auto flex flex-wrap items-center gap-4">
+            <input
+              value={note}
+              onChange={(e) => setNote(e.target.value.slice(0, VERSION_NOTE_MAX))}
+              onKeyDown={(e) => e.key === "Enter" && !busy && publish()}
+              placeholder="what changed? (one line, optional)"
+              aria-label="What changed in this version"
+              title="Kept with the new version: readers see it in the paper's history"
+              className="w-[270px] max-w-full border border-rule bg-transparent px-2.5 py-1.5 text-[12.5px] text-paper outline-none transition-colors placeholder:text-faint focus:border-accent"
+            />
             <button type="button" onClick={publish} disabled={busy} className={PRIMARY} title="Replace the public copy with your draft as it is now">
               {busy ? "updating…" : "update publication ↻"}
             </button>
@@ -163,7 +177,13 @@ export default function PublishBar({ getDocument, getPdf, onClose }: PublishBarP
         </>
       )}
 
-      {message && <p className={`w-full ${message.error ? "text-[#dc322f]" : "text-soft"}`}>{message.text}</p>}
+      {message && (
+        <p className={`w-full ${message.error ? "text-[#dc322f]" : "text-soft"}`}>
+          {/* the end-of-proof mark: it's done */}
+          {!message.error && /^(published|updated)/.test(message.text) && <span className="locus-pop mr-2.5 inline-block text-[22px] leading-none text-accent">∎</span>}
+          {message.text}
+        </p>
+      )}
     </div>
   );
 }

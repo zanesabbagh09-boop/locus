@@ -78,6 +78,18 @@ const TIPS = [
   "every flower on locus turns if you drag it.",
   "\\templates has whole papers to start from.",
   "graphs can be 3D: drag one to choose the view it's printed from.",
+  "▶ \\replay on any paper plays it back: the source types, the page typesets.",
+  "press the right edge of a page in a paper to leave a note in its margin.",
+  "\\focus has a candle. light it, and write until it burns down.",
+  "every theorem has a card of its own to share. find them in \\thebook.",
+  "state something you can't settle on \\problems. it gets a number.",
+  "your crest is drawn from your account. nobody else has it.",
+  "press \\ anywhere for the command line: \\goto book, \\find, \\new proof.",
+  "\\present turns any paper into a talk: arrow keys, a clock, a laser.",
+  "\\locus is everything here as one map. press ▶ \\grow to watch it grow.",
+  "found a journal on \\journals. you're its editor; authors submit to you.",
+  "any paper can be refereed: a signed report, a verdict, the author's reply.",
+  "a paper's \\proofmap shows which lemma each theorem leans on.",
 ];
 
 export function SidebarTip() {
@@ -92,7 +104,7 @@ export function SidebarTip() {
       type="button"
       onClick={() => setAt((at + 1) % TIPS.length)}
       title="Another one"
-      className="group mt-5 hidden border-l-2 border-rule-strong py-0.5 pl-3 text-left transition-colors hover:border-accent [@media(min-height:700px)]:block"
+      className="group mt-5 hidden border-l-2 border-rule-strong py-0.5 pl-3 text-left transition-colors hover:border-accent [@media(min-height:800px)]:block"
     >
       <span className="block font-mono text-[11.5px] text-faint">% did you know</span>
       <span className="mt-1 block text-[14px] leading-[1.45] text-soft transition-colors group-hover:text-paper">{TIPS[at]}</span>
@@ -106,7 +118,7 @@ export function SidebarBloom() {
   const router = useRouter();
   const [on, setOn] = useState<string | null>(null);
   return (
-    <div className="mt-4 hidden min-h-0 flex-1 flex-col items-center justify-center overflow-hidden [@media(min-height:840px)]:flex">
+    <div className="mt-4 hidden min-h-0 flex-1 flex-col items-center justify-center overflow-hidden [@media(min-height:930px)]:flex">
       <Bloom3D
         size={200}
         height={176}

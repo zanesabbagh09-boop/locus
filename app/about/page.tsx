@@ -51,7 +51,27 @@ const SECTIONS = [
   { id: "design", cmd: "\\design", title: "infinitely many ways to set a page" },
   { id: "graphs", cmd: "\\graphs", title: "graphs that draw themselves, in 2D and 3D" },
   { id: "publish", cmd: "\\publish", title: "then let it out into the world" },
+  { id: "more", cmd: "\\more", title: "and a few rooms you won't find elsewhere" },
   { id: "questions", cmd: "\\faq", title: "questions" },
+];
+
+// The rooms: what each is, in a line. [command, where it lives (if it has a page), what it is]
+const ROOMS: [string, string | null, string][] = [
+  ["\\locus", "/locus", "the locus of everything: every paper, theorem, idea, problem, journal and person as one map, drawn as a single plant of light. turn it, search it, watch it grow."],
+  ["\\thebook", "/book", "every theorem published here that a reader has endorsed, a chapter for each field. a result others build on earns its author's name."],
+  ["\\problems", "/problems", "things people can state but can't settle. each gets a number and keeps it. settle one in a paper and the paper goes on it."],
+  ["\\replay", null, "any paper can be played back: its source types itself on the left while the page typesets on the right. the button is on every paper."],
+  ["\\margin", null, "the margins of a paper are open. press a page's right edge to leave a note there, in 140 characters. fermat's was too narrow too."],
+  ["\\card", null, "every theorem has a card of its own, with a link and a picture, so a result can travel without the whole paper."],
+  ["\\scriptorium", null, "focus mode in the editor has a candle. light it and write until it burns down. each sitting becomes a ring on your profile, like a tree's."],
+  ["\\crest", null, "everyone gets a crest and a prime, drawn from their account. the crest seals your papers and your notes. nobody else has yours."],
+  ["\\journals", "/journals", "anyone can found a journal and sit as its editor. authors submit published papers; the editor accepts them into numbered issues."],
+  ["\\referee", null, "any reader can referee a paper: a signed report with a summary, the concerns and a verdict. the author replies under it."],
+  ["\\proofmap", null, "every paper shows a map of its own results: which lemma each theorem leans on, drawn from the paper's source."],
+  ["\\present", null, "any paper is a talk: full screen, arrow keys, a clock, a laser pointer. half a page at a time, big enough for a room."],
+  ["\\cite", null, "papers here cite each other. import a result from another paper into yours with its citation, and that paper lists yours under cited by."],
+  ["\\honors", null, "what you've earned, the way an academy records it: a first paper, a named result, a settled problem. each with a certificate."],
+  ["\\number", null, "papers are numbered in the order they were published, like a journal's. the number is in the masthead and in the citation."],
 ];
 
 const QUESTIONS: { q: string; a: ReactNode }[] = [
@@ -257,9 +277,29 @@ export default function AboutPage() {
           </ol>
         </Section>
 
+        <Section n={5} id="more">
+          <p className={LEAD}>the parts of locus that exist because it&apos;s for people who like this stuff. and press \ anywhere: the whole site answers to commands.</p>
+          <ul className="mt-10 grid gap-px border border-rule bg-rule sm:grid-cols-2">
+            {ROOMS.map(([cmd, href, text]) => (
+              <li key={cmd} className="flex flex-col gap-3 bg-ink p-6">
+                <p className="font-mono text-[13px]">
+                  {href ? (
+                    <Link href={href} className="text-accent underline-offset-4 hover:underline">
+                      {cmd} →
+                    </Link>
+                  ) : (
+                    <span className="text-accent">{cmd}</span>
+                  )}
+                </p>
+                <p className="text-[16px] leading-7 text-soft">{text}</p>
+              </li>
+            ))}
+          </ul>
+        </Section>
+
         <section id="questions" aria-labelledby="questions-title" className="scroll-mt-6 border-t border-rule py-16 lg:py-24">
           <p className="font-mono text-[13px]">
-            <span className="text-faint">5</span> <span className="ml-2 text-accent">\faq</span>
+            <span className="text-faint">6</span> <span className="ml-2 text-accent">\faq</span>
           </p>
           <h2 id="questions-title" className="mt-4 text-[2.5rem] leading-[1.08] md:text-5xl">
             questions.
