@@ -11,6 +11,7 @@ export type CompileResult =
       pdfUrl: string; // a URL the preview can display
       pages: number | null; // null when the compiler doesn't report a page count
       log: string; // full TeX log (useful for warnings)
+      synctex?: string | null; // SyncTeX's map between the source's lines and places in the PDF, when the compiler makes one
     }
   | {
       ok: false;

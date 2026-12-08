@@ -7,9 +7,13 @@ type PdfViewerProps = {
   className?: string; // the scroll box; default: fills its (positioned) parent and scrolls inside it
   onPageCount?: (count: number) => void; // tells the editor how many pages there are
   onPage?: (page: number) => void; // tells the editor which page is in view (1, 2, …)
+  onPick?: (spot: { page: number; x: number; y: number }) => void; // a click on a page: where, in PDF points from its top-left corner
+  // Light the line at this spot (a baseline) for a moment, scrolling to it; `n` changes to ask again.
+  // quiet: only scroll when the spot is out of view (for following the cursor, which shouldn't keep moving the page).
+  mark?: { page: number; x: number; y: number; n: number; quiet?: boolean } | null;
 };
 
-export default function PdfViewer({ url, onPageCount, onPage, className = "absolute inset-0 overflow-auto px-6 py-6" }: PdfViewerProps) {
+export default function PdfViewer({ url, onPageCount, onPage, onPick, mark, className = "absolute inset-0 overflow-auto px-6 py-6" }: PdfViewerProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const [width, setWidth] = useState(0); // the panel's width; 0 while it's hidden
 
@@ -91,6 +95,8 @@ export default function PdfViewer({ url, onPageCount, onPage, className = "absol
         canvas.style.width = `${viewport.width / pixelRatio}px`;
         canvas.style.height = `${viewport.height / pixelRatio}px`;
         canvas.className = "mx-auto mb-6 block bg-white shadow-[0_10px_40px_rgba(0,0,0,0.45)]";
+        canvas.dataset.page = String(pageNumber);
+        canvas.dataset.scale = String(fitScale); // screen pixels per PDF point
 
         await page.render({ canvas, viewport }).promise;
         if (cancelled) {
@@ -114,5 +120,41 @@ export default function PdfViewer({ url, onPageCount, onPage, className = "absol
     };
   }, [url, onPageCount, width]);
 
-  return <div ref={containerRef} className={className} />;
+  // A click on a page: tell the editor where (it finds the line of the source that set it).
+  useEffect(() => {
+    const el = containerRef.current;
+    if (!el || !onPick) return;
+    const pick = (e: MouseEvent) => {
+      const canvas = e.target instanceof HTMLCanvasElement ? e.target : null;
+      const scale = Number(canvas?.dataset.scale);
+      if (!canvas || !scale) return;
+      const box = canvas.getBoundingClientRect();
+      onPick({ page: Number(canvas.dataset.page), x: (e.clientX - box.left) / scale, y: (e.clientY - box.top) / scale });
+    };
+    el.addEventListener("click", pick);
+    return () => el.removeEventListener("click", pick);
+  }, [onPick]);
+
+  // Asked to show a spot: bring it a third of the way down the panel (when quiet, only if it's out of view),
+  // and light the line: a gold band that holds for a moment, then fades.
+  useEffect(() => {
+    const el = containerRef.current;
+    if (!el || !mark) return;
+    const canvas = el.querySelector<HTMLCanvasElement>(`canvas[data-page="${mark.page}"]`);
+    const scale = Number(canvas?.dataset.scale);
+    if (!canvas || !scale) return;
+    const top = canvas.offsetTop + (mark.y - 10) * scale; // a line of text above the baseline…
+    const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const inView = top > el.scrollTop + 24 && top + 14 * scale < el.scrollTop + el.clientHeight - 24;
+    if (!mark.quiet || !inView) el.scrollTo({ top: Math.max(0, top - el.clientHeight / 3), behavior: still ? "auto" : "smooth" });
+    const band = document.createElement("div");
+    band.setAttribute("aria-hidden", "true");
+    band.style.cssText = `position:absolute;pointer-events:none;left:${canvas.offsetLeft}px;width:${canvas.clientWidth}px;top:${top}px;height:${14 * scale}px;background:#ffc53d;mix-blend-mode:multiply;`; // …and a little below it
+    el.appendChild(band);
+    const fade = band.animate([{ opacity: 0.7 }, { opacity: 0.7, offset: 0.45 }, { opacity: 0 }], { duration: 2400, easing: "ease-out" });
+    fade.onfinish = () => band.remove();
+    return () => band.remove();
+  }, [mark]);
+
+  return <div ref={containerRef} className={onPick ? `${className} [&_canvas]:cursor-pointer` : className} />;
 }

@@ -76,7 +76,7 @@ export const siglumCompiler: Compiler = {
       // Old links are freed by whoever asked for them: several PDFs (the paper, molecule previews) can be on screen at once.
       previousPdfUrl = pdfUrl;
 
-      return { ok: true, pdfUrl, pages: null, log: result.log ?? "" };
+      return { ok: true, pdfUrl, pages: null, log: result.log ?? "", synctex: result.syncTexData ?? null };
     } catch (err) {
       return {
         ok: false,

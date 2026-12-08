@@ -1,11 +1,15 @@
 
 "use client";
 
-import { Suspense, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { Suspense, useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import Link from "next/link";
 import Editor, { type Monaco } from "@monaco-editor/react";
 import type { editor as MonacoEditor } from "monaco-editor";
 import { setupLatex } from "@/lib/editor/latex";
+import { labelsOf, registerCompletion, setCompletionContext } from "@/lib/editor/complete";
+import { lineToPdf, parseSyncTex, pdfToLine, type PdfSpot, type SyncMap } from "@/lib/editor/synctex";
+import { BIB_FILE, bibAuthors, bibForCompile, bibPlain, bibliographyHooks, parseBibtex } from "@/lib/references/bibtex";
+import ReferencesPanel from "@/components/ReferencesPanel";
 import { readTexLog } from "@/lib/compiler/texErrors";
 import LogoMark from "@/components/LogoMark";
 import GraphsPanel from "@/components/GraphsPanel";
@@ -113,7 +117,11 @@ const EDITOR_TABS = [
   ["chemistry", "\\chemistry"],
   ["physics", "\\physics"],
   ["images", "\\images"],
+  ["references", "\\references"],
 ] as const;
+const LAYOUT = "locus-editor-layout"; // where the panel sizes are remembered (this browser)
+const PDF_WIDTH = 42; // the PDF's share of the width, in percent, until the divider is dragged
+const NO_PACKAGE = { line: "", test: /^/ }; // for snippets that need nothing loaded (a \cite)
 
 function ArticlePage() {
   const theme = useTheme();
@@ -125,7 +133,27 @@ const [title, setTitle] = useState("Untitled Article");
 const [author, setAuthor] = useState("Your Name");
 const [abstract, setAbstract] = useState("");
 const [field, setField] = useState("");
-const [activeEditorTab, setActiveEditorTab] = useState<"latex" | "design" | "graphs" | "chemistry" | "physics" | "images">("latex");
+const [references, setReferences] = useState(""); // the paper's sources, as BibTeX (the \references tab)
+const [activeEditorTab, setActiveEditorTab] = useState<"latex" | "design" | "graphs" | "chemistry" | "physics" | "images" | "references">("latex");
+// The layout: how wide the PDF is, whether the project panel is out, and focus mode (just the source).
+const [pdfWidth, setPdfWidth] = useState(PDF_WIDTH);
+const [projectOpen, setProjectOpen] = useState(true);
+const [focus, setFocus] = useState(false);
+useEffect(() => {
+  const frame = requestAnimationFrame(() => {
+    try {
+      const saved = JSON.parse(localStorage.getItem(LAYOUT) ?? "null");
+      if (saved && typeof saved.pdf === "number") setPdfWidth(Math.min(70, Math.max(22, saved.pdf)));
+      if (saved && saved.project === false) setProjectOpen(false);
+    } catch {}
+  });
+  return () => cancelAnimationFrame(frame);
+}, []);
+const rememberLayout = (pdf: number, project: boolean) => {
+  try {
+    localStorage.setItem(LAYOUT, JSON.stringify({ pdf, project }));
+  } catch {}
+};
 // Narrow screens show one pane at a time (phones: project, editor or pdf; tablets: editor or pdf, beside the project).
 // Wide screens show them all, and ignore this.
 const [pane, setPane] = useState<"project" | "editor" | "pdf">("editor");
@@ -176,6 +204,7 @@ useEffect(() => {
     setAuthor(doc.metadata.author);
     setAbstract(doc.metadata.abstract);
     setField(doc.metadata.field ?? "");
+    setReferences(doc.metadata.references ?? "");
     setGraphs(doc.graphs ?? EMPTY_GRAPHS);
     setBackgroundColor(doc.design.backgroundColor);
     setTextColor(doc.design.textColor);
@@ -205,7 +234,7 @@ useEffect(() => {
 
   const content = {
     source: code,
-    metadata: { title, author, abstract, field },
+    metadata: { title, author, abstract, field, ...(references.trim() ? { references } : {}) },
     design: {
       backgroundColor,
       textColor,
@@ -243,6 +272,7 @@ useEffect(() => {
   draftLoaded,
   documentId,
   code,
+  references,
   title,
   author,
   abstract,
@@ -292,12 +322,13 @@ function insertGraph(latex: string) {
 // Put LaTeX into the paper and make sure the preamble loads the package it needs.
 // inline: exactly at the cursor (a reaction inside a sentence). Otherwise on its own lines, never inside another block.
 function insertSnippet(latex: string, pkg: { line: string; test: RegExp }, inline = false) {
+  const cursorAt = cursorOffsetRef.current; // read once, out here: React may run the function below twice, and it moves the cursor
   setCode((current) => {
     let source = current;
     const beginTag = "\\begin{document}";
     const begin = source.indexOf(beginTag);
     const end = source.lastIndexOf("\\end{document}");
-    let at = cursorOffsetRef.current;
+    let at = cursorAt;
     if (at === null || begin === -1 || at < begin + beginTag.length || (end !== -1 && at > end)) {
       at = end !== -1 ? end : source.length;
     }
@@ -322,6 +353,13 @@ const [pages, setPages] = useState<number | null>(null);
 const [page, setPage] = useState(1); // the PDF page in view
 const [compileMs, setCompileMs] = useState<number | null>(null); // how long the last good compile took
 const [cursor, setCursor] = useState({ line: 1, col: 1 });
+// Source ↔ PDF: SyncTeX's map from the latest good compile, and the spot the PDF was last asked to show.
+const syncRef = useRef<SyncMap | null>(null);
+const [canSync, setCanSync] = useState(false);
+const [pdfMark, setPdfMark] = useState<(PdfSpot & { n: number; quiet?: boolean }) | null>(null);
+const latestJumpRef = useRef<(line: number) => void>(() => {});
+const latestShowRef = useRef<(line?: number, quiet?: boolean) => void>(() => {});
+const latestFocusRef = useRef<() => void>(() => {});
 const editorRef = useRef<MonacoEditor.IStandaloneCodeEditor | null>(null);
 // The site's typewriter font (Computer Modern) for the code. Read from the page's CSS once, in the browser.
 const monoFont = useMemo(
@@ -377,7 +415,7 @@ function getPublishDocument(): TheoremDocument {
     createdAt: createdAtRef.current,
     updatedAt: Date.now(),
     source: code,
-    metadata: { title, author, abstract, field },
+    metadata: { title, author, abstract, field, ...(references.trim() ? { references } : {}) },
     design: designSettings,
     graphs,
   };
@@ -393,6 +431,12 @@ async function buildInput(): Promise<CompileInput> {
     const bytes = loaded[k];
     if (bytes) files[n] = bytes; // a missing one: LaTeX's error will name the file
   });
+  if (references.trim()) {
+    files[`${BIB_FILE}.bib`] = bibForCompile(references); // BibTeX reads it
+    const hooks = bibliographyHooks(code, references); // a style, and the list at the end, unless the source says otherwise
+    const main = files["main.tex"];
+    if (hooks && typeof main === "string") files["main.tex"] = main.replace("\\input{source.tex}", () => `${hooks}\\input{source.tex}`);
+  }
   if (USES_CHEMFIG.test(code)) {
     const kv = await loadTexHelper("simplekv.tex"); // chemfig needs it; the compiler's bundles don't have it
     if (kv) files["simplekv.tex"] = kv;
@@ -445,6 +489,8 @@ async function handleCompile() {
     });
     setPages(result.pages);
     setCompileMs(performance.now() - started);
+    syncRef.current = result.synctex ? parseSyncTex(result.synctex) : null;
+    setCanSync(syncRef.current !== null);
   } catch {
     setCompileError("Could not connect to the compilation service.");
   } finally {
@@ -478,6 +524,7 @@ useEffect(() => {
 }, [
   draftLoaded,
   code,
+  references,
   abstract,
   backgroundColor,
   textColor,
@@ -552,9 +599,51 @@ useEffect(() => {
     } else go();
   }
 
+  // A line of the source, shown in the PDF: lit with a band that fades, and scrolled to.
+  // Every click in the source does this quietly (the page only moves if the line is out of view, and no panel
+  // is switched). The footer's button and ⌥↵ ask outright: they bring the PDF out if it's hidden.
+  function showInPdf(line = cursor.line, quiet = false) {
+    const map = syncRef.current;
+    const spot = map && lineToPdf(map, line);
+    if (!spot) return;
+    if (!quiet) {
+      setFocus(false); // the PDF is hidden in focus mode
+      if (window.innerWidth < 1024) setPane("pdf"); // narrow screens show one pane at a time
+    }
+    setPdfMark((before) => ({ ...spot, n: (before?.n ?? 0) + 1, quiet }));
+  }
+  // A click in the PDF: go to the line of the source that set that spot.
+  const pickInPdf = useCallback((spot: PdfSpot) => {
+    const line = syncRef.current && pdfToLine(syncRef.current, spot);
+    if (line) latestJumpRef.current(line);
+  }, []);
+  // Focus mode: just the source, centered. ⌘⇧F, or \focus in the header.
+  const toggleFocus = () => setFocus((on) => !on);
+  const toggleProject = () => {
+    rememberLayout(pdfWidth, !projectOpen);
+    setProjectOpen(!projectOpen);
+  };
+  useEffect(() => {
+    latestJumpRef.current = jumpTo;
+    latestShowRef.current = showInPdf;
+    latestFocusRef.current = toggleFocus;
+  });
+  // What autocomplete offers after \ref{ and \cite{: this paper's labels and references.
+  useEffect(() => {
+    setCompletionContext({
+      labels: labelsOf(code),
+      cites: parseBibtex(references).entries.map((e) => ({ key: e.key, detail: [bibAuthors(e), e.fields.year, bibPlain(e.fields.title ?? "")].filter(Boolean).join(" · ").slice(0, 80) })),
+    });
+  }, [code, references]);
+
   // ⌘↵ / Ctrl+↵ compiles from anywhere on the page (the editor handles its own, plus ⌘S).
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.shiftKey && e.key.toLowerCase() === "f") {
+        e.preventDefault();
+        latestFocusRef.current();
+        return;
+      }
       if ((e.metaKey || e.ctrlKey) && e.key === "Enter") {
         e.preventDefault();
         latestCompileRef.current();
@@ -615,6 +704,9 @@ useEffect(() => {
             <kbd className="hidden font-mono text-[11px] opacity-60 md:inline">⌘↵</kbd>
           </button>
           <div className="hidden items-center gap-2 md:flex">
+            <button onClick={toggleFocus} aria-pressed={focus} title={focus ? "Bring the panels back (⌘⇧F)" : "Just the source (⌘⇧F)"} className={`${HEAD_BTN} ${focus ? "border-accent text-accent" : ""}`}>
+              {focus ? "\\unfocus" : "\\focus"}
+            </button>
             <button onClick={() => setPublishOpen(true)} className={HEAD_BTN}>
               {"\\publish"}
             </button>
@@ -672,7 +764,7 @@ useEffect(() => {
       )}
 
       {/* Narrow screens: one pane at a time. Tablets keep the project panel beside it, so only editor / pdf. */}
-      <div role="tablist" aria-label="Panes" className="flex h-10 shrink-0 items-stretch gap-1 border-b border-rule px-3 font-mono text-[13px] lg:hidden">
+      <div role="tablist" aria-label="Panes" className={`${focus ? "hidden" : "flex"} h-10 shrink-0 items-stretch gap-1 border-b border-rule px-3 font-mono text-[13px] lg:hidden`}>
         {(["project", "editor", "pdf"] as const).map((p) => (
           <button
             key={p}
@@ -696,7 +788,7 @@ useEffect(() => {
       </div>
 
       <div className="flex min-h-0 flex-1">
-        <aside className={`${pane === "project" ? "flex w-full" : "hidden"} shrink-0 flex-col overflow-y-auto border-r border-rule md:flex md:w-[272px]`}>
+        <aside className={`${pane === "project" && !focus ? "flex w-full" : "hidden"} shrink-0 flex-col overflow-y-auto border-r border-rule ${focus || !projectOpen ? "md:hidden" : "md:flex md:w-[272px]"}`}>
           {/* The file, and its outline: click a heading to go to it. */}
           <div className="border-b border-rule px-5 py-5">
             <p className="font-mono text-[12px] text-faint">% project</p>
@@ -768,16 +860,29 @@ useEffect(() => {
           </div>
         </aside>
 
-        <section className={`${pane === "editor" ? "flex" : pane === "project" ? "hidden md:flex" : "hidden"} min-w-0 flex-1 flex-col bg-panel lg:flex`}>
-          <div className="flex h-11 shrink-0 items-end justify-between border-b border-rule px-3">
-            <div className="flex h-full items-end">
+        <section className={`${focus || pane === "editor" ? "flex" : pane === "project" ? "hidden md:flex" : "hidden"} min-w-0 flex-1 flex-col bg-panel lg:flex ${focus ? "mx-auto max-w-[940px] border-x border-rule" : ""}`}>
+          <div className="flex h-11 shrink-0 items-end justify-between gap-3 overflow-hidden border-b border-rule px-3">
+            <div className="flex h-full min-w-0 items-end overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+              {/* the project panel, put away or brought back (remembered) */}
+              {!focus && (
+                <button
+                  type="button"
+                  onClick={toggleProject}
+                  aria-expanded={projectOpen}
+                  aria-label={projectOpen ? "Hide the project panel" : "Show the project panel"}
+                  title={projectOpen ? "Hide the project panel" : "Show the project panel"}
+                  className="mb-2.5 mr-1 hidden h-6 w-6 items-center justify-center border border-transparent font-mono text-[14px] text-faint transition-colors hover:border-rule hover:text-accent md:flex"
+                >
+                  {projectOpen ? "‹" : "›"}
+                </button>
+              )}
               {EDITOR_TABS.filter(([key]) => (key === "chemistry" ? prefs.chemistry : key === "physics" ? prefs.physics : true)).map(([key, label]) => {
                 const on = editorTab === key || (key === "latex" && editorTab === "design");
                 return (
                   <button
                     key={key}
                     onClick={() => setActiveEditorTab(key)}
-                    className={`h-full border-b-2 px-3 font-mono text-[13px] transition-colors ${on ? "border-accent text-paper" : "border-transparent text-faint hover:text-soft"}`}
+                    className={`h-full shrink-0 border-b-2 px-3 font-mono text-[13px] transition-colors ${on ? "border-accent text-paper" : "border-transparent text-faint hover:text-soft"}`}
                   >
                     {label}
                   </button>
@@ -788,11 +893,13 @@ useEffect(() => {
                 +
               </Link>
             </div>
-            <span className="pb-3 font-mono text-[12px] text-faint">{editorTab === "latex" ? "source.tex" : editorTab === "design" ? "\\design" : ""}</span>
+            <span className="shrink-0 pb-3 font-mono text-[12px] text-faint">{editorTab === "latex" ? "source.tex" : editorTab === "design" ? "\\design" : editorTab === "references" ? `${BIB_FILE}.bib` : ""}</span>
           </div>
 
           <div className="min-h-0 flex-1">
-  {editorTab === "physics" ? (
+  {editorTab === "references" ? (
+    <ReferencesPanel references={references} onChange={setReferences} source={code} onCite={(key) => insertSnippet(`\\cite{${key}}`, NO_PACKAGE, true)} />
+  ) : editorTab === "physics" ? (
     <PhysicsPanel
       draft={fbdDraft}
       onDraft={setFbdDraft}
@@ -866,22 +973,34 @@ useEffect(() => {
       height="100%"
       language="latex"
       theme={theme === "black" ? "locus-black" : "locus-night"}
-      beforeMount={setupLatex}
+      beforeMount={(monaco) => {
+        setupLatex(monaco);
+        registerCompletion(monaco);
+      }}
       value={code}
       onChange={(value) => setCode(value ?? "")}
       onMount={(editor, monaco) => {
         editorRef.current = editor;
         monacoRef.current = monaco;
         // Remember the cursor position (Insert in the other tabs puts things there), and show it in the status bar.
-        editor.onDidChangeCursorPosition(() => {
+        let shownLine = 0; // the line last lit in the PDF by a click
+        editor.onDidChangeCursorPosition((e) => {
           const position = editor.getPosition();
           const model = editor.getModel();
           if (position && model) cursorOffsetRef.current = model.getOffsetAt(position);
           if (position) setCursor({ line: position.lineNumber, col: position.column });
+          // A click on another line: light that line in the PDF. (Typing and the arrow keys leave the PDF alone.)
+          if (e.source === "mouse" && position && position.lineNumber !== shownLine) {
+            shownLine = position.lineNumber;
+            latestShowRef.current(position.lineNumber, true);
+          } else if (e.source !== "mouse") shownLine = 0;
         });
         // ⌘↵ compiles now; ⌘S too (instead of the browser's "save page").
         editor.addCommand(monaco.KeyMod.CtrlCmd | monaco.KeyCode.Enter, () => latestCompileRef.current());
         editor.addCommand(monaco.KeyMod.CtrlCmd | monaco.KeyCode.KeyS, () => latestCompileRef.current());
+        // ⌥↵ shows the cursor's line in the PDF; ⌘⇧F is focus mode.
+        editor.addCommand(monaco.KeyMod.Alt | monaco.KeyCode.Enter, () => latestShowRef.current());
+        editor.addCommand(monaco.KeyMod.CtrlCmd | monaco.KeyMod.Shift | monaco.KeyCode.KeyF, () => latestFocusRef.current());
         // Measure the typewriter font again once it has loaded, so the cursor lines up with the letters.
         document.fonts?.ready.then(() => monaco.editor.remeasureFonts());
         markProblemRef.current();
@@ -921,6 +1040,11 @@ useEffect(() => {
             <span className="truncate">
               ln {cursor.line}, col {cursor.col}
               <span className="hidden sm:inline"> · {words.toLocaleString()} words</span>
+              {canSync && editorTab === "latex" && (
+                <button type="button" onClick={() => showInPdf()} title="Show this line in the PDF (⌥↵). Clicking a line lights it there too." className="ml-3 hidden transition-colors hover:text-accent sm:inline">
+                  show in pdf →
+                </button>
+              )}
             </span>
             <span className="flex items-center gap-4">
               {problem ? (
@@ -939,7 +1063,34 @@ useEffect(() => {
         
         </section>
 
-        <aside className={`${pane === "pdf" ? "flex min-w-0 flex-1" : "hidden"} flex-col border-l border-rule lg:flex lg:w-[42%] lg:flex-none lg:shrink-0`}>
+        {/* the divider: drag it to give the PDF more or less room (double-click: back to where it was) */}
+        {!focus && (
+          <div
+            role="separator"
+            aria-orientation="vertical"
+            aria-label="Resize the PDF"
+            title="Drag to resize. Double-click to reset."
+            className="relative z-10 -mx-[3px] hidden w-[7px] shrink-0 cursor-col-resize touch-none transition-colors hover:bg-accent/40 active:bg-accent/70 lg:block"
+            onPointerDown={(e) => e.currentTarget.setPointerCapture(e.pointerId)}
+            onPointerMove={(e) => {
+              if (!e.currentTarget.hasPointerCapture(e.pointerId)) return;
+              const row = e.currentTarget.parentElement?.getBoundingClientRect();
+              if (row) setPdfWidth(Math.min(70, Math.max(22, ((row.right - e.clientX) / row.width) * 100)));
+            }}
+            onPointerUp={(e) => {
+              e.currentTarget.releasePointerCapture(e.pointerId);
+              rememberLayout(pdfWidth, projectOpen);
+            }}
+            onDoubleClick={() => {
+              setPdfWidth(PDF_WIDTH);
+              rememberLayout(PDF_WIDTH, projectOpen);
+            }}
+          />
+        )}
+        <aside
+          className={`${focus ? "hidden" : `${pane === "pdf" ? "flex min-w-0 flex-1" : "hidden"} lg:flex lg:w-[var(--pdf)] lg:flex-none lg:shrink-0`} flex-col border-l border-rule`}
+          style={{ "--pdf": `${pdfWidth}%` } as CSSProperties}
+        >
           <div className="flex h-11 shrink-0 items-center justify-between border-b border-rule px-4 font-mono text-[13px]">
             <span className="hidden text-soft lg:inline">{"\\pdf"}</span>
             <span className="flex items-center gap-2 text-[12px] text-faint">
@@ -986,7 +1137,7 @@ useEffect(() => {
           {/* The PDF, on a dark desk. */}
           <div className="locus-desk relative min-h-0 flex-1">
             {pdfUrl ? (
-              <PdfViewer url={pdfUrl} onPageCount={setPages} onPage={setPage} />
+              <PdfViewer url={pdfUrl} onPageCount={setPages} onPage={setPage} onPick={pickInPdf} mark={pdfMark} />
             ) : !problem ? (
               <div className="absolute inset-0 flex items-center justify-center p-8">
                 <div className="flex aspect-[8.5/11] w-full max-w-[340px] flex-col items-center justify-center gap-4 border border-dashed border-rule-strong px-8 text-center">
@@ -1001,7 +1152,10 @@ useEffect(() => {
           </div>
 
           <div className="flex h-8 shrink-0 items-center justify-between gap-4 overflow-hidden whitespace-nowrap border-t border-rule px-4 font-mono text-[12px] text-faint">
-            <span>{pdfUrl ? `page ${Math.min(page, pages ?? page)} / ${pages ?? 1}` : "page –"}</span>
+            <span>
+              {pdfUrl ? `page ${Math.min(page, pages ?? page)} / ${pages ?? 1}` : "page –"}
+              {pdfUrl && canSync && <span className="hidden xl:inline"> · click the paper to go to that line in the source</span>}
+            </span>
             <span className="truncate">
               {paperSize === "a4paper" ? "a4" : "letter"} · {fontFamily.toLowerCase()} · {fontSize}
             </span>

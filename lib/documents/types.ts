@@ -8,7 +8,7 @@ export type TheoremDocument = {
   createdAt: number; // milliseconds since 1970 (how JavaScript stores dates)
   updatedAt: number;
   source: string; // the LaTeX
-  metadata: DocumentMetadata & { field: string }; // title, author, abstract + field (e.g. Mathematics)
+  metadata: DocumentMetadata & { field: string; references?: string }; // title, author, abstract + field (e.g. Mathematics) + the references, as BibTeX
   design: DesignSettings; // every Design panel setting
   graphs?: DocumentGraphs; // graphs from the GRAPHS tab (missing on older documents)
 };
