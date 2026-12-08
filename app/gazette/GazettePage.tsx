@@ -13,6 +13,7 @@ import { fieldColor } from "@/lib/fields";
 import { gazetteEmail, gazetteOf, roman, weekAfter, weekBefore, weekFromKey, weekOf, type GazetteIssue, type Week } from "@/lib/gazette";
 import { loadLocus, type LocusData } from "@/lib/locus/data";
 import { PROBLEM_COLORS } from "@/lib/social/problems";
+import { gazetteMail, subscribeToGazette, unsubscribeFromGazette, type GazetteMail } from "@/lib/social/gazetteMail";
 
 // \gazette: one week on locus as an issue of a paper, set like the front matter of an old journal: a masthead
 // with its volume and number, a lead paragraph (written from the week's counts), then what was published,
@@ -61,6 +62,28 @@ function Content() {
   const [data, setData] = useState<LocusData | null | undefined>(undefined);
   const [today, setToday] = useState<number | null>(null);
   const [copied, setCopied] = useState(false);
+  const [mail, setMail] = useState<GazetteMail>("off"); // is it emailed to you? ("off": this site doesn't send it)
+  const [mailBusy, setMailBusy] = useState(false);
+  useEffect(() => {
+    let cancelled = false;
+    gazetteMail().then((m) => !cancelled && setMail(m), () => {});
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+  async function toggleMail() {
+    if (mailBusy) return;
+    setMailBusy(true);
+    try {
+      if (mail === "yes") await unsubscribeFromGazette();
+      else await subscribeToGazette();
+      setMail(await gazetteMail());
+    } catch {
+      setMail(await gazetteMail().catch(() => "off" as const));
+    } finally {
+      setMailBusy(false);
+    }
+  }
   useEffect(() => {
     let cancelled = false;
     const frame = requestAnimationFrame(() => setToday(clock()));
@@ -282,6 +305,25 @@ function Content() {
               </>
             )}
 
+            {mail !== "off" && (
+              <p className="mt-12 text-center font-mono text-[12.5px] text-faint">
+                {mail === "signed-out" ? (
+                  <>
+                    % want it in your inbox every monday?{" "}
+                    <Link href="/sign-in" className="text-accent underline-offset-4 hover:underline">
+                      sign in →
+                    </Link>
+                  </>
+                ) : (
+                  <>
+                    {mail === "yes" ? "% it's emailed to you every monday. " : "% want it in your inbox every monday? "}
+                    <button type="button" onClick={toggleMail} disabled={mailBusy} className="text-accent underline-offset-4 hover:underline">
+                      {mailBusy ? "…" : mail === "yes" ? "stop sending it" : "email it to me"}
+                    </button>
+                  </>
+                )}
+              </p>
+            )}
             <footer className="mt-12 flex flex-wrap items-baseline justify-between gap-x-6 gap-y-3 border-t-4 border-double border-rule-strong pt-4 font-mono text-[12.5px]">
               <span className="flex gap-5">
                 <Link href={`/gazette/${weekBefore(week).key}`} className="text-accent underline-offset-4 hover:underline">

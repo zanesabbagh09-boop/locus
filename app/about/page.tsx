@@ -77,7 +77,6 @@ const ROOMS: [string, string | null, string][] = [
   ["\\field", "/f/mathematics", "each field has a page of its own: its petal, its papers, its open problems, its journals, its people."],
   ["\\gazette", "/gazette", "one week on locus as an issue of a paper, set like the front of an old journal. the site writes it; any past week has its own."],
   ["\\lists", "/lists", "reading lists: papers in the order they should be read, each with a line on why. on the map, a list is a vine from paper to paper."],
-  ["\\seminars", "/seminars", "a talk on a paper at a set time. the host presents, the room sees the host's page and laser, and questions queue up to be voted on."],
 ];
 
 const QUESTIONS: { q: string; a: ReactNode }[] = [

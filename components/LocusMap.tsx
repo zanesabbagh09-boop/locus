@@ -588,7 +588,7 @@ export default function LocusMap({
         const placed: typeof placing = [];
         for (const word of placing) {
           const clear = placed.every((other) => Math.abs(word.x - other.x) > (word.w + other.w) / 2 || Math.abs(word.y - other.y) > 15);
-          word.span.style.opacity = clear ? String(Math.min(1, Math.max(0.25, 1.5 - word.depth / (c.dist + 2)))) : "0";
+          word.span.style.opacity = clear ? String(Math.min(1, Math.max(word.small ? 0.3 : 0.6, 1.5 - word.depth / (c.dist + 2)))) : "0";
           if (clear) placed.push(word);
         }
       }
@@ -710,7 +710,7 @@ export default function LocusMap({
         {Array.from({ length: Math.max(...Object.values(model.labels).map((l) => l.length), 0) }, (_, i) => {
           const label = model.labels[layout][i];
           return (
-            <span key={i} className={`absolute left-0 top-0 whitespace-nowrap font-mono opacity-0 transition-opacity duration-300 ${label?.small ? "text-[10.5px]" : "text-[12px]"}`} style={{ color: label?.color ?? "#93a1a1" }}>
+            <span key={i} className={`absolute left-0 top-0 whitespace-nowrap rounded-sm bg-black/60 px-1 font-mono opacity-0 transition-opacity duration-300 ${label?.small ? "text-[10.5px]" : "text-[12px]"}`} style={{ color: label?.color ?? "#93a1a1", textShadow: "0 0 3px #000, 0 0 6px #000" }}>
               {label?.text}
             </span>
           );

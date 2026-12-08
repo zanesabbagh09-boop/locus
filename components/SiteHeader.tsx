@@ -4,7 +4,7 @@ import ProfileChip from "@/components/ProfileChip";
 import LogoMark from "@/components/LogoMark";
 import ThemeToggle from "@/components/ThemeToggle";
 import NotificationsLink from "@/components/NotificationsLink";
-import { SidebarBloom, SidebarRecent, SidebarTip } from "@/components/SidebarExtras";
+import { SidebarBloom, SidebarRecent } from "@/components/SidebarExtras";
 type NavKey = "discover" | "locus" | "book" | "problems" | "journals" | "library" | "templates" | "about" | "settings" | "profile" | "notifications";
 
 const NAV_ITEMS: { key: NavKey; label: string; href: string }[] = [
@@ -69,7 +69,6 @@ export default function SiteHeader({ active }: { active?: NavKey }) {
         <NavLinks active={active} />
         <SidebarRecent />
         <SidebarBloom />
-        <SidebarTip />
         <div className="mt-auto flex flex-col gap-3 pt-6">
           <ThemeToggle />
           <ProfileChip active={active} />

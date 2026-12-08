@@ -84,8 +84,7 @@ export function seasonOf(dates: number[], now: number): Season {
   const made = dates.filter((d) => Number.isFinite(d) && d <= now);
   const week = made.filter((d) => d > now - 7 * DAY).length;
   const quiet = made.length ? Math.floor((now - Math.max(...made)) / DAY) : 0;
-  const usual = made.length / Math.max(2, made.length ? (now - Math.min(...made)) / (7 * DAY) : 2); // what a week usually brings
-  const key = !made.length ? "growing" : quiet > 45 ? "dormant" : quiet > 14 ? "resting" : week >= Math.max(3, usual * 1.5) ? "bloom" : "growing";
+  const key: Season["key"] = "growing"; // (the plant used to bloom, rest and go dormant with the week. cut: it only counts now)
   return { key, label: { bloom: "in bloom", growing: "growing", resting: "resting", dormant: "dormant" }[key], week, quiet };
 }
 
@@ -756,7 +755,7 @@ export function buildLocus(data: LocusData, now: number, options: BuildOptions =
   const counts = Object.fromEntries(KINDS.map((k) => [k.key, entities.filter((e) => e.kind === k.key).length])) as Record<Kind, number>;
   const labels: Record<Layout, LocusLabel[]> = {
     plant: [
-      ...FIELDS.map((field, k): LocusLabel => ({ text: inField[k].length ? `${field.toLowerCase()} · ${inField[k].length}` : field.toLowerCase(), at: add(petal(phiOf(k), 1.06, 0, open[k]), [0, 0.07, 0]), color: fieldHex(field), small: inField[k].length === 0 })),
+      ...FIELDS.map((field, k): LocusLabel => ({ text: inField[k].length ? `${field.toLowerCase()} · ${inField[k].length}` : field.toLowerCase(), at: add(petal(phiOf(k), 1.2, 0, open[k]), [0, 0.1, 0]), color: fieldHex(field), small: inField[k].length === 0 })),
       ...(counts.theorem ? [{ text: `the heart · ${counts.theorem} ${counts.theorem === 1 ? "theorem" : "theorems"}`, at: add(HEART, [0, 1.25, 0]) as V3, small: true }] : []),
       { text: "now", at: axis(Y1 - 0.14), small: true, aside: 32 },
       { text: short(first), at: axis(Y0 + 0.12), small: true, aside: 46 },

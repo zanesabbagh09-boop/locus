@@ -62,60 +62,6 @@ export function SidebarRecent() {
   );
 }
 
-// Things locus can do that are easy to miss, one at a time. A new one each day; press it for the next.
-const TIPS = [
-  "click anywhere in the pdf to jump to that line of your source.",
-  "⌘↵ (or ctrl ↵) compiles your paper from anywhere in the editor.",
-  "type \\ in the editor for commands. \\begin{ writes its \\end too.",
-  "paste BibTeX into \\references, and \\cite{ offers your sources.",
-  "⌘⇧F in the editor hides everything but your source.",
-  "drop a .tex file on your library to import it.",
-  "end an idea with a ? and it's posted as a question.",
-  "the ribbon under a post saves it to your library.",
-  "drag the line between the source and the pdf to resize them.",
-  "every flower on locus turns if you drag it.",
-  "\\templates has whole papers to start from.",
-  "graphs can be 3D: drag one to choose the view it's printed from.",
-  "▶ \\replay on any paper plays it back: the source types, the page typesets.",
-  "press the right edge of a page in a paper to leave a note in its margin.",
-  "\\focus has a candle. light it, and write until it burns down.",
-  "every theorem has a card of its own to share. find them in \\thebook.",
-  "state something you can't settle on \\problems. it gets a number.",
-  "your crest is drawn from your account. nobody else has it.",
-  "press \\ anywhere for the command line: \\goto book, \\find, \\new proof.",
-  "\\present turns any paper into a talk: arrow keys, a clock, a laser.",
-  "\\locus is everything here as one map. press ▶ \\grow to watch it grow.",
-  "found a journal on \\journals. you're its editor; authors submit to you.",
-  "any paper can be refereed: a signed report, a verdict, the author's reply.",
-  "a paper's \\proofmap shows which lemma each theorem leans on.",
-  "\\tour on \\locus walks the whole map, from the roots to the petals.",
-  "pick anything on \\locus and ask for its constellation, or a path to something else.",
-  "\\print on \\locus saves the map as a poster, like a star chart.",
-  "every paper has a family tree: what it stands on, and what grew from it.",
-  "make a reading list: papers in the order they should be read. it grows as a vine on \\locus.",
-  "\\gazette is this week on locus, set like an old journal's front page.",
-  "hold a seminar on any paper: you present, the room follows your slides and asks.",
-];
-
-export function SidebarTip() {
-  const [at, setAt] = useState<number | null>(null); // which tip (chosen in the browser: the day decides)
-  useEffect(() => {
-    const frame = requestAnimationFrame(() => setAt(Math.floor(Date.now() / 86_400_000) % TIPS.length));
-    return () => cancelAnimationFrame(frame);
-  }, []);
-  if (at === null) return null;
-  return (
-    <button
-      type="button"
-      onClick={() => setAt((at + 1) % TIPS.length)}
-      title="Another one"
-      className="group mt-5 hidden border-l-2 border-rule-strong py-0.5 pl-3 text-left transition-colors hover:border-accent [@media(min-height:1000px)]:block"
-    >
-      <span className="block font-mono text-[11.5px] text-faint">% did you know</span>
-      <span className="mt-1 block text-[14px] leading-[1.45] text-soft transition-colors group-hover:text-paper">{TIPS[at]}</span>
-    </button>
-  );
-}
 
 // The plant of everything, small (the same data as \locus): a ring marks where the page you're on lives
 // on it. Press it for the whole map. Only when the window is tall enough, and not on the map's own page.

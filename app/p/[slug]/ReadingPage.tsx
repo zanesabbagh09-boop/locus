@@ -17,6 +17,7 @@ import PaperReplay from "@/components/PaperReplay";
 import PaperPresent from "@/components/PaperPresent";
 import PaperExtras from "@/components/PaperExtras";
 import SeminarBar from "@/components/SeminarBar";
+import { FEATURES } from "@/lib/features";
 import ReadingNow from "@/components/ReadingNow";
 import ProofMap from "@/components/ProofMap";
 import RefereeReports from "@/components/RefereeReports";
@@ -476,7 +477,7 @@ function Paper({
         </Link>
       </div>
       <PaperExtras paper={p} me={me} className="mt-3" />
-      <SeminarBar paper={{ id: p.id, slug: p.slug, title: texToPlain(p.title), pdfUrl: p.pdfUrl }} stops={p.sections.flatMap((label, i) => (sectionPages[i] ? [{ label: texToPlain(label), page: sectionPages[i] as number }] : []))} me={me} className="mt-4" />
+      {FEATURES.seminars && <SeminarBar paper={{ id: p.id, slug: p.slug, title: texToPlain(p.title), pdfUrl: p.pdfUrl }} stops={p.sections.flatMap((label, i) => (sectionPages[i] ? [{ label: texToPlain(label), page: sectionPages[i] as number }] : []))} me={me} className="mt-4" />}
       {/* the statements inside it, each with a card (a link and a picture) of its own */}
       {p.fragments.length > 0 && (
         <p className="mt-3 flex flex-wrap items-center gap-x-2 gap-y-2 font-mono text-[12.5px] text-faint">

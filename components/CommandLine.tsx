@@ -27,7 +27,6 @@ const PLACES: Record<string, string> = {
   journals: "/journals",
   gazette: "/gazette",
   lists: "/lists",
-  seminars: "/seminars",
   tour: "/locus?tour=1",
   mathematics: "/f/mathematics",
   physics: "/f/physics",
@@ -104,7 +103,6 @@ export default function CommandLine() {
       { name: "tour", what: "a walk round the map of everything", run: () => go("/locus?tour=1") },
       { name: "gazette", what: "this week on locus, as a paper", run: () => go("/gazette") },
       { name: "lists", what: "reading lists: papers in order", run: () => go("/lists") },
-      { name: "seminars", what: "talks on papers, at set times", run: () => go("/seminars") },
       { name: "library", what: "your documents", run: () => go("/library") },
       {
         name: "random",

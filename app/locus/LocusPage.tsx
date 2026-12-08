@@ -15,8 +15,7 @@ import { buildLocus, colorize, COLOR_BY, FORM, KINDS, LAYOUTS, PLACES, THREAD, t
 import { constellationName, constellationOf, pathBetween } from "@/lib/locus/graph";
 import { tourOf, type TourStop } from "@/lib/locus/tour";
 import { composePoster, saveCanvas } from "@/lib/locus/poster";
-import { markSeen, seenSet } from "@/lib/locus/seen";
-import { startSound, type LocusSound } from "@/lib/locus/sound";
+import { FEATURES } from "@/lib/features";
 import { onPulse, type Pulse } from "@/lib/social/pulse";
 import { texToPlain } from "@/lib/tex/plain";
 
@@ -25,8 +24,7 @@ import { texToPlain } from "@/lib/tex/plain";
 // points by field, by time or by person, recolors them, hides kinds of thing, and the strip along the bottom
 // plays the whole history back. Press any point to see what it is and what it's joined to. From there: its
 // constellation (everything it's joined to, lit and lined), or the shortest path to another thing. \tour
-// walks round it; \print saves the view as a poster; with sound on, every thing has a note; with fog on,
-// what you haven't read yet is dim. When someone makes something while you watch, a spark climbs the stem.
+// walks round it; \print saves the view as a poster.
 
 const clock = () => Date.now();
 const PANEL = "border border-[#33444a] bg-black/80 backdrop-blur-sm";
@@ -39,7 +37,6 @@ const plain = (s: string, most = 60) => {
   const text = texToPlain(s).replace(/\s+/g, " ").trim();
   return text.length > most ? `${text.slice(0, most - 1)}…` : text;
 };
-const FOGGY = new Set<Kind>(["paper", "theorem", "idea", "problem", "journal", "person", "list"]); // what fog can cover
 const STOP_FOR = 8500; // how long the tour stays at each stop
 
 // Which thing a pulse is about, and what to say when it's heard.
@@ -81,14 +78,10 @@ export default function LocusPage() {
   const [tour, setTour] = useState<{ stops: TourStop[]; at: number } | null>(null);
   const [starsOn, setStarsOn] = useState(false); // show the picked thing's constellation
   const [chain, setChain] = useState<{ from: number; to: number | null; path: number[] | null } | null>(null); // a path: from one thing, to another
-  const [fog, setFog] = useState(false);
-  const [seen, setSeen] = useState<Set<string>>(new Set());
-  const [sound, setSound] = useState(false);
   const [ticker, setTicker] = useState<{ key: number; text: string }[]>([]);
   const [printing, setPrinting] = useState(false);
   const [copied, setCopied] = useState(false);
   const map = useRef<LocusHandle>(null);
-  const voice = useRef<LocusSound | null>(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -99,16 +92,8 @@ export default function LocusPage() {
     loadLocus()
       .then((data) => !cancelled && setLoaded({ data, at: clock(), detail: window.innerWidth < 720 ? 0.55 : 1 })) // a phone draws the plant's own shape with fewer points
       .catch(() => !cancelled && setFailed(true));
-    // what you've explored (for the fog), kept up as you read in other tabs
-    const read = () => setSeen(seenSet());
-    const first = requestAnimationFrame(read);
-    window.addEventListener("locus-seen", read);
-    window.addEventListener("storage", read);
     return () => {
       cancelled = true;
-      cancelAnimationFrame(first);
-      window.removeEventListener("locus-seen", read);
-      window.removeEventListener("storage", read);
     };
   }, []);
   const model = useMemo(() => (loaded ? buildLocus(loaded.data, loaded.at, { detail: loaded.detail }) : null), [loaded]);
@@ -125,8 +110,6 @@ export default function LocusPage() {
     setSelected(i);
     if (i === null) setStarsOn(false);
     if (i !== null && fly) setFocus((f) => ({ i, n: (f?.n ?? 0) + 1 }));
-    const e = i !== null ? model?.entities[i] : undefined;
-    if (e) voice.current?.note(e.field, e.kind, e.i);
   };
   // A link here can name a thing (?at=paper:<id>), a person (?who=<id>), a day (?on=2026-11-20), two ends of a
   // path (?from=…&to=…), ask for the thing's constellation (&stars=1) or for the tour (?tour=1): open on it.
@@ -171,20 +154,6 @@ export default function LocusPage() {
   }, [chain, stars]);
   const pose = useMemo<LocusPose | null>(() => (tour ? { n: tour.at, ...tour.stops[tour.at].pose } : null), [tour]);
 
-  // What you've explored: what you've opened, what's yours, and the theorems inside papers you've opened.
-  const explored = useMemo(() => {
-    const set = new Set<number>();
-    if (!model) return { set, share: 0 };
-    let all = 0;
-    for (const e of model.entities) {
-      if (!FOGGY.has(e.kind)) continue;
-      all++;
-      const inside = e.kind === "theorem" ? model.entities[e.links[0]] : undefined;
-      if (seen.has(e.id) || (me && e.authorId === me) || (inside && seen.has(inside.id))) set.add(e.i);
-    }
-    return { set, share: all ? set.size / all : 0 };
-  }, [model, seen, me]);
-
   // How lit each point is: off if its kind is switched off, dimmed if something else is being looked at.
   const state = useMemo(() => {
     if (!model) return new Float32Array(0);
@@ -205,7 +174,6 @@ export default function LocusPage() {
       if (!on) continue;
       let level = 1;
       if (isolate && kind !== FORM && a && a.field !== isolate) level = 0.1;
-      if (fog && kind !== FORM && a && FOGGY.has(a.kind) && !explored.set.has(a.i)) level *= kind === THREAD ? 0.4 : 0.28;
       if (lit) {
         const hit = kind === THREAD ? !!a && !!b && lit.has(a.i) && lit.has(b.i) : !!a && lit.has(a.i);
         level = kind === FORM ? 0.55 : hit ? 1.25 : 0.13;
@@ -214,7 +182,7 @@ export default function LocusPage() {
       out[i] = level;
     }
     return out;
-  }, [model, hidden, isolate, shown, stars, chain, q, found, mine, me, fog, explored]);
+  }, [model, hidden, isolate, shown, stars, chain, q, found, mine, me]);
 
   // Play the history back: from the first thing made here to now.
   useEffect(() => {
@@ -234,28 +202,6 @@ export default function LocusPage() {
     raf = requestAnimationFrame(step);
     return () => cancelAnimationFrame(raf);
   }, [playing]);
-  // With sound on, each thing sounds its note as the playback reaches it.
-  const births = useMemo(() => (model ? model.entities.filter((e) => e.kind !== "person").map((e) => ({ t: (e.date - model.span[0]) / (model.span[1] - model.span[0]), e })).sort((a, b) => a.t - b.t) : []), [model]);
-  const lastNow = useRef(1);
-  useEffect(() => {
-    const before = lastNow.current;
-    lastNow.current = now;
-    if (!playing || !voice.current || now <= before) return;
-    let sounded = 0;
-    for (const birth of births) {
-      if (birth.t <= before) continue;
-      if (birth.t > now || sounded++ >= 4) break;
-      voice.current.note(birth.e.field, birth.e.kind, birth.e.i);
-    }
-  }, [now, playing, births]);
-  useEffect(() => {
-    if (!sound) return;
-    voice.current = startSound();
-    return () => {
-      voice.current?.stop();
-      voice.current = null;
-    };
-  }, [sound]);
 
   // The tour: stay a while at each stop, then go on; at the end, back to the whole view.
   const endTour = useCallback(() => {
@@ -303,7 +249,6 @@ export default function LocusPage() {
   const show = useCallback(
     (pulse: Pulse, e: Entity | undefined) => {
       map.current?.spark(e ? e.i : PLACES.heart, e?.field ? fieldHex(e.field) : "#ffc53d");
-      voice.current?.chime();
       const line = { key: clock() + Math.random(), text: pulseLine(pulse, e) };
       setTicker((lines) => [...lines.slice(-3), line]);
       window.setTimeout(() => setTicker((lines) => lines.filter((l) => l.key !== line.key)), 9000);
@@ -334,7 +279,7 @@ export default function LocusPage() {
     return () => window.clearTimeout(later);
   }, [model, show]);
   const live = !!model;
-  useEffect(() => (live ? onPulse((pulse) => hear.current(pulse)) : undefined), [live]);
+  useEffect(() => (live && FEATURES.pulses ? onPulse((pulse) => hear.current(pulse)) : undefined), [live]);
   // /locus?pulse=demo: what it looks like when people are making things, without waiting for anyone to.
   useEffect(() => {
     if (!model || !new URLSearchParams(window.location.search).get("pulse")) return;
@@ -357,9 +302,6 @@ export default function LocusPage() {
       return next;
     });
   const picked = model && !tour && !chain && selected !== null ? model.entities[selected] : null;
-  useEffect(() => {
-    if (picked && FOGGY.has(picked.kind) && picked.kind !== "paper") markSeen(picked.id); // looked at here: explored (a paper has to be opened)
-  }, [picked]);
   const open = panel ?? (typeof window !== "undefined" && window.innerWidth >= 1024);
   const tallest = model ? Math.max(1, ...model.months.map((m) => m.count)) : 1;
   const things = model ? model.entities.length : 0;
@@ -400,7 +342,7 @@ export default function LocusPage() {
         line: `${now >= 1 ? longDate(model.span[1]) : `as it was on ${longDate(dayShown)}`}  ·  seen from az ${shot.az.toFixed(0)}°, el ${shot.el.toFixed(0)}°  ·  ${LAYOUTS.find((l) => l.key === layout)?.label}`,
         fields: FIELDS.map((f) => ({ name: f.toLowerCase(), color: fieldHex(f), count: fieldCounts[f] })),
         kinds: KINDS.filter((k) => model.counts[k.key] > 0 || k.key === "paper").map((k) => ({ label: k.label, color: k.color, count: model.counts[k.key] })),
-        foot: `${made.toLocaleString()} ${made === 1 ? "thing" : "things"} by ${people} ${people === 1 ? "person" : "people"}  ·  ${model.season.label}`,
+        foot: `${made.toLocaleString()} ${made === 1 ? "thing" : "things"} by ${people} ${people === 1 ? "person" : "people"}`,
       });
       await saveCanvas(poster, `locus-${isoDay(now >= 1 ? model.span[1] : dayShown)}.png`);
     }
@@ -463,10 +405,7 @@ export default function LocusPage() {
                 <button type="button" onClick={startTour} className="text-[#ffc53d] underline-offset-4 hover:underline">
                   {"▶ \\tour"}
                 </button>
-                <span className="text-[#586e75]" title={model.season.key === "bloom" ? "A busy week: the plant is in bloom." : model.season.key === "dormant" ? "Nothing has been made for a long while: it has drooped and gone grey." : model.season.key === "resting" ? "A quiet few weeks: it's resting." : "Things are being made: it's growing."}>
-                  % {model.season.label}
-                  {model.season.week > 0 ? ` · ${model.season.week} this week` : model.season.quiet > 14 ? ` · quiet for ${model.season.quiet} days` : ""}
-                </span>
+                {model.season.week > 0 && <span className="text-[#586e75]">% {model.season.week} made this week</span>}
               </p>
             </div>
           )}
@@ -561,21 +500,10 @@ export default function LocusPage() {
                 </label>
                 <p className={`mt-3.5 ${HEAD}`}>more</p>
                 <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
-                  <button type="button" aria-pressed={sound} onClick={() => setSound(!sound)} title="A low drone, and a note for each thing: every field has its own. \grow plays the site's history as a tune." className={chip(sound)}>
-                    sound
-                  </button>
-                  <button type="button" aria-pressed={fog} onClick={() => setFog(!fog)} title="Dim what you haven't read yet (remembered in this browser)" className={chip(fog)}>
-                    fog
-                  </button>
                   <button type="button" onClick={print} disabled={printing} title="Save this view as a poster (a PNG), with a legend and the date" className={chip(false)}>
                     {printing ? "drawing…" : "\\print"}
                   </button>
                 </div>
-                {fog && (
-                  <p className="mt-2 font-mono text-[11px] leading-4 text-[#586e75]">
-                    % you&apos;ve explored <span className="text-[#ffc53d]">{Math.round(explored.share * 100)}%</span> of it. open a paper and it clears.
-                  </p>
-                )}
                 <button type="button" onClick={() => (map.current?.reset(), setSelected(null), setIsolate(null), setQuery(""), setChain(null), setStarsOn(false))} className="mt-3 font-mono text-[11.5px] text-[#93a1a1] underline-offset-4 hover:text-[#ffc53d] hover:underline">
                   reset the view
                 </button>

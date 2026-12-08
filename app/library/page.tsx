@@ -9,10 +9,10 @@ import MathText from "@/components/MathText";
 import { DocFlower } from "@/components/Petals";
 import HowItWorks from "@/components/HowItWorks";
 import CrestMark from "@/components/Crest";
-import { BUTTON, ERROR, HINT, PRIMARY, SMALL } from "@/components/panelUi";
+import { BUTTON, ERROR, HINT, INPUT, PRIMARY, SMALL } from "@/components/panelUi";
 import { documentStore, indexedDbStore, supabaseStore, type TheoremDocument } from "@/lib/documents";
 import { importLegacyDraft } from "@/lib/documents/importLegacyDraft";
-import { importTexFiles } from "@/lib/documents/importTex";
+import { documentFromTex, importTexFiles } from "@/lib/documents/importTex";
 import { createClient } from "@/lib/supabase/client";
 import { getPublicationsByIds, getPublishedSlugsByDocument, type PublicationSummary } from "@/lib/publications";
 import { getIdeasByIds, type Idea } from "@/lib/ideas";
@@ -198,6 +198,7 @@ export default function LibraryPage() {
   const [owner, setOwner] = useState<{ id: string; name: string } | null>(null); // whose library (signed in): for the bookplate
   const [savedPosts, setSavedPosts] = useState<SavedPost[]>([]); // papers and ideas you saved on Discover
   const [importing, setImporting] = useState(false);
+  const [arxiv, setArxiv] = useState(""); // an arXiv link or number, to import
   const [importNote, setImportNote] = useState<{ text: string; error?: boolean } | null>(null);
   const [dragging, setDragging] = useState(false); // a file is being held over the page
   const fileInput = useRef<HTMLInputElement>(null);
@@ -263,6 +264,29 @@ export default function LibraryPage() {
       error: kept === 0,
     });
     refresh();
+  }
+  // A paper on arXiv, by its link or number: the server fetches its source and makes it one .tex file.
+  async function importArxiv() {
+    const asked = arxiv.trim();
+    if (!asked || importing) return;
+    setImporting(true);
+    setImportNote(null);
+    try {
+      const got = await fetch(`/api/arxiv?id=${encodeURIComponent(asked)}`);
+      const answer = (await got.json().catch(() => null)) as { tex?: string; name?: string; id?: string; error?: string } | null;
+      if (!got.ok || !answer?.tex) throw new Error(answer?.error || "That paper couldn't be imported.");
+      const item = documentFromTex(`% imported from arXiv:${answer.id}\n${answer.tex}`, answer.name || "arxiv.tex");
+      await documentStore.save(item.document);
+      setArxiv("");
+      const left = item.left.filter((x) => !x.includes("\\input"));
+      if (left.length === 0) return router.push(`/documents/${item.document.id}`);
+      setImportNote({ text: `imported arXiv:${answer.id}. not brought along: ${left.join(", ")} (add images in the editor's \\images tab). publish it here only if it's yours.` });
+      refresh();
+    } catch (e) {
+      setImportNote({ text: e instanceof Error ? e.message : "That paper couldn't be imported.", error: true });
+    } finally {
+      setImporting(false);
+    }
   }
   const holdsFiles = (e: DragEvent) => Array.from(e.dataTransfer.types).includes("Files");
   async function unsave(post: SavedPost) {
@@ -383,8 +407,20 @@ export default function LibraryPage() {
               />
               {documents !== null && <span className={HINT}>% {signedIn ? "in your account, on every device" : "stored in this browser"}</span>}
             </div>
+            <form
+              className="mt-4 flex max-w-xl items-center gap-2"
+              onSubmit={(e) => {
+                e.preventDefault();
+                importArxiv();
+              }}
+            >
+              <input value={arxiv} onChange={(e) => setArxiv(e.target.value)} aria-label="An arXiv link or number" placeholder="or paste an arXiv link: arxiv.org/abs/2301.01234" className={`${INPUT} min-w-0 flex-1 font-mono !text-[13px]`} />
+              <button type="submit" className={BUTTON} disabled={importing || !arxiv.trim()}>
+                {importing && arxiv.trim() ? "fetching…" : "↓ from arXiv"}
+              </button>
+            </form>
             <p className={`mt-3 max-w-xl ${importNote ? (importNote.error ? ERROR : "font-mono text-[12px] leading-5 text-muted") : HINT}`} role={importNote ? "status" : undefined}>
-              {importNote ? importNote.text : dragging ? "% let go, and it's imported." : "% have a paper somewhere else? import its .tex file, or drop it anywhere on this page."}
+              {importNote ? importNote.text : dragging ? "% let go, and it's imported." : "% have a paper somewhere else? import its .tex file (or drop it anywhere on this page), or bring your own paper over from arXiv."}
             </p>
           </div>
           <div className="flex flex-col items-center">

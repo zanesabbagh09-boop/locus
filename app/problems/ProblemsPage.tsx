@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useState, type CSSProperties } from "react";
 import { texToPlain } from "@/lib/tex/plain";
 import Ceremony from "@/components/Ceremony";
+import { FEATURES } from "@/lib/features";
 import { markSeen } from "@/lib/locus/seen";
 import Link from "next/link";
 import SiteHeader from "@/components/SiteHeader";
@@ -376,7 +377,7 @@ export default function ProblemsPage() {
   const changed = useCallback((p: Problem, paper: PublicationSummary | null) => {
     setProblems((all) => (all ?? []).map((x) => (x.no === p.no ? p : x)));
     if (paper) setPapers((all) => ({ ...all, [paper.id]: paper }));
-    if (paper && p.status !== "open") setCeremony({ problem: p, paper });
+    if (FEATURES.ceremony && paper && p.status !== "open") setCeremony({ problem: p, paper });
   }, []);
   const gone = useCallback((no: number) => setProblems((all) => (all ?? []).filter((x) => x.no !== no)), []);
   // Your credence on a problem: shown at once, saved behind it.

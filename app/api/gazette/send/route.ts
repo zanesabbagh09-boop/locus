@@ -1,0 +1,63 @@
+import { createClient } from "@supabase/supabase-js";
+import { gazetteEmail, gazetteOf, weekBefore, weekOf } from "@/lib/gazette";
+import { loadLocus } from "@/lib/locus/data";
+import { SITE_URL } from "@/lib/site";
+
+// The Monday timer (vercel.json) calls this: it writes last week's issue of the gazette and emails it to
+// everyone on the list (scripts/sql/gazette.sql), once. A quiet week isn't sent. Each email ends with that
+// person's own unsubscribe link. It needs RESEND_API_KEY, SUPABASE_SERVICE_ROLE_KEY and CRON_SECRET set on
+// the host; without them it says what's missing and sends nothing.
+// ?dry=1 does everything but send (and doesn't mark the week as sent): it answers with what it would do.
+const FROM = process.env.GAZETTE_FROM || "The Locus Gazette <gazette@locus.pub>";
+const say = (status: number, body: Record<string, unknown>) => Response.json(body, { status, headers: { "cache-control": "no-store" } });
+const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/"/g, "&quot;");
+
+export async function GET(request: Request) {
+  const secret = process.env.CRON_SECRET;
+  const missing = [!process.env.RESEND_API_KEY && "RESEND_API_KEY", !process.env.SUPABASE_SERVICE_ROLE_KEY && "SUPABASE_SERVICE_ROLE_KEY", !secret && "CRON_SECRET"].filter(Boolean);
+  if (missing.length > 0) return say(503, { sent: 0, why: `not set up: ${missing.join(", ")} missing on the host` });
+  if (request.headers.get("authorization") !== `Bearer ${secret}`) return say(401, { sent: 0, why: "not the timer" });
+  const dry = new URL(request.url).searchParams.get("dry") === "1";
+
+  const week = weekBefore(weekOf(Date.now())); // the week that just ended
+  const issue = gazetteOf(await loadLocus(true), week);
+  if (issue.quiet) return say(200, { sent: 0, week: week.key, why: "a quiet week: nothing to send" });
+
+  const db = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.SUPABASE_SERVICE_ROLE_KEY!, { auth: { persistSession: false, autoRefreshToken: false } });
+  const { data: already, error: asked } = await db.from("gazette_sent").select("week").eq("week", week.key).maybeSingle();
+  if (asked) return say(503, { sent: 0, why: "the list isn't set up (run scripts/sql/gazette.sql)" });
+  if (already) return say(200, { sent: 0, week: week.key, why: "already sent" });
+  const { data: people, error } = await db.from("gazette_subscribers").select("email, token").limit(5000);
+  if (error) return say(503, { sent: 0, why: "the list couldn't be read" });
+  if (!people || people.length === 0) return say(200, { sent: 0, week: week.key, why: "nobody is subscribed" });
+
+  const dated = `week of ${new Date(week.start).toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric", timeZone: "UTC" })}`;
+  const mail = gazetteEmail(issue, SITE_URL, dated);
+  if (dry) return say(200, { sent: 0, week: week.key, would: people.length, subject: mail.subject });
+  // marked as sent first: if the timer fires twice, the second one stops above instead of sending again
+  const { error: mark } = await db.from("gazette_sent").insert({ week: week.key, recipients: people.length });
+  if (mark) return say(200, { sent: 0, week: week.key, why: "already being sent" });
+
+  let sent = 0;
+  for (let i = 0; i < people.length; i += 100) {
+    const batch = people.slice(i, i + 100).map((p) => {
+      const leave = `${SITE_URL}/gazette/unsubscribe?t=${p.token}`;
+      return {
+        from: FROM,
+        to: [String(p.email)],
+        subject: mail.subject,
+        text: `${mail.text}\n\n--\nYou asked for the gazette by email on locus. To stop: ${leave}`,
+        html: `${mail.html}<p style="max-width:620px;margin:0 auto;padding:0 20px 24px;font-family:Georgia,serif;font-size:12px;color:#888">You asked for the gazette by email on locus. <a href="${esc(leave)}" style="color:#888">Stop getting it</a>.</p>`,
+        headers: { "List-Unsubscribe": `<${leave}>` },
+      };
+    });
+    const got = await fetch("https://api.resend.com/emails/batch", {
+      method: "POST",
+      headers: { authorization: `Bearer ${process.env.RESEND_API_KEY}`, "content-type": "application/json", "idempotency-key": `gazette-${week.key}-${i}` },
+      body: JSON.stringify(batch),
+    }).catch(() => null);
+    if (got?.ok) sent += batch.length;
+  }
+  await db.from("gazette_sent").update({ recipients: sent }).eq("week", week.key);
+  return say(200, { sent, of: people.length, week: week.key });
+}
