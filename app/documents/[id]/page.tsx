@@ -119,6 +119,17 @@ const EDITOR_TABS = [
   ["images", "\\images"],
   ["references", "\\references"],
 ] as const;
+// The \keys list in the header: [what you press, what it does].
+const EDITOR_KEYS: [string, string][] = [
+  ["⌘↵", "compile now (⌘S does too; ctrl on Windows)"],
+  ["\\", "autocomplete: commands, \\begin{ with its \\end, \\ref{ and \\cite{"],
+  ["click a line", "lights that line in the pdf"],
+  ["click the pdf", "goes to that line of the source"],
+  ["⌥↵", "shows your line in the pdf, even when the pdf is hidden"],
+  ["⌘⇧F", "focus mode: just the source"],
+  ["drag the divider", "more room for the source, or for the pdf"],
+  ["‹", "puts the project panel away"],
+];
 const LAYOUT = "locus-editor-layout"; // where the panel sizes are remembered (this browser)
 const PDF_WIDTH = 42; // the PDF's share of the width, in percent, until the divider is dragged
 const NO_PACKAGE = { line: "", test: /^/ }; // for snippets that need nothing loaded (a \cite)
@@ -704,6 +715,23 @@ useEffect(() => {
             <kbd className="hidden font-mono text-[11px] opacity-60 md:inline">⌘↵</kbd>
           </button>
           <div className="hidden items-center gap-2 md:flex">
+            {/* what the editor can do, at a glance */}
+            <details className="relative">
+              <summary title="What the editor can do" className={`${HEAD_BTN} cursor-pointer list-none [&::-webkit-details-marker]:hidden`}>
+                \keys
+              </summary>
+              <div className="absolute right-0 top-full z-40 mt-1 w-[360px] border border-rule bg-ink p-4 shadow-[0_12px_40px_rgba(0,0,0,0.4)]">
+                <p className="font-mono text-[12px] text-faint">% the editor, at a glance</p>
+                <dl className="mt-3 grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-2">
+                  {EDITOR_KEYS.map(([key, what]) => (
+                    <div key={key} className="contents">
+                      <dt className="whitespace-nowrap font-mono text-[12.5px] text-accent">{key}</dt>
+                      <dd className="text-[14px] leading-5 text-soft">{what}</dd>
+                    </div>
+                  ))}
+                </dl>
+              </div>
+            </details>
             <button onClick={toggleFocus} aria-pressed={focus} title={focus ? "Bring the panels back (⌘⇧F)" : "Just the source (⌘⇧F)"} className={`${HEAD_BTN} ${focus ? "border-accent text-accent" : ""}`}>
               {focus ? "\\unfocus" : "\\focus"}
             </button>

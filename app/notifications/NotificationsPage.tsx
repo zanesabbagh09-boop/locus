@@ -107,7 +107,7 @@ export default function NotificationsPage() {
               </dl>
             )}
           </div>
-          <figure className="flex flex-col items-center">
+          <figure className="flex min-w-0 flex-col items-center">
             <Rose
               petals={KINDS.map((k) => ({ key: k.key, label: k.label, color: k.color, count: counts[k.key] }))}
               active={only}

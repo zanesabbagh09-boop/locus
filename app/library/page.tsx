@@ -7,6 +7,7 @@ import SiteHeader from "@/components/SiteHeader";
 import SiteFooter from "@/components/SiteFooter";
 import MathText from "@/components/MathText";
 import { DocFlower } from "@/components/Petals";
+import HowItWorks from "@/components/HowItWorks";
 import { BUTTON, ERROR, HINT, PRIMARY, SMALL } from "@/components/panelUi";
 import { documentStore, indexedDbStore, supabaseStore, type TheoremDocument } from "@/lib/documents";
 import { importLegacyDraft } from "@/lib/documents/importLegacyDraft";
@@ -358,6 +359,9 @@ export default function LibraryPage() {
               <Link href="/create" className={PRIMARY}>
                 + new document
               </Link>
+              <Link href="/templates" className={BUTTON}>
+                from a template
+              </Link>
               <button type="button" className={BUTTON} disabled={importing} onClick={() => fileInput.current?.click()}>
                 {importing ? "importing…" : "↑ import .tex"}
               </button>
@@ -405,12 +409,25 @@ export default function LibraryPage() {
         )}
 
         {documents !== null && count === 0 && (
-          <div className="mt-10 border-l-2 border-rule-strong py-1 pl-5">
-            <p className="text-[17px] text-soft">No documents yet.</p>
-            <p className={`mt-1 ${HINT}`}>% \create opens the editor with a fresh paper to write into.</p>
-            <Link href="/create" className={`mt-4 inline-block ${PRIMARY}`}>
-              start your first →
-            </Link>
+          <div className="mt-10">
+            <HowItWorks
+              note="nothing here yet"
+              heading="your first paper is a few lines away."
+              actions={
+                <>
+                  <Link href="/create" className={PRIMARY}>
+                    start your first →
+                  </Link>
+                  <Link href="/templates" className={BUTTON}>
+                    from a template
+                  </Link>
+                  <button type="button" className={BUTTON} disabled={importing} onClick={() => fileInput.current?.click()}>
+                    ↑ import .tex
+                  </button>
+                  <span className={HINT}>% \create opens the editor with a fresh paper to write into.</span>
+                </>
+              }
+            />
           </div>
         )}
 

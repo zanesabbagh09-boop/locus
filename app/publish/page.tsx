@@ -323,12 +323,42 @@ export default function PublishPage() {
               ))}
             </ul>
           )}
+          {/* what publishing does, in three steps: the same flower, opening */}
+          <ol className="mt-6 grid gap-4 md:grid-cols-3">
+            {(
+              [
+                ["\\draft", 0.1, "Your document. Private: only you can open it, and you can keep changing it."],
+                ["\\publish", 0.55, "A copy is frozen as it is now, and gets a link of its own. Your draft stays yours."],
+                ["\\discover", 1, "The copy becomes a light on the flower, where people endorse it, discuss it and build on it."],
+              ] as const
+            ).map(([cmd, open, text], i) => (
+              <li key={cmd} className="relative flex items-start gap-4 border border-rule px-4 py-4">
+                <span className="shrink-0">
+                  <StepFlower steps={FIELDS.map((f, k) => ({ key: f, done: open === 1 || (open > 0.5 && k % 2 === 0), color: fieldColor(f) }))} size={76} title={`Step ${i + 1}`} />
+                </span>
+                <span className="min-w-0">
+                  <span className="block font-mono text-[13px] text-paper">
+                    <span className="text-faint">{i + 1}.</span> {cmd}
+                  </span>
+                  <span className="mt-1.5 block text-[15px] leading-6 text-soft">{text}</span>
+                </span>
+                {i < 2 && (
+                  <span aria-hidden="true" className="absolute -right-[13px] top-1/2 z-10 hidden -translate-y-1/2 bg-ink px-0.5 font-mono text-accent md:block">
+                    →
+                  </span>
+                )}
+              </li>
+            ))}
+          </ol>
           <p className="mt-5 max-w-2xl text-[16px] leading-7 text-soft">
             A paper is published from the editor: open a document and press <span className="font-mono text-[14px] text-paper">\publish</span> in its top bar. Publishing freezes a copy; your draft stays yours to keep editing.
           </p>
           <div className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-2">
             <Link href="/create" className={BUTTON}>
               + new document
+            </Link>
+            <Link href="/templates" className={BUTTON}>
+              start from a template
             </Link>
             {drafts.length > 3 && (
               <Link href="/library" className={SMALL}>

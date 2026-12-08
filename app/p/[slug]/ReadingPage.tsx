@@ -12,6 +12,7 @@ import MathText from "@/components/MathText";
 import Discussion from "@/components/Discussion";
 import BuildOnBox from "@/components/BuildOnBox";
 import PostActions from "@/components/PostActions";
+import OneTimeHint from "@/components/OneTimeHint";
 import LogoMark from "@/components/LogoMark";
 import { IdeaPost } from "@/components/FeedCards";
 import { fieldColor, fieldHex } from "@/lib/fields";
@@ -335,6 +336,12 @@ function Paper({
         </div>
       )}
 
+      {/* what this page can do, pointed out once */}
+      <OneTimeHint id="reader" className="mt-8">
+        % reading on locus: the paper is part of the page, so just scroll.
+        <br />% {p.sections?.length ? "press a section in \\contents to jump to it. " : ""}the bar above the paper zooms it, widens it, and fills the screen.
+        <br />% the text is real: select it, copy it, or find in it with ⌘F.
+      </OneTimeHint>
       {/* the paper itself, part of the page; its contents and ★ figure keep you company beside it */}
       <div className={`mt-10 grid gap-x-10 gap-y-8 ${wide ? "" : "lg:grid-cols-[minmax(0,1fr)_250px]"}`}>
         <section aria-label="The paper" className="min-w-0">

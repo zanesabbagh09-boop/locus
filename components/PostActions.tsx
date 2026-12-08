@@ -89,7 +89,7 @@ export const Icon = {
   userPlus: () => svg(<><circle cx="9" cy="8" r="3.5" /><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6M18 8v6M15 11h6" /></>),
   userCheck: () => svg(<><circle cx="9" cy="8" r="3.5" /><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6M15.5 11l2 2 3.5-3.5" /></>),
   send: () => svg(<path d="M4 12l16-8-6 16-2.5-6.5z" />),
-  gear: () => svg(<><circle cx="12" cy="12" r="3.2" /><path d="M12 3v2.5M12 18.5V21M3 12h2.5M18.5 12H21M5.6 5.6l1.8 1.8M16.6 16.6l1.8 1.8M5.6 18.4l1.8-1.8M16.6 7.4l1.8-1.8" /></>),
+  gear: () => svg(<path fill="currentColor" fillRule="evenodd" strokeWidth="1.2" d="M19.29 10.25L21.81 10.68L21.81 13.32L19.29 13.75L18.39 15.92L19.87 18.01L18.01 19.87L15.92 18.39L13.75 19.29L13.32 21.81L10.68 21.81L10.25 19.29L8.08 18.39L5.99 19.87L4.13 18.01L5.61 15.92L4.71 13.75L2.19 13.32L2.19 10.68L4.71 10.25L5.61 8.08L4.13 5.99L5.99 4.13L8.08 5.61L10.25 4.71L10.68 2.19L13.32 2.19L13.75 4.71L15.92 5.61L18.01 4.13L19.87 5.99L18.39 8.08ZM15.2 12a3.2 3.2 0 1 0-6.4 0a3.2 3.2 0 1 0 6.4 0Z" />), // a cog: eight teeth around a hub, filled like the other icons
 };
 
 // A bare icon: gray at rest, the field color when hovered or on. The label shows on hover / keyboard focus, and is what screen readers hear.

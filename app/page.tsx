@@ -13,6 +13,7 @@ import BuildOnBox from "@/components/BuildOnBox";
 import { type CloudItem } from "@/components/PointCloud";
 import Flower from "@/components/Flower";
 import Feed, { type FeedHandle, type FeedPost } from "@/components/Feed";
+import HowItWorks from "@/components/HowItWorks";
 import { listPublications, searchPublications, PUBLICATIONS_PAGE, type PublicationSummary } from "@/lib/publications";
 import { listIdeas, deleteIdea, searchIdeas, IDEAS_PAGE, type Idea } from "@/lib/ideas";
 import { fold, searchable, searchScore, searchTerms, serverTerm } from "@/lib/search";
@@ -105,6 +106,7 @@ export default function Home() {
   const [loadingOlder, setLoadingOlder] = useState(false);
   const feedRef = useRef<FeedHandle>(null);
   const [followees, setFollowees] = useState<Set<string>>(new Set());
+  const [intro, setIntro] = useState(false); // the "what locus is" strip: for visitors who aren't signed in
   const [saves, setSaves] = useState<Set<string>>(new Set()); // the posts you've saved, as "paper:<id>"
   useEffect(() => {
     if (myUserId) myFollowees(myUserId).then(setFollowees).catch(() => {});
@@ -298,7 +300,15 @@ export default function Home() {
   useEffect(() => {
     createClient()
       .auth.getSession()
-      .then(({ data }) => setMyUserId(data.session?.user.id ?? null));
+      .then(({ data }) => {
+        setMyUserId(data.session?.user.id ?? null);
+        // Not signed in, and hasn't put it away: show what locus is, under the flower.
+        let hidden = false;
+        try {
+          hidden = localStorage.getItem("locus-intro-hidden") !== null;
+        } catch {}
+        setIntro(!data.session && !hidden);
+      });
   }, []);
 
   // Load everything once (the point cloud needs it all); the field filter then works instantly.
@@ -629,6 +639,33 @@ export default function Home() {
           the feed ↓
         </a>
       </div>
+      {intro && (
+        <section aria-label="What locus is" className="mx-auto max-w-[1180px] px-6 pt-10">
+          <HowItWorks
+            heading="write research, watch it typeset as you type, and publish it here."
+            onHide={() => {
+              try {
+                localStorage.setItem("locus-intro-hidden", "1");
+              } catch {}
+              setIntro(false);
+            }}
+            actions={
+              <>
+                <Link href="/create" className="border border-accent bg-accent px-4 py-2 font-mono text-[13.5px] lowercase text-ink transition-colors hover:bg-transparent hover:text-accent">
+                  \create a document →
+                </Link>
+                <Link href="/templates" className="border border-rule-strong px-4 py-2 font-mono text-[13.5px] lowercase text-soft transition-colors hover:border-accent hover:text-accent">
+                  start from a template
+                </Link>
+                <Link href="/about" className="font-mono text-[13px] text-accent underline-offset-4 hover:underline">
+                  how it works, in full →
+                </Link>
+                <span className="font-mono text-[12px] text-faint">% free. no account needed to write.</span>
+              </>
+            }
+          />
+        </section>
+      )}
       <section id="feed" className="locus-feed mx-auto max-w-[1180px] overflow-x-clip px-6 pb-24" {...pointing}>
         {bar}
         {notices}
