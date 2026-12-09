@@ -68,7 +68,7 @@ function Content() {
   if (!field)
     return (
       <main className="min-h-screen bg-ink text-paper">
-        <SiteHeader />
+        <SiteHeader active="paper" />
         <section className="mx-auto max-w-[1080px] px-6 pb-24 pt-12 lg:px-12 lg:pt-16">
           <p className={H2}>{"\\field"}</p>
           <h1 className="mt-5 text-5xl leading-none">no such field.</h1>
@@ -87,7 +87,7 @@ function Content() {
   const open = view?.problems.filter((p) => p.status === "open") ?? [];
   return (
     <main className="min-h-screen bg-ink text-paper">
-      <SiteHeader />
+      <SiteHeader active="paper" />
       {/* its petal, lit, on the plant of everything */}
       <div className="relative border-b border-rule bg-black">
         <MiniLocus field={field} mode="embed" detail={0.5} speed={0.5} pose={pose} className="h-[300px] w-full sm:h-[360px]" />

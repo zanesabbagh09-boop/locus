@@ -118,7 +118,7 @@ function Content() {
 
   return (
     <main className="min-h-screen bg-ink text-paper">
-      <SiteHeader />
+      <SiteHeader active="lists" />
       <section className="mx-auto max-w-[900px] px-6 pb-24 pt-12 lg:px-12 lg:pt-16">
         <p className="font-mono text-[13px] text-muted">
           <Link href="/lists" className="underline-offset-4 hover:text-paper hover:underline">

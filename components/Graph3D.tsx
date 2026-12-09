@@ -4,6 +4,8 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import type { GraphSpec } from "@/lib/graphs/types";
 import { DEFAULT_VIEW, heightColor, niceTicks, prepare3D, viewOf, type View } from "@/lib/graphs/three";
 import { seriesColor } from "@/lib/graphs/colors";
+import { BLUEPRINT } from "@/lib/graphs/blueprint";
+import { withParam } from "@/lib/graphs/expr";
 
 // A 3D graph on screen: surfaces z = f(x, y) and curves through space, inside a box of axes.
 // Drag it to turn it (and, with a mouse, to tip it); double-click to go back to the starting view.
@@ -23,25 +25,30 @@ type Props = {
   onView?: (view: View) => void; // you turned it: the editor saves this as the PDF's view
 };
 
-export default function Graph3D({ graph, color = "#268bd2", width = 480, height = 300, compact = false, onView }: Props) {
+export default function Graph3D({ graph, color = "#268bd2", width = 480, height = 300, compact = false, onView, at = 1 }: Props & { at?: number }) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
-  const P = useMemo(() => prepare3D(graph), [graph]);
+  const P = useMemo(() => withParam(at, () => prepare3D(graph)), [graph, at]); // (at: what the letter a is worth in this frame, for a moving graph)
   const saved = viewOf(graph);
-  const live = useRef({ az: saved.az, el: saved.el, dragging: false, P, color, compact, start: 0, drawn: false });
+  const live = useRef({ az: saved.az, el: saved.el, dragging: false, P, color, compact, start: 0, drawn: false, blue: graph.look === "blueprint" });
   const [turned, setTurned] = useState(false);
   const paintRef = useRef<() => void>(() => {});
 
-  // New numbers or a saved view from outside: take them, and repaint.
+  // New numbers from outside: take them, and repaint.
   useEffect(() => {
     live.current.P = P;
     live.current.color = color;
+    live.current.blue = graph.look === "blueprint";
     live.current.compact = compact;
-    if (!live.current.dragging) {
-      live.current.az = saved.az;
-      live.current.el = saved.el;
-    }
     paintRef.current();
-  }, [P, color, compact, saved.az, saved.el]);
+  }, [P, color, compact, graph.look]);
+  // (the view is only taken when it changes, not with every new set of numbers: a moving graph gets new
+  // numbers thirty times a second, and that mustn't undo the turn you've given it)
+  useEffect(() => {
+    if (live.current.dragging) return;
+    live.current.az = saved.az;
+    live.current.el = saved.el;
+    paintRef.current();
+  }, [saved.az, saved.el]);
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -59,7 +66,9 @@ export default function Graph3D({ graph, color = "#268bd2", width = 480, height 
       const now = performance.now();
       if (!live.current.start) live.current.start = now;
       const reveal = calm ? 1 : Math.min(1, (now - live.current.start) / 1100); // it draws itself in, sweeping along x
-      const css = getComputedStyle(document.documentElement);
+      const css = getComputedStyle(canvas); // (from the canvas, not the page: a blueprint sheet around it sets its own colors)
+      const blue = live.current.blue;
+      const colorOf = (s: { color?: string }, slot: number) => (blue ? seriesColor(s, slot, BLUEPRINT.chalk, BLUEPRINT.extras) : seriesColor(s, slot, live.current.color));
       const v = (name: string, fallback: string) => css.getPropertyValue(name).trim() || fallback;
       const FAINT = v("--color-faint", "#586e75");
       const MUTED = v("--color-muted", "#839496");
@@ -135,7 +144,7 @@ export default function Graph3D({ graph, color = "#268bd2", width = 480, height 
       const items: Item[] = [];
       const span = P.z[1] - P.z[0];
       for (const { s, slot, n, z } of P.surfaces) {
-        const base = seriesColor(s, slot, live.current.color);
+        const base = colorOf(s, slot);
         const look = s.look ?? "height";
         const solid: [number, number, number] = [1, 3, 5].map((o) => parseInt(base.slice(o, o + 2), 16)) as [number, number, number];
         const X: number[] = [];
@@ -172,7 +181,7 @@ export default function Graph3D({ graph, color = "#268bd2", width = 480, height 
             const facing = Math.abs(near(nxv, nyv, nzv)) / Math.hypot(nxv, nyv, nzv);
             const shade = 0.58 + 0.42 * Math.pow(facing, 0.7);
             const f = (mid / ZS + 1) / 2;
-            const rgb = look === "height" ? heightColor(f) : solid;
+            const rgb = look === "height" && !blue ? heightColor(f) : solid; // (on a blueprint a surface is one color: a sheet of chalk)
             const fill = `rgb(${Math.round(rgb[0] * shade)},${Math.round(rgb[1] * shade)},${Math.round(rgb[2] * shade)})`;
             const xs = [px(X[i], Y[j]), px(X[i + 1], Y[j]), px(X[i + 1], Y[j + 1]), px(X[i], Y[j + 1])];
             const ys = [py(X[i], Y[j], Z00), py(X[i + 1], Y[j], Z10), py(X[i + 1], Y[j + 1], Z11), py(X[i], Y[j + 1], Z01)];
@@ -190,6 +199,15 @@ export default function Graph3D({ graph, color = "#268bd2", width = 480, height 
                   ctx.strokeStyle = `rgb(${rgb[0]},${rgb[1]},${rgb[2]})`;
                   ctx.lineWidth = 0.9;
                   ctx.stroke();
+                } else if (blue) {
+                  // a see-through sheet with its mesh showing, brighter where it faces you
+                  ctx.globalAlpha = 0.1 + 0.2 * shade;
+                  ctx.fillStyle = `rgb(${rgb[0]},${rgb[1]},${rgb[2]})`;
+                  ctx.fill();
+                  ctx.globalAlpha = 0.5;
+                  ctx.strokeStyle = `rgb(${rgb[0]},${rgb[1]},${rgb[2]})`;
+                  ctx.lineWidth = 0.7;
+                  ctx.stroke();
                 } else {
                   ctx.globalAlpha = 0.94;
                   ctx.fillStyle = fill;
@@ -205,7 +223,7 @@ export default function Graph3D({ graph, color = "#268bd2", width = 480, height 
         }
       }
       for (const { s, slot, pts } of P.curves) {
-        const c = seriesColor(s, slot, live.current.color);
+        const c = colorOf(s, slot);
         const wd = Math.min(6, Math.max(1, s.width ?? 2));
         const upTo = Math.floor((pts.length - 1) * reveal);
         for (let i = 0; i < upTo; i++) {
@@ -283,7 +301,7 @@ export default function Graph3D({ graph, color = "#268bd2", width = 480, height 
         ctx.textAlign = "left";
         for (const x of named) {
           const label = plain(x.s.label).trim().slice(0, 28);
-          ctx.fillStyle = seriesColor(x.s, x.slot, live.current.color);
+          ctx.fillStyle = colorOf(x.s, x.slot);
           ctx.beginPath();
           ctx.arc(lx + 4, h - 10, 3.5, 0, Math.PI * 2);
           ctx.fill();
@@ -320,6 +338,24 @@ export default function Graph3D({ graph, color = "#268bd2", width = 480, height 
       paintRef.current = () => {};
     };
   }, [graph.xLabel, graph.yLabel, graph.zLabel]);
+
+  // Spinning: it turns slowly by itself, and stops for good once you take hold of it.
+  const spin = graph.spin === true && !turned;
+  useEffect(() => {
+    if (!spin || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    let frame = 0;
+    let last = performance.now();
+    const step = (now: number) => {
+      frame = requestAnimationFrame(step);
+      const dt = Math.min(0.1, (now - last) / 1000);
+      last = now;
+      if (live.current.dragging) return;
+      live.current.az = (live.current.az + 14 * dt) % 360;
+      paintRef.current();
+    };
+    frame = requestAnimationFrame(step);
+    return () => cancelAnimationFrame(frame);
+  }, [spin]);
 
   const drag = useRef<{ x: number; y: number; touch: boolean; moved: number } | null>(null);
   const what = [...P.surfaces.map((x) => `the surface z = ${x.s.expr}`), ...P.curves.map(() => "a curve through space")].join(", ") || "nothing yet";

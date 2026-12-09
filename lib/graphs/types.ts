@@ -109,6 +109,9 @@ export type GraphSpec = {
   yLog?: boolean;
   notes?: GraphNote[];
   glow?: boolean; // on screen: lines and dots glow (off unless turned on)
+  motion?: { from: number; to: number; seconds: number }; // the graph moves: the letter a in its formulas sweeps from → to and back (lib/graphs/motion.ts)
+  spin?: boolean; // 3D, on screen: it turns slowly by itself until you take hold of it
+  look?: "blueprint"; // drawn as chalk on blue (lib/graphs/blueprint.ts), on screen and in the PDF; missing = the usual look
   scale?: "equal" | "free"; // equal: one unit as long on x as on y; free: each axis fills the space; missing = automatic
   series: Series[];
 };

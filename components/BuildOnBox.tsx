@@ -1,16 +1,48 @@
 "use client";
 
 import { useState } from "react";
+import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { Icon, IconButton } from "@/components/PostActions";
 import { IDEA_MAX_LENGTH, postIdea, type Idea } from "@/lib/ideas";
 import type { PublicationSummary } from "@/lib/publications";
+import { documentStore, newDocument } from "@/lib/documents";
+import { bibtex, citeKey } from "@/lib/social/cite";
+import { SITE_URL } from "@/lib/site";
+import { texToPlain } from "@/lib/tex/plain";
 
 // "Build on" a paper: an idea in the paper's field, linked to it (shown on Discover as a quote card).
 export default function BuildOnBox({ paper, signedIn, onPosted }: { paper: PublicationSummary; signedIn: boolean; onPosted: (idea: Idea) => void }) {
   const [body, setBody] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const router = useRouter();
+  const [starting, setStarting] = useState(false);
+
+  // The longer way to build on a paper: write one. A new document opens in the editor with this paper
+  // already in its references and cited in its first line.
+  async function write() {
+    if (starting) return;
+    setStarting(true);
+    try {
+      const cited = { title: texToPlain(paper.title) || "Untitled", authorName: paper.authorName, publishedAt: paper.publishedAt, slug: paper.slug };
+      const doc = newDocument();
+      doc.metadata.field = paper.field;
+      // (the title goes in as its author wrote it, LaTeX and all: "On $\\mathbb{R}^n$-actions" typesets; its plain-text form wouldn't)
+      doc.metadata.references = bibtex(cited, SITE_URL).replace(/^  title = \{.*\},$/m, () => `  title = {{${paper.title.trim() || "Untitled"}}},`);
+      doc.source = doc.source.replace("Begin writing your article here.", `This builds on \\cite{${citeKey(cited)}}.\n\nBegin writing your article here.`);
+      await documentStore.save(doc);
+      router.push(`/documents/${doc.id}`);
+    } catch {
+      setError("Couldn't start a document. Try again in a moment.");
+      setStarting(false);
+    }
+  }
+  const writeIt = (
+    <button type="button" onClick={write} disabled={starting} className="w-fit font-mono text-[12.5px] text-accent underline-offset-4 hover:underline disabled:opacity-60">
+      {starting ? "opening the editor…" : "or write a paper that builds on it: it opens already cited →"}
+    </button>
+  );
 
   async function post() {
     if (!body.trim() || busy) return;
@@ -28,9 +60,12 @@ export default function BuildOnBox({ paper, signedIn, onPosted }: { paper: Publi
 
   if (!signedIn) {
     return (
-      <Link href="/sign-in" className="mt-5 block w-fit font-mono text-[12.5px] text-accent underline-offset-4 hover:underline">
-        sign in to build on this →
-      </Link>
+      <div className="mt-5 flex flex-col gap-2">
+        <Link href="/sign-in" className="block w-fit font-mono text-[12.5px] text-accent underline-offset-4 hover:underline">
+          sign in to build on this with an idea →
+        </Link>
+        {writeIt}
+      </div>
     );
   }
   return (
@@ -62,6 +97,7 @@ export default function BuildOnBox({ paper, signedIn, onPosted }: { paper: Publi
           {body.length}/{IDEA_MAX_LENGTH}
         </span>
       </p>
+      {writeIt}
     </div>
   );
 }

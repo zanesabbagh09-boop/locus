@@ -9,6 +9,7 @@ export type Node =
   | { t: "num"; v: number }
   | { t: "x" }
   | { t: "y" } // a second variable, for formulas of x and y (vector fields)
+  | { t: "a" } // the letter a: the number a moving graph sweeps (lib/graphs/motion.ts); 1 when nothing moves
   | { t: "const"; name: "pi" | "e" }
   | { t: "neg"; a: Node }
   | { t: "bin"; op: "+" | "-" | "*" | "/" | "^"; a: Node; b: Node }
@@ -138,6 +139,7 @@ export function parse(src: string, vars: readonly string[] = ["x"], yVars: reado
       if (vars.includes(tk.v)) return { t: "x" }; // "x" in the tree = the variable, whatever it's called
       if (yVars.includes(tk.v)) return { t: "y" };
       if (tk.v === "pi" || tk.v === "e") return { t: "const", name: tk.v };
+      if (tk.v === "a") return { t: "a" };
       if ((FUNCTIONS as readonly string[]).includes(tk.v)) {
         if (!isOp("(")) throw new Error(`Write ${tk.v}(...) with brackets`);
         pos++;
@@ -156,11 +158,32 @@ export function parse(src: string, vars: readonly string[] = ["x"], yVars: reado
   return root;
 }
 
+// What the letter a is worth right now. Formulas are worked out in one go (never across an await), so
+// whoever draws a frame sets a for that frame with withParam, and it's put back after.
+let PARAM = 1;
+export function withParam<T>(a: number, work: () => T): T {
+  const was = PARAM;
+  PARAM = Number.isFinite(a) ? a : 1;
+  try {
+    return work();
+  } finally {
+    PARAM = was;
+  }
+}
+// Does this formula use a?
+export function usesParam(node: Node): boolean {
+  if (node.t === "a") return true;
+  if (node.t === "neg" || node.t === "fn") return usesParam(node.a);
+  return node.t === "bin" ? usesParam(node.a) || usesParam(node.b) : false;
+}
+
 // The formula's value at one x.
 export function evaluate(node: Node, x: number, y = 0): number {
   switch (node.t) {
     case "num":
       return node.v;
+    case "a":
+      return PARAM;
     case "x":
       return x;
     case "y":
@@ -193,6 +216,8 @@ export function toPgf(node: Node): string {
   switch (node.t) {
     case "num":
       return String(node.v);
+    case "a":
+      return `(${Math.round(PARAM * 1e6) / 1e6})`; // the PDF stands still: a is a number in it
     case "x":
       return "x";
     case "y":

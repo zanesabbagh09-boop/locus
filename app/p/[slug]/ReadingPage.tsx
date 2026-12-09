@@ -139,7 +139,7 @@ export default function ReadingPage({ slug, initial }: { slug: string; initial?:
 
   return (
     <main className="min-h-screen bg-ink text-paper">
-      <SiteHeader />
+      <SiteHeader active="paper" />
 
       {publication === undefined && (
         <section className="mx-auto flex max-w-[1180px] items-center gap-4 px-6 py-24 lg:px-12">

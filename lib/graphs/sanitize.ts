@@ -4,6 +4,14 @@ import { GRAPH_LIMITS, type DistributionName, type GraphNote, type GraphSpec, ty
 // Published graphs come from other people. Anything malformed is dropped and sizes are capped,
 // so one broken graph can never break Discover for everyone.
 const num = (v: unknown) => (typeof v === "number" && Number.isFinite(v) ? v : undefined);
+// A moving graph's sweep: two different numbers and how long it takes (1–30 seconds).
+function motionOf(m: unknown): { from: number; to: number; seconds: number } | undefined {
+  if (!m || typeof m !== "object") return undefined;
+  const { from, to, seconds } = m as Record<string, unknown>;
+  const [f, t, s] = [num(from), num(to), num(seconds)];
+  if (f === undefined || t === undefined || s === undefined || f === t || Math.abs(f) > 1e6 || Math.abs(t) > 1e6) return undefined;
+  return { from: f, to: t, seconds: Math.min(30, Math.max(1, s)) };
+}
 const str = (v: unknown, max: number = GRAPH_LIMITS.labelLength) => (typeof v === "string" ? v.slice(0, max) : "");
 
 export function sanitizeGraph(raw: unknown): GraphSpec | null {
@@ -131,6 +139,9 @@ export function sanitizeGraph(raw: unknown): GraphSpec | null {
     yLog: g.yLog === true ? true : undefined,
     notes,
     glow: g.glow === true ? true : undefined,
+    look: g.look === "blueprint" ? "blueprint" : undefined,
+    motion: motionOf(g.motion),
+    spin: g.spin === true ? true : undefined,
     scale: g.scale === "equal" || g.scale === "free" ? g.scale : undefined,
     series,
   };

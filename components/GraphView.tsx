@@ -1,7 +1,12 @@
-import { useId } from "react";
+"use client";
+
+import { useEffect, useId, useMemo, useState, type ReactNode } from "react";
 import type { GraphSpec } from "@/lib/graphs/types";
 import { prepareGraph, type PreparedSeries } from "@/lib/graphs/range";
 import { isHexColor, seriesColor } from "@/lib/graphs/colors";
+import { BLUEPRINT, BLUEPRINT_VARS } from "@/lib/graphs/blueprint";
+import { withParam } from "@/lib/graphs/expr";
+import { paramAt, restParam, settled, type Motion } from "@/lib/graphs/motion";
 import { yLabelUpright } from "@/lib/graphs/pgf";
 import { is3D, type View } from "@/lib/graphs/three";
 import Graph3D from "@/components/Graph3D";
@@ -82,10 +87,68 @@ type Props = {
 
 // 3D graphs (a surface, a curve through space) have their own drawing, which you can drag around.
 export default function GraphView(props: Props) {
-  return is3D(props.graph) ? <Graph3D {...props} /> : <Graph2D {...props} />;
+  const graph = useMemo(() => settled(props.graph), [props.graph]); // a moving graph keeps one window while it moves
+  const at = useParam(graph.motion) ?? restParam(graph); // what the letter a is worth in this frame
+  const drawn = is3D(graph) ? <Graph3D {...props} graph={graph} at={at} /> : <Graph2D {...props} graph={graph} at={at} />;
+  return graph.look === "blueprint" ? <Sheet {...props}>{drawn}</Sheet> : drawn;
 }
 
-function Graph2D({ graph, color = "#268bd2", width = 480, height = 300, compact = false }: Props) {
+// A moving graph's a, about thirty times a second while the page is showing. Someone who has asked their
+// device for less motion gets it standing still, at the end of its sweep.
+function useParam(motion: Motion | undefined): number | undefined {
+  const [a, setA] = useState<number | undefined>(undefined);
+  const [from, to, seconds] = [motion?.from, motion?.to, motion?.seconds];
+  useEffect(() => {
+    if (from === undefined || to === undefined || seconds === undefined) return;
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    let frame = 0;
+    let last = 0;
+    const start = performance.now();
+    const step = (now: number) => {
+      frame = requestAnimationFrame(step);
+      if (now - last < 32) return;
+      last = now;
+      setA(paramAt({ from, to, seconds }, (now - start) / 1000));
+    };
+    frame = requestAnimationFrame(step);
+    return () => cancelAnimationFrame(frame);
+  }, [from, to, seconds]);
+  return motion ? a : undefined;
+}
+
+// The blueprint look: the graph on a sheet of cobalt blue, faintly ruled like a screen, with its title set
+// large in outline behind the drawing. (The drawing itself turns white because the sheet sets the theme's
+// colors: see lib/graphs/blueprint.ts.)
+function Sheet({ graph, width = 480, compact = false, children }: Props & { children: ReactNode }) {
+  const title = graph.title.trim();
+  return (
+    <div
+      className={`relative mx-auto w-full overflow-hidden [container-type:inline-size] ${compact ? "p-2" : "px-4 pb-3 pt-4"}`}
+      style={{ ...BLUEPRINT_VARS, maxWidth: width + (compact ? 16 : 32), background: `radial-gradient(120% 120% at 50% 40%, ${BLUEPRINT.blue} 35%, ${BLUEPRINT.deep} 100%)` }}
+    >
+      {!compact && title && (
+        <p
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-x-0 top-1/2 -translate-y-1/2 select-none whitespace-nowrap text-center font-serif leading-none"
+          style={{
+            fontSize: `min(5.4rem, ${Math.min(26, 150 / Math.max(5, title.length))}cqw)`,
+            color: "transparent",
+            WebkitTextStroke: "1.2px rgba(242,246,255,0.5)",
+            backgroundImage: "repeating-linear-gradient(0deg, rgba(242,246,255,0.34) 0 1px, transparent 1px 3px), linear-gradient(180deg, rgba(242,246,255,0.02) 20%, rgba(242,246,255,0.3) 100%)",
+            WebkitBackgroundClip: "text",
+            backgroundClip: "text",
+          }}
+        >
+          {title}
+        </p>
+      )}
+      <div className="relative">{children}</div>
+      <div aria-hidden="true" className="pointer-events-none absolute inset-0" style={{ backgroundImage: "repeating-linear-gradient(0deg, rgba(255,255,255,0.045) 0 1px, transparent 1px 3px)" }} />
+    </div>
+  );
+}
+
+function Graph2D({ graph, color = "#268bd2", width = 480, height = 300, compact = false, at = 1 }: Props & { at?: number }) {
   const uid = useId().replace(/[^a-zA-Z0-9_-]/g, "");
   const clipId = `clip${uid}`;
   const glowId = `glow${uid}`;
@@ -95,11 +158,12 @@ function Graph2D({ graph, color = "#268bd2", width = 480, height = 300, compact 
     return <p className="font-mono text-xs lowercase text-muted">set x-max above x-min</p>;
   }
   // The y window, breaks at asymptotes and one shared scale are worked out in prepareGraph, which the PDF uses too.
-  const P = prepareGraph(graph, compact ? 80 : 200);
+  const P = withParam(at, () => prepareGraph(graph, compact ? 80 : 200));
   const { xMin, xMax, xLog, yLog, yMin, yMax } = P;
   const categories = P.eg.categories; // box plots: one tick per group
   const ok = (x: number, y: number) => (!xLog || x > 0) && (!yLog || y > 0);
-  const prepared: Prepared[] = P.series.map((p) => ({ ...p, color: seriesColor(p.s, p.s.slot, color) })); // pieces of one series (trend, shading, box parts) share its color
+  const blue = graph.look === "blueprint"; // chalk on blue: white first, then pale tints
+  const prepared: Prepared[] = P.series.map((p) => ({ ...p, color: blue ? seriesColor(p.s, p.s.slot, BLUEPRINT.chalk, BLUEPRINT.extras) : seriesColor(p.s, p.s.slot, color) })); // pieces of one series (trend, shading, box parts) share its color
 
   // Series names: one per series the author named (helper pieces like shading stay out).
   // Written at the end of each line when every named series has an end to write at and there's room;
@@ -219,6 +283,13 @@ function Graph2D({ graph, color = "#268bd2", width = 480, height = 300, compact 
         </filter>
       </defs>
 
+      {/* blueprint: the sheet is ruled, a thin line at every tick */}
+      {blue && (
+        <g style={{ stroke: C.faint }} strokeWidth={0.6} opacity={0.42}>
+          {xTicks.filter(inX).map((v) => <line key={`rx${v}`} x1={sx(v)} x2={sx(v)} y1={padT} y2={bottom} />)}
+          {yTicks.filter(inY).map((v) => <line key={`ry${v}`} x1={padL} x2={padL + plotW} y1={sy(v)} y2={sy(v)} />)}
+        </g>
+      )}
       {/* No frame, no grid lines: a faint dot where each pair of ticks cross, faint zero lines, one baseline. */}
       <g style={{ fill: C.faint }} opacity={0.6}>
         {xTicks.filter(inX).flatMap((xv) =>

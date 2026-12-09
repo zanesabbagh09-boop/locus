@@ -5,33 +5,70 @@ import LogoMark from "@/components/LogoMark";
 import ThemeToggle from "@/components/ThemeToggle";
 import NotificationsLink from "@/components/NotificationsLink";
 import { SidebarBloom, SidebarRecent } from "@/components/SidebarExtras";
-type NavKey = "discover" | "locus" | "book" | "problems" | "journals" | "library" | "templates" | "about" | "settings" | "profile" | "notifications";
+// What a page can say it is, so the sidebar can show where you are.
+export type NavKey = "discover" | "paper" | "book" | "problems" | "journals" | "lists" | "gazette" | "locus" | "write" | "library" | "templates" | "about" | "settings" | "profile" | "notifications";
 
-const NAV_ITEMS: { key: NavKey; label: string; href: string }[] = [
-  { key: "discover", label: "\\discover", href: "/" },
-  { key: "locus", label: "\\locus", href: "/locus" },
-  { key: "book", label: "\\thebook", href: "/book" },
-  { key: "problems", label: "\\problems", href: "/problems" },
-  { key: "journals", label: "\\journals", href: "/journals" },
-  { key: "library", label: "\\library", href: "/library" },
-  { key: "templates", label: "\\templates", href: "/templates" },
-  { key: "about", label: "\\about", href: "/about" },
+// locus is three things: what's been made (\discover), all of it as one map (\locus), and making it (\write).
+// Everything else is a room off one of them, and shows under it while you're there.
+type Room = { key: NavKey; label: string; href: string };
+const PILLARS: { key: "discover" | "locus" | "write"; label: string; href: string; rooms: Room[]; also?: NavKey[] }[] = [
+  {
+    key: "discover",
+    label: "\\discover",
+    href: "/",
+    rooms: [
+      { key: "discover", label: "the feed", href: "/" },
+      { key: "book", label: "the book", href: "/book" },
+      { key: "problems", label: "problems", href: "/problems" },
+      { key: "journals", label: "journals", href: "/journals" },
+      { key: "lists", label: "reading lists", href: "/lists" },
+      { key: "gazette", label: "the gazette", href: "/gazette" },
+    ],
+    also: ["paper"], // reading a paper, a field's page: in \discover, but in none of its rooms
+  },
+  { key: "locus", label: "\\locus", href: "/locus", rooms: [] },
+  {
+    key: "write",
+    label: "\\write",
+    href: "/library",
+    rooms: [
+      { key: "library", label: "my documents", href: "/library" },
+      { key: "templates", label: "templates", href: "/templates" },
+    ],
+    also: ["write"],
+  },
 ];
 
-// LaTeX-command nav in typewriter type (\discover, \library…). The page you're on is full color with a dot; the rest are dim until hovered.
+// LaTeX-command nav in typewriter type. The one you're in is full color with a dot; the rest are dim until hovered.
 const LINK = "flex items-center gap-2 font-mono text-xl lowercase transition-colors";
 
 function NavLinks({ active }: { active?: NavKey }) {
   return (
     <>
       <nav className="flex flex-col gap-1">
-        {NAV_ITEMS.map((item) => {
-          const on = item.key === active;
+        {PILLARS.map((pillar) => {
+          const on = pillar.key === active || pillar.rooms.some((r) => r.key === active) || !!pillar.also?.includes(active as NavKey);
           return (
-            <Link key={item.key} href={item.href} aria-current={on ? "page" : undefined} className={`${LINK} ${on ? "text-paper" : "text-faint hover:text-paper"}`}>
-              <span aria-hidden="true" className={`h-1.5 w-1.5 shrink-0 rounded-full bg-paper ${on ? "" : "invisible"}`} />
-              {item.label}
-            </Link>
+            <div key={pillar.key}>
+              <Link href={pillar.href} aria-current={on && pillar.rooms.length === 0 ? "page" : undefined} className={`${LINK} ${on ? "text-paper" : "text-faint hover:text-paper"}`}>
+                <span aria-hidden="true" className={`h-1.5 w-1.5 shrink-0 rounded-full bg-paper ${on ? "" : "invisible"}`} />
+                {pillar.label}
+              </Link>
+              {on && pillar.rooms.length > 0 && (
+                <ul className="mb-2 ml-[2.5px] mt-1 flex flex-col border-l border-rule pl-[17px]">
+                  {pillar.rooms.map((room) => {
+                    const here = room.key === active;
+                    return (
+                      <li key={room.key}>
+                        <Link href={room.href} aria-current={here ? "page" : undefined} className={`block py-[2.5px] font-mono text-[14.5px] lowercase transition-colors ${here ? "text-accent" : "text-faint hover:text-paper"}`}>
+                          {room.label}
+                        </Link>
+                      </li>
+                    );
+                  })}
+                </ul>
+              )}
+            </div>
           );
         })}
         <NotificationsLink active={active === "notifications"} className={LINK} />
@@ -55,7 +92,7 @@ function NavLinks({ active }: { active?: NavKey }) {
 
 // Sidebar on big screens, top bar + menu on phones.
 // `active` = the page you're on. Leave it out on pages not in the nav.
-// The sidebar, top to bottom: the mark, the nav, \create, the documents you were last in, the flower
+// The sidebar, top to bottom: the mark, the three things and the rooms of the one you're in, \create, the documents you were last in, the flower
 // (when the window is tall enough), something locus can do that you may not know, then the theme, you,
 // and signing in or out.
 export default function SiteHeader({ active }: { active?: NavKey }) {
@@ -70,7 +107,12 @@ export default function SiteHeader({ active }: { active?: NavKey }) {
         <SidebarRecent />
         <SidebarBloom />
         <div className="mt-auto flex flex-col gap-3 pt-6">
-          <ThemeToggle />
+          <div className="flex items-center gap-4">
+            <ThemeToggle />
+            <Link href="/about" aria-current={active === "about" ? "page" : undefined} className={`font-mono text-[14px] lowercase transition-colors ${active === "about" ? "text-paper" : "text-faint hover:text-paper"}`}>
+              \about
+            </Link>
+          </div>
           <ProfileChip active={active} />
           <AuthButton />
         </div>
@@ -86,7 +128,12 @@ export default function SiteHeader({ active }: { active?: NavKey }) {
             <div className="absolute right-0 z-40 mt-3 flex w-64 flex-col border border-rule bg-ink p-6">
               <NavLinks active={active} />
               <div className="mt-8 flex flex-col gap-3">
-                <ThemeToggle />
+                <div className="flex items-center gap-4">
+                  <ThemeToggle />
+                  <Link href="/about" className="font-mono text-[14px] lowercase text-faint hover:text-paper">
+                    \about
+                  </Link>
+                </div>
                 <ProfileChip active={active} />
                 <AuthButton />
               </div>

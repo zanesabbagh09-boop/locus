@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { PRIMARY, SMALL } from "@/components/panelUi";
 import { createClient } from "@/lib/supabase/client";
 import { VERSION_NOTE_MAX } from "@/lib/publications/versions";
@@ -33,6 +34,7 @@ export default function PublishBar({ getDocument, getPdf, getSync, onClose }: Pu
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<{ text: string; error?: boolean } | null>(null);
   const [confirmingUnpublish, setConfirmingUnpublish] = useState(false);
+  const router = useRouter();
   const [note, setNote] = useState(""); // updating: one line on what changed, kept with the new version
 
   // When the bar opens: are you signed in, and is this draft already published?
@@ -61,7 +63,9 @@ export default function PublishBar({ getDocument, getPdf, getSync, onClose }: Pu
       const result = await publishDocument(getDocument(), pdf, getSync?.(), isUpdate ? note : "");
       setNote("");
       setPublication(result);
-      setMessage({ text: isUpdate ? "updated: the public copy matches your draft now." : "published. it's on discover now." });
+      setMessage({ text: isUpdate ? "updated: the public copy matches your draft now." : "published. going to find it on the map…" });
+      // the first time, go and watch it arrive: the map opens on the new paper (and offers the way back here)
+      if (!isUpdate) router.push(`/locus?at=paper:${result.id}&born=${encodeURIComponent(getDocument().id)}`);
     } catch (err) {
       setMessage({ text: err instanceof Error ? err.message : "Publishing failed.", error: true });
     } finally {

@@ -10,6 +10,7 @@ import { findGraphInSource } from "@/lib/graphs/paper";
 import { DISTRIBUTIONS, distributionProblem, histogram, linearFit, probabilityBetween } from "@/lib/graphs/stats";
 import { dataXRange, fitRange } from "@/lib/graphs/range";
 import { DEFAULT_VIEW, is3D, viewOf } from "@/lib/graphs/three";
+import { DEFAULT_MOTION, MOTION_LIMITS } from "@/lib/graphs/motion";
 import {
   GRAPH_LIMITS,
   type BoxPlotSeries,
@@ -1379,7 +1380,31 @@ function GraphEditor({
         <Section name="\notes" summary={notes.length ? `${notes.length} on the graph` : "text and arrows on the graph"}>
           <NotesField notes={notes} onChange={(next) => set({ notes: next.length ? next : undefined })} />
         </Section>
-        <Section name="\look" summary={graph.glow ? "glowing (on screen only)" : "crisp"}>
+        <Section name="\motion" summary={[graph.motion ? `a goes ${graph.motion.from} → ${graph.motion.to} in ${graph.motion.seconds}s` : "", threeD && graph.spin ? "spinning" : ""].filter(Boolean).join(", ") || "still"}>
+          <div>
+            <span className={LABEL}>make it move (write the letter a in any formula: sin(x - a), a*x^2, sin(x + a)*cos(y))</span>
+            <Choice options={[{ value: "off", label: "still" }, { value: "on", label: "moving" }]} value={graph.motion ? "on" : "off"} onPick={(v) => set({ motion: v === "on" ? (graph.motion ?? DEFAULT_MOTION) : undefined })} />
+          </div>
+          {graph.motion && (
+            <div className="grid grid-cols-3 gap-3">
+              <NumberField label="a from" value={graph.motion.from} onChange={(n) => graph.motion && set({ motion: { ...graph.motion, from: n } })} />
+              <NumberField label="a to" value={graph.motion.to} onChange={(n) => graph.motion && set({ motion: { ...graph.motion, to: n } })} />
+              <NumberField label="seconds" value={graph.motion.seconds} onChange={(n) => graph.motion && set({ motion: { ...graph.motion, seconds: Math.min(MOTION_LIMITS.seconds[1], Math.max(MOTION_LIMITS.seconds[0], n)) } })} />
+            </div>
+          )}
+          {threeD && (
+            <div>
+              <span className={LABEL}>turn by itself (until someone takes hold of it)</span>
+              <Choice options={[{ value: "off", label: "off" }, { value: "on", label: "spinning" }]} value={graph.spin ? "on" : "off"} onPick={(v) => set({ spin: v === "on" ? true : undefined })} />
+            </div>
+          )}
+          <span className="font-mono text-[11.5px] text-faint">a sweeps there and back, for as long as you watch. the pdf can&apos;t move: it&apos;s drawn where the sweep ends.</span>
+        </Section>
+        <Section name="\look" summary={[graph.look === "blueprint" ? "blueprint" : "", graph.glow ? "glowing (on screen only)" : "crisp"].filter(Boolean).join(", ")}>
+          <div>
+            <span className={LABEL}>style (blueprint: chalk on blue, on screen and in the pdf)</span>
+            <Choice options={[{ value: "plain", label: "plain" }, { value: "blueprint", label: "blueprint" }]} value={graph.look === "blueprint" ? "blueprint" : "plain"} onPick={(v) => set({ look: v === "blueprint" ? "blueprint" : undefined })} />
+          </div>
           <div>
             <span className={LABEL}>glow (on screen only: the pdf stays crisp)</span>
             <Choice options={[{ value: "off", label: "off" }, { value: "on", label: "on" }]} value={graph.glow ? "on" : "off"} onPick={(v) => set({ glow: v === "on" ? true : undefined })} />

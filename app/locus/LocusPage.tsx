@@ -6,6 +6,7 @@ import SiteHeader from "@/components/SiteHeader";
 import LogoMark from "@/components/LogoMark";
 import MathText from "@/components/MathText";
 import CrestMark from "@/components/Crest";
+import MapReader from "@/components/MapReader";
 import LocusMap, { type LocusHandle, type LocusOverlay, type LocusPose } from "@/components/LocusMap";
 import { createClient } from "@/lib/supabase/client";
 import { FIELDS, fieldFromSlug, fieldHex, fieldSlug } from "@/lib/fields";
@@ -58,6 +59,8 @@ function pulseLine(p: Pulse, e: Entity | undefined): string {
 
 export default function LocusPage() {
   const [loaded, setLoaded] = useState<{ data: LocusData; at: number; detail: number } | null>(null);
+  const [born, setBorn] = useState<{ id: string; doc: string } | null>(null); // you've just published this (the editor sent you here: ?born=<the draft>)
+  const [reading, setReading] = useState<string | null>(null); // a paper open in the panel at the side, by its id on the map
   const [failed, setFailed] = useState(false);
   const [me, setMe] = useState<string | null>(null);
   const [layout, setLayout] = useState<Layout>("plant");
@@ -138,6 +141,38 @@ export default function LocusPage() {
     });
     return () => cancelAnimationFrame(frame);
   }, [model]);
+
+  // Just published (the editor sends you here with ?at=paper:<id>&born=<draft>): pick the new paper out, and
+  // send a few sparks up the stem to it. If the map was read a moment too soon to have it, read it again.
+  const bornAt = born && model ? model.entities.find((e) => e.id === born.id) : undefined;
+  const bornTries = useRef(0);
+  useEffect(() => {
+    const asked = new URLSearchParams(window.location.search);
+    const [at, doc] = [asked.get("at"), asked.get("born")];
+    if (!at || !doc) return;
+    const frame = requestAnimationFrame(() => setBorn({ id: at, doc }));
+    return () => cancelAnimationFrame(frame);
+  }, []);
+  const bornI = bornAt?.i;
+  const bornColor = bornAt?.field ? fieldHex(bornAt.field) : "#ffc53d";
+  useEffect(() => {
+    if (!born || !model) return;
+    if (bornI === undefined) {
+      if (bornTries.current++ >= 3) return;
+      const again = window.setTimeout(() => loadLocus(true).then((data) => setLoaded((was) => (was ? { ...was, data, at: clock() } : was)), () => {}), 1500);
+      return () => window.clearTimeout(again);
+    }
+    const first = requestAnimationFrame(() => {
+      setSelected(bornI);
+      setFocus((f) => ({ i: bornI, n: (f?.n ?? 0) + 1 }));
+    });
+    const sparks = [700, 1900, 3100].map((wait) => window.setTimeout(() => map.current?.spark(bornI, bornColor), wait));
+    return () => {
+      cancelAnimationFrame(first);
+      sparks.forEach((t) => window.clearTimeout(t));
+    };
+  }, [born, model, bornI, bornColor]);
+  const readingPaper = reading && loaded ? loaded.data.papers.find((p) => `paper:${p.id}` === reading) : undefined;
 
   // What the search finds.
   const q = query.trim().toLowerCase();
@@ -421,6 +456,25 @@ export default function LocusPage() {
             </button>
           </p>
         )}
+        {/* you've just published: this is it */}
+        {born && !capsule && !tour && (
+          <p className={`${PANEL} locus-pop absolute left-1/2 top-3 flex max-w-[calc(100%-1.5rem)] -translate-x-1/2 flex-wrap items-center gap-x-4 gap-y-1 px-4 py-2 font-mono text-[12.5px] text-[#93a1a1] sm:top-5`}>
+            <span>
+              <span className="text-[#ffc53d]">∎ published.</span> {bornAt ? "that new light is your paper." : "finding it on the map…"}
+            </span>
+            {bornAt && (
+              <button type="button" onClick={() => setReading(bornAt.id)} className="text-[#ffc53d] underline-offset-4 hover:underline">
+                read it here
+              </button>
+            )}
+            <Link href={`/documents/${born.doc}`} className={QUIET}>
+              back to the editor →
+            </Link>
+            <button type="button" onClick={() => setBorn(null)} aria-label="Dismiss" className="px-1 text-[#586e75] hover:text-[#eee8d5]">
+              ✕
+            </button>
+          </p>
+        )}
         {/* a path being chosen */}
         {chain && chain.to === null && ends && (
           <p className={`${PANEL} absolute left-1/2 top-3 max-w-[calc(100%-1.5rem)] -translate-x-1/2 truncate px-3 py-1.5 font-mono text-[12px] text-[#93a1a1] sm:top-5`}>
@@ -534,9 +588,14 @@ export default function LocusPage() {
               {picked.sub} · {longDate(picked.date)}
             </p>
             <p className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 font-mono text-[12px]">
+              {picked.kind === "paper" && (
+                <button type="button" onClick={() => setReading(picked.id)} className="text-[#ffc53d] underline-offset-4 hover:underline">
+                  read it here
+                </button>
+              )}
               {picked.href && (
-                <Link href={picked.href} className="text-[#ffc53d] underline-offset-4 hover:underline">
-                  open it →
+                <Link href={picked.href} className={picked.kind === "paper" ? QUIET : "text-[#ffc53d] underline-offset-4 hover:underline"}>
+                  {picked.kind === "paper" ? "its page →" : "open it →"}
                 </Link>
               )}
               <button type="button" onClick={() => setFocus((f) => ({ i: picked.i, n: (f?.n ?? 0) + 1 }))} className={QUIET}>
@@ -746,6 +805,7 @@ export default function LocusPage() {
           </div>
         )}
       </section>
+      {readingPaper && <MapReader paper={readingPaper} onClose={() => setReading(null)} />}
     </main>
   );
 }

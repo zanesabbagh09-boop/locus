@@ -56,7 +56,7 @@ export default function ListsPage() {
 
   return (
     <main className="min-h-screen bg-ink text-paper">
-      <SiteHeader />
+      <SiteHeader active="lists" />
       <section className="mx-auto max-w-[1080px] px-6 pb-24 pt-12 lg:px-12 lg:pt-16">
         <p className="font-mono text-[13px] text-muted">{"\\lists"}</p>
         <h1 className="mt-5 text-6xl leading-none md:text-8xl">Reading lists.</h1>
