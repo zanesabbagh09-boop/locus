@@ -108,7 +108,7 @@ function Meta({ label, after, children }: { label: ReactNode; after?: ReactNode;
     </div>
   );
 }
-const META_INPUT = "w-full border border-rule bg-transparent px-3 py-2 font-serif text-[15px] text-paper outline-none transition-colors placeholder:text-faint focus:border-accent";
+const META_INPUT = "w-full border border-rule bg-transparent px-3 py-2 font-serif text-[15px] text-paper outline-none transition-colors placeholder:text-muted focus:border-accent";
 const CMD = "text-[#268bd2]"; // the editor's color for \commands
 const HEAD_BTN = "border border-rule px-3 py-1.5 font-mono text-[13px] text-soft transition-colors hover:border-accent hover:text-accent";
 const MENU_ITEM = "px-3 py-2 text-left font-mono text-[13px] text-soft transition-colors hover:bg-panel hover:text-paper";
@@ -711,7 +711,7 @@ useEffect(() => {
             <Link href="/library" className="hidden text-muted transition-colors hover:text-paper md:inline">
               {"\\library"}
             </Link>
-            <span className="hidden text-faint md:inline">/</span>
+            <span className="hidden text-muted md:inline">/</span>
             <span className="truncate font-serif text-[15px] text-soft">{title.trim() || "untitled"}</span>
           </nav>
         </div>
@@ -737,7 +737,7 @@ useEffect(() => {
                 \keys
               </summary>
               <div className="absolute right-0 top-full z-40 mt-1 w-[360px] border border-rule bg-ink p-4 shadow-[0_12px_40px_rgba(0,0,0,0.4)]">
-                <p className="font-mono text-[12px] text-faint">% the editor, at a glance</p>
+                <p className="font-mono text-[12px] text-muted">% the editor, at a glance</p>
                 <dl className="mt-3 grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-2">
                   {EDITOR_KEYS.map(([key, what]) => (
                     <div key={key} className="contents">
@@ -818,15 +818,15 @@ useEffect(() => {
             aria-selected={pane === p}
             onClick={() => setPane(p)}
             className={`${p === "project" ? "md:hidden" : ""} flex items-center gap-1.5 border-b-2 px-3 transition-colors ${
-              pane === p ? "border-accent text-paper" : "border-transparent text-faint hover:text-soft"
+              pane === p ? "border-accent text-paper" : "border-transparent text-muted hover:text-soft"
             }`}
           >
             {"\\" + p}
-            {p === "pdf" && (problem ? <span className="h-1.5 w-1.5 rounded-full bg-[#dc322f]" title="The latest change didn't compile" /> : isCompiling ? <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-accent" /> : null)}
+            {p === "pdf" && (problem ? <span className="h-1.5 w-1.5 rounded-full bg-error" title="The latest change didn't compile" /> : isCompiling ? <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-accent" /> : null)}
           </button>
         ))}
         {problem && pane !== "pdf" && (
-          <button type="button" onClick={() => setPane("pdf")} className="ml-auto flex items-center gap-1.5 self-center truncate text-[12px] text-[#dc322f] hover:underline">
+          <button type="button" onClick={() => setPane("pdf")} className="ml-auto flex items-center gap-1.5 self-center truncate text-[12px] text-error hover:underline">
             1 error{problemLine ? ` · l.${problemLine}` : ""} →
           </button>
         )}
@@ -836,14 +836,14 @@ useEffect(() => {
         <aside className={`${pane === "project" && !focus ? "flex w-full" : "hidden"} shrink-0 flex-col overflow-y-auto border-r border-rule ${focus || !projectOpen ? "md:hidden" : "md:flex md:w-[272px]"}`}>
           {/* The file, and its outline: click a heading to go to it. */}
           <div className="border-b border-rule px-5 py-5">
-            <p className="font-mono text-[12px] text-faint">% project</p>
+            <p className="font-mono text-[12px] text-muted">% project</p>
             <div className="mt-3 flex items-center gap-2.5 font-mono text-[13px]">
               <svg width="14" height="16" viewBox="0 0 14 16" fill="none" aria-hidden="true" className="text-accent">
                 <path d="M1.5 1.5h7l4 4v9h-11z" stroke="currentColor" />
                 <path d="M4 8h6M4 10.5h6M4 13h3.5" stroke="currentColor" strokeOpacity="0.6" />
               </svg>
               <span className="text-paper">{fileName(title)}.tex</span>
-              <span className="ml-auto text-faint">{words.toLocaleString()} words</span>
+              <span className="ml-auto text-muted">{words.toLocaleString()} words</span>
             </div>
             {outline.length > 0 ? (
               <ol className="mt-4 flex flex-col">
@@ -859,20 +859,20 @@ useEffect(() => {
                       >
                         <span className={`h-1 w-1 shrink-0 rounded-full ${here ? "bg-accent" : "bg-rule-strong"}`} />
                         <span className="truncate">{o.title.toLowerCase()}</span>
-                        <span className="ml-auto shrink-0 text-faint opacity-0 transition-opacity group-hover:opacity-100">l.{o.line}</span>
+                        <span className="ml-auto shrink-0 text-muted opacity-0 transition-opacity group-hover:opacity-100">l.{o.line}</span>
                       </button>
                     </li>
                   );
                 })}
               </ol>
             ) : (
-              <p className="mt-4 font-mono text-[12px] leading-5 text-faint">add a \section{"{…}"} and it shows up here.</p>
+              <p className="mt-4 font-mono text-[12px] leading-5 text-muted">add a \section{"{…}"} and it shows up here.</p>
             )}
           </div>
 
           {/* \maketitle's fields, labelled like the LaTeX they fill in. */}
           <div className="flex flex-col gap-5 px-5 py-5">
-            <p className="font-mono text-[12px] leading-5 text-faint">% these fill in \maketitle. a \title{"{…}"} written in your source wins.</p>
+            <p className="font-mono text-[12px] leading-5 text-muted">% these fill in \maketitle. a \title{"{…}"} written in your source wins.</p>
             <Meta label={<span className={CMD}>\title</span>}>
               <input value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Untitled Article" className={META_INPUT} />
             </Meta>
@@ -880,12 +880,12 @@ useEffect(() => {
               <input value={author} onChange={(e) => setAuthor(e.target.value)} placeholder="Your Name" className={META_INPUT} />
             </Meta>
             <Meta
-              label={<><span className="text-[#859900]">\begin</span><span className="text-faint">{"{"}</span><span className="text-[#6c71c4]">abstract</span><span className="text-faint">{"}"}</span></>}
-              after={<><span className="text-[#859900]">\end</span><span className="text-faint">{"{"}</span><span className="text-[#6c71c4]">abstract</span><span className="text-faint">{"}"}</span></>}
+              label={<><span className="text-[#859900]">\begin</span><span className="text-muted">{"{"}</span><span className="text-[#6c71c4]">abstract</span><span className="text-muted">{"}"}</span></>}
+              after={<><span className="text-[#859900]">\end</span><span className="text-muted">{"{"}</span><span className="text-[#6c71c4]">abstract</span><span className="text-muted">{"}"}</span></>}
             >
               <textarea value={abstract} onChange={(e) => setAbstract(e.target.value)} placeholder="Summarize your article..." rows={5} className={`${META_INPUT} resize-y text-[14px] leading-6`} />
             </Meta>
-            <Meta label={<><span className={CMD}>\field</span><span className="text-faint"> % where it shows up on discover</span></>}>
+            <Meta label={<><span className={CMD}>\field</span><span className="text-muted"> % where it shows up on discover</span></>}>
               <span className="relative block">
                 <span aria-hidden="true" className="pointer-events-none absolute left-3 top-1/2 h-2 w-2 -translate-y-1/2 rounded-full" style={{ background: field ? fieldHex(field) : "transparent", border: field ? "none" : "1px solid var(--color-faint)" }} />
                 <select value={field} onChange={(e) => setField(e.target.value)} className="w-full appearance-none border border-rule bg-ink py-2 pl-8 pr-8 font-mono text-[13px] text-paper outline-none transition-colors focus:border-accent">
@@ -918,7 +918,7 @@ useEffect(() => {
                   aria-expanded={projectOpen}
                   aria-label={projectOpen ? "Hide the project panel" : "Show the project panel"}
                   title={projectOpen ? "Hide the project panel" : "Show the project panel"}
-                  className="mb-2.5 mr-1 hidden h-6 w-6 items-center justify-center border border-transparent font-mono text-[14px] text-faint transition-colors hover:border-rule hover:text-accent md:flex"
+                  className="mb-2.5 mr-1 hidden h-6 w-6 items-center justify-center border border-transparent font-mono text-[14px] text-muted transition-colors hover:border-rule hover:text-accent md:flex"
                 >
                   {projectOpen ? "‹" : "›"}
                 </button>
@@ -929,18 +929,18 @@ useEffect(() => {
                   <button
                     key={key}
                     onClick={() => setActiveEditorTab(key)}
-                    className={`h-full shrink-0 border-b-2 px-3 font-mono text-[13px] transition-colors ${on ? "border-accent text-paper" : "border-transparent text-faint hover:text-soft"}`}
+                    className={`h-full shrink-0 border-b-2 px-3 font-mono text-[13px] transition-colors ${on ? "border-accent text-paper" : "border-transparent text-muted hover:text-soft"}`}
                   >
                     {label}
                   </button>
                 );
               })}
               {/* more tabs (chemistry, physics) are turned on in settings */}
-              <Link href="/settings#editor" title="More tabs (chemistry, physics) in settings" className="mb-2.5 ml-1 flex h-6 w-6 items-center justify-center border border-transparent font-mono text-[14px] text-faint transition-colors hover:border-rule hover:text-accent">
+              <Link href="/settings#editor" title="More tabs (chemistry, physics) in settings" className="mb-2.5 ml-1 flex h-6 w-6 items-center justify-center border border-transparent font-mono text-[14px] text-muted transition-colors hover:border-rule hover:text-accent">
                 +
               </Link>
             </div>
-            <span className="shrink-0 pb-3 font-mono text-[12px] text-faint">{editorTab === "latex" ? "source.tex" : editorTab === "design" ? "\\design" : editorTab === "references" ? `${BIB_FILE}.bib` : ""}</span>
+            <span className="shrink-0 pb-3 font-mono text-[12px] text-muted">{editorTab === "latex" ? "source.tex" : editorTab === "design" ? "\\design" : editorTab === "references" ? `${BIB_FILE}.bib` : ""}</span>
           </div>
 
           <div className="min-h-0 flex-1">
@@ -1089,7 +1089,7 @@ useEffect(() => {
   )}
 </div>
 
-          <footer className="flex h-8 shrink-0 items-center justify-between gap-4 overflow-hidden whitespace-nowrap border-t border-rule px-4 font-mono text-[12px] text-faint">
+          <footer className="flex h-8 shrink-0 items-center justify-between gap-4 overflow-hidden whitespace-nowrap border-t border-rule px-4 font-mono text-[12px] text-muted">
             <span className="truncate">
               ln {cursor.line}, col {cursor.col}
               <span className="hidden sm:inline"> · {words.toLocaleString()} words</span>
@@ -1101,8 +1101,8 @@ useEffect(() => {
             </span>
             <span className="flex items-center gap-4">
               {problem ? (
-                <button type="button" onClick={() => problemLine && jumpTo(problemLine)} className="flex items-center gap-1.5 text-[#dc322f] hover:underline">
-                  <span className="h-1.5 w-1.5 rounded-full bg-[#dc322f]" />1 error{problemLine ? ` · l.${problemLine}` : ""}
+                <button type="button" onClick={() => problemLine && jumpTo(problemLine)} className="flex items-center gap-1.5 text-error hover:underline">
+                  <span className="h-1.5 w-1.5 rounded-full bg-error" />1 error{problemLine ? ` · l.${problemLine}` : ""}
                 </button>
               ) : (
                 <span className="flex items-center gap-1.5">
@@ -1146,7 +1146,7 @@ useEffect(() => {
         >
           <div className="flex h-11 shrink-0 items-center justify-between border-b border-rule px-4 font-mono text-[13px]">
             <span className="hidden text-soft lg:inline">{"\\pdf"}</span>
-            <span className="flex items-center gap-2 text-[12px] text-faint">
+            <span className="flex items-center gap-2 text-[12px] text-muted">
               {isCompiling ? (
                 <>
                   <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-accent" />
@@ -1162,25 +1162,25 @@ useEffect(() => {
 
           {/* The latest compile failed: what went wrong, in plain words, and where. */}
           {problem && (
-            <div className="shrink-0 border-b border-rule bg-[color-mix(in_oklab,var(--color-ink),#dc322f_9%)] px-4 py-3">
+            <div className="shrink-0 border-b border-rule bg-[color-mix(in_oklab,var(--color-ink),var(--color-error)_9%)] px-4 py-3">
               <p className="flex flex-wrap items-baseline gap-x-2 font-mono text-[12px]">
-                <span className="h-1.5 w-1.5 shrink-0 -translate-y-px rounded-full bg-[#dc322f]" />
-                <span className="text-[#dc322f]">{"\\error"}</span>
-                <span className="text-faint">{pdfUrl ? "your latest change didn't compile: below is the last version that did" : "nothing to show until this is fixed"}</span>
+                <span className="h-1.5 w-1.5 shrink-0 -translate-y-px rounded-full bg-error" />
+                <span className="text-error">{"\\error"}</span>
+                <span className="text-muted">{pdfUrl ? "your latest change didn't compile: below is the last version that did" : "nothing to show until this is fixed"}</span>
               </p>
               <p className="mt-2 text-[15px] leading-6 text-paper">{problem.friendly}</p>
               {problemLine && (
                 <button
                   type="button"
                   onClick={() => jumpTo(problemLine)}
-                  className="mt-2.5 flex w-full items-baseline gap-3 border-l-2 border-[#dc322f] bg-ink px-3 py-1.5 text-left font-mono text-[12.5px] transition-colors hover:bg-panel"
+                  className="mt-2.5 flex w-full items-baseline gap-3 border border-error/60 bg-ink px-3 py-1.5 text-left font-mono text-[12.5px] transition-colors hover:bg-panel"
                 >
-                  <span className="shrink-0 text-[#dc322f]">l.{problemLine}</span>
+                  <span className="shrink-0 text-error">l.{problemLine}</span>
                   <span className="truncate text-soft">{(code.split("\n")[problemLine - 1] ?? "").trim() || problem.near}</span>
-                  <span className="ml-auto shrink-0 text-faint">go to line →</span>
+                  <span className="ml-auto shrink-0 text-muted">go to line →</span>
                 </button>
               )}
-              <details className="mt-2 font-mono text-[11.5px] text-faint">
+              <details className="mt-2 font-mono text-[11.5px] text-muted">
                 <summary className="cursor-pointer select-none hover:text-soft">full log</summary>
                 <pre className="mt-2 max-h-56 overflow-auto whitespace-pre-wrap text-muted">{compileError}</pre>
               </details>
@@ -1196,7 +1196,7 @@ useEffect(() => {
                 <div className="flex aspect-[8.5/11] w-full max-w-[340px] flex-col items-center justify-center gap-4 border border-dashed border-rule-strong px-8 text-center">
                   <LogoMark size={34} className={`text-accent ${isCompiling || !draftLoaded ? "animate-[spin_5s_linear_infinite]" : "opacity-60"}`} />
                   <p className="font-mono text-[13px] text-soft">{isCompiling || !draftLoaded ? "\\compiling" : "\\pdf"}</p>
-                  <p className="font-mono text-[12px] leading-5 text-faint">
+                  <p className="font-mono text-[12px] leading-5 text-muted">
                     {isCompiling ? "the first compile downloads the TeX engine (about 17 MB). after that it's quick." : "your pdf shows up here as you write."}
                   </p>
                 </div>
@@ -1204,7 +1204,7 @@ useEffect(() => {
             ) : null}
           </div>
 
-          <div className="flex h-8 shrink-0 items-center justify-between gap-4 overflow-hidden whitespace-nowrap border-t border-rule px-4 font-mono text-[12px] text-faint">
+          <div className="flex h-8 shrink-0 items-center justify-between gap-4 overflow-hidden whitespace-nowrap border-t border-rule px-4 font-mono text-[12px] text-muted">
             <span>
               {pdfUrl ? `page ${Math.min(page, pages ?? page)} / ${pages ?? 1}` : "page –"}
               {pdfUrl && canSync && <span className="hidden xl:inline"> · click the paper to go to that line in the source</span>}

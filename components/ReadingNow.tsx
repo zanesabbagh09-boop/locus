@@ -57,7 +57,7 @@ export default function ReadingNow({ paperId, me, className = "" }: { paperId: s
   const others = readers.ids.length + readers.guests;
   if (others === 0) return null;
   return (
-    <p className={`flex flex-wrap items-center gap-x-2 gap-y-1 font-mono text-[12.5px] text-faint ${className}`} title="People with this paper open right now">
+    <p className={`flex flex-wrap items-center gap-x-2 gap-y-1 font-mono text-[12.5px] text-muted ${className}`} title="People with this paper open right now">
       <span className="inline-block h-1.5 w-1.5 animate-pulse rounded-full bg-accent" />
       <span>
         {others} {others === 1 ? "other is" : "others are"} reading this now

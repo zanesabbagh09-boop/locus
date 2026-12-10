@@ -85,10 +85,10 @@ export default function SeminarBar({ paper, stops, me, className = "" }: { paper
               <li key={s.id} className={`flex flex-wrap items-center gap-x-4 gap-y-1.5 border px-4 py-2.5 ${live ? "border-accent" : "border-rule"}`}>
                 <span className="font-mono text-[12.5px] text-muted">
                   {"\\seminar"}
-                  {live && <span className="ml-2 inline-block h-1.5 w-1.5 animate-pulse rounded-full bg-[#dc322f] align-middle" />}
+                  {live && <span className="ml-2 inline-block h-1.5 w-1.5 motion-safe:animate-pulse rounded-full bg-error align-middle" />}
                 </span>
                 <span className="min-w-0 flex-1 text-[17px] leading-snug text-paper">
-                  {s.title || "A seminar on this paper"} <span className="font-mono text-[12px] text-faint">· {seminarTime(s.startsAt)} · {s.minutes} min · {s.hostName}</span>
+                  {s.title || "A seminar on this paper"} <span className="font-mono text-[12px] text-muted">· {seminarTime(s.startsAt)} · {s.minutes} min · {s.hostName}</span>
                 </span>
                 <button type="button" onClick={() => setInside(s)} className={live ? PRIMARY : BUTTON} title={live ? "Go into the room" : "The room is open early: the talk starts when the host arrives"}>
                   {live ? (s.hostId === me ? "start it →" : "join →") : s.hostId === me ? "open the room" : "wait in the room"}

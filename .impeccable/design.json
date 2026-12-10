@@ -1,0 +1,569 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-10T23:20:20.740Z",
+  "title": "Design System: locus",
+  "extensions": {
+    "colorMeta": {
+      "ink": {
+        "role": "neutral",
+        "displayName": "Nocturne Teal",
+        "canonical": "oklch(26.7% 0.049 219)",
+        "tonalRamp": [
+          "#000e15",
+          "#002a35",
+          "#274751",
+          "#4b666f",
+          "#70878e",
+          "#97a9af",
+          "#beccd1",
+          "#e3f1f6"
+        ]
+      },
+      "panel": {
+        "role": "neutral",
+        "displayName": "Deep Panel",
+        "canonical": "oklch(30.9% 0.052 219)",
+        "tonalRamp": [
+          "#000e15",
+          "#002a35",
+          "#224853",
+          "#476771",
+          "#6d8790",
+          "#94a9b0",
+          "#bcccd2",
+          "#e2f2f7"
+        ]
+      },
+      "paper": {
+        "role": "primary",
+        "displayName": "Lamplight Gold",
+        "canonical": "oklch(79.8% 0.158 82)",
+        "tonalRamp": [
+          "#140800",
+          "#322200",
+          "#563d00",
+          "#7d5b04",
+          "#a57a0d",
+          "#d09b18",
+          "#f9bf41",
+          "#ffecca"
+        ]
+      },
+      "accent": {
+        "role": "primary",
+        "displayName": "Struck Gold",
+        "canonical": "oklch(85.4% 0.157 84)",
+        "tonalRamp": [
+          "#140900",
+          "#312200",
+          "#533f10",
+          "#795c1a",
+          "#a17c25",
+          "#cc9d30",
+          "#f8bf3b",
+          "#feecc9"
+        ]
+      },
+      "soft": {
+        "role": "neutral",
+        "displayName": "Vellum Gray",
+        "canonical": "oklch(69.8% 0.016 196)",
+        "tonalRamp": [
+          "#090c0c",
+          "#212626",
+          "#3c4444",
+          "#5a6363",
+          "#798585",
+          "#9aa8a8",
+          "#c0cccc",
+          "#e6f1f1"
+        ]
+      },
+      "muted": {
+        "role": "neutral",
+        "displayName": "Margin Gray",
+        "canonical": "oklch(65.4% 0.020 205)",
+        "tonalRamp": [
+          "#080c0d",
+          "#1f2727",
+          "#3a4445",
+          "#576466",
+          "#768688",
+          "#99a9aa",
+          "#beccce",
+          "#e5f1f2"
+        ]
+      },
+      "faint": {
+        "role": "neutral",
+        "displayName": "Pencil Gray",
+        "canonical": "oklch(52.3% 0.028 219)",
+        "tonalRamp": [
+          "#040d10",
+          "#1a272c",
+          "#34454b",
+          "#50656c",
+          "#72868d",
+          "#97a9ae",
+          "#bdccd1",
+          "#e5f1f5"
+        ]
+      },
+      "rule": {
+        "role": "neutral",
+        "displayName": "Rule Teal",
+        "canonical": "oklch(35.3% 0.060 222)",
+        "tonalRamp": [
+          "#000e16",
+          "#002a37",
+          "#174958",
+          "#406876",
+          "#678895",
+          "#8faab4",
+          "#b8cdd5",
+          "#e0f2f9"
+        ]
+      },
+      "bright": {
+        "role": "neutral",
+        "displayName": "Bright Vellum",
+        "canonical": "oklch(97.4% 0.026 90)",
+        "tonalRamp": [
+          "#0d0b07",
+          "#272520",
+          "#44423d",
+          "#64615a",
+          "#868279",
+          "#a9a598",
+          "#cec9ba",
+          "#f5eedc"
+        ]
+      },
+      "field-mathematics": {
+        "role": "field",
+        "displayName": "Mathematics Blue",
+        "canonical": "oklch(61.5% 0.139 244)",
+        "tonalRamp": [
+          "#000c1e",
+          "#002744",
+          "#004570",
+          "#0d66a0",
+          "#2589cf",
+          "#5dacec",
+          "#99d0ff",
+          "#e1f1ff"
+        ]
+      },
+      "field-physics": {
+        "role": "field",
+        "displayName": "Physics Violet",
+        "canonical": "oklch(58.2% 0.126 279)",
+        "tonalRamp": [
+          "#080624",
+          "#1e1f4a",
+          "#383a73",
+          "#5558a0",
+          "#7379ca",
+          "#979ee6",
+          "#bec4fd",
+          "#ebedff"
+        ]
+      },
+      "field-computer-science": {
+        "role": "field",
+        "displayName": "Computer Science Cyan",
+        "canonical": "oklch(64.4% 0.102 187)",
+        "tonalRamp": [
+          "#000f0e",
+          "#002c29",
+          "#004d48",
+          "#0b7069",
+          "#23958c",
+          "#57b8af",
+          "#8cdad2",
+          "#bdfdf6"
+        ]
+      },
+      "field-economics": {
+        "role": "field",
+        "displayName": "Economics Orange",
+        "canonical": "oklch(58.1% 0.173 39)",
+        "tonalRamp": [
+          "#210000",
+          "#461000",
+          "#732402",
+          "#a63702",
+          "#d25627",
+          "#f0825d",
+          "#feb59c",
+          "#ffe9e2"
+        ]
+      },
+      "field-biology": {
+        "role": "field",
+        "displayName": "Biology Green",
+        "canonical": "oklch(64.4% 0.151 118)",
+        "tonalRamp": [
+          "#090d00",
+          "#222900",
+          "#3e4801",
+          "#5b690a",
+          "#7b8d12",
+          "#9db042",
+          "#c1d47a",
+          "#e8f8af"
+        ]
+      },
+      "field-psychology": {
+        "role": "field",
+        "displayName": "Psychology Magenta",
+        "canonical": "oklch(59.2% 0.202 355)",
+        "tonalRamp": [
+          "#20000c",
+          "#4a0027",
+          "#790645",
+          "#a82165",
+          "#d73e86",
+          "#f571a9",
+          "#feaecb",
+          "#ffe7ef"
+        ]
+      },
+      "field-philosophy": {
+        "role": "field",
+        "displayName": "Philosophy Red",
+        "canonical": "oklch(58.6% 0.206 27)",
+        "tonalRamp": [
+          "#220000",
+          "#4d0003",
+          "#810008",
+          "#b21d1e",
+          "#e23e38",
+          "#ff7367",
+          "#fdb4ab",
+          "#ffe9e5"
+        ]
+      },
+      "field-other": {
+        "role": "field",
+        "displayName": "Other Yellow",
+        "canonical": "oklch(65.4% 0.134 85)",
+        "tonalRamp": [
+          "#140900",
+          "#322200",
+          "#543e01",
+          "#7a5c0a",
+          "#a27c11",
+          "#c89f3d",
+          "#e8c477",
+          "#ffedc6"
+        ]
+      },
+      "error": {
+        "role": "status",
+        "displayName": "Error Red",
+        "canonical": "oklch(69.0% 0.169 25)",
+        "tonalRamp": [
+          "#1e0001",
+          "#450f0e",
+          "#702622",
+          "#9d3d39",
+          "#ce5750",
+          "#fa776e",
+          "#feb3ab",
+          "#ffe9e6"
+        ]
+      },
+      "rule-strong": {
+        "role": "neutral",
+        "displayName": "Strong Rule",
+        "canonical": "oklch(52.3% 0.028 219)",
+        "tonalRamp": [
+          "#040d10",
+          "#1a272c",
+          "#34454b",
+          "#50656c",
+          "#72868d",
+          "#97a9ae",
+          "#bdccd1",
+          "#e5f1f5"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "display": {
+        "displayName": "Display",
+        "purpose": "One per page, the opening line."
+      },
+      "headline": {
+        "displayName": "Headline",
+        "purpose": "Section heads, numbered inline like \\section."
+      },
+      "title": {
+        "displayName": "Title",
+        "purpose": "FAQ questions and list item titles."
+      },
+      "lead": {
+        "displayName": "Lead",
+        "purpose": "The paragraph under a heading, in soft."
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "Running text."
+      },
+      "label": {
+        "displayName": "Label",
+        "purpose": "Commands, buttons and nav in CMU Typewriter."
+      },
+      "hint": {
+        "displayName": "Hint",
+        "purpose": "% comments, meta and counts."
+      }
+    },
+    "themes": [
+      {
+        "name": "night",
+        "selector": "[data-theme=\"black\"]",
+        "colors": {
+          "error": "#ff6b66",
+          "ink": "#000000",
+          "panel": "#121212",
+          "paper": "#ffffff",
+          "accent": "#ffffff",
+          "soft": "#bdbdbd",
+          "muted": "#9e9e9e",
+          "faint": "#616161",
+          "rule": "#262626",
+          "rule-strong": "#5a5a5a",
+          "bright": "#ffffff"
+        }
+      }
+    ],
+    "shadows": [
+      {
+        "name": "page-on-desk",
+        "value": "0 10px 40px rgba(0,0,0,0.45)",
+        "purpose": "PDF pages and paper previews."
+      },
+      {
+        "name": "lifted-sheet",
+        "value": "0 12px 40px rgba(0,0,0,0.4)",
+        "purpose": "Popovers and floating cards."
+      },
+      {
+        "name": "lifted-sheet-low",
+        "value": "0 10px 30px rgba(0,0,0,0.35)",
+        "purpose": "Smaller floating cards."
+      },
+      {
+        "name": "overlay",
+        "value": "0 30px 90px rgba(0,0,0,0.7)",
+        "purpose": "Full-screen readers and dialogs."
+      },
+      {
+        "name": "lamp-glow",
+        "value": "0 0 24px -6px var(--color-accent)",
+        "purpose": "The sidebar \\create button only."
+      }
+    ],
+    "motion": [
+      {
+        "name": "rise",
+        "value": "0.5s ease-out, 45ms stagger",
+        "purpose": "Discover tiles assemble in order."
+      },
+      {
+        "name": "draw",
+        "value": "1.2s cubic-bezier(0.3, 0.6, 0.2, 1)",
+        "purpose": "Graph lines draw themselves in."
+      },
+      {
+        "name": "icon-spring",
+        "value": "0.38s cubic-bezier(0.3, 1.5, 0.5, 1)",
+        "purpose": "Plant action icons on hover and press."
+      },
+      {
+        "name": "color",
+        "value": "150ms ease",
+        "purpose": "Hover color and border changes."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "sm",
+        "value": "640px"
+      },
+      {
+        "name": "md",
+        "value": "768px"
+      },
+      {
+        "name": "lg",
+        "value": "1024px"
+      },
+      {
+        "name": "xl",
+        "value": "1280px"
+      },
+      {
+        "name": "2xl",
+        "value": "1536px"
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "Primary Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "The one main action per view, typed as a command.",
+      "html": "<a class=\"ds-btn-primary\" href=\"#\">\\create <span aria-hidden=\"true\">→</span> start writing</a>",
+      "css": ":host{--color-ink:#002b36;--color-panel:#073642;--color-paper:#eeb21f;--color-accent:#ffc53d;--color-soft:#93a1a1;--color-muted:#839496;--color-faint:#586e75;--color-rule:#0b4252;--color-rule-strong:#586e75;--color-error:#f26a62;}.ds-btn-primary{display:inline-block;font-family:\"CMU Typewriter Text\",ui-monospace,monospace;font-size:14px;text-decoration:none;border:1px solid var(--color-accent);background:var(--color-accent);color:var(--color-ink);padding:12px 20px;border-radius:0;transition:background-color .15s,color .15s;}.ds-btn-primary:hover{background:transparent;color:var(--color-accent);}.ds-btn-primary:active{opacity:.85;}.ds-btn-primary:focus-visible{outline:1px solid var(--color-accent);outline-offset:4px;}"
+    },
+    {
+      "name": "Secondary Button",
+      "kind": "button",
+      "refersTo": "button-secondary",
+      "description": "A second destination beside the primary.",
+      "html": "<a class=\"ds-btn-secondary\" href=\"#\">\\discover</a>",
+      "css": ":host{--color-ink:#002b36;--color-panel:#073642;--color-paper:#eeb21f;--color-accent:#ffc53d;--color-soft:#93a1a1;--color-muted:#839496;--color-faint:#586e75;--color-rule:#0b4252;--color-rule-strong:#586e75;--color-error:#f26a62;}.ds-btn-secondary{display:inline-block;font-family:\"CMU Typewriter Text\",ui-monospace,monospace;font-size:14px;text-decoration:none;border:1px solid var(--color-rule-strong);background:transparent;color:var(--color-paper);padding:12px 20px;border-radius:0;transition:border-color .15s,color .15s;}.ds-btn-secondary:hover{border-color:var(--color-accent);color:var(--color-accent);}.ds-btn-secondary:active{opacity:.85;}.ds-btn-secondary:focus-visible{outline:1px solid var(--color-accent);outline-offset:4px;}"
+    },
+    {
+      "name": "Small Button",
+      "kind": "button",
+      "refersTo": "button-small",
+      "description": "Toolbar and form actions.",
+      "html": "<button class=\"ds-btn-small\">\\save</button> <button class=\"ds-btn-small\" disabled>\\publish</button>",
+      "css": ":host{--color-ink:#002b36;--color-panel:#073642;--color-paper:#eeb21f;--color-accent:#ffc53d;--color-soft:#93a1a1;--color-muted:#839496;--color-faint:#586e75;--color-rule:#0b4252;--color-rule-strong:#586e75;--color-error:#f26a62;}.ds-btn-small{font-family:\"CMU Typewriter Text\",ui-monospace,monospace;font-size:12.5px;border:1px solid var(--color-rule);background:transparent;color:var(--color-soft);padding:6px 12px;border-radius:0;cursor:pointer;transition:border-color .15s,color .15s;}.ds-btn-small:hover:not(:disabled){border-color:var(--color-accent);color:var(--color-accent);}.ds-btn-small:active:not(:disabled){opacity:.85;}.ds-btn-small:disabled{opacity:.4;cursor:default;}.ds-btn-small:focus-visible{outline:1px solid var(--color-accent);outline-offset:4px;}"
+    },
+    {
+      "name": "Input",
+      "kind": "input",
+      "refersTo": "input",
+      "description": "A bare outlined field; focus turns the border gold.",
+      "html": "<input class=\"ds-input\" type=\"email\" placeholder=\"you@school.edu\">",
+      "css": ":host{--color-ink:#002b36;--color-panel:#073642;--color-paper:#eeb21f;--color-accent:#ffc53d;--color-soft:#93a1a1;--color-muted:#839496;--color-faint:#586e75;--color-rule:#0b4252;--color-rule-strong:#586e75;--color-error:#f26a62;}.ds-input{width:100%;box-sizing:border-box;font-family:\"CMU Serif\",\"Latin Modern Roman\",Georgia,serif;font-size:16px;border:1px solid var(--color-rule);background:transparent;color:var(--color-paper);padding:10px 12px;border-radius:0;outline:none;transition:border-color .15s;}.ds-input::placeholder{color:var(--color-muted);}.ds-input:hover{border-color:var(--color-rule-strong);}.ds-input:focus-visible,.ds-input:focus{border-color:var(--color-accent);}"
+    },
+    {
+      "name": "Command Navigation",
+      "kind": "nav",
+      "refersTo": "nav-command",
+      "description": "The sidebar: \\commands, faint until active.",
+      "html": "<nav class=\"ds-nav\"><a href=\"#\" class=\"ds-nav-item ds-on\"><span class=\"ds-dot\"></span>\\discover</a><a href=\"#\" class=\"ds-nav-item\"><span class=\"ds-dot\"></span>\\locus</a><a href=\"#\" class=\"ds-nav-item\"><span class=\"ds-dot\"></span>\\write</a></nav>",
+      "css": ":host{--color-ink:#002b36;--color-panel:#073642;--color-paper:#eeb21f;--color-accent:#ffc53d;--color-soft:#93a1a1;--color-muted:#839496;--color-faint:#586e75;--color-rule:#0b4252;--color-rule-strong:#586e75;--color-error:#f26a62;}.ds-nav{display:flex;flex-direction:column;gap:6px;background:var(--color-ink);padding:16px;}.ds-nav-item{display:flex;align-items:center;gap:10px;font-family:\"CMU Typewriter Text\",ui-monospace,monospace;font-size:17px;color:var(--color-muted);text-decoration:none;transition:color .15s;}.ds-nav-item:hover{color:var(--color-accent);}.ds-nav-item:active{opacity:.85;}.ds-dot{width:6px;height:6px;border-radius:9999px;background:var(--color-paper);visibility:hidden;}.ds-on{color:var(--color-paper);}.ds-on .ds-dot{visibility:visible;}.ds-nav-item:focus-visible{outline:1px solid var(--color-accent);outline-offset:4px;}"
+    },
+    {
+      "name": "Blueprint Box",
+      "kind": "card",
+      "refersTo": "blueprint-box",
+      "description": "Signature surface: outline on dotted paper with corner marks in the field hue.",
+      "html": "<a href=\"#\" class=\"ds-box\" style=\"--field:#268bd2\"><span class=\"ds-box-meta\">mathematics</span><span class=\"ds-box-title\">On the Basel problem</span><span class=\"ds-box-text\">Euler finds the sum of the reciprocal squares.</span></a>",
+      "css": ":host{--color-ink:#002b36;--color-panel:#073642;--color-paper:#eeb21f;--color-accent:#ffc53d;--color-soft:#93a1a1;--color-muted:#839496;--color-faint:#586e75;--color-rule:#0b4252;--color-rule-strong:#586e75;--color-error:#f26a62;}.ds-box{position:relative;display:flex;flex-direction:column;gap:8px;max-width:320px;padding:24px;text-decoration:none;border:1px solid var(--color-rule-strong);background-color:var(--color-ink);background-image:radial-gradient(color-mix(in oklab,var(--color-faint) 30%,transparent) 1px,transparent 1.2px);background-size:16px 16px;transition:border-color .2s,background-color .2s;}.ds-box::before,.ds-box::after{content:\"\";position:absolute;width:16px;height:16px;border:0 solid var(--field,var(--color-accent));pointer-events:none;}.ds-box::before{left:0;top:0;border-left-width:3px;border-top-width:3px;}.ds-box::after{right:0;bottom:0;border-right-width:3px;border-bottom-width:3px;}.ds-box:hover{border-color:var(--field);background-color:color-mix(in oklab,var(--field) 7%,var(--color-ink));}.ds-box:active{opacity:.9;}.ds-box:focus-visible{outline:1px solid var(--color-accent);outline-offset:4px;}.ds-box-meta{font-family:\"CMU Typewriter Text\",ui-monospace,monospace;font-size:12px;color:var(--field);}.ds-box-title{font-family:\"CMU Serif\",\"Latin Modern Roman\",Georgia,serif;font-size:19px;color:var(--color-paper);}.ds-box-text{font-family:\"CMU Serif\",\"Latin Modern Roman\",Georgia,serif;font-size:16px;line-height:1.75;color:var(--color-soft);}"
+    },
+    {
+      "name": "Description List",
+      "kind": "custom",
+      "refersTo": "nav-command",
+      "description": "Features set as a LaTeX description list.",
+      "html": "<dl class=\"ds-dl\"><div class=\"ds-row\"><dt><a href=\"#\" class=\"ds-cmd\">\\locus →</a></dt><dd>the locus of everything, drawn as a single plant of light.</dd></div><div class=\"ds-row\"><dt><span class=\"ds-cmd\">\\margin</span></dt><dd>press a page's right edge to leave a note there.</dd></div></dl>",
+      "css": ":host{--color-ink:#002b36;--color-panel:#073642;--color-paper:#eeb21f;--color-accent:#ffc53d;--color-soft:#93a1a1;--color-muted:#839496;--color-faint:#586e75;--color-rule:#0b4252;--color-rule-strong:#586e75;--color-error:#f26a62;}.ds-dl{margin:0;border-top:1px solid var(--color-rule);background:var(--color-ink);}.ds-row{display:grid;grid-template-columns:11rem minmax(0,1fr);gap:6px 32px;padding:20px 0;border-bottom:1px solid var(--color-rule);}.ds-row dt{font-family:\"CMU Typewriter Text\",ui-monospace,monospace;font-size:14px;}.ds-row dd{margin:0;font-family:\"CMU Serif\",\"Latin Modern Roman\",Georgia,serif;font-size:16px;line-height:1.75;color:var(--color-soft);}.ds-cmd{color:var(--color-accent);text-decoration:none;text-underline-offset:4px;}a.ds-cmd:hover{text-decoration:underline;}a.ds-cmd:active{opacity:.85;}.ds-cmd:focus-visible{outline:1px solid var(--color-accent);outline-offset:4px;}"
+    }
+  ],
+  "narrative": {
+    "northStar": "Nocturne",
+    "overview": "**Creative North Star: \"Nocturne\"**\n\nlocus is a LaTeX document read at night. The page is Solarized's deep teal, and the type is Knuth's Computer Modern set in gold, the same face the papers are typeset in, so the site and the work on it read as one document. Nothing is decorated to look academic. The site is built from what LaTeX already has: `\\commands` for navigation, `%` comments for hints, `\\tableofcontents`, numbered sections, description lists, rules.\n\nThe surface is quiet and drawn rather than filled. Boxes are hairline outlines with square corners. Where a box needs presence, it sits on dotted graph paper with corner marks in its field's color. Color carries meaning, never ornament. Gold means primary text and action, the gray steps rank everything else, and the eight Solarized hues mark the eight fields wherever a paper appears. Motion is botanical. Things on the map bloom, draw themselves in and open like petals, once, and hold still for anyone who prefers reduced motion. The flower itself is always three-dimensional, made of points of light.\n\nlocus rejects the generic vibe-coded SaaS look (gradients, rounded cards, emoji icons) and anything that feels extra or decorative instead of readable. If an element doesn't help someone read, write or find work, it goes.\n\nThere is a second theme, **night** (`data-theme=\"black\"`): pure black, white type, gray steps. It swaps every color token and keeps every rule.",
+    "keyCharacteristics": [
+      "One typeface family everywhere: CMU Serif for words, CMU Typewriter for `\\commands` and hints.",
+      "Lowercase voice; commands as labels (`\\create`, `\\discover`).",
+      "Square corners, 1px rules, no fills except the one primary action.",
+      "Gold on deep teal; gray steps for hierarchy; field hues only for fields.",
+      "Dotted graph paper and corner marks as the signature surface."
+    ],
+    "rules": [
+      {
+        "name": "The Gold Is Spoken Rule",
+        "body": "Gold is for what the reader should read first or press. Secondary copy steps down the gray ladder (soft, muted, faint); it never goes a dimmer gold.",
+        "section": "colors"
+      },
+      {
+        "name": "The Field Hue Rule",
+        "body": "A Solarized accent means a field. Never use one for status, decoration or emphasis outside field identity Status colors (above) and stamps (below) are the only exceptions; on a stamp the word carries the status and the hue only reinforces it. Kinds of things (on the map, in notifications, template groups) are told apart by steps of gold and gray, position and words, never by field hues. The editor's Solarized syntax colors stay inside code and LaTeX source too; they never become interface accents.",
+        "section": "colors"
+      },
+      {
+        "name": "The Work Brings the Color Rule",
+        "body": "The interface is gold and grays. Every other color on screen comes from the work: a field, a graph, the flower, a paper's own design.",
+        "section": "colors"
+      },
+      {
+        "name": "The Readable Hint Rule",
+        "body": "Any text a reader needs, even a `%` hint, a placeholder or an inactive nav link, is `muted` or brighter. `faint` is for decoration only.",
+        "section": "colors"
+      },
+      {
+        "name": "The Lowercase Rule",
+        "body": "Headings, buttons, labels and copy are lowercase. Proper names (LaTeX, Google Scholar, TeX Live) keep their capitals. Spaced capitals in CMU Typewriter belong to two printed objects only: stamps and print mastheads.",
+        "section": "typography"
+      },
+      {
+        "name": "The One Family Rule",
+        "body": "No third typeface in the chrome. Other faces appear only inside a paper or a design demo, as the paper's own choice.",
+        "section": "typography"
+      },
+      {
+        "name": "The Measure Rule",
+        "body": "Running prose is held to `max-width: 65ch` (about 70 characters a line in Computer Modern), however wide the column. Computer Modern runs narrow: 46rem holds about 92 characters at 18px, so rem widths overshoot. Width goes to demos and maps, never to paragraphs.",
+        "section": "layout"
+      },
+      {
+        "name": "The Paper Casts, Chrome Doesn't Rule",
+        "body": "A shadow means a sheet of paper or a lifted sheet. Buttons, boxes, cards and nav never get one, apart from the single lamp glow on `\\create`.",
+        "section": "elevation"
+      },
+      {
+        "name": "The Rows, Not Boxes Rule",
+        "body": "List items (papers in a list, notifications, FAQ, rooms) are separated by a single rule. Only grids of tiles get boxes.",
+        "section": "shapes"
+      },
+      {
+        "name": "The Small Controls Rule",
+        "body": "Buttons are type-sized: 13–14px command labels and at most 12px 20px of padding. Nothing grows into an oversized hero button.",
+        "section": "components"
+      },
+      {
+        "name": "The Character First Rule",
+        "body": "Where a character will do (`\\`, `%`, `→`, `›`, `·`, a dotted leader), use it instead of an icon. Drawn SVG icons are kept for what no character can say, like the plant action icons.",
+        "section": "components"
+      }
+    ],
+    "dos": [
+      "**Do** use the color tokens (`ink`, `paper`, `accent`, `soft`, `muted`, `faint`, `rule`) so the night theme follows for free.",
+      "**Do** write labels as commands in CMU Typewriter (`\\create`, `\\discover`) and hints as `%` comments.",
+      "**Do** keep corners square (0px) and edges at 1px.",
+      "**Do** keep readable text at `muted` (#839496) or brighter; reserve `faint` (#586e75) for marks.",
+      "**Do** give every link and toggle a visible `:focus-visible` outline in `accent`.",
+      "**Do** respect `prefers-reduced-motion` for every animation, as every `locus-*` animation already does.",
+      "**Do** set feature lists as description lists or `\\tableofcontents`, in the LaTeX idiom."
+    ],
+    "donts": [
+      "**Don't** round corners, except dots.",
+      "**Don't** shadow chrome: shadows are for paper on a desk and lifted sheets.",
+      "**Don't** put a small label or kicker above a heading; number the heading inline, LaTeX-style.",
+      "**Don't** use a field hue for anything but its field.",
+      "**Don't** bring in a third typeface for the interface, or use monospace for running prose.",
+      "**Don't** capitalize headings or buttons.",
+      "**Don't** fill boxes with color; use outlines, dot grids and `panel` tone.",
+      "**Don't** set headings bold. Hierarchy comes from size and color; CMU Serif headings stay at regular weight (400).",
+      "**Don't** tighten heading letter-spacing. Computer Modern is set at its own spacing (0em).",
+      "**Don't** use pills, badges or \"popular\" ribbons. Labels are `\\commands` or `%` comments.",
+      "**Don't** color-block sections or cycle bright cards down the page. The page stays `ink`; color comes from the work.",
+      "**Don't** add mascots, 3D characters, stock photos or atmospheric hero imagery. The flower is the only illustration.",
+      "**Don't** set labels in uppercase mono. Labels are lowercase like everything else; spaced capitals are for stamps and print mastheads only.",
+      "**Don't** add closing stripes or ornamental signature bands. A section ends with a rule and space.",
+      "**Don't** build horizontal scrolling rails of promo tiles.",
+      "**Don't** drift into the generic vibe-coded SaaS look: no decorative gradients, no rounded cards, no emoji icons. A gradient is allowed only when it encodes data, like the age scale on the `\\locus` map's legend.",
+      "**Don't** add anything that feels extra or decorative instead of readable; every element earns its place by helping someone read, write or find work.",
+      "**Don't** draw the flower flat: no 2D versions of it. It is always the 3D flower of points of light (`Bloom3D`)."
+    ]
+  }
+}

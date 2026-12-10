@@ -430,7 +430,7 @@ export default function Flower({
           }}
         />
         {!quiet && (
-          <p className={`pointer-events-none absolute bottom-1 left-0 font-mono text-[11.5px] text-faint transition-opacity duration-700 ${turned ? "opacity-0" : ""}`}>
+          <p className={`pointer-events-none absolute bottom-1 left-0 font-mono text-[11.5px] text-muted transition-opacity duration-700 ${turned ? "opacity-0" : ""}`}>
             % drag to turn it · heart = oldest · tips = newest
           </p>
         )}

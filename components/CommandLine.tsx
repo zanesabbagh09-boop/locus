@@ -26,6 +26,7 @@ const PLACES: Record<string, string> = {
   problems: "/problems",
   journals: "/journals",
   gazette: "/gazette",
+  garden: "/garden",
   lists: "/lists",
   tour: "/locus?tour=1",
   mathematics: "/f/mathematics",
@@ -102,6 +103,7 @@ export default function CommandLine() {
       { name: "journals", what: "journals founded here", run: () => go("/journals") },
       { name: "tour", what: "a walk round the map of everything", run: () => go("/locus?tour=1") },
       { name: "gazette", what: "this week on locus, as a paper", run: () => go("/gazette") },
+      { name: "garden", what: "everyone's own plant, in one garden", run: () => go("/garden") },
       { name: "lists", what: "reading lists: papers in order", run: () => go("/lists") },
       { name: "library", what: "your documents", run: () => go("/library") },
       {
@@ -191,7 +193,7 @@ export default function CommandLine() {
     <div role="dialog" aria-modal="true" aria-label="Command line" className="fixed inset-0 z-[80] flex items-start justify-center bg-black/55 px-4 pt-[14vh] backdrop-blur-[2px]" onMouseDown={(e) => e.target === e.currentTarget && close()}>
       <div className="locus-fade-fast w-full max-w-[600px] border border-rule-strong bg-ink shadow-[0_24px_80px_rgba(0,0,0,0.6)]">
         <div className="flex items-center gap-3 border-b border-rule px-4">
-          <span aria-hidden="true" className="font-mono text-[13px] text-faint">
+          <span aria-hidden="true" className="font-mono text-[13px] text-muted">
             locus
           </span>
           <input
@@ -214,9 +216,9 @@ export default function CommandLine() {
             spellCheck={false}
             autoComplete="off"
             aria-label="A command"
-            className="h-12 min-w-0 flex-1 bg-transparent font-mono text-[16px] text-paper outline-none placeholder:text-faint"
+            className="h-12 min-w-0 flex-1 bg-transparent font-mono text-[16px] text-paper outline-none placeholder:text-muted"
           />
-          <kbd className="font-mono text-[11px] text-faint">esc</kbd>
+          <kbd className="font-mono text-[11px] text-muted">esc</kbd>
         </div>
         {said ? (
           <p className="flex items-center gap-3 px-4 py-4 font-mono text-[13.5px] leading-6 text-soft">
@@ -243,16 +245,16 @@ export default function CommandLine() {
                   <span className={c === chosen ? "text-accent" : ""}>
                     {"\\"}
                     {c.name}
-                    {c.arg && <span className="text-faint">{` ‹${c.arg}›`}</span>}
+                    {c.arg && <span className="text-muted">{` ‹${c.arg}›`}</span>}
                   </span>
-                  <span className="min-w-0 flex-1 truncate text-[12.5px] text-faint">% {c.what}</span>
+                  <span className="min-w-0 flex-1 truncate text-[12.5px] text-muted">% {c.what}</span>
                 </button>
               </li>
             ))}
-            {matches.length === 0 && <li className="px-4 py-3 font-mono text-[13px] text-faint">! undefined control sequence. \goto, \find, \new…</li>}
+            {matches.length === 0 && <li className="px-4 py-3 font-mono text-[13px] text-muted">! undefined control sequence. \goto, \find, \new…</li>}
           </ul>
         )}
-        <p className="flex flex-wrap gap-x-5 border-t border-rule px-4 py-2 font-mono text-[11.5px] text-faint">
+        <p className="flex flex-wrap gap-x-5 border-t border-rule px-4 py-2 font-mono text-[11.5px] text-muted">
           <span>↵ run</span>
           <span>↑↓ choose</span>
           <span>tab complete</span>

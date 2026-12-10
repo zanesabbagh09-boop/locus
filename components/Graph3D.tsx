@@ -403,7 +403,7 @@ export default function Graph3D({ graph, color = "#268bd2", width = 480, height 
         }}
       />
       {!compact && (
-        <p className={`pointer-events-none absolute bottom-0 right-1 font-mono text-[11px] text-faint transition-opacity duration-700 ${turned ? "opacity-0" : ""}`}>% drag to turn it</p>
+        <p className={`pointer-events-none absolute bottom-0 right-1 font-mono text-[11px] text-muted transition-opacity duration-700 ${turned ? "opacity-0" : ""}`}>% drag to turn it</p>
       )}
     </div>
   );

@@ -8,6 +8,8 @@ import Avatar from "@/components/Avatar";
 import { StepFlower } from "@/components/Petals";
 import { BUTTON, ERROR, HINT, LABEL, PRIMARY, SMALL } from "@/components/panelUi";
 import { createClient } from "@/lib/supabase/client";
+import { documentStore } from "@/lib/documents";
+import { documentsZip } from "@/lib/documents/exportZip";
 import { cleanDetails, getMyProfile, removeMyAvatar, setMyAvatar, setMyBio, setMyDetails, setMyName, type MyProfile, type ProfileDetails } from "@/lib/profile/avatar";
 import { setEditorPrefs, useEditorPrefs, type EditorPrefs } from "@/lib/editorPrefs";
 import { setTheme, useTheme, type Theme } from "@/lib/useTheme";
@@ -18,16 +20,47 @@ import { setTheme, useTheme, type Theme } from "@/lib/useTheme";
 
 // 16px type in the boxes: phones zoom into anything smaller when you tap it.
 const FIELD =
-  "w-full border border-rule bg-transparent px-3 py-2.5 text-[16px] text-paper outline-none transition-colors placeholder:text-faint focus:border-accent";
+  "w-full border border-rule bg-transparent px-3 py-2.5 text-[16px] text-paper outline-none transition-colors placeholder:text-muted focus:border-accent";
 const NO_DETAILS: ProfileDetails = { affiliation: "", location: "", website: "", orcid: "" };
 
 // One group of settings, headed like LaTeX: \editor % what it's for.
+// Every document you have, as a .zip of .tex files (and .bib for references), downloaded here. Signed in, that's
+// your account's; signed out, the ones kept in this browser. Your work is always yours to take.
+function ExportDocuments() {
+  const [state, setState] = useState<"idle" | "busy" | "empty" | "failed">("idle");
+  async function download() {
+    setState("busy");
+    try {
+      const docs = await documentStore.list();
+      if (docs.length === 0) return setState("empty");
+      const url = URL.createObjectURL(documentsZip(docs));
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `locus-documents-${new Date().toISOString().slice(0, 10)}.zip`;
+      a.click();
+      window.setTimeout(() => URL.revokeObjectURL(url), 10_000);
+      setState("idle");
+    } catch {
+      setState("failed");
+    }
+  }
+  return (
+    <span className="flex flex-wrap items-center gap-x-4 gap-y-1">
+      <button type="button" className={BUTTON} disabled={state === "busy"} onClick={download}>
+        {state === "busy" ? "packing…" : "download my documents (.zip)"}
+      </button>
+      {state === "empty" && <span className={HINT}>% nothing to download yet.</span>}
+      {state === "failed" && <span className={ERROR}>couldn&apos;t gather them. try again.</span>}
+    </span>
+  );
+}
+
 function Card({ id, cmd, note, children }: { id: string; cmd: string; note: string; children: ReactNode }) {
   return (
     <section id={id} className="locus-box locus-still scroll-mt-8 px-5 py-6 sm:px-7">
       <h2 className="flex flex-wrap items-baseline gap-x-3 font-mono text-[14px]">
         <span className="text-paper">{cmd}</span>
-        <span className="text-[12px] text-faint">% {note}</span>
+        <span className="text-[12px] text-muted">% {note}</span>
       </h2>
       <div className="mt-5 flex flex-col gap-5">{children}</div>
     </section>
@@ -70,7 +103,7 @@ function Appearance() {
                 <span className={on ? "text-paper" : "text-soft"}>{t.name}</span>
                 {on && <span className="text-[12px] text-accent">✓ on</span>}
               </span>
-              <span className="mt-1 text-[13.5px] leading-5 text-faint">{t.note}</span>
+              <span className="mt-1 text-[13.5px] leading-5 text-muted">{t.note}</span>
             </button>
           );
         })}
@@ -115,7 +148,7 @@ function EditorSettings() {
               </span>
               <span className="min-w-0">
                 <span className={`block font-mono text-[14px] ${on ? "text-paper" : "text-soft"}`}>{t.name}</span>
-                <span className="mt-1 block text-[13.5px] leading-5 text-faint">{t.what}</span>
+                <span className="mt-1 block text-[13.5px] leading-5 text-muted">{t.what}</span>
               </span>
             </button>
           );
@@ -330,7 +363,7 @@ export default function SettingsPage() {
               </label>
               <label className="block">
                 <span className={`${LABEL} flex justify-between`}>
-                  bio <span className="text-faint">{bio.length} / 280</span>
+                  bio <span className="text-muted">{bio.length} / 280</span>
                 </span>
                 <textarea className={`${FIELD} resize-y leading-7`} rows={3} value={bio} maxLength={280} placeholder="what you study, what you're curious about" onChange={(e) => setBio(e.target.value)} />
               </label>
@@ -398,6 +431,7 @@ export default function SettingsPage() {
                   >
                     sign out
                   </button>
+                  <ExportDocuments />
                   <Link href="/privacy" className={SMALL}>
                     what locus keeps about you →
                   </Link>
@@ -407,9 +441,12 @@ export default function SettingsPage() {
               <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
                 <p className="text-[16px] leading-7 text-soft">{me === undefined ? "…" : "You're not signed in. Your documents live in this browser."}</p>
                 {me === null && (
-                  <Link href="/sign-in" className={BUTTON}>
-                    sign in →
-                  </Link>
+                  <span className="flex flex-wrap items-center gap-x-5 gap-y-2">
+                    <ExportDocuments />
+                    <Link href="/sign-in" className={BUTTON}>
+                      sign in →
+                    </Link>
+                  </span>
                 )}
               </div>
             )}

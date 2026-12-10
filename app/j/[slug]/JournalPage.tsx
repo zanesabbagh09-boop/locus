@@ -6,7 +6,8 @@ import Link from "next/link";
 import { useParams } from "next/navigation";
 import SiteHeader from "@/components/SiteHeader";
 import SiteFooter from "@/components/SiteFooter";
-import LogoMark from "@/components/LogoMark";
+import LoadError from "@/components/LoadError";
+import Waiting from "@/components/Waiting";
 import CrestMark from "@/components/Crest";
 import Avatar from "@/components/Avatar";
 import MathText from "@/components/MathText";
@@ -30,7 +31,7 @@ function PaperLine({ paper, note }: { paper: PublicationSummary; note?: string }
       <Link href={`/p/${paper.slug}`} className="text-paper underline-offset-4 hover:underline">
         <MathText inline text={paper.title || "Untitled"} />
       </Link>
-      <span className="mt-0.5 flex flex-wrap items-center gap-x-2 font-mono text-[12px] text-faint">
+      <span className="mt-0.5 flex flex-wrap items-center gap-x-2 font-mono text-[12px] text-muted">
         <Avatar name={paper.authorName} size={16} seed={paper.authorId} />
         <Link href={`/u/${paper.authorId}`} className="text-soft underline-offset-4 hover:underline">
           {paper.authorName}
@@ -38,6 +39,22 @@ function PaperLine({ paper, note }: { paper: PublicationSummary; note?: string }
         {note && <span>· {note}</span>}
       </span>
     </p>
+  );
+}
+
+// Asks before something is undone: the question, a red yes, and "keep it" to back out.
+function Confirm({ question, yes, busy, onYes, onNo }: { question: string; yes: string; busy: boolean; onYes: () => void; onNo: () => void }) {
+  return (
+    <span className={HINT}>
+      % {question}{" "}
+      <button type="button" disabled={busy} onClick={onYes} className="text-error underline-offset-4 hover:underline disabled:opacity-40">
+        {yes}
+      </button>{" "}
+      ·{" "}
+      <button type="button" onClick={onNo} className="underline-offset-4 hover:text-paper hover:underline">
+        keep it
+      </button>
+    </span>
   );
 }
 
@@ -53,6 +70,14 @@ function Content() {
   const [error, setError] = useState<string | null>(null);
   const [editing, setEditing] = useState<string | null>(null); // the about text, while the editor changes it
   const [today, setToday] = useState(0); // when the page was read (the current volume depends on the year)
+  const [sure, setSure] = useState<string | null>(null); // which undoing is being asked about: "close", "decline:<paper>", "remove:<paper>", "withdraw:<paper>"
+  const [failed, setFailed] = useState(false); // it couldn't be read (not the same as no such journal)
+  const [attempt, setAttempt] = useState(0); // bumped by \retry to read it again
+  const retry = () => {
+    setFailed(false);
+    setJournal(undefined);
+    setAttempt((a) => a + 1);
+  };
 
   useEffect(() => {
     let cancelled = false;
@@ -72,11 +97,11 @@ function Content() {
       setToday(clock());
       setJournal(j);
       markSeen(`journal:${j.id}`);
-    })().catch(() => !cancelled && setJournal(null));
+    })().catch(() => !cancelled && setFailed(true));
     return () => {
       cancelled = true;
     };
-  }, [slug]);
+  }, [slug, attempt]);
 
   const editor = !!journal && me === journal.editorId;
   const accepted = useMemo(() => entries.filter((e) => e.status === "accepted" && papers[e.paperId]), [entries, papers]);
@@ -88,6 +113,7 @@ function Content() {
   const run = async (work: () => Promise<void>) => {
     setBusy(true);
     setError(null);
+    setSure(null);
     try {
       await work();
     } catch (e) {
@@ -98,11 +124,17 @@ function Content() {
   };
   const replace = (entry: JournalPaper) => setEntries((all) => all.map((e) => (e.paperId === entry.paperId ? entry : e)));
 
+  if (failed) {
+    return (
+      <section className="mx-auto max-w-[1080px] px-6 py-20 lg:px-12">
+        <LoadError what="the journal" onRetry={retry} />
+      </section>
+    );
+  }
   if (journal === undefined) {
     return (
-      <section className="mx-auto flex max-w-[1080px] items-center gap-3 px-6 py-20 lg:px-12">
-        <LogoMark size={22} className="animate-[spin_5s_linear_infinite] text-accent" />
-        <p className={HINT}>% opening the journal…</p>
+      <section className="mx-auto max-w-[1080px] px-6 py-20 lg:px-12">
+        <Waiting>% opening the journal…</Waiting>
       </section>
     );
   }
@@ -122,7 +154,7 @@ function Content() {
     <section className="mx-auto max-w-[1080px] px-6 pb-24 pt-12 lg:px-12 lg:pt-16" style={{ "--field": fieldColor(journal.field) } as CSSProperties}>
       {/* the masthead */}
       <header className="locus-rise border-y-2 border-paper py-7 text-center">
-        <p className="font-mono text-[12px] uppercase tracking-[0.3em] text-faint">
+        <p className="font-mono text-[12px] uppercase tracking-[0.3em] text-muted">
           vol. {volumeOf(journal, today || journal.createdAt)} · no. {journal.currentIssue} · <span className="text-[var(--field)]">{journal.field}</span>
         </p>
         <h1 className="mx-auto mt-4 max-w-4xl text-5xl leading-[1.05] md:text-7xl">{journal.name}</h1>
@@ -133,7 +165,7 @@ function Content() {
             <Avatar name={journal.editorName} size={22} seed={journal.editorId} />
             {journal.editorName}
           </Link>
-          <span className="font-mono text-[12px] text-faint">· founded {monthYear(journal.createdAt)}</span>
+          <span className="font-mono text-[12px] text-muted">· founded {monthYear(journal.createdAt)}</span>
         </p>
       </header>
       {editing === null ? (
@@ -173,7 +205,7 @@ function Content() {
       {editor && (
         <div className="locus-box locus-still mt-10 px-5 py-5 sm:px-7">
           <p className="font-mono text-[13px] text-paper">
-            {"\\desk"} <span className="text-faint">% only you see this. {waiting.length === 0 ? "nothing is waiting." : `${waiting.length} waiting.`}</span>
+            {"\\desk"} <span className="text-muted">% only you see this. {waiting.length === 0 ? "nothing is waiting." : `${waiting.length} waiting.`}</span>
           </p>
           <ul className="mt-2 divide-y divide-rule">
             {waiting.map((e) => (
@@ -182,23 +214,33 @@ function Content() {
                 <button type="button" disabled={busy} className={PRIMARY} onClick={() => run(async () => replace(await decideSubmission(journal.id, e.paperId, true, journal.currentIssue)))}>
                   accept into no. {journal.currentIssue}
                 </button>
-                <button type="button" disabled={busy} className={SMALL} onClick={() => run(async () => replace(await decideSubmission(journal.id, e.paperId, false, journal.currentIssue)))}>
-                  decline
-                </button>
+                {sure === `decline:${e.paperId}` ? (
+                  <Confirm question="decline it? the author will see it declined." yes="yes, decline" busy={busy} onYes={() => run(async () => replace(await decideSubmission(journal.id, e.paperId, false, journal.currentIssue)))} onNo={() => setSure(null)} />
+                ) : (
+                  <button type="button" disabled={busy} className={SMALL} onClick={() => setSure(`decline:${e.paperId}`)}>
+                    decline
+                  </button>
+                )}
               </li>
             ))}
           </ul>
           <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-rule pt-3">
-            <button
-              type="button"
-              disabled={busy || !accepted.some((e) => e.issue === journal.currentIssue)}
-              className={BUTTON}
-              title="Papers accepted from now on go into the next issue"
-              onClick={() => run(async () => setJournal(await updateJournal(journal.id, { currentIssue: journal.currentIssue + 1 })))}
-            >
-              close no. {journal.currentIssue}, open no. {journal.currentIssue + 1}
-            </button>
-            <span className={HINT}>% an issue closes once it has a paper in it. papers you accept after that go into the next one.</span>
+            {sure === "close" ? (
+              <Confirm
+                question={`close no. ${journal.currentIssue} for good? papers you accept from now on go into no. ${journal.currentIssue + 1}.`}
+                yes={`yes, close no. ${journal.currentIssue}`}
+                busy={busy}
+                onYes={() => run(async () => setJournal(await updateJournal(journal.id, { currentIssue: journal.currentIssue + 1 })))}
+                onNo={() => setSure(null)}
+              />
+            ) : (
+              <>
+                <button type="button" disabled={busy || !accepted.some((e) => e.issue === journal.currentIssue)} className={BUTTON} title="Papers accepted from now on go into the next issue" onClick={() => setSure("close")}>
+                  close no. {journal.currentIssue}, open no. {journal.currentIssue + 1}
+                </button>
+                <span className={HINT}>% an issue closes once it has a paper in it. papers you accept after that go into the next one.</span>
+              </>
+            )}
           </div>
         </div>
       )}
@@ -246,16 +288,20 @@ function Content() {
         </p>
       )}
       {mineHere.length > 0 && (
-        <ul className="mt-3 flex flex-col gap-1.5 font-mono text-[12.5px] text-faint">
+        <ul className="mt-3 flex flex-col gap-1.5 font-mono text-[12.5px] text-muted">
           {mineHere.map((e) => (
             <li key={e.paperId} className="flex flex-wrap items-center gap-x-3">
               <span className="text-soft">{papers[e.paperId].title || "Untitled"}</span>
-              <span style={{ color: e.status === "accepted" ? "#859900" : e.status === "declined" ? "#dc322f" : "var(--color-accent)" }}>
+              <span style={{ color: e.status === "accepted" ? "#859900" : e.status === "declined" ? "var(--color-error)" : "var(--color-accent)" }}>
                 {e.status === "accepted" ? `accepted · no. ${e.issue}` : e.status === "declined" ? "declined" : "with the editor"}
               </span>
-              <button type="button" disabled={busy} className={SMALL} onClick={() => run(async () => (await removeFromJournal(journal.id, e.paperId), setEntries((all) => all.filter((x) => x.paperId !== e.paperId))))}>
-                withdraw
-              </button>
+              {sure === `withdraw:${e.paperId}` ? (
+                <Confirm question={`withdraw it from ${journal.name}?`} yes="yes, withdraw" busy={busy} onYes={() => run(async () => (await removeFromJournal(journal.id, e.paperId), setEntries((all) => all.filter((x) => x.paperId !== e.paperId))))} onNo={() => setSure(null)} />
+              ) : (
+                <button type="button" disabled={busy} className={SMALL} onClick={() => setSure(`withdraw:${e.paperId}`)}>
+                  withdraw
+                </button>
+              )}
             </li>
           ))}
         </ul>
@@ -275,23 +321,26 @@ function Content() {
           <section key={n} className="mt-12" aria-labelledby={`issue-${n}`}>
             <div className="flex items-baseline gap-4 border-b border-rule pb-3">
               <h2 id={`issue-${n}`} className="text-[32px] leading-none text-paper">
-                <span className="font-mono text-[13px] text-faint">vol. {volumeOf(journal, inIssue[0]?.decidedAt ?? journal.createdAt)}, </span>no. {n}
+                <span className="font-mono text-[13px] text-muted">vol. {volumeOf(journal, inIssue[0]?.decidedAt ?? journal.createdAt)}, </span>no. {n}
               </h2>
               {n === journal.currentIssue && <span className="font-mono text-[12px] text-accent">% open</span>}
-              <p className="ml-auto font-mono text-[12.5px] text-faint">
+              <p className="ml-auto font-mono text-[12.5px] text-muted">
                 {inIssue.length} {inIssue.length === 1 ? "paper" : "papers"}
               </p>
             </div>
             <ol className="mt-2 divide-y divide-rule">
               {inIssue.map((e, i) => (
                 <li key={e.paperId} className="flex flex-wrap items-center gap-x-4 gap-y-1 py-4">
-                  <span className="w-6 shrink-0 font-mono text-[13px] text-faint">{i + 1}</span>
+                  <span className="w-6 shrink-0 font-mono text-[13px] text-muted">{i + 1}</span>
                   <PaperLine paper={papers[e.paperId]} note={e.decidedAt ? `accepted ${shortDate(e.decidedAt)}` : undefined} />
-                  {editor && (
-                    <button type="button" disabled={busy} className={SMALL} title="Take it out of the journal" onClick={() => run(async () => (await removeFromJournal(journal.id, e.paperId), setEntries((all) => all.filter((x) => x.paperId !== e.paperId))))}>
-                      remove
-                    </button>
-                  )}
+                  {editor &&
+                    (sure === `remove:${e.paperId}` ? (
+                      <Confirm question={`take it out of no. ${n}?`} yes="yes, remove it" busy={busy} onYes={() => run(async () => (await removeFromJournal(journal.id, e.paperId), setEntries((all) => all.filter((x) => x.paperId !== e.paperId))))} onNo={() => setSure(null)} />
+                    ) : (
+                      <button type="button" disabled={busy} className={SMALL} title="Take it out of the journal" onClick={() => setSure(`remove:${e.paperId}`)}>
+                        remove
+                      </button>
+                    ))}
                 </li>
               ))}
             </ol>

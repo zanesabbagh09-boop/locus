@@ -79,6 +79,12 @@ const ROOMS: [string, string | null, string][] = [
   ["\\lists", "/lists", "reading lists: papers in the order they should be read, each with a line on why. on the map, a list is a vine from paper to paper."],
 ];
 
+const LEAD = "mt-6 max-w-[65ch] text-[18px] leading-8 text-soft";
+// A visible ring for keyboard users, in the accent, on every link and toggle here.
+const FOCUS = "outline-none focus-visible:outline focus-visible:outline-1 focus-visible:outline-offset-4 focus-visible:outline-accent";
+const PRIMARY = `border border-accent bg-accent px-5 py-3 font-mono text-[14px] text-ink transition-colors hover:bg-transparent hover:text-accent ${FOCUS}`;
+const SECONDARY = `border border-rule-strong px-5 py-3 font-mono text-[14px] text-paper transition-colors hover:border-accent hover:text-accent ${FOCUS}`;
+
 const QUESTIONS: { q: string; a: ReactNode }[] = [
   {
     q: "what is locus?",
@@ -101,7 +107,7 @@ const QUESTIONS: { q: string; a: ReactNode }[] = [
     a: (
       <>
         documents in your library are private. what you publish is public, with your name on it. the details are in{" "}
-        <Link href="/privacy" className="font-mono text-[15px] text-accent underline-offset-4 hover:underline">
+        <Link href="/privacy" className={`font-mono text-[15px] text-accent underline-offset-4 hover:underline ${FOCUS}`}>
           \privacy
         </Link>
         .
@@ -121,7 +127,7 @@ const QUESTIONS: { q: string; a: ReactNode }[] = [
 function ReadMore({ children }: { children: ReactNode }) {
   return (
     <details className="group mt-6">
-      <summary className="inline-flex cursor-pointer list-none items-center gap-2 font-mono text-[13px] text-muted transition-colors hover:text-accent [&::-webkit-details-marker]:hidden">
+      <summary className={`inline-flex cursor-pointer list-none items-center gap-2 font-mono text-[13px] text-muted transition-colors hover:text-accent [&::-webkit-details-marker]:hidden ${FOCUS}`}>
         <span aria-hidden="true" className="inline-block transition-transform group-open:rotate-90">
           ›
         </span>
@@ -138,10 +144,8 @@ function Section({ n, id, children, demo }: { n: number; id: string; children: R
   return (
     <section id={id} aria-labelledby={`${id}-title`} className="scroll-mt-6 border-t border-rule py-16 lg:py-24">
       <div className="max-w-[46rem]">
-        <p className="font-mono text-[13px]">
-          <span className="text-faint">{n}</span> <span className="ml-2 text-accent">{s.cmd}</span>
-        </p>
-        <h2 id={`${id}-title`} className="mt-4 text-[2.5rem] leading-[1.08] md:text-5xl">
+        <h2 id={`${id}-title`} className="text-balance text-[2.5rem] leading-[1.08] md:text-5xl">
+          <span className="mr-[0.5em] text-muted tabular-nums">{n}</span>
           {s.title}.
         </h2>
         {children}
@@ -151,7 +155,6 @@ function Section({ n, id, children, demo }: { n: number; id: string; children: R
   );
 }
 
-const LEAD = "mt-6 text-[18px] leading-8 text-soft";
 
 export default function AboutPage() {
   return (
@@ -161,9 +164,8 @@ export default function AboutPage() {
       <div className="mx-auto max-w-[1180px] px-6 lg:px-12">
         {/* The opening: what locus is, beside a locus that blooms. */}
         <section className="grid items-center gap-x-12 gap-y-8 pb-14 pt-8 xl:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] xl:pb-20 xl:pt-14">
-          <div className="order-2 xl:order-1">
-            <p className="font-mono text-[13px] text-muted">% about locus</p>
-            <h1 className="mt-5 text-5xl leading-[1.04] md:text-6xl 2xl:text-[4.5rem]">every idea starts as a point.</h1>
+          <div>
+            <h1 className="text-balance text-5xl leading-[1.04] md:text-6xl 2xl:text-[4.5rem]">every idea starts as a point.</h1>
             <p className="mt-7 max-w-xl text-[18px] leading-8 text-soft">
               locus is where you write it out properly: LaTeX that typesets itself while you write, pages you can design any way you like, graphs that
               draw themselves, and a place to publish all of it, where people can find it, argue with it, and build on it.
@@ -171,17 +173,16 @@ export default function AboutPage() {
             <div className="mt-9 flex flex-wrap items-center gap-3">
               <Link
                 href="/create"
-                className="border border-accent bg-accent px-5 py-3 font-mono text-[14px] text-ink transition-colors hover:bg-transparent hover:text-accent"
-              >
+                className={PRIMARY}>
                 \create <span aria-hidden="true">→</span> start writing
               </Link>
-              <Link href="/" className="border border-rule-strong px-5 py-3 font-mono text-[14px] text-paper transition-colors hover:border-accent hover:text-accent">
+              <Link href="/" className={SECONDARY}>
                 \discover
               </Link>
             </div>
-            <p className="mt-4 font-mono text-[12px] text-faint">% no account needed to write. nothing to install.</p>
+            <p className="mt-4 font-mono text-[12px] text-muted">% no account needed to write. nothing to install.</p>
           </div>
-          <div className="order-1 xl:order-2">
+          <div>
             <Bloom />
           </div>
         </section>
@@ -192,11 +193,11 @@ export default function AboutPage() {
           <ol className="mt-4 flex max-w-[40rem] flex-col">
             {SECTIONS.map((s, i) => (
               <li key={s.id}>
-                <a href={`#${s.id}`} className="group flex items-baseline gap-4 py-1.5">
-                  <span className="w-4 shrink-0 font-mono text-[13px] text-faint">{i + 1}</span>
+                <a href={`#${s.id}`} className={`group flex items-baseline gap-4 py-1.5 ${FOCUS}`}>
+                  <span className="w-4 shrink-0 font-mono text-[13px] text-muted tabular-nums">{i + 1}</span>
                   <span className="text-[17px] text-paper transition-colors group-hover:text-accent">{s.title}</span>
                   <span aria-hidden="true" className="min-w-6 flex-1 -translate-y-1 border-b border-dotted border-rule-strong" />
-                  <span className="font-mono text-[12.5px] text-faint transition-colors group-hover:text-accent">{s.cmd}</span>
+                  <span className="font-mono text-[12.5px] text-muted transition-colors group-hover:text-accent">{s.cmd}</span>
                 </a>
               </li>
             ))}
@@ -230,7 +231,7 @@ export default function AboutPage() {
             <div className="hidden xl:block" dangerouslySetInnerHTML={{ __html: COUNT_WIDE }} />
             <div className="xl:hidden" dangerouslySetInnerHTML={{ __html: COUNT_NARROW }} />
           </div>
-          <p className="mt-2 font-mono text-[12.5px] leading-6 text-faint">
+          <p className="mt-2 font-mono text-[12.5px] leading-6 text-muted">
             % about 50 octillion, from the panel alone. and it&apos;s all LaTeX underneath, so past the panel there&apos;s no limit at all.
           </p>
           <ReadMore>
@@ -274,7 +275,7 @@ export default function AboutPage() {
             ].map(([cmd, text], i) => (
               <li key={cmd} className="flex flex-col gap-3 bg-ink p-6">
                 <p className="font-mono text-[13px]">
-                  <span className="text-faint">0{i + 1}</span> <span className="ml-2 text-accent">{cmd}</span>
+                  <span className="text-muted tabular-nums">4.{i + 1}</span> <span className="ml-2 text-accent">{cmd}</span>
                 </p>
                 <p className="text-[16px] leading-7 text-soft">{text}</p>
               </li>
@@ -284,36 +285,34 @@ export default function AboutPage() {
 
         <Section n={5} id="more">
           <p className={LEAD}>the parts of locus that exist because it&apos;s for people who like this stuff. and press \ anywhere: the whole site answers to commands.</p>
-          <ul className="mt-10 grid gap-px border border-rule bg-rule sm:grid-cols-2">
+          <dl className="mt-10 border-t border-rule">
             {ROOMS.map(([cmd, href, text]) => (
-              <li key={cmd} className="flex flex-col gap-3 bg-ink p-6">
-                <p className="font-mono text-[13px]">
+              <div key={cmd} className="grid gap-x-8 gap-y-1.5 border-b border-rule py-5 md:grid-cols-[11rem_minmax(0,1fr)]">
+                <dt className="pt-0.5 font-mono text-[14px]">
                   {href ? (
-                    <Link href={href} className="text-accent underline-offset-4 hover:underline">
-                      {cmd} →
+                    <Link href={href} className={`text-accent underline-offset-4 hover:underline ${FOCUS}`}>
+                      {cmd} <span aria-hidden="true">→</span>
                     </Link>
                   ) : (
                     <span className="text-accent">{cmd}</span>
                   )}
-                </p>
-                <p className="text-[16px] leading-7 text-soft">{text}</p>
-              </li>
+                </dt>
+                <dd className="text-[16px] leading-7 text-soft">{text}</dd>
+              </div>
             ))}
-          </ul>
+          </dl>
         </Section>
 
         <section id="questions" aria-labelledby="questions-title" className="scroll-mt-6 border-t border-rule py-16 lg:py-24">
-          <p className="font-mono text-[13px]">
-            <span className="text-faint">6</span> <span className="ml-2 text-accent">\faq</span>
-          </p>
-          <h2 id="questions-title" className="mt-4 text-[2.5rem] leading-[1.08] md:text-5xl">
+          <h2 id="questions-title" className="text-[2.5rem] leading-[1.08] md:text-5xl">
+            <span className="mr-[0.5em] text-muted tabular-nums">6</span>
             questions.
           </h2>
           <div className="mt-10 max-w-[48rem] border-t border-rule">
             {QUESTIONS.map(({ q, a }) => (
               <details key={q} className="group border-b border-rule">
-                <summary className="flex cursor-pointer list-none items-baseline gap-4 py-5 text-[19px] text-paper transition-colors hover:text-accent [&::-webkit-details-marker]:hidden">
-                  <span aria-hidden="true" className="w-3 shrink-0 font-mono text-[14px] text-faint transition-transform group-open:rotate-90">
+                <summary className={`flex cursor-pointer list-none items-baseline gap-4 py-5 text-[19px] text-paper transition-colors hover:text-accent [&::-webkit-details-marker]:hidden ${FOCUS}`}>
+                  <span aria-hidden="true" className="w-3 shrink-0 font-mono text-[14px] text-muted transition-transform group-open:rotate-90">
                     ›
                   </span>
                   {q}
@@ -325,16 +324,14 @@ export default function AboutPage() {
         </section>
 
         <section className="border-t border-rule py-16 lg:py-24">
-          <p className="font-mono text-[13px] text-muted">% that&apos;s everything</p>
-          <p className="mt-4 text-4xl leading-tight md:text-5xl">write something worth reading.</p>
+          <p className="text-4xl leading-tight md:text-5xl">write something worth reading.</p>
           <div className="mt-8 flex flex-wrap items-center gap-3">
             <Link
               href="/create"
-              className="border border-accent bg-accent px-5 py-3 font-mono text-[14px] text-ink transition-colors hover:bg-transparent hover:text-accent"
-            >
+              className={PRIMARY}>
               \create <span aria-hidden="true">→</span> start writing
             </Link>
-            <Link href="/" className="border border-rule-strong px-5 py-3 font-mono text-[14px] text-paper transition-colors hover:border-accent hover:text-accent">
+            <Link href="/" className={SECONDARY}>
               \discover
             </Link>
           </div>

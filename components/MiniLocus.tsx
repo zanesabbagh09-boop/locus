@@ -2,13 +2,15 @@
 
 import { useEffect, useMemo, useState } from "react";
 import LocusMap, { type LocusOverlay, type LocusPose } from "@/components/LocusMap";
+import LogoMark from "@/components/LogoMark";
 import { buildLocus, FORM, PLACES, THREAD, type V3 } from "@/lib/locus/build";
 import { loadLocus, shareOf, type LocusData } from "@/lib/locus/data";
 
 // The plant of everything, small: in the sidebar (with a ring where you are on the site), at the top of a
 // profile (only that person's work: their own plant), behind the front page, on a field's page (that field's
 // petal lit). It reads the same data as the big map (kept for a few minutes, so it's read once), draws its
-// own shape with fewer points, and turns by itself. Nothing shows until it's ready, or if it can't be drawn.
+// own shape with fewer points, and turns by itself. Until it's ready, the twelve dots turn in its place (with a
+// line saying what's coming, if the page gives one); if it can't be drawn, the line says so.
 
 const clock = () => Date.now();
 
@@ -34,6 +36,7 @@ export default function MiniLocus({
   pose = null,
   className = "",
   onReady,
+  waiting,
 }: {
   who?: string; // only this person's work
   field?: string; // light this field, dim the rest
@@ -44,8 +47,10 @@ export default function MiniLocus({
   pose?: LocusPose | null;
   className?: string;
   onReady?: (things: number) => void; // how many things it holds (0: an empty plant)
+  waiting?: string; // a % line to show while it's read, e.g. "% gathering everything…"
 }) {
   const [loaded, setLoaded] = useState<{ data: LocusData; at: number } | null>(null);
+  const [failed, setFailed] = useState(false);
   useEffect(() => {
     let cancelled = false;
     // (after the page itself has had its turn)
@@ -53,7 +58,7 @@ export default function MiniLocus({
       () =>
         loadLocus()
           .then((data) => !cancelled && setLoaded({ data, at: clock() }))
-          .catch(() => {}),
+          .catch(() => !cancelled && setFailed(true)),
       mode === "still" ? 350 : 60,
     );
     return () => {
@@ -87,7 +92,17 @@ export default function MiniLocus({
     const at = placeOf(clean);
     return at ? { hereAt: at } : null;
   }, [model, path]);
-  if (!model) return <div className={className} aria-hidden="true" />;
+  if (!model)
+    return (
+      <div className={`flex items-center justify-center gap-3 ${className}`} role="status">
+        {!failed && <LogoMark size={waiting ? 20 : 14} className="text-accent opacity-70 motion-safe:animate-[spin_5s_linear_infinite]" />}
+        {waiting ? (
+          <span className="font-mono text-[12px] text-muted">{failed ? "% the plant couldn't be drawn just now." : waiting}</span>
+        ) : (
+          <span className="sr-only">{failed ? "the plant couldn't be drawn" : "loading the plant"}</span>
+        )}
+      </div>
+    );
   return (
     <div className={`locus-fade-fast relative overflow-hidden ${className}`}>
       <LocusMap model={model} layout="plant" colors={model.base} state={state} now={1} turning speed={speed} labels={false} selected={null} focus={null} onPick={() => {}} overlay={overlay} pose={pose} mode={mode} />

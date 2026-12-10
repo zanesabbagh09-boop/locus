@@ -21,7 +21,7 @@ import { CODE, Choice, HINT, Heading, SMALL } from "@/components/panelUi";
 // Settings on the left; on the right a sketch of a page that follows them as you change them.
 
 const NUMBER =
-  "w-24 border border-rule bg-transparent px-3 py-2 font-mono text-sm text-paper outline-none transition-colors placeholder:text-faint focus:border-accent";
+  "w-24 border border-rule bg-transparent px-3 py-2 font-mono text-sm text-paper outline-none transition-colors placeholder:text-muted focus:border-accent";
 
 // One setting: its name on the left (above it on a narrow panel), the choice on the right.
 function Row({ label, children }: { label: string; children: ReactNode }) {
@@ -38,7 +38,7 @@ function Group({ cmd, note, children }: { cmd: string; note: string; children: R
     <section className="flex flex-col gap-4 border-t border-rule pt-5">
       <h3 className="flex flex-wrap items-baseline gap-x-3 font-mono text-[13px]">
         <span className="text-paper">{cmd}</span>
-        <span className="text-[12px] text-faint">% {note}</span>
+        <span className="text-[12px] text-muted">% {note}</span>
       </h3>
       {children}
     </section>

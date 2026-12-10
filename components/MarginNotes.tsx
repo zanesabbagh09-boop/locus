@@ -132,18 +132,18 @@ export default function PageMargin({ page, notes, actions }: { page: number; not
           <p className="mt-2.5 flex flex-wrap items-center gap-x-2 font-mono text-[11px] text-[#839496]">
             <span>
               —{" "}
-              <Link href={`/u/${reading.authorId}`} className="text-[#586e75] underline-offset-2 hover:underline">
+              <Link href={`/u/${reading.authorId}`} className="text-[#839496] underline-offset-2 hover:underline">
                 {reading.authorName}
               </Link>
               , {shortDate(reading.createdAt)}
             </span>
             {actions.canErase(reading) && (
-              <button type="button" onClick={() => erase(reading.id)} disabled={busy} className="ml-auto text-[#93a1a1] underline-offset-2 transition-colors hover:text-[#dc322f] hover:underline">
+              <button type="button" onClick={() => erase(reading.id)} disabled={busy} className="ml-auto text-[#93a1a1] underline-offset-2 transition-colors hover:text-error hover:underline">
                 erase
               </button>
             )}
           </p>
-          {error && <p className="mt-1 font-mono text-[11px] text-[#dc322f]">{error}</p>}
+          {error && <p className="mt-1 font-mono text-[11px] text-error">{error}</p>}
         </div>
       )}
 
@@ -175,7 +175,7 @@ export default function PageMargin({ page, notes, actions }: { page: number; not
               className="w-full resize-none border-0 bg-transparent p-0 text-[16.5px] italic leading-snug text-[#073642] outline-none placeholder:text-[#b3ad98]"
             />
             <div className="mt-2 flex items-center gap-2.5 border-t border-[#e4dcc4] pt-2 font-mono text-[11px]">
-              <span className={draft.text.length >= MARGIN_MAX ? "text-[#dc322f]" : "text-[#93a1a1]"}>
+              <span className={draft.text.length >= MARGIN_MAX ? "text-error" : "text-[#93a1a1]"}>
                 {draft.text.length}/{MARGIN_MAX}
               </span>
               <button type="submit" disabled={busy || !draft.text.trim()} className="ml-auto border border-[#b58900] bg-[#b58900] px-2 py-1 text-[#fdf6e3] transition-opacity disabled:opacity-40">
@@ -186,7 +186,7 @@ export default function PageMargin({ page, notes, actions }: { page: number; not
               </button>
             </div>
             {draft.text.length >= MARGIN_MAX && <p className="mt-1.5 font-mono text-[11px] text-[#93a1a1]">% this margin is too narrow to contain more.</p>}
-            {error && <p className="mt-1.5 font-mono text-[11px] text-[#dc322f]">{error}</p>}
+            {error && <p className="mt-1.5 font-mono text-[11px] text-error">{error}</p>}
           </form>
         ) : (
           <div className={`${CARD} cursor-auto`} style={{ top: within(draft.y) }} onClick={(e) => e.stopPropagation()}>

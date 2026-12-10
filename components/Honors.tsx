@@ -174,7 +174,7 @@ export default function Honors({
     <section id="honors" aria-label="Honors" className="mt-8 scroll-mt-24 border border-rule px-5 py-5 sm:px-7">
       <p className="flex flex-wrap items-baseline gap-x-3 gap-y-1 font-mono text-[13px] text-muted">
         {"\\honors"}
-        <span className="text-faint">
+        <span className="text-muted">
           % {earned.length === 0 ? "none yet" : `${earned.length} earned`}. press one for its certificate.
         </span>
         {mine && (
@@ -191,7 +191,7 @@ export default function Honors({
                 {h.earned && <span className="mr-1.5 not-italic text-accent">❦</span>}
                 {h.title}
               </span>
-              <span className="mt-1 font-mono text-[11.5px] leading-5 text-faint">{h.earned ? h.why : `% not yet: ${h.why.replace(/^for /, "")}`}</span>
+              <span className="mt-1 font-mono text-[11.5px] leading-5 text-muted">{h.earned ? h.why : `% not yet: ${h.why.replace(/^for /, "")}`}</span>
             </button>
           </li>
         ))}

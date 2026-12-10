@@ -50,7 +50,7 @@ export default function SeminarRoom({ seminar, title, pdfUrl, stops, me, onClose
       <div data-room className="absolute bottom-4 right-4 w-[min(340px,calc(100vw-2rem))] border border-[#586e75] bg-black/90 font-mono text-[12.5px] text-[#93a1a1]">
         <button type="button" onClick={() => setOpen(!open)} aria-expanded={open} className="flex w-full items-center justify-between gap-3 px-3.5 py-2 text-left">
           <span className="flex items-center gap-2">
-            <span className={`h-2 w-2 rounded-full ${over ? "bg-[#586e75]" : here.host ? "animate-pulse bg-[#dc322f]" : "bg-[#b58900]"}`} />
+            <span className={`h-2 w-2 rounded-full ${over ? "bg-[#586e75]" : here.host ? "motion-safe:animate-pulse bg-error" : "bg-[#b58900]"}`} />
             <span className="text-[#eee8d5]">{over ? "ended" : here.host ? "live" : "waiting for the host"}</span>
             <span>
               · {here.count} {here.count === 1 ? "person" : "people"} here
@@ -73,7 +73,7 @@ export default function SeminarRoom({ seminar, title, pdfUrl, stops, me, onClose
             ) : (
               <>
                 {queue.length === 0 ? (
-                  <p className="leading-5 text-[#586e75]">% no questions yet. {host ? "they'll queue up here as people ask." : "ask one: the room can vote it up."}</p>
+                  <p className="leading-5 text-[#839496]">% no questions yet. {host ? "they'll queue up here as people ask." : "ask one: the room can vote it up."}</p>
                 ) : (
                   <ol className="flex max-h-[38vh] flex-col gap-2 overflow-y-auto pr-1">
                     {queue.map((q) => (
@@ -93,7 +93,7 @@ export default function SeminarRoom({ seminar, title, pdfUrl, stops, me, onClose
                         </button>
                         <span className="min-w-0 flex-1">
                           <span className={`block font-serif text-[15.5px] leading-snug text-[#eee8d5] [overflow-wrap:anywhere] ${q.answered ? "line-through" : ""}`}>{q.text}</span>
-                          <span className="text-[11px] text-[#586e75]">
+                          <span className="text-[11px] text-[#839496]">
                             {q.name}
                             {host && (
                               <button type="button" onClick={() => room.current?.answer(q.id)} className="ml-3 text-[#93a1a1] underline-offset-4 hover:text-[#ffc53d] hover:underline">
@@ -113,14 +113,14 @@ export default function SeminarRoom({ seminar, title, pdfUrl, stops, me, onClose
                     ask();
                   }}
                 >
-                  <input value={text} onChange={(e) => setText(e.target.value.slice(0, SEMINAR_LIMITS.question))} placeholder={host ? "add a question yourself…" : "ask a question…"} aria-label="A question for the room" className="min-w-0 flex-1 border border-[#33444a] bg-transparent px-2.5 py-1.5 text-[#eee8d5] outline-none placeholder:text-[#586e75] focus:border-[#ffc53d]" />
+                  <input value={text} onChange={(e) => setText(e.target.value.slice(0, SEMINAR_LIMITS.question))} placeholder={host ? "add a question yourself…" : "ask a question…"} aria-label="A question for the room" className="min-w-0 flex-1 border border-[#33444a] bg-transparent px-2.5 py-1.5 text-[#eee8d5] outline-none placeholder:text-[#839496] focus:border-[#ffc53d]" />
                   <button type="submit" disabled={!text.trim()} className="border border-[#586e75] px-2.5 text-[#eee8d5] transition-colors enabled:hover:border-[#ffc53d] enabled:hover:text-[#ffc53d] disabled:opacity-40">
                     ask
                   </button>
                 </form>
-                {!host && !here.host && <p className="mt-2 text-[11px] leading-4 text-[#586e75]">% questions are kept once the host is in the room.</p>}
+                {!host && !here.host && <p className="mt-2 text-[11px] leading-4 text-[#839496]">% questions are kept once the host is in the room.</p>}
                 {host && (
-                  <button type="button" onClick={finish} className="mt-3 text-[#93a1a1] underline-offset-4 hover:text-[#dc322f] hover:underline">
+                  <button type="button" onClick={finish} className="mt-3 text-[#93a1a1] underline-offset-4 hover:text-error hover:underline">
                     end the seminar
                   </button>
                 )}

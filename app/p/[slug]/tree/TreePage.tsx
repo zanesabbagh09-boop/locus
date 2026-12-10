@@ -5,11 +5,12 @@ import Link from "next/link";
 import { useParams } from "next/navigation";
 import SiteHeader from "@/components/SiteHeader";
 import SiteFooter from "@/components/SiteFooter";
-import LogoMark from "@/components/LogoMark";
 import MathText from "@/components/MathText";
 import { HINT } from "@/components/panelUi";
 import { fieldColor } from "@/lib/fields";
 import { loadLocus, type LocusData } from "@/lib/locus/data";
+import LoadError from "@/components/LoadError";
+import Waiting from "@/components/Waiting";
 import { familyTree, type Kin } from "@/lib/locus/lineage";
 
 // \lineage: a paper's family tree. Above it, what it stands on (the papers it cites, a problem it settled),
@@ -29,7 +30,7 @@ function Card({ kin, x, y, self }: { kin: Kin; x: number; y: number; self?: bool
       <span className="line-clamp-2 text-[14.5px] leading-[1.25] text-paper [overflow-wrap:anywhere]">
         <MathText inline text={kin.title} />
       </span>
-      <span className="truncate font-mono text-[10.5px] text-faint">
+      <span className="truncate font-mono text-[10.5px] text-muted">
         {kin.tag} · {kin.by} · {year(kin.date)}
       </span>
     </Link>
@@ -39,15 +40,20 @@ function Card({ kin, x, y, self }: { kin: Kin; x: number; y: number; self?: bool
 function Content() {
   const { slug } = useParams<{ slug: string }>();
   const [data, setData] = useState<LocusData | null | undefined>(undefined); // undefined: loading. null: couldn't be read
+  const [attempt, setAttempt] = useState(0);
   useEffect(() => {
     let cancelled = false;
-    loadLocus()
+    loadLocus(attempt > 0)
       .then((d) => !cancelled && setData(d))
       .catch(() => !cancelled && setData(null));
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [attempt]);
+  const retry = () => {
+    setData(undefined);
+    setAttempt((n) => n + 1);
+  };
   const tree = useMemo(() => (data ? familyTree(data, slug) : null), [data, slug]);
   // Where every card goes: the oldest ancestors on the top row, the paper in the middle, its youngest descendants at the bottom.
   const plan = useMemo(() => {
@@ -70,14 +76,13 @@ function Content() {
       <section className="mx-auto max-w-[1180px] px-6 pb-24 pt-12 lg:px-12 lg:pt-16">
         <p className="font-mono text-[13px] text-muted">{"\\lineage"}</p>
         {data === undefined && (
-          <p className="mt-10 flex items-center gap-3 font-mono text-[13px] text-faint">
-            <LogoMark size={18} className="animate-[spin_5s_linear_infinite] text-accent" /> % tracing its family…
-          </p>
+          <Waiting className="mt-10">% tracing its family…</Waiting>
         )}
-        {data !== undefined && !tree && (
+        {data === null && <LoadError what="this paper's family" onRetry={retry} className="mt-10" />}
+        {data && !tree && (
           <>
             <h1 className="mt-5 text-5xl leading-none">no such paper.</h1>
-            <p className={`mt-4 ${HINT}`}>% {data === null ? "the site couldn't be read just now. try again in a moment." : "it may have been unpublished."}</p>
+            <p className={`mt-4 ${HINT}`}>% it may have been unpublished.</p>
           </>
         )}
         {tree && plan && (

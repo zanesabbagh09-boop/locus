@@ -5,7 +5,8 @@ import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import SiteHeader from "@/components/SiteHeader";
 import SiteFooter from "@/components/SiteFooter";
-import LogoMark from "@/components/LogoMark";
+import LoadError from "@/components/LoadError";
+import Waiting from "@/components/Waiting";
 import CrestMark from "@/components/Crest";
 import MathText from "@/components/MathText";
 import { BUTTON, ERROR, HINT, INPUT, PRIMARY, SMALL } from "@/components/panelUi";
@@ -35,6 +36,14 @@ function Content() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [sure, setSure] = useState(false);
+  const [dropping, setDropping] = useState<string | null>(null); // the paper being asked about before it's taken off
+  const [failed, setFailed] = useState(false); // it couldn't be read (not the same as no such list)
+  const [attempt, setAttempt] = useState(0); // bumped by \retry to read it again
+  const retry = () => {
+    setFailed(false);
+    setList(undefined);
+    setAttempt((a) => a + 1);
+  };
 
   useEffect(() => {
     let cancelled = false;
@@ -49,16 +58,17 @@ function Content() {
       markSeen(`list:${found.id}`);
       const all = found.paperIds.length ? await getPublicationsByIds(found.paperIds).catch(() => []) : [];
       if (!cancelled) setPapers(Object.fromEntries(all.map((p) => [p.id, p])));
-    })().catch(() => !cancelled && setList(null));
+    })().catch(() => !cancelled && setFailed(true));
     return () => {
       cancelled = true;
     };
-  }, [slug]);
+  }, [slug, attempt]);
 
   const mine = !!list && !!me && list.ownerId === me;
   const run = async (work: () => Promise<void>) => {
     setBusy(true);
     setError(null);
+    setDropping(null);
     try {
       await work();
     } catch (e) {
@@ -87,7 +97,12 @@ function Content() {
       if (to < 0 || to >= order.length) return;
       [order[index], order[to]] = [order[to], order[index]];
       setList({ ...list, paperIds: order });
-      await reorderList(list.id, order);
+      try {
+        await reorderList(list.id, order);
+      } catch (e) {
+        setList(list); // back to the order that's saved
+        throw e;
+      }
     });
   const drop = (paperId: string) =>
     run(async () => {
@@ -126,18 +141,15 @@ function Content() {
           </Link>{" "}
           / a reading list
         </p>
-        {list === undefined && (
-          <p className="mt-10 flex items-center gap-3 font-mono text-[13px] text-faint">
-            <LogoMark size={18} className="animate-[spin_5s_linear_infinite] text-accent" /> % fetching the list…
-          </p>
-        )}
-        {list === null && (
+        {list === undefined && !failed && <Waiting className="mt-10">% fetching the list…</Waiting>}
+        {failed && <LoadError what="the list" onRetry={retry} className="mt-10" />}
+        {list === null && !failed && (
           <>
             <h1 className="mt-5 text-5xl leading-none">no such list.</h1>
             <p className={`mt-4 ${HINT}`}>% it may have been taken down.</p>
           </>
         )}
-        {list && (
+        {list && !failed && (
           <>
             {editing ? (
               <div className="mt-5 max-w-xl">
@@ -155,7 +167,7 @@ function Content() {
             ) : (
               <>
                 <h1 className="mt-5 text-4xl leading-[1.06] md:text-6xl">{list.title}</h1>
-                <p className="mt-4 flex flex-wrap items-center gap-x-2 gap-y-1 font-mono text-[13px] text-faint">
+                <p className="mt-4 flex flex-wrap items-center gap-x-2 gap-y-1 font-mono text-[13px] text-muted">
                   <CrestMark seed={list.ownerId} size={22} />
                   <Link href={`/u/${list.ownerId}`} className="text-soft underline-offset-4 hover:text-paper hover:underline">
                     {list.ownerName}
@@ -193,7 +205,7 @@ function Content() {
                   const seen = read.has(`paper:${id}`);
                   return (
                     <li key={id} className="flex gap-4 border-b border-rule py-4 last:border-b-0">
-                      <span className={`w-8 shrink-0 pt-0.5 text-right font-mono text-[15px] tabular-nums ${seen ? "text-accent" : "text-faint"}`} title={seen ? "You've opened this one" : undefined}>
+                      <span className={`w-8 shrink-0 pt-0.5 text-right font-mono text-[15px] tabular-nums ${seen ? "text-accent" : "text-muted"}`} title={seen ? "You've opened this one" : undefined}>
                         {seen ? "✓" : `${index + 1}.`}
                       </span>
                       <div className="min-w-0 flex-1">
@@ -202,13 +214,13 @@ function Content() {
                             <Link href={`/p/${p.slug}`} className="text-[21px] leading-snug text-paper underline-offset-4 hover:underline">
                               <MathText inline text={p.title || "Untitled"} />
                             </Link>
-                            <p className="mt-1 flex flex-wrap items-center gap-x-2 font-mono text-[12px] text-faint">
+                            <p className="mt-1 flex flex-wrap items-center gap-x-2 font-mono text-[12px] text-muted">
                               <span className="h-2 w-2 rounded-full" style={{ background: fieldColor(p.field) }} />
                               {p.authorName} · {p.field.toLowerCase()} · {day(p.publishedAt)}
                             </p>
                           </>
                         ) : (
-                          <p className="text-[18px] text-faint">{Object.keys(papers).length || list.paperIds.length === 0 ? "a paper that's no longer here" : "…"}</p>
+                          <p className="text-[18px] text-muted">{Object.keys(papers).length || list.paperIds.length === 0 ? "a paper that's no longer here" : "…"}</p>
                         )}
                         {noting?.id === id ? (
                           <form
@@ -226,7 +238,19 @@ function Content() {
                         ) : (
                           list.notes[id] && <p className="mt-2 max-w-2xl border-l-2 border-rule-strong pl-3 text-[16.5px] italic leading-7 text-soft">{list.notes[id]}</p>
                         )}
-                        {mine && noting?.id !== id && (
+                        {mine && noting?.id !== id && dropping === id && (
+                          <p className={`mt-2 ${HINT}`}>
+                            % take {p ? <i>{p.title ? <MathText inline text={p.title} /> : "it"}</i> : "it"} off the list?{list.notes[id] ? " its note goes with it." : ""}{" "}
+                            <button type="button" disabled={busy} className="text-error underline-offset-4 hover:underline disabled:opacity-40" onClick={() => drop(id)}>
+                              yes, take it off
+                            </button>{" "}
+                            ·{" "}
+                            <button type="button" className="underline-offset-4 hover:text-paper hover:underline" onClick={() => setDropping(null)}>
+                              keep it
+                            </button>
+                          </p>
+                        )}
+                        {mine && noting?.id !== id && dropping !== id && (
                           <p className="mt-2 flex flex-wrap gap-x-4 gap-y-1">
                             <button type="button" onClick={() => setNoting({ id, text: list.notes[id] ?? "" })} className={SMALL}>
                               {list.notes[id] ? "change the note" : "+ a note"}
@@ -237,7 +261,7 @@ function Content() {
                             <button type="button" disabled={busy || index === list.paperIds.length - 1} onClick={() => move(index, 1)} className={SMALL} aria-label="Move it later">
                               ↓ later
                             </button>
-                            <button type="button" disabled={busy} onClick={() => drop(id)} className={SMALL}>
+                            <button type="button" disabled={busy} onClick={() => setDropping(id)} className={SMALL}>
                               take it off
                             </button>
                           </p>
@@ -271,7 +295,7 @@ function Content() {
                       take the whole list down?{" "}
                       <button
                         type="button"
-                        className="text-[#dc322f] underline-offset-4 hover:underline"
+                        className="text-error underline-offset-4 hover:underline"
                         onClick={() =>
                           run(async () => {
                             await deleteReadingList(list.id);

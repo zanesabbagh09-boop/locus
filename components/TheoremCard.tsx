@@ -47,7 +47,7 @@ export default function TheoremCard({ card, outside = false }: { card: CardData;
             <Link href={`/u/${paper.authorId}`} {...away} className="underline-offset-4 hover:underline">
               {paper.authorName}
             </Link>
-            <span className="block truncate italic text-[#586e75]">
+            <span className="block truncate italic text-[#839496]">
               in{" "}
               <Link href={`/p/${paper.slug}`} {...away} className="underline-offset-4 hover:underline">
                 <MathText inline text={paper.title || "Untitled"} />

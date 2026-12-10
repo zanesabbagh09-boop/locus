@@ -38,7 +38,7 @@ function Typed({ text }: { text: string }) {
   );
 }
 
-const STEP = "font-mono text-[12.5px] text-faint";
+const STEP = "font-mono text-[12.5px] text-muted";
 
 export default function HowItWorks({ heading, note, actions, onHide }: { heading: string; note?: string; actions?: ReactNode; onHide?: () => void }) {
   const [tick, setTick] = useState(SOURCE.length + 1); // typed characters, then the rest; starts finished (what the server draws)
@@ -72,10 +72,10 @@ export default function HowItWorks({ heading, note, actions, onHide }: { heading
     <div ref={root} className="locus-box locus-still px-5 py-6 sm:px-8">
       <div className="flex flex-wrap items-baseline justify-between gap-3">
         <p className="font-mono text-[13px] text-muted">
-          \locus <span className="text-faint">% {note ?? "what this is"}</span>
+          \locus <span className="text-muted">% {note ?? "what this is"}</span>
         </p>
         {onHide && (
-          <button type="button" onClick={onHide} className="font-mono text-[12px] text-faint underline-offset-4 transition-colors hover:text-paper hover:underline">
+          <button type="button" onClick={onHide} className="font-mono text-[12px] text-muted underline-offset-4 transition-colors hover:text-paper hover:underline">
             hide this
           </button>
         )}

@@ -50,7 +50,9 @@ const KEEP = 4 * 60 * 1000;
 let kept: { at: number; data: Promise<LocusData> } | null = null;
 export function loadLocus(fresh = false): Promise<LocusData> {
   if (kept && !fresh && Date.now() - kept.at < KEEP && kept.at > staleSince()) return kept.data;
-  const data = readLocus();
+  // Something made here since the last reading means the server's kept copy is out of date too: ask past it, once.
+  const outOfDate = staleSince() > (kept?.at ?? 0);
+  const data = typeof window === "undefined" ? readLocus() : fetchLocus(fresh || outOfDate);
   kept = { at: Date.now(), data };
   data.catch(() => {
     if (kept?.data === data) kept = null; // (a failed read isn't kept)
@@ -82,7 +84,20 @@ export function shareOf(data: LocusData, who: string): LocusData {
   };
 }
 
-async function readLocus(): Promise<LocusData> {
+// In the browser: one request to the server's reading of the site (app/api/locus/route.ts), which keeps it for a
+// minute and lets the edge keep it too. If that request fails, the browser reads the site itself, as it used to.
+async function fetchLocus(fresh: boolean): Promise<LocusData> {
+  try {
+    const got = await fetch(fresh ? "/api/locus?fresh=1" : "/api/locus", { cache: fresh ? "no-store" : "default" });
+    if (!got.ok) throw new Error(`locus: ${got.status}`);
+    return (await got.json()) as LocusData;
+  } catch {
+    return readLocus();
+  }
+}
+
+// The reading itself: on the server for /api/locus and the gazette's email, and in the browser only as a fallback.
+export async function readLocus(): Promise<LocusData> {
   const [papers, ideas, problems, credences, journals, accepted, reports, notes, sittings, cites, lists] = await Promise.all([
     pages((before) => listPublications(undefined, before), PUBLICATIONS_PAGE, (p) => p.publishedAt),
     or(

@@ -46,7 +46,7 @@ function Byline({ post, size, tag }: { post: FeedPost; size: number; tag?: strin
       <Link href={`/u/${post.authorId}`} className={`text-paper ${LINK}`}>
         {post.author}
       </Link>
-      <span className="font-mono text-[12px] text-faint">
+      <span className="font-mono text-[12px] text-muted">
         · {post.date} · <span style={{ color: fieldColor(post.field) }}>{post.field.toLowerCase()}</span>
       </span>
       {post.kind === "idea" && post.problem && (
@@ -59,7 +59,7 @@ function Byline({ post, size, tag }: { post: FeedPost; size: number; tag?: strin
           problem {post.problem.no} · {post.problem.status}
         </Link>
       )}
-      {tag && <span className="ml-auto font-mono text-[12px] text-faint">{tag}</span>}
+      {tag && <span className="ml-auto font-mono text-[12px] text-muted">{tag}</span>}
     </p>
   );
 }
@@ -77,7 +77,7 @@ function Inside({ p }: { p: PublicationSummary }) {
   if (!f) return null;
   return (
     <div className="mt-5 border-l-2 border-[var(--field)] pl-5">
-      <p className="flex items-baseline justify-between gap-3 font-mono text-[12px] text-faint">
+      <p className="flex items-baseline justify-between gap-3 font-mono text-[12px] text-muted">
         <span>% from inside</span>
         <Link href={`/p/${p.slug}/card/${p.fragments.indexOf(f) + 1}`} title="This statement by itself: a card with its own link and picture" className="transition-colors hover:text-accent">
           its card ↗
@@ -137,7 +137,7 @@ function Letter({ post, badge }: { post: IdeaPost; badge: string | null }) {
         <MathText text={post.idea.body} className="text-[22px] leading-[1.5] text-paper" />
       </div>
       {post.parent && (
-        <p className="mt-3 truncate font-mono text-[12px] text-faint">
+        <p className="mt-3 truncate font-mono text-[12px] text-muted">
           ↳ builds on{" "}
           <Link href={`/p/${post.parent.slug}`} className={`font-serif text-[15px] italic text-soft ${LINK}`}>
             <MathText inline text={post.parent.title} />
@@ -204,7 +204,7 @@ export default function Feed({ posts, leadId, badge, footer, ref }: { posts: Fee
             {post.kind === "paper" ? <Paper post={post} badge={lead} /> : <Letter post={post} badge={lead} />}
             {list.length > 0 && (
               <div className="mt-4 border-t border-rule pt-4">
-                <p className="font-mono text-[12px] text-faint">
+                <p className="font-mono text-[12px] text-muted">
                   % {list.length} {list.length === 1 ? "idea builds" : "ideas build"} on this
                 </p>
                 <div className="ml-3">

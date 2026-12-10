@@ -121,9 +121,9 @@ function ForceRow({ force, onChange, onRemove }: { force: Force; onChange: (f: F
           maxLength={FBD_LIMITS.label}
           placeholder="its label, like $\vec{F}$"
           onChange={(e) => onChange({ ...force, label: e.target.value })}
-          className="min-w-0 flex-1 border-b border-transparent bg-transparent py-0.5 text-paper outline-none transition-colors placeholder:text-faint focus:border-rule"
+          className="min-w-0 flex-1 border-b border-transparent bg-transparent py-0.5 text-paper outline-none transition-colors placeholder:text-muted focus:border-rule"
         />
-        <button type="button" aria-label="Remove" title="Remove" className="shrink-0 px-1 text-faint transition-colors hover:text-[#dc322f]" onClick={onRemove}>
+        <button type="button" aria-label="Remove" title="Remove" className="shrink-0 px-1 text-muted transition-colors hover:text-error" onClick={onRemove}>
           ✕
         </button>
       </div>
@@ -131,7 +131,7 @@ function ForceRow({ force, onChange, onRemove }: { force: Force; onChange: (f: F
         <div>
           <span className={`${LABEL} flex justify-between`}>
             direction
-            <span className="text-faint">{angle}°</span>
+            <span className="text-muted">{angle}°</span>
           </span>
           <div className="flex items-center gap-3">
             <input aria-label="Direction" type="range" min={0} max={355} step={5} value={angle} onChange={(e) => onChange({ ...force, angle: Number(e.target.value) })} className={SLIDER} />
@@ -141,7 +141,7 @@ function ForceRow({ force, onChange, onRemove }: { force: Force; onChange: (f: F
         <label className="block">
           <span className={`${LABEL} flex justify-between`}>
             length
-            <span className="text-faint">{force.length.toFixed(1)}</span>
+            <span className="text-muted">{force.length.toFixed(1)}</span>
           </span>
           <input type="range" min={0.4} max={2.5} step={0.1} value={force.length} onChange={(e) => onChange({ ...force, length: Number(e.target.value) })} className={SLIDER} />
         </label>
@@ -250,14 +250,14 @@ export default function PhysicsPanel({
             </label>
             <label className="block">
               <span className={`${LABEL} flex justify-between`}>
-                incline θ<span className="text-faint">{b.incline}°</span>
+                incline θ<span className="text-muted">{b.incline}°</span>
               </span>
               <input type="range" min={0} max={60} step={5} value={b.incline} onChange={(e) => set({ incline: Number(e.target.value) })} className={SLIDER} />
             </label>
           </div>
           <div className="flex flex-col gap-4">
             <span className={`${LABEL} !mb-0`}>
-              forces <span className="text-faint">· 0° points right, 90° up</span>
+              forces <span className="text-muted">· 0° points right, 90° up</span>
             </span>
             {b.forces.map((f, j) => (
               <ForceRow key={j} force={f} onChange={(next) => setForce(j, next)} onRemove={() => set({ forces: b.forces.filter((_, k) => k !== j) })} />

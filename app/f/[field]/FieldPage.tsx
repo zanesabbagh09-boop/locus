@@ -12,6 +12,8 @@ import { HINT } from "@/components/panelUi";
 import { FIELDS, fieldColor, fieldFromSlug, fieldHex, fieldSlug } from "@/lib/fields";
 import { PLACES } from "@/lib/locus/build";
 import { loadLocus, type LocusData } from "@/lib/locus/data";
+import LoadError from "@/components/LoadError";
+import Waiting from "@/components/Waiting";
 import { PROBLEM_COLORS } from "@/lib/social/problems";
 
 // A field's own page (/f/mathematics): its petal on the plant of everything, lit; what's been published in
@@ -23,16 +25,21 @@ const H2 = "font-mono text-[13px] text-muted";
 function Content() {
   const { field: slug } = useParams<{ field: string }>();
   const field = fieldFromSlug(slug);
-  const [data, setData] = useState<LocusData | null | undefined>(undefined);
+  const [data, setData] = useState<LocusData | null | undefined>(undefined); // undefined: loading. null: couldn't be read
+  const [attempt, setAttempt] = useState(0);
   useEffect(() => {
     let cancelled = false;
-    loadLocus()
+    loadLocus(attempt > 0)
       .then((d) => !cancelled && setData(d))
       .catch(() => !cancelled && setData(null));
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [attempt]);
+  const retry = () => {
+    setData(undefined);
+    setAttempt((n) => n + 1);
+  };
   const view = useMemo(() => {
     if (!data || !field) return null;
     const known = FIELDS as readonly string[];
@@ -89,8 +96,8 @@ function Content() {
     <main className="min-h-screen bg-ink text-paper">
       <SiteHeader active="paper" />
       {/* its petal, lit, on the plant of everything */}
-      <div className="relative border-b border-rule bg-black">
-        <MiniLocus field={field} mode="embed" detail={0.5} speed={0.5} pose={pose} className="h-[300px] w-full sm:h-[360px]" />
+      <div className="relative border-b border-rule bg-ink">
+        <MiniLocus key={attempt} field={field} mode="embed" detail={0.5} speed={0.5} pose={pose} waiting="% lighting the field…" className="h-[300px] w-full sm:h-[360px]" />
         <div className="pointer-events-none absolute inset-x-0 top-0 mx-auto max-w-[1080px] px-6 pt-8 lg:px-12">
           <p className="font-mono text-[13px] text-[#93a1a1]">{"\\field"}</p>
           <h1 className="mt-3 text-5xl leading-none md:text-7xl" style={{ color: fieldHex(field) }}>
@@ -105,7 +112,8 @@ function Content() {
         </p>
       </div>
       <section className="mx-auto max-w-[1080px] px-6 pb-24 pt-10 lg:px-12">
-        {data === null && <p className={HINT}>% the site couldn&apos;t be read just now. try again in a moment.</p>}
+        {data === undefined && <Waiting>% lighting the field…</Waiting>}
+        {data === null && <LoadError what="this field" onRetry={retry} />}
         {view && (
           <>
             <dl className="grid grid-cols-2 gap-px border border-rule bg-rule sm:grid-cols-5">
@@ -120,7 +128,7 @@ function Content() {
               ).map(([n, label]) => (
                 <div key={label} className="bg-ink px-4 py-3.5">
                   <dd className="text-[28px] leading-none text-paper">{n}</dd>
-                  <dt className="mt-1.5 font-mono text-[12px] text-faint">{label}</dt>
+                  <dt className="mt-1.5 font-mono text-[12px] text-muted">{label}</dt>
                 </div>
               ))}
             </dl>
@@ -149,7 +157,7 @@ function Content() {
                           <Link href={`/p/${p.slug}`} className="text-[19px] leading-snug text-paper underline-offset-4 hover:underline">
                             <MathText inline text={p.title || "Untitled"} />
                           </Link>
-                          <p className="mt-1 font-mono text-[12px] text-faint">
+                          <p className="mt-1 font-mono text-[12px] text-muted">
                             <Link href={`/u/${p.authorId}`} className="underline-offset-4 hover:text-paper hover:underline">
                               {p.authorName}
                             </Link>{" "}
@@ -206,7 +214,7 @@ function Content() {
                         <Link href={`/j/${j.slug}`} className="min-w-0 truncate text-[19px] italic text-paper underline-offset-4 hover:underline">
                           {j.name}
                         </Link>
-                        <Link href={`/u/${j.editorId}`} className="shrink-0 font-mono text-[12px] text-faint underline-offset-4 hover:text-paper hover:underline">
+                        <Link href={`/u/${j.editorId}`} className="shrink-0 font-mono text-[12px] text-muted underline-offset-4 hover:text-paper hover:underline">
                           ed. {j.editorName}
                         </Link>
                       </li>
@@ -223,7 +231,7 @@ function Content() {
                         <Link href={`/u/${id}`} className="group flex items-center gap-2 text-[16px] text-soft transition-colors hover:text-paper">
                           <CrestMark seed={id} size={24} />
                           <span className="underline-offset-4 group-hover:underline">{who.name}</span>
-                          <span className="font-mono text-[11.5px] text-faint">{who.papers}</span>
+                          <span className="font-mono text-[11.5px] text-muted">{who.papers}</span>
                         </Link>
                       </li>
                     ))}
@@ -235,7 +243,7 @@ function Content() {
         )}
         <nav aria-label="Every field" className="mt-16 flex flex-wrap gap-x-5 gap-y-2 border-t border-rule pt-5 font-mono text-[13px]">
           {FIELDS.map((f) => (
-            <Link key={f} href={`/f/${fieldSlug(f)}`} aria-current={f === field ? "page" : undefined} className={`flex items-center gap-2 underline-offset-4 hover:underline ${f === field ? "text-paper" : "text-faint hover:text-paper"}`}>
+            <Link key={f} href={`/f/${fieldSlug(f)}`} aria-current={f === field ? "page" : undefined} className={`flex items-center gap-2 underline-offset-4 hover:underline ${f === field ? "text-paper" : "text-muted hover:text-paper"}`}>
               <span className="h-2 w-2 rounded-full" style={{ background: f === field ? color : fieldColor(f) }} />
               {f.toLowerCase()}
             </Link>

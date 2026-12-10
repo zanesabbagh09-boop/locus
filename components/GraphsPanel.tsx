@@ -32,13 +32,13 @@ import {
 
 // The editor's look: typewriter labels, thin borders that light up gold, one filled button for the main action.
 const LABEL = "mb-1.5 block font-mono text-[12px] lowercase text-muted";
-const INPUT = "w-full border border-rule bg-transparent px-3 py-2 text-sm text-paper outline-none transition-colors placeholder:text-faint focus:border-accent";
+const INPUT = "w-full border border-rule bg-transparent px-3 py-2 text-sm text-paper outline-none transition-colors placeholder:text-muted focus:border-accent";
 const BUTTON =
   "border border-rule px-3 py-1.5 font-mono text-[12.5px] lowercase text-soft transition-colors hover:border-accent hover:text-accent disabled:opacity-40 disabled:hover:border-rule disabled:hover:text-soft";
 const PRIMARY =
   "border border-accent bg-accent px-3 py-1.5 font-mono text-[12.5px] lowercase text-ink transition-colors hover:bg-transparent hover:text-accent disabled:opacity-40 disabled:hover:bg-accent disabled:hover:text-ink";
-const SMALL = "font-mono text-[12px] lowercase text-faint underline-offset-4 transition-colors hover:text-paper hover:underline";
-const ERROR = "mt-1 block font-mono text-[12px] text-[#dc322f]";
+const SMALL = "font-mono text-[12px] lowercase text-muted underline-offset-4 transition-colors hover:text-paper hover:underline";
+const ERROR = "mt-1 block font-mono text-[12px] text-error";
 const MAX_POINT_CHIPS = 60; // per-point color chips shown (more points reuse the series color)
 
 const newId = () => "g" + Math.random().toString(36).slice(2, 8);
@@ -207,7 +207,7 @@ function KindMenu({ label, onPick, disabled, only }: { label: string; onPick: (k
           >
             {(["common", "statistics", "curves", "3d"] as const).filter((group) => !only || (only === "3d") === (group === "3d")).map((group) => (
               <div key={group} className="py-0.5">
-                <p className="px-3 pb-1 pt-1.5 font-mono text-[11.5px] text-faint">% {group}</p>
+                <p className="px-3 pb-1 pt-1.5 font-mono text-[11.5px] text-muted">% {group}</p>
                 {KINDS.filter((k) => k.group === group).map((k) => (
                   <button
                     key={k.kind}
@@ -220,7 +220,7 @@ function KindMenu({ label, onPick, disabled, only }: { label: string; onPick: (k
                     className="flex w-full items-baseline justify-between gap-4 px-3 py-1.5 text-left font-mono text-[12.5px] outline-none transition-colors hover:bg-panel focus-visible:bg-panel"
                   >
                     <span className="shrink-0 text-paper">{k.name}</span>
-                    <span className="truncate text-[11.5px] text-faint">{k.hint}</span>
+                    <span className="truncate text-[11.5px] text-muted">{k.hint}</span>
                   </button>
                 ))}
               </div>
@@ -360,7 +360,7 @@ function Swatches({ value, onPick }: { value: string; onPick: (c: string) => voi
       <span className="relative ml-2 h-7 w-12 border border-rule-strong" style={{ background: value }} title="Custom color">
         <input type="color" value={value} onChange={(e) => onPick(e.target.value)} aria-label="Custom color" className="absolute inset-0 h-full w-full cursor-pointer opacity-0" />
       </span>
-      <span className="font-mono text-[11.5px] lowercase text-faint">custom</span>
+      <span className="font-mono text-[11.5px] lowercase text-muted">custom</span>
     </div>
   );
 }
@@ -424,7 +424,7 @@ function DataField({
       {skipped > 0 ? (
         <span className={ERROR}>{skipped} line(s) skipped: write 2 to 4 numbers, like 2, 3.5 or (2, 3.5, 0.4)</span>
       ) : (
-        <span className="mt-1.5 block font-mono text-[11.5px] leading-5 text-faint">error bars: add a 3rd number for ± (2, 3.5, 0.4), or a 3rd and 4th for down and up (2, 3.5, 0.3, 0.6).</span>
+        <span className="mt-1.5 block font-mono text-[11.5px] leading-5 text-muted">error bars: add a 3rd number for ± (2, 3.5, 0.4), or a 3rd and 4th for down and up (2, 3.5, 0.3, 0.6).</span>
       )}
     </label>
   );
@@ -467,7 +467,7 @@ function DistributionFields({ s, onChange }: { s: DistributionSeries; onChange: 
       {problem ? (
         <span className={ERROR}>{problem}</span>
       ) : (
-        <span className="block font-mono text-[11.5px] leading-5 text-faint">
+        <span className="block font-mono text-[11.5px] leading-5 text-muted">
           {info.discrete ? "bars at 0, 1, 2, … inside your x window: the chance of each count." : "drawn across your x window. the total area under it is 1."}
         </span>
       )}
@@ -510,7 +510,7 @@ function ShadeFields({ s, onChange }: { s: DistributionSeries; onChange: (s: Dis
           </div>
         </div>
       )}
-      {shade && discrete && <span className="mt-1.5 block font-mono text-[11.5px] leading-5 text-faint">shown as a number; the bars aren&apos;t shaded.</span>}
+      {shade && discrete && <span className="mt-1.5 block font-mono text-[11.5px] leading-5 text-muted">shown as a number; the bars aren&apos;t shaded.</span>}
     </div>
   );
 }
@@ -559,7 +559,7 @@ function HistogramFields({
         </label>
         {skipped > 0 && <span className={ERROR}>{skipped} skipped: not a number</span>}
         {bars && (
-          <p className="mt-1.5 font-mono text-[11.5px] leading-5 text-faint">
+          <p className="mt-1.5 font-mono text-[11.5px] leading-5 text-muted">
             {s.values.length} values → {bars.heights.length} {bars.heights.length === 1 ? "bar" : "bars"}
             {bars.perValue ? ", one per value" : `, each ${short(bars.width)} wide`}.
             {fit && (
@@ -596,7 +596,7 @@ function HistogramFields({
       {badWidth ? (
         <span className={ERROR}>bar width must be above 0 (leave it blank for auto)</span>
       ) : (
-        <span className="-mt-2 block font-mono text-[11.5px] leading-5 text-faint">
+        <span className="-mt-2 block font-mono text-[11.5px] leading-5 text-muted">
           {s.density ? "density: total bar area = 1, so a distribution curve can sit right on top." : "count: how many values land in each bar."} blank width = auto.
         </span>
       )}
@@ -666,7 +666,7 @@ function ParametricFields({ s, onChange }: { s: ParametricSeries; onChange: (s: 
         <ConstField label="t to" value={s.tMax} onChange={(tMax) => onChange({ ...s, tMax })} />
       </div>
       {!(s.tMax > s.tMin) && <span className={ERROR}>&quot;t to&quot; must be bigger than &quot;t from&quot;</span>}
-      <span className="block font-mono text-[11.5px] leading-5 text-faint">use t as the variable. the x window widens to show the whole curve; y fits on its own.</span>
+      <span className="block font-mono text-[11.5px] leading-5 text-muted">use t as the variable. the x window widens to show the whole curve; y fits on its own.</span>
     </div>
   );
 }
@@ -680,7 +680,7 @@ function PolarFields({ s, onChange }: { s: PolarSeries; onChange: (s: PolarSerie
         <ConstField label="θ to" value={s.thetaMax} onChange={(thetaMax) => onChange({ ...s, thetaMax })} />
       </div>
       {!(s.thetaMax > s.thetaMin) && <span className={ERROR}>&quot;θ to&quot; must be bigger than &quot;θ from&quot;</span>}
-      <span className="block font-mono text-[11.5px] leading-5 text-faint">type theta, θ or t. try 1 + cos(theta) (a cardioid) or sin(3theta) (a 3-petal rose).</span>
+      <span className="block font-mono text-[11.5px] leading-5 text-muted">type theta, θ or t. try 1 + cos(theta) (a cardioid) or sin(3theta) (a 3-petal rose).</span>
     </div>
   );
 }
@@ -740,7 +740,7 @@ function SurfaceFields({ s, onChange }: { s: SurfaceSeries; onChange: (s: Surfac
           onPick={(look) => onChange({ ...s, look: look === "height" ? undefined : look })}
         />
       </div>
-      <span className="block font-mono text-[11.5px] leading-5 text-faint">x and y are the variables. drag the picture to turn it: the pdf is drawn from the view you leave it at.</span>
+      <span className="block font-mono text-[11.5px] leading-5 text-muted">x and y are the variables. drag the picture to turn it: the pdf is drawn from the view you leave it at.</span>
     </div>
   );
 }
@@ -758,7 +758,7 @@ function Curve3DFields({ s, onChange }: { s: Curve3DSeries; onChange: (s: Curve3
         <ConstField label="t to" value={s.tMax} onChange={(tMax) => onChange({ ...s, tMax })} />
       </div>
       {!(s.tMax > s.tMin) && <span className={ERROR}>&quot;t to&quot; must be bigger than &quot;t from&quot;</span>}
-      <span className="block font-mono text-[11.5px] leading-5 text-faint">use t as the variable. the curve is drawn inside the x and y window (see \axes); z fits on its own.</span>
+      <span className="block font-mono text-[11.5px] leading-5 text-muted">use t as the variable. the curve is drawn inside the x and y window (see \axes); z fits on its own.</span>
     </div>
   );
 }
@@ -782,7 +782,7 @@ function VectorFieldFields({ s, onChange }: { s: VectorFieldSeries; onChange: (s
           onPick={(v) => onChange({ ...s, normalize: v === "same" ? true : undefined })}
         />
       </div>
-      <span className="block font-mono text-[11.5px] leading-5 text-faint">
+      <span className="block font-mono text-[11.5px] leading-5 text-muted">
         use x and y. try -y and x (rotation), x and y (outward), or -x/(x^2+y^2)^1.5 and -y/(x^2+y^2)^1.5 (gravity). blank y window = square, same width as x.
       </span>
     </div>
@@ -811,7 +811,7 @@ function GroupField({ group, onChange, onRemove }: { group: Group; onChange: (g:
             onChange({ ...group, values: parseValues(e.target.value).values.slice(0, GRAPH_LIMITS.points) });
           }}
         />
-        <span className="mt-1.5 block font-mono text-[11.5px] leading-5 text-faint">
+        <span className="mt-1.5 block font-mono text-[11.5px] leading-5 text-muted">
           {group.values.length} values{skipped > 0 ? ` · ${skipped} skipped (not numbers)` : ""}
         </span>
       </div>
@@ -847,7 +847,7 @@ function BoxPlotFields({ s, onChange }: { s: BoxPlotSeries; onChange: (s: BoxPlo
       >
         + Group
       </button>
-      <span className="font-mono text-[11.5px] leading-5 text-faint">
+      <span className="font-mono text-[11.5px] leading-5 text-muted">
         box = the middle half of the data (Q1 to Q3) · line = median · whiskers = furthest values within 1.5 × IQR · dots = outliers
       </span>
     </div>
@@ -892,7 +892,7 @@ function StyleControls({ s, color, onChange }: { s: Series; color: string; onCha
 
   return (
     <details className="group/style mt-2.5">
-      <summary className="flex cursor-pointer list-none items-center gap-2 font-mono text-[12px] text-faint transition-colors hover:text-soft [&::-webkit-details-marker]:hidden">
+      <summary className="flex cursor-pointer list-none items-center gap-2 font-mono text-[12px] text-muted transition-colors hover:text-soft [&::-webkit-details-marker]:hidden">
         <span className="transition-transform group-open/style:rotate-90">▸</span>
         style
       </summary>
@@ -946,7 +946,7 @@ function StyleControls({ s, color, onChange }: { s: Series; color: string; onCha
                     </span>
                   );
                 })}
-                {s.points.length > MAX_POINT_CHIPS && <span className="self-center font-mono text-[11.5px] text-faint">+{s.points.length - MAX_POINT_CHIPS} more use the main color</span>}
+                {s.points.length > MAX_POINT_CHIPS && <span className="self-center font-mono text-[11.5px] text-muted">+{s.points.length - MAX_POINT_CHIPS} more use the main color</span>}
               </div>
             )}
           </div>
@@ -1043,7 +1043,7 @@ function NotesField({ notes, onChange }: { notes: GraphNote[]; onChange: (n: Gra
                 type="button"
                 aria-label="Remove note"
                 title="Remove"
-                className="px-1 pb-2 text-faint transition-colors hover:text-[#dc322f]"
+                className="px-1 pb-2 text-muted transition-colors hover:text-error"
                 onClick={() => {
                   onChange(notes.filter((_, k) => k !== j));
                   setVersion((v) => v + 1);
@@ -1071,7 +1071,7 @@ function NotesField({ notes, onChange }: { notes: GraphNote[]; onChange: (n: Gra
       <button type="button" className={`${BUTTON} self-start`} disabled={notes.length >= GRAPH_LIMITS.notes} onClick={() => onChange([...notes, { x: 0, y: 1, text: "" }])}>
         + note
       </button>
-      <span className="font-mono text-[11.5px] text-faint">positions use the graph&apos;s own numbers. $math$ works in the pdf.</span>
+      <span className="font-mono text-[11.5px] text-muted">positions use the graph&apos;s own numbers. $math$ works in the pdf.</span>
     </div>
   );
 }
@@ -1083,9 +1083,9 @@ function Section({ name, summary, alert, children }: { name: string; summary: Re
   return (
     <details className="group/section border-t border-rule">
       <summary className="flex cursor-pointer list-none items-baseline gap-3 py-3 font-mono text-[13px] transition-colors hover:text-paper [&::-webkit-details-marker]:hidden">
-        <span className="w-3 shrink-0 text-faint transition-transform group-open/section:rotate-90">▸</span>
+        <span className="w-3 shrink-0 text-muted transition-transform group-open/section:rotate-90">▸</span>
         <span className="shrink-0 text-paper">{name}</span>
-        <span className={`min-w-0 truncate text-[12px] ${alert ? "text-[#dc322f]" : "text-faint"}`}>{alert ?? summary}</span>
+        <span className={`min-w-0 truncate text-[12px] ${alert ? "text-error" : "text-muted"}`}>{alert ?? summary}</span>
       </summary>
       <div className="flex flex-col gap-4 pb-5 pl-6">{children}</div>
     </details>
@@ -1200,13 +1200,13 @@ function GraphEditor({
       <figure className="border border-rule bg-ink px-4 pb-3 pt-4">
         <GraphView graph={graph} color={color} onView={(view) => set({ view })} />
         <figcaption className="mt-3 flex items-baseline gap-3 border-t border-rule pt-3">
-          <span className="shrink-0 font-mono text-[12px] text-faint">\caption</span>
+          <span className="shrink-0 font-mono text-[12px] text-muted">\caption</span>
           <input
             maxLength={GRAPH_LIMITS.labelLength}
             value={graph.title}
             onChange={(e) => set({ title: e.target.value })}
             placeholder="what this graph shows (its caption in your paper)"
-            className="min-w-0 flex-1 bg-transparent font-serif text-[15px] text-paper outline-none placeholder:text-faint"
+            className="min-w-0 flex-1 bg-transparent font-serif text-[15px] text-paper outline-none placeholder:text-muted"
           />
         </figcaption>
       </figure>
@@ -1225,9 +1225,9 @@ function GraphEditor({
                   value={s.label}
                   onChange={(e) => setSeries(i, { ...s, label: e.target.value })}
                   placeholder="name it (shows at the end of its line)"
-                  className="min-w-0 flex-1 border-b border-transparent bg-transparent py-0.5 text-paper outline-none transition-colors placeholder:text-faint focus:border-rule"
+                  className="min-w-0 flex-1 border-b border-transparent bg-transparent py-0.5 text-paper outline-none transition-colors placeholder:text-muted focus:border-rule"
                 />
-                <button type="button" aria-label="Remove" title="Remove" className="shrink-0 px-1 text-faint transition-colors hover:text-[#dc322f]" onClick={() => removeSeries(i)}>
+                <button type="button" aria-label="Remove" title="Remove" className="shrink-0 px-1 text-muted transition-colors hover:text-error" onClick={() => removeSeries(i)}>
                   ✕
                 </button>
               </div>
@@ -1255,7 +1255,7 @@ function GraphEditor({
                   <label className="flex items-center gap-2 border border-rule px-3 transition-colors focus-within:border-accent">
                     <span className="shrink-0 font-mono text-[13px] text-[#268bd2]">y =</span>
                     <input
-                      className="w-full bg-transparent py-2 font-mono text-[14px] text-paper outline-none placeholder:text-faint"
+                      className="w-full bg-transparent py-2 font-mono text-[14px] text-paper outline-none placeholder:text-muted"
                       maxLength={MAX_EXPR_LENGTH}
                       placeholder="x^2 - 2sin(x)"
                       value={s.expr}
@@ -1265,7 +1265,7 @@ function GraphEditor({
                   {errors[i] && !isBlank(s) ? (
                     <span className={ERROR}>{errors[i]}</span>
                   ) : (
-                    <span className="mt-1.5 block font-mono text-[11.5px] text-faint">x · + − * / ^ · pi e · sin cos tan sqrt exp ln log abs</span>
+                    <span className="mt-1.5 block font-mono text-[11.5px] text-muted">x · + − * / ^ · pi e · sin cos tan sqrt exp ln log abs</span>
                   )}
                 </div>
               ) : (
@@ -1292,7 +1292,7 @@ function GraphEditor({
         })}
         <div>
           <KindMenu label="+ add to the plot" disabled={full} only={graph.series.length === 0 ? undefined : is3D(graph) ? "3d" : "flat"} onPick={(kind) => set({ series: [...graph.series, blankSeries(kind)] })} />
-          {full && <span className="ml-3 font-mono text-[12px] text-faint">{GRAPH_LIMITS.series} is the most one graph can hold</span>}
+          {full && <span className="ml-3 font-mono text-[12px] text-muted">{GRAPH_LIMITS.series} is the most one graph can hold</span>}
         </div>
       </div>
 
@@ -1331,7 +1331,7 @@ function GraphEditor({
               </>
             )}
           </div>
-          {threeD && <span className="block font-mono text-[11.5px] leading-5 text-faint">3d: leave y blank to use the same range as x, and z blank to fit. log scales, notes and the settings below are for flat graphs.</span>}
+          {threeD && <span className="block font-mono text-[11.5px] leading-5 text-muted">3d: leave y blank to use the same range as x, and z blank to fit. log scales, notes and the settings below are for flat graphs.</span>}
           <div className="flex flex-wrap items-end gap-x-8 gap-y-3">
             <div>
               <span className={LABEL}>log scale (growth, decay, power laws)</span>
@@ -1373,7 +1373,7 @@ function GraphEditor({
             )}
           </div>
           {axisAlert && <span className={ERROR}>{axisAlert}</span>}
-          <span className="font-mono text-[11.5px] leading-5 text-faint">
+          <span className="font-mono text-[11.5px] leading-5 text-muted">
             labels take $math$, like $t$ (s). blank &quot;y&quot; ends fit the data. 1 : 1 keeps circles round; auto uses it for polar, parametric and vector fields.
           </span>
         </Section>
@@ -1398,7 +1398,7 @@ function GraphEditor({
               <Choice options={[{ value: "off", label: "off" }, { value: "on", label: "spinning" }]} value={graph.spin ? "on" : "off"} onPick={(v) => set({ spin: v === "on" ? true : undefined })} />
             </div>
           )}
-          <span className="font-mono text-[11.5px] text-faint">a sweeps there and back, for as long as you watch. the pdf can&apos;t move: it&apos;s drawn where the sweep ends.</span>
+          <span className="font-mono text-[11.5px] text-muted">a sweeps there and back, for as long as you watch. the pdf can&apos;t move: it&apos;s drawn where the sweep ends.</span>
         </Section>
         <Section name="\look" summary={[graph.look === "blueprint" ? "blueprint" : "", graph.glow ? "glowing (on screen only)" : "crisp"].filter(Boolean).join(", ")}>
           <div>
@@ -1409,7 +1409,7 @@ function GraphEditor({
             <span className={LABEL}>glow (on screen only: the pdf stays crisp)</span>
             <Choice options={[{ value: "off", label: "off" }, { value: "on", label: "on" }]} value={graph.glow ? "on" : "off"} onPick={(v) => set({ glow: v === "on" ? true : undefined })} />
           </div>
-          <span className="font-mono text-[11.5px] text-faint">each line&apos;s color, thickness and dots are under its own &quot;style&quot;.</span>
+          <span className="font-mono text-[11.5px] text-muted">each line&apos;s color, thickness and dots are under its own &quot;style&quot;.</span>
         </Section>
       </div>
 
@@ -1450,7 +1450,7 @@ function GraphEditor({
           )}
           {confirmDelete ? (
             <>
-              <button className={`${SMALL} !text-[#dc322f]`} onClick={onDelete}>
+              <button className={`${SMALL} !text-error`} onClick={onDelete}>
                 delete for good
               </button>
               <button className={SMALL} onClick={() => setConfirmDelete(false)}>
@@ -1464,13 +1464,13 @@ function GraphEditor({
           )}
         </span>
         {!canInsert && problem && (
-          <p className={`basis-full font-mono text-[12px] ${problem.blank ? "text-faint" : "text-[#dc322f]"}`}>
+          <p className={`basis-full font-mono text-[12px] ${problem.blank ? "text-muted" : "text-error"}`}>
             {problem.blank ? "next: " : "fix first: "}
             {problem.text}
           </p>
         )}
         {placed !== null && canInsert && !upToDate && (
-          <p className="basis-full font-mono text-[12px] text-faint">your paper has an older version · ↵ in any box updates it</p>
+          <p className="basis-full font-mono text-[12px] text-muted">your paper has an older version · ↵ in any box updates it</p>
         )}
       </div>
     </div>
@@ -1502,7 +1502,7 @@ function StartScreen({ onPick }: { onPick: (kind: Series["kind"]) => void }) {
   const main: Series["kind"][] = ["function", "data", "distribution", "histogram"];
   return (
     <div className="max-w-[620px] py-4">
-      <p className="font-mono text-[12px] text-faint">% graphs</p>
+      <p className="font-mono text-[12px] text-muted">% graphs</p>
       <h3 className="mt-2 text-[26px] leading-tight text-paper">what are you plotting?</h3>
       <p className="mt-2 text-[14px] leading-6 text-soft">Pick one to start. You can put more on the same graph after, insert it into your paper, and ★ feature it on Discover.</p>
       <div className="mt-6 grid gap-2 sm:grid-cols-2">
@@ -1515,13 +1515,13 @@ function StartScreen({ onPick }: { onPick: (kind: Series["kind"]) => void }) {
               </svg>
               <span>
                 <span className="block font-mono text-[14px] text-paper">{k.name}</span>
-                <span className="mt-0.5 block text-[12.5px] text-faint">{k.hint}</span>
+                <span className="mt-0.5 block text-[12.5px] text-muted">{k.hint}</span>
               </span>
             </button>
           );
         })}
       </div>
-      <p className="mt-4 flex flex-wrap gap-x-4 gap-y-1 font-mono text-[12px] text-faint">
+      <p className="mt-4 flex flex-wrap gap-x-4 gap-y-1 font-mono text-[12px] text-muted">
         <span>more:</span>
         {KINDS.filter((k) => !main.includes(k.kind)).map((k) => (
           <button key={k.kind} type="button" onClick={() => onPick(k.kind)} className="text-muted underline-offset-4 transition-colors hover:text-accent hover:underline">

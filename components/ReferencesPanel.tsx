@@ -47,7 +47,7 @@ export default function ReferencesPanel({ references, onChange, source, onCite, 
             spellCheck={false}
             rows={Math.min(22, Math.max(9, references.split("\n").length + 1))}
             placeholder={"@article{key,\n  author = {…},\n  title  = {…},\n  year   = {…}\n}"}
-            className="w-full resize-y border border-rule bg-ink px-4 py-3 font-mono text-[13.5px] leading-6 text-paper outline-none transition-colors placeholder:text-faint focus:border-accent"
+            className="w-full resize-y border border-rule bg-ink px-4 py-3 font-mono text-[13.5px] leading-6 text-paper outline-none transition-colors placeholder:text-muted focus:border-accent"
           />
         </label>
         <p className={HINT}>
@@ -77,7 +77,7 @@ export default function ReferencesPanel({ references, onChange, source, onCite, 
                   <span aria-hidden="true" title={used ? "cited in the paper" : "not cited yet"} className={`mt-2 h-2 w-2 shrink-0 rounded-full ${used ? "bg-[#859900]" : "border border-rule-strong"}`} />
                   <div className="min-w-0 flex-1">
                     <p className="font-mono text-[12.5px] text-muted">
-                      {e.key} <span className="text-faint">· @{e.type}</span>
+                      {e.key} <span className="text-muted">· @{e.type}</span>
                     </p>
                     <p className="mt-0.5 font-serif text-[16px] leading-6 text-paper">
                       {who && `${who}${e.fields.year ? ` (${bibPlain(e.fields.year)})` : ""}. `}

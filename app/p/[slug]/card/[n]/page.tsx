@@ -15,7 +15,7 @@ import { loadCard } from "./load";
 // around without the whole paper. The Book and Discover link here.
 
 type Params = { params: Promise<{ slug: string; n: string }> };
-const HINT = "font-mono text-[11.5px] leading-5 text-faint"; // (panelUi's is for the browser's side)
+const HINT = "font-mono text-[11.5px] leading-5 text-muted"; // (panelUi's is for the browser's side)
 
 export async function generateMetadata({ params }: Params): Promise<Metadata> {
   const { slug, n } = await params;
@@ -59,7 +59,7 @@ async function Card({ params }: Params) {
       <section className="mx-auto max-w-[980px] px-6 pb-24 pt-10 lg:px-12 lg:pt-14">
         <p className="font-mono text-[13px] text-muted">
           {"\\card"}
-          <span className="text-faint">
+          <span className="text-muted">
             {" "}
             · {card.n} of {card.total} from this paper
           </span>
@@ -89,7 +89,7 @@ async function Card({ params }: Params) {
                 </Link>
               ),
             )}
-            <Link href="/book" className="ml-2 self-center text-faint underline-offset-4 transition-colors hover:text-accent hover:underline">
+            <Link href="/book" className="ml-2 self-center text-muted underline-offset-4 transition-colors hover:text-accent hover:underline">
               {"\\thebook"} →
             </Link>
           </p>

@@ -6,7 +6,7 @@ export const STARTER_SOURCE = String.raw`\documentclass{article}
 
 \usepackage{amsmath, amssymb, amsthm}
 
-% Title, author, abstract, fonts, margins and page numbers come from the theorem panels.
+% Title, author, abstract, fonts, margins and page numbers come from the project panel and \design.
 % To override one from here instead, write it yourself, e.g. \title{...}
 
 \begin{document}

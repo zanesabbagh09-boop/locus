@@ -5,7 +5,7 @@ import Wordmark from "@/components/Wordmark";
 // Same classes as the original homepage footer.
 export default function SiteFooter() {
   return (
-    <footer className="border-t border-paper">
+    <footer className="border-t border-rule">
       <div className="mx-auto flex max-w-[1500px] flex-wrap items-center justify-between gap-4 px-6 py-7 lg:px-12">
         <Wordmark className="text-xl" scratch={1} />
 

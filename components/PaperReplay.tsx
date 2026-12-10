@@ -32,7 +32,7 @@ const TypedLine = memo(function TypedLine({ text }: { text: string }) {
           <span key={i}>{piece}</span>
         ),
       )}
-      {comment && <span className="italic text-faint">{comment}</span>}
+      {comment && <span className="italic text-muted">{comment}</span>}
       {"\n"}
     </>
   );
@@ -280,7 +280,7 @@ export default function PaperReplay({ slug, title, pdfUrl, onClose }: { slug: st
               {!done && <span className="locus-caret ml-px inline-block h-4 w-[2px] translate-y-0.5 bg-accent" />}
             </>
           ) : (
-            <span className="text-faint">{failed ? "% this paper couldn't be loaded." : "% finding the source…"}</span>
+            <span className="text-muted">{failed ? "% this paper couldn't be loaded." : "% finding the source…"}</span>
           )}
         </pre>
 
@@ -306,11 +306,11 @@ export default function PaperReplay({ slug, title, pdfUrl, onClose }: { slug: st
               </div>
             );
           })}
-          {!pages && !failed && <p className="p-6 font-mono text-[13px] text-faint">% setting the pages out…</p>}
+          {!pages && !failed && <p className="p-6 font-mono text-[13px] text-muted">% setting the pages out…</p>}
         </div>
       </div>
 
-      <footer className="flex shrink-0 items-center justify-between gap-4 border-t border-rule px-4 py-2 font-mono text-[12px] text-faint">
+      <footer className="flex shrink-0 items-center justify-between gap-4 border-t border-rule px-4 py-2 font-mono text-[12px] text-muted">
         <span>{plan ? (done ? "∎ the paper, as published" : `line ${line + 1} of ${plan.lines.length}`) : "…"}</span>
         <span className="hidden sm:inline">{plan && !plan.exact ? "% an older paper: the page keeps pace with the source, roughly" : "space pauses · esc closes"}</span>
       </footer>

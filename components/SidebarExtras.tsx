@@ -47,13 +47,13 @@ export function SidebarRecent() {
   if (!state || state.list.length === 0) return null;
   return (
     <div className="mt-8">
-      <p className="font-mono text-[12px] text-faint">% keep writing</p>
+      <p className="font-mono text-[12px] text-muted">% keep writing</p>
       <ul className="mt-2 flex flex-col gap-1.5">
         {state.list.map((d) => (
           <li key={d.id}>
             <Link href={`/documents/${d.id}`} className="group flex items-baseline gap-2 text-[15px] leading-6 text-soft transition-colors hover:text-paper">
               <span className="min-w-0 flex-1 truncate underline-offset-4 group-hover:underline">{d.title}</span>
-              <span className="shrink-0 font-mono text-[11px] text-faint">{ago(d.at, state.now)}</span>
+              <span className="shrink-0 font-mono text-[11px] text-muted">{ago(d.at, state.now)}</span>
             </Link>
           </li>
         ))}
@@ -91,9 +91,9 @@ export function SidebarBloom() {
   return (
     <div ref={box} className="mt-4 hidden max-h-[176px] min-h-0 flex-1 flex-col overflow-hidden [@media(min-height:820px)]:flex">
       {room && (
-        <Link href="/locus" title="The locus of everything. The ring is where this page is on it." className="group flex min-h-0 flex-1 flex-col">
-          <MiniLocus path={at.path} detail={0.2} speed={0.7} className="min-h-0 w-full flex-1 border border-rule bg-black transition-colors group-hover:border-accent" />
-          <span className="mt-1.5 shrink-0 font-mono text-[11.5px] text-faint transition-colors group-hover:text-accent">% you are here · \locus →</span>
+        <Link href="/locus" title="the locus of everything. the ring is where this page is on it." className="group flex min-h-0 flex-1 flex-col">
+          <MiniLocus path={at.path} detail={0.2} speed={0.7} className="min-h-0 w-full flex-1 border border-rule bg-ink transition-colors group-hover:border-accent" />
+          <span className="mt-1.5 shrink-0 font-mono text-[11.5px] text-muted transition-colors group-hover:text-accent">% you are here · \locus →</span>
         </Link>
       )}
     </div>

@@ -121,7 +121,7 @@ function PageView({
         {margin && <PageMargin page={n} notes={notes} actions={margin} />}
       </div>
       <p className="mb-5 mt-1.5 text-right">
-        <a href={`#page-${n}`} title="A link to this page" className="font-mono text-[11px] text-faint underline-offset-4 transition-colors hover:text-accent hover:underline">
+        <a href={`#page-${n}`} title="A link to this page" className="font-mono text-[11px] text-muted underline-offset-4 transition-colors hover:text-accent hover:underline">
           p. {n}
         </a>
       </p>
@@ -403,7 +403,7 @@ export default function PaperPages({
               }}
               className="h-7 w-10 border border-rule bg-transparent text-center text-[12.5px] text-paper outline-none focus:border-accent"
             />
-            <span className="text-faint">/ {count || "…"}</span>
+            <span className="text-muted">/ {count || "…"}</span>
           </label>
           <span aria-hidden="true" className="mx-1 h-5 w-px shrink-0 bg-rule" />
           <button type="button" className={TOOL} disabled={zi <= 0} onClick={() => setZoom(ZOOMS[zi - 1])} aria-label="Zoom out" title="Zoom out">

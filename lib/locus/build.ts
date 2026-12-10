@@ -25,16 +25,19 @@ export const LAYOUTS: { key: Layout; label: string; what: string }[] = [
   { key: "people", label: "by person", what: "each person, with their work around them" },
 ];
 export type Kind = "paper" | "theorem" | "idea" | "problem" | "journal" | "person" | "report" | "note" | "sitting" | "list";
+// Kinds are told apart by where they sit on the plant (petals, roots, thorns…) and by a step of gold or gray.
+// The eight Solarized hues are kept for fields only (DESIGN.md, the Field Hue Rule), so "color by kind" never
+// paints an idea the teal of computer science.
 export const KINDS: { key: Kind; label: string; part: string; color: string }[] = [
   { key: "paper", label: "papers", part: "petals", color: "#ffc53d" },
   { key: "theorem", label: "theorems", part: "the heart", color: "#fdf6e3" },
-  { key: "idea", label: "ideas", part: "roots", color: "#2aa198" },
-  { key: "problem", label: "problems", part: "root tips", color: "#d33682" },
-  { key: "journal", label: "journals", part: "leaves", color: "#859900" },
-  { key: "person", label: "people", part: "circling", color: "#268bd2" },
-  { key: "report", label: "referee reports", part: "thorns", color: "#cb4b16" },
-  { key: "note", label: "margin notes", part: "dew", color: "#93a1a1" },
-  { key: "sitting", label: "sittings", part: "rings", color: "#b58900" },
+  { key: "idea", label: "ideas", part: "roots", color: "#93a1a1" },
+  { key: "problem", label: "problems", part: "root tips", color: "#f4d58d" },
+  { key: "journal", label: "journals", part: "leaves", color: "#c9a227" },
+  { key: "person", label: "people", part: "circling", color: "#7f9ca3" },
+  { key: "report", label: "referee reports", part: "thorns", color: "#b9c4c4" },
+  { key: "note", label: "margin notes", part: "dew", color: "#5f767d" },
+  { key: "sitting", label: "sittings", part: "rings", color: "#9c7f3c" },
   { key: "list", label: "reading lists", part: "vines", color: "#9fd3a0" },
 ];
 const K = Object.fromEntries(KINDS.map((k, i) => [k.key, i])) as Record<Kind, number>;

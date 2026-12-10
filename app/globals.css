@@ -14,6 +14,7 @@
   --color-rule: #0b4252;         /* thin dividers and boxes */
   --color-rule-strong: #586e75;  /* stronger outlines (base01) */
   --color-bright: #fdf6e3;       /* graph highlights: the lit line, notes (base3) */
+  --color-error: #f26a62;        /* something went wrong: Solarized red, lifted so it reads (5:1). Not Philosophy's #dc322f. */
 }
 
 :root {
@@ -41,6 +42,7 @@
   --color-rule: #262626;         /* thin dividers and boxes */
   --color-rule-strong: #5a5a5a;  /* stronger outlines */
   --color-bright: #ffffff;       /* graph highlights */
+  --color-error: #ff6b66;        /* something went wrong */
   --background: #000000;
   --foreground: #ffffff;
 }
@@ -53,6 +55,13 @@
 [data-theme="black"] ::selection {
   background: var(--color-paper);
   color: var(--color-ink);
+}
+/* Keyboard focus: a thin gold ring a little outside whatever has it, everywhere (DESIGN.md, Buttons → Focus).
+   Unlayered, so it wins over Tailwind's outline-none; only for keyboard focus (:focus-visible), never a click.
+   Text boxes are left out: their border turns gold when they have focus. */
+:where(a, button, summary, [role="button"], [role="tab"], [tabindex]:not([tabindex="-1"])):focus-visible {
+  outline: 1px solid var(--color-accent);
+  outline-offset: 3px;
 }
 body {
   background: var(--background);

@@ -39,7 +39,7 @@ export function DocFlower({ docs, size = 300 }: { docs: DocPetal[]; size?: numbe
             : FIELDS.map((f) => ({ key: f, color: "#586e75", open: 0.08, length: 0.7 })) // nothing written yet: eight buds, waiting
         }
       />
-      <figcaption className="mt-2 h-10 max-w-[19rem] text-center font-mono text-[12px] leading-5 text-faint">
+      <figcaption className="mt-2 h-10 max-w-[19rem] text-center font-mono text-[12px] leading-5 text-muted">
         {lit ? (
           <>
             <span className="block truncate text-[13px] text-paper">{lit.title}</span>
@@ -142,7 +142,7 @@ export function StepFlower({ steps, size = 220, turning, title }: { steps: Step[
       {named && (
         <span className="mt-1 flex max-w-[24rem] flex-wrap justify-center gap-x-4 gap-y-1 font-mono text-[12.5px]">
           {steps.map((s) => (
-            <span key={s.key} className={`flex items-center gap-1.5 transition-colors duration-300 ${s.done ? "text-accent" : "text-faint"}`}>
+            <span key={s.key} className={`flex items-center gap-1.5 transition-colors duration-300 ${s.done ? "text-accent" : "text-muted"}`}>
               <span aria-hidden="true" className={`h-2 w-2 rounded-full transition-colors duration-300 ${s.done ? "bg-accent" : "border border-rule-strong"}`} />
               {s.label}
             </span>

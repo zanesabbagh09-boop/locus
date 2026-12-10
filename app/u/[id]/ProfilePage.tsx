@@ -254,7 +254,7 @@ function ProfileContent() {
           <span key="c" data-crest className="flex items-center gap-2.5" title="Their crest: drawn from their account, the same wherever their name appears.">
             <CrestMark seed={id} size={24} />
             {mine && (
-              <button type="button" onClick={saveCrest} className={`text-faint ${LINK} hover:text-accent`}>
+              <button type="button" onClick={saveCrest} className={`text-muted ${LINK} hover:text-accent`}>
                 save it ↓
               </button>
             )}
@@ -291,8 +291,8 @@ function ProfileContent() {
           <>
             {/* their own plant: only what they've made, drawn the way the map of everything draws it */}
             {plant !== 0 && (
-              <figure className="relative mb-10 border border-rule bg-black">
-                <MiniLocus who={id} mode="embed" detail={0.45} speed={0.6} pose={PLANT_VIEW} onReady={setPlant} className="h-[260px] w-full sm:h-[300px]" />
+              <figure className="relative mb-10 border border-rule bg-ink">
+                <MiniLocus who={id} mode="embed" detail={0.45} speed={0.6} pose={PLANT_VIEW} onReady={setPlant} waiting="% growing their plant…" className="h-[260px] w-full sm:h-[300px]" />
                 <figcaption className="pointer-events-none absolute inset-x-0 bottom-0 flex items-end justify-between gap-4 px-4 py-3 font-mono text-[11.5px] text-[#93a1a1]">
                   <span>% {mine ? "your" : "their"} plant: everything {mine ? "you've" : `${data.name.split(" ")[0]} has`} made here. drag to turn it.</span>
                   <Link href={`/locus?who=${id}`} className="pointer-events-auto shrink-0 text-[#ffc53d] underline-offset-4 hover:underline">
@@ -319,7 +319,7 @@ function ProfileContent() {
                   <dl className="mt-6 grid max-w-2xl grid-cols-[auto_1fr] gap-x-5 gap-y-1.5 font-mono text-[13px]">
                     {facts.map(([k, v]) => (
                       <div key={k} className="contents">
-                        <dt className="text-faint">{k}</dt>
+                        <dt className="text-muted">{k}</dt>
                         <dd className="min-w-0 truncate text-soft">{v}</dd>
                       </div>
                     ))}
@@ -372,7 +372,7 @@ function ProfileContent() {
               ].map(([n, label]) => (
                 <div key={label} className="bg-ink px-4 py-3.5">
                   <dd className="text-[28px] leading-none text-paper">{n}</dd>
-                  <dt className="mt-1.5 font-mono text-[12px] text-faint">{label}</dt>
+                  <dt className="mt-1.5 font-mono text-[12px] text-muted">{label}</dt>
                 </div>
               ))}
             </dl>
@@ -410,12 +410,12 @@ function ProfileContent() {
 
             <div className="sticky top-0 z-20 mt-8 flex items-center gap-6 overflow-x-auto border-y border-rule bg-ink/95 py-3.5 backdrop-blur [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" role="tablist" aria-label="What to show">
               {tabs.map(([t, n]) => (
-                <button key={t} type="button" role="tab" aria-selected={tab === t} onClick={() => setTab(t)} className={`${TAB} ${tab === t ? "text-paper underline decoration-2" : "text-faint hover:text-paper"}`}>
-                  {t} {n !== null && <span className="font-mono text-[13px] font-normal text-faint">{n}</span>}
+                <button key={t} type="button" role="tab" aria-selected={tab === t} onClick={() => setTab(t)} className={`${TAB} ${tab === t ? "text-paper underline decoration-2" : "text-muted hover:text-paper"}`}>
+                  {t} {n !== null && <span className="font-mono text-[13px] font-normal text-muted">{n}</span>}
                 </button>
               ))}
               {(tab === "papers" || tab === "ideas") && (
-                <span className="ml-auto flex shrink-0 items-center gap-3 font-mono text-[12.5px] text-faint">
+                <span className="ml-auto flex shrink-0 items-center gap-3 font-mono text-[12.5px] text-muted">
                   sort
                   {(["newest", "endorsed"] as const).map((s) => (
                     <button key={s} type="button" aria-pressed={sort === s} onClick={() => setSort(s)} className={sort === s ? "text-accent" : "hover:text-paper"}>
@@ -435,12 +435,12 @@ function ProfileContent() {
                         <p className="flex items-baseline justify-between gap-4 font-mono text-[13px]">
                           <span>
                             <span className="text-muted">\paper</span>
-                            <span className="text-faint">[</span>
+                            <span className="text-muted">[</span>
                             <span style={{ color: fieldColor(p.field) }}>{p.field.toLowerCase()}</span>
-                            <span className="text-faint">]</span>
+                            <span className="text-muted">]</span>
                             {best?.id === p.id && <span className="ml-3 text-accent">★ most endorsed</span>}
                           </span>
-                          <span className="shrink-0 text-faint">{shortDate(p.publishedAt)}</span>
+                          <span className="shrink-0 text-muted">{shortDate(p.publishedAt)}</span>
                         </p>
                         <h2 className="mt-3 text-[24px] leading-tight text-paper">
                           <Link href={`/p/${p.slug}`} className="underline-offset-[5px] hover:underline">
@@ -448,7 +448,7 @@ function ProfileContent() {
                           </Link>
                         </h2>
                         {(p.abstract || p.excerpt) && <MathText inline text={p.abstract || p.excerpt} className="mt-2 line-clamp-3 text-[15.5px] leading-7 text-soft" />}
-                        <p className="mt-auto flex flex-wrap items-center gap-x-5 pt-3.5 font-mono text-[12.5px] text-faint">
+                        <p className="mt-auto flex flex-wrap items-center gap-x-5 pt-3.5 font-mono text-[12.5px] text-muted">
                           <span>{voteOf("paper", p.id)} endorsements</span>
                           <span>{talkOf("paper", p.id)} comments</span>
                           <Link href={`/p/${p.slug}`} className={`ml-auto text-[13px] text-accent ${LINK}`}>
@@ -473,22 +473,22 @@ function ProfileContent() {
                           <p className="flex items-baseline justify-between gap-4 font-mono text-[13px]">
                             <span>
                               <span className="text-muted">{question ? "\\question" : "\\idea"}</span>
-                              <span className="text-faint">[</span>
+                              <span className="text-muted">[</span>
                               <span style={{ color: fieldColor(i.field) }}>{i.field.toLowerCase()}</span>
-                              <span className="text-faint">]</span>
+                              <span className="text-muted">]</span>
                             </span>
-                            <span className="shrink-0 text-faint">{shortDate(i.createdAt)}</span>
+                            <span className="shrink-0 text-muted">{shortDate(i.createdAt)}</span>
                           </p>
                           <MathText text={i.body} className="mt-3 text-[18.5px] leading-[1.5] text-paper" />
                           {on && (
-                            <p className="mt-2.5 truncate font-mono text-[12px] text-faint">
+                            <p className="mt-2.5 truncate font-mono text-[12px] text-muted">
                               ↳ builds on{" "}
                               <Link href={`/p/${on.slug}`} className={`font-serif text-[15px] italic text-soft ${LINK}`}>
                                 <MathText inline text={on.title} />
                               </Link>
                             </p>
                           )}
-                          <p className="mt-auto flex flex-wrap items-center gap-x-5 pt-3.5 font-mono text-[12.5px] text-faint">
+                          <p className="mt-auto flex flex-wrap items-center gap-x-5 pt-3.5 font-mono text-[12.5px] text-muted">
                             <span>{voteOf("idea", i.id)} endorsements</span>
                             <span>{talkOf("idea", i.id)} comments</span>
                             <Link href={`/#post-${i.id}`} className={`ml-auto text-[13px] text-accent ${LINK}`}>

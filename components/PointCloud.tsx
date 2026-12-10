@@ -478,7 +478,7 @@ export function FieldLegend({ items, activeField, onPickField }: { items: CloudI
   for (const i of items) counts[i.field] = (counts[i.field] ?? 0) + 1;
   return (
     <div className="mt-2 flex flex-wrap items-center gap-x-6 gap-y-2 font-mono text-[13px]">
-      <button type="button" onClick={() => onPickField("ALL")} aria-pressed={activeField === "ALL"} className={activeField === "ALL" ? "text-paper" : "text-faint hover:text-paper"}>
+      <button type="button" onClick={() => onPickField("ALL")} aria-pressed={activeField === "ALL"} className={activeField === "ALL" ? "text-paper" : "text-muted hover:text-paper"}>
         all
       </button>
       {fields.map((f) => {
@@ -486,8 +486,8 @@ export function FieldLegend({ items, activeField, onPickField }: { items: CloudI
         return (
           <button key={f} type="button" aria-pressed={activeField === f} onClick={() => onPickField(activeField === f ? "ALL" : f)} className="group flex items-center gap-2">
             <span aria-hidden="true" className="h-2 w-2 rounded-full transition-opacity" style={{ background: fieldColor(f), boxShadow: `0 0 8px ${fieldHex(f)}`, opacity: on ? 1 : 0.3 }} />
-            <span className={on ? "text-soft group-hover:text-paper" : "text-faint group-hover:text-soft"}>{f.toLowerCase()}</span>
-            <span className="text-faint">{counts[f]}</span>
+            <span className={on ? "text-soft group-hover:text-paper" : "text-muted group-hover:text-soft"}>{f.toLowerCase()}</span>
+            <span className="text-muted">{counts[f]}</span>
           </button>
         );
       })}

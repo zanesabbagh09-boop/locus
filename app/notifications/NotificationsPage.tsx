@@ -5,7 +5,8 @@ import Link from "next/link";
 import SiteHeader from "@/components/SiteHeader";
 import SiteFooter from "@/components/SiteFooter";
 import Avatar from "@/components/Avatar";
-import LogoMark from "@/components/LogoMark";
+import LoadError from "@/components/LoadError";
+import Waiting from "@/components/Waiting";
 import { Rose } from "@/components/Petals";
 import { Icon } from "@/components/PostActions";
 import { HINT, PRIMARY } from "@/components/panelUi";
@@ -18,11 +19,11 @@ import { loadNotifications, markSeen, seenAt, type Note, type Person } from "@/l
 
 type Kind = "comments" | "replies" | "endorsements" | "buildons" | "followers";
 const KINDS: { key: Kind; label: string; color: string; icon: () => ReactNode }[] = [
-  { key: "comments", label: "comments", color: "#268bd2", icon: Icon.comment },
-  { key: "replies", label: "replies", color: "#2aa198", icon: Icon.comment },
-  { key: "endorsements", label: "endorsements", color: "#b58900", icon: Icon.endorse },
-  { key: "buildons", label: "build-ons", color: "#859900", icon: Icon.buildOn },
-  { key: "followers", label: "followers", color: "#d33682", icon: Icon.userPlus },
+  { key: "comments", label: "comments", color: "#ffc53d", icon: Icon.comment },
+  { key: "replies", label: "replies", color: "#f4d58d", icon: Icon.comment },
+  { key: "endorsements", label: "endorsements", color: "#fdf6e3", icon: Icon.endorse },
+  { key: "buildons", label: "build-ons", color: "#c9a227", icon: Icon.buildOn },
+  { key: "followers", label: "followers", color: "#93a1a1", icon: Icon.userPlus },
 ];
 const kindOf = (note: Note): Kind =>
   note.kind === "comment" ? "comments" : note.kind === "reply" ? "replies" : note.kind === "upvotes" ? "endorsements" : note.kind === "buildon" ? "buildons" : "followers";
@@ -45,6 +46,11 @@ type Loaded = { notes: Note[]; seen: number; now: number };
 export default function NotificationsPage() {
   const [state, setState] = useState<Loaded | "signed-out" | "failed" | null>(null); // null = loading
   const [only, setOnly] = useState<Kind | null>(null);
+  const [attempt, setAttempt] = useState(0); // bumped by \retry to look again
+  const retry = () => {
+    setState(null);
+    setAttempt((a) => a + 1);
+  };
 
   useEffect(() => {
     let cancelled = false;
@@ -62,7 +68,7 @@ export default function NotificationsPage() {
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [attempt]);
 
   const loaded = state !== null && typeof state === "object" ? state : null;
   const notes = loaded?.notes ?? [];
@@ -101,7 +107,7 @@ export default function NotificationsPage() {
                 ].map(([n, label]) => (
                   <div key={label} className="bg-ink px-4 py-3">
                     <dd className={`text-[26px] leading-none ${label === "new" && fresh > 0 ? "text-accent" : "text-paper"}`}>{n}</dd>
-                    <dt className="mt-1.5 font-mono text-[12px] text-faint">{label}</dt>
+                    <dt className="mt-1.5 font-mono text-[12px] text-muted">{label}</dt>
                   </div>
                 ))}
               </dl>
@@ -120,12 +126,7 @@ export default function NotificationsPage() {
           </figure>
         </div>
 
-        {state === null && (
-          <div className="mt-10 flex items-center gap-3">
-            <LogoMark size={22} className="animate-[spin_5s_linear_infinite] text-accent" />
-            <p className={HINT}>% looking…</p>
-          </div>
-        )}
+        {state === null && <Waiting className="mt-10">% looking…</Waiting>}
         {state === "signed-out" && (
           <div className="locus-box locus-still mt-10 flex flex-wrap items-center justify-between gap-x-8 gap-y-3 px-5 py-4">
             <p className="text-[17px] leading-7 text-soft">Sign in to see who&apos;s been reading, endorsing and building on your work.</p>
@@ -134,7 +135,7 @@ export default function NotificationsPage() {
             </Link>
           </div>
         )}
-        {state === "failed" && <p className="mt-10 border-l-2 border-[#dc322f] py-1 pl-5 text-[17px] text-soft">Your notifications couldn&apos;t be loaded. Try again in a moment.</p>}
+        {state === "failed" && <LoadError what="your notifications" onRetry={retry} className="mt-10" />}
 
         {loaded && notes.length === 0 && (
           <div className="mt-10 border-l-2 border-rule-strong py-1 pl-5">
@@ -176,10 +177,10 @@ function Tab({ on, onClick, label, count, color }: { on: boolean; onClick: () =>
       type="button"
       aria-pressed={on}
       onClick={onClick}
-      className={`flex shrink-0 items-center gap-2 whitespace-nowrap py-1 text-base font-semibold lowercase underline-offset-[6px] transition-colors ${on ? "text-paper underline decoration-2" : "text-faint hover:text-paper"}`}
+      className={`flex shrink-0 items-center gap-2 whitespace-nowrap py-1 text-base font-semibold lowercase underline-offset-[6px] transition-colors ${on ? "text-paper underline decoration-2" : "text-muted hover:text-paper"}`}
     >
       {color && <span aria-hidden="true" className="h-2 w-2 rounded-full" style={{ background: color }} />}
-      {label} <span className="font-mono text-[13px] font-normal text-faint">{count}</span>
+      {label} <span className="font-mono text-[13px] font-normal text-muted">{count}</span>
     </button>
   );
 }
@@ -187,8 +188,8 @@ function Tab({ on, onClick, label, count, color }: { on: boolean; onClick: () =>
 function Group({ title, notes, now, isNew }: { title: string; notes: Note[]; now: number; isNew: boolean }) {
   return (
     <section className="mt-8">
-      <h2 className={`font-mono text-[12.5px] ${isNew ? "text-accent" : "text-faint"}`}>
-        % {title} <span className="text-faint">· {notes.length}</span>
+      <h2 className={`font-mono text-[12.5px] ${isNew ? "text-accent" : "text-muted"}`}>
+        % {title} <span className="text-muted">· {notes.length}</span>
       </h2>
       <ul className="locus-box locus-still mt-3 flex flex-col divide-y divide-rule" style={isNew ? undefined : ({ "--field": "var(--color-rule-strong)" } as CSSProperties)}>
         {notes.map((note) => (
@@ -227,7 +228,7 @@ function Row({ note, now, isNew }: { note: Note; now: number; isNew: boolean }) 
       line =
         note.fresh > 0 && note.fresh < note.count ? (
           <>
-            {plural(note.fresh, "new endorsement")} on <Title>{note.post.title}</Title> <span className="text-faint">({note.count} in all)</span>
+            {plural(note.fresh, "new endorsement")} on <Title>{note.post.title}</Title> <span className="text-muted">({note.count} in all)</span>
           </>
         ) : (
           <>
@@ -272,7 +273,7 @@ function Row({ note, now, isNew }: { note: Note; now: number; isNew: boolean }) 
         </p>
         {quote && <p className="mt-2 line-clamp-2 border-l-2 border-[var(--kind)] pl-4 text-[16px] leading-7 text-soft">{quote}</p>}
       </div>
-      <span className="flex shrink-0 items-center gap-2 pt-1.5 font-mono text-[12px] text-faint">
+      <span className="flex shrink-0 items-center gap-2 pt-1.5 font-mono text-[12px] text-muted">
         {isNew && <span aria-label="new" className="h-1.5 w-1.5 rounded-full bg-accent" />}
         {ago(note.at, now)}
       </span>

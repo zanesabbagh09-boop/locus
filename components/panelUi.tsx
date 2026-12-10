@@ -8,16 +8,16 @@ import type { ReactNode } from "react";
 
 export const LABEL = "mb-1.5 block font-mono text-[12px] lowercase text-muted";
 export const INPUT =
-  "w-full border border-rule bg-transparent px-3 py-2 text-sm text-paper outline-none transition-colors placeholder:text-faint focus:border-accent";
+  "w-full border border-rule bg-transparent px-3 py-2 text-sm text-paper outline-none transition-colors placeholder:text-muted focus:border-accent";
 export const CODE = `${INPUT} font-mono`;
 export const BUTTON =
   "border border-rule px-3 py-1.5 font-mono text-[12.5px] lowercase text-soft transition-colors hover:border-accent hover:text-accent disabled:opacity-40 disabled:hover:border-rule disabled:hover:text-soft";
 export const PRIMARY =
   "border border-accent bg-accent px-3 py-1.5 font-mono text-[12.5px] lowercase text-ink transition-colors hover:bg-transparent hover:text-accent disabled:opacity-40 disabled:hover:bg-accent disabled:hover:text-ink";
 export const SMALL =
-  "font-mono text-[12px] lowercase text-faint underline-offset-4 transition-colors hover:text-paper hover:underline disabled:opacity-40 disabled:hover:text-faint disabled:hover:no-underline";
-export const ERROR = "font-mono text-[12px] leading-5 text-[#dc322f]";
-export const HINT = "font-mono text-[11.5px] leading-5 text-faint";
+  "font-mono text-[12px] lowercase text-muted underline-offset-4 transition-colors hover:text-paper hover:underline disabled:opacity-40 disabled:hover:text-muted disabled:hover:no-underline";
+export const ERROR = "font-mono text-[12px] leading-5 text-error";
+export const HINT = "font-mono text-[11.5px] leading-5 text-muted";
 export const NOTICE = "font-mono text-[12px] text-muted";
 export const SLIDER = "w-full accent-[var(--color-accent)]";
 
@@ -34,7 +34,7 @@ export function Heading({ cmd, note }: { cmd: string; note?: ReactNode }) {
   return (
     <h2 className="flex flex-wrap items-baseline gap-x-3 font-mono text-[13px]">
       <span className="text-paper">{cmd}</span>
-      {note && <span className="text-[12px] text-faint">% {note}</span>}
+      {note && <span className="text-[12px] text-muted">% {note}</span>}
     </h2>
   );
 }
@@ -99,14 +99,14 @@ export function Figure({
       <div className={`flex ${height} items-center justify-center overflow-x-auto px-4 py-5`}>{children}</div>
       {onCaption && (
         <figcaption className="flex items-baseline gap-3 border-t border-rule px-4 py-2.5">
-          <span className="shrink-0 font-mono text-[12px] text-faint">\caption</span>
+          <span className="shrink-0 font-mono text-[12px] text-muted">\caption</span>
           <input
             aria-label="Caption"
             maxLength={200}
             value={caption ?? ""}
             placeholder={placeholder}
             onChange={(e) => onCaption(e.target.value)}
-            className="min-w-0 flex-1 bg-transparent font-serif text-[15px] text-paper outline-none placeholder:text-faint"
+            className="min-w-0 flex-1 bg-transparent font-serif text-[15px] text-paper outline-none placeholder:text-muted"
           />
         </figcaption>
       )}
@@ -119,9 +119,9 @@ export function Fold({ name, summary, children }: { name: string; summary?: stri
   return (
     <details className="group/fold border-t border-rule">
       <summary className="flex cursor-pointer list-none items-baseline gap-3 py-3 font-mono text-[13px] transition-colors hover:text-paper [&::-webkit-details-marker]:hidden">
-        <span className="w-3 shrink-0 text-faint transition-transform group-open/fold:rotate-90">▸</span>
+        <span className="w-3 shrink-0 text-muted transition-transform group-open/fold:rotate-90">▸</span>
         <span className="shrink-0 text-paper">{name}</span>
-        {summary && <span className="min-w-0 truncate text-[12px] text-faint">{summary}</span>}
+        {summary && <span className="min-w-0 truncate text-[12px] text-muted">{summary}</span>}
       </summary>
       <div className="pb-5 pl-6">{children}</div>
     </details>
@@ -136,7 +136,7 @@ export function Sheet({ rows, codeWidth = "w-40", show, wide = false }: { rows: 
         <div key={code} className="flex flex-wrap items-baseline gap-x-3 gap-y-0.5 border-b border-rule py-2">
           <code className={`${codeWidth} shrink-0 whitespace-pre font-mono text-[12.5px] text-soft`}>{code}</code>
           {show?.(code)}
-          <span className={`font-mono text-[11.5px] leading-5 text-faint ${wide ? "" : "ml-auto text-right"}`}>{meaning}</span>
+          <span className={`font-mono text-[11.5px] leading-5 text-muted ${wide ? "" : "ml-auto text-right"}`}>{meaning}</span>
         </div>
       ))}
     </div>
@@ -182,11 +182,11 @@ export function InPaper({
   return (
     <div className={`border-l-2 py-2 pl-4 pr-1 transition-colors ${active ? "border-accent bg-panel" : "border-rule-strong"}`}>
       <div className="flex items-baseline justify-between gap-3">
-        <span className="min-w-0 truncate font-mono text-[11px] text-faint">{label}</span>
+        <span className="min-w-0 truncate font-mono text-[11px] text-muted">{label}</span>
         <div className="flex shrink-0 items-center gap-3">
           {confirming ? (
             <>
-              <button type="button" className={`${SMALL} !text-[#dc322f]`} onClick={onDelete}>
+              <button type="button" className={`${SMALL} !text-error`} onClick={onDelete}>
                 delete for good
               </button>
               <button type="button" className={SMALL} onClick={onKeep}>

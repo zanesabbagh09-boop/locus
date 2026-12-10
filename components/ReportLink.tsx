@@ -46,7 +46,7 @@ export default function ReportLink({ kind, targetId, small }: { kind: ReportKind
         maxLength={500}
         placeholder="why? (optional)"
         autoFocus
-        className="h-9 w-64 max-w-full border border-rule bg-transparent px-3 font-mono text-[12.5px] text-paper outline-none transition-colors placeholder:text-faint focus:border-accent"
+        className="h-9 w-64 max-w-full border border-rule bg-transparent px-3 font-mono text-[12.5px] text-paper outline-none transition-colors placeholder:text-muted focus:border-accent"
       />
       <IconButton
         small={small}
@@ -69,7 +69,7 @@ export default function ReportLink({ kind, targetId, small }: { kind: ReportKind
       <IconButton small={small} label="Cancel" onClick={() => setStep("idle")}>
         <Icon.close />
       </IconButton>
-      {failed && <span className="font-mono text-[12px] text-[#dc322f]">couldn&apos;t send. try again.</span>}
+      {failed && <span className="font-mono text-[12px] text-error">couldn&apos;t send. try again.</span>}
     </span>
   );
 }

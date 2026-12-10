@@ -21,9 +21,13 @@ export function composePoster(shot: HTMLCanvasElement, info: PosterInfo): HTMLCa
   const css = getComputedStyle(document.documentElement);
   const serif = css.getPropertyValue("--font-cm-serif").trim() || "Georgia, serif";
   const mono = css.getPropertyValue("--font-cm-mono").trim() || "ui-monospace, monospace";
-  g.fillStyle = "#000";
+  // The sheet is the theme's own background (teal in solarized, black at night). The picture of the map comes
+  // on black, so it's laid on by adding its light to the sheet: black adds nothing, the points add themselves.
+  g.fillStyle = css.getPropertyValue("--color-ink").trim() || "#000";
   g.fillRect(0, 0, out.width, out.height);
+  g.globalCompositeOperation = "lighter";
   g.drawImage(shot, pad, top);
+  g.globalCompositeOperation = "source-over";
 
   // the border: a rule, with a tick every twentieth of the way round (a chart's graticule)
   const [x0, y0, x1, y1] = [pad * 0.5, pad * 0.5, out.width - pad * 0.5, out.height - pad * 0.5];
@@ -52,7 +56,7 @@ export function composePoster(shot: HTMLCanvasElement, info: PosterInfo): HTMLCa
   g.fillStyle = "#ffc53d";
   g.font = `${6.4 * u}px ${serif}`;
   g.fillText(info.title, pad * 1.4, pad * 0.5 + 11.4 * u);
-  g.fillStyle = "#586e75";
+  g.fillStyle = "#839496";
   g.font = `${1.9 * u}px ${mono}`;
   g.fillText(info.line, pad * 1.4, pad * 0.5 + 14.6 * u);
 

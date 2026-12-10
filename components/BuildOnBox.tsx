@@ -85,14 +85,14 @@ export default function BuildOnBox({ paper, signedIn, onPosted }: { paper: Publi
               post(); // ⌘↵ posts
             }
           }}
-          className="flex-1 border border-rule bg-transparent px-3 py-2 text-[15px] leading-6 text-paper outline-none transition-colors placeholder:text-faint focus:border-accent"
+          className="flex-1 border border-rule bg-transparent px-3 py-2 text-[15px] leading-6 text-paper outline-none transition-colors placeholder:text-muted focus:border-accent"
         />
         <IconButton label={busy ? "Posting…" : "Post idea (⌘↵)"} disabled={busy || !body.trim()} onClick={post}>
           <Icon.send />
         </IconButton>
       </div>
-      <p className="flex justify-between font-mono text-[11px] text-faint">
-        <span>{error && <span className="text-[#dc322f]">{error}</span>}</span>
+      <p className="flex justify-between font-mono text-[11px] text-muted">
+        <span>{error && <span className="text-error">{error}</span>}</span>
         <span className="font-mono">
           {body.length}/{IDEA_MAX_LENGTH}
         </span>

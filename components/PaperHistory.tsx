@@ -60,7 +60,7 @@ export default function PaperHistory({ paperId, updatedAt }: { paperId: string; 
 
   return (
     <div className="mt-5 border-l-2 border-rule-strong pl-4 font-mono text-[12.5px]">
-      <p className="flex flex-wrap items-baseline gap-x-3 gap-y-1 text-faint">
+      <p className="flex flex-wrap items-baseline gap-x-3 gap-y-1 text-muted">
         <span className="text-paper">v{latest.version}</span>
         <span>{shortDate(latest.createdAt)}</span>
         {latest.note && <span className="font-serif text-[15.5px] italic text-soft">“{latest.note}”</span>}
@@ -72,7 +72,7 @@ export default function PaperHistory({ paperId, updatedAt }: { paperId: string; 
         <ol className="mt-3 flex flex-col gap-2">
           {[...versions].reverse().map((v) => (
             <li key={v.version}>
-              <p className="flex flex-wrap items-baseline gap-x-3 gap-y-1 text-faint">
+              <p className="flex flex-wrap items-baseline gap-x-3 gap-y-1 text-muted">
                 <span className={v === latest ? "text-paper" : "text-soft"}>v{v.version}</span>
                 <span>{shortDate(v.createdAt)}</span>
                 {v.note && <span className="font-serif text-[15px] italic text-soft">“{v.note}”</span>}
@@ -87,17 +87,17 @@ export default function PaperHistory({ paperId, updatedAt }: { paperId: string; 
               </p>
               {diff?.version === v.version && (
                 <div className="mt-2 max-h-[420px] overflow-auto border border-rule bg-panel py-2 text-[12px] leading-5">
-                  <p className="px-3 pb-1 text-faint">
-                    % <span className="text-[#859900]">+{diff.added}</span> <span className="text-[#dc322f]">−{diff.removed}</span> lines of source
+                  <p className="px-3 pb-1 text-muted">
+                    % <span className="text-[#859900]">+{diff.added}</span> <span className="text-error">−{diff.removed}</span> lines of source
                     {diff.added + diff.removed === 0 && ": the source is the same (the design or the figures changed)"}
                   </p>
                   {diff.lines.map((line, i) =>
                     line === null ? (
-                      <p key={i} className="px-3 text-faint">
+                      <p key={i} className="px-3 text-muted">
                         ⋯
                       </p>
                     ) : (
-                      <p key={i} className={`whitespace-pre-wrap px-3 [overflow-wrap:anywhere] ${line.kind === "new" ? "bg-[rgba(133,153,0,0.14)] text-paper" : line.kind === "gone" ? "bg-[rgba(220,50,47,0.12)] text-soft line-through decoration-[rgba(220,50,47,0.5)]" : "text-faint"}`}>
+                      <p key={i} className={`whitespace-pre-wrap px-3 [overflow-wrap:anywhere] ${line.kind === "new" ? "bg-[rgba(133,153,0,0.14)] text-paper" : line.kind === "gone" ? "bg-[rgba(220,50,47,0.12)] text-soft line-through decoration-[rgba(220,50,47,0.5)]" : "text-muted"}`}>
                         <span aria-hidden="true" className="mr-2 inline-block w-3 select-none text-center no-underline">
                           {line.kind === "new" ? "+" : line.kind === "gone" ? "−" : ""}
                         </span>

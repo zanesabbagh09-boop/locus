@@ -78,7 +78,7 @@ export default function PrivacyPage() {
             <h2 className="text-xs font-medium text-soft">
               {section.heading.toLowerCase()}
             </h2>
-            <p className="max-w-2xl text-base leading-8 text-soft">{section.body}</p>
+            <p className="max-w-[65ch] text-base leading-8 text-soft">{section.body}</p>
           </div>
         ))}
         <p className="border-t border-rule-strong pt-10 text-xs text-muted">Last updated {LAST_UPDATED}.</p>

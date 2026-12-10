@@ -73,9 +73,9 @@ function Head({ row }: { row: Row }) {
       <span className="text-muted">{row.slug ? "\\paper" : "\\draft"}</span>
       {field && (
         <>
-          <span className="text-faint">[</span>
+          <span className="text-muted">[</span>
           <span style={{ color: fieldColor(field) }}>{field.toLowerCase()}</span>
-          <span className="text-faint">]</span>
+          <span className="text-muted">]</span>
         </>
       )}
     </span>
@@ -92,13 +92,13 @@ function DocumentBox({ row, now, onDuplicate, onDelete }: { row: Row; now: numbe
     <article className="locus-box locus-rise flex flex-col px-5 pb-3 pt-4" style={{ "--field": doc.metadata.field ? fieldColor(doc.metadata.field) : "var(--color-rule-strong)" } as CSSProperties}>
       <div className="flex items-baseline justify-between gap-4 font-mono text-[13px]">
         <Head row={row} />
-        <span className="shrink-0 text-faint">edited {ago(doc.updatedAt, now)}</span>
+        <span className="shrink-0 text-muted">edited {ago(doc.updatedAt, now)}</span>
       </div>
       <Link href={open} className="mt-3 w-fit max-w-full text-[24px] leading-tight text-paper underline-offset-[5px] hover:underline">
         <MathText inline text={row.title} />
       </Link>
       {abstract && <MathText inline text={abstract} className="mt-2 line-clamp-2 text-[15.5px] leading-7 text-soft" />}
-      <p className="mt-3 font-mono text-[12px] text-faint">
+      <p className="mt-3 font-mono text-[12px] text-muted">
         {row.words.toLocaleString()} {row.words === 1 ? "word" : "words"}
         {graphs > 0 && ` · ${graphs} ${graphs === 1 ? "graph" : "graphs"}`} · started {shortDate(doc.createdAt)}
       </p>
@@ -112,7 +112,7 @@ function DocumentBox({ row, now, onDuplicate, onDelete }: { row: Row; now: numbe
             published · read it →
           </Link>
         ) : (
-          <span className="font-mono text-[12.5px] text-faint">private</span>
+          <span className="font-mono text-[12.5px] text-muted">private</span>
         )}
         <span className="ml-auto flex items-center gap-4">
           <button type="button" className={SMALL} onClick={onDuplicate}>
@@ -120,7 +120,7 @@ function DocumentBox({ row, now, onDuplicate, onDelete }: { row: Row; now: numbe
           </button>
           {confirming ? (
             <>
-              <button type="button" className={`${SMALL} !text-[#dc322f]`} onClick={onDelete}>
+              <button type="button" className={`${SMALL} !text-error`} onClick={onDelete}>
                 delete for good
               </button>
               <button type="button" className={SMALL} onClick={() => setConfirming(false)}>
@@ -150,11 +150,11 @@ function SavedBox({ post, onUnsave }: { post: SavedPost; onUnsave: () => void })
       <div className="flex items-baseline justify-between gap-4 font-mono text-[13px]">
         <span>
           <span className="text-muted">{post.kind === "paper" ? "\\paper" : question ? "\\question" : "\\idea"}</span>
-          <span className="text-faint">[</span>
+          <span className="text-muted">[</span>
           <span style={{ color: fieldColor(field) }}>{field.toLowerCase()}</span>
-          <span className="text-faint">]</span>
+          <span className="text-muted">]</span>
         </span>
-        <span className="shrink-0 text-faint">saved {shortDate(post.at)}</span>
+        <span className="shrink-0 text-muted">saved {shortDate(post.at)}</span>
       </div>
       {post.kind === "paper" ? (
         <>
@@ -379,7 +379,7 @@ export default function LibraryPage() {
               ].map(([n, label]) => (
                 <div key={label} className="bg-ink px-4 py-3">
                   <dd className="text-[26px] leading-none text-paper">{n}</dd>
-                  <dt className="mt-1.5 font-mono text-[12px] text-faint">{label}</dt>
+                  <dt className="mt-1.5 font-mono text-[12px] text-muted">{label}</dt>
                 </div>
               ))}
             </dl>
@@ -430,7 +430,7 @@ export default function LibraryPage() {
               <p className="mt-3 flex items-center gap-3 border border-rule px-3.5 py-2">
                 <CrestMark seed={owner.id} size={34} />
                 <span className="flex flex-col">
-                  <span className="font-mono text-[10.5px] tracking-[0.3em] text-faint">ex libris</span>
+                  <span className="font-mono text-[10.5px] tracking-[0.3em] text-muted">ex libris</span>
                   <span className="text-[16px] leading-tight text-paper">{owner.name}</span>
                 </span>
               </p>
@@ -491,7 +491,7 @@ export default function LibraryPage() {
             style={{ "--field": last.doc.metadata.field ? fieldColor(last.doc.metadata.field) : "var(--color-accent)" } as CSSProperties}
           >
             <span className="min-w-0">
-              <span className="block font-mono text-[12.5px] text-faint">% pick up where you left off · edited {ago(last.doc.updatedAt, now)}</span>
+              <span className="block font-mono text-[12.5px] text-muted">% pick up where you left off · edited {ago(last.doc.updatedAt, now)}</span>
               <span className="mt-1.5 block truncate text-[26px] leading-tight text-paper group-hover:underline group-hover:underline-offset-[5px]">
                 <MathText inline text={last.title} />
               </span>
@@ -506,16 +506,16 @@ export default function LibraryPage() {
             <div className="sticky top-0 z-20 mt-8 flex flex-col border-y border-rule bg-ink/95 backdrop-blur sm:flex-row sm:items-center">
               <label className="flex items-center gap-2 border-b border-rule py-3 font-mono text-[14px] text-muted sm:w-64 sm:shrink-0 sm:self-stretch sm:border-b-0 sm:border-r sm:py-0 sm:pr-5">
                 <span className="shrink-0">\find{"{"}</span>
-                <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="a title, a field" aria-label="Find a document" className="min-w-0 flex-1 bg-transparent text-paper outline-none placeholder:text-faint" />
+                <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="a title, a field" aria-label="Find a document" className="min-w-0 flex-1 bg-transparent text-paper outline-none placeholder:text-muted" />
                 <span>{"}"}</span>
               </label>
               <div className="flex min-w-0 flex-1 items-center gap-5 overflow-x-auto py-3.5 [scrollbar-width:none] sm:pl-5 [&::-webkit-scrollbar]:hidden">
                 {(signedIn ? (["all", "drafts", "published", "saved"] as const) : (["all", "drafts", "published"] as const)).map((t) => (
-                  <button key={t} type="button" aria-pressed={show === t} onClick={() => setShow(t)} className={`${TAB} ${show === t ? "text-paper underline decoration-2" : "text-faint hover:text-paper"}`}>
-                    {t} <span className="font-mono text-[13px] font-normal text-faint">{t === "all" ? count : t === "published" ? published : t === "saved" ? savedPosts.length : count - published}</span>
+                  <button key={t} type="button" aria-pressed={show === t} onClick={() => setShow(t)} className={`${TAB} ${show === t ? "text-paper underline decoration-2" : "text-muted hover:text-paper"}`}>
+                    {t} <span className="font-mono text-[13px] font-normal text-muted">{t === "all" ? count : t === "published" ? published : t === "saved" ? savedPosts.length : count - published}</span>
                   </button>
                 ))}
-                <span className={`ml-auto flex shrink-0 items-center gap-3 font-mono text-[12.5px] text-faint ${show === "saved" ? "invisible" : ""}`}>
+                <span className={`ml-auto flex shrink-0 items-center gap-3 font-mono text-[12.5px] text-muted ${show === "saved" ? "invisible" : ""}`}>
                   sort
                   {(["edited", "title", "longest"] as const).map((s) => (
                     <button key={s} type="button" aria-pressed={sort === s} onClick={() => setSort(s)} className={sort === s ? "text-accent" : "hover:text-paper"}>

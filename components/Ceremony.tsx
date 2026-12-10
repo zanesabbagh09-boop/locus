@@ -40,7 +40,7 @@ export default function Ceremony({ no, status, statement, poser, solver, paper, 
         <p className="locus-fade mt-5 font-mono text-[13px] text-[#93a1a1]" style={late(0.2)}>
           problem {no} ·{" "}
           <span className="relative inline-block">
-            <span className="locus-fade text-[#586e75] line-through" style={late(0.2)}>
+            <span className="locus-fade text-[#839496] line-through" style={late(0.2)}>
               open
             </span>
           </span>{" "}
@@ -54,7 +54,7 @@ export default function Ceremony({ no, status, statement, poser, solver, paper, 
         <p className="locus-fade mt-6 text-[18px] leading-8 text-[#eee8d5]" style={late(2.9)}>
           Posed by <b className="font-normal text-[#ffc53d]">{poser}</b>. {status === "proved" ? "Proved" : "Refuted"} by <b className="font-normal text-[#ffc53d]">{solver}</b>, in <i>{paper.title}</i>.
         </p>
-        <p className="locus-fade mt-2 font-mono text-[12px] text-[#586e75]" style={late(3.4)}>
+        <p className="locus-fade mt-2 font-mono text-[12px] text-[#839496]" style={late(3.4)}>
           % both names are in the book now, and its bulb on the map has opened.
         </p>
         <p className="locus-fade mt-8 flex flex-wrap items-center justify-center gap-3 font-mono text-[13px]" style={late(3.8)}>

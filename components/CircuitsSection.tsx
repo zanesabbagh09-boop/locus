@@ -115,7 +115,7 @@ export default function CircuitsSection({
         <label className="block">
           <span className={`${LABEL} flex justify-between gap-3`}>
             circuitikz code
-            <span className="text-faint">⌘↵ inserts from here</span>
+            <span className="text-muted">⌘↵ inserts from here</span>
           </span>
           <textarea
             className={`${CODE} resize-y leading-6`}

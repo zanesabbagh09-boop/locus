@@ -486,7 +486,7 @@ export default function LocusMap({
             if (!model.entities[i]) return;
             const [x, y, depth] = project(place(i));
             if (depth < 0.3) return;
-            pen.fillStyle = "#000";
+            pen.fillStyle = getComputedStyle(pen.canvas).getPropertyValue("--color-ink").trim() || "#000"; // (the page's own background: teal or black, by theme)
             pen.strokeStyle = "#ffc53d";
             pen.lineWidth = 1;
             pen.beginPath();
@@ -702,7 +702,7 @@ export default function LocusMap({
   }, [model, pose]);
 
   return (
-    <div ref={frame} className={`absolute inset-0 overflow-hidden bg-black ${mode === "full" ? "touch-none" : mode === "embed" ? "touch-pan-y" : "pointer-events-none"}`}>
+    <div ref={frame} className={`absolute inset-0 overflow-hidden bg-ink ${mode === "full" ? "touch-none" : mode === "embed" ? "touch-pan-y" : "pointer-events-none"}`}>
       <canvas key={generation} ref={canvas} aria-label="The locus of everything: a map of every paper, idea, problem and person on locus, as points of light" role="img" className={`h-full w-full ${mode === "still" ? "" : "cursor-grab"} ${failed ? "hidden" : "block"}`} />
       <canvas ref={flat} aria-hidden="true" className="pointer-events-none absolute inset-0 h-full w-full" />
       {failed && mode === "full" && <p className="absolute inset-0 flex items-center justify-center px-6 text-center font-mono text-[13px] text-[#93a1a1]">this browser can&apos;t draw the map (it needs WebGL). the list on the left still has everything.</p>}
@@ -710,15 +710,15 @@ export default function LocusMap({
         {Array.from({ length: Math.max(...Object.values(model.labels).map((l) => l.length), 0) }, (_, i) => {
           const label = model.labels[layout][i];
           return (
-            <span key={i} className={`absolute left-0 top-0 whitespace-nowrap rounded-sm bg-black/60 px-1 font-mono opacity-0 transition-opacity duration-300 ${label?.small ? "text-[10.5px]" : "text-[12px]"}`} style={{ color: label?.color ?? "#93a1a1", textShadow: "0 0 3px #000, 0 0 6px #000" }}>
+            <span key={i} className={`absolute left-0 top-0 whitespace-nowrap rounded-sm bg-ink/60 px-1 font-mono opacity-0 transition-opacity duration-300 ${label?.small ? "text-[10.5px]" : "text-[12px]"}`} style={{ color: label?.color ?? "#93a1a1", textShadow: "0 0 3px #000, 0 0 6px #000" }}>
               {label?.text}
             </span>
           );
         })}
       </div>
       <span ref={ring} aria-hidden="true" className="pointer-events-none absolute left-0 top-0 h-7 w-7 rounded-full border border-[#ffc53d] opacity-0 shadow-[0_0_12px_rgba(255,197,61,0.7)]" />
-      {mode !== "still" && <div ref={tip} aria-hidden="true" className="pointer-events-none absolute left-0 top-0 max-w-[320px] truncate border border-[#586e75] bg-black/85 px-2 py-1 font-mono text-[11.5px] text-[#eee8d5] opacity-0" />}
-      {mode === "full" && <span ref={readout} aria-hidden="true" className="pointer-events-none absolute bottom-2 left-1/2 hidden -translate-x-1/2 whitespace-pre font-mono text-[11px] text-[#586e75] sm:block" />}
+      {mode !== "still" && <div ref={tip} aria-hidden="true" className="pointer-events-none absolute left-0 top-0 max-w-[320px] truncate border border-[#586e75] bg-ink/85 px-2 py-1 font-mono text-[11.5px] text-[#eee8d5] opacity-0" />}
+      {mode === "full" && <span ref={readout} aria-hidden="true" className="pointer-events-none absolute bottom-2 left-1/2 hidden -translate-x-1/2 whitespace-pre font-mono text-[11px] text-[#839496] sm:block" />}
     </div>
   );
 }

@@ -210,7 +210,7 @@ const C = {
   mathDelim: "text-[#cb4b16]",
   num: "text-[#d33682]",
   brace: "text-muted",
-  comment: "italic text-faint",
+  comment: "italic text-muted",
 };
 type Seg = { from: number; to: number; cls: string };
 
@@ -322,9 +322,9 @@ function Editor({ s }: { s: State }) {
     <div className="flex min-w-0 flex-col border-b border-rule md:h-full md:min-h-0 md:border-b-0 md:border-r">
       <div className="flex h-9 shrink-0 items-end gap-5 border-b border-rule px-4 font-mono text-[12.5px]">
         <span className="border-b border-accent pb-2 text-paper">\latex</span>
-        <span className="pb-2 text-faint">\graphs</span>
-        <span className="hidden pb-2 text-faint sm:inline">\images</span>
-        <span className="ml-auto pb-2 text-[12px] text-faint">source.tex</span>
+        <span className="pb-2 text-muted">\graphs</span>
+        <span className="hidden pb-2 text-muted sm:inline">\images</span>
+        <span className="ml-auto pb-2 text-[12px] text-muted">source.tex</span>
       </div>
       <div className="relative min-h-[25rem] flex-1 py-2 font-mono text-[11.5px] leading-[1.25rem] sm:text-[12.5px] md:min-h-0 md:overflow-hidden">
         {lines.map((parts, i) => (
@@ -339,14 +339,14 @@ function Editor({ s }: { s: State }) {
           </span>
         )}
       </div>
-      <div className="flex h-8 shrink-0 items-center justify-between gap-3 border-t border-rule px-4 font-mono text-[11.5px] text-faint">
+      <div className="flex h-8 shrink-0 items-center justify-between gap-3 border-t border-rule px-4 font-mono text-[11.5px] text-muted">
         <span className="truncate">
           ln {line}, col {col}
           <span className="hidden sm:inline"> · {countWords(src)} words</span>
         </span>
         {s.error ? (
-          <span className="flex items-center gap-1.5 text-[#dc322f]">
-            <span className="h-1.5 w-1.5 rounded-full bg-[#dc322f]" />1 error · l.16
+          <span className="flex items-center gap-1.5 text-error">
+            <span className="h-1.5 w-1.5 rounded-full bg-error" />1 error · l.16
           </span>
         ) : (
           <span className="flex items-center gap-1.5">
@@ -368,7 +368,7 @@ function Pdf({ s, math }: { s: State; math: CompileMath }) {
     <div className="flex h-[28rem] min-w-0 flex-col md:h-full md:min-h-0">
       <div className="relative flex h-9 shrink-0 items-center justify-between border-b border-rule px-4 font-mono text-[12.5px]">
         <span className="text-soft">\pdf</span>
-        <span className="flex items-center gap-2 text-[11.5px] text-faint">
+        <span className="flex items-center gap-2 text-[11.5px] text-muted">
           {s.compiling ? (
             <>
               <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-accent" />
@@ -384,19 +384,19 @@ function Pdf({ s, math }: { s: State; math: CompileMath }) {
       </div>
 
       {s.error && (
-        <div className="shrink-0 border-b border-rule bg-[color-mix(in_oklab,var(--color-ink),#dc322f_9%)] px-4 py-3">
+        <div className="shrink-0 border-b border-rule bg-[color-mix(in_oklab,var(--color-ink),var(--color-error)_9%)] px-4 py-3">
           <p className="flex flex-wrap items-baseline gap-x-2 font-mono text-[11.5px]">
-            <span className="h-1.5 w-1.5 shrink-0 -translate-y-px rounded-full bg-[#dc322f]" />
-            <span className="text-[#dc322f]">\error</span>
-            <span className="text-faint">your latest change didn&apos;t compile: below is the last version that did</span>
+            <span className="h-1.5 w-1.5 shrink-0 -translate-y-px rounded-full bg-error" />
+            <span className="text-error">\error</span>
+            <span className="text-muted">your latest change didn&apos;t compile: below is the last version that did</span>
           </p>
           <p className="mt-2 text-[14px] leading-6 text-paper">\zeat isn&apos;t a command LaTeX knows. Did you mean \zeta?</p>
           <span
-            className={`mt-2 flex w-full items-baseline gap-3 border-l-2 border-[#dc322f] px-3 py-1.5 font-mono text-[11.5px] transition-colors ${s.pressing ? "bg-panel" : "bg-ink"}`}
+            className={`mt-2 flex w-full items-baseline gap-3 border border-error/60 px-3 py-1.5 font-mono text-[11.5px] transition-colors ${s.pressing ? "bg-panel" : "bg-ink"}`}
           >
-            <span className="shrink-0 text-[#dc322f]">l.16</span>
+            <span className="shrink-0 text-error">l.16</span>
             <span className="truncate text-soft">{errorLine}</span>
-            <span className={`ml-auto shrink-0 ${s.pressing ? "text-accent" : "text-faint"}`}>go to line →</span>
+            <span className={`ml-auto shrink-0 ${s.pressing ? "text-accent" : "text-muted"}`}>go to line →</span>
           </span>
         </div>
       )}
@@ -406,7 +406,7 @@ function Pdf({ s, math }: { s: State; math: CompileMath }) {
           <div className="mx-auto flex aspect-[8.5/11] w-full max-w-[19rem] flex-col items-center justify-center gap-4 border border-dashed border-rule-strong px-8 text-center">
             <LogoMark size={30} className={`text-accent ${s.compiling ? "animate-[spin_5s_linear_infinite]" : "opacity-60"}`} />
             <p className="font-mono text-[12.5px] text-soft">{s.compiling ? "\\compiling" : "\\pdf"}</p>
-            <p className="font-mono text-[11.5px] leading-5 text-faint">your pdf shows up here as you write.</p>
+            <p className="font-mono text-[11.5px] leading-5 text-muted">your pdf shows up here as you write.</p>
           </div>
         ) : (
           <div className={`mx-auto aspect-[8.5/11] w-full max-w-[26rem] bg-white px-[9%] pt-[10%] font-serif text-[#111] shadow-[0_10px_30px_rgba(0,0,0,0.35)]`} style={{ WebkitTextStroke: 0 }}>

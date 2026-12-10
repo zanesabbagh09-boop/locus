@@ -47,7 +47,7 @@ function ImageCard({
         )}
       </div>
       <figcaption className="flex items-baseline gap-3 border-t border-rule px-3 pt-2.5">
-        <span className="shrink-0 font-mono text-[12px] text-faint">\caption</span>
+        <span className="shrink-0 font-mono text-[12px] text-muted">\caption</span>
         <input
           aria-label="Caption"
           maxLength={200}
@@ -60,18 +60,18 @@ function ImageCard({
               onUpdate(latex); // Return updates the paper
             }
           }}
-          className="min-w-0 flex-1 bg-transparent font-serif text-[15px] text-paper outline-none placeholder:text-faint"
+          className="min-w-0 flex-1 bg-transparent font-serif text-[15px] text-paper outline-none placeholder:text-muted"
         />
       </figcaption>
       <div className="flex flex-col gap-3 px-3 pb-3 pt-3">
-        <div className="flex items-baseline justify-between gap-3 font-mono text-[11.5px] text-faint">
+        <div className="flex items-baseline justify-between gap-3 font-mono text-[11.5px] text-muted">
           <span className="truncate">{image.name}</span>
           <span className="shrink-0">{Math.max(1, Math.round(image.size / 1024))} kb</span>
         </div>
         <label className="block">
           <span className={`${LABEL} flex justify-between`}>
             width
-            <span className="text-faint">{width}% of the text</span>
+            <span className="text-muted">{width}% of the text</span>
           </span>
           <input type="range" min={20} max={100} step={5} value={width} onChange={(e) => onSettings({ ...settings, width: Number(e.target.value) / 100 })} className={SLIDER} />
         </label>
@@ -98,7 +98,7 @@ function ImageCard({
             )}
             {confirm ? (
               <>
-                <button className={`${SMALL} !text-[#dc322f]`} onClick={onDelete}>
+                <button className={`${SMALL} !text-error`} onClick={onDelete}>
                   delete for good
                 </button>
                 <button className={SMALL} onClick={() => setConfirm(false)}>

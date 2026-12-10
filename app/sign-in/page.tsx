@@ -14,7 +14,7 @@ import { createClient } from "@/lib/supabase/client";
 
 // 16px type in the boxes: phones zoom into anything smaller when you tap it.
 const FIELD =
-  "w-full border border-rule bg-transparent px-4 py-3 text-[16px] text-paper outline-none transition-colors placeholder:text-faint focus:border-accent";
+  "w-full border border-rule bg-transparent px-4 py-3 text-[16px] text-paper outline-none transition-colors placeholder:text-muted focus:border-accent";
 const DIGITS = 6;
 const RESEND_AFTER = 30; // seconds before you can ask for another code
 
@@ -155,7 +155,7 @@ export default function SignInPage() {
               {failed && <p className={ERROR}>sign-in didn&apos;t finish. try again, or use an email code below.</p>}
             </div>
 
-            <div className="flex items-center gap-3 font-mono text-[12px] text-faint" aria-hidden="true">
+            <div className="flex items-center gap-3 font-mono text-[12px] text-muted" aria-hidden="true">
               <span className="h-px flex-1 bg-rule" />
               or with an email code
               <span className="h-px flex-1 bg-rule" />

@@ -188,11 +188,11 @@ export default function PublishPage() {
         <div id="idea" className="mt-12 scroll-mt-8 border-t border-rule pt-8">
           <h2 className="flex flex-wrap items-baseline gap-x-3 font-mono text-[14px]">
             <span className="text-paper">\idea</span>
-            <span className="text-[12px] text-faint">% {question ? "ends in a ?: it will be posted as a \\question" : "write it here"}</span>
+            <span className="text-[12px] text-muted">% {question ? "ends in a ?: it will be posted as a \\question" : "write it here"}</span>
           </h2>
 
           {posted ? (
-            <div className="mt-6 border-l-2 border-[#859900] py-1 pl-5">
+            <div className="mt-6 border border-rule px-5 py-3">
               <p className="text-[19px] text-paper">Shared. It&apos;s on Discover now.</p>
               <MathText text={posted.body} className="mt-2 line-clamp-3 max-w-2xl text-[16px] leading-7 text-soft" />
               <div className="mt-4 flex flex-wrap items-center gap-5">
@@ -211,7 +211,7 @@ export default function PublishPage() {
                   <label className="block">
                     <span className={`${LABEL} flex justify-between`}>
                       your idea
-                      <span className={body.length > IDEA_MAX_LENGTH - 50 ? "text-accent" : "text-faint"}>
+                      <span className={body.length > IDEA_MAX_LENGTH - 50 ? "text-accent" : "text-muted"}>
                         {body.length} / {IDEA_MAX_LENGTH}
                       </span>
                     </span>
@@ -228,7 +228,7 @@ export default function PublishPage() {
                       maxLength={IDEA_MAX_LENGTH}
                       placeholder="What's on your mind?"
                       rows={8}
-                      className="w-full resize-y border border-rule-strong bg-transparent px-4 py-3 text-[17px] leading-7 text-paper outline-none transition-colors placeholder:text-faint focus:border-accent"
+                      className="w-full resize-y border border-rule-strong bg-transparent px-4 py-3 text-[17px] leading-7 text-paper outline-none transition-colors placeholder:text-muted focus:border-accent"
                     />
                   </label>
                   {/* math, a press away */}
@@ -304,14 +304,14 @@ export default function PublishPage() {
         <div className="mt-12 border-t border-rule pt-8">
           <h2 className="flex flex-wrap items-baseline gap-x-3 font-mono text-[14px]">
             <span className="text-paper">\paper</span>
-            <span className="text-[12px] text-faint">% {drafts.length ? "or publish one you've started" : "written and published in the editor"}</span>
+            <span className="text-[12px] text-muted">% {drafts.length ? "or publish one you've started" : "written and published in the editor"}</span>
           </h2>
           {drafts.length > 0 && (
             <ul className="mt-5 grid gap-4 md:grid-cols-3">
               {drafts.slice(0, 3).map((d) => (
                 <li key={d.id}>
                   <Link href={`/documents/${d.id}`} className="locus-box group flex h-full flex-col px-4 pb-3 pt-4" style={{ "--field": d.metadata.field ? fieldColor(d.metadata.field) : "var(--color-rule-strong)" } as CSSProperties}>
-                    <span className="font-mono text-[12.5px] text-faint">
+                    <span className="font-mono text-[12.5px] text-muted">
                       \draft{d.metadata.field && <span style={{ color: fieldColor(d.metadata.field) }}>[{d.metadata.field.toLowerCase()}]</span>} · edited {shortDate(d.updatedAt)}
                     </span>
                     <span className="mt-2 line-clamp-2 text-[21px] leading-tight text-paper">
@@ -338,7 +338,7 @@ export default function PublishPage() {
                 </span>
                 <span className="min-w-0">
                   <span className="block font-mono text-[13px] text-paper">
-                    <span className="text-faint">{i + 1}.</span> {cmd}
+                    <span className="text-muted">{i + 1}.</span> {cmd}
                   </span>
                   <span className="mt-1.5 block text-[15px] leading-6 text-soft">{text}</span>
                 </span>

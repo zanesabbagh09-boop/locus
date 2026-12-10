@@ -30,11 +30,11 @@ function Header({ kind, field, date, right }: { kind: string; field: string; dat
     <div className="locus-card-head relative flex flex-wrap items-baseline justify-between gap-x-4 gap-y-0.5 font-mono text-[13px]">
       <span>
         <span className="text-muted">{"\\" + kind}</span>
-        <span className="text-faint">[</span>
+        <span className="text-muted">[</span>
         <span style={{ color: fieldColor(field) }}>{field.toLowerCase()}</span>
-        <span className="text-faint">]</span>
+        <span className="text-muted">]</span>
       </span>
-      <span className="shrink-0 text-faint">{right ?? date}</span>
+      <span className="shrink-0 text-muted">{right ?? date}</span>
     </div>
   );
 }
@@ -123,7 +123,7 @@ function Contents({ sections, max = 5 }: { sections: string[]; max?: number }) {
   if (sections.length < 2) return null;
   const shown = sections.slice(0, max);
   return (
-    <p className="mt-3 font-mono text-[11.5px] leading-[1.7] text-faint">
+    <p className="mt-3 font-mono text-[11.5px] leading-[1.7] text-muted">
       <span className="text-muted">{"\\contents"}</span>{" "}
       {shown.map((s, i) => (
         <span key={i}>
@@ -280,7 +280,7 @@ export function IdeaPost({
       {quote && <div className="relative mt-3">{quote}</div>}
       {question && answers && (
         <div className="relative mt-3 flex items-baseline justify-between gap-3 font-mono text-[12px]">
-          <span className="text-faint">% {answers.count === 0 ? "open: no answers yet" : `open · ${answers.count} ${answers.count === 1 ? "answer" : "answers"}`}</span>
+          <span className="text-muted">% {answers.count === 0 ? "open: no answers yet" : `open · ${answers.count} ${answers.count === 1 ? "answer" : "answers"}`}</span>
           <button type="button" onClick={answers.onToggle} className="shrink-0 text-accent underline-offset-4 hover:underline">
             {answers.open ? "close ↑" : answers.count === 0 ? "answer it →" : "read & answer →"}
           </button>
@@ -296,7 +296,7 @@ export function IdeaPost({
 export function PaperQuote({ publication: p }: { publication: PublicationSummary }) {
   return (
     <Link href={`/p/${p.slug}`} data-post={p.id} className="group flex items-baseline gap-2 border-l-2 bg-ink px-3 py-2" style={{ borderColor: fieldColor(p.field) }}>
-      <span className="shrink-0 font-mono text-xs text-faint">{"\\buildson"}</span>
+      <span className="shrink-0 font-mono text-xs text-muted">{"\\buildson"}</span>
       <span className="min-w-0 truncate text-sm text-soft">
         <i className="text-paper underline-offset-4 group-hover:underline">
           <MathText inline text={p.title} />
@@ -390,7 +390,7 @@ export function FragmentCard({ publication: p, fragment: f, date }: { publicatio
           <FitMath tex={f.tex} size={wide ? 21 : 19} />
         </div>
       )}
-      <Link href={`/p/${p.slug}`} className="group mt-auto flex items-baseline gap-2 pb-2.5 pt-2 font-mono text-[12px] text-faint">
+      <Link href={`/p/${p.slug}`} className="group mt-auto flex items-baseline gap-2 pb-2.5 pt-2 font-mono text-[12px] text-muted">
         <span className="shrink-0">% from</span>
         <i className="min-w-0 truncate font-serif text-[14px] text-soft transition-colors group-hover:text-paper">
           <MathText inline text={p.title} />

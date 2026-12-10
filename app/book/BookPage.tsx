@@ -5,7 +5,8 @@ import Link from "next/link";
 import SiteHeader from "@/components/SiteHeader";
 import SiteFooter from "@/components/SiteFooter";
 import MathText from "@/components/MathText";
-import LogoMark from "@/components/LogoMark";
+import LoadError from "@/components/LoadError";
+import Waiting from "@/components/Waiting";
 import { FieldRose } from "@/components/Petals";
 import SettledLedger from "@/components/SettledLedger";
 import { HINT } from "@/components/panelUi";
@@ -15,7 +16,7 @@ import { endorsementsFor, postKey } from "@/lib/social/endorse";
 import { FIELDS, fieldColor } from "@/lib/fields";
 import { NAMED_AFTER, UPRIGHT, isNamed, resultName } from "@/lib/publications/book";
 
-// The Book. Paul Erdős liked to say that God keeps a book of the perfect proofs. This is locus's:
+// The Book. Paul Erdős spoke of a book that holds the perfect proof of every theorem. This is locus's:
 // every theorem stated in a published paper is a candidate; the ones readers have endorsed are in, a chapter
 // for each field, best received first. A result that others have built on earns its author's name.
 // Nothing is curated by hand: a paper's endorsements and the ideas built on it decide.
@@ -45,7 +46,7 @@ function EntryBox({ e, number }: { e: Entry; number: string }) {
   const name = resultName(e.paper.authorName, e.env);
   return (
     <article className="locus-rise border-l-2 border-[var(--field)] py-1 pl-5 sm:pl-7" style={{ "--field": fieldColor(e.paper.field) } as CSSProperties}>
-      <p className="font-mono text-[12.5px] text-faint">
+      <p className="font-mono text-[12.5px] text-muted">
         {number}
         {named && <span className="ml-3 text-accent">★ {name}</span>}
       </p>
@@ -69,10 +70,10 @@ function EntryBox({ e, number }: { e: Entry; number: string }) {
           <Link href={`/p/${e.paper.slug}`} className="italic underline-offset-4 hover:underline">
             <MathText inline text={e.paper.title} />
           </Link>{" "}
-          <span className="font-mono text-[12px] text-faint">({shortDate(e.paper.publishedAt)})</span>
+          <span className="font-mono text-[12px] text-muted">({shortDate(e.paper.publishedAt)})</span>
         </span>
       </p>
-      <p className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 font-mono text-[12.5px] text-faint">
+      <p className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 font-mono text-[12.5px] text-muted">
         <span>
           {e.score} {e.score === 1 ? "endorsement" : "endorsements"}
         </span>
@@ -97,6 +98,12 @@ export default function BookPage() {
   const [entries, setEntries] = useState<Entry[] | null>(null); // null = loading
   const [failed, setFailed] = useState(false);
   const [field, setField] = useState<string | null>(null);
+  const [attempt, setAttempt] = useState(0); // bumped by \retry to read it all again
+  const retry = () => {
+    setFailed(false);
+    setEntries(null);
+    setAttempt((a) => a + 1);
+  };
 
   useEffect(() => {
     let cancelled = false;
@@ -119,7 +126,7 @@ export default function BookPage() {
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [attempt]);
 
   // In The Book: endorsed. At the door: stated, not endorsed yet. Each by how well its paper was received.
   const { inside, waiting, counts } = useMemo(() => {
@@ -142,8 +149,8 @@ export default function BookPage() {
             <p className="font-mono text-[13px] text-muted">\thebook</p>
             <h1 className="mt-5 text-6xl leading-none md:text-8xl">The Book.</h1>
             <blockquote className="mt-7 max-w-xl border-l-2 border-rule-strong pl-5">
-              <p className="text-[21px] italic leading-[1.5] text-soft">“You don’t have to believe in God, but you should believe in The Book.”</p>
-              <footer className="mt-2 font-mono text-[12.5px] text-faint">— Paul Erdős, on the book where the perfect proofs are kept</footer>
+              <p className="text-[21px] italic leading-[1.5] text-soft">“There is no permanent place in the world for ugly mathematics.”</p>
+              <footer className="mt-2 font-mono text-[12.5px] text-muted">— G. H. Hardy. The Book is Paul Erdős’s name for where the perfect proofs are kept</footer>
             </blockquote>
             {entries && (
               <dl className="mt-8 grid max-w-md grid-cols-3 gap-px border border-rule bg-rule">
@@ -154,7 +161,7 @@ export default function BookPage() {
                 ].map(([n, label]) => (
                   <div key={label} className="bg-ink px-4 py-3">
                     <dd className="text-[26px] leading-none text-paper">{n}</dd>
-                    <dt className="mt-1.5 font-mono text-[12px] text-faint">{label}</dt>
+                    <dt className="mt-1.5 font-mono text-[12px] text-muted">{label}</dt>
                   </div>
                 ))}
               </dl>
@@ -175,20 +182,15 @@ export default function BookPage() {
           ].map(([step, text], i) => (
             <li key={step} className="bg-ink px-5 py-4">
               <p className="font-mono text-[13px] text-paper">
-                <span className="text-faint">{i + 1}.</span> {step}
+                <span className="text-muted">{i + 1}.</span> {step}
               </p>
               <p className="mt-1.5 text-[15px] leading-6 text-soft">{text}</p>
             </li>
           ))}
         </ol>
 
-        {entries === null && !failed && (
-          <div className="mt-12 flex items-center gap-3">
-            <LogoMark size={22} className="animate-[spin_5s_linear_infinite] text-accent" />
-            <p className={HINT}>% opening the book…</p>
-          </div>
-        )}
-        {failed && <p className="mt-12 border-l-2 border-[#dc322f] py-1 pl-5 text-[17px] text-soft">The Book couldn&apos;t be opened. Try again in a moment.</p>}
+        {entries === null && !failed && <Waiting className="mt-12">% opening the book…</Waiting>}
+        {failed && <LoadError what="the book" onRetry={retry} className="mt-12" />}
 
         {entries && inside.length === 0 && (
           <div className="mt-12 border-l-2 border-rule-strong py-1 pl-5">
@@ -203,11 +205,11 @@ export default function BookPage() {
           return (
             <section key={f} className="mt-14" aria-labelledby={`chapter-${chapter}`}>
               <div className="flex items-baseline gap-4 border-b border-rule pb-3">
-                <p className="font-mono text-[13px] text-faint">chapter {chapter}</p>
+                <p className="font-mono text-[13px] text-muted">chapter {chapter}</p>
                 <h2 id={`chapter-${chapter}`} className="text-[34px] leading-none" style={{ color: fieldColor(f) }}>
                   {f}
                 </h2>
-                <p className="ml-auto font-mono text-[12.5px] text-faint">
+                <p className="ml-auto font-mono text-[12.5px] text-muted">
                   {list.length} {list.length === 1 ? "result" : "results"}
                 </p>
               </div>
@@ -227,7 +229,7 @@ export default function BookPage() {
               <h2 id="at-the-door" className="font-mono text-[14px] text-paper">
                 at the door
               </h2>
-              <p className="font-mono text-[12px] text-faint">% stated in a paper, waiting for a first endorsement</p>
+              <p className="font-mono text-[12px] text-muted">% stated in a paper, waiting for a first endorsement</p>
             </div>
             <ul className="mt-5 flex flex-col divide-y divide-rule">
               {waiting.slice(0, 30).map((e) => (
@@ -242,7 +244,7 @@ export default function BookPage() {
                     )}
                     <b className="text-paper">.</b> <MathText inline text={e.tex} />
                   </p>
-                  <p className="mt-1 font-mono text-[12.5px] text-faint">
+                  <p className="mt-1 font-mono text-[12.5px] text-muted">
                     {e.paper.authorName} · <span style={{ color: fieldColor(e.paper.field) }}>{e.paper.field.toLowerCase()}</span> ·{" "}
                     <Link href={`/p/${e.paper.slug}`} className="text-accent underline-offset-4 hover:underline">
                       read it, and endorse it if it holds →

@@ -92,7 +92,7 @@ export default function Discussion({ kind, targetId, me, postAuthorId, onCount }
           <Link href={`/u/${c.authorId}`} className="text-paper underline-offset-4 hover:underline">
             {nameOf(c.authorId)}
           </Link>
-          <span className="font-mono text-[11.5px] text-faint">{ago(c.createdAt)}</span>
+          <span className="font-mono text-[11.5px] text-muted">{ago(c.createdAt)}</span>
         </p>
         <MathText text={c.body} className="mt-1 text-[15.5px] leading-7 text-soft" />
         <div className="mt-2 flex gap-2">
@@ -125,8 +125,8 @@ export default function Discussion({ kind, targetId, me, postAuthorId, onCount }
   const threads = (comments ?? []).filter((c) => c.replyTo === null);
   return (
     <div className="mt-5 flex flex-col gap-5 border-l border-rule pl-5">
-      {comments === null && <p className="font-mono text-[12px] text-faint">% loading the discussion…</p>}
-      {comments?.length === 0 && <p className="font-mono text-[12px] text-faint">% no discussion yet. start it.</p>}
+      {comments === null && <p className="font-mono text-[12px] text-muted">% loading the discussion…</p>}
+      {comments?.length === 0 && <p className="font-mono text-[12px] text-muted">% no discussion yet. start it.</p>}
       {threads.map((t) => {
         const replies = (comments ?? []).filter((c) => c.replyTo === t.id);
         return (
@@ -168,14 +168,14 @@ export default function Discussion({ kind, targetId, me, postAuthorId, onCount }
                   post(); // ⌘↵ posts
                 }
               }}
-              className="min-h-10 flex-1 border border-rule bg-transparent px-3 py-2 text-[15px] leading-6 text-paper outline-none transition-colors placeholder:text-faint focus:border-accent"
+              className="min-h-10 flex-1 border border-rule bg-transparent px-3 py-2 text-[15px] leading-6 text-paper outline-none transition-colors placeholder:text-muted focus:border-accent"
             />
             <IconButton label={busy ? "Posting…" : "Post (⌘↵)"} disabled={busy || !body.trim()} onClick={post}>
               <Icon.send />
             </IconButton>
           </div>
-          <p className="flex justify-between font-mono text-[11px] text-faint">
-            <span>{error && <span className="text-[#dc322f]">{error}</span>}</span>
+          <p className="flex justify-between font-mono text-[11px] text-muted">
+            <span>{error && <span className="text-error">{error}</span>}</span>
             <span className="font-mono">
               {body.length}/{MAX_COMMENT}
             </span>

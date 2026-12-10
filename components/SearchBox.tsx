@@ -22,7 +22,7 @@ export default function SearchBox({ value, onChange }: { value: string; onChange
     <div className="flex w-full min-w-0 items-baseline font-mono text-[14px] pointer-coarse:text-base" role="search">
       <label htmlFor="discover-search" className="shrink-0 cursor-text">
         <span className="text-muted">{"\\search"}</span>
-        <span className="text-faint">{"{"}</span>
+        <span className="text-muted">{"{"}</span>
       </label>
       <input
         ref={input}
@@ -40,9 +40,9 @@ export default function SearchBox({ value, onChange }: { value: string; onChange
         aria-label="Search papers, ideas and people"
         autoComplete="off"
         spellCheck={false}
-        className="w-0 min-w-0 flex-1 bg-transparent px-0.5 text-paper placeholder:text-faint focus:outline-none [&::-webkit-search-cancel-button]:hidden"
+        className="w-0 min-w-0 flex-1 bg-transparent px-0.5 text-paper placeholder:text-muted focus:outline-none [&::-webkit-search-cancel-button]:hidden"
       />
-      <span className="shrink-0 text-faint">{"}"}</span>
+      <span className="shrink-0 text-muted">{"}"}</span>
       {value ? (
         <button
           type="button"
@@ -51,12 +51,12 @@ export default function SearchBox({ value, onChange }: { value: string; onChange
             input.current?.focus();
           }}
           aria-label="Clear the search"
-          className="ml-2 shrink-0 text-faint transition-colors hover:text-paper"
+          className="ml-2 shrink-0 text-muted transition-colors hover:text-paper"
         >
           ×
         </button>
       ) : (
-        <kbd aria-hidden="true" className="ml-2 hidden shrink-0 border border-rule px-1 text-[11px] leading-4 text-faint lg:inline">
+        <kbd aria-hidden="true" className="ml-2 hidden shrink-0 border border-rule px-1 text-[11px] leading-4 text-muted lg:inline">
           /
         </kbd>
       )}

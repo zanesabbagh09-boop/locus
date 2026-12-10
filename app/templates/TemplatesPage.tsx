@@ -16,7 +16,8 @@ import { TEMPLATES, TEMPLATE_GROUPS, documentFromTemplate, type Template, type T
 // Beside the title a flower with a petal for each template, colored by kind: point at a template and its
 // petal opens. (\create still opens a blank document at once.)
 
-const GROUP_COLOR: Record<TemplateGroup, string> = { papers: "#268bd2", coursework: "#859900", writing: "#d33682" };
+// Groups are told apart by name, with a step of gold for the flower and the dots: the field hues are for fields only.
+const GROUP_COLOR: Record<TemplateGroup, string> = { papers: "#ffc53d", coursework: "#c9a227", writing: "#f4d58d" };
 const TAB = "shrink-0 whitespace-nowrap py-1 text-base font-semibold lowercase underline-offset-[6px] transition-colors";
 
 function TemplateBox({ t, busy, onUse, onPoint }: { t: Template; busy: string | null; onUse: () => void; onPoint: (on: boolean) => void }) {
@@ -42,10 +43,10 @@ function TemplateBox({ t, busy, onUse, onPoint }: { t: Template; busy: string | 
         />
       </button>
       <div className="flex flex-1 flex-col px-5 pb-4 pt-4">
-        <p className="font-mono text-[12.5px] text-faint">
-          \template<span className="text-faint">[</span>
+        <p className="font-mono text-[12.5px] text-muted">
+          \template<span className="text-muted">[</span>
           <span style={{ color: GROUP_COLOR[t.group] }}>{t.group}</span>
-          <span className="text-faint">]</span>
+          <span className="text-muted">]</span>
         </p>
         <h2 className="mt-2 text-[26px] leading-tight text-paper">{t.name}</h2>
         <p className="mt-2 text-[15.5px] leading-7 text-soft">{t.what}</p>
@@ -136,13 +137,13 @@ export default function TemplatesPage() {
 
         {/* one kind, or all of them */}
         <div className="sticky top-0 z-20 mt-10 flex items-center gap-5 overflow-x-auto border-y border-rule bg-ink/95 py-3.5 backdrop-blur [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-          <button type="button" aria-pressed={group === null} onClick={() => setGroup(null)} className={`${TAB} ${group === null ? "text-paper underline decoration-2" : "text-faint hover:text-paper"}`}>
-            all <span className="font-mono text-[13px] font-normal text-faint">{TEMPLATES.length}</span>
+          <button type="button" aria-pressed={group === null} onClick={() => setGroup(null)} className={`${TAB} ${group === null ? "text-paper underline decoration-2" : "text-muted hover:text-paper"}`}>
+            all <span className="font-mono text-[13px] font-normal text-muted">{TEMPLATES.length}</span>
           </button>
           {TEMPLATE_GROUPS.map((g) => (
-            <button key={g} type="button" aria-pressed={group === g} onClick={() => setGroup(group === g ? null : g)} className={`${TAB} flex items-center gap-2 ${group === g ? "text-paper underline decoration-2" : "text-faint hover:text-paper"}`}>
+            <button key={g} type="button" aria-pressed={group === g} onClick={() => setGroup(group === g ? null : g)} className={`${TAB} flex items-center gap-2 ${group === g ? "text-paper underline decoration-2" : "text-muted hover:text-paper"}`}>
               <span aria-hidden="true" className="h-2 w-2 rounded-full" style={{ background: GROUP_COLOR[g] }} />
-              {g} <span className="font-mono text-[13px] font-normal text-faint">{TEMPLATES.filter((t) => t.group === g).length}</span>
+              {g} <span className="font-mono text-[13px] font-normal text-muted">{TEMPLATES.filter((t) => t.group === g).length}</span>
             </button>
           ))}
         </div>

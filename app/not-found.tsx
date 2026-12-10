@@ -8,7 +8,7 @@ export default function NotFound() {
     <main className="min-h-screen bg-ink text-paper">
       <SiteHeader />
       <section className="mx-auto max-w-[1180px] px-6 pb-24 pt-16 lg:px-12 lg:pt-24">
-        <p className="font-mono text-[13px] text-[#dc322f]">! LaTeX Error: File not found.</p>
+        <p className="font-mono text-[13px] text-error">! LaTeX Error: File not found.</p>
         <h1 className="mt-5 text-5xl leading-none md:text-7xl">nothing here.</h1>
         <div className="mt-9 max-w-2xl border-l-2 border-rule-strong pl-5 text-[19px] leading-[1.7] text-soft sm:pl-7">
           <p>

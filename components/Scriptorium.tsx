@@ -182,7 +182,7 @@ export default function Scriptorium({ words, onBurning }: { words: number; onBur
           <span>
             <span className="text-accent">+{Math.max(0, words - burning.wordsAtStart).toLocaleString()}</span> words
           </span>
-          <button type="button" onClick={() => finish()} title={`Put the candle out now. A sitting of ${MIN_SESSION} minutes or more is sealed.`} className="text-faint underline-offset-4 transition-colors hover:text-paper hover:underline">
+          <button type="button" onClick={() => finish()} title={`Put the candle out now. A sitting of ${MIN_SESSION} minutes or more is sealed.`} className="text-muted underline-offset-4 transition-colors hover:text-paper hover:underline">
             snuff it
           </button>
         </>
@@ -192,7 +192,7 @@ export default function Scriptorium({ words, onBurning }: { words: number; onBur
             <span className="locus-pop mr-1.5 inline-block text-[17px] leading-none text-accent">∎</span>
             sealed: {spanOf(sealed.minutes)}, +{sealed.words.toLocaleString()} words
           </span>
-          <span className="text-faint">% {sealed.kept === "profile" ? "a new ring on your profile" : "a new ring, kept in this browser"}</span>
+          <span className="text-muted">% {sealed.kept === "profile" ? "a new ring on your profile" : "a new ring, kept in this browser"}</span>
           <button type="button" onClick={() => light(sealed.minutes >= 40 ? 50 : 25)} className="text-accent underline-offset-4 hover:underline">
             light another
           </button>
@@ -206,10 +206,10 @@ export default function Scriptorium({ words, onBurning }: { words: number; onBur
               {m} min
             </button>
           ))}
-          {tooShort && <span className="text-faint">% under {MIN_SESSION} minutes: not sealed</span>}
+          {tooShort && <span className="text-muted">% under {MIN_SESSION} minutes: not sealed</span>}
         </>
       )}
-      <span className="ml-auto flex items-center gap-4 text-faint">
+      <span className="ml-auto flex items-center gap-4 text-muted">
         {others > 0 && (
           <span title="People with a candle lit on locus right now">
             <span className="mr-1.5 inline-block h-1.5 w-1.5 rounded-full bg-accent align-middle" />

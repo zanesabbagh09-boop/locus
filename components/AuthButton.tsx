@@ -5,7 +5,7 @@ import Link from "next/link";
 import type { User } from "@supabase/supabase-js";
 import { createClient } from "@/lib/supabase/client";
 
-const QUIET = "text-left text-sm font-semibold lowercase text-faint transition-colors hover:text-paper";
+const QUIET = "text-left text-sm font-semibold lowercase text-muted transition-colors hover:text-paper";
 
 // Bottom of the sidebar: "sign in" when signed out, "sign out" when signed in.
 // Checked in the browser so Discover/About stay pre-built static pages.

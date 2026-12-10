@@ -211,7 +211,7 @@ export default function Bloom() {
       </div>
       <div className="flex items-start justify-between gap-4">
         <p className="min-h-10 font-mono text-[12.5px] leading-5 text-muted">
-          <span className="text-faint">% </span>
+          <span className="text-muted">% </span>
           {CAPTIONS[step]}
         </p>
         <div className="flex shrink-0 gap-3 font-mono text-[12.5px]">
@@ -219,7 +219,7 @@ export default function Bloom() {
             type="button"
             onClick={() => (paused ? play() : setChoice("pause"))}
             aria-label={paused ? "play the flower" : "pause the flower"}
-            className="text-faint underline-offset-4 transition-colors hover:text-accent hover:underline"
+            className="text-muted underline-offset-4 transition-colors hover:text-accent hover:underline"
           >
             {paused ? "\\play" : "\\pause"}
           </button>
@@ -230,7 +230,7 @@ export default function Bloom() {
               engine.current?.restart();
             }}
             aria-label="replay the flower from the start"
-            className="text-faint underline-offset-4 transition-colors hover:text-accent hover:underline"
+            className="text-muted underline-offset-4 transition-colors hover:text-accent hover:underline"
           >
             \replay
           </button>

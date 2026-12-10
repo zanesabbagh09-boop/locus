@@ -84,7 +84,7 @@ function Group({ cmd, note, children }: { cmd: string; note: string; children: R
     <section className="flex flex-col gap-0.5">
       <h3 className="flex items-baseline gap-2 px-3 pb-1 font-mono text-[12.5px]">
         <span className="text-paper">{cmd}</span>
-        <span className="text-[11.5px] text-faint">% {note}</span>
+        <span className="text-[11.5px] text-muted">% {note}</span>
       </h3>
       {children}
     </section>
@@ -243,7 +243,7 @@ export default function DesignDemo({ math }: { math: CompileMath }) {
               <Swatches label="Text color" swatches={TEXT_SWATCHES} value={d.textColor} onPick={(textColor) => pick({ textColor })} />
             </Row>
           </Group>
-          <p className="px-3 font-mono text-[11.5px] leading-5 text-faint">
+          <p className="px-3 font-mono text-[11.5px] leading-5 text-muted">
             {yours ? "% your turn. press play to hand it back." : "% pause it anytime and pick your own."}
           </p>
         </div>
@@ -255,7 +255,7 @@ export default function DesignDemo({ math }: { math: CompileMath }) {
           </div>
           {/* Up close: the same settings at a size you can read. */}
           <div className="w-full max-w-[16rem] shrink-0">
-            <p className="mb-1.5 font-mono text-[11px] text-faint">% up close</p>
+            <p className="mb-1.5 font-mono text-[11px] text-muted">% up close</p>
             <div
               className="border border-rule px-4 py-3 text-[15px] transition-[background-color,color,line-height] duration-700"
               style={{
@@ -274,7 +274,7 @@ export default function DesignDemo({ math }: { math: CompileMath }) {
                 </i>
               </p>
             </div>
-            <p className="mt-2 font-mono text-[11px] leading-5 text-faint">
+            <p className="mt-2 font-mono text-[11px] leading-5 text-muted">
               {FONTS.find((f) => f.value === d.fontFamily)?.label.toLowerCase()} · {d.fontSize.replace("pt", " pt")} · {d.paperSize === "a4paper" ? "a4" : "us letter"}
             </p>
           </div>

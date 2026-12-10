@@ -183,7 +183,7 @@ export default function GraphDemo() {
         <div className="flex flex-col gap-4 border-b border-rule p-4 md:border-b-0 md:border-r">
           <h3 className="flex items-baseline gap-2 font-mono text-[12.5px]">
             <span className="text-paper">\graphs</span>
-            <span className="text-[11.5px] text-faint">% six of its eleven kinds</span>
+            <span className="text-[11.5px] text-muted">% six of its eleven kinds</span>
           </h3>
           <div className="flex flex-wrap gap-1.5">
             {KINDS.map((k) => (
@@ -207,7 +207,7 @@ export default function GraphDemo() {
               );
             })}
           </div>
-          <p className="mt-auto font-mono text-[11.5px] leading-5 text-faint">
+          <p className="mt-auto font-mono text-[11.5px] leading-5 text-muted">
             % in the pdf it&apos;s a pgfplots figure: <span className="text-muted">\ref{`{fig:${scene.spec.id}}`}</span>
           </p>
         </div>

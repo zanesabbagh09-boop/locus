@@ -52,7 +52,7 @@ function ToolButton({
       </button>
       {open && (
         <div className="absolute left-0 top-full z-30 mt-1 min-w-[210px] border border-rule bg-ink p-1.5 shadow-[0_12px_40px_rgba(0,0,0,0.4)]">
-          <p className="px-3 pb-1.5 pt-1 font-mono text-xs lowercase text-faint">% {title.toLowerCase()}</p>
+          <p className="px-3 pb-1.5 pt-1 font-mono text-xs lowercase text-muted">% {title.toLowerCase()}</p>
           {menu(() => setOpen(false))}
         </div>
       )}
@@ -225,7 +225,7 @@ export default function EditorToolbar(p: EditorToolbarProps) {
                     onClick={() => { p.onInsertGraph(g); close(); }}
                   >
                     {g.title.trim() || `Graph ${i + 1}`}
-                    {p.inPaper.includes(g.id) ? <span className="text-muted">in paper ✓</span> : !ready && <span className="text-[#dc322f]">fix it first</span>}
+                    {p.inPaper.includes(g.id) ? <span className="text-muted">in paper ✓</span> : !ready && <span className="text-error">fix it first</span>}
                   </button>
                 );
               })}

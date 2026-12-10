@@ -52,7 +52,7 @@ type FeedMode = "all" | "top" | "following" | "controversial";
 const NO_ENDORSE: EndorseState = { count: 0, mine: false, up: 0, down: 0, vote: 0 };
 const FILTER = "shrink-0 whitespace-nowrap py-1 text-base font-semibold lowercase underline-offset-[6px] transition-colors";
 const FILTER_ON = "text-paper underline decoration-2";
-const FILTER_OFF = "text-faint hover:text-paper";
+const FILTER_OFF = "text-muted hover:text-paper";
 const DAY = 24 * 60 * 60 * 1000;
 
 // A search lives in the address (?q=…), so it can be shared and Back comes back to it.
@@ -557,7 +557,7 @@ export default function Home() {
     <>
       {searching && feed !== null && feed.length > 0 && (
         <div className="mt-5 flex flex-wrap items-center gap-x-5 gap-y-2 font-mono text-[12.5px]">
-          <span className="text-faint">
+          <span className="text-muted">
             % {feed.length} {feed.length === 1 ? "result" : "results"} for “{deferredQuery.trim()}”{scope && ` ${scope}`}
           </span>
           {people.map(([id, name]) => (
@@ -581,7 +581,7 @@ export default function Home() {
           <p className="text-base leading-7 text-paper">
             Nothing matches “{deferredQuery.trim()}”{scope && ` ${scope}`}.
           </p>
-          <p className="mt-2 font-mono text-[12.5px] text-faint">% every word has to appear in a title, an abstract, its contents, an idea, or a name</p>
+          <p className="mt-2 font-mono text-[12.5px] text-muted">% every word has to appear in a title, an abstract, its contents, an idea, or a name</p>
           <div className="mt-4 flex flex-wrap gap-5 font-mono text-[13px]">
             {scope && (
               <button
@@ -645,8 +645,8 @@ export default function Home() {
       {/* The flower fills the screen first; the feed starts under it. For someone who isn't signed in, the
           first thing is the whole site as one plant, turning (the map of everything, \locus). */}
       {guest ? (
-        <div className="relative overflow-hidden border-b border-rule bg-black">
-          <MiniLocus detail={0.75} speed={0.55} className="h-[calc(100svh-4.25rem)] min-h-[520px] w-full lg:h-svh" />
+        <div className="relative overflow-hidden border-b border-rule bg-ink">
+          <MiniLocus detail={0.75} speed={0.55} waiting="% gathering everything…" className="h-[calc(100svh-4.25rem)] min-h-[520px] w-full lg:h-svh" />
           <div className="pointer-events-none absolute left-6 top-8 max-w-[min(30rem,calc(100%-3rem))] lg:left-12">
             <h1 className="text-6xl font-normal leading-none text-[#ffc53d] md:text-7xl lg:text-8xl">locus</h1>
             <p className="mt-4 text-[19px] leading-8 text-[#eee8d5]">Write mathematics. Publish it. Watch it grow.</p>
@@ -697,7 +697,7 @@ export default function Home() {
                 <Link href="/about" className="font-mono text-[13px] text-accent underline-offset-4 hover:underline">
                   how it works, in full →
                 </Link>
-                <span className="font-mono text-[12px] text-faint">% free. no account needed to write.</span>
+                <span className="font-mono text-[12px] text-muted">% free. no account needed to write.</span>
               </>
             }
           />
@@ -719,10 +719,10 @@ export default function Home() {
                   <button type="button" onClick={loadOlder} disabled={loadingOlder} className="border border-rule-strong px-4 py-2 font-mono text-[13px] lowercase text-soft transition-colors hover:border-accent hover:text-accent disabled:opacity-50">
                     {loadingOlder ? "loading…" : "load older posts ↓"}
                   </button>
-                  <p className="font-mono text-[11.5px] text-faint">% {posts.length} so far</p>
+                  <p className="font-mono text-[11.5px] text-muted">% {posts.length} so far</p>
                 </div>
               ) : posts.length > 10 ? (
-                <p className="pt-4 text-center font-mono text-[11.5px] text-faint">% that&apos;s everything: {posts.length} posts.</p>
+                <p className="pt-4 text-center font-mono text-[11.5px] text-muted">% that&apos;s everything: {posts.length} posts.</p>
               ) : null
             }
           />

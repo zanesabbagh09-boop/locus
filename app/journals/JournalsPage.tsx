@@ -5,7 +5,8 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import SiteHeader from "@/components/SiteHeader";
 import SiteFooter from "@/components/SiteFooter";
-import LogoMark from "@/components/LogoMark";
+import LoadError from "@/components/LoadError";
+import Waiting from "@/components/Waiting";
 import CrestMark from "@/components/Crest";
 import { ERROR, HINT, PRIMARY, SMALL } from "@/components/panelUi";
 import { createClient } from "@/lib/supabase/client";
@@ -52,7 +53,7 @@ function Found({ onFounded }: { onFounded: (j: Journal) => void }) {
         autoFocus
         placeholder="The Journal of …"
         aria-label="The journal's name"
-        className="mt-3 w-full border-0 border-b border-rule bg-transparent pb-2 text-[30px] leading-tight text-paper outline-none transition-colors placeholder:text-faint focus:border-accent"
+        className="mt-3 w-full border-0 border-b border-rule bg-transparent pb-2 text-[30px] leading-tight text-paper outline-none transition-colors placeholder:text-muted focus:border-accent"
       />
       {name.trim().length >= 3 && <p className={`mt-1.5 ${HINT}`}>% it will live at /j/{journalSlug(name)}</p>}
       <textarea
@@ -61,7 +62,7 @@ function Found({ onFounded }: { onFounded: (j: Journal) => void }) {
         rows={3}
         placeholder="What it publishes, and what it won't. (optional)"
         aria-label="What the journal is about"
-        className="mt-4 w-full resize-y border border-rule bg-transparent px-3.5 py-3 text-[17px] leading-7 text-paper outline-none transition-colors placeholder:text-faint focus:border-accent"
+        className="mt-4 w-full resize-y border border-rule bg-transparent px-3.5 py-3 text-[17px] leading-7 text-paper outline-none transition-colors placeholder:text-muted focus:border-accent"
       />
       <div className="mt-4 flex flex-wrap items-center gap-3">
         <label className="flex items-center gap-2 font-mono text-[12.5px] text-muted">
@@ -92,6 +93,12 @@ export default function JournalsPage() {
   const [counts, setCounts] = useState<Record<string, number>>({});
   const [me, setMe] = useState<string | null>(null);
   const [failed, setFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0); // bumped by \retry to read them again
+  const retry = () => {
+    setFailed(false);
+    setJournals(undefined);
+    setAttempt((a) => a + 1);
+  };
 
   useEffect(() => {
     let cancelled = false;
@@ -109,7 +116,7 @@ export default function JournalsPage() {
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [attempt]);
   const mine = (journals ?? []).filter((j) => j.editorId === me).length;
 
   return (
@@ -129,7 +136,7 @@ export default function JournalsPage() {
           ].map(([step, text], i) => (
             <li key={step} className="bg-ink px-4 py-3">
               <p className="font-mono text-[12.5px] text-paper">
-                <span className="text-faint">{i + 1}.</span> {step}
+                <span className="text-muted">{i + 1}.</span> {step}
               </p>
               <p className="mt-1 text-[14px] leading-5 text-soft">{text}</p>
             </li>
@@ -148,13 +155,8 @@ export default function JournalsPage() {
           </p>
         )}
 
-        {journals === undefined && !failed && (
-          <div className="mt-12 flex items-center gap-3">
-            <LogoMark size={22} className="animate-[spin_5s_linear_infinite] text-accent" />
-            <p className={HINT}>% fetching the journals…</p>
-          </div>
-        )}
-        {failed && <p className="mt-12 border-l-2 border-[#dc322f] py-1 pl-5 text-[17px] text-soft">The journals couldn&apos;t be loaded. Try again in a moment.</p>}
+        {journals === undefined && !failed && <Waiting className="mt-12">% fetching the journals…</Waiting>}
+        {failed && <LoadError what="the journals" onRetry={retry} className="mt-12" />}
         {journals !== undefined && !failed && (journals ?? []).length === 0 && (
           <div className="mt-12 border-l-2 border-rule-strong py-1 pl-5">
             <p className="text-[19px] text-soft">No journals yet.</p>
@@ -169,7 +171,7 @@ export default function JournalsPage() {
                 <CrestMark seed={j.id} size={56} />
                 <span className="min-w-0 flex-1">
                   <span className="block text-[25px] leading-[1.15] text-paper">{j.name}</span>
-                  <span className="mt-1.5 block font-mono text-[12px] text-faint">
+                  <span className="mt-1.5 block font-mono text-[12px] text-muted">
                     <span style={{ color: fieldColor(j.field) }}>{j.field.toLowerCase()}</span> · edited by {j.editorName} · no. {j.currentIssue} · {counts[j.id] ?? 0} {counts[j.id] === 1 ? "paper" : "papers"}
                   </span>
                   {j.about && <span className="mt-2 line-clamp-2 block text-[15.5px] leading-6 text-soft">{j.about}</span>}

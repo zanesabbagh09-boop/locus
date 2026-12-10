@@ -12,6 +12,7 @@ import { createClient } from "@/lib/supabase/client";
 import { FIELDS, fieldFromSlug, fieldHex, fieldSlug } from "@/lib/fields";
 import { crestOf } from "@/lib/profile/crest";
 import { loadLocus, type LocusData } from "@/lib/locus/data";
+import LoadError from "@/components/LoadError";
 import { buildLocus, colorize, COLOR_BY, FORM, KINDS, LAYOUTS, PLACES, THREAD, type ColorBy, type Entity, type Kind, type Layout } from "@/lib/locus/build";
 import { constellationName, constellationOf, pathBetween } from "@/lib/locus/graph";
 import { tourOf, type TourStop } from "@/lib/locus/tour";
@@ -28,8 +29,8 @@ import { texToPlain } from "@/lib/tex/plain";
 // walks round it; \print saves the view as a poster.
 
 const clock = () => Date.now();
-const PANEL = "border border-[#33444a] bg-black/80 backdrop-blur-sm";
-const HEAD = "font-mono text-[10.5px] uppercase tracking-[0.2em] text-[#586e75]";
+const PANEL = "border border-[#33444a] bg-ink/80 backdrop-blur-sm"; // (the map sits on the theme's background: teal in solarized, black at night)
+const HEAD = "font-mono text-[12px] text-[#839496]";
 const QUIET = "text-[#93a1a1] underline-offset-4 hover:text-[#eee8d5] hover:underline";
 const chip = (on: boolean) => `border px-2 py-0.5 font-mono text-[11.5px] transition-colors ${on ? "border-[#ffc53d] text-[#ffc53d]" : "border-[#33444a] text-[#93a1a1] hover:text-[#eee8d5]"}`;
 const longDate = (ms: number) => new Date(ms).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" }).toLowerCase();
@@ -86,19 +87,20 @@ export default function LocusPage() {
   const [copied, setCopied] = useState(false);
   const map = useRef<LocusHandle>(null);
 
+  const [attempt, setAttempt] = useState(0);
   useEffect(() => {
     let cancelled = false;
     createClient()
       .auth.getSession()
       .then(({ data }) => !cancelled && setMe(data.session?.user.id ?? null))
       .catch(() => {});
-    loadLocus()
+    loadLocus(attempt > 0)
       .then((data) => !cancelled && setLoaded({ data, at: clock(), detail: window.innerWidth < 720 ? 0.55 : 1 })) // a phone draws the plant's own shape with fewer points
       .catch(() => !cancelled && setFailed(true));
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [attempt]);
   const model = useMemo(() => (loaded ? buildLocus(loaded.data, loaded.at, { detail: loaded.detail }) : null), [loaded]);
   const colors = useMemo(() => (model ? colorize(model, colorBy) : new Float32Array(0)), [model, colorBy]);
 
@@ -373,7 +375,7 @@ export default function LocusPage() {
       const people = model.counts.person;
       const made = model.entities.length - people;
       const poster = composePoster(shot.canvas, {
-        title: "The locus of everything.",
+        title: "the locus of everything.",
         line: `${now >= 1 ? longDate(model.span[1]) : `as it was on ${longDate(dayShown)}`}  ·  seen from az ${shot.az.toFixed(0)}°, el ${shot.el.toFixed(0)}°  ·  ${LAYOUTS.find((l) => l.key === layout)?.label}`,
         fields: FIELDS.map((f) => ({ name: f.toLowerCase(), color: fieldHex(f), count: fieldCounts[f] })),
         kinds: KINDS.filter((k) => model.counts[k.key] > 0 || k.key === "paper").map((k) => ({ label: k.label, color: k.color, count: model.counts[k.key] })),
@@ -387,18 +389,25 @@ export default function LocusPage() {
   const ends = model && chain ? { from: model.entities[chain.from], to: chain.to !== null ? model.entities[chain.to] : null } : null;
 
   return (
-    <main className="bg-black text-[#eee8d5]">
+    <main className="bg-ink text-[#eee8d5]">
       <SiteHeader active="locus" />
       <section aria-label="The locus of everything" className="relative h-[calc(100dvh-4.1rem)] min-h-[520px] overflow-hidden lg:h-[100dvh]">
         {model && <LocusMap ref={map} model={model} layout={layout} colors={colors} state={state} now={now} turning={turning} speed={speed} labels={words && !tour} selected={shown} focus={focus} onPick={(i) => pick(i)} overlay={overlay} pose={pose} />}
         {!model && (
           <div className="absolute inset-0 flex items-center justify-center gap-3">
             {failed ? (
-              <p className="font-mono text-[13px] text-[#93a1a1]">the map couldn&apos;t be drawn. try again in a moment.</p>
+              <LoadError
+                what="the map"
+                onRetry={() => {
+                  setFailed(false);
+                  setAttempt((n) => n + 1);
+                }}
+                className="mx-6 max-w-md"
+              />
             ) : (
               <>
                 <LogoMark size={22} className="animate-[spin_5s_linear_infinite] text-[#ffc53d]" />
-                <p className="font-mono text-[12px] text-[#586e75]">% gathering everything…</p>
+                <p role="status" className="font-mono text-[12px] text-[#839496]">% gathering everything…</p>
               </>
             )}
           </div>
@@ -407,8 +416,8 @@ export default function LocusPage() {
         {/* what this is, and the search */}
         <div className={`pointer-events-none absolute left-4 top-4 max-w-[min(300px,calc(100%-2rem))] transition-opacity duration-500 sm:left-6 sm:top-5 ${tour ? "opacity-0" : ""}`}>
           <p className="font-mono text-[12px] text-[#93a1a1]">{"\\locus"}</p>
-          <h1 className="mt-1 text-[24px] leading-[1.05] text-[#ffc53d] sm:text-[30px]">The locus of everything.</h1>
-          <p className="mt-2 hidden font-mono text-[11px] leading-5 text-[#586e75] xl:block">
+          <h1 className="mt-1 text-[24px] leading-[1.05] text-[#ffc53d] sm:text-[30px]">the locus of everything.</h1>
+          <p className="mt-2 hidden font-mono text-[11px] leading-5 text-[#839496] xl:block">
             % <i>locus</i>, n. the set of all points that satisfy a condition.
             <br />% here: every point of light is something someone made on this site.
           </p>
@@ -422,7 +431,7 @@ export default function LocusPage() {
                 }}
                 placeholder={chain && chain.to === null ? "…or find where the path should lead" : `find one of ${things.toLocaleString()} things…`}
                 aria-label="Find something on the map"
-                className="w-full border border-[#33444a] bg-black/80 px-3 py-1.5 font-mono text-[12.5px] text-[#eee8d5] outline-none transition-colors placeholder:text-[#586e75] focus:border-[#ffc53d]"
+                className="w-full border border-[#33444a] bg-ink/80 px-3 py-1.5 font-mono text-[12.5px] text-[#eee8d5] outline-none transition-colors placeholder:text-[#839496] focus:border-[#ffc53d]"
               />
               {q.length >= 2 && (
                 <ul className={`${PANEL} mt-1 max-h-[38vh] overflow-y-auto border-t-0`}>
@@ -433,14 +442,14 @@ export default function LocusPage() {
                       </button>
                     </li>
                   ))}
-                  {found.length === 0 && <li className="px-3 py-2 font-mono text-[12px] text-[#586e75]">% nothing here matches that.</li>}
+                  {found.length === 0 && <li className="px-3 py-2 font-mono text-[12px] text-[#839496]">% nothing here matches that.</li>}
                 </ul>
               )}
               <p className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 font-mono text-[11.5px]">
                 <button type="button" onClick={startTour} className="text-[#ffc53d] underline-offset-4 hover:underline">
                   {"▶ \\tour"}
                 </button>
-                {model.season.week > 0 && <span className="text-[#586e75]">% {model.season.week} made this week</span>}
+                {model.season.week > 0 && <span className="text-[#839496]">% {model.season.week} made this week</span>}
               </p>
             </div>
           )}
@@ -470,7 +479,7 @@ export default function LocusPage() {
             <Link href={`/documents/${born.doc}`} className={QUIET}>
               back to the editor →
             </Link>
-            <button type="button" onClick={() => setBorn(null)} aria-label="Dismiss" className="px-1 text-[#586e75] hover:text-[#eee8d5]">
+            <button type="button" onClick={() => setBorn(null)} aria-label="Dismiss" className="px-1 text-[#839496] hover:text-[#eee8d5]">
               ✕
             </button>
           </p>
@@ -501,7 +510,7 @@ export default function LocusPage() {
               <div className={`${PANEL} max-h-[calc(100dvh-13rem)] w-[236px] overflow-y-auto px-3.5 py-3`}>
                 <p className="flex items-center justify-between">
                   <span className={HEAD}>view</span>
-                  <button type="button" onClick={() => setPanel(false)} aria-label="Put the panel away" className="px-1 font-mono text-[13px] text-[#586e75] hover:text-[#eee8d5]">
+                  <button type="button" onClick={() => setPanel(false)} aria-label="Put the panel away" className="px-1 font-mono text-[13px] text-[#839496] hover:text-[#eee8d5]">
                     ✕
                   </button>
                 </p>
@@ -528,7 +537,7 @@ export default function LocusPage() {
                       <button type="button" role="switch" aria-checked={!hidden.has(k.key)} onClick={() => toggle(k.key)} title={`${k.label}: ${k.part}`} className={`flex w-full items-center gap-2 py-0.5 text-left font-mono text-[11.5px] transition-opacity ${hidden.has(k.key) ? "opacity-35" : ""}`}>
                         <span className="h-2 w-2 shrink-0 rounded-full" style={{ background: k.color }} />
                         <span className="text-[#eee8d5]">{k.label}</span>
-                        <span className="min-w-0 flex-1 truncate text-[#586e75]">{k.part}</span>
+                        <span className="min-w-0 flex-1 truncate text-[#839496]">{k.part}</span>
                         {k.count !== null && <span className="tabular-nums text-[#93a1a1]">{k.count}</span>}
                       </button>
                     </li>
@@ -548,7 +557,7 @@ export default function LocusPage() {
                     </button>
                   )}
                 </div>
-                <label className="mt-2 flex items-center gap-2 font-mono text-[11px] text-[#586e75]">
+                <label className="mt-2 flex items-center gap-2 font-mono text-[11px] text-[#839496]">
                   speed
                   <input type="range" min={0.2} max={4} step={0.1} value={speed} onChange={(e) => setSpeed(Number(e.target.value))} className="min-w-0 flex-1 accent-[#ffc53d]" />
                 </label>
@@ -574,7 +583,7 @@ export default function LocusPage() {
                 {picked.kind}
                 {picked.field && <span style={{ color: fieldHex(picked.field) }}> · {picked.field.toLowerCase()}</span>}
               </span>
-              <button type="button" onClick={() => pick(null)} aria-label="Let go of it" className="px-1 text-[13px] text-[#586e75] hover:text-[#eee8d5]">
+              <button type="button" onClick={() => pick(null)} aria-label="Let go of it" className="px-1 text-[13px] text-[#839496] hover:text-[#eee8d5]">
                 ✕
               </button>
             </p>
@@ -650,7 +659,7 @@ export default function LocusPage() {
           <aside aria-label="A path between two things" className={`${PANEL} absolute bottom-[5.6rem] left-3 right-3 max-h-[42vh] overflow-y-auto px-4 py-3.5 sm:bottom-auto sm:left-auto sm:right-5 sm:top-[calc(50%-9rem)] sm:w-[300px] ${open ? "lg:right-[272px]" : ""}`}>
             <p className="flex items-center justify-between gap-3 font-mono text-[11px] text-[#ffc53d]">
               a path
-              <button type="button" onClick={() => setChain(null)} aria-label="Put the path away" className="px-1 text-[13px] text-[#586e75] hover:text-[#eee8d5]">
+              <button type="button" onClick={() => setChain(null)} aria-label="Put the path away" className="px-1 text-[13px] text-[#839496] hover:text-[#eee8d5]">
                 ✕
               </button>
             </p>
@@ -706,7 +715,7 @@ export default function LocusPage() {
               <button type="button" onClick={() => setTour({ ...tour, at: Math.max(0, tour.at - 1) })} disabled={tour.at === 0} className={`${QUIET} disabled:opacity-30`} aria-label="The stop before">
                 ◂
               </button>
-              <span className="tabular-nums text-[#586e75]">
+              <span className="tabular-nums text-[#839496]">
                 {tour.at + 1} / {tour.stops.length}
               </span>
               <button type="button" onClick={() => (tour.at + 1 < tour.stops.length ? setTour({ ...tour, at: tour.at + 1 }) : endTour())} className={QUIET} aria-label="The next stop">
@@ -757,7 +766,7 @@ export default function LocusPage() {
                     <button type="button" onClick={row.press} className={`flex w-full items-center gap-2 py-px text-left transition-opacity ${isolate && !row.on && colorBy === "field" ? "opacity-40" : ""} ${hidden.has(row.key) ? "opacity-35" : ""}`}>
                       <span className="h-2 w-2 shrink-0 rounded-full" style={{ background: row.color }} />
                       <span className="min-w-0 flex-1 truncate text-[#93a1a1]">{row.label}</span>
-                      <span className="tabular-nums text-[#586e75]">{row.count}</span>
+                      <span className="tabular-nums text-[#839496]">{row.count}</span>
                     </button>
                     {row.on && colorBy === "field" && (
                       <Link href={`/f/${fieldSlug(row.key)}`} className="ml-4 block pb-0.5 text-[11px] text-[#ffc53d] underline-offset-4 hover:underline">
@@ -774,7 +783,7 @@ export default function LocusPage() {
         {/* time: every month as a bar; play it back, or drag to any day */}
         {model && !tour && (
           <div className="absolute bottom-3 right-3 w-[min(330px,calc(100%-1.5rem))] sm:right-5">
-            <p className="flex items-baseline justify-between gap-3 font-mono text-[11px] text-[#586e75]">
+            <p className="flex items-baseline justify-between gap-3 font-mono text-[11px] text-[#839496]">
               <button type="button" onClick={() => (now >= 1 ? (setNow(0), setPlaying(true)) : setPlaying(!playing))} className="text-[#ffc53d] underline-offset-4 hover:underline">
                 {playing ? "❚❚ pause" : now >= 1 ? "▶ \\grow: watch it grow" : "▶ go on"}
               </button>

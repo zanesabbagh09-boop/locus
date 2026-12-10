@@ -9,7 +9,8 @@ import Link from "next/link";
 import SiteHeader from "@/components/SiteHeader";
 import SiteFooter from "@/components/SiteFooter";
 import MathText from "@/components/MathText";
-import LogoMark from "@/components/LogoMark";
+import LoadError from "@/components/LoadError";
+import Waiting from "@/components/Waiting";
 import Avatar from "@/components/Avatar";
 import { Rose } from "@/components/Petals";
 import { BUTTON, ERROR, HINT, PRIMARY, SMALL } from "@/components/panelUi";
@@ -38,14 +39,21 @@ function Stamp({ status }: { status: ProblemStatus }) {
 }
 
 // What the room thinks: everyone's "how likely is this true", as a spread, its middle, and your own slider.
-function CredenceRow({ values, mine, open, signedIn, onSet }: { values: number[]; mine: number | null; open: boolean; signedIn: boolean; onSet: (value: number) => void }) {
+function CredenceRow({ values, mine, open, signedIn, onSet }: { values: number[]; mine: number | null; open: boolean; signedIn: boolean; onSet: (value: number) => Promise<void> }) {
   const [draft, setDraft] = useState<number | null>(null); // while the slider moves
+  const [unsaved, setUnsaved] = useState(false); // the last one didn't reach the server
+  const commit = () => {
+    if (draft === null) return;
+    setUnsaved(false);
+    onSet(draft).catch(() => setUnsaved(true));
+    setDraft(null);
+  };
   const bins = Array.from({ length: 10 }, (_, k) => values.filter((v) => Math.min(9, Math.floor(v / 10)) === k).length);
   const most = Math.max(1, ...bins);
   const mid = median(values);
   const shown = draft ?? mine;
   return (
-    <div className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-2 border-t border-rule pt-3 font-mono text-[12.5px] text-faint">
+    <div className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-2 border-t border-rule pt-3 font-mono text-[12.5px] text-muted">
       <span className="text-muted">credence</span>
       <svg width="74" height="22" viewBox="0 0 74 22" role="img" aria-label="How the room is spread, from certainly false (left) to certainly true (right)">
         {bins.map((n, k) => (
@@ -69,9 +77,9 @@ function CredenceRow({ values, mine, open, signedIn, onSet }: { values: number[]
             step={1}
             value={shown ?? 50}
             onChange={(e) => setDraft(Number(e.target.value))}
-            onPointerUp={() => draft !== null && (onSet(draft), setDraft(null))}
-            onKeyUp={() => draft !== null && (onSet(draft), setDraft(null))}
-            onBlur={() => draft !== null && (onSet(draft), setDraft(null))}
+            onPointerUp={commit}
+            onKeyUp={commit}
+            onBlur={commit}
             aria-label="How likely you think it's true, from 0 to 100"
             className="w-32 accent-[var(--color-accent)]"
           />
@@ -79,6 +87,11 @@ function CredenceRow({ values, mine, open, signedIn, onSet }: { values: number[]
         </label>
       )}
       {!open && mine !== null && <span className="ml-auto">you said {mine}%</span>}
+      {unsaved && (
+        <p role="alert" className="w-full text-right text-error">
+          % couldn&apos;t save that. try again.
+        </p>
+      )}
     </div>
   );
 }
@@ -100,17 +113,19 @@ function ProblemBox({
   mine: boolean;
   onChange: (p: Problem, paper: PublicationSummary | null) => void;
   onGone: (no: number) => void;
-  credence: { values: number[]; mine: number | null; signedIn: boolean; onSet: (value: number) => void } | null; // null: credences aren't set up
+  credence: { values: number[]; mine: number | null; signedIn: boolean; onSet: (value: number) => Promise<void> } | null; // null: credences aren't set up
 }) {
   const [settling, setSettling] = useState(false);
   const [verdict, setVerdict] = useState<"proved" | "refuted">("proved");
   const [link, setLink] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [sure, setSure] = useState<"withdraw" | "reopen" | null>(null); // asking before something is undone
 
   const run = async (work: () => Promise<void>) => {
     setBusy(true);
     setError(null);
+    setSure(null);
     try {
       await work();
     } catch (e) {
@@ -140,11 +155,11 @@ function ProblemBox({
     <article id={`problem-${problem.no}`} className="locus-box locus-still locus-rise scroll-mt-24 px-5 py-5 sm:px-7 sm:py-6" style={{ "--field": fieldColor(idea.field) } as CSSProperties}>
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
         <h2 className="text-[30px] leading-none text-paper">
-          <span className="font-mono text-[13px] text-faint">problem </span>
+          <span className="font-mono text-[13px] text-muted">problem </span>
           {problem.no}
         </h2>
         <Stamp status={problem.status} />
-        <p className="ml-auto font-mono text-[12px] text-faint">
+        <p className="ml-auto font-mono text-[12px] text-muted">
           <span style={{ color: fieldColor(idea.field) }}>{idea.field.toLowerCase()}</span> · posed {shortDate(problem.posedAt)}
         </p>
       </div>
@@ -183,9 +198,9 @@ function ProblemBox({
               </Link>
             </>
           ) : (
-            <span className="font-mono text-[12.5px] text-faint">% the paper that settled it is no longer published</span>
+            <span className="font-mono text-[12.5px] text-muted">% the paper that settled it is no longer published</span>
           )}
-          {problem.settledAt && <span className="font-mono text-[12px] text-faint">· {shortDate(problem.settledAt)}</span>}
+          {problem.settledAt && <span className="font-mono text-[12px] text-muted">· {shortDate(problem.settledAt)}</span>}
         </p>
       )}
 
@@ -211,7 +226,7 @@ function ProblemBox({
                 onKeyDown={(e) => e.key === "Enter" && !busy && settle()}
                 placeholder="locus.pub/p/…"
                 aria-label="A link to the paper that settles it"
-                className="w-full max-w-xl border border-rule bg-transparent px-3 py-2 font-mono text-[13px] text-paper outline-none transition-colors placeholder:text-faint focus:border-accent"
+                className="w-full max-w-xl border border-rule bg-transparent px-3 py-2 font-mono text-[13px] text-paper outline-none transition-colors placeholder:text-muted focus:border-accent"
               />
               <div className="flex flex-wrap items-center gap-3">
                 <button type="button" onClick={settle} disabled={busy || !link.trim()} className={PRIMARY}>
@@ -222,6 +237,32 @@ function ProblemBox({
                 </button>
               </div>
             </div>
+          ) : sure ? (
+            <p className={HINT}>
+              %{" "}
+              {sure === "withdraw" ? (
+                `take problem ${problem.no} off the wall? the idea stays on \\discover.`
+              ) : (
+                <>
+                  open it again? it would no longer say it was settled by{" "}
+                  {paper ? (
+                    <i>
+                      <MathText inline text={paper.title || "Untitled"} />
+                    </i>
+                  ) : (
+                    "its paper"
+                  )}
+                  .
+                </>
+              )}{" "}
+              <button type="button" disabled={busy} onClick={sure === "withdraw" ? withdraw : reopen} className="text-error underline-offset-4 hover:underline disabled:opacity-40">
+                {sure === "withdraw" ? "yes, withdraw it" : "yes, open it again"}
+              </button>{" "}
+              ·{" "}
+              <button type="button" onClick={() => setSure(null)} className="underline-offset-4 hover:text-paper hover:underline">
+                keep it
+              </button>
+            </p>
           ) : (
             <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
               <span className={HINT}>% yours</span>
@@ -230,11 +271,11 @@ function ProblemBox({
                   someone settled it…
                 </button>
               ) : (
-                <button type="button" onClick={reopen} disabled={busy} className={SMALL}>
+                <button type="button" onClick={() => setSure("reopen")} disabled={busy} className={SMALL}>
                   open it again
                 </button>
               )}
-              <button type="button" onClick={withdraw} disabled={busy} title="Take it off the wall. The idea itself stays on Discover." className={SMALL}>
+              <button type="button" onClick={() => setSure("withdraw")} disabled={busy} title="Take it off the wall. The idea itself stays on Discover." className={SMALL}>
                 withdraw
               </button>
             </div>
@@ -253,6 +294,7 @@ function Composer({ onPosed }: { onPosed: (p: Problem, idea: Idea) => void }) {
   const [field, setField] = useState<string>(FIELDS[0]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [clipped, setClipped] = useState(false); // the last paste ran past the limit and was cut
   const left = IDEA_MAX_LENGTH - body.length;
 
   const pose = async () => {
@@ -286,12 +328,15 @@ function Composer({ onPosed }: { onPosed: (p: Problem, idea: Idea) => void }) {
       <p className="font-mono text-[13px] text-muted">{"\\begin{problem}"}</p>
       <textarea
         value={body}
-        onChange={(e) => setBody(e.target.value.slice(0, IDEA_MAX_LENGTH))}
+        onChange={(e) => {
+          setClipped(e.target.value.length > IDEA_MAX_LENGTH);
+          setBody(e.target.value.slice(0, IDEA_MAX_LENGTH));
+        }}
         rows={4}
         autoFocus
         placeholder="State it precisely. Math goes between dollar signs: $a^n + b^n = c^n$."
         aria-label="The problem"
-        className="mt-3 w-full resize-y border border-rule bg-transparent px-3.5 py-3 text-[18px] leading-7 text-paper outline-none transition-colors placeholder:text-faint focus:border-accent"
+        className="mt-3 w-full resize-y border border-rule bg-transparent px-3.5 py-3 text-[18px] leading-7 text-paper outline-none transition-colors placeholder:text-muted focus:border-accent"
       />
       {body.trim() && (
         <div className="mt-3 border-l-2 border-rule-strong pl-4">
@@ -310,7 +355,9 @@ function Composer({ onPosed }: { onPosed: (p: Problem, idea: Idea) => void }) {
             ))}
           </select>
         </label>
-        <span className={`font-mono text-[12px] ${left < 60 ? "text-[#dc322f]" : "text-faint"}`}>{left}</span>
+        <span aria-live="polite" className={`font-mono text-[12px] ${left < 60 ? "text-error" : "text-muted"}`}>
+          {clipped ? `% cut at ${IDEA_MAX_LENGTH} characters` : `${left} left`}
+        </span>
         <button type="button" onClick={pose} disabled={busy || !body.trim()} className={`ml-auto ${PRIMARY}`}>
           {busy ? "posing…" : "pose it"}
         </button>
@@ -336,6 +383,12 @@ export default function ProblemsPage() {
   const [credences, setCredences] = useState<Credence[] | null>(null); // everyone's "how likely is it true". null: not set up
   const [status, setStatus] = useState<string | null>(null);
   const [field, setField] = useState<string | null>(null);
+  const [attempt, setAttempt] = useState(0); // bumped by \retry to read the wall again
+  const retry = () => {
+    setFailed(false);
+    setProblems(undefined);
+    setAttempt((a) => a + 1);
+  };
 
   useEffect(() => {
     let cancelled = false;
@@ -362,7 +415,7 @@ export default function ProblemsPage() {
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [attempt]);
 
   // A problem whose idea is gone has nothing to show.
   const shown = useMemo(() => (problems ?? []).filter((p) => ideas[p.ideaId]), [problems, ideas]);
@@ -380,14 +433,21 @@ export default function ProblemsPage() {
     if (FEATURES.ceremony && paper && p.status !== "open") setCeremony({ problem: p, paper });
   }, []);
   const gone = useCallback((no: number) => setProblems((all) => (all ?? []).filter((x) => x.no !== no)), []);
-  // Your credence on a problem: shown at once, saved behind it.
+  // Your credence on a problem: shown at once, saved behind it. If the save fails, yours goes back to what it was.
   const say = useCallback(
-    (no: number, value: number) => {
+    async (no: number, value: number) => {
       if (!me) return;
-      setCredences((all) => [...(all ?? []).filter((c) => !(c.problemNo === no && c.userId === me)), { problemNo: no, userId: me, credence: value }]);
-      setCredence(no, value).catch(() => {});
+      const before = credences?.find((c) => c.problemNo === no && c.userId === me) ?? null;
+      const without = (all: Credence[] | null) => (all ?? []).filter((c) => !(c.problemNo === no && c.userId === me));
+      setCredences((all) => [...without(all), { problemNo: no, userId: me, credence: value }]);
+      try {
+        await setCredence(no, value);
+      } catch (e) {
+        setCredences((all) => (before ? [...without(all), before] : without(all)));
+        throw e;
+      }
     },
-    [me],
+    [me, credences],
   );
   const posed = useCallback((p: Problem, idea: Idea) => {
     setIdeas((all) => ({ ...all, [idea.id]: idea }));
@@ -413,7 +473,7 @@ export default function ProblemsPage() {
               ].map(([step, text], i) => (
                 <li key={step} className="bg-ink px-4 py-3">
                   <p className="font-mono text-[12.5px] text-paper">
-                    <span className="text-faint">{i + 1}.</span> {step}
+                    <span className="text-muted">{i + 1}.</span> {step}
                   </p>
                   <p className="mt-1 text-[14px] leading-5 text-soft">{text}</p>
                 </li>
@@ -437,13 +497,8 @@ export default function ProblemsPage() {
           </p>
         )}
 
-        {problems === undefined && !failed && (
-          <div className="mt-12 flex items-center gap-3">
-            <LogoMark size={22} className="animate-[spin_5s_linear_infinite] text-accent" />
-            <p className={HINT}>% reading the wall…</p>
-          </div>
-        )}
-        {failed && <p className="mt-12 border-l-2 border-[#dc322f] py-1 pl-5 text-[17px] text-soft">The problems couldn&apos;t be loaded. Try again in a moment.</p>}
+        {problems === undefined && !failed && <Waiting className="mt-12">% reading the wall…</Waiting>}
+        {failed && <LoadError what="the problems" onRetry={retry} className="mt-12" />}
         {problems !== undefined && !failed && shown.length === 0 && (
           <div className="mt-12 border-l-2 border-rule-strong py-1 pl-5">
             <p className="text-[19px] text-soft">No problems posed yet.</p>
@@ -453,7 +508,7 @@ export default function ProblemsPage() {
 
         {fields.length > 1 && (
           <div className="mt-10 flex flex-wrap gap-2 font-mono text-[12.5px]">
-            <button type="button" onClick={() => setField(null)} aria-pressed={field === null} className={`border px-2.5 py-1 transition-colors ${field === null ? "border-accent text-accent" : "border-rule text-faint hover:text-soft"}`}>
+            <button type="button" onClick={() => setField(null)} aria-pressed={field === null} className={`border px-2.5 py-1 transition-colors ${field === null ? "border-accent text-accent" : "border-rule text-muted hover:text-soft"}`}>
               every field
             </button>
             {fields.map((f) => (

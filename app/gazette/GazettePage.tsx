@@ -12,6 +12,8 @@ import { HINT } from "@/components/panelUi";
 import { fieldColor } from "@/lib/fields";
 import { gazetteEmail, gazetteOf, roman, weekAfter, weekBefore, weekFromKey, weekOf, type GazetteIssue, type Week } from "@/lib/gazette";
 import { loadLocus, type LocusData } from "@/lib/locus/data";
+import LoadError from "@/components/LoadError";
+import Waiting from "@/components/Waiting";
 import { PROBLEM_COLORS } from "@/lib/social/problems";
 import { gazetteMail, subscribeToGazette, unsubscribeFromGazette, type GazetteMail } from "@/lib/social/gazetteMail";
 
@@ -34,7 +36,7 @@ function Entry({ href, children, who, mark }: { href: string; children: ReactNod
         <span className="line-clamp-2">{children}</span>
       </Link>
       <span aria-hidden="true" className="min-w-6 flex-1 -translate-y-1 border-b border-dotted border-rule-strong" />
-      {who && <span className="shrink-0 font-mono text-[12px] text-faint">{who}</span>}
+      {who && <span className="shrink-0 font-mono text-[12px] text-muted">{who}</span>}
     </li>
   );
 }
@@ -84,17 +86,22 @@ function Content() {
       setMailBusy(false);
     }
   }
+  const [attempt, setAttempt] = useState(0);
   useEffect(() => {
     let cancelled = false;
     const frame = requestAnimationFrame(() => setToday(clock()));
-    loadLocus()
+    loadLocus(attempt > 0)
       .then((d) => !cancelled && setData(d))
       .catch(() => !cancelled && setData(null));
     return () => {
       cancelled = true;
       cancelAnimationFrame(frame);
     };
-  }, []);
+  }, [attempt]);
+  const retry = () => {
+    setData(undefined);
+    setAttempt((n) => n + 1);
+  };
   const asked = useMemo(() => (params.week ? weekFromKey(params.week) : undefined), [params.week]); // undefined: this week. null: not a week
   const shown = useMemo(() => issueFor(asked, today, data), [asked, today, data]);
   const { week, issue } = shown;
@@ -132,17 +139,13 @@ function Content() {
             </p>
           </>
         )}
-        {asked !== null && (data === undefined || !week) && (
-          <p className="mt-10 flex items-center gap-3 font-mono text-[13px] text-faint">
-            <LogoMark size={18} className="animate-[spin_5s_linear_infinite] text-accent" /> % going to press…
-          </p>
-        )}
-        {data === null && <p className={`mt-8 ${HINT}`}>% the site couldn&apos;t be read just now. try again in a moment.</p>}
+        {asked !== null && data !== null && (data === undefined || !week) && <Waiting className="mt-10">% going to press…</Waiting>}
+        {data === null && <LoadError what="this week's issue" onRetry={retry} className="mt-8" />}
         {issue && week && shown.last && <p className={`mt-5 ${HINT}`}>% nothing has happened yet this week. this is the last issue with news in it.</p>}
         {issue && week && (
           <article className="mt-6">
             <header className="border-y-4 border-double border-rule-strong py-5 text-center">
-              <p className="flex flex-wrap items-baseline justify-between gap-x-4 font-mono text-[11.5px] uppercase tracking-[0.18em] text-faint">
+              <p className="flex flex-wrap items-baseline justify-between gap-x-4 font-mono text-[11.5px] uppercase tracking-[0.18em] text-muted">
                 <span>
                   Vol. {roman(issue.volume)} · No. {issue.no}
                 </span>
@@ -152,7 +155,7 @@ function Content() {
               <h1 className="mt-3 text-[44px] leading-none tracking-[0.03em] md:text-7xl" style={{ fontVariantCaps: "small-caps" }}>
                 The Locus Gazette
               </h1>
-              <p className="mt-3 font-mono text-[12px] text-faint">% a week on locus, as a paper. nobody edits it: the site writes it every monday.</p>
+              <p className="mt-3 font-mono text-[12px] text-muted">% a week on locus, as a paper. nobody edits it: the site writes it every monday.</p>
             </header>
 
             {future ? (
@@ -306,7 +309,7 @@ function Content() {
             )}
 
             {mail !== "off" && (
-              <p className="mt-12 text-center font-mono text-[12.5px] text-faint">
+              <p className="mt-12 text-center font-mono text-[12.5px] text-muted">
                 {mail === "signed-out" ? (
                   <>
                     % want it in your inbox every monday?{" "}
@@ -335,7 +338,7 @@ function Content() {
                   </Link>
                 )}
                 {!current && (
-                  <Link href={shown.last && today !== null ? `/gazette/${weekOf(today).key}` : "/gazette"} className="text-faint underline-offset-4 hover:text-paper hover:underline">
+                  <Link href={shown.last && today !== null ? `/gazette/${weekOf(today).key}` : "/gazette"} className="text-muted underline-offset-4 hover:text-paper hover:underline">
                     this week
                   </Link>
                 )}
@@ -345,7 +348,7 @@ function Content() {
                   <button type="button" onClick={email} className="text-accent underline-offset-4 hover:underline" title="Copies the issue, formatted, to paste into an email or a newsletter">
                     {copied ? "copied ✓" : "copy it as an email"}
                   </button>
-                  <a href={`mailto:?subject=${encodeURIComponent(gazetteEmail(issue, "https://locus.pub", dated).subject)}&body=${encodeURIComponent(gazetteEmail(issue, "https://locus.pub", dated).text.slice(0, 1700))}`} className="text-faint underline-offset-4 hover:text-paper hover:underline">
+                  <a href={`mailto:?subject=${encodeURIComponent(gazetteEmail(issue, "https://locus.pub", dated).subject)}&body=${encodeURIComponent(gazetteEmail(issue, "https://locus.pub", dated).text.slice(0, 1700))}`} className="text-muted underline-offset-4 hover:text-paper hover:underline">
                     send it to someone
                   </a>
                 </span>

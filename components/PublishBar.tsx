@@ -13,7 +13,7 @@ import {
   unpublish,
   type Publication,
 } from "@/lib/publications";
-import type { TheoremDocument } from "@/lib/documents";
+import { DEFAULT_METADATA, type TheoremDocument } from "@/lib/documents";
 import { fieldColor } from "@/lib/fields";
 
 type PublishBarProps = {
@@ -26,7 +26,7 @@ type PublishBarProps = {
 // Opens under the editor's header when you press \publish: one line saying what will be published,
 // one clear button, and what's missing first (a title, a field) if anything is.
 
-const CLOSE = "px-1 text-faint transition-colors hover:text-paper";
+const CLOSE = "px-1 text-muted transition-colors hover:text-paper";
 
 export default function PublishBar({ getDocument, getPdf, getSync, onClose }: PublishBarProps) {
   const [signedIn, setSignedIn] = useState<boolean | null>(null); // null = still checking
@@ -91,9 +91,18 @@ export default function PublishBar({ getDocument, getPdf, getSync, onClose }: Pu
 
   const doc = getDocument();
   const title = doc.metadata.title.trim();
+  const author = doc.metadata.author.trim();
   const field = doc.metadata.field;
-  // What publishing needs first (it would refuse anyway): said plainly, with where to fix it.
-  const missing = !title ? "add a title (\\title, in the project panel)" : !field ? "choose a field (\\field, in the project panel)" : null;
+  // What publishing needs first (it would refuse anyway): said plainly, with where to fix it. The starter's own
+  // "Untitled Article" and "Your Name" count as missing: a paper isn't published under the placeholders.
+  const missing =
+    !title || title === DEFAULT_METADATA.title
+      ? "give it a title (\\title, in the project panel)"
+      : !author || author === DEFAULT_METADATA.author
+        ? "put your name on it (\\author, in the project panel)"
+        : !field
+          ? "choose a field (\\field, in the project panel)"
+          : null;
   const close = (
     <button type="button" onClick={onClose} className={CLOSE} aria-label="Close" title="Close">
       ✕
@@ -116,7 +125,7 @@ export default function PublishBar({ getDocument, getPdf, getSync, onClose }: Pu
         </>
       ) : publication === undefined ? (
         <>
-          <span className="text-faint">% checking…</span>
+          <span className="text-muted">% checking…</span>
           <span className="ml-auto">{close}</span>
         </>
       ) : publication ? (
@@ -136,14 +145,14 @@ export default function PublishBar({ getDocument, getPdf, getSync, onClose }: Pu
               placeholder="what changed? (one line, optional)"
               aria-label="What changed in this version"
               title="Kept with the new version: readers see it in the paper's history"
-              className="w-[270px] max-w-full border border-rule bg-transparent px-2.5 py-1.5 text-[12.5px] text-paper outline-none transition-colors placeholder:text-faint focus:border-accent"
+              className="w-[270px] max-w-full border border-rule bg-transparent px-2.5 py-1.5 text-[12.5px] text-paper outline-none transition-colors placeholder:text-muted focus:border-accent"
             />
             <button type="button" onClick={publish} disabled={busy} className={PRIMARY} title="Replace the public copy with your draft as it is now">
               {busy ? "updating…" : "update publication ↻"}
             </button>
             {confirmingUnpublish ? (
               <>
-                <button type="button" onClick={remove} disabled={busy} className={`${SMALL} !text-[#dc322f]`}>
+                <button type="button" onClick={remove} disabled={busy} className={`${SMALL} !text-error`}>
                   unpublish for good
                 </button>
                 <button type="button" onClick={() => setConfirmingUnpublish(false)} className={SMALL}>
@@ -170,7 +179,7 @@ export default function PublishBar({ getDocument, getPdf, getSync, onClose }: Pu
             )}
           </span>
           <span className="ml-auto flex items-center gap-4">
-            {missing && <span className="text-faint">next: {missing}</span>}
+            {missing && <span className="text-muted">next: {missing}</span>}
             <button type="button" onClick={publish} disabled={busy || missing !== null} className={PRIMARY}>
               {busy ? "publishing…" : "publish now →"}
             </button>
@@ -182,7 +191,7 @@ export default function PublishBar({ getDocument, getPdf, getSync, onClose }: Pu
       )}
 
       {message && (
-        <p className={`w-full ${message.error ? "text-[#dc322f]" : "text-soft"}`}>
+        <p className={`w-full ${message.error ? "text-error" : "text-soft"}`}>
           {/* the end-of-proof mark: it's done */}
           {!message.error && /^(published|updated)/.test(message.text) && <span className="locus-pop mr-2.5 inline-block text-[22px] leading-none text-accent">∎</span>}
           {message.text}

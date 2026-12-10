@@ -6,7 +6,7 @@ import ThemeToggle from "@/components/ThemeToggle";
 import NotificationsLink from "@/components/NotificationsLink";
 import { SidebarBloom, SidebarRecent } from "@/components/SidebarExtras";
 // What a page can say it is, so the sidebar can show where you are.
-export type NavKey = "discover" | "paper" | "book" | "problems" | "journals" | "lists" | "gazette" | "locus" | "write" | "library" | "templates" | "about" | "settings" | "profile" | "notifications";
+export type NavKey = "discover" | "paper" | "book" | "problems" | "journals" | "lists" | "gazette" | "locus" | "garden" | "write" | "library" | "templates" | "about" | "settings" | "profile" | "notifications";
 
 // locus is three things: what's been made (\discover), all of it as one map (\locus), and making it (\write).
 // Everything else is a room off one of them, and shows under it while you're there.
@@ -26,7 +26,15 @@ const PILLARS: { key: "discover" | "locus" | "write"; label: string; href: strin
     ],
     also: ["paper"], // reading a paper, a field's page: in \discover, but in none of its rooms
   },
-  { key: "locus", label: "\\locus", href: "/locus", rooms: [] },
+  {
+    key: "locus",
+    label: "\\locus",
+    href: "/locus",
+    rooms: [
+      { key: "locus", label: "the plant", href: "/locus" },
+      { key: "garden", label: "the garden", href: "/garden" },
+    ],
+  },
   {
     key: "write",
     label: "\\write",
@@ -50,7 +58,7 @@ function NavLinks({ active }: { active?: NavKey }) {
           const on = pillar.key === active || pillar.rooms.some((r) => r.key === active) || !!pillar.also?.includes(active as NavKey);
           return (
             <div key={pillar.key}>
-              <Link href={pillar.href} aria-current={on && pillar.rooms.length === 0 ? "page" : undefined} className={`${LINK} ${on ? "text-paper" : "text-faint hover:text-paper"}`}>
+              <Link href={pillar.href} aria-current={on && pillar.rooms.length === 0 ? "page" : undefined} className={`${LINK} ${on ? "text-paper" : "text-muted hover:text-paper"}`}>
                 <span aria-hidden="true" className={`h-1.5 w-1.5 shrink-0 rounded-full bg-paper ${on ? "" : "invisible"}`} />
                 {pillar.label}
               </Link>
@@ -60,7 +68,7 @@ function NavLinks({ active }: { active?: NavKey }) {
                     const here = room.key === active;
                     return (
                       <li key={room.key}>
-                        <Link href={room.href} aria-current={here ? "page" : undefined} className={`block py-[2.5px] font-mono text-[14.5px] lowercase transition-colors ${here ? "text-accent" : "text-faint hover:text-paper"}`}>
+                        <Link href={room.href} aria-current={here ? "page" : undefined} className={`block py-[2.5px] font-mono text-[14.5px] lowercase transition-colors ${here ? "text-accent" : "text-muted hover:text-paper"}`}>
                           {room.label}
                         </Link>
                       </li>
@@ -83,7 +91,7 @@ function NavLinks({ active }: { active?: NavKey }) {
           +
         </span>
       </Link>
-      <Link href="/publish" className="mt-2.5 font-mono text-[13px] lowercase text-faint underline-offset-4 transition-colors hover:text-accent hover:underline">
+      <Link href="/publish" className="mt-2.5 font-mono text-[13px] lowercase text-muted underline-offset-4 transition-colors hover:text-accent hover:underline">
         or share an idea →
       </Link>
     </>
@@ -109,7 +117,7 @@ export default function SiteHeader({ active }: { active?: NavKey }) {
         <div className="mt-auto flex flex-col gap-3 pt-6">
           <div className="flex items-center gap-4">
             <ThemeToggle />
-            <Link href="/about" aria-current={active === "about" ? "page" : undefined} className={`font-mono text-[14px] lowercase transition-colors ${active === "about" ? "text-paper" : "text-faint hover:text-paper"}`}>
+            <Link href="/about" aria-current={active === "about" ? "page" : undefined} className={`font-mono text-[14px] lowercase transition-colors ${active === "about" ? "text-paper" : "text-muted hover:text-paper"}`}>
               \about
             </Link>
           </div>
@@ -130,7 +138,7 @@ export default function SiteHeader({ active }: { active?: NavKey }) {
               <div className="mt-8 flex flex-col gap-3">
                 <div className="flex items-center gap-4">
                   <ThemeToggle />
-                  <Link href="/about" className="font-mono text-[14px] lowercase text-faint hover:text-paper">
+                  <Link href="/about" className="font-mono text-[14px] lowercase text-muted hover:text-paper">
                     \about
                   </Link>
                 </div>

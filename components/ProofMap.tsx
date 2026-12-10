@@ -55,7 +55,7 @@ export default function ProofMap({ nodes, pages, onPick }: { nodes: MapNode[]; p
                     <MathText inline text={n.title} />
                   </span>
                 )}
-                <span className="shrink-0 text-[11.5px] text-faint">
+                <span className="shrink-0 text-[11.5px] text-muted">
                   {n.uses.length > 0 && `uses ${n.uses.length}`}
                   {n.uses.length > 0 && usedBy(n.id) > 0 && " · "}
                   {usedBy(n.id) > 0 && `used by ${usedBy(n.id)}`}

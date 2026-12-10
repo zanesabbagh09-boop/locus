@@ -114,8 +114,8 @@ export function IconButton({
   small?: boolean; // 32px instead of 40px (inside threads)
   children: ReactNode;
 }) {
-  const color = danger ? "text-[#dc322f] hover:opacity-70" : pressed ? "text-[var(--tone,var(--color-accent))]" : "text-muted hover:text-[var(--tone,var(--color-accent))]";
-  const square = `flex ${small ? "h-8 w-8" : "h-10 w-10"} items-center justify-center transition-colors ${disabled ? "text-faint opacity-60" : color}`;
+  const color = danger ? "text-error hover:opacity-70" : pressed ? "text-[var(--tone,var(--color-accent))]" : "text-muted hover:text-[var(--tone,var(--color-accent))]";
+  const square = `flex ${small ? "h-8 w-8" : "h-10 w-10"} items-center justify-center transition-colors ${disabled ? "text-muted opacity-60" : color}`;
   return (
     <span className="group relative inline-flex items-center">
       {href ? (

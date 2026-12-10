@@ -10,7 +10,7 @@ import { fileReport, listReports, replyToReport, withdrawReport, REPORT_LIMITS, 
 // \referee: formal reviews of the paper, under it. Each is a signed letter: what the paper claims, what
 // worries the referee, a verdict stamped on it. One per referee; never by the author, who can reply under each.
 
-const AREA = "w-full resize-y border border-rule bg-transparent px-3.5 py-3 text-[16.5px] leading-7 text-paper outline-none transition-colors placeholder:text-faint focus:border-accent";
+const AREA = "w-full resize-y border border-rule bg-transparent px-3.5 py-3 text-[16.5px] leading-7 text-paper outline-none transition-colors placeholder:text-muted focus:border-accent";
 const shortDate = (ms: number) => new Date(ms).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" }).toLowerCase();
 
 function Stamp({ verdict }: { verdict: Verdict }) {
@@ -47,20 +47,20 @@ function Report({ report, n, me, paperAuthorId, onChange, onGone }: { report: Re
           <Link href={`/u/${report.refereeId}`} className="text-paper underline-offset-4 hover:underline">
             {report.refereeName}
           </Link>
-          <span className="font-mono text-[12px] text-faint">· {shortDate(report.createdAt)}</span>
+          <span className="font-mono text-[12px] text-muted">· {shortDate(report.createdAt)}</span>
         </p>
       </header>
-      <p className="mt-4 font-mono text-[12px] text-faint">% what the paper claims</p>
+      <p className="mt-4 font-mono text-[12px] text-muted">% what the paper claims</p>
       <MathText text={report.summary} className="mt-1 text-[17.5px] leading-[1.6] text-paper [overflow-wrap:anywhere]" />
       {report.concerns && (
         <>
-          <p className="mt-4 font-mono text-[12px] text-faint">% concerns</p>
+          <p className="mt-4 font-mono text-[12px] text-muted">% concerns</p>
           <MathText text={report.concerns} className="mt-1 text-[17.5px] leading-[1.6] text-soft [overflow-wrap:anywhere]" />
         </>
       )}
       {report.reply && replying === null && (
         <div className="mt-5 border-l-2 border-accent pl-4">
-          <p className="font-mono text-[12px] text-faint">% the author replies{report.repliedAt ? ` · ${shortDate(report.repliedAt)}` : ""}</p>
+          <p className="font-mono text-[12px] text-muted">% the author replies{report.repliedAt ? ` · ${shortDate(report.repliedAt)}` : ""}</p>
           <MathText text={report.reply} className="mt-1 text-[17px] leading-[1.6] text-paper [overflow-wrap:anywhere]" />
         </div>
       )}
@@ -152,7 +152,7 @@ export default function RefereeReports({ paperId, paperAuthorId, me, onCount }: 
     <section id="referee" className="mt-16 max-w-3xl scroll-mt-8">
       <h2 className="font-mono text-[13px] text-muted">
         {"\\referee"}{" "}
-        <span className="text-faint">% {reports.length === 0 ? "no one has refereed this paper yet" : reports.length === 1 ? "1 report" : `${reports.length} reports`}. a report is a signed review: a summary, the concerns, a verdict.</span>
+        <span className="text-muted">% {reports.length === 0 ? "no one has refereed this paper yet" : reports.length === 1 ? "1 report" : `${reports.length} reports`}. a report is a signed review: a summary, the concerns, a verdict.</span>
       </h2>
       <div className="mt-4 flex flex-col gap-5">
         {reports.map((r, i) => (
@@ -178,11 +178,11 @@ export default function RefereeReports({ paperId, paperAuthorId, me, onCount }: 
         <div className="locus-box locus-still mt-4 px-5 py-5 sm:px-7">
           <p className="font-mono text-[13px] text-muted">{"\\begin{report}"}</p>
           <label className="mt-3 block">
-            <span className="font-mono text-[12px] text-faint">% what does the paper claim, in your words?</span>
+            <span className="font-mono text-[12px] text-muted">% what does the paper claim, in your words?</span>
             <textarea value={summary} onChange={(e) => setSummary(e.target.value.slice(0, REPORT_LIMITS.summary))} rows={4} autoFocus placeholder="The paper shows that…" className={`mt-1 ${AREA}`} />
           </label>
           <label className="mt-3 block">
-            <span className="font-mono text-[12px] text-faint">% concerns: gaps, errors, what would have to change (optional)</span>
+            <span className="font-mono text-[12px] text-muted">% concerns: gaps, errors, what would have to change (optional)</span>
             <textarea value={concerns} onChange={(e) => setConcerns(e.target.value.slice(0, REPORT_LIMITS.concerns))} rows={4} placeholder="In the proof of Lemma 2, …" className={`mt-1 ${AREA}`} />
           </label>
           <div className="mt-4 flex flex-wrap items-center gap-2 font-mono text-[12.5px]">

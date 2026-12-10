@@ -60,7 +60,7 @@ const shortDate = (ms: number, local: boolean) =>
 
 const PRIMARY = "border border-accent bg-accent px-3 py-1.5 font-mono text-[13px] text-ink transition-colors hover:bg-transparent hover:text-accent";
 const BUTTON = "border border-rule px-3 py-1.5 font-mono text-[13px] text-soft transition-colors hover:border-accent hover:text-accent";
-const NOTE = "font-mono text-[12px] text-faint";
+const NOTE = "font-mono text-[12px] text-muted";
 
 export default function ReadingPage({ slug, initial }: { slug: string; initial?: PaperPage }) {
   const [publication, setPublication] = useState<PaperPage | null | undefined>(initial); // undefined = loading
@@ -316,7 +316,7 @@ function Paper({
     <article className="mx-auto max-w-[1180px] px-6 pb-24 pt-10 lg:px-12 lg:pt-14" style={{ "--field": color, "--tone": color } as CSSProperties}>
       {/* \paper[field] · date, the title and who wrote it, on the field's bar */}
       {/* the masthead: where this was published, and its number there */}
-      <p className="mb-7 flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1 border-y border-rule py-2 font-mono text-[12px] tracking-[0.22em] text-faint">
+      <p className="mb-7 flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1 border-y border-rule py-2 font-mono text-[12px] tracking-[0.22em] text-muted">
         <span>
           <span className="text-accent">locus</span>
           {number !== null && <> · no. {number}</>} · {new Date(p.publishedAt).getFullYear()}
@@ -327,11 +327,11 @@ function Paper({
         <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1 font-mono text-[13px]">
           <span>
             <span className="text-muted">{"\\paper"}</span>
-            <span className="text-faint">[</span>
+            <span className="text-muted">[</span>
             <span style={{ color }}>{p.field.toLowerCase()}</span>
-            <span className="text-faint">]</span>
+            <span className="text-muted">]</span>
           </span>
-          <span className="text-faint">
+          <span className="text-muted">
             {longDate(p.publishedAt, local)}
             {updated && <> · updated {longDate(p.updatedAt, local)}</>}
             {pages !== null && (
@@ -358,7 +358,7 @@ function Paper({
                 <Link href={`/j/${journal.slug}`} className="italic text-paper underline-offset-4 hover:underline">
                   {journal.name}
                 </Link>
-                <span className="font-mono text-[12px] text-faint">
+                <span className="font-mono text-[12px] text-muted">
                   {" "}
                   vol. {volumeOf(journal, decidedAt)}, no. {issue}
                 </span>
@@ -374,16 +374,16 @@ function Paper({
         <section className="mt-10 max-w-3xl">
           <p className="font-mono text-[12.5px]">
             <span className="text-[#859900]">\begin</span>
-            <span className="text-faint">{"{"}</span>
+            <span className="text-muted">{"{"}</span>
             <span className="text-[#6c71c4]">abstract</span>
-            <span className="text-faint">{"}"}</span>
+            <span className="text-muted">{"}"}</span>
           </p>
           <MathText text={p.abstract} className="my-3 whitespace-pre-line border-l border-rule pl-5 text-[17px] leading-8 text-soft" />
           <p className="font-mono text-[12.5px]">
             <span className="text-[#859900]">\end</span>
-            <span className="text-faint">{"{"}</span>
+            <span className="text-muted">{"{"}</span>
             <span className="text-[#6c71c4]">abstract</span>
-            <span className="text-faint">{"}"}</span>
+            <span className="text-muted">{"}"}</span>
           </p>
         </section>
       )}
@@ -447,7 +447,7 @@ function Paper({
         </button>
         <button
           type="button"
-          className="font-mono text-[12px] text-faint underline-offset-4 transition-colors hover:text-paper hover:underline"
+          className="font-mono text-[12px] text-muted underline-offset-4 transition-colors hover:text-paper hover:underline"
           onClick={async () => {
             try {
               await navigator.clipboard.writeText(`${window.location.origin}/p/${p.slug}?replay`);
@@ -461,7 +461,7 @@ function Paper({
         <button
           type="button"
           title="Copy a snippet that shows this paper on another site"
-          className="font-mono text-[12px] text-faint underline-offset-4 transition-colors hover:text-paper hover:underline"
+          className="font-mono text-[12px] text-muted underline-offset-4 transition-colors hover:text-paper hover:underline"
           onClick={async () => {
             try {
               await navigator.clipboard.writeText(`<iframe src="${window.location.origin}/embed/p/${p.slug}" width="560" height="250" style="border:0;max-width:100%" loading="lazy" title="${texToPlain(p.title).replace(/"/g, "&quot;")}"></iframe>`);
@@ -472,7 +472,7 @@ function Paper({
         >
           {embedCopied ? "snippet copied ✓" : "embed </>"}
         </button>
-        <Link href={`/locus?at=paper:${p.id}`} title="Where this paper sits on the map of everything" className="font-mono text-[12px] text-faint underline-offset-4 transition-colors hover:text-paper hover:underline">
+        <Link href={`/locus?at=paper:${p.id}`} title="Where this paper sits on the map of everything" className="font-mono text-[12px] text-muted underline-offset-4 transition-colors hover:text-paper hover:underline">
           find it on {"\\locus"}
         </Link>
       </div>
@@ -480,7 +480,7 @@ function Paper({
       {FEATURES.seminars && <SeminarBar paper={{ id: p.id, slug: p.slug, title: texToPlain(p.title), pdfUrl: p.pdfUrl }} stops={p.sections.flatMap((label, i) => (sectionPages[i] ? [{ label: texToPlain(label), page: sectionPages[i] as number }] : []))} me={me} className="mt-4" />}
       {/* the statements inside it, each with a card (a link and a picture) of its own */}
       {p.fragments.length > 0 && (
-        <p className="mt-3 flex flex-wrap items-center gap-x-2 gap-y-2 font-mono text-[12.5px] text-faint">
+        <p className="mt-3 flex flex-wrap items-center gap-x-2 gap-y-2 font-mono text-[12.5px] text-muted">
           <span className="mr-1">{"\\cards"}</span>
           {p.fragments.map((f, i) => (
             <Link
@@ -492,7 +492,7 @@ function Paper({
               {f.kind === "theorem" ? `${f.env.toLowerCase()}${f.title ? `: ${texToPlain(f.title).slice(0, 28)}` : ""}` : "equation"} ↗
             </Link>
           ))}
-          <span className="text-faint">% share one result without the whole paper</span>
+          <span className="text-muted">% share one result without the whole paper</span>
         </p>
       )}
       {replaying && <PaperReplay slug={p.slug} title={texToPlain(p.title)} pdfUrl={p.pdfUrl} onClose={() => setReplaying(false)} />}
@@ -514,7 +514,7 @@ function Paper({
       {/* the proof map: its results, and which lean on which */}
       {showMap && (
         <details open={results.length <= 10} className="group mt-6 border border-rule px-4 py-3 sm:px-5">
-          <summary className="flex cursor-pointer list-none flex-wrap items-baseline gap-x-3 gap-y-1 font-mono text-[12.5px] text-faint [&::-webkit-details-marker]:hidden">
+          <summary className="flex cursor-pointer list-none flex-wrap items-baseline gap-x-3 gap-y-1 font-mono text-[12.5px] text-muted [&::-webkit-details-marker]:hidden">
             <span aria-hidden="true" className="inline-block text-accent transition-transform group-open:rotate-90">
               ›
             </span>
@@ -532,7 +532,7 @@ function Paper({
       <div className={`mt-10 grid gap-x-10 gap-y-8 ${wide ? "" : "lg:grid-cols-[minmax(0,1fr)_250px]"}`}>
         <section aria-label="The paper" className="min-w-0">
           <PaperPages url={p.pdfUrl} title={texToPlain(p.title)} download={download} sections={p.sections} wide={wide} onWide={setWide} onPages={onPages} onSectionPages={setSectionPages} finds={resultNames} onFinds={setResultPages} margin={margin} />
-          <p className="mt-2 flex flex-wrap items-center gap-x-6 gap-y-2 border-t border-rule pt-4 font-mono text-[12.5px] text-faint">
+          <p className="mt-2 flex flex-wrap items-center gap-x-6 gap-y-2 border-t border-rule pt-4 font-mono text-[12.5px] text-muted">
             <span>% the end{pages !== null && ` · ${pages} ${pages === 1 ? "page" : "pages"}`}</span>
             <button type="button" onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })} className="text-accent underline-offset-4 hover:underline">
               ↑ back to the top
@@ -553,9 +553,9 @@ function Paper({
                   const at = sectionPages[i] ?? null;
                   const inner = (
                     <>
-                      <span className="w-4 shrink-0 text-right tabular-nums text-faint">{i + 1}</span>
+                      <span className="w-4 shrink-0 text-right tabular-nums text-muted">{i + 1}</span>
                       <span className="min-w-0 flex-1">{s.toLowerCase()}</span>
-                      {at !== null && <span className="shrink-0 text-[11.5px] text-faint">p. {at}</span>}
+                      {at !== null && <span className="shrink-0 text-[11.5px] text-muted">p. {at}</span>}
                     </>
                   );
                   return (
@@ -587,21 +587,21 @@ function Paper({
             </figure>
           )}
           <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1.5 font-mono text-[12.5px]">
-            <dt className="text-faint">\field</dt>
+            <dt className="text-muted">\field</dt>
             <dd style={{ color }}>{p.field.toLowerCase()}</dd>
-            <dt className="text-faint">\date</dt>
+            <dt className="text-muted">\date</dt>
             <dd className="text-soft">{shortDate(p.publishedAt, local)}</dd>
             {pages !== null && (
               <>
-                <dt className="text-faint">\pages</dt>
+                <dt className="text-muted">\pages</dt>
                 <dd className="text-soft">{pages}</dd>
               </>
             )}
-            <dt className="text-faint">\buildson</dt>
+            <dt className="text-muted">\buildson</dt>
             <dd className="text-soft">{ideas.length === 1 ? "1 idea" : `${ideas.length} ideas`}</dd>
             {reportCount > 0 && (
               <>
-                <dt className="text-faint">\refereed</dt>
+                <dt className="text-muted">\refereed</dt>
                 <dd>
                   <a href="#referee" className="text-soft underline-offset-4 hover:text-accent hover:underline">
                     {reportCount === 1 ? "1 report" : `${reportCount} reports`} ↓
@@ -611,7 +611,7 @@ function Paper({
             )}
             {citedBy.length > 0 && (
               <>
-                <dt className="text-faint">\citedby</dt>
+                <dt className="text-muted">\citedby</dt>
                 <dd className="text-soft">{citedBy.length === 1 ? "1 paper" : `${citedBy.length} papers`}</dd>
               </>
             )}
@@ -625,7 +625,7 @@ function Paper({
                     <Link href={`/p/${c.slug}`} className="italic text-soft underline-offset-4 transition-colors hover:text-accent hover:underline">
                       <MathText inline text={c.title || "Untitled"} />
                     </Link>
-                    <span className="block font-mono text-[11.5px] text-faint">{c.authorName}</span>
+                    <span className="block font-mono text-[11.5px] text-muted">{c.authorName}</span>
                   </li>
                 ))}
               </ul>
@@ -638,7 +638,7 @@ function Paper({
       {ideas.length > 0 && (
         <section className="mt-16">
           <h2 className="font-mono text-[13px] text-muted">
-            {"\\buildson"} <span className="text-faint">% {ideas.length === 1 ? "1 idea builds" : `${ideas.length} ideas build`} on this paper</span>
+            {"\\buildson"} <span className="text-muted">% {ideas.length === 1 ? "1 idea builds" : `${ideas.length} ideas build`} on this paper</span>
           </h2>
           <div className="mt-4 grid gap-3 md:grid-cols-2">
             {ideas.map((idea) => (
@@ -652,7 +652,7 @@ function Paper({
       {(byAuthor.length > 0 || inField.length > 0) && (
         <section className="mt-16">
           <h2 className="font-mono text-[13px] text-muted">
-            {"\\more"} <span className="text-faint">% keep reading</span>
+            {"\\more"} <span className="text-muted">% keep reading</span>
           </h2>
           <div className="mt-4 grid gap-x-10 gap-y-8 md:grid-cols-2">
             {[
@@ -670,7 +670,7 @@ function Paper({
                             <span className="block text-[18px] leading-snug text-paper underline-offset-4 group-hover:underline">
                               <MathText inline text={x.title} />
                             </span>
-                            <span className="mt-0.5 block font-mono text-[12px] text-faint">
+                            <span className="mt-0.5 block font-mono text-[12px] text-muted">
                               {x.authorName} · {shortDate(x.publishedAt, local)}
                             </span>
                           </Link>
@@ -690,7 +690,7 @@ function Paper({
       {/* the discussion, always open here */}
       <section id="discussion" className="mt-16 max-w-3xl scroll-mt-8">
         <h2 className="font-mono text-[13px] text-muted">
-          {"\\discussion"} <span className="text-faint">% {comments === 0 ? "no comments yet" : comments === 1 ? "1 comment" : `${comments} comments`}</span>
+          {"\\discussion"} <span className="text-muted">% {comments === 0 ? "no comments yet" : comments === 1 ? "1 comment" : `${comments} comments`}</span>
         </h2>
         <div className="mt-2">
           <Discussion kind="paper" targetId={p.id} me={me} postAuthorId={p.authorId} onCount={onComments} />

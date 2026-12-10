@@ -32,7 +32,7 @@ export default function NotificationsLink({ active, className }: { active?: bool
       href="/notifications"
       aria-current={active ? "page" : undefined}
       aria-label={count > 0 ? `Notifications, ${count} new` : "Notifications"}
-      className={`${className} ${active ? "text-paper" : "text-faint hover:text-paper"}`}
+      className={`${className} ${active ? "text-paper" : "text-muted hover:text-paper"}`}
     >
       <span aria-hidden="true" className={`h-1.5 w-1.5 shrink-0 rounded-full bg-paper ${active ? "" : "invisible"}`} />
       {"\\notifications"}

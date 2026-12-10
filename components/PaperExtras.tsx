@@ -9,7 +9,7 @@ import { addToList, listReadingLists, listsWith, removeFromList, startReadingLis
 // way to put it on one of yours), and the map of everything as it was the day it was published.
 
 const isoDay = (ms: number) => new Date(ms - new Date(ms).getTimezoneOffset() * 60000).toISOString().slice(0, 10);
-const LINK = "font-mono text-[12px] text-faint underline-offset-4 transition-colors hover:text-paper hover:underline";
+const LINK = "font-mono text-[12px] text-muted underline-offset-4 transition-colors hover:text-paper hover:underline";
 
 export default function PaperExtras({ paper, me, className = "" }: { paper: { id: string; slug: string; publishedAt: number }; me: string | null; className?: string }) {
   const [on, setOn] = useState<ReadingList[]>([]); // the lists this paper is on
@@ -86,7 +86,7 @@ export default function PaperExtras({ paper, me, className = "" }: { paper: { id
         the locus that day
       </Link>
       {on.length > 0 && (
-        <span className="font-mono text-[12px] text-faint">
+        <span className="font-mono text-[12px] text-muted">
           on {on.length === 1 ? "the reading list" : "reading lists"}{" "}
           {on.slice(0, 3).map((l, i) => (
             <span key={l.id}>
@@ -114,9 +114,9 @@ export default function PaperExtras({ paper, me, className = "" }: { paper: { id
                     return (
                       <li key={list.id}>
                         <button type="button" disabled={busy} role="switch" aria-checked={has} onClick={() => toggle(list)} className="flex w-full items-baseline gap-2 py-1 text-left text-[15.5px] text-soft transition-colors hover:text-paper">
-                          <span className={`w-3 font-mono text-[12px] ${has ? "text-accent" : "text-faint"}`}>{has ? "✓" : "+"}</span>
+                          <span className={`w-3 font-mono text-[12px] ${has ? "text-accent" : "text-muted"}`}>{has ? "✓" : "+"}</span>
                           <span className="min-w-0 flex-1 truncate">{list.title}</span>
-                          <span className="font-mono text-[11px] text-faint">{list.paperIds.length}</span>
+                          <span className="font-mono text-[11px] text-muted">{list.paperIds.length}</span>
                         </button>
                       </li>
                     );
@@ -130,7 +130,7 @@ export default function PaperExtras({ paper, me, className = "" }: { paper: { id
                   if (title.trim().length >= 3) void start();
                 }}
               >
-                <input value={title} onChange={(e) => setTitle(e.target.value)} maxLength={90} placeholder="a new list…" aria-label="A new reading list's title" className="min-w-0 flex-1 border border-rule bg-transparent px-2 py-1 text-[14px] text-paper outline-none placeholder:text-faint focus:border-accent" />
+                <input value={title} onChange={(e) => setTitle(e.target.value)} maxLength={90} placeholder="a new list…" aria-label="A new reading list's title" className="min-w-0 flex-1 border border-rule bg-transparent px-2 py-1 text-[14px] text-paper outline-none placeholder:text-muted focus:border-accent" />
                 <button type="submit" disabled={busy || title.trim().length < 3} className={SMALL}>
                   start it
                 </button>

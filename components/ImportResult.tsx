@@ -44,7 +44,7 @@ export default function ImportResult({ onImport }: { onImport: (r: Imported) => 
     <section className="border-t border-rule pt-5">
       <div className="flex flex-wrap items-baseline justify-between gap-3">
         <p className="font-mono text-[13px] text-paper">
-          {"\\import"} <span className="text-faint">% state a result from another paper here, with its citation</span>
+          {"\\import"} <span className="text-muted">% state a result from another paper here, with its citation</span>
         </p>
         {results === null && (
           <button type="button" onClick={load} disabled={loading} className={SMALL}>
@@ -59,7 +59,7 @@ export default function ImportResult({ onImport }: { onImport: (r: Imported) => 
             onChange={(e) => setQuery(e.target.value)}
             placeholder="search: a word, a name, a paper"
             aria-label="Search the results"
-            className="mt-3 w-full border border-rule bg-transparent px-3 py-2 font-mono text-[13px] text-paper outline-none transition-colors placeholder:text-faint focus:border-accent"
+            className="mt-3 w-full border border-rule bg-transparent px-3 py-2 font-mono text-[13px] text-paper outline-none transition-colors placeholder:text-muted focus:border-accent"
           />
           {results.length === 0 && <p className={`mt-3 ${HINT}`}>% no paper on locus states a theorem yet.</p>}
           <ul className="mt-2 divide-y divide-rule">
@@ -76,7 +76,7 @@ export default function ImportResult({ onImport }: { onImport: (r: Imported) => 
                     )}
                     <b className="text-paper">.</b> <MathText inline text={r.tex} />
                   </span>
-                  <span className="mt-0.5 block truncate font-mono text-[11.5px] text-faint">
+                  <span className="mt-0.5 block truncate font-mono text-[11.5px] text-muted">
                     {r.paper.authorName} · {r.paper.title}
                   </span>
                 </p>
