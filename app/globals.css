@@ -221,9 +221,12 @@ body {
   background-size: 40% 100%;
   animation: locus-progress 1.1s linear infinite;
 }
-/* Editor: the dark desk the PDF pages sit on, with the graph-paper dots from the map. */
+/* The dark desk PDF pages sit on (the editor, a paper's replay, a theorem's card, the about page's demos).
+   Only the editor's desk is dotted like graph paper (.locus-desk-dots): the one dotted surface on the site. */
 .locus-desk {
   background-color: color-mix(in oklab, var(--color-ink), black 22%);
+}
+.locus-desk-dots {
   background-image: radial-gradient(color-mix(in oklab, var(--color-faint) 35%, transparent) 1px, transparent 1.2px);
   background-size: 18px 18px;
 }
@@ -244,15 +247,13 @@ body {
 }
 
 /* ---------- Discover's look: blueprint ----------
-   Outlines on dotted paper, with corner marks in the post's field color (--field).
+   Outlines, with corner marks in the post's field color (--field). No dots: those are the editor's alone.
    .locus-feed .locus-card = the mosaic's tiles (the lead story too); .locus-box = any other box drawn the same way. */
 .locus-feed .locus-card,
 .locus-box {
   position: relative;
   border: 1px solid var(--color-rule-strong);
   background-color: transparent;
-  background-image: radial-gradient(color-mix(in oklab, var(--color-faint) 30%, transparent) 1px, transparent 1.2px);
-  background-size: 16px 16px;
   transition: border-color 0.2s, background-color 0.2s;
 }
 .locus-feed .locus-card.border-dashed,

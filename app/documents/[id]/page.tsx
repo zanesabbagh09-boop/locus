@@ -1236,7 +1236,7 @@ useEffect(() => {
           )}
 
           {/* The PDF, on a dark desk. */}
-          <div className="locus-desk relative min-h-0 flex-1">
+          <div className="locus-desk locus-desk-dots relative min-h-0 flex-1">
             {pdfUrl ? (
               <PdfViewer url={pdfUrl} onPageCount={setPages} onPage={setPage} onPick={pickInPdf} mark={pdfMark} />
             ) : !problem ? (
