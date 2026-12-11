@@ -1,6 +1,6 @@
 "use client";
 
-import { useDeferredValue, useEffect, useEffectEvent, useMemo, useRef, useState, useSyncExternalStore, type PointerEvent as ReactPointerEvent } from "react";
+import { useDeferredValue, useEffect, useEffectEvent, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { flushSync } from "react-dom";
 import Link from "next/link";
 import SiteHeader from "@/components/SiteHeader";
@@ -10,11 +10,7 @@ import Avatar from "@/components/Avatar";
 import SearchBox from "@/components/SearchBox";
 import { FeedSkeleton } from "@/components/FeedCards";
 import BuildOnBox from "@/components/BuildOnBox";
-import { type CloudItem } from "@/components/PointCloud";
-import Flower from "@/components/Flower";
 import Feed, { type FeedHandle, type FeedPost } from "@/components/Feed";
-import HowItWorks from "@/components/HowItWorks";
-import MiniLocus from "@/components/MiniLocus";
 import { markSeen } from "@/lib/locus/seen";
 import { listPublications, searchPublications, PUBLICATIONS_PAGE, type PublicationSummary } from "@/lib/publications";
 import { listIdeas, deleteIdea, searchIdeas, IDEAS_PAGE, type Idea } from "@/lib/ideas";
@@ -110,8 +106,6 @@ export default function Home() {
   const [loadingOlder, setLoadingOlder] = useState(false);
   const feedRef = useRef<FeedHandle>(null);
   const [followees, setFollowees] = useState<Set<string>>(new Set());
-  const [intro, setIntro] = useState(false); // the "what locus is" strip: for visitors who aren't signed in
-  const [guest, setGuest] = useState<boolean | null>(null); // not signed in (null: not known yet): the front of the page is the map of everything
   const [problems, setProblems] = useState<Record<string, { no: number; status: ProblemStatus }>>({}); // ideas posed as open problems, by idea id
   useEffect(() => {
     listProblems()
@@ -229,35 +223,8 @@ export default function Home() {
     setOpenThread((k) => (k === key ? null : key));
   };
 
-  // The post you're pointing at in the feed: the map lights it. Kept out of React state, because re-rendering
-  // the whole feed on every move would re-run KaTeX on every tile; the maps read it as they draw.
-  const feedFocus = useRef<string | null>(null);
-  const pendingFocus = useRef<string | null>(null);
-  const focusTimer = useRef<number | undefined>(undefined);
-  function focusOn(id: string | null) {
-    if (id === pendingFocus.current) return; // already on its way
-    pendingFocus.current = id;
-    window.clearTimeout(focusTimer.current);
-    // A moment's wait, so sweeping the pointer across the mosaic doesn't send the pen everywhere.
-    focusTimer.current = window.setTimeout(() => {
-      if (feedFocus.current === id) return;
-      feedFocus.current = id;
-      window.dispatchEvent(new Event("locus-focus"));
-    }, 120);
-  }
-  const pointAt = (e: ReactPointerEvent) => {
-    if (e.pointerType !== "mouse") return; // touch can't point: a tap is a click
-    focusOn((e.target as Element).closest("[data-post]")?.getAttribute("data-post") ?? null);
-  };
-  // New filters, new tiles: let go of whatever was pointed at.
-  useEffect(() => {
-    window.clearTimeout(focusTimer.current);
-    pendingFocus.current = null;
-    feedFocus.current = null;
-    window.dispatchEvent(new Event("locus-focus"));
-  }, [activeField, feedMode]);
 
-  // A click on a post on the map: find it in the feed (showing everything first if the filters hide it),
+  // A post linked to (/#post-<id>): find it in the feed (showing everything first if the filters hide it),
   // bring it to the middle of the screen and light it up. False when the feed doesn't have it.
   function pickPost(id: string) {
     let el = document.getElementById(`post-${id}`);
@@ -316,13 +283,6 @@ export default function Home() {
       .auth.getSession()
       .then(({ data }) => {
         setMyUserId(data.session?.user.id ?? null);
-        // Not signed in, and hasn't put it away: show what locus is, under the flower.
-        let hidden = false;
-        try {
-          hidden = localStorage.getItem("locus-intro-hidden") !== null;
-        } catch {}
-        setIntro(!data.session && !hidden);
-        setGuest(!data.session);
       });
   }, []);
 
@@ -404,33 +364,6 @@ export default function Home() {
   // "in biology · following": what else the results are narrowed to.
   const scope = [activeField !== "ALL" ? `in ${activeField.toLowerCase()}` : "", feedMode !== "all" ? feedMode : ""].filter(Boolean).join(" · ");
 
-  // What the flower draws: every paper and idea, as a light on its field's petal.
-  const cloudItems = useMemo<CloudItem[]>(
-    () =>
-      (all ?? []).map((item) =>
-        item.kind === "article"
-          ? {
-              id: item.id,
-              kind: "paper" as const,
-              date: item.date,
-              field: item.publication.field,
-              title: item.publication.title,
-              sections: item.publication.sections,
-              href: `/p/${item.publication.slug}`,
-            }
-          : {
-              id: item.id,
-              kind: "idea" as const,
-              date: item.date,
-              field: item.idea.field,
-              href: `#post-${item.id}`, // clicking an idea scrolls to it in the feed
-              links: item.idea.buildsOn ? [item.idea.buildsOn] : [],
-              title: item.idea.body.replace(/\$/g, "").slice(0, 80) + (item.idea.body.length > 80 ? "…" : ""),
-              sections: [],
-            },
-      ),
-    [all],
-  );
 
   async function removeIdea(id: string) {
     await deleteIdea(id);
@@ -498,19 +431,7 @@ export default function Home() {
   }
   // ---------- the pieces of the page ----------
 
-  const hasPosts = all !== null && all.length > 0;
-  const flower = (className: string, opts: { legend?: boolean; quiet?: boolean } = {}) =>
-    hasPosts ? (
-      <Flower items={cloudItems} activeField={activeField} onPickField={setActiveField} focus={feedFocus} onPickPost={pickPost} className={className} {...opts} />
-    ) : (
-      <div aria-hidden="true" className={className} />
-    );
-  const title = (size = "text-5xl md:text-6xl lg:text-7xl") => (
-    <h1 className={`${size} font-normal leading-none text-accent transition-colors duration-300`} style={activeField === "ALL" ? undefined : { color: fieldColor(activeField) }}>
-      discover
-    </h1>
-  );
-  // The feed's head: \discover, "new papers", how to order it and search; then the fields, on a line that wraps.
+  // The feed's head: "new papers", how to order it and search; then the fields, on a line that wraps.
   const modes = (myUserId ? ["all", "top", "following", "controversial"] : ["all", "top", "controversial"]) as FeedMode[];
   const bar = (
     <div className="pt-12">
@@ -636,75 +557,12 @@ export default function Home() {
     const idea = item.idea;
     return { kind: "idea", id: item.id, when: item.date, date: shortDate(item.date), field: idea.field, author: idea.authorName, authorId: idea.authorId, idea, parent: (idea.buildsOn && papersById.get(idea.buildsOn)) || null, problem: problems[idea.id] ?? null, bar: ideaActions(idea), menu: ideaMenu(idea), thread: ideaThread(idea) };
   });
-  // Pointing at a post lights it on the flower.
-  const pointing = { onPointerOver: pointAt, onPointerLeave: (e: ReactPointerEvent) => e.pointerType === "mouse" && focusOn(null) };
 
   return (
     <main className="min-h-screen bg-ink text-paper">
       <SiteHeader active="discover" />
 
-      {/* The flower fills the screen first; the feed starts under it. For someone who isn't signed in, the
-          first thing is the whole site as one plant, turning (the map of everything, \locus). */}
-      {guest ? (
-        <div className="relative overflow-hidden border-b border-rule bg-ink">
-          <MiniLocus detail={0.75} speed={0.55} waiting="% gathering everything…" className="h-[calc(100svh-4.25rem)] min-h-[520px] w-full lg:h-svh" />
-          <div className="pointer-events-none absolute left-6 top-8 max-w-[min(30rem,calc(100%-3rem))] lg:left-12">
-            <h1 className="text-6xl font-normal leading-none text-accent md:text-7xl lg:text-8xl">locus</h1>
-            <p className="mt-4 text-[19px] leading-8 text-paper">Write mathematics. Publish it. Watch it grow.</p>
-            <p className="mt-1 font-mono text-[12px] leading-5 text-soft">% every point of light is a paper, an idea or a proof someone made here.</p>
-            <p className="pointer-events-auto mt-6 flex flex-wrap items-center gap-3">
-              <Link href="/create" className="border border-accent bg-accent px-4 py-2 font-mono text-[13.5px] lowercase text-ink transition-colors hover:bg-transparent hover:text-accent">
-                \create a document →
-              </Link>
-              <Link href="/locus?tour=1" className="border border-rule-strong px-4 py-2 font-mono text-[13.5px] lowercase text-paper transition-colors hover:border-accent hover:text-accent">
-                ▶ take the tour of it
-              </Link>
-            </p>
-          </div>
-          <a href="#feed" className="absolute bottom-5 right-6 font-mono text-[13px] text-accent underline-offset-4 hover:underline lg:right-12">
-            the feed ↓
-          </a>
-        </div>
-      ) : (
-        <div className="relative overflow-hidden border-b border-rule">
-          {guest === false ? flower("h-[calc(100svh-4.25rem)] min-h-[520px] lg:h-svh", { legend: false }) : <div aria-hidden="true" className="h-[calc(100svh-4.25rem)] min-h-[520px] lg:h-svh" />}
-          <div className="pointer-events-none absolute left-6 top-8 lg:left-12">
-            {title("text-6xl md:text-7xl lg:text-8xl")}
-            <p className="mt-3 max-w-sm text-[16px] leading-7 text-soft">every paper and idea, in bloom.</p>
-          </div>
-          <a href="#feed" className="absolute bottom-5 right-6 font-mono text-[13px] text-accent underline-offset-4 hover:underline lg:right-12">
-            the feed ↓
-          </a>
-        </div>
-      )}
-      {intro && (
-        <section aria-label="What locus is" className="mx-auto max-w-[1180px] px-6 pt-10">
-          <HowItWorks
-            heading="write research, watch it typeset as you type, and publish it here."
-            onHide={() => {
-              try {
-                localStorage.setItem("locus-intro-hidden", "1");
-              } catch {}
-              setIntro(false);
-            }}
-            actions={
-              <>
-                <Link href="/create" className="border border-accent bg-accent px-4 py-2 font-mono text-[13.5px] lowercase text-ink transition-colors hover:bg-transparent hover:text-accent">
-                  \create a document →
-                </Link>
-                <Link href="/templates" className="border border-rule-strong px-4 py-2 font-mono text-[13.5px] lowercase text-soft transition-colors hover:border-accent hover:text-accent">
-                  start from a template
-                </Link>
-                <Link href="/about" className="font-mono text-[13px] text-accent underline-offset-4 hover:underline">
-                  how it works, in full →
-                </Link>
-                <span className="font-mono text-[12px] text-muted">% free. no account needed to write.</span>
-              </>
-            }
-          />
-        </section>
-      )}
-      <section id="feed" className="locus-feed mx-auto max-w-[1180px] overflow-x-clip px-6 pb-24" {...pointing}>
+      <section id="feed" className="locus-feed mx-auto max-w-[1180px] overflow-x-clip px-6 pb-24">
         {bar}
         {notices}
         {posts.length > 0 && (

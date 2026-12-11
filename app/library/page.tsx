@@ -7,7 +7,6 @@ import SiteHeader from "@/components/SiteHeader";
 import SiteFooter from "@/components/SiteFooter";
 import MathText from "@/components/MathText";
 import { DocFlower } from "@/components/Petals";
-import HowItWorks from "@/components/HowItWorks";
 import CrestMark from "@/components/Crest";
 import { BUTTON, ERROR, HINT, INPUT, PRIMARY, SMALL } from "@/components/panelUi";
 import { documentStore, indexedDbStore, supabaseStore, type TheoremDocument } from "@/lib/documents";
@@ -464,24 +463,19 @@ export default function LibraryPage() {
 
         {documents !== null && count === 0 && (
           <div className="mt-10">
-            <HowItWorks
-              note="nothing here yet"
-              heading="your first paper is a few lines away."
-              actions={
-                <>
-                  <Link href="/create" className={PRIMARY}>
-                    start your first →
-                  </Link>
-                  <Link href="/templates" className={BUTTON}>
-                    from a template
-                  </Link>
-                  <button type="button" className={BUTTON} disabled={importing} onClick={() => fileInput.current?.click()}>
-                    ↑ import .tex
-                  </button>
-                  <span className={HINT}>% \create opens the editor with a fresh paper to write into.</span>
-                </>
-              }
-            />
+            <h2 className="max-w-3xl text-[28px] leading-[1.15] text-paper sm:text-[36px]">your first paper is a few lines away.</h2>
+            <p className="mt-3 max-w-[60ch] text-[16px] leading-7 text-soft">Start a blank document, pick a template, or bring in a .tex file you already have. Everything you write here typesets as you type.</p>
+            <div className="mt-6 flex flex-wrap items-center gap-x-5 gap-y-3">
+              <Link href="/create" className={PRIMARY}>
+                start your first →
+              </Link>
+              <Link href="/templates" className={BUTTON}>
+                from a template
+              </Link>
+              <button type="button" className={BUTTON} disabled={importing} onClick={() => fileInput.current?.click()}>
+                ↑ import .tex
+              </button>
+            </div>
           </div>
         )}
 
