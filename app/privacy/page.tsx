@@ -105,7 +105,7 @@ const SECTIONS: LegalSection[] = [
       [
         "\\browser",
         <>
-          This browser keeps your theme, your field colors, the editor&apos;s layout and which posts you&apos;ve already seen on the map. That stays on your device. The only cookies keep you signed in, plus one that, for ten minutes while you sign in, remembers which page to bring you back to.
+          This browser keeps your theme, your field colors, the editor&apos;s layout, which posts you&apos;ve already seen on the map, and that you said you&apos;re 13 or older. That stays on your device. The only cookies keep you signed in, plus one that, for ten minutes while you sign in, remembers which page to bring you back to.
         </>,
       ],
     ],

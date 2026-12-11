@@ -22,6 +22,16 @@ const RESEND_AFTER = 30; // seconds before you can ask for another code
 // The callback sends you back here with ?error=1 if sign-in failed. (Read after hydration: the server can't see it.)
 const never = () => () => {};
 const cameBackWithError = () => new URLSearchParams(window.location.search).has("error");
+// Signing in is also signing up (a first code makes the account), so both ways in ask once that you're 13 or older
+// and that you agree to the terms. The tick is remembered in this browser, so returning readers aren't asked again.
+const AGREED = "locus-agreed-13";
+const agreedBefore = () => {
+  try {
+    return localStorage.getItem(AGREED) === "1";
+  } catch {
+    return false;
+  }
+};
 
 const WITH_ACCOUNT = ["your documents, on every device", "publish papers and share ideas", "upvote, comment, build on, follow"];
 
@@ -42,6 +52,18 @@ export default function SignInPage() {
   const [resent, setResent] = useState(false);
   const [done, setDone] = useState(false); // the code was right: on the way to the library
   const [goingBack, setGoingBack] = useState(false); // ...or back to the page the reader came from
+  const remembered = useSyncExternalStore(never, agreedBefore, () => false);
+  const [ticked, setTicked] = useState<boolean | null>(null);
+  const agreed = ticked ?? remembered;
+  function agree(on: boolean) {
+    setTicked(on);
+    try {
+      if (on) localStorage.setItem(AGREED, "1");
+      else localStorage.removeItem(AGREED);
+    } catch {
+      // no storage: it's asked again next time
+    }
+  }
 
   // Count the wait down, a second at a time.
   useEffect(() => {
@@ -51,6 +73,7 @@ export default function SignInPage() {
   }, [wait]);
 
   async function signInWithGoogle() {
+    if (!agreed) return;
     setWorking(true);
     carryNextThroughGoogle(nextAfterSignIn());
     const { error } = await createClient().auth.signInWithOAuth({
@@ -80,6 +103,7 @@ export default function SignInPage() {
 
   async function sendCode(event: FormEvent) {
     event.preventDefault();
+    if (!agreed) return;
     if (await requestCode()) setCodeSent(true);
   }
 
@@ -155,8 +179,26 @@ export default function SignInPage() {
           <p className="mt-6 max-w-xl text-[17px] leading-8 text-soft">Keep your documents in your account, on every device. locus is free.</p>
 
           <div className="locus-box locus-still mt-9 flex max-w-md flex-col gap-6 px-5 py-6 sm:px-6">
+            <div className="flex flex-col gap-2.5">
+              <label className="flex cursor-pointer items-center gap-3 text-[15px] text-paper">
+                <input type="checkbox" checked={agreed} onChange={(e) => agree(e.target.checked)} className="h-4 w-4 shrink-0 cursor-pointer accent-[var(--color-accent)]" />
+                I&apos;m 13 or older
+              </label>
+              <p className={HINT}>
+                % by continuing you agree to the{" "}
+                <Link href="/terms" className="underline underline-offset-4 hover:text-paper">
+                  terms
+                </Link>{" "}
+                and the{" "}
+                <Link href="/privacy" className="underline underline-offset-4 hover:text-paper">
+                  privacy policy
+                </Link>
+                .
+              </p>
+            </div>
+
             <div className="flex flex-col gap-3">
-              <button type="button" onClick={signInWithGoogle} disabled={working || done} className={`${PRIMARY} py-3 text-[13.5px]`}>
+              <button type="button" onClick={signInWithGoogle} disabled={working || done || !agreed} className={`${PRIMARY} py-3 text-[13.5px]`}>
                 {working ? "opening google…" : "continue with google →"}
               </button>
               {failed && <p className={ERROR}>sign-in didn&apos;t finish. try again, or use an email code below.</p>}
@@ -175,7 +217,7 @@ export default function SignInPage() {
                   <input type="email" required autoComplete="email" placeholder="you@school.edu" value={email} onChange={(e) => setEmail(e.target.value)} className={FIELD} />
                 </label>
                 <div>
-                  <button type="submit" disabled={emailWorking} className={BUTTON}>
+                  <button type="submit" disabled={emailWorking || !agreed} className={BUTTON}>
                     {emailWorking ? "sending…" : "send me a code →"}
                   </button>
                 </div>

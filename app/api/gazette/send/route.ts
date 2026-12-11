@@ -48,7 +48,8 @@ export async function GET(request: Request) {
         subject: mail.subject,
         text: `${mail.text}\n\n--\nYou asked for the gazette by email on locus. To stop: ${leave}`,
         html: `${mail.html}<p style="max-width:620px;margin:0 auto;padding:0 20px 24px;font-family:Georgia,serif;font-size:12px;color:#888">You asked for the gazette by email on locus. <a href="${esc(leave)}" style="color:#888">Stop getting it</a>.</p>`,
-        headers: { "List-Unsubscribe": `<${leave}>` },
+        // One click in the mail app (RFC 8058) POSTs to the API; the link in the email opens the page.
+        headers: { "List-Unsubscribe": `<${SITE_URL}/api/gazette/unsubscribe?t=${p.token}>`, "List-Unsubscribe-Post": "List-Unsubscribe=One-Click" },
       };
     });
     const got = await fetch("https://api.resend.com/emails/batch", {
