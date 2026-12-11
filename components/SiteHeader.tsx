@@ -45,8 +45,9 @@ const PILLARS: { key: "discover" | "locus" | "write"; label: string; href: strin
   },
 ];
 
-// LaTeX-command nav in typewriter type. The one you're in is full color with a dot; the rest are dim until hovered.
-const LINK = "flex items-center gap-2 font-mono text-xl lowercase transition-colors";
+// LaTeX-command nav in typewriter type. The one you're in is full color (and aria-current for screen readers);
+// the rest are dim until hovered.
+const LINK = "flex items-center font-mono text-xl lowercase transition-colors";
 
 function NavLinks({ active }: { active?: NavKey }) {
   return (
@@ -56,12 +57,11 @@ function NavLinks({ active }: { active?: NavKey }) {
           const on = pillar.key === active || pillar.rooms.some((r) => r.key === active) || !!pillar.also?.includes(active as NavKey);
           return (
             <div key={pillar.key}>
-              <Link href={pillar.href} aria-current={on && pillar.rooms.length === 0 ? "page" : undefined} className={`${LINK} ${on ? "text-paper" : "text-muted hover:text-paper"}`}>
-                <span aria-hidden="true" className={`h-1.5 w-1.5 shrink-0 rounded-full bg-paper ${on ? "" : "invisible"}`} />
+              <Link href={pillar.href} aria-current={!on ? undefined : pillar.rooms.some((r) => r.key === active) ? undefined : pillar.key === active || pillar.rooms.length === 0 ? "page" : "true"} className={`${LINK} ${on ? "text-paper" : "text-muted hover:text-paper"}`}>
                 {pillar.label}
               </Link>
               {on && pillar.rooms.length > 0 && (
-                <ul className="mb-2 ml-[2.5px] mt-1 flex flex-col border-l border-rule pl-[17px]">
+                <ul className="mb-2 mt-1 flex flex-col border-l border-rule pl-4">
                   {pillar.rooms.map((room) => {
                     const here = room.key === active;
                     return (
