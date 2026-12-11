@@ -1,4 +1,4 @@
-import { createClient } from "@supabase/supabase-js";
+import { createAdminClient } from "@/lib/supabase/admin";
 import { gazetteEmail, gazetteOf, weekBefore, weekOf } from "@/lib/gazette";
 import { loadLocus } from "@/lib/locus/data";
 import { SITE_URL } from "@/lib/site";
@@ -23,7 +23,7 @@ export async function GET(request: Request) {
   const issue = gazetteOf(await loadLocus(true), week);
   if (issue.quiet) return say(200, { sent: 0, week: week.key, why: "a quiet week: nothing to send" });
 
-  const db = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.SUPABASE_SERVICE_ROLE_KEY!, { auth: { persistSession: false, autoRefreshToken: false } });
+  const db = createAdminClient()!; // (the key was checked above)
   const { data: already, error: asked } = await db.from("gazette_sent").select("week").eq("week", week.key).maybeSingle();
   if (asked) return say(503, { sent: 0, why: "the list isn't set up (run scripts/sql/gazette.sql)" });
   if (already) return say(200, { sent: 0, week: week.key, why: "already sent" });

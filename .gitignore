@@ -43,3 +43,6 @@ next-env.d.ts
 # Copied from node_modules by scripts/copy-workers.mjs (runs on postinstall)
 /public/siglum/
 /public/pdfjs/
+
+# …except the list of names (no values)
+!.env.example
