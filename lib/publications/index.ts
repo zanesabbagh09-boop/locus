@@ -11,6 +11,7 @@ import { knownMissing, rememberMissing } from "@/lib/supabase/missing";
 import { recordVersion } from "./versions";
 import { MAX_PHOTOS, PHOTO_BUCKET, captionFor, sanitizePhotos, type Photo, type StoredPhoto } from "./photos";
 import { referencedImages } from "@/lib/images/figure";
+import { draftPrint, noPrintColumn, printColumnKnownMissing, rememberNoPrintColumn } from "./status";
 
 // ---------- Shapes ----------
 
@@ -448,13 +449,17 @@ export async function publishDocument(doc: TheoremDocument, pdf: Blob, sync?: Sy
   if (fragmentsColumn) extra.fragments = await fragmentsOf(doc.source);
   if (citesColumn) extra.cites = citedSlugs(doc.source, doc.metadata.references ?? "").filter((cited) => cited !== slug);
   if (photosColumn) extra.photos = photos;
+  // what the draft was when it went out, so the library and the editor can tell when it has moved on (status.ts)
+  if (!printColumnKnownMissing()) extra.draft_print = draftPrint(doc);
   let { data, error } = await save({ ...record, ...extra });
   if (error && record.origin && /origin/.test(error.message ?? ""))
     throw new Error("This paper came from arXiv, and its page has to show its license: the database needs supabase/migrations/20261211000500_paper_origin.sql first.");
-  for (let tries = 0; error && tries < 3; tries++) {
-    const missing = /cites/.test(error.message ?? "") ? "cites" : isMissingPhotos(error) ? "photos" : isMissingFragments(error) ? "fragments" : null;
+  for (let tries = 0; error && tries < 4; tries++) {
+    // (draft_print first: a missing column's code would otherwise be taken for fragments')
+    const missing = noPrintColumn(error) ? "draft_print" : /cites/.test(error.message ?? "") ? "cites" : isMissingPhotos(error) ? "photos" : isMissingFragments(error) ? "fragments" : null;
     if (!missing || !(missing in extra)) break;
-    if (missing === "cites") citesColumn = false;
+    if (missing === "draft_print") rememberNoPrintColumn();
+    else if (missing === "cites") citesColumn = false;
     else if (missing === "photos") photosColumn = false;
     else fragmentsColumn = false;
     delete extra[missing];

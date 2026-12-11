@@ -39,6 +39,7 @@ import Wordmark from "@/components/Wordmark";
 import { compiler } from "@/lib/compiler";
 import PdfViewer from "@/components/PdfViewer";
 import PublishBar from "@/components/PublishBar";
+import LiveBar from "@/components/LiveBar";
 import Scriptorium from "@/components/Scriptorium";
 import { buildCompileInput, type DesignSettings } from "@/lib/design/buildCompileInput";
 import { useParams } from "next/navigation";
@@ -204,6 +205,7 @@ const documentId = params.id;
 const [notFound, setNotFound] = useState(false);
 const createdAtRef = useRef(Date.now()); // original creation time, kept when saving
 const originRef = useRef<PaperOrigin | undefined>(undefined); // where an imported draft came from (its license), kept when saving
+const kindRef = useRef<"coursework" | undefined>(undefined); // made from a coursework template (for the library), kept when saving
 const lastSavedRef = useRef(""); // last saved content, so just opening a document does not count as an edit
 
 // ---------- Load the document ----------
@@ -218,6 +220,7 @@ useEffect(() => {
     }
     createdAtRef.current = doc.createdAt;
     originRef.current = doc.metadata.origin;
+    kindRef.current = doc.metadata.kind;
     lastSavedRef.current = JSON.stringify({ source: doc.source, metadata: doc.metadata, design: doc.design, graphs: doc.graphs ?? EMPTY_GRAPHS });
 
     setCode(doc.source);
@@ -261,7 +264,7 @@ useEffect(() => {
 
   const content = {
     source: code,
-    metadata: { title, author, abstract, field, ...(references.trim() ? { references } : {}), ...(originRef.current ? { origin: originRef.current } : {}) },
+    metadata: { title, author, abstract, field, ...(references.trim() ? { references } : {}), ...(originRef.current ? { origin: originRef.current } : {}), ...(kindRef.current ? { kind: kindRef.current } : {}) },
     design: {
       backgroundColor,
       textColor,
@@ -474,7 +477,7 @@ function getPublishDocument(): TheoremDocument {
     createdAt: createdAtRef.current,
     updatedAt: Date.now(),
     source: code,
-    metadata: { title, author, abstract, field, ...(references.trim() ? { references } : {}), ...(originRef.current ? { origin: originRef.current } : {}) },
+    metadata: { title, author, abstract, field, ...(references.trim() ? { references } : {}), ...(originRef.current ? { origin: originRef.current } : {}), ...(kindRef.current ? { kind: kindRef.current } : {}) },
     design: designSettings,
     graphs,
   };
@@ -856,6 +859,10 @@ useEffect(() => {
         {/* while compiling: a light running along the bottom edge */}
         {isCompiling && <span aria-hidden="true" className="locus-progress absolute inset-x-0 -bottom-px h-px" />}
       </header>
+
+      {draftLoaded && (
+        <LiveBar documentId={documentId} getDocument={getPublishDocument} getPdf={getPublishablePdf} getSync={getPublishableSync} stamp={publishOpen} />
+      )}
 
       {publishOpen && (
         <PublishBar

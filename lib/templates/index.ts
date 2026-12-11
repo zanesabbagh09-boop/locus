@@ -36,9 +36,21 @@ export function documentFromTemplate(t: Template, author = DEFAULT_METADATA.auth
     createdAt: now,
     updatedAt: now,
     source: t.source,
-    metadata: { ...DEFAULT_METADATA, title: t.title, author, abstract: t.abstract },
+    metadata: { ...DEFAULT_METADATA, title: t.title, author, abstract: t.abstract, ...(kindOf(t) === "coursework" ? { kind: "coursework" as const } : {}) },
     design: { ...DEFAULT_DESIGN, ...t.design },
   };
+}
+
+// A document's kind, for the library: what it was made as. Documents from before the kind was kept count as
+// coursework when their preamble is exactly a coursework template's; everything else is papers.
+const preamble = (source: string) => source.slice(0, Math.max(0, source.search(/\\begin\s*\{document\}/))).replace(/\s+/g, " ").trim();
+let coursePreambles: Set<string> | null = null;
+export function kindOfDocument(doc: Pick<TheoremDocument, "source" | "metadata">): TemplateKind {
+  if (doc.metadata.kind === "coursework") return "coursework";
+  coursePreambles ??= new Set(TEMPLATES.filter((t) => kindOf(t) === "coursework").map((t) => preamble(t.source)));
+  const own = preamble(doc.source);
+  const paperPreambles = TEMPLATES.filter((t) => kindOf(t) === "papers").map((t) => preamble(t.source));
+  return own && coursePreambles.has(own) && !paperPreambles.includes(own) ? "coursework" : "papers";
 }
 
 export const TEMPLATES: Template[] = [

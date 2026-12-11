@@ -12,7 +12,7 @@ export type TheoremDocument = {
   createdAt: number; // milliseconds since 1970 (how JavaScript stores dates)
   updatedAt: number;
   source: string; // the LaTeX
-  metadata: DocumentMetadata & { field: string; references?: string; origin?: PaperOrigin }; // title, author, abstract + field (e.g. Mathematics) + the references, as BibTeX (+ where it came from, if imported)
+  metadata: DocumentMetadata & { field: string; references?: string; origin?: PaperOrigin; kind?: "coursework" }; // title, author, abstract + field (e.g. Mathematics) + the references, as BibTeX (+ where it came from, if imported) (+ "coursework" when made from a coursework template; papers otherwise)
   design: DesignSettings; // every Design panel setting
   graphs?: DocumentGraphs; // graphs from the GRAPHS tab (missing on older documents)
 };

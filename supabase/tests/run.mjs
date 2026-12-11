@@ -106,6 +106,8 @@ const paper = (id, extra = "") =>
   await refused("papers: B can't publish as A", tryAs(db, B, paper("00000000-0000-4000-8000-0000000000f3", A)));
   await refused("papers: signed out can't publish", tryAs(db, "anon", paper("00000000-0000-4000-8000-0000000000f4")));
   await touches("papers: A changes their own", tryAs(db, A, `update publications set title = 'Better' where id = '${PAPER}'`), 1);
+  await touches("papers: A keeps their draft's fingerprint", tryAs(db, A, `update publications set draft_print = 'v1:abc' where id = '${PAPER}'`), 1);
+  await touches("papers: B can't change A's fingerprint", tryAs(db, B, `update publications set draft_print = 'v1:x' where id = '${PAPER}'`), 0);
   await refused("papers: A can't give theirs to B", tryAs(db, A, `update publications set author_id = '${B}' where id = '${PAPER}'`));
 
   // Profiles

@@ -188,7 +188,7 @@ export default function PublishBar({ getDocument, getPdf, getSync, onClose }: Pu
               className="w-[270px] max-w-full border border-rule bg-transparent px-2.5 py-1.5 text-[12.5px] text-paper outline-none transition-colors placeholder:text-muted focus:border-accent"
             />
             <button type="button" onClick={publish} disabled={busy} className={PRIMARY} title="Replace the public copy with your draft as it is now">
-              {busy ? "updating…" : "update publication ↻"}
+              {busy ? "updating…" : "update publication"}
             </button>
             {confirmingUnpublish ? (
               <>

@@ -12,23 +12,22 @@ import { documentStore, indexedDbStore, supabaseStore, type TheoremDocument } fr
 import { importLegacyDraft } from "@/lib/documents/importLegacyDraft";
 import { documentFromTex, importTexFiles } from "@/lib/documents/importTex";
 import { createClient } from "@/lib/supabase/client";
-import { getPublicationsByIds, getPublishedSlugsByDocument, type PublicationSummary } from "@/lib/publications";
+import { getPublicationForDocument, getPublicationsByIds, unpublish, type PublicationSummary } from "@/lib/publications";
+import { getLiveCopies, hasUnpublishedChanges, shortDate, type LiveCopy } from "@/lib/publications/status";
+import { kindOfDocument, type TemplateKind } from "@/lib/templates";
+import KindMark from "@/components/KindMark";
+import StatusMark, { type Status } from "@/components/StatusMark";
 import { getIdeasByIds, type Idea } from "@/lib/ideas";
 import { listSaved, setSaved } from "@/lib/social/saves";
 import { fieldColor } from "@/lib/fields";
 
-// Your library: the title and whose it is, how much you've written, the document you were last in, and the
-// rest as boxes you can search, filter and sort.
-// Headed the way LaTeX would write it: \draft[physics] while it's private, \paper[physics] once it's out.
+// Your library: the title and whose it is, how much you've written, the document you were last in, and then every
+// document, one line each, newest edit first: drafts, published papers, and published papers whose draft has moved
+// on ("unpublished changes"). Which is which comes from the database (lib/publications/status.ts).
 // A .tex file from elsewhere can be brought in (the button, or drop it anywhere on the page), and the papers
 // and ideas you've saved on Discover are kept under "saved".
 
-// "dec 6" this year, "dec 6, 2025" before.
-function shortDate(ms: number) {
-  const d = new Date(ms);
-  const thisYear = d.getFullYear() === new Date().getFullYear();
-  return d.toLocaleDateString("en-US", thisYear ? { month: "short", day: "numeric" } : { month: "short", day: "numeric", year: "numeric" }).toLowerCase();
-}
+const FOCUS = "outline-none focus-visible:outline focus-visible:outline-1 focus-visible:outline-offset-2 focus-visible:outline-accent";
 // "just now", "3 hours ago", "yesterday", then the date.
 function ago(ms: number, now: number) {
   const min = Math.round((now - ms) / 60_000);
@@ -61,77 +60,162 @@ async function duplicateDocument(doc: TheoremDocument) {
   await documentStore.save({ ...doc, id: crypto.randomUUID(), createdAt: now, updatedAt: now, metadata: { ...doc.metadata, title: `${doc.metadata.title} (copy)` }, design: { ...doc.design } });
 }
 
-type Row = { doc: TheoremDocument; slug: string | undefined; words: number; title: string };
+type Row = { doc: TheoremDocument; live: LiveCopy | undefined; status: Status; words: number; title: string; kind: TemplateKind };
 
-function Head({ row }: { row: Row }) {
-  const field = row.doc.metadata.field;
+function statusWords(row: Row) {
+  if (row.status === "unknown") return "status unknown";
+  if (!row.live) return "draft";
+  return `published ${shortDate(row.live.publishedAt)}${row.status === "changed" ? ", unpublished changes" : ""}`;
+}
+
+// "just now", "12m ago", "2h ago", "yesterday", "3d ago", then the date.
+function agoShort(ms: number, now: number) {
+  const min = Math.round((now - ms) / 60_000);
+  if (min < 2) return "just now";
+  if (min < 60) return `${min}m ago`;
+  if (min < 60 * 24) return `${Math.round(min / 60)}h ago`;
+  if (min < 60 * 48) return "yesterday";
+  if (min < 60 * 24 * 7) return `${Math.round(min / (60 * 24))}d ago`;
+  return shortDate(ms);
+}
+
+type Action = { label: string; href?: string; run?: () => Promise<void> | void; confirm?: { question: string; yes: string }; danger?: boolean };
+
+const ITEM = "flex min-h-10 w-full items-center px-3.5 text-left font-mono text-[13px] lowercase text-soft outline-none transition-colors hover:bg-panel hover:text-paper focus-visible:bg-panel focus-visible:text-paper";
+
+// The row's actions, folded into one menu so the row stays a line of text. Arrow keys move through it, Escape
+// closes it; delete and unpublish ask first, in the menu itself.
+function RowMenu({ title, actions }: { title: string; actions: Action[] }) {
+  const [open, setOpen] = useState(false);
+  const [asking, setAsking] = useState<Action | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [failed, setFailed] = useState("");
+  const box = useRef<HTMLDivElement>(null);
+  const button = useRef<HTMLButtonElement>(null);
+  const close = (refocus = false) => {
+    setOpen(false);
+    setAsking(null);
+    setFailed("");
+    if (refocus) button.current?.focus();
+  };
+  useEffect(() => {
+    if (!open) return;
+    box.current?.querySelector<HTMLElement>("[role=menuitem]")?.focus();
+    const away = (e: PointerEvent) => !box.current?.contains(e.target as Node) && close();
+    document.addEventListener("pointerdown", away);
+    return () => document.removeEventListener("pointerdown", away);
+  }, [open, asking]);
+  async function act(a: Action) {
+    if (a.confirm && asking !== a) return setAsking(a);
+    if (!a.run) return;
+    setBusy(true);
+    setFailed("");
+    try {
+      await a.run();
+      close();
+    } catch (e) {
+      setFailed(e instanceof Error ? e.message : "That didn't work. Try again.");
+    } finally {
+      setBusy(false);
+    }
+  }
+  const keys = (e: React.KeyboardEvent) => {
+    if (e.key === "Escape") return close(true);
+    if (e.key !== "ArrowDown" && e.key !== "ArrowUp" && e.key !== "Home" && e.key !== "End") return;
+    e.preventDefault();
+    const items = [...(box.current?.querySelectorAll<HTMLElement>("[role=menuitem]") ?? [])];
+    const at = items.indexOf(document.activeElement as HTMLElement);
+    const next = e.key === "Home" ? 0 : e.key === "End" ? items.length - 1 : (at + (e.key === "ArrowDown" ? 1 : -1) + items.length) % items.length;
+    items[next]?.focus();
+  };
   return (
-    <span>
-      <span className="text-muted">{row.slug ? "\\paper" : "\\draft"}</span>
-      {field && (
-        <>
-          <span className="text-muted">[</span>
-          <span style={{ color: fieldColor(field) }}>{field.toLowerCase()}</span>
-          <span className="text-muted">]</span>
-        </>
+    <div ref={box} className={`relative ${open ? "z-30" : "z-10"}`} onKeyDown={keys}>
+      <button
+        ref={button}
+        type="button"
+        aria-haspopup="menu"
+        aria-expanded={open}
+        aria-label={`Actions for ${title}`}
+        title="More"
+        onClick={() => (open ? close() : setOpen(true))}
+        className={`flex h-11 w-11 items-center justify-center text-muted transition-colors hover:text-paper ${FOCUS} ${open ? "text-paper" : ""}`}
+      >
+        <svg width="16" height="4" viewBox="0 0 16 4" aria-hidden="true">
+          <circle cx="2" cy="2" r="1.5" fill="currentColor" />
+          <circle cx="8" cy="2" r="1.5" fill="currentColor" />
+          <circle cx="14" cy="2" r="1.5" fill="currentColor" />
+        </svg>
+      </button>
+      {open && (
+        <div role="menu" aria-label={`Actions for ${title}`} className="absolute right-0 top-full z-30 mt-1 w-60 border border-rule-strong bg-ink py-1.5 shadow-[0_12px_32px_rgba(0,0,0,0.28)]">
+          {asking ? (
+            <div className="px-3.5 pb-1.5 pt-1">
+              <p className="font-mono text-[12.5px] leading-5 text-soft">{asking.confirm!.question}</p>
+              <div className="mt-2.5 flex items-center gap-2">
+                <button type="button" role="menuitem" disabled={busy} onClick={() => act(asking)} className={`border px-2.5 py-1.5 font-mono text-[12.5px] lowercase transition-colors disabled:opacity-50 ${FOCUS} ${asking.danger ? "border-error text-error hover:bg-error hover:text-ink" : "border-accent text-accent hover:bg-accent hover:text-ink"}`}>
+                  {busy ? "one moment…" : asking.confirm!.yes}
+                </button>
+                <button type="button" role="menuitem" disabled={busy} onClick={() => setAsking(null)} className={`border border-rule px-2.5 py-1.5 font-mono text-[12.5px] lowercase text-soft transition-colors hover:border-accent hover:text-accent ${FOCUS}`}>
+                  keep it
+                </button>
+              </div>
+            </div>
+          ) : (
+            actions.map((a) =>
+              a.href ? (
+                <Link key={a.label} href={a.href} role="menuitem" className={ITEM} onClick={() => close()}>
+                  {a.label}
+                </Link>
+              ) : (
+                <button key={a.label} type="button" role="menuitem" disabled={busy} onClick={() => act(a)} className={`${ITEM} ${a.danger ? "hover:!text-error focus-visible:!text-error" : ""}`}>
+                  {a.label}
+                </button>
+              ),
+            )
+          )}
+          {failed && <p className={`px-3.5 pt-1.5 ${ERROR}`} role="alert">{failed}</p>}
+        </div>
       )}
-    </span>
+    </div>
   );
 }
 
-function DocumentBox({ row, now, onDuplicate, onDelete }: { row: Row; now: number; onDuplicate: () => void; onDelete: () => void }) {
-  const [confirming, setConfirming] = useState(false);
-  const { doc, slug } = row;
-  const abstract = doc.metadata.abstract.trim();
-  const graphs = doc.graphs?.list.length ?? 0;
-  const open = `/documents/${doc.id}`;
+// One document, one line: its title (the whole row opens it), its kind, its status and when it was last edited,
+// and a menu for the rest.
+function DocumentRow({ row, now, actions }: { row: Row; now: number; actions: Action[] }) {
+  const open = `/documents/${row.doc.id}`;
+  const status = (
+    <span className="flex items-start gap-2">
+      <span className="flex h-[1.5em] items-center">
+        <StatusMark status={row.status} />
+      </span>
+      <span className={row.status === "draft" || row.status === "unknown" ? "text-muted" : "text-soft"}>{statusWords(row)}</span>
+    </span>
+  );
+  const kind = (
+    <span className="flex items-center gap-2">
+      <KindMark kind={row.kind} size={8} />
+      {row.kind}
+    </span>
+  );
   return (
-    <article className="locus-box flex flex-col px-5 pb-3 pt-4" style={{ "--field": doc.metadata.field ? fieldColor(doc.metadata.field) : "var(--color-rule-strong)" } as CSSProperties}>
-      <div className="flex items-baseline justify-between gap-4 font-mono text-[13px]">
-        <Head row={row} />
-        <span className="shrink-0 text-muted">edited {ago(doc.updatedAt, now)}</span>
-      </div>
-      <Link href={open} className="mt-3 w-fit max-w-full text-[24px] leading-tight text-paper underline-offset-[5px] hover:underline">
-        <MathText inline text={row.title} />
-      </Link>
-      {abstract && <MathText inline text={abstract} className="mt-2 line-clamp-2 text-[15.5px] leading-7 text-soft" />}
-      <p className="mt-3 font-mono text-[12px] text-muted">
-        {row.words.toLocaleString()} {row.words === 1 ? "word" : "words"}
-        {graphs > 0 && `, ${graphs} ${graphs === 1 ? "graph" : "graphs"}`}, started {shortDate(doc.createdAt)}
-      </p>
-      <div className="mt-auto flex flex-wrap items-center gap-x-5 gap-y-2 pt-3.5">
-        <Link href={open} className="font-mono text-[13px] text-accent underline-offset-4 hover:underline">
-          open
+    <li className="group relative grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 border-b border-rule py-3.5 transition-colors hover:bg-panel/60 md:grid-cols-[minmax(0,1fr)_minmax(0,20.5rem)_7.5rem_auto] md:gap-x-6 md:py-3">
+      <div className="min-w-0 md:pl-3">
+        <Link href={open} className={`block truncate text-[20px] leading-snug text-paper after:absolute after:inset-0 group-hover:underline group-hover:underline-offset-[5px] ${FOCUS}`}>
+          <MathText inline text={row.title} />
         </Link>
-        {slug ? (
-          <Link href={`/p/${slug}`} className="flex items-center gap-2 font-mono text-[12.5px] text-soft underline-offset-4 transition-colors hover:text-paper hover:underline">
-            <span className="h-1.5 w-1.5 rounded-full bg-hue-green" />
-            published, read it
-          </Link>
-        ) : (
-          <span className="font-mono text-[12.5px] text-muted">private</span>
-        )}
-        <span className="ml-auto flex items-center gap-4">
-          <button type="button" className={SMALL} onClick={onDuplicate}>
-            duplicate
-          </button>
-          {confirming ? (
-            <>
-              <button type="button" className={`${SMALL} !text-error`} onClick={onDelete}>
-                delete for good
-              </button>
-              <button type="button" className={SMALL} onClick={() => setConfirming(false)}>
-                keep
-              </button>
-            </>
-          ) : (
-            <button type="button" className={SMALL} onClick={() => setConfirming(true)}>
-              delete
-            </button>
-          )}
-        </span>
+        <div className="mt-1 flex flex-wrap items-center gap-x-4 gap-y-1 font-mono text-[12.5px] text-muted">
+          {kind}
+          <span className="md:hidden">edited {agoShort(row.doc.updatedAt, now)}</span>
+          <span className="w-full md:hidden">{status}</span>
+        </div>
       </div>
-    </article>
+      <div className="hidden font-mono text-[12.5px] md:block">{status}</div>
+      <div className="hidden font-mono text-[12.5px] text-muted md:block">edited {agoShort(row.doc.updatedAt, now)}</div>
+      <div className="self-start md:self-center">
+        <RowMenu title={row.title} actions={actions} />
+      </div>
+    </li>
   );
 }
 
@@ -189,9 +273,10 @@ export default function LibraryPage() {
   const [browserOnlyCount, setBrowserOnlyCount] = useState(0); // signed in: documents still only in this browser
   const [moving, setMoving] = useState(false);
   const [moveError, setMoveError] = useState("");
-  const [publishedSlugs, setPublishedSlugs] = useState<Map<string, string>>(new Map()); // documentId → slug
+  const [live, setLive] = useState<Map<string, LiveCopy> | null>(new Map()); // documentId → its publication; null = couldn't ask
   const [now, setNow] = useState(0); // when the list was read: "3 hours ago" counts back from here
   const [show, setShow] = useState<"all" | "drafts" | "published" | "saved">("all");
+  const [note, setNote] = useState(""); // what the last row action did, for screen readers
   const [owner, setOwner] = useState<{ id: string; name: string } | null>(null); // whose library (signed in): for the bookplate
   const [savedPosts, setSavedPosts] = useState<SavedPost[]>([]); // papers and ideas you kept to read later, on Discover
   const [importing, setImporting] = useState(false);
@@ -200,7 +285,6 @@ export default function LibraryPage() {
   const [dragging, setDragging] = useState(false); // a file is being held over the page
   const fileInput = useRef<HTMLInputElement>(null);
   const router = useRouter();
-  const [sort, setSort] = useState<"edited" | "title" | "longest">("edited");
   const [query, setQuery] = useState("");
 
   async function refresh() {
@@ -208,7 +292,7 @@ export default function LibraryPage() {
     const isSignedIn = !!data.session;
     setSignedIn(isSignedIn);
     setBrowserOnlyCount(isSignedIn ? (await indexedDbStore.list()).length : 0);
-    setPublishedSlugs(isSignedIn ? await getPublishedSlugsByDocument().catch(() => new Map<string, string>()) : new Map());
+    setLive(isSignedIn ? await getLiveCopies().catch(() => null) : new Map());
     setDocuments(await documentStore.list());
     setNow(clock());
     // What you saved on Discover (the posts themselves are looked up by id; ones since deleted drop out).
@@ -327,20 +411,52 @@ export default function LibraryPage() {
     await duplicateDocument(doc);
     refresh();
   }
-  async function remove(id: string) {
-    await documentStore.remove(id);
+  async function remove(row: Row) {
+    await documentStore.remove(row.doc.id);
+    setNote(`deleted “${row.title}”.`);
     refresh();
   }
+  // Take the paper down; the draft stays, as it is.
+  async function takeDown(row: Row) {
+    const publication = await getPublicationForDocument(row.doc.id);
+    if (publication) await unpublish(publication);
+    setNote(`unpublished “${row.title}”. the draft is still here.`);
+    refresh();
+  }
+  function actionsFor(row: Row): Action[] {
+    const open = `/documents/${row.doc.id}`;
+    const copy: Action = { label: "duplicate", run: () => duplicate(row.doc) };
+    if (row.status === "unknown") return [{ label: "open", href: open }, copy]; // (not knowing, nothing that could take a paper down)
+    if (!row.live)
+      return [
+        { label: "open", href: open },
+        copy,
+        { label: "delete", danger: true, run: () => remove(row), confirm: { question: "sure? this deletes the draft for good.", yes: "delete" } },
+      ];
+    return [
+      { label: "open draft", href: open },
+      { label: "view live version", href: `/p/${row.live.slug}` },
+      ...(row.status === "changed" ? [{ label: "update publication", href: `${open}?update=1` }] : []),
+      { label: "unpublish", danger: true, run: () => takeDown(row), confirm: { question: "sure? the paper comes down. your draft stays.", yes: "unpublish" } },
+      copy,
+    ];
+  }
 
-  const rows: Row[] = (documents ?? []).map((doc) => ({ doc, slug: publishedSlugs.get(doc.id), words: countWords(doc.source), title: doc.metadata.title.trim() || "Untitled" }));
-  const published = rows.filter((r) => r.slug).length;
+  const rows: Row[] = (documents ?? [])
+    .map((doc) => {
+      const copy = live?.get(doc.id);
+      const status: Status = !live ? "unknown" : !copy ? "draft" : hasUnpublishedChanges(doc, copy) ? "changed" : "published";
+      return { doc, live: copy, status, words: countWords(doc.source), title: doc.metadata.title.trim() || "Untitled", kind: kindOfDocument(doc) };
+    })
+    .sort((a, b) => b.doc.updatedAt - a.doc.updatedAt);
+  const published = rows.filter((r) => r.live).length;
+  const drafts = rows.filter((r) => r.status === "draft").length;
   const words = rows.reduce((sum, r) => sum + r.words, 0);
   const last = rows[0]; // the store lists the most recently edited first
   const needle = query.trim().toLowerCase();
   const listed = rows
-    .filter((r) => (show === "all" ? true : show === "published" ? !!r.slug : !r.slug))
-    .filter((r) => !needle || `${r.title} ${r.doc.metadata.abstract} ${r.doc.metadata.field}`.toLowerCase().includes(needle))
-    .sort((a, b) => (sort === "title" ? a.title.localeCompare(b.title) : sort === "longest" ? b.words - a.words : b.doc.updatedAt - a.doc.updatedAt));
+    .filter((r) => (show === "all" ? true : show === "published" ? !!r.live : r.status === "draft"))
+    .filter((r) => !needle || `${r.title} ${r.doc.metadata.abstract} ${r.doc.metadata.field} ${r.kind}`.toLowerCase().includes(needle));
   const count = rows.length;
   const savedListed = savedPosts.filter((x) => !needle || (x.kind === "paper" ? `${x.p.title} ${x.p.authorName} ${x.p.field} ${x.p.abstract}` : `${x.idea.body} ${x.idea.authorName} ${x.idea.field}`).toLowerCase().includes(needle));
 
@@ -371,8 +487,8 @@ export default function LibraryPage() {
             <dl className="mt-8 flex flex-wrap gap-x-10 gap-y-4">
               {[
                 [documents === null ? "…" : count, count === 1 ? "document" : "documents"],
-                [documents === null ? "…" : published, "published"],
-                [documents === null ? "…" : count - published, count - published === 1 ? "draft" : "drafts"],
+                [documents === null ? "…" : live ? published : "?", "published"],
+                [documents === null ? "…" : live ? drafts : "?", drafts === 1 ? "draft" : "drafts"],
                 [documents === null ? "…" : words.toLocaleString(), "words"],
               ].map(([n, label]) => (
                 <div key={label}>
@@ -456,21 +572,13 @@ export default function LibraryPage() {
           </div>
         )}
 
-        {documents !== null && count === 0 && (
-          <div className="mt-10">
-            <h2 className="max-w-3xl text-[28px] leading-[1.15] text-paper sm:text-[36px]">your first paper is a few lines away.</h2>
-            <p className="mt-3 max-w-[60ch] text-[16px] leading-7 text-soft">Start a blank document, pick a template, or bring in a .tex file you already have. Everything you write here typesets as you type.</p>
-            <div className="mt-6 flex flex-wrap items-center gap-x-5 gap-y-3">
-              <Link href="/create" className={PRIMARY}>
-                start your first
-              </Link>
-              <Link href="/templates" className={BUTTON}>
-                from a template
-              </Link>
-              <button type="button" className={BUTTON} disabled={importing} onClick={() => fileInput.current?.click()}>
-                import .tex
-              </button>
-            </div>
+        {/* No documents at all: one sentence, one button. */}
+        {documents !== null && count === 0 && savedPosts.length === 0 && (
+          <div className="mt-12 flex flex-wrap items-center gap-x-6 gap-y-4 border-t border-rule pt-8">
+            <p className="text-[19px] text-soft">your first paper is a few lines away.</p>
+            <Link href="/create" className={PRIMARY}>
+              \create
+            </Link>
           </div>
         )}
 
@@ -493,29 +601,36 @@ export default function LibraryPage() {
 
         {(count > 0 || savedPosts.length > 0) && (
           <>
-            {/* find, filter, sort */}
+            {/* the tabs, with how many each holds, and find */}
             <div className="sticky top-0 z-20 mt-8 flex flex-col border-y border-rule bg-ink sm:flex-row sm:items-center">
-              <label className="flex items-center gap-2 border-b border-rule py-3 font-mono text-[14px] text-muted sm:w-64 sm:shrink-0 sm:self-stretch sm:border-b-0 sm:border-r sm:py-0 sm:pr-5">
+              <div className="flex min-w-0 flex-1 items-center gap-6 overflow-x-auto py-3.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+                {(signedIn ? (["all", "drafts", "published", "saved"] as const) : (["all", "drafts", "published"] as const)).map((t) => (
+                  <button key={t} type="button" aria-pressed={show === t} onClick={() => setShow(t)} className={`${TAB} ${FOCUS} ${show === t ? "text-paper underline decoration-2" : "text-muted hover:text-paper"}`}>
+                    {t === "saved" ? "read later" : t}{" "}
+                    <span className="font-mono text-[13px] font-normal tabular-nums text-muted">
+                      {documents === null ? "…" : t === "all" ? count : t === "published" ? (live ? published : "?") : t === "saved" ? savedPosts.length : live ? drafts : "?"}
+                    </span>
+                  </button>
+                ))}
+              </div>
+              <label className="flex items-center gap-2 border-t border-rule py-3 font-mono text-[14px] text-muted sm:w-64 sm:shrink-0 sm:self-stretch sm:border-l sm:border-t-0 sm:py-0 sm:pl-5">
                 <span className="shrink-0">\find{"{"}</span>
                 <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="a title, a field" aria-label="Find a document" className="min-w-0 flex-1 bg-transparent text-paper outline-none placeholder:text-muted" />
                 <span>{"}"}</span>
               </label>
-              <div className="flex min-w-0 flex-1 items-center gap-5 overflow-x-auto py-3.5 [scrollbar-width:none] sm:pl-5 [&::-webkit-scrollbar]:hidden">
-                {(signedIn ? (["all", "drafts", "published", "saved"] as const) : (["all", "drafts", "published"] as const)).map((t) => (
-                  <button key={t} type="button" aria-pressed={show === t} onClick={() => setShow(t)} className={`${TAB} ${show === t ? "text-paper underline decoration-2" : "text-muted hover:text-paper"}`}>
-                    {t === "saved" ? "read later" : t} <span className="font-mono text-[13px] font-normal text-muted">{t === "all" ? count : t === "published" ? published : t === "saved" ? savedPosts.length : count - published}</span>
-                  </button>
-                ))}
-                <span className={`ml-auto flex shrink-0 items-center gap-3 font-mono text-[12.5px] text-muted ${show === "saved" ? "invisible" : ""}`}>
-                  sort
-                  {(["edited", "title", "longest"] as const).map((s) => (
-                    <button key={s} type="button" aria-pressed={sort === s} onClick={() => setSort(s)} className={sort === s ? "text-accent" : "hover:text-paper"}>
-                      {s}
-                    </button>
-                  ))}
-                </span>
-              </div>
             </div>
+
+            {live === null && show !== "saved" && (
+              <p className={`mt-4 ${ERROR}`} role="alert">
+                % couldn&apos;t check which of these are published.{" "}
+                <button type="button" onClick={refresh} className="underline underline-offset-4">
+                  \retry
+                </button>
+              </p>
+            )}
+            <p className="sr-only" role="status">
+              {note}
+            </p>
 
             {show === "saved" ? (
               savedPosts.length === 0 ? (
@@ -532,14 +647,23 @@ export default function LibraryPage() {
                   ))}
                 </div>
               )
-            ) : listed.length === 0 ? (
-              <p className={`py-10 ${HINT}`}>% nothing here matches{needle ? ` “${query.trim()}”` : ""}.</p>
-            ) : (
-              <div className="mt-5 grid items-stretch gap-4 md:grid-cols-2">
-                {listed.map((row) => (
-                  <DocumentBox key={row.doc.id} row={row} now={now} onDuplicate={() => duplicate(row.doc)} onDelete={() => remove(row.doc.id)} />
-                ))}
+            ) : count === 0 ? (
+              <div className="mt-8 flex flex-wrap items-center gap-x-6 gap-y-4">
+                <p className="text-[19px] text-soft">your first paper is a few lines away.</p>
+                <Link href="/create" className={PRIMARY}>
+                  \create
+                </Link>
               </div>
+            ) : listed.length === 0 ? (
+              <p className="py-8 text-[16px] text-soft">
+                {needle ? `nothing here matches “${query.trim()}”.` : show === "drafts" ? "no drafts: everything here is published." : "nothing published yet."}
+              </p>
+            ) : (
+              <ul aria-label={show === "all" ? "Your documents" : show === "drafts" ? "Your drafts" : "Your published papers"}>
+                {listed.map((row) => (
+                  <DocumentRow key={row.doc.id} row={row} now={now} actions={actionsFor(row)} />
+                ))}
+              </ul>
             )}
           </>
         )}
