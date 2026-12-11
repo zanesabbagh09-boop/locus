@@ -437,7 +437,7 @@ export default function Home() {
   const modes = (myUserId ? ["all", "top", "following", "controversial"] : ["all", "top", "controversial"]) as FeedMode[];
   const bar = (
     <div className="pt-12">
-      <header className="flex flex-wrap items-end justify-between gap-x-8 gap-y-4">
+      <header className="locus-bell-clear flex flex-wrap items-end justify-between gap-x-8 gap-y-4">
         <div>
           <h2 className="text-[34px] font-semibold leading-[1.1] text-paper sm:text-[40px]">{searching ? "search" : feedMode === "all" ? "new papers" : MODE_NAME[feedMode]}</h2>
         </div>

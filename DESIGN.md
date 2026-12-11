@@ -292,7 +292,7 @@ Typed, not pressed: commands in IBM Plex Mono.
 A bare 1px `rule` box, transparent, `paper` text at 16px, `muted` placeholder, 10px 12px (12px 16px on sign-in). Focus turns the border `accent`; no glow, no fill. On phones, every field is at least 16px so iOS doesn't zoom.
 
 ### Navigation
-A list of `\commands` in IBM Plex Mono, `muted` until hovered or active; the active item turns `paper` (with `aria-current` for screen readers), and nothing else marks it. `\locus` is one entry; its garden is a view on the same page. Notifications are a bell (the post row's line style) pinned to the window's top right, and in the top bar on phones: a red circle with a white count (1 to 9+) when something is unread, and an `aria-label` that says how many. The site also answers to a command line: press `\` anywhere.
+A list of `\commands` in IBM Plex Mono, `muted` until hovered or active; the active item turns `paper` (with `aria-current` for screen readers), and nothing else marks it. `\locus` is one entry; its garden is a view on the same page. Notifications are a bell (the post row's line style) pinned to the window's top right, and in the top bar on phones: a red circle with a white count (1 to 9+) when something is unread, and an `aria-label` that says how many. Whatever else reaches the top right corner leaves it room (`.locus-bell-clear`, `.locus-bell-below`). The site also answers to a command line: press `\` anywhere.
 
 ### Blueprint Box (signature)
 Any box drawn "the same way" (`.locus-box`): sign-in, settings, the reading page's panels: a 1px `rule-strong` outline, with two 16px corner marks (3px, top-left and bottom-right) in the field's hue. Hover tints the border and a 7% wash in that hue. Dashed means an open problem.

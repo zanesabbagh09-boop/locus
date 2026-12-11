@@ -21,6 +21,7 @@ export default function NotificationBell({ active = false, floating = false, cla
     <Link
       href="/notifications"
       aria-label={label}
+      data-bell={floating ? "" : undefined}
       title={label}
       aria-current={active ? "page" : undefined}
       className={`${floating ? "fixed right-5 top-5 z-50 hidden lg:flex" : "relative flex"} h-10 w-10 shrink-0 items-center justify-center border bg-ink transition-colors ${active ? "border-accent text-paper" : "border-rule-strong text-soft hover:border-accent hover:text-paper"} ${className}`}

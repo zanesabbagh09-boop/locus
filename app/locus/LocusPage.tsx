@@ -542,7 +542,7 @@ function PlantView() {
 
         {/* the panel: arrangement, colors, what's shown, motion */}
         {model && !tour && (
-          <div className="absolute right-3 top-3 sm:right-5 sm:top-5">
+          <div className="locus-bell-below absolute right-3 top-3 sm:right-5 sm:top-5">
             {!open ? (
               <button type="button" onClick={() => setPanel(true)} className={`${PANEL} px-3 py-1.5 font-mono text-[12px] text-soft hover:text-accent`}>
                 view ›

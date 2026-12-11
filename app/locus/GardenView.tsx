@@ -152,7 +152,7 @@ export default function GardenView() {
 
         {/* the plant that's chosen, and the thing picked on it */}
         {plot && (
-          <aside aria-label="The chosen plant" className={`${PANEL} locus-fade-fast absolute right-4 top-4 w-[min(300px,calc(100%-2rem))] p-4 sm:right-6 sm:top-5`}>
+          <aside aria-label="The chosen plant" className={`${PANEL} locus-fade-fast locus-bell-below absolute right-4 top-4 w-[min(300px,calc(100%-2rem))] p-4 sm:right-6 sm:top-5`}>
             <div className="flex items-start justify-between gap-3">
               <p className="font-mono text-[11px] text-muted">{"\\plant"}</p>
               <button type="button" onClick={() => choose(null)} aria-label="Back to the whole garden" title="Back to the whole garden (Esc)" className="-mt-1 px-1 font-mono text-[14px] text-muted hover:text-paper">

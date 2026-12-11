@@ -329,7 +329,7 @@ function Paper({
     <article className="mx-auto max-w-[1180px] px-6 pb-24 pt-10 lg:px-12 lg:pt-14" style={{ "--field": color, "--tone": color } as CSSProperties}>
       {/* \paper[field], when, its number on locus, the title and who wrote it */}
       <header>
-        <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1 font-mono text-[13px]">
+        <div className="locus-bell-clear flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1 font-mono text-[13px]">
           <span>
             <span className="text-muted">{"\\paper"}</span>
             <span className="text-muted">[</span>

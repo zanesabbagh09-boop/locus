@@ -436,7 +436,7 @@ export default function LibraryPage() {
 
         {/* Signed out: say where the documents live, and how to keep them */}
         {!signedIn && documents !== null && (
-          <div className="mt-8 flex flex-wrap items-center justify-between gap-x-6 gap-y-3 border border-rule px-4 py-3">
+          <div className="mt-8 flex flex-wrap items-center gap-x-6 gap-y-3">
             <p className="text-[15px] text-soft">These live only in this browser.</p>
             <Link href="/sign-in" className={BUTTON}>
               sign in to keep them on every device

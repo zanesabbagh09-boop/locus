@@ -330,3 +330,10 @@ body {
 @media (prefers-reduced-motion: reduce) {
   .locus-flame { animation: none; }
 }
+
+/* The floating bell (top right, from lg up, signed in) sits over the page: rows that reach the top right corner
+   leave it room, and \locus's view panel starts under it. Unlayered, so it wins over utilities. */
+@media (min-width: 64rem) {
+  body:has([data-bell]) .locus-bell-clear { padding-right: 3.5rem; }
+  body:has([data-bell]) .locus-bell-below { top: 4.5rem; }
+}
