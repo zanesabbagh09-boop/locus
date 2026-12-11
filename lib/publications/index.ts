@@ -81,6 +81,7 @@ async function fragmentsOf(source: string): Promise<Fragment[]> {
 }
 
 // The database row shape (snake_case), loosely typed.
+// eslint-disable-next-line @typescript-eslint/no-explicit-any -- a database row, checked field by field below
 type Row = Record<string, any>;
 
 function toSummary(row: Row): PublicationSummary {

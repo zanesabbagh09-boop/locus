@@ -12,6 +12,11 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // Not ours to lint: vendored engines copied into public/ (pdf.js by postinstall, siglum) and the design
+    // tooling under .claude/.
+    "public/pdfjs/**",
+    "public/siglum/**",
+    ".claude/**",
   ]),
 ]);
 

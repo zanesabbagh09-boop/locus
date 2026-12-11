@@ -1,0 +1,37 @@
+# On every push and pull request: lint, typecheck, the database checks (the migrations rebuilt in memory and
+# the row-level rules tried as two fake users; no Supabase project involved), and a production build.
+# Needs no secrets: the build runs without Supabase's keys (pages that read the database just come up empty).
+name: ci
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      NEXT_TELEMETRY_DISABLED: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - name: lint
+        run: npm run lint
+      - name: typecheck
+        run: npm run typecheck
+      - name: database (migrations + row-level security)
+        run: npm run test:db
+      - name: build
+        run: npm run build

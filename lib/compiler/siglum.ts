@@ -13,10 +13,11 @@ function getEngine(): Promise<SiglumCompiler> {
       // Load the .xz decompressor through Next.js's bundler and put it where
       // Siglum looks first (window.xzwasm). Otherwise Siglum loads it with a
       // <script> tag, which collides with Monaco's AMD loader and hangs forever.
-      if (!(window as any).xzwasm?.XzReadableStream) {
+      const w = window as Window & { xzwasm?: { XzReadableStream?: unknown } };
+      if (!w.xzwasm?.XzReadableStream) {
         // @ts-expect-error xzwasm ships no TypeScript types
         const xz = await import("xzwasm");
-        (window as any).xzwasm = xz.XzReadableStream ? xz : xz.default;
+        w.xzwasm = xz.XzReadableStream ? xz : xz.default;
       }
 
       // Imported here, not at the top, so it only ever loads in the browser.

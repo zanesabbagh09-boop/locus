@@ -13,6 +13,7 @@ export type Idea = {
 
 export const IDEA_MAX_LENGTH = 1000; // must match the database rule
 
+// eslint-disable-next-line @typescript-eslint/no-explicit-any -- a database row, checked field by field below
 type Row = Record<string, any>;
 
 function toIdea(row: Row): Idea {

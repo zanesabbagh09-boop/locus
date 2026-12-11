@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import Link from "next/link";
 import Avatar from "@/components/Avatar";
 import { Icon, IconButton } from "@/components/PostActions";
@@ -34,11 +35,12 @@ export default function DiscoverSidebar({
   followees: Set<string>;
   onFollowees: (next: Set<string>) => void;
 }) {
+  const [now] = useState(Date.now); // (when the page opened: "this week" needn't move while you read)
   const score = (p: SidebarPost) => endorsements[postKey(p.kind, p.id)]?.count ?? 0;
   const talk = (p: SidebarPost) => comments[postKey(p.kind, p.id)] ?? 0;
 
   // Trending: this week's posts by upvotes, then comments. A quiet week shows the newest.
-  const recent = posts.filter((p) => Date.now() - p.date < WEEK);
+  const recent = posts.filter((p) => now - p.date < WEEK);
   const trending = (recent.some((p) => score(p) + talk(p) > 0) ? [...recent].sort((a, b) => score(b) - score(a) || talk(b) - talk(a)) : [...posts]).slice(0, 5);
 
   // Authors to follow: people you don't follow yet, by upvotes their work has received.
