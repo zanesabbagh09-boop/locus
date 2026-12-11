@@ -1,12 +1,11 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
-import MiniLocus from "@/components/MiniLocus";
 import { documentStore } from "@/lib/documents";
 import { texToPlain } from "@/lib/tex/plain";
 
-// What fills the middle of the sidebar: the documents you were last writing, the plant of everything (small), and a tip.
+// What fills the middle of the sidebar: the documents you were last writing.
 
 type Recent = { id: string; title: string; at: number };
 // Kept for a little while: the sidebar is drawn again on every page, and the list rarely changes.
@@ -58,44 +57,6 @@ export function SidebarRecent() {
           </li>
         ))}
       </ul>
-    </div>
-  );
-}
-
-
-// The plant of everything, small (the same data as \locus): a ring marks where the page you're on lives
-// on it. Press it for the whole map. Only when the window is tall enough, and not on the map's own page.
-export function SidebarBloom() {
-  const [at, setAt] = useState<{ path: string; tall: boolean } | null>(null);
-  const [room, setRoom] = useState(false); // is there room for it under what's above? (it takes what's left)
-  const box = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    const media = window.matchMedia("(min-height: 820px) and (min-width: 1024px)");
-    const read = () => setAt({ path: window.location.pathname, tall: media.matches });
-    const frame = requestAnimationFrame(read);
-    media.addEventListener("change", read);
-    return () => {
-      cancelAnimationFrame(frame);
-      media.removeEventListener("change", read);
-    };
-  }, []);
-  const wanted = !!at?.tall && !at.path.startsWith("/locus");
-  useEffect(() => {
-    const el = box.current;
-    if (!el || !wanted) return;
-    const measured = new ResizeObserver(() => setRoom(el.clientHeight >= 112));
-    measured.observe(el);
-    return () => measured.disconnect();
-  }, [wanted]);
-  if (!wanted || !at) return null;
-  return (
-    <div ref={box} className="mt-4 hidden max-h-[176px] min-h-0 flex-1 flex-col overflow-hidden [@media(min-height:820px)]:flex">
-      {room && (
-        <Link href="/locus" title="the locus of everything. the ring is where this page is on it." className="group flex min-h-0 flex-1 flex-col">
-          <MiniLocus path={at.path} detail={0.2} speed={0.7} className="min-h-0 w-full flex-1 border border-rule bg-ink transition-colors group-hover:border-accent" />
-          <span className="mt-1.5 shrink-0 font-mono text-[11.5px] text-muted transition-colors group-hover:text-accent">% you are here · \locus →</span>
-        </Link>
-      )}
     </div>
   );
 }

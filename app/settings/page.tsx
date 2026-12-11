@@ -5,7 +5,6 @@ import Link from "next/link";
 import SiteHeader from "@/components/SiteHeader";
 import SiteFooter from "@/components/SiteFooter";
 import Avatar from "@/components/Avatar";
-import { StepFlower } from "@/components/Petals";
 import FieldColorsSettings from "@/components/FieldColorsSettings";
 import { BUTTON, ERROR, HINT, LABEL, PRIMARY, SMALL } from "@/components/panelUi";
 import { createClient } from "@/lib/supabase/client";
@@ -15,9 +14,8 @@ import { cleanDetails, getMyProfile, removeMyAvatar, setMyAvatar, setMyBio, setM
 import { setEditorPrefs, useEditorPrefs, type EditorPrefs } from "@/lib/editorPrefs";
 import { followSystem, setTheme, useChosenTheme, useTheme, type Theme } from "@/lib/useTheme";
 
-// Settings: your profile, how locus looks, the editor's tabs, your account. Each a blueprint box.
-// Beside the title a flower with a petal for each part of your profile (photo, name, bio, affiliation,
-// location, website, ORCID): a bud while it's empty, open once it's filled in, as you type.
+// Settings: your profile, how locus looks, the editor's tabs, your account. Under the title, what your profile
+// still lacks (photo, name, bio, affiliation, location, website, ORCID), updated as you type.
 
 // 16px type in the boxes: phones zoom into anything smaller when you tap it.
 const FIELD =
@@ -334,7 +332,7 @@ export default function SettingsPage() {
     setMessage(null);
   };
 
-  // The flower: a petal for each part of the profile, open once it's filled in (as typed, before saving too).
+  // Each part of the profile, and whether it's filled in (as typed, before saving too).
   const parts: [string, boolean][] = [
     ["photo", !!me?.avatarUrl],
     ["name", !!name.trim()],
@@ -352,8 +350,8 @@ export default function SettingsPage() {
     <main className="min-h-screen bg-ink text-paper">
       <SiteHeader active="settings" />
       <section className="mx-auto max-w-[1080px] px-6 pb-24 pt-12 lg:px-12 lg:pt-16">
-        {/* the title, and your profile as a flower */}
-        <div className="grid items-center gap-x-12 gap-y-8 lg:grid-cols-[minmax(0,1fr)_340px]">
+        {/* the title */}
+        <div>
           <div className="min-w-0">
             <p className="font-mono text-[13px] text-muted">\settings</p>
             <h1 className="mt-5 text-5xl leading-none md:text-7xl">settings.</h1>
@@ -366,12 +364,16 @@ export default function SettingsPage() {
               ))}
             </nav>
           </div>
-          <figure className="flex flex-col items-center">
-            <StepFlower steps={parts.map(([label, done]) => ({ key: label, label, done }))} size={320} wide={6} title={`Your profile as a flower: ${filled} of ${parts.length} parts filled in`} />
-            <figcaption className={`mt-2 text-center ${HINT}`}>
-              {me === null ? "% sign in, and it opens as you fill in your profile." : filled === parts.length ? "% in full bloom: your profile is complete." : `% ${filled} of ${parts.length}. each part of your profile opens a petal.`}
-            </figcaption>
-          </figure>
+          {me && (
+            <p className={`mt-5 ${HINT}`}>
+              {filled === parts.length
+                ? "% your profile is complete."
+                : `% ${filled} of the ${parts.length} parts of your profile are filled in. still empty: ${parts
+                    .filter(([, done]) => !done)
+                    .map(([label]) => label)
+                    .join(", ")}.`}
+            </p>
+          )}
         </div>
 
         <div className="mt-10 flex max-w-[860px] flex-col gap-6">

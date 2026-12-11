@@ -14,7 +14,7 @@ export const MARK_SMALL = { stroke: 7, dot: 8 };
 
 export const markWeight = (size: number) => (size < MARK_SMALL_BELOW ? MARK_SMALL : MARK_LARGE);
 
-// One point of the curve for θ (also used by the about page's bloom, to gather its points onto the mark).
+// One point of the curve for θ.
 export function markPoint(theta: number, radius = MARK_RADIUS): [number, number] {
   const r = radius * Math.cos(MARK_K * theta);
   return [r * Math.cos(theta), r * Math.sin(theta)];

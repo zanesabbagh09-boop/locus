@@ -22,7 +22,7 @@ import { hueVar } from "@/lib/locus/dayColor";
 // its figure, the newest idea, other photos. Laid out like Are.na: the words on the left (two fifths), the
 // blocks on the right.
 // Ideas that build on a paper here sit under it (opened from "N ideas build on it"); an idea that builds on nothing
-// here is an entry of its own. Every entry carries id="post-…" and data-post, so the flower can find and light it.
+// here is an entry of its own. Every entry carries id="post-…" and data-post, so a link to /#post-… can find it.
 // Only the first few entries are drawn; more are added as you scroll near the end. `footer` shows once all are out.
 
 type Common = {

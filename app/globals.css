@@ -319,24 +319,8 @@ body {
 .group:hover > .locus-tip, .group:has(:focus-visible) > .locus-tip { opacity: 1; transition-delay: 0.25s; }
 .group:has(:focus-visible) > .locus-tip { transition-delay: 0s; }
 
-/* ---------- The flat flowers (components/Petals.tsx): petals open one after another ---------- */
-@keyframes locus-petal { from { transform: scale(0); } to { transform: scale(1); } }
-.locus-petal { transform-origin: 0 0; animation: locus-petal 0.7s cubic-bezier(0.3, 1.3, 0.5, 1) both; animation-delay: calc(var(--i, 0) * 55ms); transition: opacity 0.2s, fill-opacity 0.2s; }
-@media (prefers-reduced-motion: reduce) {
-  .locus-petal { animation: none; }
-}
-/* A step's petal (StepFlower): a short dashed bud until the step is done, then it grows out and fills. */
-.locus-step { scale: 0.62; fill-opacity: 0; stroke-dasharray: 2.2 2; transition: scale 0.5s cubic-bezier(0.3, 1.4, 0.5, 1), fill-opacity 0.35s, opacity 0.2s; }
-.locus-step[data-done="true"] { scale: 1; fill-opacity: 0.8; stroke-dasharray: none; }
-/* The whole flower turning slowly while something is on its way. */
-@keyframes locus-turn { to { rotate: 360deg; } }
-.locus-turn { transform-origin: 0 0; animation: locus-turn 9s linear infinite; }
 /* A blueprint box that holds a list or a form: it doesn't light up as a whole when pointed at. */
 .locus-box.locus-still:hover { border-color: var(--color-rule-strong); background-color: transparent; }
-@media (prefers-reduced-motion: reduce) {
-  .locus-step { transition: none; }
-  .locus-turn { animation: none; }
-}
 
 /* The scriptorium's candle (components/Scriptorium.tsx): a flame that leans and stretches, and its glow. */
 @keyframes locus-flame {

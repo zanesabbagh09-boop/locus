@@ -4,14 +4,13 @@ import { useEffect, useState, useSyncExternalStore, type FormEvent } from "react
 import Link from "next/link";
 import SiteHeader from "@/components/SiteHeader";
 import SiteFooter from "@/components/SiteFooter";
-import { StepFlower } from "@/components/Petals";
 import { BUTTON, ERROR, HINT, LABEL, PRIMARY, SMALL } from "@/components/panelUi";
 import { createClient } from "@/lib/supabase/client";
 import { carryNextThroughGoogle, nextAfterSignIn } from "@/lib/auth/next";
 
 // Signing in: with Google, or with a 6-digit code sent to your email (no passwords).
-// Beside the form a flower with six petals, one for each digit of the code: every digit you type opens one,
-// and the sixth signs you in. While Google is opening, or a code is on its way, the flower turns.
+// A line beside the form says how it's going (opening Google, sending the code, how many digits are in); the
+// sixth digit signs you in.
 
 // 16px type in the boxes: phones zoom into anything smaller when you tap it.
 const FIELD =
@@ -119,7 +118,7 @@ export default function SignInPage() {
     const { error } = await createClient().auth.verifyOtp({ email: email.trim(), token, type: "email" });
     if (error) {
       setEmailWorking(false);
-      setCode(""); // the petals close again: type the code once more
+      setCode(""); // type the code once more
       setEmailMessage(error.status === 429 ? "Too many attempts. Wait a minute, then try again." : "That code is wrong or has expired.");
       return;
     }
@@ -156,17 +155,8 @@ export default function SignInPage() {
           ? "% checking…"
           : "% sending your code…"
         : codeSent
-          ? `% ${opened} of ${DIGITS}. each digit opens a petal.`
-          : "% six petals, one for each digit of your code.";
-
-  const flower = (size: number) => (
-    <StepFlower
-      steps={Array.from({ length: DIGITS }, (_, i) => ({ key: String(i), done: i < opened }))}
-      turning={(working || emailWorking) && !done}
-      size={size}
-      title={`A flower with six petals, one for each digit of your code: ${opened} of ${DIGITS} open`}
-    />
-  );
+          ? `% ${opened} of ${DIGITS} digits.`
+          : "";
 
   return (
     <main className="min-h-screen bg-ink text-paper">
@@ -231,11 +221,8 @@ export default function SignInPage() {
                 }}
                 className="flex flex-col gap-4"
               >
-                {/* small screens: the flower sits here, above the code, where you're looking */}
-                <div className="flex items-center gap-4 lg:hidden">
-                  <span className="shrink-0">{flower(84)}</span>
-                  <p className={HINT}>{caption}</p>
-                </div>
+                {/* small screens: how it's going sits here, above the code, where you're looking */}
+                <p className={`lg:hidden ${HINT}`}>{caption}</p>
                 <p className="text-[15.5px] leading-7 text-soft">
                   We sent a 6-digit code to <span className="text-paper [overflow-wrap:anywhere]">{email.trim()}</span>. Check spam if you don&apos;t see it.
                 </p>
@@ -305,8 +292,7 @@ export default function SignInPage() {
         </div>
 
         <aside className="flex flex-col items-center lg:items-stretch">
-          <div className="hidden justify-center lg:flex">{flower(236)}</div>
-          <p aria-live="polite" className={`mt-4 hidden text-center lg:block ${HINT}`}>
+          <p aria-live="polite" className={`hidden lg:block ${HINT}`}>
             {caption}
           </p>
           <div className="w-full max-w-md border-t border-rule pt-5 lg:mt-8">

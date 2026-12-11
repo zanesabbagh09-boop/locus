@@ -87,7 +87,7 @@ const SCENES: Scene[] = [
       ["θ from", "0 to 2π"],
     ],
     typed: 0,
-    log: "r = cos 4θ: the flower from the top of this page",
+    log: "r = cos 4θ, a rose with eight petals",
     spec: {
       ...base,
       id: "rose",

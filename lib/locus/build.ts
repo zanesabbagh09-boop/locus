@@ -591,7 +591,7 @@ export function buildLocus(data: LocusData, now: number, options: BuildOptions =
       authorId: sitting.userId,
       authorName: people.get(sitting.userId)?.name ?? "someone",
       date: sitting.endedAt,
-      href: `/u/${sitting.userId}#rings`,
+      href: `/u/${sitting.userId}`,
       at: {
         plant: add(axis(y), [wide, 0, 0]),
         fields: [0.2 * Math.cos(when(sitting.endedAt) * 8 * Math.PI), -1 + 2 * when(sitting.endedAt), 0.2 * Math.sin(when(sitting.endedAt) * 8 * Math.PI)],

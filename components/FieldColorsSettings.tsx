@@ -12,47 +12,6 @@ const NAMES: Record<string, string> = {
   "#05a2c2": "cyan", "#3e8ef7": "blue", "#6e56cf": "violet", "#ab4aba": "purple", "#ff5fa2": "pink", "#a0785a": "brown",
 };
 
-// A petal of the \locus plant, small: points scattered over a lens, thicker down the rib and along the edges
-// (the same build as the plant's petals, in miniature). Made once; drawn in whatever color it's given.
-const PETAL = (() => {
-  let seed = 7;
-  const rand = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
-  const width = (u: number) => 0.34 * Math.sin(Math.PI * Math.min(1, u * 1.04)) ** 0.85;
-  const at = (u: number, v: number): [number, number] => {
-    // base at the lower left, tip at the upper right, a slight curl
-    const [x, y] = [4 + 52 * u, 34 - 26 * u - 6 * Math.sin(Math.PI * u) * 0.4];
-    const [nx, ny] = [0.45, 0.89]; // across the petal
-    return [x + v * 30 * nx, y + v * 30 * ny];
-  };
-  const dots: { x: number; y: number; r: number; o: number }[] = [];
-  for (let i = 0; i < 260; i++) {
-    const u = rand() ** 0.7;
-    const [x, y] = at(u, (rand() * 2 - 1) * width(u) * 0.96);
-    dots.push({ x, y, r: 0.6 + rand() * 0.7, o: 0.45 + 0.45 * rand() });
-  }
-  for (let i = 0; i < 34; i++) {
-    const u = (i + 0.5) / 34;
-    for (const side of [-1, 1]) {
-      const [x, y] = at(u, side * width(u));
-      dots.push({ x, y, r: 0.55, o: 0.75 });
-    }
-    const [x, y] = at(u, (rand() - 0.5) * 0.02);
-    dots.push({ x, y, r: 0.6, o: 0.8 });
-  }
-  const round = (n: number) => Math.round(n * 100) / 100; // (server and browser agree to the last digit only after rounding)
-  return dots.map((d) => ({ x: round(d.x), y: round(d.y), r: round(d.r), o: round(d.o) }));
-})();
-
-function Petal({ color }: { color: string }) {
-  return (
-    <svg viewBox="0 0 64 40" width="64" height="40" aria-hidden="true" className="shrink-0">
-      {PETAL.map((d, i) => (
-        <circle key={i} cx={d.x} cy={d.y} r={d.r} fill={color} opacity={d.o} />
-      ))}
-    </svg>
-  );
-}
-
 // The field on each page color: night's version on black, day's on white (straight from the CSS variables, so
 // it's exactly what the site will show).
 function Preview({ field, page }: { field: Field; page: "night" | "day" }) {
@@ -61,11 +20,8 @@ function Preview({ field, page }: { field: Field; page: "night" | "day" }) {
   const text = page === "night" ? mark : `var(--field-${slug}-day-text)`;
   return (
     <span className="flex flex-col gap-1.5 border px-2.5 pb-2 pt-1.5" style={{ background: page === "night" ? "#000" : "#fff", borderColor: page === "night" ? "#262626" : "#d9d9d9" }}>
-      <span className="flex items-start justify-between gap-2">
-        <Petal color={mark} />
-        <span className="font-mono text-[10px] leading-none" style={{ color: page === "night" ? "#9e9e9e" : "#616161" }}>
-          {page}
-        </span>
+      <span className="font-mono text-[10px] leading-none" style={{ color: page === "night" ? "#9e9e9e" : "#616161" }}>
+        {page}
       </span>
       <span className="flex items-center gap-1.5 whitespace-nowrap font-mono text-[12px] leading-none">
         <span className="h-2 w-2 shrink-0 rounded-full" style={{ background: mark }} />

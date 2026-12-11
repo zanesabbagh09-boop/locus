@@ -8,17 +8,15 @@ import SiteFooter from "@/components/SiteFooter";
 import Avatar from "@/components/Avatar";
 import FollowBar from "@/components/FollowBar";
 import MathText from "@/components/MathText";
-import { FieldRose } from "@/components/Petals";
-import { crestOf, primeOf } from "@/lib/profile/crest";
+import Picks from "@/components/Picks";
+import { primeOf } from "@/lib/profile/crest";
 import CrestMark from "@/components/Crest";
-import GrowthRings from "@/components/GrowthRings";
-import MiniLocus from "@/components/MiniLocus";
 import { markSeen } from "@/lib/locus/seen";
 import Honors from "@/components/Honors";
 import { journalsEditedBy, type Journal } from "@/lib/social/journals";
-import { listSessions, localSessions, spanOf, type WritingSession } from "@/lib/social/sessions";
+import { listSessions, localSessions, type WritingSession } from "@/lib/social/sessions";
 import { BUTTON, HINT } from "@/components/panelUi";
-import { fieldColor } from "@/lib/fields";
+import { FIELDS, fieldColor } from "@/lib/fields";
 import { citationCounts, listPublications, type PublicationSummary } from "@/lib/publications";
 import { listIdeas, type Idea } from "@/lib/ideas";
 import { getPublicProfile, profilesFor, type ProfileDetails, type PublicProfile } from "@/lib/profile/avatar";
@@ -29,15 +27,14 @@ import { createClient } from "@/lib/supabase/client";
 import { FEATURES } from "@/lib/features";
 
 // Someone's page. Who they are (photo, name, bio, where they work, where they are, their site and ORCID),
-// what they've done here in numbers, a flower of the fields they work in (click a petal to see just that
-// field), then their papers and ideas as blueprint boxes, and the people they follow and are followed by.
+// what they've done here in numbers, the fields they work in (pick one to see just that field), then their
+// papers and ideas as blueprint boxes, and the people they follow and are followed by.
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const TAB = "shrink-0 whitespace-nowrap py-1 text-base font-semibold lowercase underline-offset-[6px] transition-colors";
 const LINK = "underline-offset-4 hover:underline";
 
 // "nov 26" this year, "nov 26, 2025" before (the same dates as Discover).
-const PLANT_VIEW = { n: 1, target: [0, 0.35, 0] as [number, number, number], dist: 6.4, pitch: 0.14 }; // the whole of a person's plant, in a wide band
 
 function shortDate(ms: number) {
   const d = new Date(ms);
@@ -94,9 +91,8 @@ function ProfileContent() {
   const valid = UUID.test(id);
   const data = valid ? loaded : null; // not a real id: no one here (and the database isn't even asked)
   const [tab, setTab] = useState<Tab>("papers");
-  const [field, setField] = useState<string | null>(null); // the petal picked on the flower
-  const [plant, setPlant] = useState<number | null>(null); // how many things their plant holds (0: nothing to draw)
-  const [sort, setSort] = useState<"newest" | "endorsed">("newest");
+  const [field, setField] = useState<string | null>(null); // the field picked to filter by
+    const [sort, setSort] = useState<"newest" | "endorsed">("newest");
   const [me, setMe] = useState<string | null>(null);
   const [followers, setFollowers] = useState<string[] | null>(null);
   const [following, setFollowing] = useState<string[] | null>(null);
@@ -290,21 +286,8 @@ function ProfileContent() {
 
         {data && d && (
           <>
-            {/* their own plant: only what they've made, drawn the way the map of everything draws it */}
-            {plant !== 0 && (
-              <figure className="relative mb-10 border border-rule bg-ink">
-                <MiniLocus who={id} mode="embed" detail={0.45} speed={0.6} pose={PLANT_VIEW} onReady={setPlant} waiting="% growing their plant…" className="h-[260px] w-full sm:h-[300px]" />
-                <figcaption className="pointer-events-none absolute inset-x-0 bottom-0 flex items-end justify-between gap-4 px-4 py-3 font-mono text-[11.5px] text-soft">
-                  <span>% {mine ? "your" : "their"} plant: everything {mine ? "you've" : `${data.name.split(" ")[0]} has`} made here. drag to turn it.</span>
-                  <Link href={`/locus?who=${id}`} className="pointer-events-auto shrink-0 text-accent underline-offset-4 hover:underline">
-                    find it on \locus →
-                  </Link>
-                </figcaption>
-              </figure>
-            )}
-
-            {/* who they are, beside the flower of their fields */}
-            <header className="grid items-center gap-x-12 gap-y-8 lg:grid-cols-[minmax(0,1fr)_300px]">
+            {/* who they are */}
+            <header>
               <div className="min-w-0">
                 <div className="flex flex-wrap items-start gap-6">
                   <Avatar url={data.avatarUrl ?? undefined} name={data.name} size={104} seed={id} />
@@ -354,10 +337,7 @@ function ProfileContent() {
                 )}
               </div>
               {all.length > 0 && (
-                <figure className="flex flex-col items-center">
-                  <FieldRose counts={counts} active={field} onPick={setField} shape={crestOf(id)} />
-                  <figcaption className={`mt-1 text-center ${HINT}`}>{field ? `% showing ${field.toLowerCase()} · click it again for everything` : "% their fields. click a petal to filter."}</figcaption>
-                </figure>
+                <Picks label="Field" items={FIELDS.map((f) => ({ key: f, label: f.toLowerCase(), color: fieldColor(f), count: counts[f] ?? 0 }))} active={field} onPick={setField} className="mt-8" />
               )}
             </header>
 
@@ -377,34 +357,6 @@ function ProfileContent() {
                 </div>
               ))}
             </dl>
-
-            {/* their rings: sittings in the scriptorium, drawn like a tree's */}
-            {rings && (rings.length > 0 || mine) && (
-              <section id="rings" aria-label="Rings" className="mt-8 grid scroll-mt-24 items-center gap-x-9 gap-y-4 border border-rule px-5 py-5 sm:grid-cols-[auto_minmax(0,1fr)] sm:px-7">
-                <GrowthRings sessions={rings} seed={id} size={156} className="mx-auto" />
-                <div className="min-w-0">
-                  <p className="font-mono text-[13px] text-muted">{"\\rings"}</p>
-                  {rings.length > 0 ? (
-                    <>
-                      <p className="mt-2 text-[24px] leading-tight text-paper">
-                        {rings.length} {rings.length === 1 ? "sitting" : "sittings"} · {spanOf(rings.reduce((sum, r) => sum + r.minutes, 0))} by candlelight
-                      </p>
-                      <p className="mt-2 max-w-xl text-[16px] leading-7 text-soft">
-                        A ring for each sitting sealed in the editor&apos;s {"\\focus"}: the first at the heart, the latest under the bark. A longer sitting leaves a wider ring.
-                      </p>
-                      <p className={`mt-2 ${HINT}`}>
-                        % latest: {shortDate(rings[rings.length - 1].endedAt)} · {spanOf(rings[rings.length - 1].minutes)} · +{rings[rings.length - 1].words.toLocaleString()} words
-                      </p>
-                    </>
-                  ) : (
-                    <>
-                      <p className="mt-2 text-[20px] text-soft">No rings yet.</p>
-                      <p className={`mt-1 ${HINT}`}>% only you see this: open a document, press \focus, and light a candle. each sitting you finish is a ring here.</p>
-                    </>
-                  )}
-                </div>
-              </section>
-            )}
 
             {/* what they've earned here */}
             <Honors userId={id} name={data.name} papers={data.papers} votes={data.votes} rings={rings?.length ?? 0} citations={citations} mine={mine} />

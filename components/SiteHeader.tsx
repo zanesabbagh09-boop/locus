@@ -4,7 +4,7 @@ import ProfileChip from "@/components/ProfileChip";
 import LocusMark from "@/components/LocusMark";
 import ThemeToggle from "@/components/ThemeToggle";
 import NotificationBell from "@/components/NotificationBell";
-import { SidebarBloom, SidebarRecent } from "@/components/SidebarExtras";
+import { SidebarRecent } from "@/components/SidebarExtras";
 import { FEATURES, type Feature } from "@/lib/features";
 // What a page can say it is, so the sidebar can show where you are.
 export type NavKey = "discover" | "paper" | "book" | "problems" | "journals" | "lists" | "gazette" | "locus" | "write" | "library" | "templates" | "about" | "settings" | "profile" | "notifications";
@@ -97,9 +97,8 @@ function NavLinks({ active }: { active?: NavKey }) {
 
 // Sidebar on big screens, top bar + menu on phones.
 // `active` = the page you're on. Leave it out on pages not in the nav.
-// The sidebar, top to bottom: the mark, the three things and the rooms of the one you're in, \create, the documents you were last in, the flower
-// (when the window is tall enough), something locus can do that you may not know, then the theme, you,
-// and signing in or out.
+// The sidebar, top to bottom: the mark, the three things and the rooms of the one you're in, \create, the documents you were last in,
+// then the theme, \about, and signing in or out. The notification bell is pinned to the window's top right.
 export default function SiteHeader({ active }: { active?: NavKey }) {
   return (
     <>
@@ -110,7 +109,6 @@ export default function SiteHeader({ active }: { active?: NavKey }) {
         </Link>
         <NavLinks active={active} />
         <SidebarRecent />
-        <SidebarBloom />
         <div className="mt-auto flex flex-col gap-3 pt-6">
           <div className="flex items-center gap-4">
             <ThemeToggle />

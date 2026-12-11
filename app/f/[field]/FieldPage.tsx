@@ -7,10 +7,8 @@ import SiteHeader from "@/components/SiteHeader";
 import SiteFooter from "@/components/SiteFooter";
 import CrestMark from "@/components/Crest";
 import MathText from "@/components/MathText";
-import MiniLocus from "@/components/MiniLocus";
 import { HINT } from "@/components/panelUi";
 import { FIELDS, fieldColor, fieldFromSlug, fieldSlug } from "@/lib/fields";
-import { PLACES } from "@/lib/locus/build";
 import { loadLocus, type LocusData } from "@/lib/locus/data";
 import LoadError from "@/components/LoadError";
 import Waiting from "@/components/Waiting";
@@ -18,7 +16,7 @@ import { PROBLEM_COLORS } from "@/lib/social/problems";
 import { hueVar } from "@/lib/locus/dayColor";
 import { FEATURES } from "@/lib/features";
 
-// A field's own page (/f/mathematics): its petal on the plant of everything, lit; what's been published in
+// A field's own page (/f/mathematics): what's been published in
 // it (the most upvoted, the newest); its open problems; its journals and who edits them; who writes in it.
 
 const day = (ms: number) => new Date(ms).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" }).toLowerCase();
@@ -68,12 +66,6 @@ function Content() {
       people: [...by.entries()].sort((a, b) => b[1].papers - a[1].papers).slice(0, 10),
     };
   }, [data, field]);
-  // The view of the plant: turned in toward this field's petal.
-  const pose = useMemo(() => {
-    const phi = (Math.max(0, FIELDS.indexOf((field ?? "Other") as (typeof FIELDS)[number])) / FIELDS.length) * Math.PI * 2 - Math.PI / 2;
-    return { n: 1, target: [PLACES.heart[0] + Math.cos(phi) * 0.7, PLACES.heart[1] + 0.4, PLACES.heart[2] + Math.sin(phi) * 0.7] as [number, number, number], dist: 4.7, pitch: 0.3 };
-  }, [field]);
-
   if (!field)
     return (
       <main className="min-h-screen bg-ink text-paper">
@@ -97,21 +89,16 @@ function Content() {
   return (
     <main className="min-h-screen bg-ink text-paper">
       <SiteHeader active="paper" />
-      {/* its petal, lit, on the plant of everything */}
-      <div className="relative border-b border-rule bg-ink">
-        <MiniLocus key={attempt} field={field} mode="embed" detail={0.5} speed={0.5} pose={pose} waiting="% lighting the field…" className="h-[300px] w-full sm:h-[360px]" />
-        <div className="pointer-events-none absolute inset-x-0 top-0 mx-auto max-w-[1080px] px-6 pt-8 lg:px-12">
-          <p className="font-mono text-[13px] text-soft">{"\\field"}</p>
-          <h1 className="mt-3 text-5xl leading-none md:text-7xl" style={{ color: fieldColor(field) }}>
+      {/* the field's name, and where it is on the map of everything */}
+      <div className="border-b border-rule">
+        <div className="mx-auto flex max-w-[1080px] flex-wrap items-end justify-between gap-x-8 gap-y-4 px-6 pb-8 pt-12 lg:px-12 lg:pt-16">
+          <h1 className="text-5xl leading-none md:text-7xl" style={{ color: fieldColor(field) }}>
             {field}.
           </h1>
-        </div>
-        <p className="pointer-events-none absolute inset-x-0 bottom-0 mx-auto flex max-w-[1080px] items-end justify-between gap-4 px-6 pb-3 font-mono text-[11.5px] text-soft lg:px-12">
-          <span>% its petal on the plant of everything. drag to turn it.</span>
-          <Link href={`/locus?field=${slug}`} className="pointer-events-auto shrink-0 text-accent underline-offset-4 hover:underline">
-            see it on \locus →
+          <Link href={`/locus?field=${slug}`} className="font-mono text-[13px] text-accent underline-offset-4 hover:underline">
+            its petal on \locus
           </Link>
-        </p>
+        </div>
       </div>
       <section className="mx-auto max-w-[1080px] px-6 pb-24 pt-10 lg:px-12">
         {data === undefined && <Waiting>% lighting the field…</Waiting>}

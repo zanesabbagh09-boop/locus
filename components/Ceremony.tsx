@@ -6,8 +6,8 @@ import MathText from "@/components/MathText";
 import { PROBLEM_COLORS, type ProblemStatus } from "@/lib/social/problems";
 
 // The moment a problem is settled. The page goes dark; the problem is read out; "open" is struck and the
-// verdict takes its place; both names go on it; a small flower opens (the same one its bulb becomes on the
-// map of everything). Then: see it bloom, or read its line in The Book.
+// verdict takes its place; both names go on it. Then: find it on the map of everything, or read its line in
+// The Book.
 
 export default function Ceremony({ no, status, statement, poser, solver, paper, onClose }: { no: number; status: ProblemStatus; statement: string; poser: string; solver: string; paper: { title: string; slug: string }; onClose: () => void }) {
   useEffect(() => {
@@ -25,19 +25,7 @@ export default function Ceremony({ no, status, statement, poser, solver, paper, 
   return (
     <div role="dialog" aria-modal="true" aria-label={`Problem ${no} is settled`} className="locus-fade-fast fixed inset-0 z-[80] flex items-center justify-center overflow-y-auto bg-black/92 px-6 py-10 text-center">
       <div className="w-full max-w-[640px]">
-        {/* the flower its bulb becomes */}
-        <svg viewBox="-60 -60 120 120" width="132" height="132" className="mx-auto overflow-visible" aria-hidden="true">
-          {Array.from({ length: 5 }, (_, i) => (
-            <g key={i} transform={`rotate(${i * 72})`}>
-              <path d="M0 0 C 16 -16, 16 -40, 0 -52 C -16 -40, -16 -16, 0 0 Z" fill={color} fillOpacity="0.22" stroke={color} strokeWidth="1.2" className="locus-pop" style={late(2.5 + i * 0.12)} />
-            </g>
-          ))}
-          <circle r="5" fill="#ffc53d" className="locus-pop" style={late(3.2)} />
-          {Array.from({ length: 14 }, (_, i) => (
-            <circle key={i} cx={Math.cos(i * 2.4) * (30 + (i % 5) * 7)} cy={Math.sin(i * 2.4) * (30 + (i % 5) * 7)} r={1 + (i % 3) * 0.5} fill="#ffc53d" className="locus-fade" style={late(3.3 + i * 0.06)} />
-          ))}
-        </svg>
-        <p className="locus-fade mt-5 font-mono text-[13px] text-[#93a1a1]" style={late(0.2)}>
+        <p className="locus-fade font-mono text-[13px] text-[#93a1a1]" style={late(0.2)}>
           problem {no} ·{" "}
           <span className="relative inline-block">
             <span className="locus-fade text-[#839496] line-through" style={late(0.2)}>
@@ -59,7 +47,7 @@ export default function Ceremony({ no, status, statement, poser, solver, paper, 
         </p>
         <p className="locus-fade mt-8 flex flex-wrap items-center justify-center gap-3 font-mono text-[13px]" style={late(3.8)}>
           <Link href={`/locus?at=problem:${no}`} className="border border-[#ffc53d] bg-[#ffc53d] px-4 py-2 lowercase text-black transition-colors hover:bg-transparent hover:text-[#ffc53d]">
-            see it bloom on \locus →
+            find it on \locus
           </Link>
           <Link href="/book#settled" className="border border-[#586e75] px-4 py-2 lowercase text-[#eee8d5] transition-colors hover:border-[#ffc53d] hover:text-[#ffc53d]">
             its line in the book

@@ -10,7 +10,7 @@ import { createClient } from "@/lib/supabase/client";
 // and a day version (made darker, 4.5:1 on white), moving only its lightness so the hue stays yours. Both go onto
 // <html> as --user-field-<slug>-night / -day, which globals.css turns into every field variable the site uses
 // (--field-<slug> for text, --field-<slug>-mark for dots, --field-<slug>-night / -day for canvases). So a change
-// shows everywhere at once: pages through CSS, and drawings (the map, the flowers, graphs) by listening for
+// shows everywhere at once: pages through CSS, and drawings (the map, graphs) by listening for
 // CHANGED and reading the variables again (lib/fields.ts: fieldHex).
 //
 // Kept in this browser (KEY: pick, night, day, so the layout's first script can put them on before anything

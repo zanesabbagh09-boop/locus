@@ -6,7 +6,6 @@ import { useRouter } from "next/navigation";
 import SiteHeader from "@/components/SiteHeader";
 import SiteFooter from "@/components/SiteFooter";
 import MathText from "@/components/MathText";
-import { DocFlower } from "@/components/Petals";
 import CrestMark from "@/components/Crest";
 import { BUTTON, ERROR, HINT, INPUT, PRIMARY, SMALL } from "@/components/panelUi";
 import { documentStore, indexedDbStore, supabaseStore, type TheoremDocument } from "@/lib/documents";
@@ -18,9 +17,8 @@ import { getIdeasByIds, type Idea } from "@/lib/ideas";
 import { listSaved, setSaved } from "@/lib/social/saves";
 import { fieldColor } from "@/lib/fields";
 
-// Your library. A flower grows beside the title: one petal per document, a bud while it's a draft, an open
-// petal once it's published (components/Petals.tsx). Under it: how much you've written, the document you
-// were last in, and the rest as blueprint boxes you can search, filter and sort.
+// Your library: the title and whose it is, how much you've written, the document you were last in, and the
+// rest as boxes you can search, filter and sort.
 // Headed the way LaTeX would write it: \draft[physics] while it's private, \paper[physics] once it's out.
 // A .tex file from elsewhere can be brought in (the button, or drop it anywhere on the page), and the papers
 // and ideas you've saved on Discover are kept under "saved".
@@ -365,8 +363,8 @@ export default function LibraryPage() {
           importFiles(Array.from(e.dataTransfer.files));
         }}
       >
-        {/* the title, and the flower your documents make */}
-        <div className="grid items-center gap-x-12 gap-y-8 lg:grid-cols-[minmax(0,1fr)_340px]">
+        {/* the title, and the bookplate: whose library this is */}
+        <div className="grid items-start gap-x-12 gap-y-8 lg:grid-cols-[minmax(0,1fr)_auto]">
           <div>
             <p className="font-mono text-[13px] text-muted">\library</p>
             <h1 className="mt-5 text-5xl leading-none md:text-7xl">my library.</h1>
@@ -424,11 +422,9 @@ export default function LibraryPage() {
               {importNote ? importNote.text : dragging ? "% let go, and it's imported." : "% have a paper somewhere else? import its .tex file (or drop it anywhere on this page), or bring your own paper over from arXiv."}
             </p>
           </div>
-          <div className="flex flex-col items-center">
-            <DocFlower docs={rows.map((r) => ({ id: r.doc.id, title: r.title, field: r.doc.metadata.field, published: !!r.slug, note: `${r.slug ? "published" : "draft"} · edited ${ago(r.doc.updatedAt, now)}` }))} />
-            {/* the bookplate: whose library this is */}
+          <div className="flex flex-col items-start lg:items-end">
             {owner && (
-              <p className="mt-3 flex items-center gap-3 border border-rule px-3.5 py-2">
+              <p className="flex items-center gap-3 border border-rule px-3.5 py-2">
                 <CrestMark seed={owner.id} size={34} />
                 <span className="flex flex-col">
                   <span className="font-mono text-[10.5px] tracking-[0.3em] text-muted">ex libris</span>

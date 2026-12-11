@@ -12,7 +12,7 @@ import MathText from "@/components/MathText";
 import LoadError from "@/components/LoadError";
 import Waiting from "@/components/Waiting";
 import Avatar from "@/components/Avatar";
-import { Rose } from "@/components/Petals";
+import Picks from "@/components/Picks";
 import { BUTTON, ERROR, HINT, PRIMARY, SMALL } from "@/components/panelUi";
 import { createClient } from "@/lib/supabase/client";
 import { getIdeasByIds, postIdea, IDEA_MAX_LENGTH, type Idea } from "@/lib/ideas";
@@ -459,7 +459,7 @@ export default function ProblemsPage() {
     <main className="min-h-screen bg-ink text-paper">
       <SiteHeader active="problems" />
       <section className="mx-auto max-w-[1080px] px-6 pb-24 pt-12 lg:px-12 lg:pt-16">
-        <div className="grid items-center gap-x-12 gap-y-8 lg:grid-cols-[minmax(0,1fr)_320px]">
+        <div>
           <div className="min-w-0">
             <p className="font-mono text-[13px] text-muted">{"\\problems"}</p>
             <h1 className="mt-5 text-6xl leading-none md:text-8xl">Open problems.</h1>
@@ -481,10 +481,7 @@ export default function ProblemsPage() {
               ))}
             </ol>
           </div>
-          <figure className="flex min-w-0 flex-col items-center">
-            <Rose petals={STATUSES.map((s) => ({ key: s, label: s, color: PROBLEM_COLORS[s], count: counts[s] }))} active={status} onPick={setStatus} size={300} noun={["problem", "problems"]} title="The problems by status, as a flower" />
-            <figcaption className={`mt-2 text-center ${HINT}`}>% a petal for each status. press one to see only those.</figcaption>
-          </figure>
+          <Picks label="Status" items={STATUSES.map((s) => ({ key: s, label: s, color: PROBLEM_COLORS[s], count: counts[s] }))} active={status} onPick={setStatus} className="mt-8" />
         </div>
 
         {problems && me && <Composer onPosed={posed} />}
@@ -525,7 +522,7 @@ export default function ProblemsPage() {
             <ProblemBox key={p.no} problem={p} idea={ideas[p.ideaId]} paper={(p.solvedBy && papers[p.solvedBy]) || null} avatars={avatars} mine={me === p.authorId} onChange={changed} onGone={gone} credence={credences && { values: credences.filter((c) => c.problemNo === p.no).map((c) => c.credence), mine: credences.find((c) => c.problemNo === p.no && c.userId === me)?.credence ?? null, signedIn: !!me, onSet: (value) => say(p.no, value) }} />
           ))}
         </div>
-        {shown.length > 0 && list.length === 0 && <p className={`mt-6 ${HINT}`}>% none like that. press the petal again to see them all.</p>}
+        {shown.length > 0 && list.length === 0 && <p className={`mt-6 ${HINT}`}>% none like that. press it again to see them all.</p>}
       </section>
       {ceremony && ideas[ceremony.problem.ideaId] && (
         <Ceremony

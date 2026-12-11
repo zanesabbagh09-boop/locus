@@ -6,7 +6,6 @@ import SiteHeader from "@/components/SiteHeader";
 import SiteFooter from "@/components/SiteFooter";
 import Feed, { type FeedPost } from "@/components/Feed";
 import MathText from "@/components/MathText";
-import { StepFlower } from "@/components/Petals";
 import { BUTTON, ERROR, HINT, LABEL, PRIMARY, SMALL, chip } from "@/components/panelUi";
 import { createClient } from "@/lib/supabase/client";
 import { postIdea, IDEA_MAX_LENGTH, type Idea } from "@/lib/ideas";
@@ -15,8 +14,7 @@ import { getPublishedSlugsByDocument } from "@/lib/publications";
 import { FIELDS, fieldColor } from "@/lib/fields";
 
 // Publishing: an idea, written right here, or a paper, written in the editor.
-// Two blueprint boxes say which is which, each with a small flower: the idea's is all buds until you give it
-// a field (then that field's petal opens); the paper's is in full bloom. Under them the idea is written with
+// Two boxes say which is which. Under them the idea is written with
 // the post beside it exactly as Discover will show it, and your unpublished drafts wait to be opened.
 // What you've written is kept in this browser until it's shared, so signing in (or closing the tab) loses nothing.
 
@@ -158,9 +156,6 @@ export default function PublishPage() {
             className="locus-box group flex flex-col items-start gap-x-5 gap-y-3 px-5 py-6 text-left sm:flex-row sm:px-6"
             style={{ "--field": field ? fieldColor(field) : "var(--color-accent)" } as CSSProperties}
           >
-            <span className="shrink-0">
-              <StepFlower steps={FIELDS.map((f) => ({ key: f, done: written && field === f, color: fieldColor(f) }))} size={96} title="A flower in bud" />
-            </span>
             <span className="flex min-w-0 flex-col">
               <span className="font-mono text-[13px] text-muted">\idea</span>
               <span className="mt-3 text-[30px] leading-tight text-paper">share an idea</span>
@@ -169,9 +164,6 @@ export default function PublishPage() {
             </span>
           </button>
           <Link href="/create" className="locus-box group flex flex-col items-start gap-x-5 gap-y-3 px-5 py-6 sm:flex-row sm:px-6">
-            <span className="shrink-0">
-              <StepFlower steps={FIELDS.map((f) => ({ key: f, done: true, color: fieldColor(f) }))} size={96} title="A flower in full bloom" />
-            </span>
             <span className="flex min-w-0 flex-col">
               <span className="font-mono text-[13px] text-muted">\paper</span>
               <span className="mt-3 text-[30px] leading-tight text-paper">write a paper</span>
@@ -320,35 +312,8 @@ export default function PublishPage() {
               ))}
             </ul>
           )}
-          {/* what publishing does, in three steps: the same flower, opening */}
-          <ol className="mt-6 grid gap-4 md:grid-cols-3">
-            {(
-              [
-                ["\\draft", 0.1, "Your document. Private: only you can open it, and you can keep changing it."],
-                ["\\publish", 0.55, "A copy is frozen as it is now, and gets a link of its own. Your draft stays yours."],
-                ["\\discover", 1, "The copy becomes a light on the flower, where people upvote it, discuss it and build on it."],
-              ] as const
-            ).map(([cmd, open, text], i) => (
-              <li key={cmd} className="relative flex items-start gap-4 border border-rule px-4 py-4">
-                <span className="shrink-0">
-                  <StepFlower steps={FIELDS.map((f, k) => ({ key: f, done: open === 1 || (open > 0.5 && k % 2 === 0), color: fieldColor(f) }))} size={76} title={`Step ${i + 1}`} />
-                </span>
-                <span className="min-w-0">
-                  <span className="block font-mono text-[13px] text-paper">
-                    <span className="text-muted">{i + 1}.</span> {cmd}
-                  </span>
-                  <span className="mt-1.5 block text-[15px] leading-6 text-soft">{text}</span>
-                </span>
-                {i < 2 && (
-                  <span aria-hidden="true" className="absolute -right-[13px] top-1/2 z-10 hidden -translate-y-1/2 bg-ink px-0.5 font-mono text-accent md:block">
-                    →
-                  </span>
-                )}
-              </li>
-            ))}
-          </ol>
           <p className="mt-5 max-w-2xl text-[16px] leading-7 text-soft">
-            A paper is published from the editor: open a document and press <span className="font-mono text-[14px] text-paper">\publish</span> in its top bar. Publishing freezes a copy; your draft stays yours to keep editing.
+            A paper is published from the editor: open a document and press <span className="font-mono text-[14px] text-paper">\publish</span> in its top bar. Until then it&apos;s a draft only you can open. Publishing freezes a copy with a link of its own, which goes on Discover for people to upvote, discuss and build on, while your draft stays yours to keep editing.
           </p>
           <div className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-2">
             <Link href="/create" className={BUTTON}>

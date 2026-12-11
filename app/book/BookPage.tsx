@@ -7,7 +7,7 @@ import SiteFooter from "@/components/SiteFooter";
 import MathText from "@/components/MathText";
 import LoadError from "@/components/LoadError";
 import Waiting from "@/components/Waiting";
-import { FieldRose } from "@/components/Petals";
+import Picks from "@/components/Picks";
 import SettledLedger from "@/components/SettledLedger";
 import { HINT } from "@/components/panelUi";
 import { listPublications, PUBLICATIONS_PAGE, type PublicationSummary } from "@/lib/publications";
@@ -145,7 +145,7 @@ export default function BookPage() {
       <SiteHeader active="book" />
       <section className="mx-auto max-w-[1080px] px-6 pb-24 pt-12 lg:px-12 lg:pt-16">
         {/* the title page */}
-        <div className="grid items-center gap-x-12 gap-y-8 lg:grid-cols-[minmax(0,1fr)_340px]">
+        <div>
           <div className="min-w-0">
             <p className="font-mono text-[13px] text-muted">\thebook</p>
             <h1 className="mt-5 text-6xl leading-none md:text-8xl">The Book.</h1>
@@ -168,10 +168,9 @@ export default function BookPage() {
               </dl>
             )}
           </div>
-          <figure className="flex min-w-0 flex-col items-center">
-            <FieldRose counts={counts} active={field} onPick={setField} size={320} />
-            <figcaption className={`mt-2 text-center ${HINT}`}>% a chapter for each field. press one to open it.</figcaption>
-          </figure>
+          {inside.length > 0 && (
+            <Picks label="Chapter" items={FIELDS.map((f) => ({ key: f, label: f.toLowerCase(), color: fieldColor(f), count: counts[f] ?? 0 }))} active={field} onPick={setField} className="mt-8" />
+          )}
         </div>
 
         {/* how a result gets in: three steps */}

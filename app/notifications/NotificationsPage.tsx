@@ -7,16 +7,14 @@ import SiteFooter from "@/components/SiteFooter";
 import Avatar from "@/components/Avatar";
 import LoadError from "@/components/LoadError";
 import Waiting from "@/components/Waiting";
-import { Rose } from "@/components/Petals";
 import { Icon } from "@/components/PostActions";
 import { HINT, PRIMARY } from "@/components/panelUi";
 import { loadNotifications, markSeen, seenAt, type Note, type Person } from "@/lib/social/notifications";
 import { useTones } from "@/lib/useTheme";
 
 // Your notifications: what happened to your work. Opening the page marks them read.
-// Beside the title a flower with a petal for each kind of thing (comments, replies, upvotes, build-ons,
-// followers), as long as there's a lot of it; press a petal, or a tab, to see only that kind.
-// Under it the list, by when it happened: new since you last looked, today, this week, earlier.
+// Under the title, how much is new; then a tab for each kind of thing (comments, replies, upvotes, build-ons,
+// followers) to see only that kind, and the list, by when it happened: new since you last looked, today, this week, earlier.
 
 type Kind = "comments" | "replies" | "endorsements" | "buildons" | "followers";
 const KINDS: { key: Kind; label: string; color: string; icon: () => ReactNode }[] = [
@@ -93,8 +91,8 @@ export default function NotificationsPage() {
     <main className="min-h-screen bg-ink text-paper">
       <SiteHeader active="notifications" />
       <section className="mx-auto max-w-[1080px] px-6 pb-24 pt-12 lg:px-12 lg:pt-16">
-        {/* the title, and what happened as a flower */}
-        <div className="grid items-center gap-x-12 gap-y-8 lg:grid-cols-[minmax(0,1fr)_360px]">
+        {/* the title, and what happened in numbers */}
+        <div>
           <div className="min-w-0">
             <p className="font-mono text-[13px] text-muted">{"\\notifications"}</p>
             <h1 className="mt-5 text-5xl leading-[1.02] md:text-6xl">what happened to your work.</h1>
@@ -114,17 +112,6 @@ export default function NotificationsPage() {
               </dl>
             )}
           </div>
-          <figure className="flex min-w-0 flex-col items-center">
-            <Rose
-              petals={KINDS.map((k) => ({ key: k.key, label: k.label, color: k.color, count: counts[k.key] }))}
-              active={only}
-              onPick={(k) => setOnly(k as Kind | null)}
-              size={360}
-              wide={16}
-              title="What happened to your work, as a flower: a petal for each kind"
-            />
-            <figcaption className={`mt-2 text-center ${HINT}`}>{only ? "% press it again to see everything." : "% a petal for each kind of thing. press one to see only that."}</figcaption>
-          </figure>
         </div>
 
         {state === null && <Waiting className="mt-10">% looking…</Waiting>}
