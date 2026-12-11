@@ -211,7 +211,7 @@ export default function GraphDemo() {
             % in the pdf it&apos;s a pgfplots figure: <span className="text-muted">\ref{`{fig:${scene.spec.id}}`}</span>
           </p>
         </div>
-        <div ref={stage} className="relative flex items-center justify-center px-2 sm:px-4" style={{ height: h + 40 }}>
+        <div ref={stage} className="locus-desk-dots relative flex items-center justify-center px-2 sm:px-4" style={{ height: h + 40 }}>
           {w > 0 && (
             <div className="relative overflow-hidden" style={{ width: w - 16, height: h }}>
               {!drawn && (

@@ -248,7 +248,7 @@ export default function DesignDemo({ math }: { math: CompileMath }) {
           </p>
         </div>
 
-        <div className="locus-desk @container min-w-0" aria-hidden="true">
+        <div className="locus-desk locus-desk-dots @container min-w-0" aria-hidden="true">
           <div className="flex h-full flex-col items-center justify-center gap-5 p-5 @xl:flex-row @xl:gap-7 @xl:p-7">
           <div ref={box} className="flex h-[24rem] w-full max-w-[19rem] items-center justify-center @md:h-[31rem] @md:max-w-[24rem]">
             <Page d={d} math={math} fit={fit} />

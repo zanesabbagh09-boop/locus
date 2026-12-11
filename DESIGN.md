@@ -147,7 +147,7 @@ components:
 
 locus is a LaTeX document, read by lamplight or by daylight. The page is black at night and white by day, and the interface speaks in Fira Sans in the page's opposite, with IBM Plex Mono for its commands and hints; Knuth's Computer Modern is kept for the work itself, so a paper always looks like a paper against the site around it. Nothing is decorated to look academic. The site is built from what LaTeX already has: `\commands` for navigation, `%` comments for hints, `\tableofcontents`, description lists, rules.
 
-The surface is drawn rather than filled. Boxes are hairline outlines with square corners; where a box needs presence it gets corner marks in its field's color. Only the editor's PDF desk is dotted like graph paper. Color carries meaning, never ornament. The page's opposite (white at night, black by day) means primary text and action, the gray steps rank everything else, and eight hues mark the eight fields wherever a paper appears. Content is there when the page opens: nothing fades or slides in. Motion belongs to the map and to graphs, which drift into place once and hold still for anyone who prefers reduced motion. The plant on `\locus` (and its garden view) is the one illustration on the site, always three-dimensional: points of light at night, points of ink by day.
+The surface is drawn rather than filled. Boxes are hairline outlines with square corners; where a box needs presence it gets corner marks in its field's color. Only the editor (and the about page's demos of it) is dotted like graph paper. Color carries meaning, never ornament. The page's opposite (white at night, black by day) means primary text and action, the gray steps rank everything else, and eight hues mark the eight fields wherever a paper appears. Content is there when the page opens: nothing fades or slides in. Motion belongs to the map and to graphs, which drift into place once and hold still for anyone who prefers reduced motion. The plant on `\locus` (and its garden view) and the bloom that opens the about page are the only illustrations on the site, always three-dimensional: points of light at night, points of ink by day.
 
 locus rejects the generic vibe-coded SaaS look (gradients, rounded cards, emoji icons) and anything that feels extra or decorative instead of readable. If an element doesn't help someone read, write or find work, it goes.
 
@@ -158,8 +158,8 @@ There are two themes: **night** (`data-theme="black"`: pure black, white type, g
 - Lowercase voice; commands as labels (`\create`, `\discover`).
 - Square corners, 1px rules, no fills except the one primary action.
 - White on black, or black on white; gray steps for hierarchy; field hues only for fields.
-- Hairline boxes with corner marks; dotted graph paper only on the editor's desk.
-- The plant on `\locus` is the only illustration; the mark is the only other drawing.
+- Hairline boxes with corner marks; dotted graph paper only in the editor and the about page's editor demos.
+- The plant on `\locus` and the about page's opening bloom are the only illustrations; the mark is the only other drawing.
 
 ## Colors
 
@@ -259,7 +259,7 @@ Breakpoints are Tailwind's: sm 640, md 768, lg 1024 (sidebar), xl 1280 (two-colu
 
 ## Elevation & Depth
 
-Flat, layered by tone and rules: `ink` page, `panel` for raised work surfaces, `locus-desk` (ink darkened 22%) for where PDF pages lie; the editor's desk alone adds an 18px dot grid (`locus-desk-dots`). Shadows exist only where a real object sits on a surface.
+Flat, layered by tone and rules: `ink` page, `panel` for raised work surfaces, `locus-desk` (ink darkened 22%) for where PDF pages lie; an 18px dot grid (`locus-desk-dots`), the blueprint background, belongs to the editor (`/create`, `/documents/[id]`: its PDF desk) and to the about page's editor demos (the compile, design and graphs demos), so they look like the real editor. Nothing else on the site is dotted. Shadows exist only where a real object sits on a surface.
 
 **Shadow Vocabulary:**
 - **Page on desk** (`0 10px 40px rgba(0,0,0,0.45)`): PDF pages and paper previews.
@@ -321,7 +321,7 @@ Discover's feed is an arXiv listing laid on a desk (`components/Feed.tsx`, `comp
 `details` toggles with a `›` that turns 90° when open; "read more" opens an indented column with a `rule` on its left edge.
 
 ### The Plant (signature)
-`\locus` (`app/locus`): everything on locus as one plant, eight petals for the eight fields, drawn in three dimensions as points of light in the field hues, with a garden view (`?view=garden`) of each person's plot, and a river view (`?view=river`, `app/locus/RiverView.tsx`): every paper as a dot along time (months, left to right) in its field's band, sized by how many papers built on it, joined by curves in the newer paper's field color to the papers it built on. Pointing at one keeps its whole family lit over a wash of the page's color and names it in a hairline card; the river is flat, in the marks palette, with no glow. It is the only illustration on the site: there are no small flowers, plants or petals anywhere else (not in empty states, headers, filters or progress), and a filter is a row of words (`components/Picks.tsx`), never a flower.
+`\locus` (`app/locus`): everything on locus as one plant, eight petals for the eight fields, drawn in three dimensions as points of light in the field hues, with a garden view (`?view=garden`) of each person's plot, and a river view (`?view=river`, `app/locus/RiverView.tsx`): every paper as a dot along time (months, left to right) in its field's band, sized by how many papers built on it, joined by curves in the newer paper's field color to the papers it built on. Pointing at one keeps its whole family lit over a wash of the page's color and names it in a hairline card; the river is flat, in the marks palette, with no glow. It and the about page's opening bloom (`components/about/Bloom.tsx`, a locus that blooms beside the first line) are the only plant graphics on the site: there are no small flowers, plants or petals anywhere else (not in empty states, headers, filters or progress), and a filter is a row of words (`components/Picks.tsx`), never a flower.
 
 ### The Mark
 
@@ -392,13 +392,14 @@ A graph is drawn the way the plant is: thousands of small points instead of soli
 - **Don't** rotate text. Tilt only text-free blocks, and keep captions outside the tilt; stamps are the exception.
 - **Don't** use pills, badges or "popular" ribbons. Labels are `\commands` or `%` comments.
 - **Don't** color-block sections or cycle bright cards down the page. The page stays `ink`; color comes from the work.
-- **Don't** add mascots, 3D characters, stock photos or atmospheric hero imagery. The plant on `\locus` is the only illustration.
+- **Don't** add mascots, 3D characters, stock photos or atmospheric hero imagery. The plant on `\locus` and the about page's opening bloom are the only illustrations.
 - **Don't** set labels in uppercase mono. Labels are lowercase like everything else; spaced capitals are for stamps and print mastheads only.
 - **Don't** add closing stripes or ornamental signature bands. A section ends with a rule and space.
 - **Don't** build horizontal scrolling rails of promo tiles.
 - **Don't** drift into the generic vibe-coded SaaS look: no decorative gradients, no rounded cards, no emoji icons. A gradient is allowed only when it encodes data, like the age scale on the `\locus` map's legend.
 - **Don't** add anything that feels extra or decorative instead of readable; every element earns its place by helping someone read, write or find work.
-- **Don't** draw the plant flat, or small: no 2D versions, and no small flowers, plants, petals or blooms anywhere but `\locus` (the logo mark is not a flower graphic).
+- **Don't** draw the plant flat, or put flowers, plants, petals or blooms anywhere but `\locus` and the about page's opening bloom (the logo mark is not a flower graphic).
+- **Don't** dot any surface but the editor's desk and the about page's editor demos.
 - **Don't** put arrows on buttons or links (`→`, `↓`, `->`). Keep one only where it means a real direction: back and next, up and down, back to the top, a keyboard key, a download.
 - **Don't** separate words with ` · `. Use spacing, a line break or real punctuation.
 - **Don't** use cream or off-white backgrounds. Day is pure white (`#ffffff`), and paper-like surfaces are white too. (A paper's own page color, chosen in `\design`, is the writer's.)

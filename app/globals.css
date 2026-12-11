@@ -218,7 +218,7 @@ body {
   animation: locus-progress 1.1s linear infinite;
 }
 /* The dark desk PDF pages sit on (the editor, a paper's replay, a theorem's card, the about page's demos).
-   Only the editor's desk is dotted like graph paper (.locus-desk-dots): the one dotted surface on the site. */
+   Only the editor's desk, and the about page's editor demos that copy it, are dotted like graph paper (.locus-desk-dots). */
 .locus-desk {
   background-color: color-mix(in oklab, var(--color-ink), black 22%);
 }

@@ -401,7 +401,7 @@ function Pdf({ s, math }: { s: State; math: CompileMath }) {
         </div>
       )}
 
-      <div className="locus-desk relative min-h-0 flex-1 overflow-hidden px-4 pt-5 sm:px-6">
+      <div className="locus-desk locus-desk-dots relative min-h-0 flex-1 overflow-hidden px-4 pt-5 sm:px-6">
         {s.level === 0 ? (
           <div className="mx-auto flex aspect-[8.5/11] w-full max-w-[19rem] flex-col items-center justify-center gap-4 border border-dashed border-rule-strong px-8 text-center">
             <LocusMark size={30} className={`text-accent ${s.compiling ? "animate-[spin_5s_linear_infinite]" : "opacity-60"}`} />

@@ -8,6 +8,7 @@ import SiteFooter from "@/components/SiteFooter";
 import CompileDemo from "@/components/about/CompileDemo";
 import DesignDemo from "@/components/about/DesignDemo";
 import GraphDemo from "@/components/about/GraphDemo";
+import Bloom from "@/components/about/Bloom";
 import { SITE_NAME } from "@/lib/site";
 import { FEATURES } from "@/lib/features";
 import { ebGaramond, firaSans } from "./typefaces";
@@ -167,8 +168,9 @@ export default function AboutPage() {
       <SiteHeader active="about" />
 
       <div className="mx-auto max-w-[1400px] px-6 lg:px-12 xl:px-16">
-        {/* The opening: what locus is, in a line and a paragraph. */}
-        <section className="pb-20 pt-12 lg:pb-28 lg:pt-20">
+        {/* The opening: what locus is, beside a locus that blooms. */}
+        <section className="grid items-center gap-x-12 gap-y-8 pb-20 pt-12 lg:pb-28 lg:pt-20 xl:grid-cols-[minmax(0,5fr)_minmax(0,6fr)]">
+          <div>
           <h1 className="max-w-[15ch] text-balance text-[3.25rem] leading-[1.02] sm:text-6xl lg:text-[5rem] 2xl:text-[6rem]">every idea starts as a point.</h1>
           <p className="mt-9 max-w-[52ch] text-[20px] leading-[1.7] text-soft md:text-[23px]">
             locus is where you write it out properly. your LaTeX typesets while you write, every page can be designed the way you want it, and graphs draw
@@ -183,6 +185,10 @@ export default function AboutPage() {
             </Link>
           </div>
           <p className="mt-5 font-mono text-[13px] text-muted">% you don&apos;t need an account to write, and there&apos;s nothing to install.</p>
+          </div>
+          <div>
+            <Bloom />
+          </div>
         </section>
 
         {/* Contents, the LaTeX way: each section with its command, joined by a dotted leader. */}
