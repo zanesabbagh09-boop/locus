@@ -5,7 +5,7 @@ import Link from "next/link";
 import SiteHeader from "@/components/SiteHeader";
 import SiteFooter from "@/components/SiteFooter";
 import PaperPages from "@/components/PaperPages";
-import ReportLink from "@/components/ReportLink";
+import PostMenu from "@/components/PostMenu";
 import Avatar from "@/components/Avatar";
 import GraphView from "@/components/GraphView";
 import MathText from "@/components/MathText";
@@ -26,7 +26,7 @@ import { journalsOfPaper, volumeOf, type Journal } from "@/lib/social/journals";
 import { mapName, proofMap, type MapNode } from "@/lib/tex/proofmap";
 import { paperNumber } from "@/lib/publications/number";
 import { markSeen } from "@/lib/locus/seen";
-import LogoMark from "@/components/LogoMark";
+import LocusMark from "@/components/LocusMark";
 import { IdeaPost } from "@/components/FeedCards";
 import { fieldColor, fieldHex } from "@/lib/fields";
 import { getPaperPage, getPaperSource, listCitedBy, listPublications, type PaperPage, type PublicationSummary } from "@/lib/publications";
@@ -37,6 +37,7 @@ import { commentCountsFor } from "@/lib/social/comments";
 import { endorsementsFor, postKey, setVote, type EndorseState, type Vote } from "@/lib/social/endorse";
 import { mySaves, setSaved } from "@/lib/social/saves";
 import { createClient } from "@/lib/supabase/client";
+import { useFieldColors } from "@/lib/fieldColors";
 
 // The reading page. Written like the paper's own LaTeX: a \paper[field] header with the field's bar,
 // the title and author, the abstract between \begin{abstract} and \end{abstract}, the same actions as on
@@ -143,7 +144,7 @@ export default function ReadingPage({ slug, initial }: { slug: string; initial?:
 
       {publication === undefined && (
         <section className="mx-auto flex max-w-[1180px] items-center gap-4 px-6 py-24 lg:px-12">
-          <LogoMark size={28} className="animate-[spin_5s_linear_infinite] text-accent" />
+          <LocusMark size={28} className="animate-[spin_5s_linear_infinite] text-accent" />
           <p className={NOTE}>% opening the paper…</p>
         </section>
       )}
@@ -214,6 +215,7 @@ function Paper({
   pages: number | null;
   onPages: (n: number) => void;
 }) {
+  useFieldColors(); // (redraw in someone's own field colors when they change them)
   const color = fieldColor(p.field);
   const local = useLocalDates();
   const mine = me !== null && me === p.authorId;
@@ -280,7 +282,7 @@ function Paper({
       cancelled = true;
     };
   }, [me, p.id]);
-  // The ribbon changes at once; if saving fails, it changes back.
+  // The bookmark changes at once; if saving fails, it changes back.
   async function toggleSave() {
     const on = !saved;
     setSavedHere(on);
@@ -331,7 +333,8 @@ function Paper({
             <span style={{ color }}>{p.field.toLowerCase()}</span>
             <span className="text-muted">]</span>
           </span>
-          <span className="text-muted">
+          <span className="flex items-baseline gap-1 text-muted">
+            <span>
             {longDate(p.publishedAt, local)}
             {updated && <> · updated {longDate(p.updatedAt, local)}</>}
             {pages !== null && (
@@ -340,13 +343,15 @@ function Paper({
                 · {pages} {pages === 1 ? "page" : "pages"}
               </>
             )}
+            </span>
+            {!mine && <PostMenu signedIn={me !== null} report={{ kind: "publication", targetId: p.id }} className="-my-3 -mr-3 self-center sm:-my-1.5 sm:-mr-2" />}
           </span>
         </div>
         <h1 className="mt-4 max-w-4xl text-[38px] leading-[1.1] text-paper md:text-[54px] md:leading-[1.06]">
           <MathText inline text={p.title} />
         </h1>
         <Link href={`/u/${p.authorId}`} className="mt-5 inline-flex items-center gap-2.5 text-[17px] text-soft transition-colors hover:text-paper">
-          <Avatar url={avatars[p.authorId]} name={p.authorName} size={26} color={fieldHex(p.field)} seed={p.authorId} />
+          <Avatar url={avatars[p.authorId]} name={p.authorName} size={26} color={fieldColor(p.field)} seed={p.authorId} />
           {p.authorName}
         </Link>
         {/* the journals it has been accepted into */}
@@ -373,16 +378,16 @@ function Paper({
       {p.abstract && (
         <section className="mt-10 max-w-3xl">
           <p className="font-mono text-[12.5px]">
-            <span className="text-[#859900]">\begin</span>
+            <span className="text-hue-green">\begin</span>
             <span className="text-muted">{"{"}</span>
-            <span className="text-[#6c71c4]">abstract</span>
+            <span className="text-hue-violet">abstract</span>
             <span className="text-muted">{"}"}</span>
           </p>
           <MathText text={p.abstract} className="my-3 whitespace-pre-line border-l border-rule pl-5 text-[17px] leading-8 text-soft" />
           <p className="font-mono text-[12.5px]">
-            <span className="text-[#859900]">\end</span>
+            <span className="text-hue-green">\end</span>
             <span className="text-muted">{"{"}</span>
-            <span className="text-[#6c71c4]">abstract</span>
+            <span className="text-hue-violet">abstract</span>
             <span className="text-muted">{"}"}</span>
           </p>
         </section>
@@ -399,6 +404,7 @@ function Paper({
           buildOn={{ count: ideas.length, open: building, onToggle: () => onBuilding(!building) }}
           cite={number !== null ? { ...p, number } : p}
           save={{ on: saved, onToggle: toggleSave }}
+          field={p.field}
         />
         <div className="flex items-center gap-2">
           {mine && p.documentId && (
@@ -412,7 +418,6 @@ function Paper({
           <a href={download} className={PRIMARY} title="Download the PDF">
             ↓ .pdf
           </a>
-          {!mine && <ReportLink kind="publication" targetId={p.id} small />}
         </div>
       </div>
       {building && (

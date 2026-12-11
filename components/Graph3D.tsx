@@ -6,6 +6,8 @@ import { DEFAULT_VIEW, heightColor, niceTicks, prepare3D, viewOf, type View } fr
 import { seriesColor } from "@/lib/graphs/colors";
 import { BLUEPRINT } from "@/lib/graphs/blueprint";
 import { withParam } from "@/lib/graphs/expr";
+import { dayInk } from "@/lib/locus/dayColor";
+import { useTheme } from "@/lib/useTheme";
 
 // A 3D graph on screen: surfaces z = f(x, y) and curves through space, inside a box of axes.
 // Drag it to turn it (and, with a mouse, to tip it); double-click to go back to the starting view.
@@ -25,7 +27,8 @@ type Props = {
   onView?: (view: View) => void; // you turned it: the editor saves this as the PDF's view
 };
 
-export default function Graph3D({ graph, color = "#268bd2", width = 480, height = 300, compact = false, onView, at = 1 }: Props & { at?: number }) {
+export default function Graph3D({ graph, color: given = "#268bd2", width = 480, height = 300, compact = false, onView, at = 1 }: Props & { at?: number }) {
+  const color = useTheme() === "white" ? dayInk(given) : given; // day: the field's day color, or the color deepened for white
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const P = useMemo(() => withParam(at, () => prepare3D(graph)), [graph, at]); // (at: what the letter a is worth in this frame, for a moving graph)
   const saved = viewOf(graph);
@@ -70,10 +73,10 @@ export default function Graph3D({ graph, color = "#268bd2", width = 480, height 
       const blue = live.current.blue;
       const colorOf = (s: { color?: string }, slot: number) => (blue ? seriesColor(s, slot, BLUEPRINT.chalk, BLUEPRINT.extras) : seriesColor(s, slot, live.current.color));
       const v = (name: string, fallback: string) => css.getPropertyValue(name).trim() || fallback;
-      const FAINT = v("--color-faint", "#586e75");
-      const MUTED = v("--color-muted", "#839496");
-      const SOFT = v("--color-soft", "#93a1a1");
-      const INK = v("--color-ink", "#002b36");
+      const FAINT = v("--color-faint", "#616161");
+      const MUTED = v("--color-muted", "#9e9e9e");
+      const SOFT = v("--color-soft", "#bdbdbd");
+      const INK = v("--color-ink", "#000000");
       const mono = v("--font-cm-mono", "ui-monospace, monospace");
 
       const ratio = Math.min(2, window.devicePixelRatio || 1);

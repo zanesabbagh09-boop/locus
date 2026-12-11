@@ -1,18 +1,20 @@
 // Link-preview images (1200 × 630): what a locus link shows when it's pasted into iMessage, X, Slack, Discord…
-// Drawn like the site: Solarized ink, a field-colored bar, \paper[field] in typewriter type, the title in
+// Drawn like the site at night: white on black, a field-colored bar, \paper[field] in typewriter type, the title in
 // Computer Modern. Rendered by next/og, which only understands flexbox and plain CSS.
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
-import { fieldHex } from "@/lib/fields";
+import { FIELDS, fieldHex } from "@/lib/fields";
+import { MARK_PATH, MARK_VIEWBOX, markWeight } from "@/lib/locusMark";
 
 export const OG_SIZE = { width: 1200, height: 630 };
 
-const INK = "#002b36";
-const PAPER = "#eeb21f";
-const ACCENT = "#ffc53d";
-const SOFT = "#93a1a1";
-const MUTED = "#839496";
-const FAINT = "#586e75";
+// (night's tokens, globals.css: a link preview has no theme, so it takes the default one)
+const INK = "#000000";
+const PAPER = "#ffffff";
+const ACCENT = "#ffffff";
+const SOFT = "#bdbdbd";
+const MUTED = "#9e9e9e";
+const FAINT = "#616161";
 
 // The fonts, read once per server. Text first, then the math symbols and the super/subscripts it lacks.
 let fonts: Promise<{ name: string; data: Buffer; style: "normal" | "italic"; weight: 400 }[]> | null = null;
@@ -49,15 +51,13 @@ function clip(text: string, max: number) {
   return `${(space > max * 0.6 ? cut.slice(0, space) : cut).replace(/[\s,;:.]+$/, "")}…`;
 }
 
-// The locus mark: twelve dots around one.
+// The locus mark: the rose r = cos 5θ around a centre dot (lib/locusMark.ts), heavier when it's small.
 function Mark({ size, color }: { size: number; color: string }) {
+  const w = markWeight(size * 0.45); // a share image is mostly seen shrunk to under half its size
   return (
-    <svg width={size} height={size} viewBox="0 0 100 100">
-      <circle cx="50" cy="50" r="9" fill={color} />
-      {Array.from({ length: 12 }, (_, i) => {
-        const a = (i * Math.PI) / 6;
-        return <circle key={i} cx={50 + 36 * Math.cos(a)} cy={50 + 36 * Math.sin(a)} r="7.5" fill={color} />;
-      })}
+    <svg width={size} height={size} viewBox={MARK_VIEWBOX}>
+      <path d={MARK_PATH} fill="none" stroke={color} strokeWidth={w.stroke} strokeLinejoin="round" strokeLinecap="round" />
+      <circle cx="0" cy="0" r={w.dot} fill={color} />
     </svg>
   );
 }
@@ -158,7 +158,7 @@ export function SiteImage() {
         <span style={{ marginLeft: "auto", color: FAINT }}>locus.pub</span>
       </div>
       <div style={{ position: "absolute", left: 0, right: 0, bottom: 0, height: 10, display: "flex" }}>
-        {["#268bd2", "#6c71c4", "#2aa198", "#cb4b16", "#859900", "#d33682", "#dc322f", "#b58900"].map((c) => (
+        {FIELDS.map((f) => fieldHex(f)).map((c) => (
           <div key={c} style={{ flex: 1, background: c }} />
         ))}
       </div>

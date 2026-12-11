@@ -1,6 +1,6 @@
 // Everything public on locus, read once, for the map of everything (/locus): papers and the statements
 // inside them, ideas, open problems, journals and what they've accepted, referee reports, notes in margins,
-// sittings in the scriptorium, citations, endorsements and comments. Each part that isn't set up yet (or
+// sittings in the scriptorium, citations, upvotes and comments. Each part that isn't set up yet (or
 // fails) is simply empty: the map draws what there is.
 import { listIdeas, IDEAS_PAGE, type Idea } from "@/lib/ideas";
 import { listCitations, listPublications, PUBLICATIONS_PAGE, type PublicationSummary } from "@/lib/publications";

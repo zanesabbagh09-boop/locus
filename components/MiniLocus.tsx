@@ -2,14 +2,15 @@
 
 import { useEffect, useMemo, useState } from "react";
 import LocusMap, { type LocusOverlay, type LocusPose } from "@/components/LocusMap";
-import LogoMark from "@/components/LogoMark";
+import LocusMark from "@/components/LocusMark";
 import { buildLocus, FORM, PLACES, THREAD, type V3 } from "@/lib/locus/build";
 import { loadLocus, shareOf, type LocusData } from "@/lib/locus/data";
+import { useFieldColors } from "@/lib/fieldColors";
 
 // The plant of everything, small: in the sidebar (with a ring where you are on the site), at the top of a
 // profile (only that person's work: their own plant), behind the front page, on a field's page (that field's
 // petal lit). It reads the same data as the big map (kept for a few minutes, so it's read once), draws its
-// own shape with fewer points, and turns by itself. Until it's ready, the twelve dots turn in its place (with a
+// own shape with fewer points, and turns by itself. Until it's ready, the locus mark turns in its place (with a
 // line saying what's coming, if the page gives one); if it can't be drawn, the line says so.
 
 const clock = () => Date.now();
@@ -66,7 +67,8 @@ export default function MiniLocus({
       window.clearTimeout(start);
     };
   }, [mode]);
-  const model = useMemo(() => (loaded ? buildLocus(who ? shareOf(loaded.data, who) : loaded.data, loaded.at, { detail }) : null), [loaded, who, detail]);
+  const hues = useFieldColors(); // someone's own field colors: built again in them
+  const model = useMemo(() => (loaded ? buildLocus(who ? shareOf(loaded.data, who) : loaded.data, loaded.at, { detail }) : null), [loaded, who, detail, hues]); // eslint-disable-line react-hooks/exhaustive-deps
   const things = model ? model.entities.filter((e) => e.kind !== "person").length : null;
   useEffect(() => {
     if (things !== null) onReady?.(things);
@@ -95,7 +97,7 @@ export default function MiniLocus({
   if (!model)
     return (
       <div className={`flex items-center justify-center gap-3 ${className}`} role="status">
-        {!failed && <LogoMark size={waiting ? 20 : 14} className="text-accent opacity-70 motion-safe:animate-[spin_5s_linear_infinite]" />}
+        {!failed && <LocusMark size={waiting ? 20 : 14} className="text-accent opacity-70 motion-safe:animate-[spin_5s_linear_infinite]" />}
         {waiting ? (
           <span className="font-mono text-[12px] text-muted">{failed ? "% the plant couldn't be drawn just now." : waiting}</span>
         ) : (

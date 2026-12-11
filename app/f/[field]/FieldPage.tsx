@@ -9,15 +9,16 @@ import CrestMark from "@/components/Crest";
 import MathText from "@/components/MathText";
 import MiniLocus from "@/components/MiniLocus";
 import { HINT } from "@/components/panelUi";
-import { FIELDS, fieldColor, fieldFromSlug, fieldHex, fieldSlug } from "@/lib/fields";
+import { FIELDS, fieldColor, fieldFromSlug, fieldSlug } from "@/lib/fields";
 import { PLACES } from "@/lib/locus/build";
 import { loadLocus, type LocusData } from "@/lib/locus/data";
 import LoadError from "@/components/LoadError";
 import Waiting from "@/components/Waiting";
 import { PROBLEM_COLORS } from "@/lib/social/problems";
+import { hueVar } from "@/lib/locus/dayColor";
 
 // A field's own page (/f/mathematics): its petal on the plant of everything, lit; what's been published in
-// it (the most endorsed, the newest); its open problems; its journals and who edits them; who writes in it.
+// it (the most upvoted, the newest); its open problems; its journals and who edits them; who writes in it.
 
 const day = (ms: number) => new Date(ms).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" }).toLowerCase();
 const H2 = "font-mono text-[13px] text-muted";
@@ -99,14 +100,14 @@ function Content() {
       <div className="relative border-b border-rule bg-ink">
         <MiniLocus key={attempt} field={field} mode="embed" detail={0.5} speed={0.5} pose={pose} waiting="% lighting the field…" className="h-[300px] w-full sm:h-[360px]" />
         <div className="pointer-events-none absolute inset-x-0 top-0 mx-auto max-w-[1080px] px-6 pt-8 lg:px-12">
-          <p className="font-mono text-[13px] text-[#93a1a1]">{"\\field"}</p>
-          <h1 className="mt-3 text-5xl leading-none md:text-7xl" style={{ color: fieldHex(field) }}>
+          <p className="font-mono text-[13px] text-soft">{"\\field"}</p>
+          <h1 className="mt-3 text-5xl leading-none md:text-7xl" style={{ color: fieldColor(field) }}>
             {field}.
           </h1>
         </div>
-        <p className="pointer-events-none absolute inset-x-0 bottom-0 mx-auto flex max-w-[1080px] items-end justify-between gap-4 px-6 pb-3 font-mono text-[11.5px] text-[#93a1a1] lg:px-12">
+        <p className="pointer-events-none absolute inset-x-0 bottom-0 mx-auto flex max-w-[1080px] items-end justify-between gap-4 px-6 pb-3 font-mono text-[11.5px] text-soft lg:px-12">
           <span>% its petal on the plant of everything. drag to turn it.</span>
-          <Link href={`/locus?field=${slug}`} className="pointer-events-auto shrink-0 text-[#ffc53d] underline-offset-4 hover:underline">
+          <Link href={`/locus?field=${slug}`} className="pointer-events-auto shrink-0 text-accent underline-offset-4 hover:underline">
             see it on \locus →
           </Link>
         </p>
@@ -143,7 +144,7 @@ function Content() {
 
             <div className="mt-12 grid gap-x-14 gap-y-12 lg:grid-cols-2">
               {[
-                { key: "top", head: "\\mostendorsed", list: view.top, none: "nothing in this field has been endorsed yet." },
+                { key: "top", head: "\\mostupvoted", list: view.top, none: "nothing in this field has been upvoted yet." },
                 { key: "new", head: "\\newest", list: view.newest, none: "nothing has been published in this field yet. the first paper opens its petal." },
               ].map((block) => (
                 <section key={block.key} aria-label={block.head.slice(1)}>
@@ -162,7 +163,7 @@ function Content() {
                               {p.authorName}
                             </Link>{" "}
                             · {day(p.publishedAt)}
-                            {view.votes(p.id) > 0 && ` · ${view.votes(p.id)} ${view.votes(p.id) === 1 ? "endorsement" : "endorsements"}`}
+                            {view.votes(p.id) > 0 && ` · ${view.votes(p.id)} ${view.votes(p.id) === 1 ? "upvote" : "upvotes"}`}
                           </p>
                         </li>
                       ))}
@@ -185,7 +186,7 @@ function Content() {
                     {view.problems.slice(0, 8).map((p) => (
                       <li key={p.no} className="py-3">
                         <Link href={`/problems#problem-${p.no}`} className="group block">
-                          <span className="font-mono text-[12px]" style={{ color: PROBLEM_COLORS[p.status] }}>
+                          <span className="font-mono text-[12px]" style={{ color: hueVar(PROBLEM_COLORS[p.status]) }}>
                             problem {p.no} · {p.status}
                           </span>
                           <span className="mt-1 line-clamp-3 block text-[17px] leading-snug text-paper underline-offset-4 group-hover:underline">

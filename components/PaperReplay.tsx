@@ -21,11 +21,11 @@ const TypedLine = memo(function TypedLine({ text }: { text: string }) {
     <>
       {code.split(/(\\(?:begin|end)(?![a-zA-Z])|\\[a-zA-Z@]+|\\.)/).map((piece, i) =>
         /^\\(begin|end)$/.test(piece) ? (
-          <span key={i} className="text-[#859900]">
+          <span key={i} className="text-hue-green">
             {piece}
           </span>
         ) : piece[0] === "\\" ? (
-          <span key={i} className="text-[#268bd2]">
+          <span key={i} className="text-hue-blue">
             {piece}
           </span>
         ) : (
@@ -237,7 +237,7 @@ export default function PaperReplay({ slug, title, pdfUrl, onClose }: { slug: st
     <div ref={root} tabIndex={-1} role="dialog" aria-modal="true" aria-label={`Replay of ${title}`} className="fixed inset-0 z-[60] flex flex-col bg-ink text-paper outline-none">
       <header className="flex shrink-0 flex-wrap items-center gap-x-4 gap-y-2 border-b border-rule px-4 py-2.5">
         <p className="min-w-0 flex-1 truncate font-mono text-[13px] text-muted">
-          \replay <span className="ml-2 font-serif text-[16px] text-paper">{title}</span>
+          \replay <span className="ml-2 text-[16px] text-paper">{title}</span>
         </p>
         <div className="flex items-center gap-2">
           <button type="button" className={`${BTN} ${playing ? "" : "border-accent text-accent"}`} disabled={!plan} onClick={() => setPlaying((on) => !on)}>

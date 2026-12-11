@@ -1,24 +1,18 @@
 import { ImageResponse } from "next/og";
+import { MARK_LARGE, MARK_PATH } from "@/lib/locusMark";
 
 export const size = { width: 180, height: 180 };
 export const contentType = "image/png";
 
-// Every 30°, one dot on a circle of radius 32 around the center (50, 50).
-const DOTS = Array.from({ length: 12 }, (_, i) => {
-  const angle = (i * Math.PI) / 6;
-  return { cx: 50 + 32 * Math.cos(angle), cy: 50 + 32 * Math.sin(angle) };
-});
-
-// Home-screen icon for iPhones: the Equidistant mark, white on brand blue.
+// Home-screen icon for iPhones: the locus mark (the rose r = cos 5θ), white on black, with room around it
+// for the rounded corners the phone cuts.
 export default function AppleIcon() {
   return new ImageResponse(
     (
-      <div style={{ width: "100%", height: "100%", background: "#111184", display: "flex" }}>
-        <svg width="180" height="180" viewBox="0 0 100 100">
-          <circle cx="50" cy="50" r="7" fill="#ffffff" />
-          {DOTS.map((d, i) => (
-            <circle key={i} cx={d.cx} cy={d.cy} r="5.5" fill="#ffffff" />
-          ))}
+      <div style={{ width: "100%", height: "100%", background: "#000000", display: "flex", alignItems: "center", justifyContent: "center" }}>
+        <svg width="140" height="140" viewBox="-50 -50 100 100">
+          <path d={MARK_PATH} fill="none" stroke="#ffffff" strokeWidth={MARK_LARGE.stroke * 1.25} strokeLinejoin="round" strokeLinecap="round" />
+          <circle cx="0" cy="0" r={MARK_LARGE.dot * 1.2} fill="#ffffff" />
         </svg>
       </div>
     ),

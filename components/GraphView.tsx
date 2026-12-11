@@ -4,6 +4,8 @@ import { useEffect, useId, useMemo, useState, type ReactNode } from "react";
 import type { GraphSpec } from "@/lib/graphs/types";
 import { prepareGraph, type PreparedSeries } from "@/lib/graphs/range";
 import { isHexColor, seriesColor } from "@/lib/graphs/colors";
+import { dayInk } from "@/lib/locus/dayColor";
+import { useTheme } from "@/lib/useTheme";
 import { BLUEPRINT, BLUEPRINT_VARS } from "@/lib/graphs/blueprint";
 import { withParam } from "@/lib/graphs/expr";
 import { paramAt, restParam, settled, type Motion } from "@/lib/graphs/motion";
@@ -15,7 +17,7 @@ import Graph3D from "@/components/Graph3D";
 // two thin axis lines, a faint dot at every tick crossing instead of grid lines, crisp lines (glow is an option),
 // each series named at the end of its line (a dot legend underneath when that won't fit), small typewriter labels
 // (written as the author typed them: units like Hz keep their case), and notes as bright labels with a dashed
-// line down to a ring on what they point at. Colors come from the site's theme, so graphs follow solarized / night.
+// line down to a ring on what they point at. Colors come from the site's theme, so graphs follow night and day.
 const C = {
   faint: "var(--color-faint)",
   muted: "var(--color-muted)",
@@ -148,7 +150,9 @@ function Sheet({ graph, width = 480, compact = false, children }: Props & { chil
   );
 }
 
-function Graph2D({ graph, color = "#268bd2", width = 480, height = 300, compact = false, at = 1 }: Props & { at?: number }) {
+function Graph2D({ graph, color: given = "#268bd2", width = 480, height = 300, compact = false, at = 1 }: Props & { at?: number }) {
+  const day = useTheme() === "white";
+  const color = day ? dayInk(given) : given; // day: the field's day color, or the color deepened for white
   const uid = useId().replace(/[^a-zA-Z0-9_-]/g, "");
   const clipId = `clip${uid}`;
   const glowId = `glow${uid}`;

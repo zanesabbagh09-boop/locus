@@ -1,4 +1,4 @@
-// After signing in, go back to the page the reader was on ("sign in to endorse" should end on that paper).
+// After signing in, go back to the page the reader was on ("sign in to upvote" should end on that paper).
 // Every link to /sign-in benefits without passing anything: RememberPage notes the last page in this tab.
 // A link may still say where to go with /sign-in?next=/some/page, which wins.
 

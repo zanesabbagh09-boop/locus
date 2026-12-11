@@ -1,145 +1,203 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useImperativeHandle, useRef, useState, type CSSProperties, type ReactNode, type Ref } from "react";
+import { useEffect, useImperativeHandle, useRef, useState, type ReactNode, type Ref } from "react";
 import { flushSync } from "react-dom";
-import Avatar from "@/components/Avatar";
 import MathText from "@/components/MathText";
-import { PaperVisual } from "@/components/FeedCards";
+import { DeskStrip, deskBlocks } from "@/components/FeedCards";
 import { fieldColor } from "@/lib/fields";
 import type { PublicationSummary } from "@/lib/publications";
 import type { Idea } from "@/lib/ideas";
 import { PROBLEM_COLORS, type ProblemStatus } from "@/lib/social/problems";
+import { hueVar } from "@/lib/locus/dayColor";
 
-// Discover's feed: letters, in threads.
-// One wide reading column. Every paper is set like a letter (who wrote it, a big title, how it opens, the top
-// of its first page, a statement from inside it), and the ideas that build on it sit underneath as replies,
-// joined to it by a line. An idea that builds on nothing here is a letter of its own, set as a quotation.
-// Each letter is a blueprint box (globals.css: .locus-box) with its corners marked in its field's color.
-// Every post carries id="post-…" and data-post, so the flower can find it and light it.
-// Only the first few letters are drawn; more are added as you scroll near the end (every paper draws the top of
-// its first page, so drawing a hundred at once is slow). `footer` shows once they're all out.
+// Discover's feed: the desk. Entries set like an arXiv listing, newest first and grouped by day:
+//   [1]  \paper · ● mathematics · dec 10  [pdf, source, replay]
+//   On the spectral gap of random lifts          (Fira Sans, 600, 40px)
+//   ★ best of the week                           (only the lead entry)
+//   Ada Lin
+//   3 ideas build on it →
+//   the action icons (their counts are the paper's counts)
+// and beside each paper (under it, on a phone), its desk (FeedCards: DeskStrip): a featured photo, a statement,
+// its figure, the newest idea, other photos. Laid out like Are.na: the words on the left (two fifths), the
+// blocks on the right.
+// Ideas that build on a paper here sit under it (opened from "N ideas build on it"); an idea that builds on nothing
+// here is an entry of its own. Every entry carries id="post-…" and data-post, so the flower can find and light it.
+// Only the first few entries are drawn; more are added as you scroll near the end. `footer` shows once all are out.
 
 type Common = {
   id: string;
+  when: number; // ms since 1970: groups the feed by day
   date: string; // "dec 5"
   field: string;
   author: string;
   authorId: string;
-  avatar?: string;
-  bar: ReactNode; // vote, discuss, build on, cite…
+  bar: ReactNode; // the post row: upvote, downvote, comment, cite, read later, build on
+  menu?: ReactNode; // the ⋯ at its top right: report, delete
   thread: ReactNode; // the open discussion, if it's open
 };
 export type PaperPost = Common & { kind: "paper"; p: PublicationSummary };
 export type IdeaPost = Common & { kind: "idea"; idea: Idea; parent: PublicationSummary | null; problem?: { no: number; status: ProblemStatus } | null }; // problem: it hangs on \problems
 export type FeedPost = PaperPost | IdeaPost;
 
-const tone = (field: string) => ({ "--field": fieldColor(field) }) as CSSProperties;
 const ident = (post: FeedPost) => ({ id: `post-${post.id}`, "data-post": post.id });
-const LINK = "underline-offset-4 hover:underline";
-const UPRIGHT = new Set(["Definition", "Remark", "Example", "Note"]); // set upright in LaTeX; the rest are italic
+const LINK = "text-accent underline-offset-4 hover:underline";
+const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 
-function Byline({ post, size, tag }: { post: FeedPost; size: number; tag?: string }) {
+// [1]  \paper · ● mathematics · dec 10  [pdf, source, replay]
+function Meta({ n, post, kind, links }: { n: number; post: FeedPost; kind: string; links?: ReactNode }) {
   return (
-    <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[15px] text-soft">
-      <Avatar url={post.avatar} name={post.author} size={size} color={fieldColor(post.field)} seed={post.authorId} />
-      <Link href={`/u/${post.authorId}`} className={`text-paper ${LINK}`}>
-        {post.author}
-      </Link>
-      <span className="font-mono text-[12px] text-muted">
-        · {post.date} · <span style={{ color: fieldColor(post.field) }}>{post.field.toLowerCase()}</span>
-      </span>
-      {post.kind === "idea" && post.problem && (
-        <Link
-          href={`/problems#problem-${post.problem.no}`}
-          title="This is an open problem: see it on the wall"
-          className="-rotate-1 border px-1.5 py-0.5 font-mono text-[10.5px] uppercase leading-none tracking-[0.2em] transition-opacity hover:opacity-75"
-          style={{ color: PROBLEM_COLORS[post.problem.status], borderColor: PROBLEM_COLORS[post.problem.status] }}
-        >
-          problem {post.problem.no} · {post.problem.status}
-        </Link>
+    <div className="flex items-start justify-between gap-3">
+      <MetaLine n={n} post={post} kind={kind} links={links} />
+      {post.menu && <div className="-mr-3 -mt-2.5 shrink-0 sm:-mr-2 sm:-mt-1">{post.menu}</div>}
+    </div>
+  );
+}
+function MetaLine({ n, post, kind, links }: { n: number; post: FeedPost; kind: string; links?: ReactNode }) {
+  return (
+    <p className="font-mono text-[13.5px] leading-6 text-muted">
+      [{n}]&nbsp; <span className="text-soft">{"\\" + kind}</span> ·{" "}
+      <span aria-hidden="true" className="mr-1.5 inline-block h-2 w-2 rounded-full align-[0.05em]" style={{ background: fieldColor(post.field) }} />
+      {post.field.toLowerCase()} · {post.date}
+      {links && (
+        <>
+          {" "}
+          <span className="whitespace-nowrap">[{links}]</span>
+        </>
       )}
-      {tag && <span className="ml-auto font-mono text-[12px] text-muted">{tag}</span>}
     </p>
   );
 }
 
-const Foot = ({ post }: { post: FeedPost }) => (
-  <>
-    <div className="mt-2 flex flex-wrap items-center gap-1">{post.bar}</div>
-    {post.thread && <div className="pb-2">{post.thread}</div>}
-  </>
-);
-
-// A statement from inside the paper (its first theorem, or an equation), set the way the paper sets it.
-function Inside({ p }: { p: PublicationSummary }) {
-  const f = p.fragments?.find((x) => x.kind === "theorem") ?? p.fragments?.[0];
-  if (!f) return null;
+function Author({ post }: { post: FeedPost }) {
   return (
-    <div className="mt-5 border-l-2 border-[var(--field)] pl-5">
-      <p className="flex items-baseline justify-between gap-3 font-mono text-[12px] text-muted">
-        <span>% from inside</span>
-        <Link href={`/p/${p.slug}/card/${p.fragments.indexOf(f) + 1}`} title="This statement by itself: a card with its own link and picture" className="transition-colors hover:text-accent">
-          its card ↗
-        </Link>
-      </p>
-      {f.kind === "theorem" ? (
-        <p className="mt-1.5 text-[17.5px] leading-[1.6] text-paper [&_.katex-display]:overflow-x-auto [&_.katex-display]:overflow-y-hidden">
-          <b>{f.env}</b>
-          {f.title && (
-            <>
-              {" "}
-              (<MathText inline text={f.title} />)
-            </>
-          )}
-          <b>.</b> <MathText inline text={f.tex} className={UPRIGHT.has(f.env) ? undefined : "italic"} />
-        </p>
-      ) : (
-        <MathText text={`$$${f.tex}$$`} className="overflow-x-auto overflow-y-hidden text-[18px] text-paper [&_.katex-display]:my-2" />
-      )}
-    </div>
+    <p className="mt-2.5 text-[16.5px] text-soft">
+      <Link href={`/u/${post.authorId}`} className="underline decoration-rule-strong underline-offset-4 transition-colors hover:text-paper hover:decoration-soft">
+        {post.author}
+      </Link>
+    </p>
   );
 }
 
-function Paper({ post, badge }: { post: PaperPost; badge: string | null }) {
-  const p = post.p;
-  const opening = p.abstract || p.excerpt;
+// "★ best of the week · 41 upvotes": the lead entry's badge, on a line of its own under its title.
+const Badge = ({ badge }: { badge: string | null }) => (badge ? <p className="mt-2 font-mono text-[13px] text-accent">★ {badge}</p> : null);
+
+// "3 ideas build on it →": opens them under the paper. (Upvotes and comments are counted on the icons.)
+function IdeasToggle({ ideas, open, onIdeas }: { ideas: number; open: boolean; onIdeas: () => void }) {
+  if (ideas === 0) return null;
   return (
-    <article {...ident(post)} className="scroll-mt-24">
-      <Byline post={post} size={30} tag={"\\paper"} />
-      {badge && <p className="mt-3 font-mono text-[12.5px] text-accent">★ {badge}</p>}
-      <h2 className="mt-3 text-[30px] leading-[1.12] text-paper sm:text-[36px]">
-        <Link href={`/p/${p.slug}`} className="underline-offset-[6px] hover:underline">
-          <MathText inline text={p.title} />
-        </Link>
-      </h2>
-      {opening && <MathText inline text={opening} className="mt-3 line-clamp-4 text-[18.5px] leading-[1.65] text-soft hyphens-auto" />}
-      <figure className="mt-6 border border-rule bg-ink p-3">
-        <PaperVisual p={p} size="lead" />
-      </figure>
-      <Inside p={p} />
-      <Link href={`/p/${p.slug}`} className={`mt-5 inline-block font-mono text-[13px] text-accent ${LINK}`}>
-        keep reading →
-      </Link>
+    <p className="mt-1 font-mono text-[13px]">
+      <button type="button" aria-expanded={open} onClick={onIdeas} className="text-soft transition-colors hover:text-accent">
+        {plural(ideas, "idea builds", "ideas build")} on it {open ? "↑" : "→"}
+      </button>
+    </p>
+  );
+}
+
+const Bar = ({ post, className = "" }: { post: FeedPost; className?: string }) => <div className={`mt-2 ${className}`}>{post.bar}</div>;
+const Thread = ({ post }: { post: FeedPost }) => (post.thread ? <div className="pb-2">{post.thread}</div> : null);
+const Foot = ({ post }: { post: FeedPost }) => (
+  <>
+    <Bar post={post} />
+    <Thread post={post} />
+  </>
+);
+
+function Paper({ n, post, badge, ideas }: { n: number; post: PaperPost; badge: string | null; ideas: IdeaPost[] }) {
+  const p = post.p;
+  const [open, setOpen] = useState(false);
+  const newest = ideas[0];
+  const blocks = deskBlocks(p, newest ? { id: newest.id, body: newest.idea.body, author: newest.author, date: newest.date } : null, () => setOpen(true));
+  // Wide: two columns, the words (meta, title, author, then the icons) on the left, the desk on the right.
+  // Phone: one column, the desk between the words and the icons.
+  return (
+    <article {...ident(post)} className="scroll-mt-24 border-t border-rule pb-7 pt-6">
+      <div className="lg:grid lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] lg:grid-rows-[auto_1fr] lg:gap-x-10">
+        <div className="lg:col-start-1 lg:row-start-1">
+          <Meta
+            n={n}
+            post={post}
+            kind="paper"
+            links={
+              <>
+                <a href={p.pdfUrl} className={LINK}>
+                  pdf
+                </a>
+                ,{" "}
+                <a href={`/p/${p.slug}/source`} className={LINK}>
+                  source
+                </a>
+                ,{" "}
+                <Link href={`/p/${p.slug}?replay`} className={LINK}>
+                  replay
+                </Link>
+              </>
+            }
+          />
+          <h2 className="mt-2.5 max-w-[900px] text-[28px] font-semibold leading-[1.12] tracking-[-0.005em] text-paper sm:text-[34px] lg:text-[40px]">
+            <Link href={`/p/${p.slug}`} className="decoration-1 underline-offset-[7px] hover:underline">
+              <MathText inline text={p.title} />
+            </Link>
+          </h2>
+          <Badge badge={badge} />
+          <Author post={post} />
+          <IdeasToggle ideas={ideas.length} open={open} onIdeas={() => setOpen((o) => !o)} />
+        </div>
+        <DeskStrip blocks={blocks} className="mt-5 lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:mt-1" />
+        <Bar post={post} className="lg:col-start-1 lg:row-start-2 lg:self-start" />
+      </div>
+      <Thread post={post} />
+      {open && ideas.length > 0 && (
+        <div className="mt-2 border-l border-rule-strong pl-5">
+          <p className="font-mono text-[12px] text-muted">% {plural(ideas.length, "idea builds", "ideas build")} on this</p>
+          {ideas.map((idea) => (
+            <Reply key={idea.id} post={idea} />
+          ))}
+        </div>
+      )}
+    </article>
+  );
+}
+
+// An idea under the paper it builds on.
+function Reply({ post }: { post: IdeaPost }) {
+  return (
+    <article {...ident(post)} className="scroll-mt-24 border-t border-rule pb-1 pt-4 first-of-type:border-t-0">
+      <div className="flex items-start justify-between gap-3">
+        <p className="font-mono text-[12.5px] text-muted">
+          <Link href={`/u/${post.authorId}`} className="text-soft underline-offset-4 hover:underline">
+            {post.author}
+          </Link>{" "}
+          · {post.date}
+        </p>
+        {post.menu && <div className="-mr-3 -mt-3 shrink-0 sm:-mr-2 sm:-mt-1.5">{post.menu}</div>}
+      </div>
+      <MathText text={post.idea.body} className="mt-1.5 max-w-[760px] text-[16px] leading-[1.55] text-paper" />
       <Foot post={post} />
     </article>
   );
 }
 
-// An idea standing on its own: a quotation. One that ends in "?" is an open question.
-function Letter({ post, badge }: { post: IdeaPost; badge: string | null }) {
+// An idea standing on its own. One that ends in "?" is an open \question.
+function IdeaEntry({ n, post, badge }: { n: number; post: IdeaPost; badge: string | null }) {
   const question = post.idea.body.trim().endsWith("?");
   return (
-    <article {...ident(post)} className="scroll-mt-24">
-      <Byline post={post} size={30} tag={question ? "\\question" : "\\idea"} />
-      {badge && <p className="mt-3 font-mono text-[12.5px] text-accent">★ {badge}</p>}
-      <div className={`mt-4 border-l-2 border-[var(--field)] pl-5 ${question ? "border-dashed" : ""}`}>
-        <MathText text={post.idea.body} className="text-[22px] leading-[1.5] text-paper" />
-      </div>
+    <article {...ident(post)} className="scroll-mt-24 border-t border-rule pb-7 pt-6">
+      <Meta n={n} post={post} kind={question ? "question" : "idea"} />
+      <MathText text={post.idea.body} className="mt-2.5 max-w-[820px] text-[19px] leading-[1.5] text-paper" />
+      <Badge badge={badge} />
+      <Author post={post} />
+      {post.problem && (
+        <p className="mt-1 font-mono text-[13px]">
+          <Link href={`/problems#problem-${post.problem.no}`} title="This is an open problem: see it on the wall" className="underline-offset-4 hover:underline" style={{ color: hueVar(PROBLEM_COLORS[post.problem.status]) }}>
+            problem {post.problem.no} · {post.problem.status}
+          </Link>
+        </p>
+      )}
       {post.parent && (
-        <p className="mt-3 truncate font-mono text-[12px] text-muted">
+        <p className="mt-1 truncate font-mono text-[13px] text-muted">
           ↳ builds on{" "}
-          <Link href={`/p/${post.parent.slug}`} className={`font-serif text-[15px] italic text-soft ${LINK}`}>
+          <Link href={`/p/${post.parent.slug}`} className="font-sans text-[14.5px] italic text-soft underline-offset-4 hover:underline">
             <MathText inline text={post.parent.title} />
           </Link>
         </p>
@@ -149,40 +207,28 @@ function Letter({ post, badge }: { post: IdeaPost; badge: string | null }) {
   );
 }
 
-// An idea under the paper it builds on.
-function Reply({ post, last }: { post: IdeaPost; last: boolean }) {
-  return (
-    <article {...ident(post)} className="relative scroll-mt-24 pb-1 pl-9 pt-5" style={tone(post.field)}>
-      {/* the line down from the paper, with an elbow across to this reply */}
-      <span aria-hidden="true" className={`absolute left-0 top-0 w-px bg-rule-strong ${last ? "h-[2.1rem]" : "h-full"}`} />
-      <span aria-hidden="true" className="absolute left-0 top-[2.1rem] h-px w-6 bg-rule-strong" />
-      <Byline post={post} size={24} />
-      <MathText text={post.idea.body} className="mt-2 text-[18px] leading-[1.55] text-paper" />
-      <Foot post={post} />
-    </article>
-  );
-}
+// "thu, dec 10" for a day heading.
+const dayKey = (ms: number) => new Date(ms).toDateString();
+const dayLabel = (ms: number) => new Date(ms).toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" }).toLowerCase();
 
-const STEP = 10; // letters drawn at first, and added each time you near the end
-export type FeedHandle = { showAll: () => void }; // draw every letter now (to scroll to one that isn't out yet)
+const STEP = 10; // entries drawn at first, and added each time you near the end
+export type FeedHandle = { showAll: () => void }; // draw every entry now (to scroll to one that isn't out yet)
 
-export default function Feed({ posts, leadId, badge, footer, ref }: { posts: FeedPost[]; leadId: string | null; badge: string | null; footer?: ReactNode; ref?: Ref<FeedHandle> }) {
+// byDay: newest first, under day headings. Off (top, controversial, a search): one numbered list, in the given order.
+export default function Feed({ posts, leadId, badge, byDay = true, footer, ref }: { posts: FeedPost[]; leadId: string | null; badge: string | null; byDay?: boolean; footer?: ReactNode; ref?: Ref<FeedHandle> }) {
   const [count, setCount] = useState(STEP);
   const end = useRef<HTMLDivElement>(null);
   useImperativeHandle(ref, () => ({ showAll: () => flushSync(() => setCount(Number.MAX_SAFE_INTEGER)) }), []);
 
   const here = new Set(posts.filter((x) => x.kind === "paper").map((x) => x.id));
   const under = (post: FeedPost) => (post.kind === "idea" && post.parent && here.has(post.parent.id) ? post.parent.id : null); // the paper this idea sits under
-  const replies = new Map<string, IdeaPost[]>();
-  const place = new Map<string, number>(); // a thread sits where its newest piece is: a fresh reply brings its paper back up
-  posts.forEach((post, i) => {
-    const root = under(post) ?? post.id;
-    if (!place.has(root)) place.set(root, i);
-    if (post.kind === "idea" && root !== post.id) replies.set(root, [...(replies.get(root) ?? []), post]);
+  const replies = new Map<string, IdeaPost[]>(); // newest first, as the posts come
+  posts.forEach((post) => {
+    const root = under(post);
+    if (root && post.kind === "idea") replies.set(root, [...(replies.get(root) ?? []), post]);
   });
-  const roots = posts
-    .filter((post) => under(post) === null)
-    .sort((a, b) => (a.id === leadId ? -1 : b.id === leadId ? 1 : (place.get(a.id) ?? 0) - (place.get(b.id) ?? 0))); // the best of the week leads
+  const roots = posts.filter((post) => under(post) === null);
+  const shown = roots.slice(0, count);
 
   const more = roots.length > count;
   // Near the end of what's drawn: draw the next few. (Watched again after each step, in case the end is still in view.)
@@ -194,29 +240,43 @@ export default function Feed({ posts, leadId, badge, footer, ref }: { posts: Fee
     return () => watcher.disconnect();
   }, [more, count]);
 
+  const entry = (post: FeedPost, n: number) =>
+    post.kind === "paper" ? (
+      <Paper key={post.id} n={n} post={post} badge={post.id === leadId ? badge : null} ideas={replies.get(post.id) ?? []} />
+    ) : (
+      <IdeaEntry key={post.id} n={n} post={post} badge={post.id === leadId ? badge : null} />
+    );
+
+  // Day groups, in order. (Counted from everything loaded, not only what's drawn so far.)
+  const days: { key: string; label: string; posts: FeedPost[]; papers: number; ideas: number }[] = [];
+  if (byDay)
+    for (const post of roots) {
+      const key = dayKey(post.when);
+      let day = days.at(-1);
+      if (!day || day.key !== key) days.push((day = { key, label: dayLabel(post.when), posts: [], papers: 0, ideas: 0 }));
+      day.posts.push(post);
+      if (post.kind === "paper") day.papers++;
+      else day.ideas++;
+    }
+
+  let n = 0;
   return (
-    <div className="mx-auto mt-6 flex max-w-[780px] flex-col gap-5">
-      {roots.slice(0, count).map((post) => {
-        const list = replies.get(post.id) ?? [];
-        const lead = post.id === leadId ? badge : null;
-        return (
-          <section key={post.id} className={`locus-box px-5 pb-4 pt-6 sm:px-8 ${post.kind === "idea" && post.idea.body.trim().endsWith("?") ? "border-dashed" : ""}`} style={tone(post.field)}>
-            {post.kind === "paper" ? <Paper post={post} badge={lead} /> : <Letter post={post} badge={lead} />}
-            {list.length > 0 && (
-              <div className="mt-4 border-t border-rule pt-4">
-                <p className="font-mono text-[12px] text-muted">
-                  % {list.length} {list.length === 1 ? "idea builds" : "ideas build"} on this
-                </p>
-                <div className="ml-3">
-                  {list.map((reply, i) => (
-                    <Reply key={reply.id} post={reply} last={i === list.length - 1} />
-                  ))}
-                </div>
-              </div>
-            )}
-          </section>
-        );
-      })}
+    <div className="mt-6">
+      {byDay
+        ? days.map((day) => {
+            const drawn = day.posts.filter((post) => shown.includes(post));
+            if (drawn.length === 0) return null;
+            const tally = [day.papers && plural(day.papers, "paper"), day.ideas && plural(day.ideas, "idea")].filter(Boolean).join(", ");
+            return (
+              <section key={day.key} aria-label={day.label}>
+                <h3 className="pb-1 font-mono text-[14px] font-medium text-soft [section+section>&]:pt-1">
+                  {day.label} <span className="font-normal text-muted">({tally})</span>
+                </h3>
+                {drawn.map((post) => entry(post, ++n))}
+              </section>
+            );
+          })
+        : shown.map((post) => entry(post, ++n))}
       {more ? <div ref={end} aria-hidden="true" className="h-px" /> : footer}
     </div>
   );

@@ -15,6 +15,9 @@ import {
 } from "@/lib/publications";
 import { DEFAULT_METADATA, type TheoremDocument } from "@/lib/documents";
 import { fieldColor } from "@/lib/fields";
+import { referencedImages } from "@/lib/images/figure";
+import { loadImage } from "@/lib/images/store";
+import { captionFor, MAX_PHOTOS } from "@/lib/publications/photos";
 
 type PublishBarProps = {
   getDocument: () => TheoremDocument; // the draft exactly as it is right now
@@ -25,6 +28,8 @@ type PublishBarProps = {
 
 // Opens under the editor's header when you press \publish: one line saying what will be published,
 // one clear button, and what's missing first (a title, a field) if anything is.
+// A paper that uses uploaded images publishes them as photos (Discover shows them under it); one of them can be
+// ticked "feature this photo", to show large, like a print.
 
 const CLOSE = "px-1 text-muted transition-colors hover:text-paper";
 
@@ -36,6 +41,8 @@ export default function PublishBar({ getDocument, getPdf, getSync, onClose }: Pu
   const [confirmingUnpublish, setConfirmingUnpublish] = useState(false);
   const router = useRouter();
   const [note, setNote] = useState(""); // updating: one line on what changed, kept with the new version
+  const [featured, setFeatured] = useState<string | null>(null); // the image name ticked "feature this photo"
+  const [thumbs, setThumbs] = useState<Record<string, string>>({}); // image name → a picture of it, to choose by
 
   // When the bar opens: are you signed in, and is this draft already published?
   useEffect(() => {
@@ -43,8 +50,17 @@ export default function PublishBar({ getDocument, getPdf, getSync, onClose }: Pu
       const { data } = await createClient().auth.getSession();
       setSignedIn(!!data.session);
       if (!data.session) return;
+      const doc = getDocument();
+      // the paper's photos, as pictures to choose from (each loads on its own; one that won't is just a name)
+      for (const name of referencedImages(doc.source).slice(0, MAX_PHOTOS))
+        loadImage(doc.id, name)
+          .then((image) => setThumbs((t) => ({ ...t, [name]: image.url })))
+          .catch(() => {});
       try {
-        setPublication((await getPublicationForDocument(getDocument().id)) ?? null);
+        const found = (await getPublicationForDocument(doc.id)) ?? null;
+        setPublication(found);
+        // updating: the photo featured last time stays ticked
+        setFeatured(found?.storedPhotos.find((photo) => photo.featured)?.path.split("/").pop() ?? null);
       } catch {
         setPublication(null);
         setMessage({ text: "Couldn't check whether this is published.", error: true });
@@ -60,7 +76,7 @@ export default function PublishBar({ getDocument, getPdf, getSync, onClose }: Pu
     const isUpdate = !!publication;
     try {
       const pdf = await getPdf(); // refuses if the preview is stale or has errors
-      const result = await publishDocument(getDocument(), pdf, getSync?.(), isUpdate ? note : "");
+      const result = await publishDocument(getDocument(), pdf, getSync?.(), isUpdate ? note : "", featured);
       setNote("");
       setPublication(result);
       setMessage({ text: isUpdate ? "updated: the public copy matches your draft now." : "published. going to find it on the map…" });
@@ -103,6 +119,30 @@ export default function PublishBar({ getDocument, getPdf, getSync, onClose }: Pu
         : !field
           ? "choose a field (\\field, in the project panel)"
           : null;
+  // The paper's photos, to feature one of them.
+  const photoNames = signedIn ? referencedImages(doc.source).slice(0, MAX_PHOTOS) : [];
+  const photos = photoNames.length > 0 && publication !== undefined && (
+    <div className="flex w-full flex-wrap items-center gap-x-4 gap-y-2 pt-0.5">
+      <span className="text-muted">
+        % {photoNames.length === 1 ? "its photo shows" : `its ${photoNames.length} photos show`} under it on \discover.
+      </span>
+      {photoNames.map((name) => {
+        const caption = captionFor(doc.source, name);
+        return (
+          <label key={name} className="flex cursor-pointer items-center gap-2.5 border border-rule py-1 pl-1 pr-3 transition-colors hover:border-rule-strong has-[:checked]:border-accent">
+            {thumbs[name] ? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img src={thumbs[name]} alt={caption || name} className="h-9 w-12 bg-ink object-cover" />
+            ) : (
+              <span aria-hidden="true" className="h-9 w-12 bg-ink" />
+            )}
+            <input type="checkbox" checked={featured === name} onChange={(e) => setFeatured(e.target.checked ? name : null)} className="accent-[var(--color-accent)]" />
+            <span className={featured === name ? "text-accent" : "text-soft"}>feature this photo</span>
+          </label>
+        );
+      })}
+    </div>
+  );
   const close = (
     <button type="button" onClick={onClose} className={CLOSE} aria-label="Close" title="Close">
       ✕
@@ -131,7 +171,7 @@ export default function PublishBar({ getDocument, getPdf, getSync, onClose }: Pu
       ) : publication ? (
         <>
           <span className="flex min-w-0 items-center gap-2 text-soft">
-            <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-[#859900]" />
+            <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-hue-green" />
             published at
             <Link href={`/p/${publication.slug}`} target="_blank" className="truncate text-paper underline-offset-4 hover:underline">
               /p/{publication.slug} ↗
@@ -189,6 +229,8 @@ export default function PublishBar({ getDocument, getPdf, getSync, onClose }: Pu
           </span>
         </>
       )}
+
+      {photos}
 
       {message && (
         <p className={`w-full ${message.error ? "text-error" : "text-soft"}`}>

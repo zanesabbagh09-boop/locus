@@ -60,7 +60,7 @@ function ImageCard({
               onUpdate(latex); // Return updates the paper
             }
           }}
-          className="min-w-0 flex-1 bg-transparent font-serif text-[15px] text-paper outline-none placeholder:text-muted"
+          className="min-w-0 flex-1 bg-transparent text-[15px] text-paper outline-none placeholder:text-muted"
         />
       </figcaption>
       <div className="flex flex-col gap-3 px-3 pb-3 pt-3">
@@ -82,7 +82,7 @@ function ImageCard({
             </button>
           ) : upToDate ? (
             <span className="flex items-center gap-2 px-1 font-mono text-[12.5px] text-soft">
-              <span className="h-1.5 w-1.5 rounded-full bg-[#859900]" />
+              <span className="h-1.5 w-1.5 rounded-full bg-hue-green" />
               in your paper
             </span>
           ) : (

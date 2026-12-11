@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useParams } from "next/navigation";
 import SiteHeader from "@/components/SiteHeader";
 import SiteFooter from "@/components/SiteFooter";
-import LogoMark from "@/components/LogoMark";
+import LocusMark from "@/components/LocusMark";
 import MathText from "@/components/MathText";
 import CrestMark from "@/components/Crest";
 import { HINT } from "@/components/panelUi";
@@ -16,6 +16,7 @@ import LoadError from "@/components/LoadError";
 import Waiting from "@/components/Waiting";
 import { PROBLEM_COLORS } from "@/lib/social/problems";
 import { gazetteMail, subscribeToGazette, unsubscribeFromGazette, type GazetteMail } from "@/lib/social/gazetteMail";
+import { hueVar } from "@/lib/locus/dayColor";
 
 // \gazette: one week on locus as an issue of a paper, set like the front matter of an old journal: a masthead
 // with its volume and number, a lead paragraph (written from the week's counts), then what was published,
@@ -152,6 +153,7 @@ function Content() {
                 <span>{dated}</span>
                 <span>price: nothing</span>
               </p>
+              <LocusMark size={44} label={null} className="mx-auto mt-4 text-paper" />
               <h1 className="mt-3 text-[44px] leading-none tracking-[0.03em] md:text-7xl" style={{ fontVariantCaps: "small-caps" }}>
                 The Locus Gazette
               </h1>
@@ -212,7 +214,7 @@ function Content() {
                     <h2 className={RULE}>Problems</h2>
                     <ol className="mt-3">
                       {issue.settled.map((x) => (
-                        <Entry key={`s${x.problem.no}`} href={`/problems#problem-${x.problem.no}`} who={x.by ? `settled by ${x.by.authorName}` : "settled"} mark={<span className="shrink-0 font-mono text-[12px]" style={{ color: PROBLEM_COLORS[x.problem.status] }}>∎ {x.problem.status}</span>}>
+                        <Entry key={`s${x.problem.no}`} href={`/problems#problem-${x.problem.no}`} who={x.by ? `settled by ${x.by.authorName}` : "settled"} mark={<span className="shrink-0 font-mono text-[12px]" style={{ color: hueVar(PROBLEM_COLORS[x.problem.status]) }}>∎ {x.problem.status}</span>}>
                           <b className="font-normal italic">Problem {x.problem.no}.</b> <MathText inline text={x.idea.body} />
                         </Entry>
                       ))}
@@ -259,7 +261,7 @@ function Content() {
                     <div className="mt-4 grid gap-x-10 gap-y-6 text-[16.5px] leading-7 text-soft sm:grid-cols-3">
                       {issue.top.length > 0 && (
                         <div>
-                          <p className="font-mono text-[12px] text-muted">most endorsed</p>
+                          <p className="font-mono text-[12px] text-muted">most upvoted</p>
                           <ol className="mt-1.5 list-decimal pl-5">
                             {issue.top.map((t) => (
                               <li key={t.href}>

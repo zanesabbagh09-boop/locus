@@ -8,6 +8,8 @@ import { sanitizeFragments, type Fragment } from "./fragments";
 import { SITE_URL } from "@/lib/site";
 import { knownMissing, rememberMissing } from "@/lib/supabase/missing";
 import { recordVersion } from "./versions";
+import { MAX_PHOTOS, PHOTO_BUCKET, captionFor, sanitizePhotos, type Photo, type StoredPhoto } from "./photos";
+import { referencedImages } from "@/lib/images/figure";
 
 // ---------- Shapes ----------
 
@@ -28,6 +30,7 @@ export type PublicationSummary = {
   excerpt: string; // the start of the paper's own words, for cards when there's no abstract
   coverUrl: string | null; // optional cover image
   fragments: Fragment[]; // statements and equations taken from inside the paper, for their own tiles on Discover
+  photos: Photo[]; // its uploaded images, public; at most one featured (photos.ts)
 };
 
 // Everything, for the reading page and the editor.
@@ -38,6 +41,7 @@ export type Publication = PublicationSummary & {
   design: DesignSettings;
   pdfPath: string;
   coverPath: string | null;
+  storedPhotos: StoredPhoto[]; // where its photos sit in storage, and which is featured
 };
 
 const SUMMARY_COLUMNS = "id, slug, author_id, author_name, title, abstract, field, published_at, updated_at, pdf_path, sections, featured_graph, excerpt, cover_path";
@@ -48,6 +52,23 @@ const FULL_COLUMNS = `${SUMMARY_COLUMNS}, document_id, source, design`; // autho
 let fragmentsColumn = true;
 const isMissingFragments = (error: { code?: string; message?: string } | null) =>
   !!error && (error.code === "42703" || error.code === "PGRST204" || /fragments/.test(error.message ?? ""));
+// The photos column came later still: the same, on its own flag. (Checked first: a missing column's error
+// names it, and the fragments check above would take any missing column for its own.)
+let photosColumn = true;
+const isMissingPhotos = (error: { code?: string; message?: string } | null) => !!error && /photos/.test(error.message ?? "");
+// The optional columns a list asks for, as far as the database is known to have them.
+const optionalColumns = () => [fragmentsColumn && "fragments", photosColumn && "photos"].filter(Boolean).join(", ");
+const withOptional = (columns: string) => (optionalColumns() ? `${columns}, ${optionalColumns()}` : columns);
+// A query failed on a column the database doesn't have yet: stop asking for it. True if there was one to drop.
+function dropMissing(error: { code?: string; message?: string } | null): boolean {
+  if (photosColumn && isMissingPhotos(error)) return !(photosColumn = false);
+  if (fragmentsColumn && isMissingFragments(error)) return !(fragmentsColumn = false);
+  return false;
+}
+const photoUrl = (path: string) => createClient().storage.from(PHOTO_BUCKET).getPublicUrl(path).data.publicUrl;
+const storedPhotosOf = (raw: unknown): StoredPhoto[] =>
+  Array.isArray(raw) ? raw.filter((r) => r && typeof r.path === "string").map((r) => ({ path: r.path, caption: String(r.caption ?? ""), featured: r.featured === true })) : [];
+
 // The paper's fragments. The extractor (and the KaTeX it checks them with) loads only now, when publishing.
 // Never let a fragment stop a paper from publishing: if reading them fails, publish without.
 async function fragmentsOf(source: string): Promise<Fragment[]> {
@@ -78,6 +99,7 @@ function toSummary(row: Row): PublicationSummary {
     excerpt: row.excerpt ?? "",
     coverUrl: row.cover_path ? createClient().storage.from("covers").getPublicUrl(row.cover_path).data.publicUrl : null,
     fragments: sanitizeFragments(row.fragments),
+    photos: sanitizePhotos(row.photos, photoUrl),
     // new link after every update → no stale PDFs
     pdfUrl: `${createClient().storage.from("publications").getPublicUrl(row.pdf_path).data.publicUrl}?v=${Date.parse(row.updated_at)}`,
   };
@@ -93,6 +115,7 @@ function toPublication(row: Row): Publication {
     design: row.design,
     pdfPath: row.pdf_path,
     coverPath: row.cover_path ?? null,
+    storedPhotos: storedPhotosOf(row.photos),
   };
 }
 
@@ -185,7 +208,7 @@ export async function listPublications(field?: string, before?: number): Promise
   const ask = () => {
     let query = createClient()
       .from("publications")
-      .select(fragmentsColumn ? `${SUMMARY_COLUMNS}, fragments` : SUMMARY_COLUMNS)
+      .select(withOptional(SUMMARY_COLUMNS))
       .order("published_at", { ascending: false })
       .limit(PUBLICATIONS_PAGE);
     if (field) query = query.eq("field", field);
@@ -193,10 +216,7 @@ export async function listPublications(field?: string, before?: number): Promise
     return query;
   };
   let { data, error } = await ask();
-  if (fragmentsColumn && isMissingFragments(error)) {
-    fragmentsColumn = false; // not added yet: list without it
-    ({ data, error } = await ask());
-  }
+  while (dropMissing(error)) ({ data, error } = await ask()); // a column not added yet: list without it
   if (error) throw error;
   return ((data ?? []) as Row[]).map(toSummary);
 }
@@ -239,15 +259,12 @@ export async function searchPublications(term: string): Promise<PublicationSumma
   const ask = () =>
     createClient()
       .from("publications")
-      .select(fragmentsColumn ? `${SUMMARY_COLUMNS}, fragments` : SUMMARY_COLUMNS)
+      .select(withOptional(SUMMARY_COLUMNS))
       .or(["title", "abstract", "excerpt", "author_name"].map((column) => `${column}.ilike.${pattern}`).join(","))
       .order("published_at", { ascending: false })
       .limit(30);
   let { data, error } = await ask();
-  if (fragmentsColumn && isMissingFragments(error)) {
-    fragmentsColumn = false;
-    ({ data, error } = await ask());
-  }
+  while (dropMissing(error)) ({ data, error } = await ask());
   if (error) throw error;
   return ((data ?? []) as Row[]).map(toSummary);
 }
@@ -263,11 +280,14 @@ export async function getPublicationBySlug(slug: string): Promise<Publication | 
 }
 
 export async function getPublicationForDocument(documentId: string): Promise<Publication | undefined> {
-  const { data, error } = await createClient()
-    .from("publications")
-    .select(FULL_COLUMNS)
-    .eq("document_id", documentId)
-    .maybeSingle();
+  const ask = () =>
+    createClient()
+      .from("publications")
+      .select(photosColumn ? `${FULL_COLUMNS}, photos` : FULL_COLUMNS) // its photos: which is featured, what to tidy away
+      .eq("document_id", documentId)
+      .maybeSingle();
+  let { data, error } = await ask();
+  while (photosColumn && dropMissing(error)) ({ data, error } = await ask());
   if (error) throw error;
   return data ? toPublication(data) : undefined;
 }
@@ -339,7 +359,8 @@ export type SyncLine = [number, number] | null;
 export const syncUrlFor = (pdfUrl: string) => pdfUrl.replace(/\.pdf(\?|$)/, ".sync.json$1");
 
 // `note`: one line on what changed (kept with this version: lib/publications/versions.ts).
-export async function publishDocument(doc: TheoremDocument, pdf: Blob, sync?: SyncLine[] | null, note = ""): Promise<Publication> {
+// featuredPhoto: the image name ("i3kd92x.jpg") the author ticked "feature this photo" for, if any.
+export async function publishDocument(doc: TheoremDocument, pdf: Blob, sync?: SyncLine[] | null, note = "", featuredPhoto: string | null = null): Promise<Publication> {
   const supabase = createClient();
   const { data: userData } = await supabase.auth.getUser();
   const user = userData.user;
@@ -368,6 +389,24 @@ export async function publishDocument(doc: TheoremDocument, pdf: Blob, sync?: Sy
       .catch(() => {});
   }
 
+  // …and its photos: the uploaded images it uses, copied where readers can see them. Best effort, one by one:
+  // a photo that won't copy is left out, never the paper.
+  const photos: StoredPhoto[] = [];
+  if (photosColumn) {
+    for (const name of referencedImages(doc.source).slice(0, MAX_PHOTOS)) {
+      try {
+        const { data: file, error } = await supabase.storage.from("figures").download(`${user.id}/${doc.id}/${name}`);
+        if (error || !file) continue;
+        const path = `${user.id}/${id}/${name}`;
+        const { error: copyError } = await supabase.storage.from(PHOTO_BUCKET).upload(path, file, { upsert: true, contentType: name.endsWith(".png") ? "image/png" : "image/jpeg" });
+        if (copyError) continue;
+        photos.push({ path, caption: captionFor(doc.source, name), featured: name === featuredPhoto });
+      } catch {
+        // left out
+      }
+    }
+  }
+
   // 2) Save the public record (frozen copy of the draft), with the fragments Discover shows from inside it.
   const record: Row = {
     id,
@@ -391,16 +430,24 @@ export async function publishDocument(doc: TheoremDocument, pdf: Blob, sync?: Sy
   const extra: Row = {};
   if (fragmentsColumn) extra.fragments = await fragmentsOf(doc.source);
   if (citesColumn) extra.cites = citedSlugs(doc.source, doc.metadata.references ?? "").filter((cited) => cited !== slug);
+  if (photosColumn) extra.photos = photos;
   let { data, error } = await save({ ...record, ...extra });
-  for (let tries = 0; error && tries < 2; tries++) {
-    const missing = /cites/.test(error.message ?? "") ? "cites" : isMissingFragments(error) ? "fragments" : null;
+  for (let tries = 0; error && tries < 3; tries++) {
+    const missing = /cites/.test(error.message ?? "") ? "cites" : isMissingPhotos(error) ? "photos" : isMissingFragments(error) ? "fragments" : null;
     if (!missing || !(missing in extra)) break;
     if (missing === "cites") citesColumn = false;
+    else if (missing === "photos") photosColumn = false;
     else fragmentsColumn = false;
     delete extra[missing];
     ({ data, error } = await save({ ...record, ...extra }));
   }
   if (error || !data) throw error ?? new Error("Publishing failed.");
+  // Photos the paper no longer uses (or all of them, if the database has no photos column yet): take their
+  // public copies away.
+  const kept = new Set("photos" in extra ? photos.map((photo) => photo.path) : []);
+  if (!("photos" in extra) && photos.length) await supabase.storage.from(PHOTO_BUCKET).remove(photos.map((photo) => photo.path)).catch(() => {});
+  const gone = (existing?.storedPhotos ?? []).map((photo) => photo.path).filter((path) => !kept.has(path));
+  if (gone.length) await supabase.storage.from(PHOTO_BUCKET).remove(gone).catch(() => {});
 
   // 3) Keep this state as a version (its own copy of the PDF, the source, what changed).
   await recordVersion({ id, title, source: doc.source }, user.id, pdf, note, !!existing);
@@ -414,6 +461,7 @@ export async function unpublish(publication: Publication): Promise<void> {
   const { error: fileError } = await supabase.storage.from("publications").remove([publication.pdfPath]);
   if (fileError) throw fileError;
   if (publication.coverPath) await supabase.storage.from("covers").remove([publication.coverPath]);
+  if (publication.storedPhotos.length) await supabase.storage.from(PHOTO_BUCKET).remove(publication.storedPhotos.map((photo) => photo.path)).catch(() => {});
   // …and what was kept beside it: its line map (for \replay) and the PDFs of its earlier versions. Best effort.
   try {
     const kept = knownMissing("publication_versions") ? { data: null } : await supabase.from("publication_versions").select("pdf_path").eq("publication_id", publication.id);

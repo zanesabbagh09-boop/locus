@@ -1,7 +1,7 @@
 "use client";
 
 import { useRef, type ReactNode } from "react";
-import LogoMark from "@/components/LogoMark";
+import LocusMark from "@/components/LocusMark";
 import { Demo, usePlayer, useToday, type Beat } from "@/components/about/Player";
 
 // The about page's first demo: the editor and its pdf, side by side, playing a short script.
@@ -201,14 +201,14 @@ type State = ReturnType<typeof stateAt>;
 // section titles bold gold, math cyan with orange delimiters, numbers magenta, braces gray.
 const C = {
   plain: "text-paper",
-  cmd: "text-[#268bd2]",
-  control: "text-[#859900]",
-  env: "text-[#6c71c4]",
-  headingCmd: "font-bold text-[#268bd2]",
+  cmd: "text-hue-blue",
+  control: "text-hue-green",
+  env: "text-hue-violet",
+  headingCmd: "font-bold text-hue-blue",
   heading: "font-bold text-accent",
-  math: "text-[#2aa198]",
-  mathDelim: "text-[#cb4b16]",
-  num: "text-[#d33682]",
+  math: "text-hue-cyan",
+  mathDelim: "text-hue-orange",
+  num: "text-hue-magenta",
   brace: "text-muted",
   comment: "italic text-muted",
 };
@@ -350,7 +350,7 @@ function Editor({ s }: { s: State }) {
           </span>
         ) : (
           <span className="flex items-center gap-1.5">
-            <span className={`h-1.5 w-1.5 rounded-full ${s.lastGood ? "bg-[#859900]" : "bg-rule-strong"}`} />
+            <span className={`h-1.5 w-1.5 rounded-full ${s.lastGood ? "bg-hue-green" : "bg-rule-strong"}`} />
             {s.lastGood ? "compiles" : "not compiled yet"}
           </span>
         )}
@@ -404,7 +404,7 @@ function Pdf({ s, math }: { s: State; math: CompileMath }) {
       <div className="locus-desk relative min-h-0 flex-1 overflow-hidden px-4 pt-5 sm:px-6">
         {s.level === 0 ? (
           <div className="mx-auto flex aspect-[8.5/11] w-full max-w-[19rem] flex-col items-center justify-center gap-4 border border-dashed border-rule-strong px-8 text-center">
-            <LogoMark size={30} className={`text-accent ${s.compiling ? "animate-[spin_5s_linear_infinite]" : "opacity-60"}`} />
+            <LocusMark size={30} className={`text-accent ${s.compiling ? "animate-[spin_5s_linear_infinite]" : "opacity-60"}`} />
             <p className="font-mono text-[12.5px] text-soft">{s.compiling ? "\\compiling" : "\\pdf"}</p>
             <p className="font-mono text-[11.5px] leading-5 text-muted">your pdf shows up here as you write.</p>
           </div>

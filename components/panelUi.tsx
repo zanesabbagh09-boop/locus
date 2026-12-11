@@ -106,7 +106,7 @@ export function Figure({
             value={caption ?? ""}
             placeholder={placeholder}
             onChange={(e) => onCaption(e.target.value)}
-            className="min-w-0 flex-1 bg-transparent font-serif text-[15px] text-paper outline-none placeholder:text-muted"
+            className="min-w-0 flex-1 bg-transparent text-[15px] text-paper outline-none placeholder:text-muted"
           />
         </figcaption>
       )}

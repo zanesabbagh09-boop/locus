@@ -27,7 +27,7 @@ import { knownMissing, noTable, rememberMissing } from "@/lib/supabase/missing";
 export type ProblemStatus = "open" | "proved" | "refuted";
 export type Problem = {
   no: number; // "Problem 7": given once, never reused
-  ideaId: string; // the statement is an idea, so it's discussed and endorsed like any other
+  ideaId: string; // the statement is an idea, so it's discussed and upvoted like any other
   authorId: string;
   status: ProblemStatus;
   solvedBy: string | null; // the paper that settled it

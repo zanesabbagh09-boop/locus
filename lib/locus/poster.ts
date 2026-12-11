@@ -1,3 +1,4 @@
+import { dayInk } from "@/lib/locus/dayColor";
 // \print: the map as a poster, like a star chart of the site: the view as it stands, drawn large, with a
 // title, the day, a legend and a ruled border.
 
@@ -19,19 +20,23 @@ export function composePoster(shot: HTMLCanvasElement, info: PosterInfo): HTMLCa
   const g = out.getContext("2d");
   if (!g) return shot;
   const css = getComputedStyle(document.documentElement);
-  const serif = css.getPropertyValue("--font-cm-serif").trim() || "Georgia, serif";
-  const mono = css.getPropertyValue("--font-cm-mono").trim() || "ui-monospace, monospace";
-  // The sheet is the theme's own background (teal in solarized, black at night). The picture of the map comes
-  // on black, so it's laid on by adding its light to the sheet: black adds nothing, the points add themselves.
-  g.fillStyle = css.getPropertyValue("--color-ink").trim() || "#000";
+  const serif = css.getPropertyValue("--font-fira").trim() || "Georgia, serif";
+  const mono = css.getPropertyValue("--font-plex").trim() || "ui-monospace, monospace";
+  // The sheet is the theme's own background, and its words the theme's own colors (black at night, white by day).
+  // At night the picture of the map is light on black, laid on by adding its light to the sheet; by day it's ink,
+  // laid over the white.
+  const day = document.documentElement.dataset.theme === "white";
+  const tok = (name: string, night: string) => css.getPropertyValue(name).trim() || night;
+  const [RULE, SOFT, MUTED, FAINT, TITLE] = [tok("--color-rule", "#262626"), tok("--color-soft", "#bdbdbd"), tok("--color-muted", "#9e9e9e"), tok("--color-faint", "#616161"), tok("--color-paper", "#ffffff")];
+  g.fillStyle = tok("--color-ink", "#000");
   g.fillRect(0, 0, out.width, out.height);
-  g.globalCompositeOperation = "lighter";
+  g.globalCompositeOperation = day ? "source-over" : "lighter";
   g.drawImage(shot, pad, top);
   g.globalCompositeOperation = "source-over";
 
   // the border: a rule, with a tick every twentieth of the way round (a chart's graticule)
   const [x0, y0, x1, y1] = [pad * 0.5, pad * 0.5, out.width - pad * 0.5, out.height - pad * 0.5];
-  g.strokeStyle = "#33444a";
+  g.strokeStyle = RULE;
   g.lineWidth = Math.max(1, u * 0.12);
   g.strokeRect(x0, y0, x1 - x0, y1 - y0);
   g.beginPath();
@@ -50,13 +55,13 @@ export function composePoster(shot: HTMLCanvasElement, info: PosterInfo): HTMLCa
 
   // the title block
   g.textBaseline = "alphabetic";
-  g.fillStyle = "#93a1a1";
+  g.fillStyle = SOFT;
   g.font = `${2 * u}px ${mono}`;
   g.fillText("\\locus", pad * 1.4, pad * 0.5 + 4.6 * u);
-  g.fillStyle = "#ffc53d";
+  g.fillStyle = TITLE;
   g.font = `${6.4 * u}px ${serif}`;
   g.fillText(info.title, pad * 1.4, pad * 0.5 + 11.4 * u);
-  g.fillStyle = "#839496";
+  g.fillStyle = MUTED;
   g.font = `${1.9 * u}px ${mono}`;
   g.fillText(info.line, pad * 1.4, pad * 0.5 + 14.6 * u);
 
@@ -64,26 +69,26 @@ export function composePoster(shot: HTMLCanvasElement, info: PosterInfo): HTMLCa
   const base = top + shot.height + 3.6 * u;
   const row = 2.7 * u;
   g.font = `${1.55 * u}px ${mono}`;
-  g.fillStyle = "#586e75";
+  g.fillStyle = FAINT;
   g.fillText("F I E L D S  ·  P A P E R S", pad * 1.4, base);
   g.fillText("O N   I T", pad * 1.4 + 52 * u, base);
   g.font = `${1.9 * u}px ${mono}`;
   const entry = (x: number, y: number, color: string, label: string, count: number, wide: number) => {
-    g.fillStyle = color;
+    g.fillStyle = day ? dayInk(color) : color;
     g.beginPath();
     g.arc(x + 0.6 * u, y - 0.62 * u, 0.55 * u, 0, Math.PI * 2);
     g.fill();
-    g.fillStyle = "#93a1a1";
+    g.fillStyle = SOFT;
     g.textAlign = "left";
     g.fillText(label, x + 2 * u, y);
-    g.fillStyle = "#586e75";
+    g.fillStyle = FAINT;
     g.textAlign = "right";
     g.fillText(count.toLocaleString(), x + wide, y);
     g.textAlign = "left";
   };
   info.fields.forEach((f, i) => entry(pad * 1.4 + (i % 2) * 25 * u, base + row * (1 + Math.floor(i / 2)), f.color, f.name, f.count, 22 * u));
   info.kinds.forEach((k, i) => entry(pad * 1.4 + 52 * u + (i % 2) * 23 * u, base + row * (1 + Math.floor(i / 2)), k.color, k.label, k.count, 21 * u));
-  g.fillStyle = "#586e75";
+  g.fillStyle = FAINT;
   g.font = `${1.7 * u}px ${mono}`;
   g.textAlign = "right";
   g.fillText(info.foot, out.width - pad * 1.4, out.height - pad * 0.5 - 1.8 * u);

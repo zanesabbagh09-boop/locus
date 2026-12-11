@@ -1,21 +1,22 @@
 "use client";
 
-import { setTheme, useTheme } from "@/lib/useTheme";
+import { setTheme, THEME_NAME, useTheme } from "@/lib/useTheme";
 
-// Flips the site between solarized (the default) and night (black, the original look), and remembers the choice.
+// Switches the site between night (black) and day (white), and remembers the choice. Until it's pressed, the
+// visitor's system setting decides. The icon is where it takes you: the sun to day, the moon to night.
 export default function ThemeToggle() {
-  const night = useTheme() === "black";
-  const label = night ? "night → solarized" : "solarized → night";
+  const theme = useTheme();
+  const next = theme === "white" ? "black" : "white";
   return (
     <button
       type="button"
-      onClick={() => setTheme(night ? "solarized" : "black")}
-      title={label}
-      aria-label={`theme: ${night ? "night" : "solarized"}. switch to ${night ? "solarized" : "night"}`}
+      onClick={() => setTheme(next)}
+      title={`${THEME_NAME[theme]} → ${THEME_NAME[next]}`}
+      aria-label={`theme: ${THEME_NAME[theme]}. switch to ${THEME_NAME[next]}`}
       className="flex h-10 w-10 items-center justify-center border border-rule text-accent transition-colors hover:border-accent"
     >
-      {night ? (
-        // Sun: back to solarized
+      {next === "white" ? (
+        // Sun: to day
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round">
           <circle cx="12" cy="12" r="4" />
           <path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" />

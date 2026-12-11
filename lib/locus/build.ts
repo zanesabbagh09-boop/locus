@@ -14,6 +14,7 @@ import { isNamed, resultName } from "@/lib/publications/book";
 import { postKey } from "@/lib/social/endorse";
 import { PROBLEM_COLORS } from "@/lib/social/problems";
 import { VERDICTS } from "@/lib/social/referee";
+import type { Credence } from "@/lib/social/credence";
 import type { LocusData } from "./data";
 
 export type V3 = [number, number, number];
@@ -86,7 +87,7 @@ const DAY = 86_400_000;
 export function seasonOf(dates: number[], now: number): Season {
   const made = dates.filter((d) => Number.isFinite(d) && d <= now);
   const week = made.filter((d) => d > now - 7 * DAY).length;
-  const quiet = made.length ? Math.floor((now - Math.max(...made)) / DAY) : 0;
+  const quiet = made.length ? Math.floor((now - made.reduce((a, b) => Math.max(a, b), -Infinity)) / DAY) : 0; // (no spread: a big site has tens of thousands of dates)
   const key: Season["key"] = "growing"; // (the plant used to bloom, rest and go dormant with the week. cut: it only counts now)
   return { key, label: { bloom: "in bloom", growing: "growing", resting: "resting", dormant: "dormant" }[key], week, quiet };
 }
@@ -126,6 +127,7 @@ const bezier = (a: V3, b: V3, c: V3, d: V3, t: number): V3 => {
 const axis = (y: number): V3 => [0.09 * Math.sin(1.9 * (y - Y0)), y, 0.06 * Math.sin(1.3 * (y - Y0) + 1)];
 const HEART: V3 = add(axis(Y1), [0, 0.17, 0]); // where the petals meet
 const CUPPED = 0.42; // how far a petal with no papers yet stands open
+const CROWD = 400; // things on the map before each is drawn with fewer points (buildLocus: crowding)
 const CROWN: V3 = axis(Y0); // where the roots start
 // A point on a petal: u along it (0 at the heart, 1 at the tip), v across it (-1…1). `open`: 0 a shut bud, 1 fully open.
 // `droop`: how far its tip hangs (a plant nobody has tended for a while).
@@ -177,7 +179,7 @@ export function buildLocus(data: LocusData, now: number, options: BuildOptions =
     const light = 0.3 * c[0] + 0.5 * c[1] + 0.2 * c[2];
     return mix3(c, [light * 0.92, light * 0.88, light * 0.8], by);
   };
-  const first = dates.length ? Math.min(...dates) : now - 30 * 86400000;
+  const first = dates.length ? dates.reduce((a, b) => Math.min(a, b), Infinity) : now - 30 * 86400000;
   const last = Math.max(now, first + 86400000);
   const when = (date: number) => clamp((date - first) / (last - first), 0, 1);
   const stemY = (date: number) => lerp(Y0 + 0.06, Y1 - 0.05, when(date));
@@ -205,6 +207,19 @@ export function buildLocus(data: LocusData, now: number, options: BuildOptions =
   const personIds = [...people.keys()].sort((a, b) => (people.get(a)?.seen ?? 0) - (people.get(b)?.seen ?? 0));
   const personAt = new Map<string, V3>(personIds.map((id, i) => [id, personIds.length <= 7 ? [1.9 * Math.cos((i / personIds.length) * TAU), 0, 1.9 * Math.sin((i / personIds.length) * TAU)] : mul(fib(i, personIds.length), 2.25)]));
   const turn = new Map<string, number>(); // how many things each person has placed around them so far
+
+  // ---- crowding -----------------------------------------------------------------------------------
+  // The more there is, the fewer points each thing is drawn with, so a site with tens of thousands of things is
+  // still one plant (and still quick to build and draw). Up to about CROWD things nothing changes; past it the
+  // points per thing shrink a little faster than the square root of how many there are (power 0.75), so the
+  // whole still grows, but slowly: about 140k points with 200 papers, 200k with 2,000 and 620k with 20,000 (lib/locus/demo.ts).
+  const theorems = data.papers.reduce((n, p) => n + p.fragments.filter((f) => f.kind === "theorem").length, 0);
+  const things = data.papers.length + theorems + data.ideas.length + data.problems.length + data.journals.length + lists.length + personIds.length + data.reports.length + data.notes.length + data.sittings.length;
+  const crowd = clamp((CROWD / Math.max(1, things)) ** 0.75, 0.02, 1);
+  const thin = (n: number, least = 1) => (n <= 0 ? 0 : Math.max(Math.min(n, least), Math.round(n * crowd)));
+  // …and past about 2,000 papers each thing's light is turned down too (its points fainter, its core smaller), or
+  // where thousands overlap the light adds up to a white blot at night (a dark smudge by day).
+  const dim = clamp((crowd / 0.12) ** 0.9, 0.2, 1);
   const beside = (who: string | null, far: number): V3 => {
     const home = (who && personAt.get(who)) || [0, 0, 0];
     const n = turn.get(who ?? "") ?? 0;
@@ -227,7 +242,7 @@ export function buildLocus(data: LocusData, now: number, options: BuildOptions =
   const put = (pos: Record<Layout, V3>, o: { size: number; alpha: number; born: number; owner: number; owner2?: number; kind: number; color: V3; spin?: number; only?: boolean }) => {
     for (const layout of ["plant", "fields", "time", "people"] as const) P[layout].push(pos[layout][0], pos[layout][1], pos[layout][2]);
     size.push(o.size);
-    alpha.push(o.alpha);
+    alpha.push(o.kind === FORM ? o.alpha : o.alpha * dim);
     born.push(o.born);
     spin.push(o.spin ?? 0);
     only.push(o.only ? 1 : 0);
@@ -243,7 +258,7 @@ export function buildLocus(data: LocusData, now: number, options: BuildOptions =
     const s = o.spread ?? 0.06;
     put({ plant, fields: add(e.at.fields, mul(local, s)), time: add(e.at.time, [local[0] * s, local[1] * s * 0.1, local[2] * s]), people: add(e.at.people, mul(local, s * 0.8)) }, { size: o.size, alpha: o.alpha, born: when(e.date), owner: e.i, kind: K[e.kind], color: o.color, spin: e.spin });
   };
-  const core = (e: Entity, color: V3, big: number) => put({ plant: e.at.plant, fields: e.at.fields, time: e.at.time, people: e.at.people }, { size: big, alpha: 1, born: when(e.date), owner: e.i, kind: K[e.kind], color, spin: e.spin });
+  const core = (e: Entity, color: V3, big: number) => put({ plant: e.at.plant, fields: e.at.fields, time: e.at.time, people: e.at.people }, { size: big * lerp(0.45, 1, dim), alpha: 1, born: when(e.date), owner: e.i, kind: K[e.kind], color, spin: e.spin });
 
   // ---- papers: clusters on the petal of their field ----------------------------------------------------
   const papers = [...data.papers].sort((a, b) => a.publishedAt - b.publishedAt);
@@ -281,15 +296,15 @@ export function buildLocus(data: LocusData, now: number, options: BuildOptions =
       paperSpot.set(p.id, { k, u, v });
       paperOf.set(p.id, e);
       bySlug.set(p.slug, e);
-      const points = Math.round(clamp(70 + 22 * p.sections.length + 45 * p.fragments.length + 14 * votes + 8 * talk, 70, 520) * few);
+      const points = thin(Math.round(clamp(70 + 22 * p.sections.length + 45 * p.fragments.length + 14 * votes + 8 * talk, 70, 520) * few), 4);
       const su = 0.03 + 0.0035 * Math.sqrt(points);
       for (let i = 0; i < points; i++) {
         const at = petal(phiOf(k), clamp(u + gauss(r) * su, 0.04, 1), clamp(v + gauss(r) * su * 2.4, -0.96, 0.96), open[k]);
         dot(e, [at[0], at[1] + gauss(r) * 0.012, at[2]], r, { size: r() < 0.1 ? 2.5 : 1.45, alpha: 0.72, color, spread: Math.min(0.2, 0.05 + 0.012 * Math.sqrt(points)) });
       }
-      // endorsements float above it like pollen; comments hang about it
-      for (let i = 0; i < Math.min(30, votes); i++) dot(e, add(petal(phiOf(k), clamp(u + gauss(r) * su, 0.05, 1), v + gauss(r) * 0.25, open[k]), [0, 0.05 + 0.13 * r(), 0]), r, { size: 2, alpha: 0.95, color: [1, 0.82, 0.3], spread: 0.11 });
-      for (let i = 0; i < Math.min(20, talk); i++) dot(e, add(petal(phiOf(k), clamp(u + gauss(r) * su * 1.6, 0.05, 1), v + gauss(r) * 0.3, open[k]), [0, 0.03 * r(), 0]), r, { size: 1.6, alpha: 0.8, color: [0.62, 0.78, 0.86], spread: 0.13 });
+      // upvotes float above it like pollen; comments hang about it
+      for (let i = 0; i < thin(Math.min(30, votes)); i++) dot(e, add(petal(phiOf(k), clamp(u + gauss(r) * su, 0.05, 1), v + gauss(r) * 0.25, open[k]), [0, 0.05 + 0.13 * r(), 0]), r, { size: 2, alpha: 0.95, color: [1, 0.82, 0.3], spread: 0.11 });
+      for (let i = 0; i < thin(Math.min(20, talk)); i++) dot(e, add(petal(phiOf(k), clamp(u + gauss(r) * su * 1.6, 0.05, 1), v + gauss(r) * 0.3, open[k]), [0, 0.03 * r(), 0]), r, { size: 1.6, alpha: 0.8, color: [0.62, 0.78, 0.86], spread: 0.13 });
       core(e, mix3(color, [1, 1, 1], 0.35), 6.5 + Math.min(4, votes * 0.5) + (few - 1));
 
       // the statements inside it: stamens at the heart
@@ -311,8 +326,8 @@ export function buildLocus(data: LocusData, now: number, options: BuildOptions =
           at: { plant: along(1), fields: add(e.at.fields, add(mul(fib(n, list.length), 0.2), mul(fib(n2, 3), 0.06))), time: [1.95 * Math.cos(dial(p.publishedAt) + 0.012 * (n2 + 1)), 0, 1.95 * Math.sin(dial(p.publishedAt) + 0.012 * (n2 + 1))], people: add(e.at.people, mul(fib(n2, 3), 0.1)) },
         });
         link(t, e);
-        for (let i = 0; i < 26; i++) dot(t, add(along(i / 26), [gauss(r) * 0.004, 0, gauss(r) * 0.004]), r, { size: 1.3, alpha: 0.6, color: tone, spread: 0.03 });
-        for (let i = 0; i < 10; i++) dot(t, add(along(1), [gauss(r) * 0.02, gauss(r) * 0.02, gauss(r) * 0.02]), r, { size: 1.8, alpha: 0.9, color: tone, spread: 0.03 });
+        for (let i = 0, n3 = thin(26, 3); i < n3; i++) dot(t, add(along(i / n3), [gauss(r) * 0.004, 0, gauss(r) * 0.004]), r, { size: 1.3, alpha: 0.6, color: tone, spread: 0.03 });
+        for (let i = 0; i < thin(10, 1); i++) dot(t, add(along(1), [gauss(r) * 0.02, gauss(r) * 0.02, gauss(r) * 0.02]), r, { size: 1.8, alpha: 0.9, color: tone, spread: 0.03 });
         core(t, tone, named ? 7 : 5);
       });
     }),
@@ -323,6 +338,7 @@ export function buildLocus(data: LocusData, now: number, options: BuildOptions =
   const ideaOf = new Map<string, Entity>();
   const tipOf = new Map<string, V3>();
   const ideasIn = FIELDS.map((_, k) => ideas.filter((i) => fieldIndex(i.field) === k));
+  const placeIn = new Map(ideasIn.flatMap((list) => list.map((idea, n) => [idea, n] as const))); // (indexOf on every idea is slow with thousands)
   ideas.forEach((idea, j) => {
     const r = rng(seedOf(idea.id));
     const [a0, reach, depth, wig, phase] = [GOLDEN * j + r() * 0.6, 0.6 + 1.5 * r(), 0.7 + 1.0 * r(), 0.5 + r(), r() * TAU];
@@ -334,7 +350,7 @@ export function buildLocus(data: LocusData, now: number, options: BuildOptions =
       return [CROWN[0] + rho * Math.cos(az), Y0 - 0.03 - depth * Math.pow(s, 1.25) + 0.1 * hook, CROWN[2] + rho * Math.sin(az)];
     };
     const k = fieldIndex(idea.field);
-    const n = ideasIn[k].indexOf(idea);
+    const n = placeIn.get(idea) ?? 0;
     const color = hex(fieldHex(idea.field));
     const e = make("idea", idea.id, {
       title: idea.body,
@@ -348,7 +364,7 @@ export function buildLocus(data: LocusData, now: number, options: BuildOptions =
     });
     ideaOf.set(idea.id, e);
     tipOf.set(idea.id, root(1));
-    const points = 46 + Math.min(60, Math.round(idea.body.length / 8));
+    const points = thin(46 + Math.min(60, Math.round(idea.body.length / 8)), 3);
     for (let i = 0; i < points; i++) {
       const s = i / (points - 1);
       dot(e, add(root(s), [gauss(r) * 0.008, gauss(r) * 0.008, gauss(r) * 0.008]), r, { size: lerp(1.9, 1.1, s), alpha: 0.7, color, spread: 0.045 });
@@ -357,12 +373,18 @@ export function buildLocus(data: LocusData, now: number, options: BuildOptions =
     link(e, idea.buildsOn ? paperOf.get(idea.buildsOn) : undefined);
   });
   const problems = data.problems.filter((p) => ideaOf.has(p.ideaId));
+  const voicesOf = new Map<number, Credence[]>();
+  for (const c of data.credences) {
+    const list = voicesOf.get(c.problemNo);
+    if (list) list.push(c);
+    else voicesOf.set(c.problemNo, [c]);
+  }
   problems.forEach((problem, n) => {
     const idea = ideaOf.get(problem.ideaId) as Entity;
     const tip = tipOf.get(problem.ideaId) as V3;
     const r = rng(seedOf(`problem:${problem.no}`));
     const color = hex(PROBLEM_COLORS[problem.status]);
-    const voices = data.credences.filter((c) => c.problemNo === problem.no);
+    const voices = voicesOf.get(problem.no) ?? [];
     const k = fieldIndex(idea.field);
     const e = make("problem", String(problem.no), {
       title: idea.title,
@@ -375,16 +397,18 @@ export function buildLocus(data: LocusData, now: number, options: BuildOptions =
       at: { plant: tip, fields: add(centre(k), mul(fib(n, problems.length), 0.13)), time: [1.34 * Math.cos(dial(problem.posedAt)), 0, 1.34 * Math.sin(dial(problem.posedAt))], people: add(idea.at.people, mul(fib(n, 5), 0.07)) },
     });
     link(e, idea);
-    for (let i = 0; i < 26 + voices.length * 2; i++) dot(e, add(tip, mul(fib(i, 26 + voices.length * 2), 0.045 + 0.01 * r())), r, { size: 1.7, alpha: 0.85, color, spread: 0.04 });
+    const bulb = thin(26 + voices.length * 2, 8);
+    for (let i = 0; i < bulb; i++) dot(e, add(tip, mul(fib(i, bulb), 0.045 + 0.01 * r())), r, { size: 1.7, alpha: 0.85, color, spread: 0.04 });
     if (problem.status !== "open") {
       // settled: the bulb has opened into a small flower of its own
       const turned = r() * TAU;
       for (let leaf = 0; leaf < 5; leaf++) {
         const a = turned + (leaf / 5) * TAU;
-        for (let i = 0; i < 14; i++) {
-          const t = (i / 13) * Math.PI;
+        const petalPoints = thin(14, 4);
+        for (let i = 0; i < petalPoints; i++) {
+          const t = (i / (petalPoints - 1)) * Math.PI;
           const [out, side] = [0.11 * Math.sin(t), 0.028 * Math.sin(2 * t)];
-          dot(e, add(tip, [Math.cos(a) * out - Math.sin(a) * side, 0.02 + 0.075 * (i / 13), Math.sin(a) * out + Math.cos(a) * side]), r, { size: 1.8, alpha: 0.92, color: mix3(color, [1, 1, 1], 0.2), spread: 0.04 });
+          dot(e, add(tip, [Math.cos(a) * out - Math.sin(a) * side, 0.02 + 0.075 * (i / (petalPoints - 1)), Math.sin(a) * out + Math.cos(a) * side]), r, { size: 1.8, alpha: 0.92, color: mix3(color, [1, 1, 1], 0.2), spread: 0.04 });
         }
       }
     }
@@ -417,13 +441,13 @@ export function buildLocus(data: LocusData, now: number, options: BuildOptions =
       });
       journalOf.set(journal.id, e);
       ribOf.set(journal.id, rib);
-      for (let i = 0; i < 340; i++) {
+      for (let i = 0, n4 = thin(340, 60); i < n4; i++) {
         const [s, t] = [r(), r() * 2 - 1];
         const mid = rib(s);
         const w = 0.2 * Math.sin(Math.PI * Math.pow(s, 0.8));
         dot(e, [mid[0] - Math.sin(a) * t * w, mid[1] + 0.03 * t * t, mid[2] + Math.cos(a) * t * w], r, { size: 1.3, alpha: 0.55, color, spread: 0.08 });
       }
-      for (let i = 0; i < 38; i++) dot(e, rib(i / 37), r, { size: 1.6, alpha: 0.75, color: mix3(color, [1, 1, 1], 0.25), spread: 0.08 });
+      for (let i = 0, n4 = thin(38, 12); i < n4; i++) dot(e, rib(i / (n4 - 1)), r, { size: 1.6, alpha: 0.75, color: mix3(color, [1, 1, 1], 0.25), spread: 0.08 });
       core(e, mix3(color, [1, 1, 1], 0.3), 6);
     });
 
@@ -452,9 +476,10 @@ export function buildLocus(data: LocusData, now: number, options: BuildOptions =
       const [f1, f2] = inward("fields");
       const [t1, t2] = inward("time");
       const [p1, p2] = inward("people");
-      for (let n = 0; n <= 70; n++) {
-        const t = n / 70;
-        const leaf = n % 12 === 6; // a leaf now and then
+      const vine = thin(70, 5);
+      for (let n = 0; n <= vine; n++) {
+        const t = n / vine;
+        const leaf = n % Math.max(3, Math.round(12 * crowd)) === Math.round(6 * crowd); // a leaf now and then
         put(
           {
             plant: add(bezier(a.at.plant, add(mix3(a.at.plant, b.at.plant, 0.3), [0, up, 0]), add(mix3(a.at.plant, b.at.plant, 0.7), [0, up, 0]), b.at.plant, t), [gauss(r) * 0.008, gauss(r) * 0.008 + (leaf ? 0.02 : 0), gauss(r) * 0.008]),
@@ -466,7 +491,7 @@ export function buildLocus(data: LocusData, now: number, options: BuildOptions =
         );
       }
     }
-    for (let n = 0; n < 12; n++) dot(e, mix3(e.at.plant, head.at.plant, n / 12), r, { size: 1.3, alpha: 0.7, color, spread: 0.05 });
+    for (let n = 0, n5 = thin(12, 3); n < n5; n++) dot(e, mix3(e.at.plant, head.at.plant, n / n5), r, { size: 1.3, alpha: 0.7, color, spread: 0.05 });
     core(e, mix3(color, [1, 1, 1], 0.3), 5.5);
   });
 
@@ -494,13 +519,13 @@ export function buildLocus(data: LocusData, now: number, options: BuildOptions =
     const wide = 0.08 + 0.004 * Math.min(8, who.works);
     for (let rib = 0; rib < crest.petals; rib++) {
       const az = (rib / crest.petals) * Math.PI;
-      for (let n = 0; n < 18; n++) {
-        const t = (n / 18) * TAU;
+      for (let n = 0, n6 = thin(18, 3); n < n6; n++) {
+        const t = (n / n6) * TAU;
         dot(e, add(e.at.plant, [wide * Math.sin(t) * Math.cos(az), wide * 1.15 * Math.cos(t), wide * Math.sin(t) * Math.sin(az)]), r, { size: 1.25, alpha: 0.7, color, spread: 0.05 });
       }
     }
-    for (let n = 0; n < 16; n++) dot(e, add(e.at.plant, [wide * Math.cos((n / 16) * TAU), 0, wide * Math.sin((n / 16) * TAU)]), r, { size: 1.4, alpha: 0.8, color: hex(crest.core), spread: 0.05 });
-    for (let n = 0; n < 8 + Math.min(20, who.works * 2); n++) dot(e, add(e.at.plant, [gauss(r) * 0.018, gauss(r) * 0.018, gauss(r) * 0.018]), r, { size: 1.6, alpha: 0.8, color: mix3(hex(crest.core), [1, 1, 1], 0.4), spread: 0.035 });
+    for (let n = 0, n7 = thin(16, 4); n < n7; n++) dot(e, add(e.at.plant, [wide * Math.cos((n / n7) * TAU), 0, wide * Math.sin((n / n7) * TAU)]), r, { size: 1.4, alpha: 0.8, color: hex(crest.core), spread: 0.05 });
+    for (let n = 0; n < thin(8 + Math.min(20, who.works * 2), 1); n++) dot(e, add(e.at.plant, [gauss(r) * 0.018, gauss(r) * 0.018, gauss(r) * 0.018]), r, { size: 1.6, alpha: 0.8, color: mix3(hex(crest.core), [1, 1, 1], 0.4), spread: 0.035 });
     core(e, mix3(color, [1, 1, 1], 0.35), 5 + Math.min(3, who.works * 0.3));
   });
   for (const e of entities) if (e.kind !== "person" && e.kind !== "theorem") link(e, e.authorId ? personOf.get(e.authorId) : undefined);
@@ -526,7 +551,7 @@ export function buildLocus(data: LocusData, now: number, options: BuildOptions =
     });
     link(e, paper);
     link(e, personOf.get(report.refereeId));
-    for (let i = 0; i < 9; i++) dot(e, mix3(from, to, i / 8), r, { size: lerp(1.9, 1.1, i / 8), alpha: 0.85, color, spread: 0.03 });
+    for (let i = 0, n8 = thin(9, 3); i < n8; i++) dot(e, mix3(from, to, i / (n8 - 1)), r, { size: lerp(1.9, 1.1, i / (n8 - 1)), alpha: 0.85, color, spread: 0.03 });
     core(e, color, 3.8);
   });
   data.notes.forEach((note, n) => {
@@ -546,7 +571,7 @@ export function buildLocus(data: LocusData, now: number, options: BuildOptions =
       at: { plant: at, fields: add(paper.at.fields, mul(fib(n, 9), 0.09)), time: [0.86 * Math.cos(dial(note.createdAt)), 0, 0.86 * Math.sin(dial(note.createdAt))], people: beside(note.authorId, 0.14) },
     });
     link(e, paper);
-    for (let i = 0; i < 4; i++) dot(e, add(at, [gauss(r) * 0.012, gauss(r) * 0.006, gauss(r) * 0.012]), r, { size: 1.3, alpha: 0.8, color: [0.9, 0.95, 1], spread: 0.02 });
+    for (let i = 0; i < thin(4, 1); i++) dot(e, add(at, [gauss(r) * 0.012, gauss(r) * 0.006, gauss(r) * 0.012]), r, { size: 1.3, alpha: 0.8, color: [0.9, 0.95, 1], spread: 0.02 });
     core(e, [0.92, 0.97, 1], 3.6);
   });
   data.sittings.forEach((sitting, n) => {
@@ -570,7 +595,7 @@ export function buildLocus(data: LocusData, now: number, options: BuildOptions =
         people: add(home, [0.72 * Math.cos(a), 0.1 * Math.sin(3 * a), 0.72 * Math.sin(a)]),
       },
     });
-    const points = clamp(Math.round(sitting.minutes / 1.2), 8, 50);
+    const points = thin(clamp(Math.round(sitting.minutes / 1.2), 8, 50), 3);
     for (let i = 0; i < points; i++) {
       const t = (i / points) * TAU + r() * 0.05;
       dot(e, add(axis(y + 0.012 * Math.sin(t)), [wide * Math.cos(t), 0, wide * Math.sin(t)]), r, { size: 1.25, alpha: 0.6, color, spread: 0.03 });
@@ -579,7 +604,8 @@ export function buildLocus(data: LocusData, now: number, options: BuildOptions =
   });
 
   // ---- threads: what's joined to what -----------------------------------------------------------------------
-  const thread = (a: Entity, b: Entity, plant: [V3, V3, V3, V3], color: V3, date: number, points = 44) => {
+  const thread = (a: Entity, b: Entity, plant: [V3, V3, V3, V3], color: V3, date: number, drawn = 44) => {
+    const points = thin(drawn, 3);
     const r = rng(seedOf(`${a.id}>${b.id}`));
     const inward = (layout: Layout): [V3, V3] => [mul(mix3(a.at[layout], b.at[layout], 0.33), 0.72), mul(mix3(a.at[layout], b.at[layout], 0.66), 0.72)];
     const [f1, f2] = inward("fields");
@@ -822,6 +848,7 @@ export const COLOR_BY: { key: ColorBy; label: string }[] = [
   { key: "person", label: "person" },
   { key: "age", label: "age" },
 ];
+const AGE: V3[] = [[0.15, 0.55, 0.82], [0.83, 0.21, 0.51], [1, 0.77, 0.24]];
 export function colorize(model: LocusModel, by: ColorBy): Float32Array {
   if (by === "field") return model.base;
   const out = new Float32Array(model.base);
@@ -837,8 +864,15 @@ export function colorize(model: LocusModel, by: ColorBy): Float32Array {
       if (!whose.has(who)) whose.set(who, who ? hex(crestOf(who).outer) : [0.6, 0.63, 0.6]);
       c = whose.get(who) as V3;
     } else {
-      const t = model.born[i]; // old: blue. then violet, magenta. new: gold
-      c = t < 0.5 ? mix3([0.15, 0.55, 0.82], [0.83, 0.21, 0.51], t * 2) : mix3([0.83, 0.21, 0.51], [1, 0.77, 0.24], (t - 0.5) * 2);
+      // old: blue. then violet, magenta. new: gold (written out, not mix3: a big map has hundreds of thousands of points)
+      const t = model.born[i];
+      const from = t < 0.5 ? AGE[0] : AGE[1];
+      const to = t < 0.5 ? AGE[1] : AGE[2];
+      const u = t < 0.5 ? t * 2 : (t - 0.5) * 2;
+      out[i * 3] = from[0] + (to[0] - from[0]) * u;
+      out[i * 3 + 1] = from[1] + (to[1] - from[1]) * u;
+      out[i * 3 + 2] = from[2] + (to[2] - from[2]) * u;
+      continue;
     }
     out[i * 3] = c[0];
     out[i * 3 + 1] = c[1];

@@ -63,7 +63,7 @@ export default function PaperHistory({ paperId, updatedAt }: { paperId: string; 
       <p className="flex flex-wrap items-baseline gap-x-3 gap-y-1 text-muted">
         <span className="text-paper">v{latest.version}</span>
         <span>{shortDate(latest.createdAt)}</span>
-        {latest.note && <span className="font-serif text-[15.5px] italic text-soft">“{latest.note}”</span>}
+        {latest.note && <span className="text-[15.5px] italic text-soft">“{latest.note}”</span>}
         <button type="button" onClick={() => setOpen(!open)} aria-expanded={open} className="text-accent underline-offset-4 hover:underline">
           {open ? "hide the history" : `the history (${versions.length} ${versions.length === 1 ? "version" : "versions"}) ›`}
         </button>
@@ -75,7 +75,7 @@ export default function PaperHistory({ paperId, updatedAt }: { paperId: string; 
               <p className="flex flex-wrap items-baseline gap-x-3 gap-y-1 text-muted">
                 <span className={v === latest ? "text-paper" : "text-soft"}>v{v.version}</span>
                 <span>{shortDate(v.createdAt)}</span>
-                {v.note && <span className="font-serif text-[15px] italic text-soft">“{v.note}”</span>}
+                {v.note && <span className="text-[15px] italic text-soft">“{v.note}”</span>}
                 <a href={v.pdfUrl} target="_blank" rel="noopener" className="underline-offset-4 hover:text-accent hover:underline">
                   its pdf ↗
                 </a>
@@ -88,7 +88,7 @@ export default function PaperHistory({ paperId, updatedAt }: { paperId: string; 
               {diff?.version === v.version && (
                 <div className="mt-2 max-h-[420px] overflow-auto border border-rule bg-panel py-2 text-[12px] leading-5">
                   <p className="px-3 pb-1 text-muted">
-                    % <span className="text-[#859900]">+{diff.added}</span> <span className="text-error">−{diff.removed}</span> lines of source
+                    % <span className="text-hue-green">+{diff.added}</span> <span className="text-error">−{diff.removed}</span> lines of source
                     {diff.added + diff.removed === 0 && ": the source is the same (the design or the figures changed)"}
                   </p>
                   {diff.lines.map((line, i) =>

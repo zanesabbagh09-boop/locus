@@ -1,37 +1,9 @@
 @import "tailwindcss";
 
-/* locus colors: change them here and the whole site follows. */
-/* Solarized (the default) = Solarized dark. Page is base03, panels base02, gold for primary text,
-   Solarized's gray steps (base1 / base0 / base01) for everything secondary. */
+/* locus colors: change them here and the whole site follows. Two themes, the same tokens:
+   night (black, the default below) and day (white, [data-theme="white"]). The layout's script picks one before the
+   page paints: the visitor's own choice if they made one, otherwise their system's (prefers-color-scheme). */
 @theme {
-  --color-ink: #002b36;          /* page background (base03) */
-  --color-panel: #073642;        /* editor, cards, hover fills (base02) */
-  --color-paper: #eeb21f;        /* primary text: titles, body, active nav */
-  --color-accent: #ffc53d;       /* logo, \create, filters, links */
-  --color-soft: #93a1a1;         /* descriptions, longer copy (base1) */
-  --color-muted: #839496;        /* labels, meta (base0) */
-  --color-faint: #586e75;        /* inactive nav, hints (base01) */
-  --color-rule: #0b4252;         /* thin dividers and boxes */
-  --color-rule-strong: #586e75;  /* stronger outlines (base01) */
-  --color-bright: #fdf6e3;       /* graph highlights: the lit line, notes (base3) */
-  --color-error: #f26a62;        /* something went wrong: Solarized red, lifted so it reads (5:1). Not Philosophy's #dc322f. */
-}
-
-:root {
-  --background: #002b36;
-  --foreground: #eeb21f;
-}
-
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-cm-serif);  /* Computer Modern: the LaTeX font, used everywhere */
-  --font-serif: var(--font-cm-serif);
-  --font-mono: var(--font-cm-mono);   /* CMU Typewriter: for \commands */
-}
-/* Night = black, the original locus look: white type on black, gray steps for everything secondary.
-   Turned on by data-theme="black" on <html> (the toggle calls it "night"; the default above is "solarized"). */
-[data-theme="black"] {
   --color-ink: #000000;          /* page background */
   --color-panel: #121212;        /* editor, cards, hover fills */
   --color-paper: #ffffff;        /* primary text */
@@ -42,23 +14,135 @@
   --color-rule: #262626;         /* thin dividers and boxes */
   --color-rule-strong: #5a5a5a;  /* stronger outlines */
   --color-bright: #ffffff;       /* graph highlights */
-  --color-error: #ff6b66;        /* something went wrong */
-  --background: #000000;
-  --foreground: #ffffff;
+  --color-error: #ff6b66;        /* something went wrong (5:1), kept apart from Philosophy's red */
+  /* The syntax and status hues, as text (LaTeX source, + and − in a diff, a stamp). Day deepens them, to read on white. */
+  --color-hue-blue: #268bd2;
+  --color-hue-green: #859900;
+  --color-hue-violet: #6c71c4;
+  --color-hue-cyan: #2aa198;
+  --color-hue-orange: #cb4b16;
+  --color-hue-magenta: #d33682;
+  --color-hue-yellow: #b58900;
+  --color-hue-red: #dc322f;
 }
 
-/* Selection like Solarized: a panel-colored highlight, text keeps its color. */
-::selection {
-  background: color-mix(in oklab, var(--color-panel), var(--color-paper) 18%);
+/* The field colors. Each field has a night color (tuned for black) and a day color (darker, more saturated, for
+   white), and anyone can choose their own in \settings (lib/fieldColors.ts puts --user-field-<slug>-night / -day on
+   <html>; the defaults below are only fallbacks). Use, by theme:
+     --field-<slug>       text in a field's color: at least 4.5:1 on the page (lib/fields.ts: fieldColor)
+     --field-<slug>-mark  dots, points, petals: may be a little brighter than text
+     --field-<slug>-night / -day   both themes' marks, whichever is on (canvases: lib/fields.ts: fieldHex) */
+:root {
+  --background: #000000;
+  --foreground: #ffffff;
+  --field-mathematics-night: var(--user-field-mathematics-night, #268bd2);
+  --field-mathematics-day: var(--user-field-mathematics-day, #1d5fd6);
+  --field-mathematics-day-text: var(--user-field-mathematics-day, #1d5fd6);
+  --field-mathematics: var(--field-mathematics-night);
+  --field-mathematics-mark: var(--field-mathematics-night);
+  --field-physics-night: var(--user-field-physics-night, #6c71c4);
+  --field-physics-day: var(--user-field-physics-day, #5b3fd1);
+  --field-physics-day-text: var(--user-field-physics-day, #5b3fd1);
+  --field-physics: var(--field-physics-night);
+  --field-physics-mark: var(--field-physics-night);
+  --field-computer-science-night: var(--user-field-computer-science-night, #2aa198);
+  --field-computer-science-day: var(--user-field-computer-science-day, #0f8a7e);
+  --field-computer-science-day-text: var(--user-field-computer-science-day, #0e8176);
+  --field-computer-science: var(--field-computer-science-night);
+  --field-computer-science-mark: var(--field-computer-science-night);
+  --field-economics-night: var(--user-field-economics-night, #cb4b16);
+  --field-economics-day: var(--user-field-economics-day, #d4500f);
+  --field-economics-day-text: var(--user-field-economics-day, #c74b0e);
+  --field-economics: var(--field-economics-night);
+  --field-economics-mark: var(--field-economics-night);
+  --field-biology-night: var(--user-field-biology-night, #859900);
+  --field-biology-day: var(--user-field-biology-day, #4f8a10);
+  --field-biology-day-text: var(--user-field-biology-day, #4a810f);
+  --field-biology: var(--field-biology-night);
+  --field-biology-mark: var(--field-biology-night);
+  --field-psychology-night: var(--user-field-psychology-night, #d33682);
+  --field-psychology-day: var(--user-field-psychology-day, #c2186b);
+  --field-psychology-day-text: var(--user-field-psychology-day, #c2186b);
+  --field-psychology: var(--field-psychology-night);
+  --field-psychology-mark: var(--field-psychology-night);
+  --field-philosophy-night: var(--user-field-philosophy-night, #dc322f);
+  --field-philosophy-day: var(--user-field-philosophy-day, #c62828);
+  --field-philosophy-day-text: var(--user-field-philosophy-day, #c62828);
+  --field-philosophy: var(--field-philosophy-night);
+  --field-philosophy-mark: var(--field-philosophy-night);
+  --field-other-night: var(--user-field-other-night, #b58900);
+  --field-other-day: var(--user-field-other-day, #a26a00);
+  --field-other-day-text: var(--user-field-other-day, #9e6700);
+  --field-other: var(--field-other-night);
+  --field-other-mark: var(--field-other-night);
 }
-/* Night: selected text inverts, like the original locus. */
-[data-theme="black"] ::selection {
+
+[data-theme="white"] {
+  --field-mathematics: var(--field-mathematics-day-text);
+  --field-mathematics-mark: var(--field-mathematics-day);
+  --field-physics: var(--field-physics-day-text);
+  --field-physics-mark: var(--field-physics-day);
+  --field-computer-science: var(--field-computer-science-day-text);
+  --field-computer-science-mark: var(--field-computer-science-day);
+  --field-economics: var(--field-economics-day-text);
+  --field-economics-mark: var(--field-economics-day);
+  --field-biology: var(--field-biology-day-text);
+  --field-biology-mark: var(--field-biology-day);
+  --field-psychology: var(--field-psychology-day-text);
+  --field-psychology-mark: var(--field-psychology-day);
+  --field-philosophy: var(--field-philosophy-day-text);
+  --field-philosophy-mark: var(--field-philosophy-day);
+  --field-other: var(--field-other-day-text);
+  --field-other-mark: var(--field-other-day);
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --font-sans: var(--font-fira), system-ui, sans-serif;        /* Fira Sans: the site's UI text */
+  --font-mono: var(--font-plex), ui-monospace, monospace;       /* IBM Plex Mono: \commands, % hints, counts */
+  --font-serif: var(--font-cm-serif), "Latin Modern Roman", Georgia, serif; /* Computer Modern: paper content only */
+}
+
+/* Day = white: night turned over, black type on white and the same gray steps reversed. Only the error red isn't
+   inverted (it would come out teal): a deep red, darker than Philosophy's, to read on white (8:1). */
+[data-theme="white"] {
+  --color-ink: #ffffff;          /* page background */
+  --color-panel: #ededed;        /* editor, cards, hover fills */
+  --color-paper: #000000;        /* primary text */
+  --color-accent: #000000;       /* logo, \create, filters, links */
+  --color-soft: #424242;         /* descriptions, longer copy */
+  --color-muted: #616161;        /* labels, meta */
+  --color-faint: #9e9e9e;        /* inactive nav, hints */
+  --color-rule: #d9d9d9;         /* thin dividers and boxes */
+  --color-rule-strong: #a5a5a5;  /* stronger outlines */
+  --color-bright: #000000;       /* graph highlights */
+  --color-error: #9b1c1c;        /* something went wrong */
+  --color-hue-blue: #1a6aa8;
+  --color-hue-green: #5f6e00;
+  --color-hue-violet: #5258b0;
+  --color-hue-cyan: #17756e;
+  --color-hue-orange: #a83c10;
+  --color-hue-magenta: #b02a6c;
+  --color-hue-yellow: #8a6800;
+  --color-hue-red: #b3261e;
+  --background: #ffffff;
+  --foreground: #000000;
+}
+
+/* Day has no lamp: the \create button's glow is light, and black light on white is only a smudge. */
+[data-theme="white"] .locus-lamp {
+  box-shadow: none;
+}
+
+/* Selected text inverts, like the original locus. */
+::selection {
   background: var(--color-paper);
   color: var(--color-ink);
 }
-/* Keyboard focus: a thin gold ring a little outside whatever has it, everywhere (DESIGN.md, Buttons → Focus).
+/* Keyboard focus: a thin ring in the accent a little outside whatever has it, everywhere (DESIGN.md, Buttons → Focus).
    Unlayered, so it wins over Tailwind's outline-none; only for keyboard focus (:focus-visible), never a click.
-   Text boxes are left out: their border turns gold when they have focus. */
+   Text boxes are left out: their border turns to the accent when they have focus. */
 :where(a, button, summary, [role="button"], [role="tab"], [tabindex]:not([tabindex="-1"])):focus-visible {
   outline: 1px solid var(--color-accent);
   outline-offset: 3px;
@@ -66,15 +150,15 @@
 body {
   background: var(--background);
   color: var(--foreground);
-  font-family: var(--font-cm-serif), "Latin Modern Roman", Georgia, serif;
-  font-size: 1.0625rem; /* CM runs small next to sans fonts; nudge it up */
+  font-family: var(--font-fira), system-ui, sans-serif;
+  font-size: 1rem;
   text-rendering: optimizeLegibility;
 }
 
-/* Sharper text. Computer Modern has very thin hairlines, and light text on a dark page
+/* Sharper paper type. Computer Modern has very thin hairlines, and light text on a dark page
    renders thinner still, so it looks grainy. A hair of stroke fills the strokes back in.
-   Both themes are dark, so it's always on. Raise to 0.3px for bolder, 0 to turn off. */
-body {
+   Only where CM is set (paper content); Fira needs none. Raise to 0.3px for bolder, 0 to turn off. */
+.font-serif {
   -webkit-text-stroke: 0.2px currentColor;
 }
 
@@ -133,6 +217,10 @@ body {
   background-color: color-mix(in oklab, var(--color-ink), black 22%);
   background-image: radial-gradient(color-mix(in oklab, var(--color-faint) 35%, transparent) 1px, transparent 1.2px);
   background-size: 18px 18px;
+}
+/* Day: a light gray desk (darkened as much as the others, it would be a heavy gray), so white pages still stand off it. */
+[data-theme="white"] .locus-desk {
+  background-color: color-mix(in oklab, var(--color-ink), black 7%);
 }
 @media (prefers-reduced-motion: reduce) { .locus-progress { animation: none; background-size: 100% 100%; opacity: 0.6; } }
 
@@ -216,37 +304,11 @@ body {
 .locus-reader .textLayer .markedContent { display: contents; }
 .locus-reader .textLayer ::selection { background: rgb(38 139 210 / 0.35); color: transparent; }
 
-/* ---------- The action icons: small plants (components/PostActions.tsx) ----------
-   Upvote: a bud that blooms. Downvote: a hanging flower that drops a petal. Comment: a stem that branches.
-   Build on: an offshoot that buds. Cite: two leaves, set like quotation marks.
-   They move when you point at their button (.group), and stay that way while the button is on (aria-pressed). */
-.locus-ico :is(.fan-l, .fan-r, .pop, .drop, .sway-l, .sway-r) { transform-box: fill-box; }
-.locus-ico * { transition: transform 0.38s cubic-bezier(0.3, 1.5, 0.5, 1), opacity 0.3s, stroke-dashoffset 0.45s ease-out, fill-opacity 0.3s; }
-.locus-ico .fan-l, .locus-ico .fan-r { transform-origin: 50% 100%; }
-.locus-ico .pop { transform-origin: center; transform: scale(0); opacity: 0; }
-.locus-ico .grow { stroke-dasharray: 1; stroke-dashoffset: 1; opacity: 0; } /* (hidden too: a round-ended dash of no length still shows as a dot) */
-.locus-ico .sway-l { transform-origin: 30% 100%; }
-.locus-ico .sway-r { transform-origin: 30% 100%; }
-.locus-ico .fill { fill: currentColor; fill-opacity: 0; }
-:is(.group:hover, .group:focus-within) .locus-ico .fan-l,
-[aria-pressed="true"] .locus-ico .fan-l { transform: rotate(-42deg); }
-:is(.group:hover, .group:focus-within) .locus-ico .fan-r,
-[aria-pressed="true"] .locus-ico .fan-r { transform: rotate(42deg); }
-:is(.group:hover, .group:focus-within) .locus-ico .drop { transform: translateY(-3.2px); opacity: 0.35; }
-[aria-pressed="true"] .locus-ico .drop { transform: translateY(-3.2px); opacity: 0; }
-:is(.group:hover, .group:focus-within) .locus-ico .pop,
-[aria-pressed="true"] .locus-ico .pop { transform: scale(1); opacity: 1; }
-:is(.group:hover, .group:focus-within) .locus-ico .grow,
-[aria-pressed="true"] .locus-ico .grow { stroke-dashoffset: 0; opacity: 1; }
-:is(.group:hover, .group:focus-within) .locus-ico .sway-l,
-[aria-pressed="true"] .locus-ico .sway-l { transform: rotate(-16deg); }
-:is(.group:hover, .group:focus-within) .locus-ico .sway-r,
-[aria-pressed="true"] .locus-ico .sway-r { transform: rotate(16deg); }
-[aria-pressed="true"] .locus-ico .fill { fill-opacity: 0.32; }
-@media (prefers-reduced-motion: reduce) {
-  .locus-ico * { transition: none; }
-}
-.locus-ico { overflow: visible; }
+/* ---------- The post row's tooltips (components/PostActions.tsx) ----------
+   An action's name, shown above it while it's pointed at or focused from the keyboard. */
+.locus-tip { opacity: 0; transition: opacity 0.12s; }
+.group:hover > .locus-tip, .group:has(:focus-visible) > .locus-tip { opacity: 1; transition-delay: 0.25s; }
+.group:has(:focus-visible) > .locus-tip { transition-delay: 0s; }
 
 /* ---------- The flat flowers (components/Petals.tsx): petals open one after another ---------- */
 @keyframes locus-petal { from { transform: scale(0); } to { transform: scale(1); } }

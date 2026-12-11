@@ -1,6 +1,6 @@
 // The flower at the top of the about page, as plain drawing code (no React).
-// A few thousand points gather into the locus mark (twelve points the same distance from a center),
-// slide onto the rose r = |cos 4θ|, then lift into a flower with eight petals, one for each field.
+// A few thousand points gather into the locus mark (the rose r = cos 5θ around a centre dot),
+// change rule and slide onto the rose r = |cos 4θ|, then lift into a flower with eight petals, one for each field.
 // Everything is worked out from the time t, so the same t always draws the same frame
 // (that's what lets the page pause it, replay it, or show one still frame).
 
@@ -43,12 +43,14 @@ function random(seed: number) {
 
 export type BloomColors = {
   fields: string[]; // one per petal, in order around the flower
+  text?: string[]; // the field names' colors, if they differ from the petals' (day: deeper, to read on white)
   names: string[]; // the field names written at the petal tips
   accent: string; // the heart of the flower (the locus mark) and its pollen
   bright: string; // the inner petals
   faint: string; // background dust
   ink: string; // the page behind it (a thin halo around the labels, so they read over the petals)
   mono: string; // font family for the labels
+  day?: boolean; // the white theme: ink on paper, not light (normal compositing, a little more opaque, no glow)
 };
 
 // A post on the flower (Discover): where it sits on its field's petal. draw() writes back where it landed on screen.
@@ -73,7 +75,8 @@ export type BloomView = {
 };
 
 const PETALS = 8;
-const LOGO_RING = 0.56; // the mark's circle, as a share of the rose's size
+const HEART_STEPS = 180; // points along the mark's stroke at the open flower's heart
+const MARK_SIZE = 0.68; // the mark's petal tips, as a share of the flower's rose
 // Petal shapes. Angle from straight up = base + curl·u² (u: 0 at the heart … 1 at the tip), so the tips curl out.
 const OUTER = { length: 1.04, width: 0.44, cup: 0.36, base: 0.86, curl: 0.56 };
 const INNER = { length: 0.62, width: 0.3, cup: 0.5, base: 0.34, curl: 0.46 };
@@ -116,7 +119,7 @@ export function makeBloom(total: number) {
     s: new Float32Array(perLobe * PETALS),
     v: new Float32Array(perLobe * PETALS),
     dust: new Float32Array(perLobe * PETALS * 3), // where it starts, scattered
-    ring: new Float32Array(perLobe * PETALS * 2), // its spot in the mark: angle, radius
+    ring: new Float32Array(perLobe * PETALS * 2), // its spot on the mark's stroke: angle, radius
     delay: new Float32Array(perLobe * PETALS), // 0 … 1: when it sets off
     size: new Float32Array(perLobe * PETALS),
     alpha: new Float32Array(perLobe * PETALS),
@@ -137,10 +140,12 @@ export function makeBloom(total: number) {
     O.dust[j * 3] = Math.cos(a) * d;
     O.dust[j * 3 + 1] = (rand() - 0.5) * 1.2;
     O.dust[j * 3 + 2] = Math.sin(a) * d;
-    // The mark's twelve dots: each point goes to the dot nearest its spot on the rose.
-    const dot = Math.round(theta / (TAU / 12));
-    O.ring[j * 2] = dot * (TAU / 12) + gauss() * 0.045;
-    O.ring[j * 2 + 1] = LOGO_RING + gauss() * 0.028;
+    // Its spot on the mark's stroke, r = cos 5φ, with φ half its angle on the flower's rose (the mark's five
+    // petals are traced in half a turn), kept as an angle and a radius ≥ 0.
+    const phi = theta / 2 + gauss() * 0.004;
+    const rho = Math.cos(5 * phi);
+    O.ring[j * 2] = phi + (rho < 0 ? Math.PI : 0);
+    O.ring[j * 2 + 1] = Math.max(0, Math.abs(rho) * MARK_SIZE + gauss() * 0.008);
     O.delay[j] = rand();
     O.size[j] = 0.9 + rand() * 0.9 + (across > 0.95 ? 0.35 : 0);
     O.alpha[j] = across > 0.95 ? 0.72 + rand() * 0.28 : 0.42 + rand() * 0.4;
@@ -289,7 +294,10 @@ export function makeBloom(total: number) {
     cx0 = w / 2;
     cy0 = h / 2 + S * 0.22 * opening; // the open flower is a cup: its heart sits a little below the middle
 
-    ctx.globalCompositeOperation = "lighter"; // light adds up on a dark page
+    // Night: light adds up on a dark page. Day: ink on white, each mark over the last, a little more opaque.
+    const day = !!colors.day;
+    const ink = day ? 1.6 : 1;
+    ctx.globalCompositeOperation = day ? "source-over" : "lighter";
 
     // Background dust.
     ctx.fillStyle = colors.faint;
@@ -299,13 +307,13 @@ export function makeBloom(total: number) {
       const x = D.p[j * 3] * Math.cos(drift) - D.p[j * 3 + 2] * Math.sin(drift);
       const z = D.p[j * 3] * Math.sin(drift) + D.p[j * 3 + 2] * Math.cos(drift);
       project(x, D.p[j * 3 + 1], z);
-      ctx.globalAlpha = a;
+      ctx.globalAlpha = Math.min(1, (a) * ink);
       ctx.fillRect(proj[0], proj[1], D.size[j] * grow, D.size[j] * grow);
     }
 
     // A warm glow at the heart, brightest while it's the mark's center dot and once the flower is open.
     const heart = Math.max(smooth((t - 600) / 1400) * (1 - 0.6 * smooth((t - STORY.rose) / 1200)), smooth((t - STORY.bloom - 1500) / 2000));
-    if (heart > 0) {
+    if (heart > 0 && !day) {
       project(0, 0.16 * opening, 0);
       const g = glow(colors.accent);
       const r = S * (0.42 - 0.12 * opening);
@@ -367,7 +375,7 @@ export function makeBloom(total: number) {
         project(x, y, z);
         const near = proj[2];
         const base = 1 - (1 - smooth((1 - Math.abs(s)) / 0.22)) * 0.75 * opening; // every petal meets at the heart: dim the bases, or it's one hot spot
-        ctx.globalAlpha = O.alpha[j] * base * lit * (0.55 + 0.45 * clamp01(0.5 + near * 0.6));
+        ctx.globalAlpha = Math.min(1, (O.alpha[j] * base * lit * (0.55 + 0.45 * clamp01(0.5 + near * 0.6))) * ink);
         const sz = O.size[j] * grow * (1 + near * 0.18);
         ctx.fillRect(proj[0] - sz / 2, proj[1] - sz / 2, sz, sz);
       }
@@ -401,7 +409,7 @@ export function makeBloom(total: number) {
       }
       project(x, y, z);
       const base = 1 - (1 - smooth(I.u[j] / 0.25)) * 0.7 * innerOpen;
-      ctx.globalAlpha = I.alpha[j] * base * (0.6 + 0.4 * clamp01(0.5 + proj[2] * 0.6)) * (t < STORY.bloom ? 1.25 : 1);
+      ctx.globalAlpha = Math.min(1, (I.alpha[j] * base * (0.6 + 0.4 * clamp01(0.5 + proj[2] * 0.6)) * (t < STORY.bloom ? 1.25 : 1)) * ink);
       const sz = I.size[j] * grow;
       ctx.fillRect(proj[0] - sz / 2, proj[1] - sz / 2, sz, sz);
     }
@@ -422,9 +430,9 @@ export function makeBloom(total: number) {
         const a = star.alpha * opening * (view.dim ? view.dim(star.petal) : 1) * (0.6 + 0.4 * clamp01(0.5 + proj[2] * 0.6));
         const color = colors.fields[star.petal % colors.fields.length];
         const r = star.size * (1 + proj[2] * 0.15);
-        ctx.globalAlpha = a * 0.55;
+        ctx.globalAlpha = Math.min(1, (a * 0.55) * ink);
         ctx.drawImage(glow(color), star.x - r * 3.4, star.y - r * 3.4, r * 6.8, r * 6.8);
-        ctx.globalAlpha = a;
+        ctx.globalAlpha = Math.min(1, (a) * ink);
         ctx.fillStyle = colors.bright;
         ctx.beginPath();
         ctx.arc(star.x, star.y, r * 0.62, 0, TAU);
@@ -435,19 +443,29 @@ export function makeBloom(total: number) {
     // The heart: the locus mark itself, small, once the flower has opened around it.
     const mark = smooth((t - STORY.bloom - 1800) / 1600);
     if (mark > 0) {
-      ctx.fillStyle = colors.accent;
-      const r0 = 0.075;
+      // its rose, r = cos 5φ, as one stroke (φ over half a turn draws all five petals), and its centre dot
+      const r0 = 0.1;
       const yH = 0.06;
-      for (let k = 0; k <= 12; k++) {
-        const a = (k * TAU) / 12 + t * 0.00018;
-        if (k === 12) project(0, yH, 0);
-        else project(Math.cos(a) * r0, yH, Math.sin(a) * r0);
-        const d = (k === 12 ? 0.017 : 0.013) * S;
-        ctx.globalAlpha = 0.8 * mark;
-        ctx.beginPath();
-        ctx.arc(proj[0], proj[1], Math.max(0.8, d), 0, TAU);
-        ctx.fill();
+      const turn = t * 0.00018;
+      ctx.globalAlpha = Math.min(1, (0.85 * mark) * ink);
+      ctx.strokeStyle = colors.accent;
+      ctx.fillStyle = colors.accent;
+      ctx.lineWidth = Math.max(0.8, 0.0045 * S);
+      ctx.lineJoin = "round";
+      ctx.beginPath();
+      for (let k = 0; k <= HEART_STEPS; k++) {
+        const phi = (k / HEART_STEPS) * Math.PI;
+        const r = r0 * Math.cos(5 * phi);
+        project(Math.cos(phi + turn) * r, yH, Math.sin(phi + turn) * r);
+        if (k === 0) ctx.moveTo(proj[0], proj[1]);
+        else ctx.lineTo(proj[0], proj[1]);
       }
+      ctx.closePath();
+      ctx.stroke();
+      project(0, yH, 0);
+      ctx.beginPath();
+      ctx.arc(proj[0], proj[1], Math.max(0.8, 0.012 * S), 0, TAU);
+      ctx.fill();
     }
 
     // Pollen.
@@ -459,7 +477,7 @@ export function makeBloom(total: number) {
         const a = P.a[j] + life * 1.6;
         const r = 0.06 + life * P.reach[j];
         project(Math.cos(a) * r, 0.12 + life * 0.85, Math.sin(a) * r);
-        ctx.globalAlpha = Math.sin(Math.PI * life) * 0.55 * pollen;
+        ctx.globalAlpha = Math.min(1, (Math.sin(Math.PI * life) * 0.55 * pollen) * ink);
         ctx.fillRect(proj[0], proj[1], 1.3 * grow, 1.3 * grow);
       }
     }
@@ -492,9 +510,9 @@ export function makeBloom(total: number) {
         else if (ctx.textAlign === "left") lx = Math.min(w - tw - 4, x);
         else lx = Math.min(w - tw / 2 - 4, Math.max(tw / 2 + 4, x));
         labelsAt.push({ petal: lobe, x: ctx.textAlign === "right" ? lx - tw : ctx.textAlign === "left" ? lx : lx - tw / 2, y: y - 9, w: tw, h: 18 });
-        ctx.globalAlpha = named * (0.5 + 0.5 * clamp01(0.5 + near * 0.9)) * (view.dim ? 0.35 + 0.65 * view.dim(lobe) : 1);
+        ctx.globalAlpha = named * (day ? 0.85 + 0.15 * clamp01(0.5 + near * 0.9) : 0.5 + 0.5 * clamp01(0.5 + near * 0.9)) * (view.dim ? 0.35 + 0.65 * view.dim(lobe) : 1); // (day: words fade less, faded color on white stops reading)
         ctx.strokeText(label, lx, y);
-        ctx.fillStyle = colors.fields[lobe % colors.fields.length];
+        ctx.fillStyle = (colors.text ?? colors.fields)[lobe % colors.fields.length];
         ctx.fillText(label, lx, y);
       }
     }

@@ -5,7 +5,7 @@ import MathText from "@/components/MathText";
 import { FBD_LIMITS, PRESETS, fbdProblem, fbdShapes, fbdToLatex, findFbdsInSource, type FoundFbd, type FreeBody, type Force } from "@/lib/physics/fbd";
 import { BUTTON, CODE, Choice, Figure, HINT, Heading, InPaper, InPaperList, LABEL, NOTICE, PRIMARY, Problem, SLIDER, SMALL, chip } from "@/components/panelUi";
 
-// The preview follows the theme (gold on Solarized, white at night); the PDF itself is always black on white.
+// The preview follows the theme (white at night, black by day); the PDF itself is always black on white.
 const PAPER = "var(--color-paper)"; // the object, its name, the angles
 const ACCENT = "var(--color-accent)"; // the forces
 

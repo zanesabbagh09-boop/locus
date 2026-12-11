@@ -4,6 +4,9 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import Bloom3D from "@/components/Bloom3D";
 import { FIELDS, fieldHex } from "@/lib/fields";
+import { dayInk, dayText } from "@/lib/locus/dayColor";
+import { useTheme } from "@/lib/useTheme";
+import { useFieldColors } from "@/lib/fieldColors";
 
 // The site's small flowers. Each is the same flower as Discover's, in three dimensions and made of points
 // of light (components/Bloom3D.tsx), with its petals standing for something on the page:
@@ -20,6 +23,7 @@ const hexOf = (color: string | undefined) => (color && /#[0-9a-f]{6}/i.exec(colo
 export type DocPetal = { id: string; title: string; field: string; published: boolean; note: string }; // note: "draft · edited dec 5"
 
 export function DocFlower({ docs, size = 300 }: { docs: DocPetal[]; size?: number }) {
+  useFieldColors(); // (redraw in someone's own field colors when they change them)
   const router = useRouter();
   const [on, setOn] = useState<string | null>(null);
   const shown = docs.slice(0, 36); // the newest 36: more than that and the petals are slivers
@@ -35,8 +39,8 @@ export function DocFlower({ docs, size = 300 }: { docs: DocPetal[]; size?: numbe
         onPick={(id) => router.push(`/documents/${id}`)}
         petals={
           shown.length
-            ? shown.map((d) => ({ key: d.id, color: d.field ? fieldHex(d.field) : "#839496", open: d.published ? 1 : 0.16, length: d.published ? 1 : 0.8, pickable: true, name: `${d.title}: ${d.note}` }))
-            : FIELDS.map((f) => ({ key: f, color: "#586e75", open: 0.08, length: 0.7 })) // nothing written yet: eight buds, waiting
+            ? shown.map((d) => ({ key: d.id, color: d.field ? fieldHex(d.field) : "#9e9e9e", open: d.published ? 1 : 0.16, length: d.published ? 1 : 0.8, pickable: true, name: `${d.title}: ${d.note}` }))
+            : FIELDS.map((f) => ({ key: f, color: "#616161", open: 0.08, length: 0.7 })) // nothing written yet: eight buds, waiting
         }
       />
       <figcaption className="mt-2 h-10 max-w-[19rem] text-center font-mono text-[12px] leading-5 text-muted">
@@ -81,6 +85,7 @@ export function Rose({
   shape?: { curl?: number; plump?: number }; // someone's own flower (their crest's shape)
 }) {
   const [on, setOn] = useState<string | null>(null);
+  const day = useTheme() === "white"; // (day: names a step deeper, to read on white; Bloom3D deepens the petals itself)
   const most = Math.max(1, ...petals.map((p) => p.count));
   return (
     <div className="flex w-full min-w-0 flex-col items-center">
@@ -111,9 +116,9 @@ export function Rose({
                 onFocus={() => p.count > 0 && setOn(p.key)}
                 onBlur={() => setOn(null)}
                 className={`flex items-center gap-1.5 underline-offset-4 transition-opacity ${p.count ? "hover:underline" : "opacity-40"} ${lit ? "underline" : ""}`}
-                style={{ color: p.count ? p.color : undefined }}
+                style={{ color: p.count ? (day ? dayText(p.color) : p.color) : undefined }}
               >
-                <span aria-hidden="true" className={`h-2 w-2 rounded-full ${p.count ? "" : "border border-rule-strong"}`} style={{ background: p.count ? p.color : undefined }} />
+                <span aria-hidden="true" className={`h-2 w-2 rounded-full ${p.count ? "" : "border border-rule-strong"}`} style={{ background: p.count ? (day ? dayInk(p.color) : p.color) : undefined }} />
                 {p.label.toLowerCase()}
                 {p.count > 0 && <span className="text-muted">{p.count}</span>}
               </button>
@@ -126,6 +131,7 @@ export function Rose({
 }
 
 export function FieldRose({ counts, active, onPick, size = 300, shape }: { counts: Record<string, number>; active: string | null; onPick: (field: string | null) => void; size?: number; shape?: { curl?: number; plump?: number } }) {
+  useFieldColors(); // (redraw in someone's own field colors when they change them)
   return <Rose petals={FIELDS.map((f) => ({ key: f, label: f, color: fieldHex(f), count: counts[f] ?? 0 }))} active={active} onPick={onPick} size={size} shape={shape} noun={["post", "posts"]} title="Their work by field, as a flower" />;
 }
 

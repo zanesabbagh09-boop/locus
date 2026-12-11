@@ -12,8 +12,9 @@ export const FIELDS = [
 // A field's address: /f/computer-science (and its feed, /feed/computer-science).
 export const fieldSlug = (field: string) => field.toLowerCase().replace(/[^a-z]+/g, "-");
 export const fieldFromSlug = (slug: string) => FIELDS.find((f) => fieldSlug(f) === slug.toLowerCase()) ?? null;
-// One color per field: the dot next to posts, the legend, and the point cloud on Discover.
-// Solarized's eight accent colors, one per field.
+// One color per field: the dot next to posts, the legend, the points on the map. Two palettes, one per theme: the
+// defaults. (Anyone can choose their own: lib/fieldColors.ts. Read the colors in effect with fieldHex / fieldColor.)
+// Night's are Solarized's eight accents (the hues only; there's no Solarized theme), on black. Day's are darker and more saturated, for white.
 export const FIELD_COLORS: Record<string, string> = {
   Mathematics: "#268bd2", // blue
   Physics: "#6c71c4", // violet
@@ -24,13 +25,73 @@ export const FIELD_COLORS: Record<string, string> = {
   Philosophy: "#dc322f", // red
   Other: "#b58900", // yellow
 };
+// Day, for points and dots (they may be a little brighter than text).
+export const FIELD_COLORS_DAY: Record<string, string> = {
+  Mathematics: "#1d5fd6",
+  Physics: "#5b3fd1",
+  "Computer Science": "#0f8a7e",
+  Economics: "#d4500f",
+  Biology: "#4f8a10",
+  Psychology: "#c2186b",
+  Philosophy: "#c62828",
+  Other: "#a26a00",
+};
+// Day, for a field's name set in its color: the same hues, at least 4.5:1 on white. (Also in globals.css, as
+// --field-<slug>, which is what fieldColor gives pages.)
+export const FIELD_TEXT_DAY: Record<string, string> = {
+  ...FIELD_COLORS_DAY,
+  "Computer Science": "#0e8176",
+  Economics: "#c74b0e",
+  Biology: "#4a810f",
+  Other: "#9e6700",
+};
 
-// Raw hex, for the canvas point cloud and graphs (they can't read CSS variables).
-export function fieldHex(field: string): string {
-  return FIELD_COLORS[field] ?? FIELD_COLORS.Other;
+// The colors in effect, as hex, for canvases, WebGL and SVG drawn in code: read from the CSS variables on <html>
+// (globals.css), so a visitor's own colors (lib/fieldColors.ts) come through. Read once, then again whenever
+// the colors change (forgetFieldPalettes). On the server: the defaults.
+type Palettes = { night: Record<string, string>; day: Record<string, string>; dayText: Record<string, string> };
+const DEFAULTS: Palettes = { night: FIELD_COLORS, day: FIELD_COLORS_DAY, dayText: FIELD_TEXT_DAY };
+let read: { version: number; palettes: Palettes } | null = null;
+let version = 0;
+export const forgetFieldPalettes = () => void version++; // (lib/fieldColors.ts, the moment it changes the variables)
+export function fieldPalettes(): Palettes {
+  if (typeof document === "undefined") return DEFAULTS;
+  if (read && read.version === version) return read.palettes;
+  const css = getComputedStyle(document.documentElement);
+  const get = (name: string, fallback: string) => {
+    const v = css.getPropertyValue(name).trim();
+    return /^#[0-9a-f]{6}$/i.test(v) ? v.toLowerCase() : fallback;
+  };
+  const palettes: Palettes = { night: {}, day: {}, dayText: {} };
+  for (const f of FIELDS) {
+    const slug = fieldSlug(f);
+    palettes.night[f] = get(`--field-${slug}-night`, FIELD_COLORS[f]);
+    palettes.day[f] = get(`--field-${slug}-day`, FIELD_COLORS_DAY[f]);
+    palettes.dayText[f] = get(`--field-${slug}-day-text`, FIELD_TEXT_DAY[f]);
+  }
+  read = { version, palettes };
+  return palettes;
 }
 
-// For page styles: the field's color (a theme can darken it with --field-dim, 0% by default).
+// A field's mark color (a dot, a point, a petal) in night's or day's version.
+export function fieldHex(field: string, day = false): string {
+  const palette = fieldPalettes()[day ? "day" : "night"];
+  return palette[field] ?? palette.Other;
+}
+// A field's color for words drawn in code (at least 4.5:1 on the page).
+export function fieldTextHex(field: string, day = false): string {
+  const palette = fieldPalettes()[day ? "dayText" : "night"];
+  return palette[field] ?? palette.Other;
+}
+
+// For page styles: the field's color in whichever theme is on, as a CSS variable (globals.css), so it follows the
+// theme and the visitor's own colors with no redraw. Safe for text in both themes.
 export function fieldColor(field: string): string {
-  return `color-mix(in oklab, ${fieldHex(field)}, black var(--field-dim, 0%))`;
+  const known = FIELDS.find((f) => f === field) ?? "Other";
+  return `var(--field-${fieldSlug(known)}, ${FIELD_COLORS[known]})`;
+}
+// …and for dots and marks (may be a little brighter than text).
+export function fieldMark(field: string): string {
+  const known = FIELDS.find((f) => f === field) ?? "Other";
+  return `var(--field-${fieldSlug(known)}-mark, ${FIELD_COLORS[known]})`;
 }

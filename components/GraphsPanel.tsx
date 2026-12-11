@@ -1206,7 +1206,7 @@ function GraphEditor({
             value={graph.title}
             onChange={(e) => set({ title: e.target.value })}
             placeholder="what this graph shows (its caption in your paper)"
-            className="min-w-0 flex-1 bg-transparent font-serif text-[15px] text-paper outline-none placeholder:text-muted"
+            className="min-w-0 flex-1 bg-transparent text-[15px] text-paper outline-none placeholder:text-muted"
           />
         </figcaption>
       </figure>
@@ -1253,7 +1253,7 @@ function GraphEditor({
               ) : s.kind === "function" ? (
                 <div>
                   <label className="flex items-center gap-2 border border-rule px-3 transition-colors focus-within:border-accent">
-                    <span className="shrink-0 font-mono text-[13px] text-[#268bd2]">y =</span>
+                    <span className="shrink-0 font-mono text-[13px] text-hue-blue">y =</span>
                     <input
                       className="w-full bg-transparent py-2 font-mono text-[14px] text-paper outline-none placeholder:text-muted"
                       maxLength={MAX_EXPR_LENGTH}
@@ -1421,7 +1421,7 @@ function GraphEditor({
           </button>
         ) : upToDate ? (
           <span className="flex items-center gap-2 px-1 font-mono text-[12.5px] text-soft">
-            <span className="h-1.5 w-1.5 rounded-full bg-[#859900]" />
+            <span className="h-1.5 w-1.5 rounded-full bg-hue-green" />
             in your paper
           </span>
         ) : (
@@ -1582,7 +1582,7 @@ export default function GraphsPanel({
                 onClick={() => setSelectedId(g.id)}
                 className={`flex items-center gap-2 border px-2.5 py-1 font-mono text-[12.5px] lowercase transition-colors ${on ? "border-accent text-paper" : "border-rule text-muted hover:text-paper"}`}
               >
-                {inPaper && <span className="h-1.5 w-1.5 rounded-full bg-[#859900]" title="In your paper" />}
+                {inPaper && <span className="h-1.5 w-1.5 rounded-full bg-hue-green" title="In your paper" />}
                 {graphs.featuredId === g.id && <span className="text-accent">★</span>}
                 {g.title.trim() || `graph ${i + 1}`}
               </button>

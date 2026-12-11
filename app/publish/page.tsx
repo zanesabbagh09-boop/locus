@@ -12,7 +12,6 @@ import { createClient } from "@/lib/supabase/client";
 import { postIdea, IDEA_MAX_LENGTH, type Idea } from "@/lib/ideas";
 import { documentStore, type TheoremDocument } from "@/lib/documents";
 import { getPublishedSlugsByDocument } from "@/lib/publications";
-import { getMyAvatar } from "@/lib/profile/avatar";
 import { FIELDS, fieldColor } from "@/lib/fields";
 
 // Publishing: an idea, written right here, or a paper, written in the editor.
@@ -43,7 +42,6 @@ function shortDate(ms: number) {
 export default function PublishPage() {
   const [signedIn, setSignedIn] = useState<boolean | null>(null); // null = still checking
   const [me, setMe] = useState<{ id: string; name: string } | null>(null); // for the preview's byline
-  const [avatar, setAvatar] = useState<string | undefined>(undefined);
   const [body, setBody] = useState("");
   const [field, setField] = useState("");
   const [posting, setPosting] = useState(false);
@@ -61,7 +59,6 @@ export default function PublishPage() {
         setSignedIn(!!user);
         // the same byline postIdea writes: the account's name, or the part of the email before the @
         if (user) setMe({ id: user.id, name: (user.user_metadata?.full_name as string | undefined)?.trim() || user.email?.split("@")[0] || "Anonymous" });
-        if (user) getMyAvatar().then((url) => setAvatar(url ?? undefined)).catch(() => {});
       });
     // Your drafts: every document that isn't published yet.
     Promise.all([documentStore.list(), getPublishedSlugsByDocument().catch(() => new Map<string, string>())])
@@ -129,11 +126,11 @@ export default function PublishPage() {
     ? {
         kind: "idea",
         id: "preview",
+        when: 0, // only the date label is shown: the preview isn't under a day heading
         date: "today",
         field: field || "Other",
         author: me?.name ?? "you",
         authorId: me?.id ?? "",
-        avatar,
         bar: <span className={`py-2 ${HINT}`}>% endorse, comment and build on go here</span>,
         thread: null,
         idea: { id: "preview", authorId: me?.id ?? "", authorName: me?.name ?? "you", field: field || "Other", body, createdAt: 0, buildsOn: null },
@@ -288,7 +285,7 @@ export default function PublishPage() {
                 <span className={LABEL}>how it will look on discover</span>
                 {preview ? (
                   <div className="-mt-6">
-                    <Feed posts={[preview]} leadId={null} badge={null} />
+                    <Feed posts={[preview]} leadId={null} badge={null} byDay={false} />
                   </div>
                 ) : (
                   <div className="flex min-h-44 items-center justify-center border border-dashed border-rule-strong px-5">
@@ -329,7 +326,7 @@ export default function PublishPage() {
               [
                 ["\\draft", 0.1, "Your document. Private: only you can open it, and you can keep changing it."],
                 ["\\publish", 0.55, "A copy is frozen as it is now, and gets a link of its own. Your draft stays yours."],
-                ["\\discover", 1, "The copy becomes a light on the flower, where people endorse it, discuss it and build on it."],
+                ["\\discover", 1, "The copy becomes a light on the flower, where people upvote it, discuss it and build on it."],
               ] as const
             ).map(([cmd, open, text], i) => (
               <li key={cmd} className="relative flex items-start gap-4 border border-rule px-4 py-4">

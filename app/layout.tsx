@@ -1,11 +1,30 @@
 import type { Metadata } from "next";
+import { Suspense } from "react";
 import localFont from "next/font/local";
+import { Fira_Sans, IBM_Plex_Mono } from "next/font/google";
 import "./globals.css";
 import { SITE_DESCRIPTION, SITE_NAME, SITE_URL } from "@/lib/site";
 import CommandLine from "@/components/CommandLine";
 import RememberPage from "@/components/RememberPage";
+import FieldColorsSync from "@/components/FieldColorsSync";
+
+// The site's own voice: Fira Sans for everything you read and press, IBM Plex Mono for \commands, % hints and counts.
+const fira = Fira_Sans({
+  variable: "--font-fira",
+  subsets: ["latin", "latin-ext"],
+  weight: ["400", "600", "700"],
+  style: ["normal", "italic"],
+  display: "swap",
+});
+const plex = IBM_Plex_Mono({
+  variable: "--font-plex",
+  subsets: ["latin", "latin-ext"],
+  weight: ["400", "500"],
+  display: "swap",
+});
 
 // Computer Modern (Knuth's LaTeX font), self-hosted from app/fonts. OFL license in app/fonts/OFL.txt.
+// Only inside paper content: first-page previews, typeset statements, sample pages (the font-serif utility).
 const cmSerif = localFont({
   variable: "--font-cm-serif",
   display: "swap",
@@ -17,7 +36,7 @@ const cmSerif = localFont({
   ],
 });
 
-// CMU Typewriter: the \texttt font, for \discover-style commands.
+// CMU Typewriter: \texttt inside paper content.
 const cmMono = localFont({
   variable: "--font-cm-mono",
   display: "swap",
@@ -38,23 +57,31 @@ export const metadata: Metadata = {
   twitter: { card: "summary_large_image", title: SITE_NAME, description: SITE_DESCRIPTION },
 };
 
-// Runs before the page paints: applies the saved theme, so night never flashes blue first.
-// (Older saves said "day": that slot is night now.)
-const THEME_SCRIPT = `try{var t=localStorage.getItem("locus-theme");if(t==="black"||t==="day")document.documentElement.dataset.theme="black"}catch(e){}`;
+// Runs before the page paints, so the wrong theme never flashes: night (black) or day (white). A choice made with the
+// toggle is saved ("black" or "white"; older saves of "day" meant night); with none saved, the visitor's system
+// setting decides, and keeps deciding if it changes while the page is open.
+const THEME_SCRIPT = `try{var d=document.documentElement,m=matchMedia("(prefers-color-scheme: light)"),pick=function(){var t=localStorage.getItem("locus-theme");d.dataset.theme=t==="white"?"white":t==="black"||t==="day"?"black":m.matches?"white":"black"};pick();m.addEventListener("change",pick)}catch(e){}`;
+// …and your own field colors, if you chose any in \settings (lib/fieldColors.ts keeps them: [pick, night, day] per field).
+const FIELD_COLORS_SCRIPT = `try{var r=document.documentElement,fc=JSON.parse(localStorage.getItem("locus-field-colors")||"{}"),h=/^#[0-9a-fA-F]{6}$/;for(var k in fc){var v=fc[k];if(/^[a-z-]+$/.test(k)&&v&&h.test(v[1])&&h.test(v[2])){r.style.setProperty("--user-field-"+k+"-night",v[1]);r.style.setProperty("--user-field-"+k+"-day",v[2])}}}catch(e){}`;
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
       lang="en"
-      className={`${cmSerif.variable} ${cmMono.variable} h-full`}
+      className={`${fira.variable} ${plex.variable} ${cmSerif.variable} ${cmMono.variable} h-full`}
       suppressHydrationWarning
     >
       <head>
-        <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
+        <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT + FIELD_COLORS_SCRIPT }} />
       </head>
       <body className="min-h-full flex flex-col">
         {children}
-        <RememberPage />
+        {/* reads the address, so it streams in rather than holding up prerendering */}
+        <Suspense fallback={null}>
+          <RememberPage />
+        </Suspense>
+        {/* your field colors follow your account */}
+        <FieldColorsSync />
         {/* press \ anywhere: the whole site by command */}
         <CommandLine />
       </body>

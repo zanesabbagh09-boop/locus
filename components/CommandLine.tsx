@@ -98,7 +98,7 @@ export default function CommandLine() {
       },
       { name: "idea", what: "share an idea or a question", run: () => go("/publish") },
       { name: "locus", what: "the map of everything, as one plant", run: () => go("/locus") },
-      { name: "thebook", what: "the theorems readers have endorsed", run: () => go("/book") },
+      { name: "thebook", what: "the theorems readers have upvoted", run: () => go("/book") },
       { name: "problems", what: "the wall of open problems", run: () => go("/problems") },
       { name: "journals", what: "journals founded here", run: () => go("/journals") },
       { name: "tour", what: "a walk round the map of everything", run: () => go("/locus?tour=1") },
@@ -124,9 +124,9 @@ export default function CommandLine() {
       },
       {
         name: "day",
-        what: "the solarized theme",
+        what: "the white theme",
         run: () => {
-          setTheme("solarized");
+          setTheme("white");
           close();
         },
       },

@@ -1,11 +1,11 @@
 "use client";
 
-import { useDeferredValue, useEffect, useEffectEvent, useMemo, useRef, useState, useSyncExternalStore, type CSSProperties, type PointerEvent as ReactPointerEvent } from "react";
+import { useDeferredValue, useEffect, useEffectEvent, useMemo, useRef, useState, useSyncExternalStore, type PointerEvent as ReactPointerEvent } from "react";
 import { flushSync } from "react-dom";
 import Link from "next/link";
 import SiteHeader from "@/components/SiteHeader";
 import SiteFooter from "@/components/SiteFooter";
-import ReportLink from "@/components/ReportLink";
+import PostMenu from "@/components/PostMenu";
 import Avatar from "@/components/Avatar";
 import SearchBox from "@/components/SearchBox";
 import { FeedSkeleton } from "@/components/FeedCards";
@@ -22,7 +22,7 @@ import { fold, searchable, searchScore, searchTerms, serverTerm } from "@/lib/se
 import { createClient } from "@/lib/supabase/client";
 import { FIELDS, fieldColor } from "@/lib/fields";
 import { avatarsFor } from "@/lib/profile/avatar";
-import PostActions, { Icon, IconButton } from "@/components/PostActions";
+import PostActions from "@/components/PostActions";
 import Discussion from "@/components/Discussion";
 import { commentCountsFor } from "@/lib/social/comments";
 import { myFollowees } from "@/lib/social/follow";
@@ -50,9 +50,11 @@ function shortDate(ms: number) {
 
 type FeedMode = "all" | "top" | "following" | "controversial";
 const NO_ENDORSE: EndorseState = { count: 0, mine: false, up: 0, down: 0, vote: 0 };
-const FILTER = "shrink-0 whitespace-nowrap py-1 text-base font-semibold lowercase underline-offset-[6px] transition-colors";
-const FILTER_ON = "text-paper underline decoration-2";
-const FILTER_OFF = "text-muted hover:text-paper";
+// The feed's filters: mono words in a line, the chosen one in gold (like the design's "newest · best this week").
+const FILTER = "whitespace-nowrap py-1 transition-colors";
+const FILTER_ON = "text-accent";
+const FILTER_OFF = "text-soft hover:text-paper";
+const MODE_NAME: Record<FeedMode, string> = { all: "newest", top: "top", following: "following", controversial: "controversial" };
 const DAY = 24 * 60 * 60 * 1000;
 
 // A search lives in the address (?q=…), so it can be shared and Back comes back to it.
@@ -67,7 +69,6 @@ export default function Home() {
   const [all, setAll] = useState<FeedItem[] | null>(null); // everything, newest first; null = loading
   const [failed, setFailed] = useState(false);
   const [myUserId, setMyUserId] = useState<string | null>(null); // to show Delete on your own ideas
-  const [confirmingDeleteId, setConfirmingDeleteId] = useState<string | null>(null);
   const [avatars, setAvatars] = useState<Record<string, string>>({}); // author id → photo link
   const [loadedAt, setLoadedAt] = useState<number | null>(null); // when the feed arrived: "this week" counts back from here
 
@@ -122,7 +123,7 @@ export default function Home() {
     if (myUserId) myFollowees(myUserId).then(setFollowees).catch(() => {});
     if (myUserId) mySaves(myUserId).then(setSaves).catch(() => {});
   }, [myUserId]);
-  // Save or unsave: the ribbon changes at once; if saving fails, it changes back.
+  // Read later, or not: the bookmark changes at once; if saving fails, it changes back.
   async function toggleSave(kind: PostKind, id: string) {
     const key = postKey(kind, id);
     const on = !saves.has(key);
@@ -141,7 +142,7 @@ export default function Home() {
       console.warn(e instanceof Error ? e.message : e);
     }
   }
-  // Every endorsement count on the feed (and which are yours), in one query. Runs again once we know who you are.
+  // Every upvote count on the feed (and which are yours), in one query. Runs again once we know who you are.
   useEffect(() => {
     if (!everything) return;
     const posts = everything.map((item) => ({ kind: item.kind === "article" ? ("paper" as const) : ("idea" as const), id: item.id }));
@@ -374,7 +375,7 @@ export default function Home() {
   }
 
   const authorOf = (item: FeedItem) => (item.kind === "article" ? item.publication.authorId : item.idea.authorId);
-  // How well a post was received: an endorsement counts 3, a comment 2.
+  // How well a post was received: an upvote counts 3, a comment 2.
   const keyOf = (item: FeedItem) => postKey(item.kind === "article" ? "paper" : "idea", item.id);
   const scoreOf = (item: FeedItem) => (endorsements[keyOf(item)]?.count ?? 0) * 3 + (commentCounts[keyOf(item)] ?? 0) * 2;
   // Controversial rank C = n^b (lib/social/endorse.ts); null = doesn't qualify.
@@ -433,7 +434,6 @@ export default function Home() {
 
   async function removeIdea(id: string) {
     await deleteIdea(id);
-    setConfirmingDeleteId(null);
     setAll((items) => items?.filter((item) => item.id !== id) ?? null);
   }
 
@@ -448,7 +448,7 @@ export default function Home() {
       buildOn={{ count: buildCounts[p.id] ?? 0, open: openThread === `build:${p.id}`, onToggle: () => toggleThread(`build:${p.id}`) }}
       cite={p}
       save={{ on: saves.has(postKey("paper", p.id)), onToggle: () => toggleSave("paper", p.id) }}
-      small
+      field={p.field}
     />
   );
   const paperThread = (p: PublicationSummary) =>
@@ -465,38 +465,20 @@ export default function Home() {
       />
     ) : null;
   const ideaActions = (idea: Idea) => (
-    <div className="flex flex-wrap items-center gap-1" style={{ "--tone": fieldColor(idea.field) } as CSSProperties}>
-      <PostActions
-        endorse={endorsements[postKey("idea", idea.id)] ?? NO_ENDORSE}
-        signedIn={myUserId !== null}
-        isMine={myUserId === idea.authorId}
-        onVote={(v) => castVote("idea", idea.id, v)}
-        discuss={{ count: commentCounts[postKey("idea", idea.id)] ?? 0, open: openThread === postKey("idea", idea.id), onToggle: () => toggleThread(postKey("idea", idea.id)) }}
-        save={{ on: saves.has(postKey("idea", idea.id)), onToggle: () => toggleSave("idea", idea.id) }}
-        small
-      />
-      {myUserId === idea.authorId ? (
-        <div className="flex gap-1">
-          {confirmingDeleteId === idea.id ? (
-            <>
-              <IconButton small label="Delete permanently" danger onClick={() => removeIdea(idea.id)}>
-                <Icon.trash />
-              </IconButton>
-              <IconButton small label="Keep it" onClick={() => setConfirmingDeleteId(null)}>
-                <Icon.close />
-              </IconButton>
-            </>
-          ) : (
-            <IconButton small label="Delete" onClick={() => setConfirmingDeleteId(idea.id)}>
-              <Icon.trash />
-            </IconButton>
-          )}
-        </div>
-      ) : (
-        <ReportLink small kind="idea" targetId={idea.id} />
-      )}
-    </div>
+    <PostActions
+      endorse={endorsements[postKey("idea", idea.id)] ?? NO_ENDORSE}
+      signedIn={myUserId !== null}
+      isMine={myUserId === idea.authorId}
+      onVote={(v) => castVote("idea", idea.id, v)}
+      discuss={{ count: commentCounts[postKey("idea", idea.id)] ?? 0, open: openThread === postKey("idea", idea.id), onToggle: () => toggleThread(postKey("idea", idea.id)) }}
+      save={{ on: saves.has(postKey("idea", idea.id)), onToggle: () => toggleSave("idea", idea.id) }}
+      field={idea.field}
+    />
   );
+  // The ⋯ at an idea's top right: delete it (yours), or report it (anyone else's).
+  const ideaMenu = (idea: Idea) =>
+    myUserId === idea.authorId ? <PostMenu signedIn onDelete={() => removeIdea(idea.id)} /> : <PostMenu signedIn={myUserId !== null} report={{ kind: "idea", targetId: idea.id }} />;
+
   const ideaThread = (idea: Idea) =>
     openThread === postKey("idea", idea.id) ? (
       <Discussion kind="idea" targetId={idea.id} me={myUserId} postAuthorId={idea.authorId} onCount={(n) => setCommentCounts((c) => ({ ...c, [postKey("idea", idea.id)]: n }))} />
@@ -510,7 +492,7 @@ export default function Home() {
       if (recent.length === 0) continue;
       const best = recent.reduce((a, b) => (scoreOf(b) > scoreOf(a) ? b : a)); // a tie goes to the newer one
       const n = endorsements[keyOf(best)]?.count ?? 0;
-      lead = { item: best, badge: `best of the ${label}${n > 0 ? ` · ${n} endorsement${n === 1 ? "" : "s"}` : ""}` };
+      lead = { item: best, badge: `best of the ${label}${n > 0 ? ` · ${n} upvote${n === 1 ? "" : "s"}` : ""}` };
       break;
     }
   }
@@ -528,26 +510,45 @@ export default function Home() {
       discover
     </h1>
   );
-  // Search, then the filters (one row that scrolls sideways); the bar sticks to the top while you scroll.
+  // The feed's head: \discover, "new papers", how to order it and search; then the fields, on a line that wraps.
+  const modes = (myUserId ? ["all", "top", "following", "controversial"] : ["all", "top", "controversial"]) as FeedMode[];
   const bar = (
-    <div className="sticky top-0 z-20 mt-6 border-y border-rule bg-ink/95 backdrop-blur">
-      <div className="flex flex-col sm:flex-row sm:items-center">
-        <div className="flex items-center border-b border-rule py-3 sm:w-60 sm:shrink-0 sm:self-stretch sm:border-b-0 sm:border-r sm:py-0 sm:pr-5">
-          <SearchBox value={query} onChange={search} />
+    <div className="pt-12">
+      <header className="flex flex-wrap items-end justify-between gap-x-8 gap-y-4">
+        <div>
+          <p className="font-mono text-[14px] text-muted">{"\\discover"}</p>
+          <h2 className="mt-1.5 text-[34px] font-semibold leading-[1.1] text-paper sm:text-[40px]">{searching ? "search" : feedMode === "all" ? "new papers" : MODE_NAME[feedMode]}</h2>
         </div>
-        <div className="flex min-w-0 flex-1 items-center gap-5 overflow-x-auto py-4 [scrollbar-width:none] sm:pl-5 [&::-webkit-scrollbar]:hidden">
-          {((myUserId ? ["all", "top", "following", "controversial"] : ["all", "top", "controversial"]) as FeedMode[]).map((m) => (
-            <button key={m} aria-pressed={feedMode === m} onClick={() => setFeedMode(m)} className={`${FILTER} ${feedMode === m ? FILTER_ON : FILTER_OFF}`}>
-              {m === "all" ? "for you" : m === "following" ? `following (${followees.size})` : m}
-            </button>
-          ))}
-          <span aria-hidden className="mx-1 h-6 w-px shrink-0 bg-rule" />
-          {["ALL", ...FIELDS].map((field) => (
-            <button key={field} aria-pressed={activeField === field} onClick={() => setActiveField(field)} className={`${FILTER} ${activeField === field ? FILTER_ON : FILTER_OFF}`} style={activeField === field && field !== "ALL" ? { color: fieldColor(field) } : undefined}>
-              {field.toLowerCase()}
-            </button>
-          ))}
+        <div className="flex w-full flex-col gap-2.5 sm:w-auto sm:items-end">
+          <p className="font-mono text-[13.5px] text-muted">
+            {modes.map((m, i) => (
+              <span key={m}>
+                {i > 0 && " · "}
+                <button type="button" aria-pressed={feedMode === m} onClick={() => setFeedMode(m)} className={`${FILTER} ${feedMode === m ? FILTER_ON : FILTER_OFF}`}>
+                  {m === "following" ? `following (${followees.size})` : MODE_NAME[m]}
+                </button>
+              </span>
+            ))}
+          </p>
+          <div className="w-full sm:w-80">
+            <SearchBox value={query} onChange={search} />
+          </div>
         </div>
+      </header>
+      <div className="mt-5 border-b border-rule pb-3">
+        <p className="font-mono text-[13px] leading-7 text-muted">
+          {"\\field{"}
+          {["ALL", ...FIELDS].map((field, i) => (
+            <span key={field}>
+              {i > 0 && " · "}
+              <button type="button" aria-pressed={activeField === field} onClick={() => setActiveField(field)} className={`${FILTER} ${activeField === field ? FILTER_ON : FILTER_OFF}`}>
+                {field !== "ALL" && <span aria-hidden="true" className="mr-1 inline-block h-1.5 w-1.5 rounded-full align-[0.15em]" style={{ background: fieldColor(field) }} />}
+                {field === "ALL" ? "all" : field.toLowerCase()}
+              </button>
+            </span>
+          ))}
+          {"}"}
+        </p>
       </div>
     </div>
   );
@@ -563,7 +564,7 @@ export default function Home() {
           {people.map(([id, name]) => (
             <Link key={id} href={`/u/${id}`} className="inline-flex items-center gap-1.5 text-soft transition-colors hover:text-paper">
               <Avatar url={avatars[id]} name={name} size={18} seed={id} />
-              <span className="font-serif text-[15px]">{name}</span>
+              <span className="text-[15px]">{name}</span>
             </Link>
           ))}
         </div>
@@ -629,11 +630,11 @@ export default function Home() {
   const posts: FeedPost[] = (feed ?? []).map((item) => {
     if (item.kind === "article") {
       const p = item.publication;
-      const report = myUserId !== p.authorId ? <ReportLink small kind="publication" targetId={item.id} /> : null;
-      return { kind: "paper", id: item.id, date: shortDate(item.date), field: p.field, author: p.authorName, authorId: p.authorId, avatar: avatars[p.authorId], p, bar: <>{paperBar(p)}{report}</>, thread: paperThread(p) };
+      const menu = myUserId !== p.authorId ? <PostMenu signedIn={myUserId !== null} report={{ kind: "publication", targetId: item.id }} /> : null;
+      return { kind: "paper", id: item.id, when: item.date, date: shortDate(item.date), field: p.field, author: p.authorName, authorId: p.authorId, p, bar: paperBar(p), menu, thread: paperThread(p) };
     }
     const idea = item.idea;
-    return { kind: "idea", id: item.id, date: shortDate(item.date), field: idea.field, author: idea.authorName, authorId: idea.authorId, avatar: avatars[idea.authorId], idea, parent: (idea.buildsOn && papersById.get(idea.buildsOn)) || null, problem: problems[idea.id] ?? null, bar: ideaActions(idea), thread: ideaThread(idea) };
+    return { kind: "idea", id: item.id, when: item.date, date: shortDate(item.date), field: idea.field, author: idea.authorName, authorId: idea.authorId, idea, parent: (idea.buildsOn && papersById.get(idea.buildsOn)) || null, problem: problems[idea.id] ?? null, bar: ideaActions(idea), menu: ideaMenu(idea), thread: ideaThread(idea) };
   });
   // Pointing at a post lights it on the flower.
   const pointing = { onPointerOver: pointAt, onPointerLeave: (e: ReactPointerEvent) => e.pointerType === "mouse" && focusOn(null) };
@@ -648,19 +649,19 @@ export default function Home() {
         <div className="relative overflow-hidden border-b border-rule bg-ink">
           <MiniLocus detail={0.75} speed={0.55} waiting="% gathering everything…" className="h-[calc(100svh-4.25rem)] min-h-[520px] w-full lg:h-svh" />
           <div className="pointer-events-none absolute left-6 top-8 max-w-[min(30rem,calc(100%-3rem))] lg:left-12">
-            <h1 className="text-6xl font-normal leading-none text-[#ffc53d] md:text-7xl lg:text-8xl">locus</h1>
-            <p className="mt-4 text-[19px] leading-8 text-[#eee8d5]">Write mathematics. Publish it. Watch it grow.</p>
-            <p className="mt-1 font-mono text-[12px] leading-5 text-[#93a1a1]">% every point of light is a paper, an idea or a proof someone made here.</p>
+            <h1 className="text-6xl font-normal leading-none text-accent md:text-7xl lg:text-8xl">locus</h1>
+            <p className="mt-4 text-[19px] leading-8 text-paper">Write mathematics. Publish it. Watch it grow.</p>
+            <p className="mt-1 font-mono text-[12px] leading-5 text-soft">% every point of light is a paper, an idea or a proof someone made here.</p>
             <p className="pointer-events-auto mt-6 flex flex-wrap items-center gap-3">
-              <Link href="/create" className="border border-[#ffc53d] bg-[#ffc53d] px-4 py-2 font-mono text-[13.5px] lowercase text-black transition-colors hover:bg-transparent hover:text-[#ffc53d]">
+              <Link href="/create" className="border border-accent bg-accent px-4 py-2 font-mono text-[13.5px] lowercase text-ink transition-colors hover:bg-transparent hover:text-accent">
                 \create a document →
               </Link>
-              <Link href="/locus?tour=1" className="border border-[#586e75] px-4 py-2 font-mono text-[13.5px] lowercase text-[#eee8d5] transition-colors hover:border-[#ffc53d] hover:text-[#ffc53d]">
+              <Link href="/locus?tour=1" className="border border-rule-strong px-4 py-2 font-mono text-[13.5px] lowercase text-paper transition-colors hover:border-accent hover:text-accent">
                 ▶ take the tour of it
               </Link>
             </p>
           </div>
-          <a href="#feed" className="absolute bottom-5 right-6 font-mono text-[13px] text-[#ffc53d] underline-offset-4 hover:underline lg:right-12">
+          <a href="#feed" className="absolute bottom-5 right-6 font-mono text-[13px] text-accent underline-offset-4 hover:underline lg:right-12">
             the feed ↓
           </a>
         </div>
@@ -713,6 +714,7 @@ export default function Home() {
             posts={posts}
             leadId={lead?.item.id ?? null}
             badge={lead?.badge ?? null}
+            byDay={!searching && (feedMode === "all" || feedMode === "following")}
             footer={
               searching ? null : older.papers || older.ideas ? (
                 <div className="flex flex-col items-center gap-2 pt-4">
@@ -722,7 +724,7 @@ export default function Home() {
                   <p className="font-mono text-[11.5px] text-muted">% {posts.length} so far</p>
                 </div>
               ) : posts.length > 10 ? (
-                <p className="pt-4 text-center font-mono text-[11.5px] text-muted">% that&apos;s everything: {posts.length} posts.</p>
+                <p className="pt-4 text-center font-mono text-[11.5px] text-muted">% that&apos;s everything: {posts.length} {posts.length === 1 ? "post" : "posts"}.</p>
               ) : null
             }
           />

@@ -17,9 +17,9 @@ import { FIELDS, fieldColor } from "@/lib/fields";
 import { NAMED_AFTER, UPRIGHT, isNamed, resultName } from "@/lib/publications/book";
 
 // The Book. Paul Erdős spoke of a book that holds the perfect proof of every theorem. This is locus's:
-// every theorem stated in a published paper is a candidate; the ones readers have endorsed are in, a chapter
+// every theorem stated in a published paper is a candidate; the ones readers have upvoted are in, a chapter
 // for each field, best received first. A result that others have built on earns its author's name.
-// Nothing is curated by hand: a paper's endorsements and the ideas built on it decide.
+// Nothing is curated by hand: a paper's upvotes and the ideas built on it decide.
 
 const ROMAN = ["I", "II", "III", "IV", "V", "VI", "VII", "VIII"];
 
@@ -75,7 +75,7 @@ function EntryBox({ e, number }: { e: Entry; number: string }) {
       </p>
       <p className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 font-mono text-[12.5px] text-muted">
         <span>
-          {e.score} {e.score === 1 ? "endorsement" : "endorsements"}
+          {e.score} {e.score === 1 ? "upvote" : "upvotes"}
         </span>
         <span>
           {e.builds} built on it{!named && e.builds > 0 ? ` · ${NAMED_AFTER - e.builds} more and it's ${name}` : ""}
@@ -128,7 +128,7 @@ export default function BookPage() {
     };
   }, [attempt]);
 
-  // In The Book: endorsed. At the door: stated, not endorsed yet. Each by how well its paper was received.
+  // In The Book: upvoted. At the door: stated, not upvoted yet. Each by how well its paper was received.
   const { inside, waiting, counts } = useMemo(() => {
     const ranked = [...(entries ?? [])].sort((a, b) => b.score - a.score || b.builds - a.builds || b.paper.publishedAt - a.paper.publishedAt);
     const inside = ranked.filter((e) => e.score > 0);
@@ -177,7 +177,7 @@ export default function BookPage() {
         <ol className="mt-10 grid gap-px border border-rule bg-rule md:grid-cols-3">
           {[
             ["stated", "Write a theorem, lemma or proposition in a paper, and publish it. It's at the door."],
-            ["endorsed", "A reader endorses the paper. Its results enter The Book, in their field's chapter."],
+            ["upvoted", "A reader upvotes the paper. Its results enter The Book, in their field's chapter."],
             ["named", `${NAMED_AFTER} ideas are built on the paper. Its results carry the author's name from then on.`],
           ].map(([step, text], i) => (
             <li key={step} className="bg-ink px-5 py-4">
@@ -195,7 +195,7 @@ export default function BookPage() {
         {entries && inside.length === 0 && (
           <div className="mt-12 border-l-2 border-rule-strong py-1 pl-5">
             <p className="text-[19px] text-soft">The Book is still empty.</p>
-            <p className={`mt-1 ${HINT}`}>% the first endorsed theorem opens it. endorse a paper on \discover, or publish one of your own.</p>
+            <p className={`mt-1 ${HINT}`}>% the first upvoted theorem opens it. upvote a paper on \discover, or publish one of your own.</p>
           </div>
         )}
 
@@ -222,14 +222,14 @@ export default function BookPage() {
           );
         })}
 
-        {/* stated, but not endorsed yet */}
+        {/* stated, but not upvoted yet */}
         {entries && waiting.length > 0 && field === null && (
           <section className="mt-16" aria-labelledby="at-the-door">
             <div className="flex items-baseline gap-4 border-b border-rule pb-3">
               <h2 id="at-the-door" className="font-mono text-[14px] text-paper">
                 at the door
               </h2>
-              <p className="font-mono text-[12px] text-muted">% stated in a paper, waiting for a first endorsement</p>
+              <p className="font-mono text-[12px] text-muted">% stated in a paper, waiting for a first upvote</p>
             </div>
             <ul className="mt-5 flex flex-col divide-y divide-rule">
               {waiting.slice(0, 30).map((e) => (
@@ -247,7 +247,7 @@ export default function BookPage() {
                   <p className="mt-1 font-mono text-[12.5px] text-muted">
                     {e.paper.authorName} · <span style={{ color: fieldColor(e.paper.field) }}>{e.paper.field.toLowerCase()}</span> ·{" "}
                     <Link href={`/p/${e.paper.slug}`} className="text-accent underline-offset-4 hover:underline">
-                      read it, and endorse it if it holds →
+                      read it, and upvote it if it holds →
                     </Link>
                   </p>
                 </li>

@@ -30,7 +30,7 @@ The user confirmed all four of these as what locus does that Overleaf, arXiv or 
 - **Real LaTeX, zero setup:** pdfLaTeX from TeX Live, compiled to WebAssembly, runs in the browser tab. It typesets the page a moment after you stop typing. Nothing to install, and no account needed to start.
 - **One shared map:** everything published (papers, theorems, ideas, problems, people) becomes a point on the locus map, linked to what it builds on.
 - **Design without code:** a design panel restyles a paper (fonts, sizes, spacing, margins, paper, colors, page numbers) without touching its LaTeX. For anything the panel controls, the panel's settings win over the source.
-- **Ideas build on papers:** short ideas, replies, endorsements and referee reports grow around each paper.
+- **Ideas build on papers:** short ideas, replies, upvotes and referee reports grow around each paper.
 
 ## Operating Context
 
@@ -59,7 +59,7 @@ The user confirmed all four of these as what locus does that Overleaf, arXiv or 
   - publishing of papers and short ideas;
   - Discover and the \locus map.
 - **Rooms in the code:**
-  - \thebook: endorsed theorems by field;
+  - \thebook: upvoted theorems by field;
   - \problems: numbered open problems;
   - journals, lists, seminars and the gazette;
   - the garden, the library and templates;
@@ -72,7 +72,7 @@ The user confirmed all four of these as what locus does that Overleaf, arXiv or 
 ## Brand Commitments
 
 - Name: locus, written in lowercase. Domain: locus.pub.
-- Mark: twelve dots in a circle around a centre dot.
+- Mark: the rose curve r = cos 5θ, five petals drawn as one closed stroke, around a filled centre dot.
 - Line in use: "every idea starts as a point."
 
 ## Evidence on Hand
@@ -86,6 +86,6 @@ The user confirmed all four of these as what locus does that Overleaf, arXiv or 
 
 1. Writing starts instantly: no install, no setup, and the page typesets itself.
 2. Everything published is a point on one map, connected to what it builds on.
-3. Work grows by building on work: ideas, replies, endorsements and reports attach to papers.
+3. Work grows by building on work: ideas, replies, upvotes and reports attach to papers.
 4. A paper's look is a choice, not a LaTeX skill.
 5. locus is free for everyone.

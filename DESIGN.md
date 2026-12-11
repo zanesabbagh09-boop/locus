@@ -2,17 +2,17 @@
 name: locus
 description: Write, publish, and discover mathematical and academic work.
 colors:
-  ink: "#002b36"
-  panel: "#073642"
-  paper: "#eeb21f"
-  accent: "#ffc53d"
-  soft: "#93a1a1"
-  muted: "#839496"
-  faint: "#586e75"
-  rule: "#0b4252"
-  rule-strong: "#586e75"
-  bright: "#fdf6e3"
-  error: "#f26a62"
+  ink: "#000000"
+  panel: "#121212"
+  paper: "#ffffff"
+  accent: "#ffffff"
+  soft: "#bdbdbd"
+  muted: "#9e9e9e"
+  faint: "#616161"
+  rule: "#262626"
+  rule-strong: "#5a5a5a"
+  bright: "#ffffff"
+  error: "#ff6b66"
   field-mathematics: "#268bd2"
   field-physics: "#6c71c4"
   field-computer-science: "#2aa198"
@@ -21,44 +21,69 @@ colors:
   field-psychology: "#d33682"
   field-philosophy: "#dc322f"
   field-other: "#b58900"
+  day-ink: "#ffffff"
+  day-panel: "#ededed"
+  day-paper: "#000000"
+  day-accent: "#000000"
+  day-soft: "#424242"
+  day-muted: "#616161"
+  day-faint: "#9e9e9e"
+  day-rule: "#d9d9d9"
+  day-rule-strong: "#a5a5a5"
+  day-bright: "#000000"
+  day-error: "#9b1c1c"
+  day-field-mathematics: "#1d5fd6"
+  day-field-physics: "#5b3fd1"
+  day-field-computer-science: "#0f8a7e"
+  day-field-economics: "#d4500f"
+  day-field-biology: "#4f8a10"
+  day-field-psychology: "#c2186b"
+  day-field-philosophy: "#c62828"
+  day-field-other: "#a26a00"
 typography:
   display:
-    fontFamily: "CMU Serif, Latin Modern Roman, Georgia, serif"
+    fontFamily: "Fira Sans, system-ui, sans-serif"
     fontSize: "4.5rem"
     fontWeight: 400
     lineHeight: 1.04
     letterSpacing: "0em"
   headline:
-    fontFamily: "CMU Serif, Latin Modern Roman, Georgia, serif"
+    fontFamily: "Fira Sans, system-ui, sans-serif"
     fontSize: "3rem"
     fontWeight: 400
     lineHeight: 1.08
     letterSpacing: "0em"
   title:
-    fontFamily: "CMU Serif, Latin Modern Roman, Georgia, serif"
-    fontSize: "19px"
-    fontWeight: 400
-    lineHeight: 1.4
+    fontFamily: "Fira Sans, system-ui, sans-serif"
+    fontSize: "40px"
+    fontWeight: 600
+    lineHeight: 1.12
+    letterSpacing: "-0.005em"
   lead:
-    fontFamily: "CMU Serif, Latin Modern Roman, Georgia, serif"
+    fontFamily: "Fira Sans, system-ui, sans-serif"
     fontSize: "18px"
     fontWeight: 400
     lineHeight: 2
   body:
-    fontFamily: "CMU Serif, Latin Modern Roman, Georgia, serif"
-    fontSize: "1.0625rem"
+    fontFamily: "Fira Sans, system-ui, sans-serif"
+    fontSize: "1rem"
     fontWeight: 400
     lineHeight: 1.75
   label:
-    fontFamily: "CMU Typewriter Text, ui-monospace, monospace"
+    fontFamily: "IBM Plex Mono, ui-monospace, monospace"
     fontSize: "13px"
     fontWeight: 400
     lineHeight: 1.5
   hint:
-    fontFamily: "CMU Typewriter Text, ui-monospace, monospace"
+    fontFamily: "IBM Plex Mono, ui-monospace, monospace"
     fontSize: "12px"
     fontWeight: 400
     lineHeight: 1.5
+  paper:
+    fontFamily: "CMU Serif, Latin Modern Roman, Georgia, serif"
+    fontSize: "15.5px"
+    fontWeight: 400
+    lineHeight: 1.55
 rounded:
   none: "0px"
   full: "9999px"
@@ -115,76 +140,104 @@ components:
 
 **Creative North Star: "Nocturne"**
 
-locus is a LaTeX document read at night. The page is Solarized's deep teal, and the type is Knuth's Computer Modern set in gold, the same face the papers are typeset in, so the site and the work on it read as one document. Nothing is decorated to look academic. The site is built from what LaTeX already has: `\commands` for navigation, `%` comments for hints, `\tableofcontents`, numbered sections, description lists, rules.
+locus is a LaTeX document, read by lamplight or by daylight. The page is black at night and white by day, and the interface speaks in Fira Sans in the page's opposite, with IBM Plex Mono for its commands and hints; Knuth's Computer Modern is kept for the work itself, so a paper always looks like a paper against the site around it. Nothing is decorated to look academic. The site is built from what LaTeX already has: `\commands` for navigation, `%` comments for hints, `\tableofcontents`, numbered sections, description lists, rules.
 
-The surface is quiet and drawn rather than filled. Boxes are hairline outlines with square corners. Where a box needs presence, it sits on dotted graph paper with corner marks in its field's color. Color carries meaning, never ornament. Gold means primary text and action, the gray steps rank everything else, and the eight Solarized hues mark the eight fields wherever a paper appears. Motion is botanical. Things on the map bloom, draw themselves in and open like petals, once, and hold still for anyone who prefers reduced motion. The flower itself is always three-dimensional, made of points of light.
+The surface is quiet and drawn rather than filled. Boxes are hairline outlines with square corners. Where a box needs presence, it sits on dotted graph paper with corner marks in its field's color. Color carries meaning, never ornament. The page's opposite (white at night, black by day) means primary text and action, the gray steps rank everything else, and eight hues mark the eight fields wherever a paper appears. Motion is botanical. Things on the map bloom, draw themselves in and open like petals, once, and hold still for anyone who prefers reduced motion. The flower itself is always three-dimensional: points of light at night, points of ink by day.
 
 locus rejects the generic vibe-coded SaaS look (gradients, rounded cards, emoji icons) and anything that feels extra or decorative instead of readable. If an element doesn't help someone read, write or find work, it goes.
 
-There is a second theme, **night** (`data-theme="black"`): pure black, white type, gray steps. It swaps every color token and keeps every rule.
+There are two themes: **night** (`data-theme="black"`: pure black, white type, gray steps) and **day** (`data-theme="white"`: the inverse, black type on white). A visitor gets whichever their system prefers (`prefers-color-scheme`) and follows it as it changes, until they choose: the sidebar's sun/moon toggle switches between the two (it shows where it will take you), and `\settings` can choose either or go back to following the system. A choice is kept in this browser (`localStorage` `locus-theme`); an inline script in `app/layout.tsx` sets the theme before the first paint, so neither theme flashes. Each theme swaps every color token and keeps every rule; the layout never changes.
 
 **Key Characteristics:**
-- One typeface family everywhere: CMU Serif for words, CMU Typewriter for `\commands` and hints.
+- Two voices: Fira Sans and IBM Plex Mono for the interface, Computer Modern only inside paper content.
 - Lowercase voice; commands as labels (`\create`, `\discover`).
 - Square corners, 1px rules, no fills except the one primary action.
-- Gold on deep teal; gray steps for hierarchy; field hues only for fields.
+- White on black, or black on white; gray steps for hierarchy; field hues only for fields.
 - Dotted graph paper and corner marks as the signature surface.
 
 ## Colors
 
-Solarized dark with a gold voice: one warm accent on a cold, deep field, and a gray ladder doing the rest of the work.
+Black and white with a gray ladder doing the rest of the work. The interface has no hue of its own: every color on screen comes from the work. Night is the reference; day is night turned over, with its own deeper hues wherever color must read on white.
 
 ### Primary
-- **Lamplight Gold** (#eeb21f, `paper`): primary text — titles, headings, body where it must lead, the active nav item.
-- **Struck Gold** (#ffc53d, `accent`): the action color — `\create`, links, filters, focus rings, hover states, the logo.
+- **Type** (`paper`; night #ffffff, day #000000): primary text — titles, headings, body where it must lead, the active nav item.
+- **Accent** (`accent`; night #ffffff, day #000000): the action color — `\create`, links, filters, focus rings, hover states, the mark. The same as `paper`: action is told by underline, outline and the one filled button, not by hue.
 
 ### Neutral
-- **Nocturne Teal** (#002b36, `ink`): the page. Also the text color on a gold fill.
-- **Deep Panel** (#073642, `panel`): the editor, raised panels, hover fills, selection tint.
-- **Vellum Gray** (#93a1a1, `soft`): descriptions and longer copy.
-- **Margin Gray** (#839496, `muted`): labels, meta, section numbers, `%` hints, placeholders and inactive nav. 4.75:1 on ink.
-- **Pencil Gray** (#586e75, `faint`): decoration only — dividers' glyphs, the select arrow, graph axes. About 2.8:1 on ink: never for text, placeholders or nav.
-- **Rule Teal** (#0b4252, `rule`): thin dividers and box outlines.
-- **Strong Rule** (#586e75, `rule-strong`): outlines that must hold their own: secondary buttons, blueprint boxes.
-- **Bright Vellum** (#fdf6e3, `bright`): graph highlights only — the lit line, notes on a plot.
+| token | night | day | for |
+|---|---|---|---|
+| `ink` | #000000 | #ffffff | the page; also the text on a filled `accent` button |
+| `panel` | #121212 | #ededed | the editor, raised panels, hover fills |
+| `soft` | #bdbdbd | #424242 | descriptions and longer copy |
+| `muted` | #9e9e9e | #616161 | labels, meta, section numbers, `%` hints, placeholders, inactive nav (≥ 4.5:1 in both) |
+| `faint` | #616161 | #9e9e9e | decoration only: dividers' glyphs, the select arrow, graph axes. Never text |
+| `rule` | #262626 | #d9d9d9 | thin dividers and box outlines |
+| `rule-strong` | #5a5a5a | #a5a5a5 | outlines that must hold their own: secondary buttons, blueprint boxes |
+| `bright` | #ffffff | #000000 | graph highlights only: the lit line, notes on a plot |
 
 ### Status
-- **Error Red** (#f26a62, `error`): something went wrong — the `\\error` word, an error box's border, a failed-compile dot. Solarized red lifted to 5:1 so error text reads, and kept apart from Philosophy's #dc322f. Errors say what went wrong and offer `\\retry`.
-- **Saved Green** (#859900): the small "saved" / "in your paper" dot only.
+- **Error** (`error`; night #ff6b66, day #9b1c1c): something went wrong — the `\\error` word, an error box's border, a failed-compile dot. Kept apart from Philosophy's red in both themes. Errors say what went wrong and offer `\\retry`.
+- **Saved** (`hue-green`; night #859900, day #5f6e00): the small "saved" / "in your paper" dot only.
+
+### Hues (`hue-*`)
+The syntax and status hues: LaTeX source in the editor, `+` and `−` in a diff, a stamp's status. Night uses Solarized's accents; day deepens each to read on white (≥ 4.5:1): blue #268bd2 / #1a6aa8, green #859900 / #5f6e00, violet #6c71c4 / #5258b0, cyan #2aa198 / #17756e, orange #cb4b16 / #a83c10, magenta #d33682 / #b02a6c, yellow #b58900 / #8a6800, red #dc322f / #b3261e. Code that names a hue by hex (a status color in `lib/social`) goes through `hueVar()` (`lib/locus/dayColor.ts`) for page styles, so it follows the theme.
 
 ### Field Hues
-The eight Solarized accents, one per field (`lib/fields.ts`): Mathematics #268bd2, Physics #6c71c4, Computer Science #2aa198, Economics #cb4b16, Biology #859900, Psychology #d33682, Philosophy #dc322f, Other #b58900. They arrive as `--field` and color corner marks, map points, petals and dots.
+One color per field, in two palettes (`lib/fields.ts`). Night's are Solarized's accents, tuned for black. Day's are darker and more saturated, because night's wash out on white.
+
+| field | night | day (marks) | day (text) |
+|---|---|---|---|
+| Mathematics | #268bd2 | #1d5fd6 | #1d5fd6 |
+| Physics | #6c71c4 | #5b3fd1 | #5b3fd1 |
+| Computer Science | #2aa198 | #0f8a7e | #0e8176 |
+| Economics | #cb4b16 | #d4500f | #c74b0e |
+| Biology | #859900 | #4f8a10 | #4a810f |
+| Psychology | #d33682 | #c2186b | #c2186b |
+| Philosophy | #dc322f | #c62828 | #c62828 |
+| Other | #b58900 | #a26a00 | #9e6700 |
+
+Field-colored **text** must reach 4.5:1 on its page. Night's all do on black. Four of day's marks fall just short on white (about 4.2:1), so day's text palette takes those four a step deeper. **Marks** (dots, map points, petals, corner marks) only need to be seen and use the marks palette. In page styles a field color is always `fieldColor(field)` (text, `var(--field-<slug>)`) or `fieldMark(field)` (dots, `var(--field-<slug>-mark)`), so it follows the theme. Canvases and WebGL ask `fieldHex(field, day)`, which reads `--field-<slug>-night` / `-day` from `<html>`; never hardcode a field's hex.
+
+**Your own field colors.** Anyone can choose their own color for each field in `\settings` (`\fieldcolors`); it changes only what they see. From one pick, locus derives a night and a day version by moving only its OKLCH lightness (lighter for black, darker for white) until it reaches 4.5:1, and warns when that moves it far from what was picked, or when two fields come out nearly the same. The picks are set on `<html>` as `--user-field-<slug>-night` / `-day` (before first paint, from `localStorage`), which every field variable falls back through; signed in, they are kept on the profile (`profiles.field_colors`) and follow the person. Drawings listen for `locus:field-colors` and redraw (`useFieldColors()`); the map is rebuilt in the new colors.
+
+### Day
+- **Pictures** (the map, the garden, every flower, the about page's bloom, the Discover point cloud) are drawn natively in each theme, not inverted. At night they are light: additive blending (`lighter`, WebGL `ONE, ONE`), glows and white-hot centers. By day they are ink: normal blending (`source-over`, WebGL premultiplied over), no glows, every mark about 1.6× as opaque and the map's points 1.2× as large. Colors are deepened for white by `dayInk()` / `dayText()` (`lib/locus/dayColor.ts`; the map's shader does the same sums): a field's color goes to day's palette, and anything else is deepened and capped in lightness, so the plant's pale stem, roots and dust come out dark. The map's gold markers become black.
+- **The `\create` lamp** is off: a glow of black on white is a smudge.
+- **The PDF desk** is a light gray (ink darkened 7%), so white pages still stand off it.
+- **Code**: the editor has a theme per mode, `locus-black` and `locus-white`, in the `hue-*` colors.
+- Some surfaces stay dark in both themes on purpose: the presentation screen, the ceremony, the seminar room's panel and the overlays behind full-screen readers. Cream paper (margin notes, theorem cards, the honors certificate) stays cream, and link previews (`lib/og`) are always night.
 
 ### Named Rules
-**The Gold Is Spoken Rule.** Gold is for what the reader should read first or press. Secondary copy steps down the gray ladder (soft, muted, faint); it never goes a dimmer gold.
+**The Loudest Is Spoken Rule.** Full contrast (`paper`, `accent`) is for what the reader should read first or press. Secondary copy steps down the gray ladder (soft, muted, faint); it is never a hue.
 
-**The Field Hue Rule.** A Solarized accent means a field. Never use one for status, decoration or emphasis outside field identity Status colors (above) and stamps (below) are the only exceptions; on a stamp the word carries the status and the hue only reinforces it. Kinds of things (on the map, in notifications, template groups) are told apart by steps of gold and gray, position and words, never by field hues. The editor's Solarized syntax colors stay inside code and LaTeX source too; they never become interface accents.
+**The Field Hue Rule.** A field hue means a field. Never use one for status, decoration or emphasis outside field identity Status colors (above) and stamps (below) are the only exceptions; on a stamp the word carries the status and the hue only reinforces it. Kinds of things (on the map, in notifications, template groups) are told apart by steps of warm gold and gray, position and words, never by field hues; by day those golds are deepened the same way as the map's colors (`useTones()`). The editor's syntax hues stay inside code and LaTeX source too; they never become interface accents.
 
-**The Work Brings the Color Rule.** The interface is gold and grays. Every other color on screen comes from the work: a field, a graph, the flower, a paper's own design.
+**The Work Brings the Color Rule.** The interface is black, white and grays. Every other color on screen comes from the work: a field, a graph, the flower, a paper's own design.
 
 **The Readable Hint Rule.** Any text a reader needs, even a `%` hint, a placeholder or an inactive nav link, is `muted` or brighter. `faint` is for decoration only.
 
 ## Typography
 
-**Display / Body Font:** CMU Serif (Computer Modern), self-hosted, with Latin Modern Roman and Georgia behind it. It is the LaTeX face, so the site speaks in the same voice as the papers.
+**Interface Font:** Fira Sans (400, 600 and 700, with italics), loaded with `next/font/google` as `--font-fira`. It is `font-sans` and the `body` face: headings, titles, names, running text, buttons that are words.
 
-**Label / Command Font:** CMU Typewriter Text, the `\texttt` face, for `\commands`, `%` hints, code, counts and keyboard keys. It is never used for running prose.
+**Label / Command Font:** IBM Plex Mono (400 and 500), loaded as `--font-plex`. It is `font-mono`: `\commands`, `%` hints, meta lines, counts, dates, code, the editor's source and keyboard keys. It is never used for running prose.
 
-Computer Modern's hairlines thin out on a dark page, so `body` carries `-webkit-text-stroke: 0.2px currentColor` and the base size is nudged to 1.0625rem.
+**Paper Font:** CMU Serif (Computer Modern), self-hosted, with Latin Modern Roman and Georgia behind it. It is `font-serif`, and it appears only inside paper content: first-page previews, typeset statements (`\begin{theorem}` set the way the paper sets it), sample pages in demos, a figure's labels, the honors certificate. CM's hairlines thin out on a dark page, so `.font-serif` carries `-webkit-text-stroke: 0.2px currentColor`. The "locus" wordmark is also set in CMU Serif, as a LaTeX title.
 
 ### Hierarchy
-- **Display** (400, 4.5rem at 2xl, 3.75rem md, 3rem mobile; line-height 1.04): one per page, the opening line.
-- **Headline** (400, 3rem md / 2.5rem mobile; 1.08): section heads. A section number in `muted` sits inline before the title, as LaTeX sets `\section`.
-- **Title** (400, 19px; 1.4): FAQ questions, list item titles.
-- **Lead** (400, 18px; 2): the paragraph under a heading, in `soft`, held to ~40rem.
-- **Body** (400, 1.0625rem; 1.75): running text; 16px/1.75 in lists and cards.
-- **Label** (CMU Typewriter, 13–14px): commands, buttons, nav.
-- **Hint** (CMU Typewriter, 11.5–12.5px): `%` comments, meta, counts.
+- **Display** (Fira 400, 4.5rem at 2xl, 3.75rem md, 3rem mobile; line-height 1.04): one per page, the opening line.
+- **Headline** (Fira 400, 3rem md / 2.5rem mobile; 1.08): section heads. A section number in `muted` sits inline before the title, as LaTeX sets `\section`. The Discover head ("new papers") is 600, at 34–40px.
+- **Title** (Fira 600, 40px desktop / 34px tablet / 28px mobile; 1.12; -0.005em): the title of a work: a paper or an entry in the feed.
+- **Lead** (Fira 400, 18px; 2): the paragraph under a heading, in `soft`.
+- **Body** (Fira 400, 1rem; 1.75): running text; 15–16.5px in lists, bylines and cards.
+- **Label** (Plex Mono, 13–14px): commands, buttons, nav, meta lines.
+- **Hint** (Plex Mono, 11.5–12.5px): `%` comments, captions, counts.
+- **Paper** (CMU Serif, 15–18px): statements and pages from inside a paper, never chrome.
 
 ### Named Rules
-**The Lowercase Rule.** Headings, buttons, labels and copy are lowercase. Proper names (LaTeX, Google Scholar, TeX Live) keep their capitals. Spaced capitals in CMU Typewriter belong to two printed objects only: stamps and print mastheads.
+**The Lowercase Rule.** Headings, buttons, labels and copy are lowercase. Proper names (LaTeX, Google Scholar, TeX Live) keep their capitals, and so do the titles and names people give their own work. Spaced capitals in Plex Mono belong to two printed objects only: stamps and print mastheads.
 
-**The One Family Rule.** No third typeface in the chrome. Other faces appear only inside a paper or a design demo, as the paper's own choice.
+**The Two Voices Rule.** The interface is Fira Sans and IBM Plex Mono, and nothing else. Computer Modern belongs to the papers: if a line of CM isn't something a paper typeset (or the wordmark), it is in the wrong face. Other faces appear only inside a paper or a design demo, as the paper's own choice.
 
 ## Layout
 
@@ -193,7 +246,7 @@ A left sidebar (16rem, fixed) appears from 64rem up and pushes the page right; b
 Breakpoints are Tailwind's: sm 640, md 768, lg 1024 (sidebar), xl 1280 (two-column hero), 2xl 1536.
 
 ### Named Rules
-**The Measure Rule.** Running prose is held to `max-width: 65ch` (about 70 characters a line in Computer Modern), however wide the column. Computer Modern runs narrow: 46rem holds about 92 characters at 18px, so rem widths overshoot. Width goes to demos and maps, never to paragraphs.
+**The Measure Rule.** Running prose is held to `max-width: 65ch` (about 65–70 characters a line in Fira Sans), however wide the column. Widths are set in `ch`, not rem, so they follow the face. Width goes to demos and maps, never to paragraphs.
 
 ## Elevation & Depth
 
@@ -201,6 +254,7 @@ Flat, layered by tone and rules: `ink` page, `panel` for raised work surfaces, `
 
 **Shadow Vocabulary:**
 - **Page on desk** (`0 10px 40px rgba(0,0,0,0.45)`): PDF pages and paper previews.
+- **Print** (`0 14px 30px rgba(0,0,0,0.45)`): a featured photo on Discover.
 - **Lifted sheet** (`0 12px 40px rgba(0,0,0,0.4)`, `0 10px 30px rgba(0,0,0,0.35)`): popovers and floating cards.
 - **Overlay** (`0 30px 90px rgba(0,0,0,0.7)`): full-screen readers and dialogs.
 - **Lamp glow** (`0 0 24px -6px var(--color-accent)`): the sidebar `\create` button only.
@@ -218,7 +272,7 @@ Square. Every box, button, input, chip and panel has 0 radius; `rounded-full` is
 ## Components
 
 ### Buttons
-Typed, not pressed: commands in CMU Typewriter.
+Typed, not pressed: commands in IBM Plex Mono.
 - **Primary** (`\create → start writing`): `accent` fill and border, `ink` text, 12px 20px. Hover empties the fill to `transparent` with `accent` text. One per view.
 - **Secondary** (`\discover`): `rule-strong` 1px outline, `paper` text, same padding. Hover turns border and text `accent`.
 - **Small** (toolbars, forms): `rule` outline, `soft` text, 12.5px, 6px 12px. Hover goes `accent`; disabled is 40% opacity and ignores hover.
@@ -230,19 +284,30 @@ Typed, not pressed: commands in CMU Typewriter.
 A bare 1px `rule` box, transparent, `paper` text at 16px, `muted` placeholder, 10px 12px (12px 16px on sign-in). Focus turns the border `accent`; no glow, no fill. On phones, every field is at least 16px so iOS doesn't zoom.
 
 ### Navigation
-A list of `\commands` in CMU Typewriter, `muted` until hovered or active; the active item turns `paper` and gets a small dot. The site also answers to a command line: press `\` anywhere.
+A list of `\commands` in IBM Plex Mono, `muted` until hovered or active; the active item turns `paper` and gets a small dot. The site also answers to a command line: press `\` anywhere.
 
 ### Blueprint Box (signature)
-The Discover tile and any box drawn "the same way" (`.locus-box`, `.locus-feed .locus-card`): a 1px `rule-strong` outline over a 16px dot grid, with two 16px corner marks (3px, top-left and bottom-right) in the field's hue. Hover tints the border and a 7% wash in that hue. Dashed means an open problem.
+Any box drawn "the same way" (`.locus-box`): sign-in, settings, the reading page's panels: a 1px `rule-strong` outline over a 16px dot grid, with two 16px corner marks (3px, top-left and bottom-right) in the field's hue. Hover tints the border and a 7% wash in that hue. Dashed means an open problem.
 
 ### Contents and Lists
 `\tableofcontents`: number, title, a dotted leader, the section's command. Lists of features are LaTeX description lists — command in the left column (11rem), text beside it, a `rule` between rows — never a grid of identical cards.
 
 ### Stamps
-An ink stamp on a document: the problem status, the referee verdict, and the problem tag in the feed. Uppercase CMU Typewriter at 10.5–11px with wide letter-spacing (0.2–0.26em), a 1–2px border in the status color, rotated 1–2°. Status colors are Solarized's: green #859900 for proved or accept, yellow #b58900 for open or minor revision, orange #cb4b16 for major revision, red #dc322f for refuted or reject. The word always says the status, so the color never has to.
+An ink stamp on a document: the problem status, the referee verdict, and the problem tag in the feed. Uppercase IBM Plex Mono at 10.5–11px with wide letter-spacing (0.2–0.26em), a 1–2px border in the status color, rotated 1–2°. Status colors are the `hue-*` tokens (deeper by day, through `hueVar()`): green for proved or accept, yellow for open or minor revision, orange for major revision, red for refuted or reject. The word always says the status, so the color never has to.
 
 ### Print Mastheads
-Where a page is set as a printed journal (the gazette's section rules and dateline, a journal's masthead, a theorem card's header), labels are uppercase CMU Typewriter at 11–12px, letter-spaced 0.18–0.3em, in `muted` or `faint`, often between hairline rules.
+Where a page is set as a printed journal (the gazette's section rules and dateline, a journal's masthead, a theorem card's header), labels are uppercase IBM Plex Mono at 11–12px, letter-spaced 0.18–0.3em, in `muted` or `faint`, often between hairline rules.
+
+### The Desk (Discover, signature)
+Discover's feed is an arXiv listing laid on a desk (`components/Feed.tsx`, `components/FeedCards.tsx`).
+- **Head:** `\discover` in Plex Mono `muted`, then "new papers" (Fira 600); to the right, the orders (`newest · top · controversial`) as mono words with the chosen one in `accent`, and the search; under them `\field{all · ● mathematics · …}`, a line that wraps, never a sideways rail.
+- **Days:** newest first, under day headings in Plex Mono (`thu, dec 10 (2 papers)`, `soft` with the tally in `muted`), set close to the entry above (about 32px), so a day reads as its own group. Top, controversial and search results are one numbered list without days.
+- **Entry:** a meta line `[n]  \paper · ● field · dec 10  [pdf, source, replay]` (Plex Mono 13.5px `muted`, the field as a dot in its hue with the word in gray, the links in `accent`); the title (Title role, `paper`); the lead entry's badge on a line of its own (`★ best of the week`, Plex Mono 13px `accent`); the author (Fira 16.5px `soft`, underlined in `rule-strong`); `3 ideas build on it →` when some do; then the post row, which carries the score and the comment count (there's no counts line in words); its ⋯ sits at the top right of the meta line. Entries are separated by a single `rule`, never boxed.
+- **Two columns, like Are.na:** from 1024px wide, an entry's words take the left two fifths and its strip the right three; on smaller screens they stack, the strip between the words and the icons.
+- **The strip:** under each paper, outlined blocks (1px `rule-strong` on `ink`; the idea on `panel`) put down like papers on a desk: a statement from inside it in CMU Serif or else its abstract (320–360px), its figure (250px), the newest idea built on it (230px), and its photos (200px). Only the blocks the paper has; a paper with none is just its text, like arXiv. No PDF pages in the feed. The blocks sit at offsets of 0–30px down, and the blocks with no live text (the figure, the photos) at tilts of ±0.6–1°, never more.
+- **The featured print:** the one photo the author ticked "feature this photo" when publishing leads the strip, large (540px) like a print: a 10px `bright` border, a tilt under a degree, the Print shadow. Under it, upright, its caption (Fira 14.5px `soft`) and `★ featured by the author` (Plex Mono 11.5px `accent`). Its other photos stay small blocks.
+
+**The Upright Text Rule.** Text is never rotated. Only text-free blocks tilt, and their captions (`figure 1`, a photo's caption, `★ featured by the author`) sit outside the tilted frame. Stamps are the one exception.
 
 ### Disclosures
 `details` toggles with a `›` that turns 90° when open; "read more" opens an indented column with a `rule` on its left edge.
@@ -250,18 +315,43 @@ Where a page is set as a printed journal (the gazette's section rules and dateli
 ### The Flower (signature)
 The map's flower (`components/Flower.tsx`, `components/Bloom3D.tsx`): eight petals, one per field, drawn in three dimensions as points of light in the field hues. It turns when dragged and blooms in once. The small flowers across the site (`components/Petals.tsx`) are the same 3D flower, with petals standing for documents, fields or steps.
 
-### Action Icons
-Small line-drawn plants (`components/PostActions.tsx`): upvote is a bud that blooms, comment a stem that branches, cite two leaves. They spring on hover with `cubic-bezier(0.3, 1.5, 0.5, 1)` and hold while `aria-pressed`.
+### The Mark
 
-**The Character First Rule.** Where a character will do (`\`, `%`, `→`, `›`, `·`, a dotted leader), use it instead of an icon. Drawn SVG icons are kept for what no character can say, like the plant action icons.
+The locus mark is the rose curve **r = cos 5θ**: five petals drawn as one closed stroke, round-joined, unfilled, around a filled centre dot. It is a locus in the literal sense, every point that satisfies the rule, and it is the same kind of curve the about page's bloom changes into. It is always one color, `currentColor`, which is `accent` wherever it signs the site, so it follows day and night by itself.
+
+- **Geometry** (`lib/locusMark.ts`): a -50…50 viewBox; θ from 0 to π in 720 steps (an odd rose traces every petal once in half a turn); point = (44·cos 5θ·cos θ, 44·cos 5θ·sin θ).
+- **Two weights.** Large: stroke 3.2, centre dot radius 5. Small, for anything under 40px (the favicon, tabs, the sidebar, spinners): stroke 7, dot radius 8, so the petals still read at 16px. `<LocusMark size={…} />` picks the weight from its size; share images pick it from the size they are usually seen at.
+- **Where it lives:** the sidebar and phone header (with the CMU Serif wordmark), loading states (it turns, 5s a turn), the gazette's masthead and email, the share images, the favicon (`app/icon.svg` black or white by the browser's scheme; `favicon.ico` 16/32/48 white on black) and the iPhone home-screen icon (white on black).
+- **Don't** redraw it by hand, outline it twice, fill the petals, color it by field, or put it in a box. Never stand any other shape in for it.
+
+### Action Icons
+The row under every post (`components/PostActions.tsx`), the same on Discover, on a paper's page and under ideas. Icons only, never words: one weight of thin line drawings, 18px, a 1.6px stroke with round caps and joins, `currentColor`. A count sits right after its icon, in Plex Mono 13px `muted`.
+
+| order | action | icon | count | on |
+|---|---|---|---|---|
+| 1 | upvote | triangle pointing up | the score | filled, in the post's field color |
+| 2 | downvote | triangle pointing down | | filled, in the text color (`paper`), never red |
+| 3 | comment | speech bubble | comments | the thread is open: `paper` |
+| 4 | cite | quotation marks | | opens "copy bibtex · copy apa" under it |
+| 5 | read later | bookmark | | filled, in the text color |
+| 6 | build on | a fork: two branches joining | ideas built on it | the box is open: `paper` |
+
+Cite and build on are for papers only. At rest the icons are `muted`; pointed at or focused they brighten to `paper`, and a small tooltip (Plex Mono 11px, `ink` on `paper`) names the action above it, the same words as its `aria-label`. Every button is a 44px square on phones (32px from `sm` up). You can't vote on your own work: both triangles show, dimmed and disabled. Signed out, the stateful ones lead to sign in.
+
+**The ⋯ menu.** What you'd rarely do to a post isn't in its row: report (someone else's) and delete (your own idea) live in the ⋯ at the post's top right (`components/PostMenu.tsx`), on Discover entries, ideas and the paper page. It opens a small hairline list; report asks for an optional reason there; delete asks once more.
+
+**Words.** The action is "upvote" everywhere a reader sees it ("1 upvote", "best of the month · 4 upvotes", "most upvoted", notifications, the gazette). "Read later" is the bookmark and the library's list. The database keeps its names (`endorsements`, `saves`).
+
+**The Character First Rule.** Where a character will do (`\`, `%`, `→`, `›`, `·`, a dotted leader), use it instead of an icon. Drawn SVG icons are kept for what no character can say, like the post row's actions.
 
 ## Do's and Don'ts
 
 ### Do:
-- **Do** use the color tokens (`ink`, `paper`, `accent`, `soft`, `muted`, `faint`, `rule`) so the night theme follows for free.
-- **Do** write labels as commands in CMU Typewriter (`\create`, `\discover`) and hints as `%` comments.
+- **Do** use the color tokens (`ink`, `paper`, `accent`, `soft`, `muted`, `faint`, `rule`) so night and day follow for free. Never hardcode a hex for text or lines: night's vanish on white. A field color in page styles is `fieldColor()`; a hue named by hex goes through `hueVar()` or `useTones()`; a canvas asks `isDay()` and draws ink, not light.
+- **Do** write labels as commands in IBM Plex Mono (`\create`, `\discover`) and hints as `%` comments.
+- **Do** keep Computer Modern (`font-serif`) for paper content: previews, typeset statements, sample pages.
 - **Do** keep corners square (0px) and edges at 1px.
-- **Do** keep readable text at `muted` (#839496) or brighter; reserve `faint` (#586e75) for marks.
+- **Do** keep readable text at `muted` or brighter; reserve `faint` for marks. Field- or hue-colored text reaches 4.5:1 in both themes.
 - **Do** give every link and toggle a visible `:focus-visible` outline in `accent`.
 - **Do** respect `prefers-reduced-motion` for every animation, as every `locus-*` animation already does.
 - **Do** set feature lists as description lists or `\tableofcontents`, in the LaTeX idiom.
@@ -269,13 +359,14 @@ Small line-drawn plants (`components/PostActions.tsx`): upvote is a bud that blo
 ### Don't:
 - **Don't** round corners, except dots.
 - **Don't** shadow chrome: shadows are for paper on a desk and lifted sheets.
-- **Don't** put a small label or kicker above a heading; number the heading inline, LaTeX-style.
+- **Don't** put an eyebrow, kicker or tag above a heading. The one exception is a page's running head: its `\command` in Plex Mono, `muted`, directly above the page title (as Discover sets `\discover` over "new papers"). Section heads are numbered inline, LaTeX-style.
 - **Don't** use a field hue for anything but its field.
-- **Don't** bring in a third typeface for the interface, or use monospace for running prose.
+- **Don't** bring in a third typeface for the interface, set chrome in Computer Modern, or use monospace for running prose.
 - **Don't** capitalize headings or buttons.
 - **Don't** fill boxes with color; use outlines, dot grids and `panel` tone.
-- **Don't** set headings bold. Hierarchy comes from size and color; CMU Serif headings stay at regular weight (400).
-- **Don't** tighten heading letter-spacing. Computer Modern is set at its own spacing (0em).
+- **Don't** set running text, labels or ordinary headings bold. Weight 600 is for the title of a work (a paper, a feed entry) and Discover's head; everything else is 400, and hierarchy comes from size and color.
+- **Don't** tighten letter-spacing past -0.005em (titles only), or space out lowercase.
+- **Don't** rotate text. Tilt only text-free blocks, and keep captions outside the tilt; stamps are the exception.
 - **Don't** use pills, badges or "popular" ribbons. Labels are `\commands` or `%` comments.
 - **Don't** color-block sections or cycle bright cards down the page. The page stays `ink`; color comes from the work.
 - **Don't** add mascots, 3D characters, stock photos or atmospheric hero imagery. The flower is the only illustration.

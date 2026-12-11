@@ -74,12 +74,12 @@ export default function ReferencesPanel({ references, onChange, source, onCite, 
               const where = bibPlain(e.fields.journal || e.fields.booktitle || e.fields.publisher || e.fields.howpublished || "");
               return (
                 <li key={e.key} className="flex items-start gap-4 border-b border-rule py-3">
-                  <span aria-hidden="true" title={used ? "cited in the paper" : "not cited yet"} className={`mt-2 h-2 w-2 shrink-0 rounded-full ${used ? "bg-[#859900]" : "border border-rule-strong"}`} />
+                  <span aria-hidden="true" title={used ? "cited in the paper" : "not cited yet"} className={`mt-2 h-2 w-2 shrink-0 rounded-full ${used ? "bg-hue-green" : "border border-rule-strong"}`} />
                   <div className="min-w-0 flex-1">
                     <p className="font-mono text-[12.5px] text-muted">
                       {e.key} <span className="text-muted">· @{e.type}</span>
                     </p>
-                    <p className="mt-0.5 font-serif text-[16px] leading-6 text-paper">
+                    <p className="mt-0.5 text-[16px] leading-6 text-paper">
                       {who && `${who}${e.fields.year ? ` (${bibPlain(e.fields.year)})` : ""}. `}
                       <i>{bibPlain(e.fields.title || "untitled")}</i>
                       {where && <span className="text-soft">. {where}</span>}

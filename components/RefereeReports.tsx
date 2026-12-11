@@ -6,6 +6,7 @@ import Avatar from "@/components/Avatar";
 import MathText from "@/components/MathText";
 import { BUTTON, ERROR, HINT, PRIMARY, SMALL } from "@/components/panelUi";
 import { fileReport, listReports, replyToReport, withdrawReport, REPORT_LIMITS, VERDICTS, type RefereeReport, type Verdict } from "@/lib/social/referee";
+import { hueVar } from "@/lib/locus/dayColor";
 
 // \referee: formal reviews of the paper, under it. Each is a signed letter: what the paper claims, what
 // worries the referee, a verdict stamped on it. One per referee; never by the author, who can reply under each.
@@ -16,7 +17,7 @@ const shortDate = (ms: number) => new Date(ms).toLocaleDateString("en-US", { mon
 function Stamp({ verdict }: { verdict: Verdict }) {
   const v = VERDICTS[verdict];
   return (
-    <span className="inline-block -rotate-2 border-2 px-2 py-0.5 font-mono text-[11px] uppercase leading-none tracking-[0.22em]" style={{ color: v.color, borderColor: v.color }}>
+    <span className="inline-block -rotate-2 border-2 px-2 py-0.5 font-mono text-[11px] uppercase leading-none tracking-[0.22em]" style={{ color: hueVar(v.color), borderColor: hueVar(v.color) }}>
       {v.label}
     </span>
   );
@@ -188,7 +189,7 @@ export default function RefereeReports({ paperId, paperAuthorId, me, onCount }: 
           <div className="mt-4 flex flex-wrap items-center gap-2 font-mono text-[12.5px]">
             <span className="mr-1 text-muted">verdict</span>
             {(Object.keys(VERDICTS) as Verdict[]).map((v) => (
-              <button key={v} type="button" onClick={() => setVerdict(v)} aria-pressed={verdict === v} className="border px-2.5 py-1 transition-colors" style={verdict === v ? { color: VERDICTS[v].color, borderColor: VERDICTS[v].color } : { color: "var(--color-faint)", borderColor: "var(--color-rule)" }}>
+              <button key={v} type="button" onClick={() => setVerdict(v)} aria-pressed={verdict === v} className="border px-2.5 py-1 transition-colors" style={verdict === v ? { color: hueVar(VERDICTS[v].color), borderColor: hueVar(VERDICTS[v].color) } : { color: "var(--color-faint)", borderColor: "var(--color-rule)" }}>
                 {VERDICTS[v].label}
               </button>
             ))}

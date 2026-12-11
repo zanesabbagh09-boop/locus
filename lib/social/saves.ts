@@ -35,12 +35,12 @@ export async function mySaves(me: string): Promise<Set<string>> {
 export async function setSaved(kind: PostKind, id: string, on: boolean) {
   const supabase = createClient();
   const { data } = await supabase.auth.getUser();
-  if (!data.user) throw new Error("Sign in to save.");
+  if (!data.user) throw new Error("Sign in to keep things to read later.");
   const { error } = on
     ? await supabase.from("saves").insert({ kind, target_id: id })
     : await supabase.from("saves").delete().eq("user_id", data.user.id).eq("kind", kind).eq("target_id", id);
   if (error && !(on && error.code === "23505")) {
     // 23505 = already saved: fine
-    throw new Error(/relation|schema cache|does not exist/i.test(error.message) ? "Saving isn't set up yet: the database needs the saves table (the SQL is in lib/social/saves.ts)." : error.message);
+    throw new Error(/relation|schema cache|does not exist/i.test(error.message) ? "Read later isn't set up yet: the database needs the saves table (the SQL is in lib/social/saves.ts)." : error.message);
   }
 }

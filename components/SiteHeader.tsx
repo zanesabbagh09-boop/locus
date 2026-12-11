@@ -1,7 +1,7 @@
 import Link from "next/link";
 import AuthButton from "@/components/AuthButton";
 import ProfileChip from "@/components/ProfileChip";
-import LogoMark from "@/components/LogoMark";
+import LocusMark from "@/components/LocusMark";
 import ThemeToggle from "@/components/ThemeToggle";
 import NotificationsLink from "@/components/NotificationsLink";
 import { SidebarBloom, SidebarRecent } from "@/components/SidebarExtras";
@@ -84,7 +84,7 @@ function NavLinks({ active }: { active?: NavKey }) {
       {/* \create: the one filled button in the sidebar. It opens a blank document at once. */}
       <Link
         href="/create"
-        className="group mt-7 flex items-center justify-between border border-accent bg-accent px-4 py-2.5 font-mono text-lg lowercase text-ink shadow-[0_0_24px_-6px_var(--color-accent)] transition-colors hover:bg-transparent hover:text-accent"
+        className="group mt-7 flex items-center justify-between border border-accent bg-accent px-4 py-2.5 font-mono text-lg lowercase text-ink shadow-[0_0_24px_-6px_var(--color-accent)] transition-colors locus-lamp hover:bg-transparent hover:text-accent"
       >
         \create
         <span aria-hidden="true" className="text-2xl leading-none transition-transform duration-300 group-hover:rotate-90">
@@ -108,7 +108,7 @@ export default function SiteHeader({ active }: { active?: NavKey }) {
     <>
       <aside data-sidebar className="fixed inset-y-0 left-0 z-40 hidden w-64 flex-col border-r border-rule bg-ink px-7 py-8 lg:flex">
         <Link href="/" className="mb-9 flex items-center gap-3">
-          <LogoMark size={40} className="text-accent" />
+          <LocusMark size={36} className="text-accent" />
           <span className="font-serif text-[26px] leading-none text-accent">locus</span>
         </Link>
         <NavLinks active={active} />
@@ -129,7 +129,7 @@ export default function SiteHeader({ active }: { active?: NavKey }) {
       <header className="border-b border-rule lg:hidden">
         <div className="flex items-center justify-between px-6 py-4">
           <Link href="/">
-            <LogoMark size={32} className="text-accent" />
+            <LocusMark size={32} className="text-accent" />
           </Link>
           <details className="relative">
             <summary className="cursor-pointer list-none font-mono text-lg lowercase text-paper [&::-webkit-details-marker]:hidden">\menu</summary>

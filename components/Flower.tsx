@@ -2,7 +2,9 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { FIELDS, fieldHex } from "@/lib/fields";
+import { FIELDS, fieldHex, fieldTextHex } from "@/lib/fields";
+import { FIELD_COLORS_CHANGED } from "@/lib/fieldColors";
+import { isDay } from "@/lib/useTheme";
 import { texToPlain } from "@/lib/tex/plain";
 import { FieldLegend, seededRandom, type CloudItem } from "@/components/PointCloud";
 import { makeBloom, STORY, type BloomColors, type BloomStar } from "@/components/about/bloomEngine";
@@ -140,16 +142,19 @@ export default function Flower({
 
     let colors: BloomColors;
     const readColors = () => {
+      const day = isDay();
       const css = getComputedStyle(document.documentElement);
       const v = (name: string, fallback: string) => css.getPropertyValue(name).trim() || fallback;
       colors = {
-        fields: FIELDS.map(fieldHex),
+        fields: FIELDS.map((f) => fieldHex(f, day)),
+        text: FIELDS.map((f) => fieldTextHex(f, day)), // (day: the field names a step deeper, to read on white)
         names: FIELDS.map((f) => f.toLowerCase()),
-        accent: v("--color-accent", "#ffc53d"),
-        bright: v("--color-bright", "#fdf6e3"),
-        faint: v("--color-faint", "#586e75"),
-        ink: v("--color-ink", "#002b36"),
-        mono: v("--font-cm-mono", "ui-monospace, monospace"),
+        accent: v("--color-accent", "#ffffff"),
+        bright: v("--color-bright", "#ffffff"),
+        faint: v("--color-faint", "#616161"),
+        ink: v("--color-ink", "#000000"),
+        mono: v("--font-plex", "ui-monospace, monospace"),
+        day,
       };
     };
     readColors();
@@ -213,7 +218,7 @@ export default function Flower({
       if (lit >= 0 && !Number.isNaN(stars[lit].x)) {
         const star = stars[lit];
         const item = items[lit];
-        const color = colors.fields[star.petal];
+        const color = (colors.text ?? colors.fields)[star.petal];
         const age = performance.now() - litAt;
         // A ring that settles onto the post.
         const settle = calm ? 1 : Math.min(1, age / 320);
@@ -310,6 +315,7 @@ export default function Flower({
     };
     document.addEventListener("visibilitychange", again);
     window.addEventListener("locus-flower-repaint", again);
+    window.addEventListener(FIELD_COLORS_CHANGED, again); // someone's own field colors, chosen in \settings
     window.addEventListener("locus-focus", again); // pointing at a tile in the feed
     const theme = new MutationObserver(again);
     theme.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
@@ -325,6 +331,7 @@ export default function Flower({
       theme.disconnect();
       document.removeEventListener("visibilitychange", again);
       window.removeEventListener("locus-flower-repaint", again);
+      window.removeEventListener(FIELD_COLORS_CHANGED, again);
       window.removeEventListener("locus-focus", again);
     };
   }, [garden, items, focus, quiet]);

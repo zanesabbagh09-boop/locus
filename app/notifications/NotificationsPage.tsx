@@ -11,9 +11,10 @@ import { Rose } from "@/components/Petals";
 import { Icon } from "@/components/PostActions";
 import { HINT, PRIMARY } from "@/components/panelUi";
 import { loadNotifications, markSeen, seenAt, type Note, type Person } from "@/lib/social/notifications";
+import { useTones } from "@/lib/useTheme";
 
 // Your notifications: what happened to your work. Opening the page marks them read.
-// Beside the title a flower with a petal for each kind of thing (comments, replies, endorsements, build-ons,
+// Beside the title a flower with a petal for each kind of thing (comments, replies, upvotes, build-ons,
 // followers), as long as there's a lot of it; press a petal, or a tab, to see only that kind.
 // Under it the list, by when it happened: new since you last looked, today, this week, earlier.
 
@@ -21,7 +22,7 @@ type Kind = "comments" | "replies" | "endorsements" | "buildons" | "followers";
 const KINDS: { key: Kind; label: string; color: string; icon: () => ReactNode }[] = [
   { key: "comments", label: "comments", color: "#ffc53d", icon: Icon.comment },
   { key: "replies", label: "replies", color: "#f4d58d", icon: Icon.comment },
-  { key: "endorsements", label: "endorsements", color: "#fdf6e3", icon: Icon.endorse },
+  { key: "endorsements", label: "upvotes", color: "#fdf6e3", icon: Icon.upvote },
   { key: "buildons", label: "build-ons", color: "#c9a227", icon: Icon.buildOn },
   { key: "followers", label: "followers", color: "#93a1a1", icon: Icon.userPlus },
 ];
@@ -74,7 +75,7 @@ export default function NotificationsPage() {
   const notes = loaded?.notes ?? [];
   const now = loaded?.now ?? 0;
   const counts = Object.fromEntries(KINDS.map((k) => [k.key, 0])) as Record<Kind, number>;
-  for (const n of notes) counts[kindOf(n)]++; // lines, not votes: all of a post's endorsements are one line
+  for (const n of notes) counts[kindOf(n)]++; // lines, not votes: all of a post's upvotes are one line
   const isNew = (n: Note) => !!loaded && n.at > loaded.seen;
   const fresh = notes.filter(isNew).length;
   const week = notes.filter((n) => now - n.at < 7 * DAY).length;
@@ -97,7 +98,7 @@ export default function NotificationsPage() {
           <div className="min-w-0">
             <p className="font-mono text-[13px] text-muted">{"\\notifications"}</p>
             <h1 className="mt-5 text-5xl leading-[1.02] md:text-6xl">what happened to your work.</h1>
-            <p className="mt-6 max-w-xl text-[17px] leading-8 text-soft">Who commented, replied, endorsed, built on your papers, and followed you.</p>
+            <p className="mt-6 max-w-xl text-[17px] leading-8 text-soft">Who commented, replied, upvoted, built on your papers, and followed you.</p>
             {loaded && (
               <dl className="mt-8 grid max-w-md grid-cols-3 gap-px border border-rule bg-rule">
                 {[
@@ -129,7 +130,7 @@ export default function NotificationsPage() {
         {state === null && <Waiting className="mt-10">% looking…</Waiting>}
         {state === "signed-out" && (
           <div className="locus-box locus-still mt-10 flex flex-wrap items-center justify-between gap-x-8 gap-y-3 px-5 py-4">
-            <p className="text-[17px] leading-7 text-soft">Sign in to see who&apos;s been reading, endorsing and building on your work.</p>
+            <p className="text-[17px] leading-7 text-soft">Sign in to see who&apos;s been reading, upvoting and building on your work.</p>
             <Link href="/sign-in" className={PRIMARY}>
               sign in →
             </Link>
@@ -140,7 +141,7 @@ export default function NotificationsPage() {
         {loaded && notes.length === 0 && (
           <div className="mt-10 border-l-2 border-rule-strong py-1 pl-5">
             <p className="text-[17px] text-soft">Nothing yet.</p>
-            <p className={`mt-1 ${HINT}`}>% when someone comments on your work, endorses it, builds on it, or follows you, it shows up here.</p>
+            <p className={`mt-1 ${HINT}`}>% when someone comments on your work, upvotes it, builds on it, or follows you, it shows up here.</p>
             <Link href="/publish" className={`mt-4 inline-block ${PRIMARY}`}>
               share something →
             </Link>
@@ -160,7 +161,7 @@ export default function NotificationsPage() {
             {groups.map(([title, list]) => list.length > 0 && <Group key={title} title={title} notes={list} now={now} isNew={title === "new"} />)}
 
             <p className={`mt-8 ${HINT}`}>
-              % endorsements are counted, never named: votes on locus are anonymous.
+              % upvotes are counted, never named: votes on locus are anonymous.
               <br />% opening this page marks everything as read.
             </p>
           </>
@@ -172,6 +173,7 @@ export default function NotificationsPage() {
 }
 
 function Tab({ on, onClick, label, count, color }: { on: boolean; onClick: () => void; label: string; count: number; color?: string }) {
+  const { ink } = useTones();
   return (
     <button
       type="button"
@@ -179,7 +181,7 @@ function Tab({ on, onClick, label, count, color }: { on: boolean; onClick: () =>
       onClick={onClick}
       className={`flex shrink-0 items-center gap-2 whitespace-nowrap py-1 text-base font-semibold lowercase underline-offset-[6px] transition-colors ${on ? "text-paper underline decoration-2" : "text-muted hover:text-paper"}`}
     >
-      {color && <span aria-hidden="true" className="h-2 w-2 rounded-full" style={{ background: color }} />}
+      {color && <span aria-hidden="true" className="h-2 w-2 rounded-full" style={{ background: ink(color) }} />}
       {label} <span className="font-mono text-[13px] font-normal text-muted">{count}</span>
     </button>
   );
@@ -206,6 +208,7 @@ const Title = ({ children }: { children: ReactNode }) => <i className="text-pape
 const Name = ({ children }: { children: ReactNode }) => <b className="font-bold text-paper">{children}</b>;
 
 function Row({ note, now, isNew }: { note: Note; now: number; isNew: boolean }) {
+  const { ink, text } = useTones(); // (gold and cream are night's: by day, deeper)
   const kind = KINDS.find((k) => k.key === kindOf(note))!;
   let href: string;
   let who: Person | null = null;
@@ -228,11 +231,11 @@ function Row({ note, now, isNew }: { note: Note; now: number; isNew: boolean }) 
       line =
         note.fresh > 0 && note.fresh < note.count ? (
           <>
-            {plural(note.fresh, "new endorsement")} on <Title>{note.post.title}</Title> <span className="text-muted">({note.count} in all)</span>
+            {plural(note.fresh, "new upvote")} on <Title>{note.post.title}</Title> <span className="text-muted">({note.count} in all)</span>
           </>
         ) : (
           <>
-            {plural(note.count, "endorsement")} on <Title>{note.post.title}</Title>
+            {plural(note.count, "upvote")} on <Title>{note.post.title}</Title>
           </>
         );
       break;
@@ -257,7 +260,7 @@ function Row({ note, now, isNew }: { note: Note; now: number; isNew: boolean }) 
       break;
   }
   return (
-    <Link href={href} className="group flex items-start gap-3 px-4 py-4 transition-colors hover:bg-[color-mix(in_oklab,var(--kind)_9%,transparent)] sm:gap-4 sm:px-5" style={{ "--kind": kind.color } as CSSProperties}>
+    <Link href={href} className="group flex items-start gap-3 px-4 py-4 transition-colors hover:bg-[color-mix(in_oklab,var(--kind)_9%,transparent)] sm:gap-4 sm:px-5" style={{ "--kind": text(kind.color) } as CSSProperties}>
       {/* what kind of thing: its plant, in its color (it moves when you point at the row) */}
       <span aria-hidden="true" className="flex h-9 w-7 shrink-0 items-center justify-center text-[var(--kind)]">
         {kind.icon()}
@@ -266,7 +269,7 @@ function Row({ note, now, isNew }: { note: Note; now: number; isNew: boolean }) 
         <p className="text-[17px] leading-8 text-soft">
           {who && (
             <span className="mr-2 inline-block align-[-0.4em]">
-              <Avatar url={who.avatarUrl} name={who.name} size={26} color={kind.color} seed={who.id} />
+              <Avatar url={who.avatarUrl} name={who.name} size={26} color={ink(kind.color)} seed={who.id} />
             </span>
           )}
           {line}

@@ -171,6 +171,7 @@ export function gazetteEmail(issue: GazetteIssue, origin: string, dated: string)
   const text = [`THE LOCUS GAZETTE · Vol. ${roman(issue.volume)}, No. ${issue.no} · ${dated}`, "", issue.lead, "", ...sections.flatMap((s) => [s.head.toUpperCase(), ...s.rows.map((r) => `  · ${r.text}${r.note ? ` (${r.note})` : ""}${r.href ? `\n    ${r.href}` : ""}`), ""]), `The whole issue: ${more}`].join("\n");
   const html = `<div style="max-width:620px;margin:0 auto;padding:24px 20px;font-family:Georgia,'Times New Roman',serif;color:#222;line-height:1.55">
 <p style="margin:0;text-align:center;font-size:12px;letter-spacing:.18em;text-transform:uppercase;color:#777">Vol. ${roman(issue.volume)} · No. ${issue.no} · ${esc(dated)}</p>
+<p style="margin:14px 0 0;text-align:center"><img src="${esc(origin)}/mark-ink.png" width="40" height="40" alt="locus" style="display:inline-block;border:0"></p>
 <h1 style="margin:8px 0 10px;text-align:center;font-size:34px;font-weight:normal;letter-spacing:.04em;border-top:3px double #222;border-bottom:3px double #222;padding:10px 0">The Locus Gazette</h1>
 <p style="font-size:17px">${esc(issue.lead)}</p>
 ${sections

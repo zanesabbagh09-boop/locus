@@ -3,13 +3,15 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import SiteHeader from "@/components/SiteHeader";
-import LogoMark from "@/components/LogoMark";
+import LocusMark from "@/components/LocusMark";
 import MathText from "@/components/MathText";
 import CrestMark from "@/components/Crest";
 import MapReader from "@/components/MapReader";
 import LocusMap, { type LocusHandle, type LocusOverlay, type LocusPose } from "@/components/LocusMap";
 import { createClient } from "@/lib/supabase/client";
-import { FIELDS, fieldFromSlug, fieldHex, fieldSlug } from "@/lib/fields";
+import { FIELDS, fieldColor, fieldFromSlug, fieldHex, fieldSlug } from "@/lib/fields";
+import { dayInk } from "@/lib/locus/dayColor";
+import { useTheme } from "@/lib/useTheme";
 import { crestOf } from "@/lib/profile/crest";
 import { loadLocus, type LocusData } from "@/lib/locus/data";
 import LoadError from "@/components/LoadError";
@@ -20,6 +22,7 @@ import { composePoster, saveCanvas } from "@/lib/locus/poster";
 import { FEATURES } from "@/lib/features";
 import { onPulse, type Pulse } from "@/lib/social/pulse";
 import { texToPlain } from "@/lib/tex/plain";
+import { useFieldColors } from "@/lib/fieldColors";
 
 // \locus: the locus of everything. One map with every public thing on the site in it, as points of light.
 // By default it's a single plant (lib/locus/build.ts says what each part is); the panel rearranges the same
@@ -29,10 +32,10 @@ import { texToPlain } from "@/lib/tex/plain";
 // walks round it; \print saves the view as a poster.
 
 const clock = () => Date.now();
-const PANEL = "border border-[#33444a] bg-ink/80 backdrop-blur-sm"; // (the map sits on the theme's background: teal in solarized, black at night)
-const HEAD = "font-mono text-[12px] text-[#839496]";
-const QUIET = "text-[#93a1a1] underline-offset-4 hover:text-[#eee8d5] hover:underline";
-const chip = (on: boolean) => `border px-2 py-0.5 font-mono text-[11.5px] transition-colors ${on ? "border-[#ffc53d] text-[#ffc53d]" : "border-[#33444a] text-[#93a1a1] hover:text-[#eee8d5]"}`;
+const PANEL = "border border-rule bg-ink/80 backdrop-blur-sm"; // (the map sits on the theme's background: black at night, white by day)
+const HEAD = "font-mono text-[12px] text-muted";
+const QUIET = "text-soft underline-offset-4 hover:text-paper hover:underline";
+const chip = (on: boolean) => `border px-2 py-0.5 font-mono text-[11.5px] transition-colors ${on ? "border-accent text-accent" : "border-rule text-soft hover:text-paper"}`;
 const longDate = (ms: number) => new Date(ms).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" }).toLowerCase();
 const isoDay = (ms: number) => new Date(ms - new Date(ms).getTimezoneOffset() * 60000).toISOString().slice(0, 10);
 const plain = (s: string, most = 60) => {
@@ -59,7 +62,9 @@ function pulseLine(p: Pulse, e: Entity | undefined): string {
 }
 
 export default function LocusPage() {
-  const [loaded, setLoaded] = useState<{ data: LocusData; at: number; detail: number } | null>(null);
+  const day = useTheme() === "white";
+  const dot = (color: string) => (day ? dayInk(color) : color); // the legend's dots, as the map draws them
+  const [loaded, setLoaded] = useState<{ data: LocusData; at: number; detail: number; demo?: number; started?: number } | null>(null); // demo: made-up, in development (?demo=<papers>)
   const [born, setBorn] = useState<{ id: string; doc: string } | null>(null); // you've just published this (the editor sent you here: ?born=<the draft>)
   const [reading, setReading] = useState<string | null>(null); // a paper open in the panel at the side, by its id on the map
   const [failed, setFailed] = useState(false);
@@ -94,15 +99,42 @@ export default function LocusPage() {
       .auth.getSession()
       .then(({ data }) => !cancelled && setMe(data.session?.user.id ?? null))
       .catch(() => {});
+    const detail = window.innerWidth < 720 ? 0.55 : 1; // a phone draws the plant's own shape with fewer points
+    // /locus?demo=2000, in development only: the map filled with that many made-up papers (lib/locus/demo.ts), made
+    // in memory, never read from or written to the database. In a production build NODE_ENV is fixed at
+    // "production", so this branch and the demo's code are left out of it altogether.
+    const asked = process.env.NODE_ENV !== "production" ? Number(new URLSearchParams(window.location.search).get("demo")) : 0;
+    if (process.env.NODE_ENV !== "production" && asked > 0) {
+      const started = performance.now();
+      import("@/lib/locus/demo")
+        .then(({ demoLocus }) => {
+          if (cancelled) return;
+          const at = clock();
+          const data = demoLocus(asked, at);
+          console.info(`[locus demo] made ${data.papers.length} papers, ${data.ideas.length} ideas in ${Math.round(performance.now() - started)} ms`);
+          setLoaded({ data, at, detail, demo: data.papers.length, started });
+        })
+        .catch(() => !cancelled && setFailed(true));
+      return () => {
+        cancelled = true;
+      };
+    }
     loadLocus(attempt > 0)
-      .then((data) => !cancelled && setLoaded({ data, at: clock(), detail: window.innerWidth < 720 ? 0.55 : 1 })) // a phone draws the plant's own shape with fewer points
+      .then((data) => !cancelled && setLoaded({ data, at: clock(), detail }))
       .catch(() => !cancelled && setFailed(true));
     return () => {
       cancelled = true;
     };
   }, [attempt]);
-  const model = useMemo(() => (loaded ? buildLocus(loaded.data, loaded.at, { detail: loaded.detail }) : null), [loaded]);
+  const hues = useFieldColors(); // someone's own field colors: the plant is built again in them
+  const model = useMemo(() => (loaded ? buildLocus(loaded.data, loaded.at, { detail: loaded.detail }) : null), [loaded, hues]); // eslint-disable-line react-hooks/exhaustive-deps
   const colors = useMemo(() => (model ? colorize(model, colorBy) : new Float32Array(0)), [model, colorBy]);
+  const demo = process.env.NODE_ENV !== "production" ? (loaded?.demo ?? null) : null; // (a production build: always null, and the demo's code below is dropped)
+  useEffect(() => {
+    if (process.env.NODE_ENV === "production" || !model || !loaded?.started) return;
+    const shown = requestAnimationFrame(() => console.info(`[locus demo] ${model.entities.length} things, ${model.count} points, on screen ${Math.round(performance.now() - (loaded.started ?? 0))} ms after asking`));
+    return () => cancelAnimationFrame(shown);
+  }, [model, loaded]);
 
   const pick = (i: number | null, fly = false) => {
     if (tour) return;
@@ -316,7 +348,7 @@ export default function LocusPage() {
     return () => window.clearTimeout(later);
   }, [model, show]);
   const live = !!model;
-  useEffect(() => (live && FEATURES.pulses ? onPulse((pulse) => hear.current(pulse)) : undefined), [live]);
+  useEffect(() => (live && FEATURES.pulses && !demo ? onPulse((pulse) => hear.current(pulse)) : undefined), [live, demo]); // (not in a demo: a pulse reads the real map again)
   // /locus?pulse=demo: what it looks like when people are making things, without waiting for anyone to.
   useEffect(() => {
     if (!model || !new URLSearchParams(window.location.search).get("pulse")) return;
@@ -389,7 +421,7 @@ export default function LocusPage() {
   const ends = model && chain ? { from: model.entities[chain.from], to: chain.to !== null ? model.entities[chain.to] : null } : null;
 
   return (
-    <main className="bg-ink text-[#eee8d5]">
+    <main className="bg-ink text-paper">
       <SiteHeader active="locus" />
       <section aria-label="The locus of everything" className="relative h-[calc(100dvh-4.1rem)] min-h-[520px] overflow-hidden lg:h-[100dvh]">
         {model && <LocusMap ref={map} model={model} layout={layout} colors={colors} state={state} now={now} turning={turning} speed={speed} labels={words && !tour} selected={shown} focus={focus} onPick={(i) => pick(i)} overlay={overlay} pose={pose} />}
@@ -406,8 +438,8 @@ export default function LocusPage() {
               />
             ) : (
               <>
-                <LogoMark size={22} className="animate-[spin_5s_linear_infinite] text-[#ffc53d]" />
-                <p role="status" className="font-mono text-[12px] text-[#839496]">% gathering everything…</p>
+                <LocusMark size={22} className="animate-[spin_5s_linear_infinite] text-accent" />
+                <p role="status" className="font-mono text-[12px] text-muted">% gathering everything…</p>
               </>
             )}
           </div>
@@ -415,12 +447,17 @@ export default function LocusPage() {
 
         {/* what this is, and the search */}
         <div className={`pointer-events-none absolute left-4 top-4 max-w-[min(300px,calc(100%-2rem))] transition-opacity duration-500 sm:left-6 sm:top-5 ${tour ? "opacity-0" : ""}`}>
-          <p className="font-mono text-[12px] text-[#93a1a1]">{"\\locus"}</p>
-          <h1 className="mt-1 text-[24px] leading-[1.05] text-[#ffc53d] sm:text-[30px]">the locus of everything.</h1>
-          <p className="mt-2 hidden font-mono text-[11px] leading-5 text-[#839496] xl:block">
+          <p className="font-mono text-[12px] text-soft">{"\\locus"}</p>
+          <h1 className="mt-1 text-[24px] leading-[1.05] text-accent sm:text-[30px]">the locus of everything.</h1>
+          <p className="mt-2 hidden font-mono text-[11px] leading-5 text-muted xl:block">
             % <i>locus</i>, n. the set of all points that satisfy a condition.
             <br />% here: every point of light is something someone made on this site.
           </p>
+          {process.env.NODE_ENV !== "production" && demo !== null && (
+            <p className="mt-2 font-mono text-[11px] leading-5 text-hue-yellow">
+              % demo: {demo.toLocaleString()} made-up papers, in memory only. none of it is real.
+            </p>
+          )}
           {model && (
             <div className={`mt-3 w-full max-w-[330px] ${tour ? "" : "pointer-events-auto"}`}>
               <input
@@ -431,35 +468,35 @@ export default function LocusPage() {
                 }}
                 placeholder={chain && chain.to === null ? "…or find where the path should lead" : `find one of ${things.toLocaleString()} things…`}
                 aria-label="Find something on the map"
-                className="w-full border border-[#33444a] bg-ink/80 px-3 py-1.5 font-mono text-[12.5px] text-[#eee8d5] outline-none transition-colors placeholder:text-[#839496] focus:border-[#ffc53d]"
+                className="w-full border border-rule bg-ink/80 px-3 py-1.5 font-mono text-[12.5px] text-paper outline-none transition-colors placeholder:text-muted focus:border-accent"
               />
               {q.length >= 2 && (
                 <ul className={`${PANEL} mt-1 max-h-[38vh] overflow-y-auto border-t-0`}>
                   {found.slice(0, 40).map((e) => (
                     <li key={e.id}>
-                      <button type="button" onClick={() => (pick(e.i, true), setQuery(""))} className="block w-full truncate px-3 py-1.5 text-left font-mono text-[12px] text-[#93a1a1] transition-colors hover:bg-[#073642] hover:text-[#eee8d5]">
+                      <button type="button" onClick={() => (pick(e.i, true), setQuery(""))} className="block w-full truncate px-3 py-1.5 text-left font-mono text-[12px] text-soft transition-colors hover:bg-panel hover:text-paper">
                         <span style={{ color: KINDS.find((k) => k.key === e.kind)?.color }}>{e.kind}</span> · {plain(e.title, 80)}
                       </button>
                     </li>
                   ))}
-                  {found.length === 0 && <li className="px-3 py-2 font-mono text-[12px] text-[#839496]">% nothing here matches that.</li>}
+                  {found.length === 0 && <li className="px-3 py-2 font-mono text-[12px] text-muted">% nothing here matches that.</li>}
                 </ul>
               )}
               <p className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 font-mono text-[11.5px]">
-                <button type="button" onClick={startTour} className="text-[#ffc53d] underline-offset-4 hover:underline">
+                <button type="button" onClick={startTour} className="text-accent underline-offset-4 hover:underline">
                   {"▶ \\tour"}
                 </button>
-                {model.season.week > 0 && <span className="text-[#839496]">% {model.season.week} made this week</span>}
+                {model.season.week > 0 && <span className="text-muted">% {model.season.week} made this week</span>}
               </p>
             </div>
           )}
-          {model && things === 0 && <p className="mt-3 font-mono text-[12px] text-[#93a1a1]">% nothing has been made here yet. this is the form it will fill.</p>}
+          {model && things === 0 && <p className="mt-3 font-mono text-[12px] text-soft">% nothing has been made here yet. this is the form it will fill.</p>}
         </div>
 
         {/* a day in the past, opened from a link */}
         {model && capsule && now < 1 && !tour && (
-          <p className={`${PANEL} absolute left-1/2 top-3 -translate-x-1/2 whitespace-nowrap px-3 py-1.5 font-mono text-[12px] text-[#93a1a1] sm:top-5`}>
-            the locus on <span className="text-[#ffc53d]">{longDate(dayShown)}</span>
+          <p className={`${PANEL} absolute left-1/2 top-3 -translate-x-1/2 whitespace-nowrap px-3 py-1.5 font-mono text-[12px] text-soft sm:top-5`}>
+            the locus on <span className="text-accent">{longDate(dayShown)}</span>
             <button type="button" onClick={() => (setNow(1), setCapsule(false))} className={`ml-3 ${QUIET}`}>
               back to now →
             </button>
@@ -467,34 +504,34 @@ export default function LocusPage() {
         )}
         {/* you've just published: this is it */}
         {born && !capsule && !tour && (
-          <p className={`${PANEL} locus-pop absolute left-1/2 top-3 flex max-w-[calc(100%-1.5rem)] -translate-x-1/2 flex-wrap items-center gap-x-4 gap-y-1 px-4 py-2 font-mono text-[12.5px] text-[#93a1a1] sm:top-5`}>
+          <p className={`${PANEL} locus-pop absolute left-1/2 top-3 flex max-w-[calc(100%-1.5rem)] -translate-x-1/2 flex-wrap items-center gap-x-4 gap-y-1 px-4 py-2 font-mono text-[12.5px] text-soft sm:top-5`}>
             <span>
-              <span className="text-[#ffc53d]">∎ published.</span> {bornAt ? "that new light is your paper." : "finding it on the map…"}
+              <span className="text-accent">∎ published.</span> {bornAt ? "that new light is your paper." : "finding it on the map…"}
             </span>
             {bornAt && (
-              <button type="button" onClick={() => setReading(bornAt.id)} className="text-[#ffc53d] underline-offset-4 hover:underline">
+              <button type="button" onClick={() => setReading(bornAt.id)} className="text-accent underline-offset-4 hover:underline">
                 read it here
               </button>
             )}
             <Link href={`/documents/${born.doc}`} className={QUIET}>
               back to the editor →
             </Link>
-            <button type="button" onClick={() => setBorn(null)} aria-label="Dismiss" className="px-1 text-[#839496] hover:text-[#eee8d5]">
+            <button type="button" onClick={() => setBorn(null)} aria-label="Dismiss" className="px-1 text-muted hover:text-paper">
               ✕
             </button>
           </p>
         )}
         {/* a path being chosen */}
         {chain && chain.to === null && ends && (
-          <p className={`${PANEL} absolute left-1/2 top-3 max-w-[calc(100%-1.5rem)] -translate-x-1/2 truncate px-3 py-1.5 font-mono text-[12px] text-[#93a1a1] sm:top-5`}>
-            % a path from <span className="text-[#eee8d5]">{plain(ends.from.title, 30)}</span> to… press the other thing
+          <p className={`${PANEL} absolute left-1/2 top-3 max-w-[calc(100%-1.5rem)] -translate-x-1/2 truncate px-3 py-1.5 font-mono text-[12px] text-soft sm:top-5`}>
+            % a path from <span className="text-paper">{plain(ends.from.title, 30)}</span> to… press the other thing
             <button type="button" onClick={() => setChain(null)} className={`ml-3 ${QUIET}`}>
               never mind
             </button>
           </p>
         )}
         {stars && picked && (
-          <p className="pointer-events-none absolute left-1/2 top-3 max-w-[calc(100%-1.5rem)] -translate-x-1/2 truncate font-mono text-[12.5px] text-[#ffc53d] sm:top-5">
+          <p className="pointer-events-none absolute left-1/2 top-3 max-w-[calc(100%-1.5rem)] -translate-x-1/2 truncate font-mono text-[12.5px] text-accent sm:top-5">
             ✦ {constellationName(picked)} · {stars.stars.length} {stars.stars.length === 1 ? "star" : "stars"}
           </p>
         )}
@@ -503,14 +540,14 @@ export default function LocusPage() {
         {model && !tour && (
           <div className="absolute right-3 top-3 sm:right-5 sm:top-5">
             {!open ? (
-              <button type="button" onClick={() => setPanel(true)} className={`${PANEL} px-3 py-1.5 font-mono text-[12px] text-[#93a1a1] hover:text-[#ffc53d]`}>
+              <button type="button" onClick={() => setPanel(true)} className={`${PANEL} px-3 py-1.5 font-mono text-[12px] text-soft hover:text-accent`}>
                 view ›
               </button>
             ) : (
               <div className={`${PANEL} max-h-[calc(100dvh-13rem)] w-[236px] overflow-y-auto px-3.5 py-3`}>
                 <p className="flex items-center justify-between">
                   <span className={HEAD}>view</span>
-                  <button type="button" onClick={() => setPanel(false)} aria-label="Put the panel away" className="px-1 font-mono text-[13px] text-[#839496] hover:text-[#eee8d5]">
+                  <button type="button" onClick={() => setPanel(false)} aria-label="Put the panel away" className="px-1 font-mono text-[13px] text-muted hover:text-paper">
                     ✕
                   </button>
                 </p>
@@ -535,10 +572,10 @@ export default function LocusPage() {
                   {[...KINDS.map((k) => ({ key: k.key as string, label: k.label, part: k.part, color: k.color, count: model.counts[k.key as Kind] })), { key: "thread", label: "threads", part: "what joins them", color: "#93a1a1", count: null }, { key: "form", label: "the form", part: "the faint dust", color: "#586e75", count: null }].map((k) => (
                     <li key={k.key}>
                       <button type="button" role="switch" aria-checked={!hidden.has(k.key)} onClick={() => toggle(k.key)} title={`${k.label}: ${k.part}`} className={`flex w-full items-center gap-2 py-0.5 text-left font-mono text-[11.5px] transition-opacity ${hidden.has(k.key) ? "opacity-35" : ""}`}>
-                        <span className="h-2 w-2 shrink-0 rounded-full" style={{ background: k.color }} />
-                        <span className="text-[#eee8d5]">{k.label}</span>
-                        <span className="min-w-0 flex-1 truncate text-[#839496]">{k.part}</span>
-                        {k.count !== null && <span className="tabular-nums text-[#93a1a1]">{k.count}</span>}
+                        <span className="h-2 w-2 shrink-0 rounded-full" style={{ background: dot(k.color) }} />
+                        <span className="text-paper">{k.label}</span>
+                        <span className="min-w-0 flex-1 truncate text-muted">{k.part}</span>
+                        {k.count !== null && <span className="tabular-nums text-soft">{k.count}</span>}
                       </button>
                     </li>
                   ))}
@@ -557,9 +594,9 @@ export default function LocusPage() {
                     </button>
                   )}
                 </div>
-                <label className="mt-2 flex items-center gap-2 font-mono text-[11px] text-[#839496]">
+                <label className="mt-2 flex items-center gap-2 font-mono text-[11px] text-muted">
                   speed
-                  <input type="range" min={0.2} max={4} step={0.1} value={speed} onChange={(e) => setSpeed(Number(e.target.value))} className="min-w-0 flex-1 accent-[#ffc53d]" />
+                  <input type="range" min={0.2} max={4} step={0.1} value={speed} onChange={(e) => setSpeed(Number(e.target.value))} className="min-w-0 flex-1 accent-accent" />
                 </label>
                 <p className={`mt-3.5 ${HEAD}`}>more</p>
                 <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
@@ -567,7 +604,7 @@ export default function LocusPage() {
                     {printing ? "drawing…" : "\\print"}
                   </button>
                 </div>
-                <button type="button" onClick={() => (map.current?.reset(), setSelected(null), setIsolate(null), setQuery(""), setChain(null), setStarsOn(false))} className="mt-3 font-mono text-[11.5px] text-[#93a1a1] underline-offset-4 hover:text-[#ffc53d] hover:underline">
+                <button type="button" onClick={() => (map.current?.reset(), setSelected(null), setIsolate(null), setQuery(""), setChain(null), setStarsOn(false))} className="mt-3 font-mono text-[11.5px] text-soft underline-offset-4 hover:text-accent hover:underline">
                   reset the view
                 </button>
               </div>
@@ -581,29 +618,29 @@ export default function LocusPage() {
             <p className="flex items-center justify-between gap-3 font-mono text-[11px]">
               <span style={{ color: KINDS.find((k) => k.key === picked.kind)?.color }}>
                 {picked.kind}
-                {picked.field && <span style={{ color: fieldHex(picked.field) }}> · {picked.field.toLowerCase()}</span>}
+                {picked.field && <span style={{ color: fieldColor(picked.field) }}> · {picked.field.toLowerCase()}</span>}
               </span>
-              <button type="button" onClick={() => pick(null)} aria-label="Let go of it" className="px-1 text-[13px] text-[#839496] hover:text-[#eee8d5]">
+              <button type="button" onClick={() => pick(null)} aria-label="Let go of it" className="px-1 text-[13px] text-muted hover:text-paper">
                 ✕
               </button>
             </p>
             <div className="mt-2 flex items-start gap-2.5">
               {picked.kind === "person" && picked.authorId && <CrestMark seed={picked.authorId} size={34} />}
-              <p className="line-clamp-5 min-w-0 text-[17.5px] leading-snug text-[#fdf6e3] [overflow-wrap:anywhere]">
+              <p className="line-clamp-5 min-w-0 text-[17.5px] leading-snug text-bright [overflow-wrap:anywhere]">
                 <MathText inline text={picked.title} />
               </p>
             </div>
-            <p className="mt-1.5 font-mono text-[11.5px] text-[#93a1a1]">
+            <p className="mt-1.5 font-mono text-[11.5px] text-soft">
               {picked.sub} · {longDate(picked.date)}
             </p>
             <p className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 font-mono text-[12px]">
               {picked.kind === "paper" && (
-                <button type="button" onClick={() => setReading(picked.id)} className="text-[#ffc53d] underline-offset-4 hover:underline">
+                <button type="button" onClick={() => setReading(picked.id)} className="text-accent underline-offset-4 hover:underline">
                   read it here
                 </button>
               )}
               {picked.href && (
-                <Link href={picked.href} className={picked.kind === "paper" ? QUIET : "text-[#ffc53d] underline-offset-4 hover:underline"}>
+                <Link href={picked.href} className={picked.kind === "paper" ? QUIET : "text-accent underline-offset-4 hover:underline"}>
                   {picked.kind === "paper" ? "its page →" : "open it →"}
                 </Link>
               )}
@@ -612,7 +649,7 @@ export default function LocusPage() {
               </button>
             </p>
             <p className="mt-1.5 flex flex-wrap items-center gap-x-4 gap-y-1 font-mono text-[12px]">
-              <button type="button" aria-pressed={starsOn} onClick={() => setStarsOn(!starsOn)} title="Everything it's joined to, a few steps out, lit and lined" className={starsOn ? "text-[#ffc53d]" : QUIET}>
+              <button type="button" aria-pressed={starsOn} onClick={() => setStarsOn(!starsOn)} title="Everything it's joined to, a few steps out, lit and lined" className={starsOn ? "text-accent" : QUIET}>
                 ✦ its constellation
               </button>
               <button type="button" onClick={() => (setChain({ from: picked.i, to: null, path: null }), setStarsOn(false))} title="The shortest chain of joins from this to another thing" className={QUIET}>
@@ -642,7 +679,7 @@ export default function LocusPage() {
                     const e = model?.entities[i];
                     return e ? (
                       <li key={e.id}>
-                        <button type="button" onClick={() => pick(e.i, true)} className="block w-full truncate py-0.5 text-left font-mono text-[11.5px] text-[#93a1a1] transition-colors hover:text-[#eee8d5]">
+                        <button type="button" onClick={() => pick(e.i, true)} className="block w-full truncate py-0.5 text-left font-mono text-[11.5px] text-soft transition-colors hover:text-paper">
                           <span style={{ color: KINDS.find((k) => k.key === e.kind)?.color }}>{e.kind}</span> · {plain(e.title)}
                         </button>
                       </li>
@@ -657,15 +694,15 @@ export default function LocusPage() {
         {/* a path: the chain, step by step */}
         {chain && chain.to !== null && ends?.to && model && !tour && (
           <aside aria-label="A path between two things" className={`${PANEL} absolute bottom-[5.6rem] left-3 right-3 max-h-[42vh] overflow-y-auto px-4 py-3.5 sm:bottom-auto sm:left-auto sm:right-5 sm:top-[calc(50%-9rem)] sm:w-[300px] ${open ? "lg:right-[272px]" : ""}`}>
-            <p className="flex items-center justify-between gap-3 font-mono text-[11px] text-[#ffc53d]">
+            <p className="flex items-center justify-between gap-3 font-mono text-[11px] text-accent">
               a path
-              <button type="button" onClick={() => setChain(null)} aria-label="Put the path away" className="px-1 text-[13px] text-[#839496] hover:text-[#eee8d5]">
+              <button type="button" onClick={() => setChain(null)} aria-label="Put the path away" className="px-1 text-[13px] text-muted hover:text-paper">
                 ✕
               </button>
             </p>
             {chain.path ? (
               <>
-                <p className="mt-2 line-clamp-6 text-[17px] leading-snug text-[#fdf6e3]">
+                <p className="mt-2 line-clamp-6 text-[17px] leading-snug text-bright">
                   {chain.path.length - 1} {chain.path.length === 2 ? "step" : "steps"} from <MathText inline text={ends.from.title} /> to <MathText inline text={ends.to.title} />.
                 </p>
                 <ol className="mt-2.5 flex flex-col">
@@ -673,8 +710,8 @@ export default function LocusPage() {
                     const e = model.entities[i];
                     return (
                       <li key={e.id}>
-                        <button type="button" onClick={() => setFocus((f) => ({ i: e.i, n: (f?.n ?? 0) + 1 }))} className="flex w-full items-baseline gap-2 py-0.5 text-left font-mono text-[11.5px] text-[#93a1a1] transition-colors hover:text-[#eee8d5]">
-                          <span className="w-4 shrink-0 text-right tabular-nums text-[#ffc53d]">{n + 1}</span>
+                        <button type="button" onClick={() => setFocus((f) => ({ i: e.i, n: (f?.n ?? 0) + 1 }))} className="flex w-full items-baseline gap-2 py-0.5 text-left font-mono text-[11.5px] text-soft transition-colors hover:text-paper">
+                          <span className="w-4 shrink-0 text-right tabular-nums text-accent">{n + 1}</span>
                           <span className="min-w-0 truncate">
                             <span style={{ color: KINDS.find((k) => k.key === e.kind)?.color }}>{e.kind}</span> · {plain(e.title, 44)}
                           </span>
@@ -699,7 +736,7 @@ export default function LocusPage() {
                 </p>
               </>
             ) : (
-              <p className="mt-2 text-[15.5px] leading-snug text-[#93a1a1]">Nothing joins them yet. A citation, an idea that builds on one of them, or a list that holds both would.</p>
+              <p className="mt-2 text-[15.5px] leading-snug text-soft">Nothing joins them yet. A citation, an idea that builds on one of them, or a list that holds both would.</p>
             )}
           </aside>
         )}
@@ -707,22 +744,22 @@ export default function LocusPage() {
         {/* the tour: what this stop is */}
         {stop && tour && (
           <div className={`${PANEL} locus-fade-fast absolute bottom-6 left-1/2 w-[min(560px,calc(100%-1.5rem))] -translate-x-1/2 px-5 py-4`} key={tour.at}>
-            <p className="text-[19px] leading-snug text-[#fdf6e3] sm:text-[21px]">
+            <p className="text-[19px] leading-snug text-bright sm:text-[21px]">
               <MathText inline text={stop.caption} />
             </p>
-            <p className="mt-1.5 font-mono text-[11.5px] leading-5 text-[#93a1a1]">% {stop.sub}</p>
+            <p className="mt-1.5 font-mono text-[11.5px] leading-5 text-soft">% {stop.sub}</p>
             <div className="mt-3 flex items-center gap-4 font-mono text-[12px]">
               <button type="button" onClick={() => setTour({ ...tour, at: Math.max(0, tour.at - 1) })} disabled={tour.at === 0} className={`${QUIET} disabled:opacity-30`} aria-label="The stop before">
                 ◂
               </button>
-              <span className="tabular-nums text-[#839496]">
+              <span className="tabular-nums text-muted">
                 {tour.at + 1} / {tour.stops.length}
               </span>
               <button type="button" onClick={() => (tour.at + 1 < tour.stops.length ? setTour({ ...tour, at: tour.at + 1 }) : endTour())} className={QUIET} aria-label="The next stop">
                 ▸
               </button>
-              <span className="relative h-px flex-1 bg-[#33444a]">
-                <span className="absolute inset-y-0 left-0 bg-[#ffc53d]" style={{ animation: `locus-tour ${STOP_FOR}ms linear forwards` }} />
+              <span className="relative h-px flex-1 bg-rule">
+                <span className="absolute inset-y-0 left-0 bg-accent" style={{ animation: `locus-tour ${STOP_FOR}ms linear forwards` }} />
               </span>
               <button type="button" onClick={endTour} className={QUIET}>
                 end the tour
@@ -736,8 +773,8 @@ export default function LocusPage() {
         {ticker.length > 0 && !tour && (
           <ul aria-live="polite" className="pointer-events-none absolute bottom-[7.4rem] left-3 flex max-w-[min(360px,calc(100%-1.5rem))] flex-col gap-1 sm:left-5">
             {ticker.map((line) => (
-              <li key={line.key} className="locus-fade-fast truncate font-mono text-[11.5px] text-[#eee8d5]">
-                <span className="mr-2 inline-block h-1.5 w-1.5 animate-pulse rounded-full bg-[#ffc53d] align-middle" />
+              <li key={line.key} className="locus-fade-fast truncate font-mono text-[11.5px] text-paper">
+                <span className="mr-2 inline-block h-1.5 w-1.5 animate-pulse rounded-full bg-accent align-middle" />
                 just now · {line.text}
               </li>
             ))}
@@ -749,9 +786,9 @@ export default function LocusPage() {
           <div className="absolute bottom-3 left-3 hidden max-w-[46%] sm:left-5 sm:block">
             <p className={HEAD}>{colorBy === "field" ? "fields · papers" : colorBy === "kind" ? "kinds" : colorBy === "person" ? "people" : "age"}</p>
             {colorBy === "age" ? (
-              <p className="mt-1.5 flex items-center gap-2 font-mono text-[11px] text-[#93a1a1]">
+              <p className="mt-1.5 flex items-center gap-2 font-mono text-[11px] text-soft">
                 {longDate(model.span[0])}
-                <span className="h-1.5 w-28" style={{ background: "linear-gradient(90deg, #268bd2, #d33682, #ffc53d)" }} />
+                <span className="h-1.5 w-28" style={{ background: `linear-gradient(90deg, ${dot("#268bd2")}, ${dot("#d33682")}, ${dot("#ffc53d")})` }} />
                 now
               </p>
             ) : (
@@ -764,12 +801,12 @@ export default function LocusPage() {
                 ).map((row) => (
                   <li key={row.key}>
                     <button type="button" onClick={row.press} className={`flex w-full items-center gap-2 py-px text-left transition-opacity ${isolate && !row.on && colorBy === "field" ? "opacity-40" : ""} ${hidden.has(row.key) ? "opacity-35" : ""}`}>
-                      <span className="h-2 w-2 shrink-0 rounded-full" style={{ background: row.color }} />
-                      <span className="min-w-0 flex-1 truncate text-[#93a1a1]">{row.label}</span>
-                      <span className="tabular-nums text-[#839496]">{row.count}</span>
+                      <span className="h-2 w-2 shrink-0 rounded-full" style={{ background: dot(row.color) }} />
+                      <span className="min-w-0 flex-1 truncate text-soft">{row.label}</span>
+                      <span className="tabular-nums text-muted">{row.count}</span>
                     </button>
                     {row.on && colorBy === "field" && (
-                      <Link href={`/f/${fieldSlug(row.key)}`} className="ml-4 block pb-0.5 text-[11px] text-[#ffc53d] underline-offset-4 hover:underline">
+                      <Link href={`/f/${fieldSlug(row.key)}`} className="ml-4 block pb-0.5 text-[11px] text-accent underline-offset-4 hover:underline">
                         its page →
                       </Link>
                     )}
@@ -783,8 +820,8 @@ export default function LocusPage() {
         {/* time: every month as a bar; play it back, or drag to any day */}
         {model && !tour && (
           <div className="absolute bottom-3 right-3 w-[min(330px,calc(100%-1.5rem))] sm:right-5">
-            <p className="flex items-baseline justify-between gap-3 font-mono text-[11px] text-[#839496]">
-              <button type="button" onClick={() => (now >= 1 ? (setNow(0), setPlaying(true)) : setPlaying(!playing))} className="text-[#ffc53d] underline-offset-4 hover:underline">
+            <p className="flex items-baseline justify-between gap-3 font-mono text-[11px] text-muted">
+              <button type="button" onClick={() => (now >= 1 ? (setNow(0), setPlaying(true)) : setPlaying(!playing))} className="text-accent underline-offset-4 hover:underline">
                 {playing ? "❚❚ pause" : now >= 1 ? "▶ \\grow: watch it grow" : "▶ go on"}
               </button>
               {now < 1 && !playing && (
@@ -792,11 +829,11 @@ export default function LocusPage() {
                   {copied ? "copied ✓" : "link to this day"}
                 </button>
               )}
-              <span className="tabular-nums text-[#93a1a1]">{now >= 1 ? "now" : longDate(dayShown)}</span>
+              <span className="tabular-nums text-soft">{now >= 1 ? "now" : longDate(dayShown)}</span>
             </p>
             <div className="relative mt-1.5 flex h-9 items-end gap-px" aria-hidden="true">
               {model.months.map((m, i) => (
-                <span key={i} title={`${m.label}: ${m.count}`} className="min-w-[2px] flex-1" style={{ height: `${Math.max(6, (m.count / tallest) * 100)}%`, background: m.t <= now ? "#ffc53d" : "#33444a", opacity: m.count ? 0.9 : 0.35 }} />
+                <span key={i} title={`${m.label}: ${m.count}`} className="min-w-[2px] flex-1" style={{ height: `${Math.max(6, (m.count / tallest) * 100)}%`, background: m.t <= now ? "var(--color-accent)" : "var(--color-rule)", opacity: m.count ? 0.9 : 0.35 }} />
               ))}
             </div>
             <input
@@ -809,7 +846,7 @@ export default function LocusPage() {
                 setNow(Number(e.target.value) / 1000);
               }}
               aria-label="Show the map as it was on a day"
-              className="mt-1 block w-full accent-[#ffc53d]"
+              className="mt-1 block w-full accent-accent"
             />
           </div>
         )}

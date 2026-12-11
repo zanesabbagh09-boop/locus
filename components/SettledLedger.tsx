@@ -6,6 +6,7 @@ import MathText from "@/components/MathText";
 import { getIdeasByIds, type Idea } from "@/lib/ideas";
 import { getPublicationsByIds, type PublicationSummary } from "@/lib/publications";
 import { PROBLEM_COLORS, listProblems, type Problem } from "@/lib/social/problems";
+import { hueVar } from "@/lib/locus/dayColor";
 
 // The last pages of The Book: every problem that has been settled, with both names on it (who posed it and
 // who settled it), in the order they fell. Nothing shows until one has been.
@@ -58,7 +59,7 @@ export default function SettledLedger({ className = "" }: { className?: string }
               <Link href={`/u/${idea.authorId}`} className="text-paper underline-offset-4 hover:underline">
                 {idea.authorName}
               </Link>
-              , {day(problem.posedAt)}. <span style={{ color: PROBLEM_COLORS[problem.status] }}>{problem.status === "proved" ? "Proved" : "Refuted"}</span>
+              , {day(problem.posedAt)}. <span style={{ color: hueVar(PROBLEM_COLORS[problem.status]) }}>{problem.status === "proved" ? "Proved" : "Refuted"}</span>
               {paper ? (
                 <>
                   {" "}

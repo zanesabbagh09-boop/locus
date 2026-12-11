@@ -6,13 +6,14 @@ import SiteHeader from "@/components/SiteHeader";
 import SiteFooter from "@/components/SiteFooter";
 import Avatar from "@/components/Avatar";
 import { StepFlower } from "@/components/Petals";
+import FieldColorsSettings from "@/components/FieldColorsSettings";
 import { BUTTON, ERROR, HINT, LABEL, PRIMARY, SMALL } from "@/components/panelUi";
 import { createClient } from "@/lib/supabase/client";
 import { documentStore } from "@/lib/documents";
 import { documentsZip } from "@/lib/documents/exportZip";
 import { cleanDetails, getMyProfile, removeMyAvatar, setMyAvatar, setMyBio, setMyDetails, setMyName, type MyProfile, type ProfileDetails } from "@/lib/profile/avatar";
 import { setEditorPrefs, useEditorPrefs, type EditorPrefs } from "@/lib/editorPrefs";
-import { setTheme, useTheme, type Theme } from "@/lib/useTheme";
+import { followSystem, setTheme, useChosenTheme, useTheme, type Theme } from "@/lib/useTheme";
 
 // Settings: your profile, how locus looks, the editor's tabs, your account. Each a blueprint box.
 // Beside the title a flower with a petal for each part of your profile (photo, name, bio, affiliation,
@@ -71,12 +72,13 @@ function Card({ id, cmd, note, children }: { id: string; cmd: string; note: stri
 
 // Each theme drawn small, in its own colors (fixed here: a swatch shows its theme whichever one is on).
 const THEMES: { key: Theme; name: string; note: string; ink: string; panel: string; paper: string; soft: string; rule: string }[] = [
-  { key: "solarized", name: "solarized", note: "gold on deep blue. the default.", ink: "#002b36", panel: "#073642", paper: "#eeb21f", soft: "#93a1a1", rule: "#0b4252" },
   { key: "black", name: "night", note: "white on black. the original look.", ink: "#000000", panel: "#121212", paper: "#ffffff", soft: "#bdbdbd", rule: "#262626" },
+  { key: "white", name: "day", note: "black on white. night, turned over.", ink: "#ffffff", panel: "#ededed", paper: "#000000", soft: "#424242", rule: "#d9d9d9" },
 ];
 
 function Appearance() {
   const theme = useTheme();
+  const chosen = useChosenTheme(); // a theme chosen here or with the toggle, or (false) the system setting decides
   return (
     <Card id="appearance" cmd="\appearance" note="how locus looks">
       <div className="grid gap-3 sm:grid-cols-2">
@@ -108,7 +110,20 @@ function Appearance() {
           );
         })}
       </div>
-      <p className={HINT}>% saved in this browser. the sun or moon in the menu switches it too.</p>
+      <p className={HINT}>
+        {chosen === false ? (
+          "% following your system's setting. choosing one here, or with the sun or moon in the menu, keeps it in this browser."
+        ) : (
+          <>
+            % saved in this browser. the sun or moon in the menu switches it too.{" "}
+            {chosen && (
+              <button type="button" onClick={followSystem} className="text-soft underline-offset-4 hover:text-accent hover:underline">
+                follow the system instead →
+              </button>
+            )}
+          </>
+        )}
+      </p>
     </Card>
   );
 }
@@ -402,6 +417,9 @@ export default function SettingsPage() {
           )}
 
           <Appearance />
+          <Card id="fieldcolors" cmd="\fieldcolors" note="your own color for each field. only you see them.">
+            <FieldColorsSettings />
+          </Card>
           <EditorSettings />
 
           {/* \account */}

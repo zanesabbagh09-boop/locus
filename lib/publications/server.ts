@@ -41,6 +41,7 @@ function toPaper(r: Row): PaperPage {
     excerpt: String(r.excerpt ?? ""),
     coverUrl: typeof r.cover_path === "string" && r.cover_path ? storageUrl("covers", r.cover_path) : null,
     fragments: [], // Discover's pieces; the reading page doesn't show them
+    photos: [],
     pdfUrl: `${file}?v=${updated}`, // new link after every update, like the client's
     documentId: typeof r.document_id === "string" ? r.document_id : null,
   };

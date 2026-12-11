@@ -10,6 +10,7 @@ import { ERROR, HINT } from "@/components/panelUi";
 import { documentStore } from "@/lib/documents";
 import { getMyProfile } from "@/lib/profile/avatar";
 import { TEMPLATES, TEMPLATE_GROUPS, documentFromTemplate, type Template, type TemplateGroup } from "@/lib/templates";
+import { useTones } from "@/lib/useTheme";
 
 // Templates: whole papers to start from. Each box shows the first page as it's really typeset; "use this"
 // makes a new document from it in your library and opens it in the editor, where it compiles as it stands.
@@ -21,10 +22,11 @@ const GROUP_COLOR: Record<TemplateGroup, string> = { papers: "#ffc53d", coursewo
 const TAB = "shrink-0 whitespace-nowrap py-1 text-base font-semibold lowercase underline-offset-[6px] transition-colors";
 
 function TemplateBox({ t, busy, onUse, onPoint }: { t: Template; busy: string | null; onUse: () => void; onPoint: (on: boolean) => void }) {
+  const { ink, text } = useTones(); // (the golds are night's: by day, deeper)
   return (
     <article
       className="locus-box locus-rise group flex flex-col"
-      style={{ "--field": GROUP_COLOR[t.group] } as CSSProperties}
+      style={{ "--field": ink(GROUP_COLOR[t.group]) } as CSSProperties}
       onPointerEnter={() => onPoint(true)}
       onPointerLeave={() => onPoint(false)}
       onFocus={() => onPoint(true)}
@@ -45,7 +47,7 @@ function TemplateBox({ t, busy, onUse, onPoint }: { t: Template; busy: string | 
       <div className="flex flex-1 flex-col px-5 pb-4 pt-4">
         <p className="font-mono text-[12.5px] text-muted">
           \template<span className="text-muted">[</span>
-          <span style={{ color: GROUP_COLOR[t.group] }}>{t.group}</span>
+          <span style={{ color: text(GROUP_COLOR[t.group]) }}>{t.group}</span>
           <span className="text-muted">]</span>
         </p>
         <h2 className="mt-2 text-[26px] leading-tight text-paper">{t.name}</h2>
@@ -62,6 +64,7 @@ function TemplateBox({ t, busy, onUse, onPoint }: { t: Template; busy: string | 
 }
 
 export default function TemplatesPage() {
+  const tones = useTones();
   const router = useRouter();
   const [group, setGroup] = useState<TemplateGroup | null>(null);
   const [pointed, setPointed] = useState<string | null>(null); // the template under the pointer: its petal opens
@@ -142,7 +145,7 @@ export default function TemplatesPage() {
           </button>
           {TEMPLATE_GROUPS.map((g) => (
             <button key={g} type="button" aria-pressed={group === g} onClick={() => setGroup(group === g ? null : g)} className={`${TAB} flex items-center gap-2 ${group === g ? "text-paper underline decoration-2" : "text-muted hover:text-paper"}`}>
-              <span aria-hidden="true" className="h-2 w-2 rounded-full" style={{ background: GROUP_COLOR[g] }} />
+              <span aria-hidden="true" className="h-2 w-2 rounded-full" style={{ background: tones.ink(GROUP_COLOR[g]) }} />
               {g} <span className="font-mono text-[13px] font-normal text-muted">{TEMPLATES.filter((t) => t.group === g).length}</span>
             </button>
           ))}

@@ -62,18 +62,18 @@ export default function SeminarRoom({ seminar, title, pdfUrl, stops, me, onClose
           </span>
         </button>
         {open && (
-          <div className="border-t border-[#33444a] px-3.5 py-3">
+          <div className="border-t border-rule px-3.5 py-3">
             {over ? (
-              <p className="text-[#eee8d5]">
+              <p className="text-paper">
                 The seminar has ended.{" "}
-                <button type="button" onClick={onClose} className="text-[#ffc53d] underline-offset-4 hover:underline">
+                <button type="button" onClick={onClose} className="text-accent underline-offset-4 hover:underline">
                   leave the room →
                 </button>
               </p>
             ) : (
               <>
                 {queue.length === 0 ? (
-                  <p className="leading-5 text-[#839496]">% no questions yet. {host ? "they'll queue up here as people ask." : "ask one: the room can vote it up."}</p>
+                  <p className="leading-5 text-muted">% no questions yet. {host ? "they'll queue up here as people ask." : "ask one: the room can vote it up."}</p>
                 ) : (
                   <ol className="flex max-h-[38vh] flex-col gap-2 overflow-y-auto pr-1">
                     {queue.map((q) => (
@@ -86,17 +86,17 @@ export default function SeminarRoom({ seminar, title, pdfUrl, stops, me, onClose
                             setVoted(new Set(voted).add(q.id));
                           }}
                           title="I'd like this answered too"
-                          className="flex w-8 shrink-0 flex-col items-center border border-[#33444a] py-0.5 text-[#eee8d5] transition-colors enabled:hover:border-[#ffc53d] enabled:hover:text-[#ffc53d] disabled:text-[#ffc53d]"
+                          className="flex w-8 shrink-0 flex-col items-center border border-rule py-0.5 text-paper transition-colors enabled:hover:border-accent enabled:hover:text-accent disabled:text-accent"
                         >
                           <span className="text-[9px] leading-none">▲</span>
                           <span className="tabular-nums leading-tight">{q.votes}</span>
                         </button>
                         <span className="min-w-0 flex-1">
-                          <span className={`block font-serif text-[15.5px] leading-snug text-[#eee8d5] [overflow-wrap:anywhere] ${q.answered ? "line-through" : ""}`}>{q.text}</span>
-                          <span className="text-[11px] text-[#839496]">
+                          <span className={`block text-[15.5px] leading-snug text-paper [overflow-wrap:anywhere] ${q.answered ? "line-through" : ""}`}>{q.text}</span>
+                          <span className="text-[11px] text-muted">
                             {q.name}
                             {host && (
-                              <button type="button" onClick={() => room.current?.answer(q.id)} className="ml-3 text-[#93a1a1] underline-offset-4 hover:text-[#ffc53d] hover:underline">
+                              <button type="button" onClick={() => room.current?.answer(q.id)} className="ml-3 text-soft underline-offset-4 hover:text-accent hover:underline">
                                 {q.answered ? "not answered" : "answered ✓"}
                               </button>
                             )}
@@ -113,14 +113,14 @@ export default function SeminarRoom({ seminar, title, pdfUrl, stops, me, onClose
                     ask();
                   }}
                 >
-                  <input value={text} onChange={(e) => setText(e.target.value.slice(0, SEMINAR_LIMITS.question))} placeholder={host ? "add a question yourself…" : "ask a question…"} aria-label="A question for the room" className="min-w-0 flex-1 border border-[#33444a] bg-transparent px-2.5 py-1.5 text-[#eee8d5] outline-none placeholder:text-[#839496] focus:border-[#ffc53d]" />
-                  <button type="submit" disabled={!text.trim()} className="border border-[#586e75] px-2.5 text-[#eee8d5] transition-colors enabled:hover:border-[#ffc53d] enabled:hover:text-[#ffc53d] disabled:opacity-40">
+                  <input value={text} onChange={(e) => setText(e.target.value.slice(0, SEMINAR_LIMITS.question))} placeholder={host ? "add a question yourself…" : "ask a question…"} aria-label="A question for the room" className="min-w-0 flex-1 border border-rule bg-transparent px-2.5 py-1.5 text-paper outline-none placeholder:text-muted focus:border-accent" />
+                  <button type="submit" disabled={!text.trim()} className="border border-rule-strong px-2.5 text-paper transition-colors enabled:hover:border-accent enabled:hover:text-accent disabled:opacity-40">
                     ask
                   </button>
                 </form>
-                {!host && !here.host && <p className="mt-2 text-[11px] leading-4 text-[#839496]">% questions are kept once the host is in the room.</p>}
+                {!host && !here.host && <p className="mt-2 text-[11px] leading-4 text-muted">% questions are kept once the host is in the room.</p>}
                 {host && (
-                  <button type="button" onClick={finish} className="mt-3 text-[#93a1a1] underline-offset-4 hover:text-error hover:underline">
+                  <button type="button" onClick={finish} className="mt-3 text-soft underline-offset-4 hover:text-error hover:underline">
                     end the seminar
                   </button>
                 )}

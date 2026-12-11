@@ -2,9 +2,9 @@ import type { Monaco } from "@monaco-editor/react";
 import type { languages } from "monaco-editor";
 
 // LaTeX for the code editor. Monaco ships no LaTeX language, so without this every character is plain text.
-// The tokenizer below tells it what each piece of the source is; the two themes color the pieces in
-// Solarized, matching the site (globals.css):
-//   \commands blue · \begin \end green · environment names violet · section titles bold gold
+// The tokenizer below tells it what each piece of the source is; the two themes (night, day) color the pieces
+// in the site's hues (globals.css, --color-hue-*):
+//   \commands blue · \begin \end green · environment names violet · section titles bold
 //   math cyan, its $ \[ \] delimiters orange · numbers + units magenta · % comments gray italic
 
 const MATH_ENVS = "equation|align|alignat|gather|multline|eqnarray|flalign|displaymath|math";
@@ -94,22 +94,29 @@ const configuration: languages.LanguageConfiguration = {
   wordPattern: /\\?[a-zA-Z@]+/,
 };
 
-const rules = (black: boolean) => [
-  { token: "comment", foreground: black ? "6b6b6b" : "586e75", fontStyle: "italic" },
-  { token: "keyword", foreground: "268bd2" },
-  { token: "keyword.control", foreground: "859900" },
-  { token: "keyword.heading", foreground: "268bd2", fontStyle: "bold" },
-  { token: "keyword.math", foreground: "268bd2" },
-  { token: "type.environment", foreground: "6c71c4" },
-  { token: "markup.heading", foreground: black ? "ffffff" : "ffc53d", fontStyle: "bold" },
-  { token: "string.math", foreground: "2aa198" },
-  { token: "number", foreground: "d33682" },
-  { token: "number.math", foreground: "d33682" },
-  { token: "delimiter.math", foreground: "cb4b16" },
-  { token: "delimiter.align", foreground: "cb4b16" },
-  { token: "delimiter.curly", foreground: black ? "8a8a8a" : "839496" },
-  { token: "delimiter.square", foreground: black ? "8a8a8a" : "839496" },
-];
+// The syntax colors, by theme: night (black) and day (white). Day keeps the hues, a step deeper so they read on white.
+type EditorMode = "black" | "white";
+const DAY_HUES: Record<string, string> = { "268bd2": "1a6aa8", "859900": "5f6e00", "6c71c4": "5258b0", "2aa198": "17756e", d33682: "b02a6c", cb4b16: "a83c10" };
+const rules = (mode: EditorMode) => {
+  const day = mode === "white";
+  const hue = (hex: string) => (day ? DAY_HUES[hex] : hex);
+  return [
+    { token: "comment", foreground: day ? "757575" : "6b6b6b", fontStyle: "italic" },
+    { token: "keyword", foreground: hue("268bd2") },
+    { token: "keyword.control", foreground: hue("859900") },
+    { token: "keyword.heading", foreground: hue("268bd2"), fontStyle: "bold" },
+    { token: "keyword.math", foreground: hue("268bd2") },
+    { token: "type.environment", foreground: hue("6c71c4") },
+    { token: "markup.heading", foreground: day ? "000000" : "ffffff", fontStyle: "bold" },
+    { token: "string.math", foreground: hue("2aa198") },
+    { token: "number", foreground: hue("d33682") },
+    { token: "number.math", foreground: hue("d33682") },
+    { token: "delimiter.math", foreground: hue("cb4b16") },
+    { token: "delimiter.align", foreground: hue("cb4b16") },
+    { token: "delimiter.curly", foreground: day ? "616161" : "8a8a8a" },
+    { token: "delimiter.square", foreground: day ? "616161" : "8a8a8a" },
+  ];
+};
 
 // Call once before the editor mounts (beforeMount). Safe to call again.
 export function setupLatex(monaco: Monaco) {
@@ -117,45 +124,10 @@ export function setupLatex(monaco: Monaco) {
   monaco.languages.setMonarchTokensProvider("latex", tokenizer);
   monaco.languages.setLanguageConfiguration("latex", configuration);
 
-  monaco.editor.defineTheme("locus-night", {
-    base: "vs-dark",
-    inherit: true,
-    rules: rules(false),
-    colors: {
-      "editor.background": "#002b36",
-      "editor.foreground": "#eeb21f", // plain text keeps the locus gold
-      "editorLineNumber.foreground": "#2f5865",
-      "editorLineNumber.activeForeground": "#93a1a1",
-      "editor.lineHighlightBackground": "#073642",
-      "editor.lineHighlightBorder": "#00000000",
-      "editor.selectionBackground": "#1d4b56",
-      "editor.inactiveSelectionBackground": "#0d3d49",
-      "editor.wordHighlightBackground": "#0d3d4980",
-      "editorCursor.foreground": "#ffc53d",
-      "editorBracketMatch.background": "#0b4252",
-      "editorBracketMatch.border": "#586e75",
-      "editorWhitespace.foreground": "#0b4252",
-      "editorIndentGuide.background1": "#073642",
-      "editorIndentGuide.activeBackground1": "#0b4252",
-      "editorWidget.background": "#073642",
-      "editorWidget.border": "#0b4252",
-      "editorSuggestWidget.background": "#073642",
-      "editorSuggestWidget.selectedBackground": "#0b4252",
-      "editorHoverWidget.background": "#073642",
-      "editorHoverWidget.border": "#0b4252",
-      "editorError.foreground": "#dc322f",
-      "editorWarning.foreground": "#b58900",
-      "editorGutter.background": "#002b36",
-      "scrollbar.shadow": "#00000000",
-      "scrollbarSlider.background": "#0b425299",
-      "scrollbarSlider.hoverBackground": "#586e7599",
-      "scrollbarSlider.activeBackground": "#586e75",
-    },
-  });
   monaco.editor.defineTheme("locus-black", {
     base: "vs-dark",
     inherit: true,
-    rules: rules(true),
+    rules: rules("black"),
     colors: {
       "editor.background": "#000000",
       "editor.foreground": "#ffffff",
@@ -185,6 +157,42 @@ export function setupLatex(monaco: Monaco) {
       "scrollbarSlider.background": "#26262699",
       "scrollbarSlider.hoverBackground": "#5a5a5a99",
       "scrollbarSlider.activeBackground": "#5a5a5a",
+    },
+  });
+  // Day: locus-black turned over, black on white.
+  monaco.editor.defineTheme("locus-white", {
+    base: "vs",
+    inherit: true,
+    rules: rules("white"),
+    colors: {
+      "editor.background": "#ffffff",
+      "editor.foreground": "#000000",
+      "editorLineNumber.foreground": "#c2c2c2",
+      "editorLineNumber.activeForeground": "#424242",
+      "editor.lineHighlightBackground": "#ededed",
+      "editor.lineHighlightBorder": "#00000000",
+      "editor.selectionBackground": "#c5c5c5",
+      "editor.inactiveSelectionBackground": "#d9d9d9",
+      "editor.wordHighlightBackground": "#d9d9d980",
+      "editorCursor.foreground": "#000000",
+      "editorBracketMatch.background": "#d9d9d9",
+      "editorBracketMatch.border": "#a5a5a5",
+      "editorWhitespace.foreground": "#d9d9d9",
+      "editorIndentGuide.background1": "#ededed",
+      "editorIndentGuide.activeBackground1": "#d9d9d9",
+      "editorWidget.background": "#ededed",
+      "editorWidget.border": "#d9d9d9",
+      "editorSuggestWidget.background": "#ededed",
+      "editorSuggestWidget.selectedBackground": "#d9d9d9",
+      "editorHoverWidget.background": "#ededed",
+      "editorHoverWidget.border": "#d9d9d9",
+      "editorError.foreground": "#c62828",
+      "editorWarning.foreground": "#8a6800",
+      "editorGutter.background": "#ffffff",
+      "scrollbar.shadow": "#00000000",
+      "scrollbarSlider.background": "#d9d9d999",
+      "scrollbarSlider.hoverBackground": "#a5a5a599",
+      "scrollbarSlider.activeBackground": "#a5a5a5",
     },
   });
 }

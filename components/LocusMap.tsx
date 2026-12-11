@@ -2,6 +2,8 @@
 
 import { useEffect, useImperativeHandle, useRef, useState, type Ref } from "react";
 import { sapRoute, type Layout, type LocusModel, type V3 } from "@/lib/locus/build";
+import { dayInk, dayText } from "@/lib/locus/dayColor";
+import { isDay, useTheme } from "@/lib/useTheme";
 
 // The map of everything, drawn: every point of the model as a soft dot of light (WebGL, one draw call), on black.
 // Drag to turn it, scroll or pinch to move in and out, press a point to pick the thing it belongs to.
@@ -28,7 +30,7 @@ attribute vec2 aLook; // size, alpha
 attribute float aBorn, aState, aSpin, aOnly;
 uniform vec2 uYaw, uPitch;
 uniform vec3 uTarget;
-uniform float uDist, uAspect, uFocal, uPoint, uMix, uNow, uSpinFrom, uSpinTo, uPlantFrom, uPlantTo, uGain;
+uniform float uDist, uAspect, uFocal, uPoint, uMix, uNow, uSpinFrom, uSpinTo, uPlantFrom, uPlantTo, uGain, uDay;
 varying vec3 vColor;
 varying float vAlpha;
 vec3 round(vec3 p, float a) { float c = cos(a), s = sin(a); return vec3(c * p.x + s * p.z, p.y, c * p.z - s * p.x); }
@@ -45,9 +47,15 @@ void main() {
   // dust that is only the plant's shape is there in the plant, and nowhere else
   float here = mix(max(uPlantFrom, 1.0 - aOnly), max(uPlantTo, 1.0 - aOnly), m);
   gl_Position = here * alive * aState < 0.004 ? vec4(2.0, 2.0, 2.0, 1.0) : vec4(r.x * s / uAspect, r.y * s, 0.0, 1.0);
-  gl_PointSize = max(1.0, aLook.x * uPoint * s * (1.0 + 1.6 * fresh));
+  gl_PointSize = max(1.0, aLook.x * uPoint * s * (1.0 + 1.6 * fresh) * mix(1.0, 1.2, uDay)); // day: a little bigger
   vAlpha = uGain * aLook.y * aState * alive * here * mix(1.0, 0.45, smoothstep(uDist - 1.0, uDist + 3.5, z)) * (1.0 + 1.2 * fresh);
-  vColor = mix(aColor, vec3(1.0), 0.5 * fresh);
+  vAlpha = mix(vAlpha, min(1.0, vAlpha * 1.6), uDay); // …and more opaque: on white nothing adds up to bright
+  // Day: ink on paper, not light. Each color deepened and capped in lightness (lib/locus/dayColor.ts does the same
+  // sums), so the light stem, roots and dust come out dark and the field hues keep their color.
+  vec3 ink = pow(aColor, vec3(1.4)) * 0.95;
+  float light = dot(ink, vec3(0.2126, 0.7152, 0.0722));
+  ink *= light > 0.3 ? 0.3 / light : 1.0;
+  vColor = mix(mix(aColor, vec3(1.0), 0.5 * fresh), mix(ink, vec3(0.0), 0.5 * fresh), uDay);
 }`;
 const FRAGMENT = `
 precision mediump float;
@@ -107,6 +115,7 @@ export default function LocusMap({
   mode?: "full" | "embed" | "still";
   ref?: Ref<LocusHandle>;
 }) {
+  const day = useTheme() === "white"; // (the words on the map; the canvases ask isDay() as they draw)
   const frame = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
   const flat = useRef<HTMLCanvasElement>(null);
@@ -196,10 +205,10 @@ export default function LocusMap({
     set("state", new Float32Array(model.count).fill(1));
     gl.current = { context, buffers, set };
     const uniform = (name: string) => context.getUniformLocation(program, name);
-    const U = Object.fromEntries(["uYaw", "uPitch", "uTarget", "uDist", "uAspect", "uFocal", "uPoint", "uMix", "uNow", "uSpinFrom", "uSpinTo", "uPlantFrom", "uPlantTo", "uGain"].map((n) => [n, uniform(n)]));
+    const U = Object.fromEntries(["uYaw", "uPitch", "uTarget", "uDist", "uAspect", "uFocal", "uPoint", "uMix", "uNow", "uSpinFrom", "uSpinTo", "uPlantFrom", "uPlantTo", "uGain", "uDay"].map((n) => [n, uniform(n)]));
     context.disable(context.DEPTH_TEST);
     context.enable(context.BLEND);
-    context.blendFunc(context.ONE, context.ONE); // light adds up
+    // Night: light adds up (ONE, ONE). Day: ink lies over ink (premultiplied "over"). Set on every paint (paint()).
     context.clearColor(0, 0, 0, 0);
 
     const small = mode !== "full";
@@ -261,16 +270,39 @@ export default function LocusMap({
       const r = el.getBoundingClientRect();
       return { x: e.clientX - r.left, y: e.clientY - r.top };
     };
+    // The thing under the pointer. It runs every few frames over every thing on the map (tens of thousands on a
+    // big site), so it's place() and project() written out without making any arrays: the same sums, no garbage.
     const nearest = (at: { x: number; y: number }) => {
       let best = -1;
       let bestD = 18 * 18;
       const shown = live.current.now;
+      const m = morph.current;
+      const t = ease(m.mix);
+      const [sy, cy, sp, cp] = [Math.sin(c.yaw), Math.cos(c.yaw), Math.sin(c.pitch), Math.cos(c.pitch)];
+      const [half, span0, spanW] = [size.h / 2, model.span[0], model.span[1] - model.span[0]];
       for (const e of model.entities) {
-        if (lit.current[e.i] < 0.5 || (e.date - model.span[0]) / (model.span[1] - model.span[0]) > shown + 1e-6) continue;
-        const [x, y, depth] = project(place(e.i));
+        if (lit.current[e.i] < 0.5 || (e.date - span0) / spanW > shown + 1e-6) continue;
+        const [A, B] = [e.at[m.from], e.at[m.to]];
+        let [ax, az, bx, bz] = [A[0], A[2], B[0], B[2]];
+        if (e.spin) {
+          const [co, si] = [Math.cos(e.spin * clock), Math.sin(e.spin * clock)];
+          if (m.from === "plant") [ax, az] = [co * ax + si * az, co * az - si * ax];
+          if (m.to === "plant") [bx, bz] = [co * bx + si * bz, co * bz - si * bx];
+        }
+        const x = ax + (bx - ax) * t - c.target[0];
+        const y = A[1] + (B[1] - A[1]) * t - c.target[1];
+        const z = az + (bz - az) * t - c.target[2];
+        const qz = cy * z - sy * x;
+        const depth = sp * y + cp * qz + c.dist;
         if (depth < 0.3) continue;
-        const d = (x - at.x) ** 2 + (y - at.y) ** 2;
-        if (d < bestD) [best, bestD] = [e.i, d];
+        const k = (FOCAL / Math.max(depth, 0.05)) * half;
+        const dx = size.w / 2 + (cy * x + sy * z) * k - at.x;
+        const dy = half - (cp * y - sp * qz) * k - at.y;
+        const d = dx * dx + dy * dy;
+        if (d < bestD) {
+          best = e.i;
+          bestD = d;
+        }
       }
       return best;
     };
@@ -331,6 +363,10 @@ export default function LocusMap({
     const paint = (height: number, aspect: number) => {
       const m = morph.current;
       const shown = live.current.now;
+      const day = isDay();
+      if (day) context.blendFunc(context.ONE, context.ONE_MINUS_SRC_ALPHA);
+      else context.blendFunc(context.ONE, context.ONE);
+      context.uniform1f(U.uDay, day ? 1 : 0);
       context.clear(context.COLOR_BUFFER_BIT);
       context.uniform2f(U.uYaw, Math.sin(c.yaw), Math.cos(c.yaw));
       context.uniform2f(U.uPitch, Math.sin(c.pitch), Math.cos(c.pitch));
@@ -340,7 +376,8 @@ export default function LocusMap({
       context.uniform1f(U.uFocal, FOCAL);
       context.uniform1f(U.uPoint, height * 0.0034);
       // a small picture crowds the same points into less room: each gives less light, so it doesn't wash out white
-      context.uniform1f(U.uGain, Math.min(1, Math.max(0.22, height / size.dpr / 640)));
+      // (on white nothing washes out, so day doesn't need to give less)
+      context.uniform1f(U.uGain, day ? 1 : Math.min(1, Math.max(0.22, height / size.dpr / 640)));
       context.uniform1f(U.uMix, m.mix);
       context.uniform1f(U.uNow, shown >= 1 ? 2 : shown);
       context.uniform1f(U.uSpinFrom, m.from === "plant" ? clock : 0);
@@ -449,15 +486,20 @@ export default function LocusMap({
         pen.setTransform(size.dpr, 0, 0, size.dpr, 0, 0);
         pen.clearRect(0, 0, size.w, size.h);
         inked = busy;
+        // Day: ink on white, so nothing adds up (source-over), colors are deepened, the markers are black.
+        const day = isDay();
+        const ink = (color: string) => (day ? dayInk(color) : color);
+        const glow = day ? "source-over" : "lighter";
+        const GOLD = day ? "#000000" : "#ffc53d";
         if (busy && m.mix > 0.6) {
-          pen.globalCompositeOperation = "lighter";
+          pen.globalCompositeOperation = glow;
           pen.lineCap = "round";
           for (const line of o?.lines ?? []) {
             if (!model.entities[line.a] || !model.entities[line.b]) continue;
             const [ax, ay, ad] = project(place(line.a));
             const [bx, by, bd] = project(place(line.b));
             if (ad < 0.3 || bd < 0.3) continue;
-            const color = line.color ?? "#ffc53d";
+            const color = ink(line.color ?? "#ffc53d");
             pen.strokeStyle = color;
             pen.shadowColor = color;
             pen.shadowBlur = 8;
@@ -486,14 +528,14 @@ export default function LocusMap({
             if (!model.entities[i]) return;
             const [x, y, depth] = project(place(i));
             if (depth < 0.3) return;
-            pen.fillStyle = getComputedStyle(pen.canvas).getPropertyValue("--color-ink").trim() || "#000"; // (the page's own background: teal or black, by theme)
-            pen.strokeStyle = "#ffc53d";
+            pen.fillStyle = getComputedStyle(pen.canvas).getPropertyValue("--color-ink").trim() || "#000"; // (the page's own background, by theme)
+            pen.strokeStyle = GOLD;
             pen.lineWidth = 1;
             pen.beginPath();
             pen.arc(x, y - 16, 8, 0, Math.PI * 2);
             pen.fill();
             pen.stroke();
-            pen.fillStyle = "#ffc53d";
+            pen.fillStyle = GOLD;
             pen.font = "10px ui-monospace, monospace";
             pen.textAlign = "center";
             pen.textBaseline = "middle";
@@ -504,20 +546,20 @@ export default function LocusMap({
             const [x, y, depth] = project(hereAt);
             if (depth > 0.3) {
               const beat = (clock % 1.8) / 1.8;
-              pen.strokeStyle = "#ffc53d";
+              pen.strokeStyle = GOLD;
               pen.lineWidth = 1.2;
               pen.globalAlpha = 1 - beat;
               pen.beginPath();
               pen.arc(x, y, 4 + 11 * beat, 0, Math.PI * 2);
               pen.stroke();
               pen.globalAlpha = 1;
-              pen.fillStyle = "#ffc53d";
+              pen.fillStyle = GOLD;
               pen.beginPath();
               pen.arc(x, y, 2.6, 0, Math.PI * 2);
               pen.fill();
             }
           }
-          pen.globalCompositeOperation = "lighter";
+          pen.globalCompositeOperation = glow;
           for (let i = sparks.length - 1; i >= 0; i--) {
             const spark = sparks[i];
             spark.t += dt / 2.6;
@@ -528,7 +570,7 @@ export default function LocusMap({
             const [x, y] = project(spark.route(Math.min(1, ease(Math.min(1, spark.t)))));
             if (spark.t < 1) spark.trail.push([x, y]);
             if (spark.trail.length > 16 || spark.t >= 1) spark.trail.shift();
-            pen.fillStyle = spark.color;
+            pen.fillStyle = ink(spark.color);
             spark.trail.forEach(([tx, ty], n) => {
               pen.globalAlpha = (0.5 * (n + 1)) / spark.trail.length;
               pen.beginPath();
@@ -536,12 +578,12 @@ export default function LocusMap({
               pen.fill();
             });
             if (spark.t < 1) {
-              const glow = pen.createRadialGradient(x, y, 0, x, y, 14);
-              glow.addColorStop(0, "#ffffff");
-              glow.addColorStop(0.25, spark.color);
-              glow.addColorStop(1, "rgba(0,0,0,0)");
+              const halo = pen.createRadialGradient(x, y, 0, x, y, day ? 9 : 14);
+              halo.addColorStop(0, day ? ink(spark.color) : "#ffffff"); // (day: a dark bead, not a white-hot one)
+              halo.addColorStop(day ? 0.45 : 0.25, ink(spark.color));
+              halo.addColorStop(1, day ? "rgba(255,255,255,0)" : "rgba(0,0,0,0)");
               pen.globalAlpha = 1;
-              pen.fillStyle = glow;
+              pen.fillStyle = halo;
               pen.beginPath();
               pen.arc(x, y, 14, 0, Math.PI * 2);
               pen.fill();
@@ -549,7 +591,7 @@ export default function LocusMap({
               // it lands: a ring opens
               const open = (spark.t - 1) / 0.25;
               pen.globalAlpha = 1 - open;
-              pen.strokeStyle = spark.color;
+              pen.strokeStyle = ink(spark.color);
               pen.lineWidth = 1.5;
               pen.beginPath();
               pen.arc(x, y, 4 + 26 * open, 0, Math.PI * 2);
@@ -588,7 +630,7 @@ export default function LocusMap({
         const placed: typeof placing = [];
         for (const word of placing) {
           const clear = placed.every((other) => Math.abs(word.x - other.x) > (word.w + other.w) / 2 || Math.abs(word.y - other.y) > 15);
-          word.span.style.opacity = clear ? String(Math.min(1, Math.max(word.small ? 0.3 : 0.6, 1.5 - word.depth / (c.dist + 2)))) : "0";
+          word.span.style.opacity = clear ? String(Math.min(1, Math.max(word.small ? 0.3 : isDay() ? 0.85 : 0.6, 1.5 - word.depth / (c.dist + 2)))) : "0"; // (day: a faded hue on white stops reading)
           if (clear) placed.push(word);
         }
       }
@@ -705,20 +747,20 @@ export default function LocusMap({
     <div ref={frame} className={`absolute inset-0 overflow-hidden bg-ink ${mode === "full" ? "touch-none" : mode === "embed" ? "touch-pan-y" : "pointer-events-none"}`}>
       <canvas key={generation} ref={canvas} aria-label="The locus of everything: a map of every paper, idea, problem and person on locus, as points of light" role="img" className={`h-full w-full ${mode === "still" ? "" : "cursor-grab"} ${failed ? "hidden" : "block"}`} />
       <canvas ref={flat} aria-hidden="true" className="pointer-events-none absolute inset-0 h-full w-full" />
-      {failed && mode === "full" && <p className="absolute inset-0 flex items-center justify-center px-6 text-center font-mono text-[13px] text-[#93a1a1]">this browser can&apos;t draw the map (it needs WebGL). the list on the left still has everything.</p>}
+      {failed && mode === "full" && <p className="absolute inset-0 flex items-center justify-center px-6 text-center font-mono text-[13px] text-soft">this browser can&apos;t draw the map (it needs WebGL). the list on the left still has everything.</p>}
       <div ref={words} aria-hidden="true" className="pointer-events-none absolute left-0 top-0">
         {Array.from({ length: Math.max(...Object.values(model.labels).map((l) => l.length), 0) }, (_, i) => {
           const label = model.labels[layout][i];
           return (
-            <span key={i} className={`absolute left-0 top-0 whitespace-nowrap rounded-sm bg-ink/60 px-1 font-mono opacity-0 transition-opacity duration-300 ${label?.small ? "text-[10.5px]" : "text-[12px]"}`} style={{ color: label?.color ?? "#93a1a1", textShadow: "0 0 3px #000, 0 0 6px #000" }}>
+            <span key={i} className={`absolute left-0 top-0 whitespace-nowrap rounded-sm bg-ink/60 px-1 font-mono opacity-0 transition-opacity duration-300 ${label?.small ? "text-[10.5px]" : "text-[12px]"}`} style={{ color: label?.color ? (day ? dayText(label.color) : label.color) : "var(--color-soft)", textShadow: "0 0 3px var(--color-ink), 0 0 6px var(--color-ink)" }}>
               {label?.text}
             </span>
           );
         })}
       </div>
-      <span ref={ring} aria-hidden="true" className="pointer-events-none absolute left-0 top-0 h-7 w-7 rounded-full border border-[#ffc53d] opacity-0 shadow-[0_0_12px_rgba(255,197,61,0.7)]" />
-      {mode !== "still" && <div ref={tip} aria-hidden="true" className="pointer-events-none absolute left-0 top-0 max-w-[320px] truncate border border-[#586e75] bg-ink/85 px-2 py-1 font-mono text-[11.5px] text-[#eee8d5] opacity-0" />}
-      {mode === "full" && <span ref={readout} aria-hidden="true" className="pointer-events-none absolute bottom-2 left-1/2 hidden -translate-x-1/2 whitespace-pre font-mono text-[11px] text-[#839496] sm:block" />}
+      <span ref={ring} aria-hidden="true" className="pointer-events-none absolute left-0 top-0 h-7 w-7 rounded-full border border-accent opacity-0 locus-lamp shadow-[0_0_12px_var(--color-accent)]" />
+      {mode !== "still" && <div ref={tip} aria-hidden="true" className="pointer-events-none absolute left-0 top-0 max-w-[320px] truncate border border-rule-strong bg-ink/85 px-2 py-1 font-mono text-[11.5px] text-paper opacity-0" />}
+      {mode === "full" && <span ref={readout} aria-hidden="true" className="pointer-events-none absolute bottom-2 left-1/2 hidden -translate-x-1/2 whitespace-pre font-mono text-[11px] text-muted sm:block" />}
     </div>
   );
 }

@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, type PointerEvent as ReactPointerEvent } from "react";
+import { dayInk, dayText } from "@/lib/locus/dayColor";
 import { useTheme } from "@/lib/useTheme";
 
 // A flower in three dimensions, made of points of light, like the one on Discover but small enough to sit
@@ -34,6 +35,7 @@ type Props = {
 };
 
 const TAU = Math.PI * 2;
+const HEART = 60; // dots along the mark's stroke at the flower's heart
 const RING = 12; // petals in a full ring; more than this and the rest make a second, inner ring
 const clamp = (v: number, a: number, b: number) => Math.min(b, Math.max(a, v));
 const smooth = (v: number) => {
@@ -76,8 +78,12 @@ export default function Bloom3D(props: Props) {
     if (!canvas || !ctx) return;
     const calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     const style = getComputedStyle(document.documentElement);
-    const accent = style.getPropertyValue("--color-accent").trim() || "#ffc53d";
-    const mono = style.getPropertyValue("--font-cm-mono").trim() || "ui-monospace, monospace";
+    const accent = style.getPropertyValue("--color-accent").trim() || "#ffffff";
+    // Day: ink on white. Colors deepened (lib/locus/dayColor.ts), nothing adds up, every mark a little more opaque.
+    const day = theme === "white";
+    const K = day ? 1.7 : 1;
+    const tint = (color: string) => (day && color !== "accent" ? dayInk(color) : color);
+    const mono = style.getPropertyValue("--font-plex").trim() || "ui-monospace, monospace";
     const ratio = Math.min(2, window.devicePixelRatio || 1);
     canvas.width = Math.round(size * ratio);
     canvas.height = Math.round(height * ratio);
@@ -137,18 +143,18 @@ export default function Bloom3D(props: Props) {
 
       ctx!.setTransform(ratio, 0, 0, ratio, 0, 0);
       ctx!.clearRect(0, 0, w, h);
-      ctx!.globalCompositeOperation = "lighter"; // light adds up on a dark page
+      ctx!.globalCompositeOperation = day ? "source-over" : "lighter"; // night: light adds up on a dark page
       const scale = Math.max(0.72, Math.sqrt(Math.min(w, h) / 300));
       spots = [];
       let moving = false;
 
-      // the heart: the locus mark, twelve points around one
+      // the heart: the locus mark, its rose r = cos 5θ in dots around one
       const [ar, ag, ab] = rgb("accent", accent);
-      for (let i = 0; i <= 12; i++) {
-        const a = (i * TAU) / 12;
-        const r = i === 12 ? 0 : R * 0.1;
+      for (let i = 0; i <= HEART; i++) {
+        const a = (i * Math.PI) / HEART;
+        const r = i === HEART ? 0 : R * 0.12 * Math.cos(5 * a);
         const [x, y, p, near] = project(Math.cos(a) * r, R * 0.04, Math.sin(a) * r);
-        const s = (i === 12 ? 2.6 : 2.2) * scale * p;
+        const s = (i === HEART ? 2.6 : 1.2) * scale * p;
         ctx!.fillStyle = `rgba(${ar},${ag},${ab},${0.55 + 0.4 * near})`;
         ctx!.beginPath();
         ctx!.arc(x, y, s, 0, TAU);
@@ -200,7 +206,8 @@ export default function Bloom3D(props: Props) {
           const t = v * width;
           return project(ca * r - sa * t, y, sa * r + ca * t);
         };
-        const [cr, cg, cb] = rgb(petal.color, accent);
+        const [cr, cg, cb] = rgb(tint(petal.color), accent);
+        const [lr, lg, lb] = day && petal.color !== "accent" ? rgb(dayText(petal.color), accent) : [cr, cg, cb]; // its name's color
         const strength = lit === null || lit === petal.key ? 1 : 0.28;
         const fill = 0.2 + 0.8 * smooth((o - 0.2) / 0.6); // a bud is mostly its outline; the inside fills in as it opens
         // the petal's surface: a sheet of faint light (light adds up where petals overlap), with a vein down the middle
@@ -218,7 +225,7 @@ export default function Bloom3D(props: Props) {
             ctx!.lineTo(x, y);
           }
           ctx!.closePath();
-          ctx!.fillStyle = `rgba(${cr},${cg},${cb},${(0.07 + 0.2 * (nearSum / (STEPS + 1))) * strength * fill})`;
+          ctx!.fillStyle = `rgba(${cr},${cg},${cb},${Math.min(1, (0.07 + 0.2 * (nearSum / (STEPS + 1))) * strength * fill * K)})`;
           ctx!.fill();
           ctx!.beginPath();
           for (let k = 1; k <= STEPS; k++) {
@@ -227,7 +234,7 @@ export default function Bloom3D(props: Props) {
             else ctx!.lineTo(x, y);
           }
           ctx!.lineWidth = Math.max(0.6, scale * 0.7);
-          ctx!.strokeStyle = `rgba(${cr},${cg},${cb},${0.22 * strength * fill})`;
+          ctx!.strokeStyle = `rgba(${cr},${cg},${cb},${Math.min(1, 0.22 * strength * fill * K)})`;
           ctx!.stroke();
         }
         for (const d of dots[i]) {
@@ -237,7 +244,7 @@ export default function Bloom3D(props: Props) {
           const twinkle = calm ? 1 : 0.82 + 0.18 * Math.sin(now / 700 + d.tw);
           const alpha = (0.3 + 0.7 * near) * strength * inside * twinkle * (d.edge ? 1 : 0.85);
           const s = d.size * scale * p * (lit === petal.key ? 1.25 : 1);
-          ctx!.fillStyle = `rgba(${cr},${cg},${cb},${alpha})`;
+          ctx!.fillStyle = `rgba(${cr},${cg},${cb},${Math.min(1, alpha * K)})`;
           ctx!.fillRect(x - s / 2, y - s / 2, s, s);
         }
         // its two edges, as faint lines, so the shape reads even when it's small
@@ -251,7 +258,7 @@ export default function Bloom3D(props: Props) {
             if (k === 0) ctx!.moveTo(x, y);
             else ctx!.lineTo(x, y);
           }
-          ctx!.strokeStyle = `rgba(${cr},${cg},${cb},${(0.3 + 0.5 * (nearSum / (STEPS + 1))) * strength})`;
+          ctx!.strokeStyle = `rgba(${cr},${cg},${cb},${Math.min(1, (0.3 + 0.5 * (nearSum / (STEPS + 1))) * strength * K)})`;
           ctx!.stroke();
         }
         const [mx, my, , mnear] = at(0.62, 0);
@@ -259,7 +266,7 @@ export default function Bloom3D(props: Props) {
         if (petal.label) {
           const [tx, ty, , tnear] = at(1, 0);
           const away = Math.hypot(tx - cx, ty - cy) || 1;
-          labels.push({ text: petal.label, x: tx + ((tx - cx) / away) * 9, y: ty + ((ty - cy) / away) * 9, near: tnear, color: `rgba(${cr},${cg},${cb},${(0.45 + 0.55 * tnear) * strength})`, right: tx >= cx });
+          labels.push({ text: petal.label, x: tx + ((tx - cx) / away) * 9, y: ty + ((ty - cy) / away) * 9, near: tnear, color: `rgba(${lr},${lg},${lb},${Math.min(1, (0.45 + 0.55 * tnear) * strength * (day ? 1.4 : 1))})`, right: tx >= cx });
         }
       });
 

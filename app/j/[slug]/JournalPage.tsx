@@ -292,7 +292,7 @@ function Content() {
           {mineHere.map((e) => (
             <li key={e.paperId} className="flex flex-wrap items-center gap-x-3">
               <span className="text-soft">{papers[e.paperId].title || "Untitled"}</span>
-              <span style={{ color: e.status === "accepted" ? "#859900" : e.status === "declined" ? "var(--color-error)" : "var(--color-accent)" }}>
+              <span style={{ color: e.status === "accepted" ? "var(--color-hue-green)" : e.status === "declined" ? "var(--color-error)" : "var(--color-accent)" }}>
                 {e.status === "accepted" ? `accepted · no. ${e.issue}` : e.status === "declined" ? "declined" : "with the editor"}
               </span>
               {sure === `withdraw:${e.paperId}` ? (

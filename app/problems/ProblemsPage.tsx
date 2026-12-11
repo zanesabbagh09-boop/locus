@@ -21,10 +21,11 @@ import { avatarsFor } from "@/lib/profile/avatar";
 import { FIELDS, fieldColor } from "@/lib/fields";
 import { listCredences, median, setCredence, type Credence } from "@/lib/social/credence";
 import { listProblems, poseProblem, settleProblem, slugFromLink, withdrawProblem, PROBLEM_COLORS, type Problem, type ProblemStatus } from "@/lib/social/problems";
+import { hueVar } from "@/lib/locus/dayColor";
 
 // \problems: the wall of open problems. A problem is an idea its author has posed as one: it has a number
 // (given once), a status stamped on it, and, once someone settles it, the paper that did and who wrote it.
-// Posing one here shares it as an idea too, so it is discussed and endorsed on Discover like any other.
+// Posing one here shares it as an idea too, so it is discussed and upvoted on Discover like any other.
 
 const STATUSES: ProblemStatus[] = ["open", "proved", "refuted"];
 const shortDate = (ms: number) => new Date(ms).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" }).toLowerCase();
@@ -32,7 +33,7 @@ const shortDate = (ms: number) => new Date(ms).toLocaleDateString("en-US", { mon
 // The status, stamped like ink.
 function Stamp({ status }: { status: ProblemStatus }) {
   return (
-    <span className="inline-block -rotate-2 border-2 px-2 py-0.5 font-mono text-[11px] uppercase leading-none tracking-[0.26em]" style={{ color: PROBLEM_COLORS[status], borderColor: PROBLEM_COLORS[status] }}>
+    <span className="inline-block -rotate-2 border-2 px-2 py-0.5 font-mono text-[11px] uppercase leading-none tracking-[0.26em]" style={{ color: hueVar(PROBLEM_COLORS[status]), borderColor: hueVar(PROBLEM_COLORS[status]) }}>
       {status}
     </span>
   );
@@ -182,7 +183,7 @@ function ProblemBox({
       {/* settled: by which paper, and whose */}
       {problem.status !== "open" && (
         <p className="mt-4 flex flex-wrap items-center gap-x-2.5 gap-y-1 border-t border-rule pt-4 text-[16px] text-soft">
-          <span className="font-mono text-[12.5px]" style={{ color: PROBLEM_COLORS[problem.status] }}>
+          <span className="font-mono text-[12.5px]" style={{ color: hueVar(PROBLEM_COLORS[problem.status]) }}>
             ∎ {problem.status}
           </span>
           {paper ? (
@@ -214,7 +215,7 @@ function ProblemBox({
               <div className="flex flex-wrap items-center gap-2 font-mono text-[12.5px]">
                 <span className="text-muted">it was</span>
                 {(["proved", "refuted"] as const).map((v) => (
-                  <button key={v} type="button" onClick={() => setVerdict(v)} aria-pressed={verdict === v} className="border px-2.5 py-1 transition-colors" style={verdict === v ? { color: PROBLEM_COLORS[v], borderColor: PROBLEM_COLORS[v] } : { color: "var(--color-faint)", borderColor: "var(--color-rule)" }}>
+                  <button key={v} type="button" onClick={() => setVerdict(v)} aria-pressed={verdict === v} className="border px-2.5 py-1 transition-colors" style={verdict === v ? { color: hueVar(PROBLEM_COLORS[v]), borderColor: hueVar(PROBLEM_COLORS[v]) } : { color: "var(--color-faint)", borderColor: "var(--color-rule)" }}>
                     {v}
                   </button>
                 ))}

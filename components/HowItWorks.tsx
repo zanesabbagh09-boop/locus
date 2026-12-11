@@ -5,6 +5,7 @@ import katex from "katex";
 import "katex/dist/katex.min.css";
 import Bloom3D from "@/components/Bloom3D";
 import { FIELDS, fieldHex } from "@/lib/fields";
+import { useFieldColors } from "@/lib/fieldColors";
 
 // What locus is, shown rather than told: the about page's compile demo, small.
 // A few lines of LaTeX type themselves; beside them the page typesets as they arrive (the heading once its
@@ -27,7 +28,7 @@ function Typed({ text }: { text: string }) {
     <>
       {text.split(/(\\[a-zA-Z]+|\\\[|\\\])/).map((piece, i) =>
         /^\\/.test(piece) ? (
-          <span key={i} className="text-[#268bd2]">
+          <span key={i} className="text-hue-blue">
             {piece}
           </span>
         ) : (
@@ -41,6 +42,7 @@ function Typed({ text }: { text: string }) {
 const STEP = "font-mono text-[12.5px] text-muted";
 
 export default function HowItWorks({ heading, note, actions, onHide }: { heading: string; note?: string; actions?: ReactNode; onHide?: () => void }) {
+  useFieldColors(); // (redraw in someone's own field colors when they change them)
   const [tick, setTick] = useState(SOURCE.length + 1); // typed characters, then the rest; starts finished (what the server draws)
   const root = useRef<HTMLDivElement>(null);
 

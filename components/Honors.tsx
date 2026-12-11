@@ -31,7 +31,7 @@ function Certificate({ honor, name, userId, onClose }: { honor: Honor; name: str
     const svg = sheet.current;
     if (!svg) return;
     const theme = getComputedStyle(document.documentElement);
-    const text = new XMLSerializer().serializeToString(svg).replace(/var\((--[\w-]+)\)/g, (_, v: string) => theme.getPropertyValue(v).trim() || "#002b36");
+    const text = new XMLSerializer().serializeToString(svg).replace(/var\((--[\w-]+)\)/g, (_, v: string) => theme.getPropertyValue(v).trim() || "#000");
     const link = document.createElement("a");
     link.href = URL.createObjectURL(new Blob([text], { type: "image/svg+xml" }));
     link.download = `locus-${honor.key}.svg`;
@@ -148,8 +148,8 @@ export default function Honors({
     return [
       { key: "first-paper", title: "A First Paper", why: "for publishing a first paper", earned: papers.length >= 1, when: byDate[0]?.publishedAt },
       { key: "five-papers", title: "Five Papers", why: "for publishing five papers", earned: papers.length >= 5, when: byDate[4]?.publishedAt },
-      { key: "endorsed", title: "Ten Endorsements", why: "for work ten readers endorsed", earned: endorsements >= 10 },
-      { key: "the-book", title: "A Page in The Book", why: "for a theorem readers endorsed", earned: !!inBook, when: inBook?.publishedAt },
+      { key: "endorsed", title: "Ten Upvotes", why: "for work ten readers upvoted", earned: endorsements >= 10 },
+      { key: "the-book", title: "A Page in The Book", why: "for a theorem readers upvoted", earned: !!inBook, when: inBook?.publishedAt },
       {
         key: "named",
         title: named && namedEnv?.kind === "theorem" ? resultName(named.authorName, namedEnv.env) : "A Named Result",

@@ -108,7 +108,7 @@ function DocumentBox({ row, now, onDuplicate, onDelete }: { row: Row; now: numbe
         </Link>
         {slug ? (
           <Link href={`/p/${slug}`} className="flex items-center gap-2 font-mono text-[12.5px] text-soft underline-offset-4 transition-colors hover:text-paper hover:underline">
-            <span className="h-1.5 w-1.5 rounded-full bg-[#859900]" />
+            <span className="h-1.5 w-1.5 rounded-full bg-hue-green" />
             published · read it →
           </Link>
         ) : (
@@ -154,7 +154,7 @@ function SavedBox({ post, onUnsave }: { post: SavedPost; onUnsave: () => void })
           <span style={{ color: fieldColor(field) }}>{field.toLowerCase()}</span>
           <span className="text-muted">]</span>
         </span>
-        <span className="shrink-0 text-muted">saved {shortDate(post.at)}</span>
+        <span className="shrink-0 text-muted">added {shortDate(post.at)}</span>
       </div>
       {post.kind === "paper" ? (
         <>
@@ -196,7 +196,7 @@ export default function LibraryPage() {
   const [now, setNow] = useState(0); // when the list was read: "3 hours ago" counts back from here
   const [show, setShow] = useState<"all" | "drafts" | "published" | "saved">("all");
   const [owner, setOwner] = useState<{ id: string; name: string } | null>(null); // whose library (signed in): for the bookplate
-  const [savedPosts, setSavedPosts] = useState<SavedPost[]>([]); // papers and ideas you saved on Discover
+  const [savedPosts, setSavedPosts] = useState<SavedPost[]>([]); // papers and ideas you kept to read later, on Discover
   const [importing, setImporting] = useState(false);
   const [arxiv, setArxiv] = useState(""); // an arXiv link or number, to import
   const [importNote, setImportNote] = useState<{ text: string; error?: boolean } | null>(null);
@@ -512,7 +512,7 @@ export default function LibraryPage() {
               <div className="flex min-w-0 flex-1 items-center gap-5 overflow-x-auto py-3.5 [scrollbar-width:none] sm:pl-5 [&::-webkit-scrollbar]:hidden">
                 {(signedIn ? (["all", "drafts", "published", "saved"] as const) : (["all", "drafts", "published"] as const)).map((t) => (
                   <button key={t} type="button" aria-pressed={show === t} onClick={() => setShow(t)} className={`${TAB} ${show === t ? "text-paper underline decoration-2" : "text-muted hover:text-paper"}`}>
-                    {t} <span className="font-mono text-[13px] font-normal text-muted">{t === "all" ? count : t === "published" ? published : t === "saved" ? savedPosts.length : count - published}</span>
+                    {t === "saved" ? "read later" : t} <span className="font-mono text-[13px] font-normal text-muted">{t === "all" ? count : t === "published" ? published : t === "saved" ? savedPosts.length : count - published}</span>
                   </button>
                 ))}
                 <span className={`ml-auto flex shrink-0 items-center gap-3 font-mono text-[12.5px] text-muted ${show === "saved" ? "invisible" : ""}`}>
@@ -529,11 +529,11 @@ export default function LibraryPage() {
             {show === "saved" ? (
               savedPosts.length === 0 ? (
                 <div className="mt-8 border-l-2 border-rule-strong py-1 pl-5">
-                  <p className="text-[17px] text-soft">Nothing saved yet.</p>
-                  <p className={`mt-1 ${HINT}`}>% press the ribbon under a paper or an idea on \discover, and it&apos;s kept here. only you can see what you save.</p>
+                  <p className="text-[17px] text-soft">Nothing to read later yet.</p>
+                  <p className={`mt-1 ${HINT}`}>% press the bookmark under a paper or an idea on \discover, and it&apos;s kept here. only you can see this list.</p>
                 </div>
               ) : savedListed.length === 0 ? (
-                <p className={`py-10 ${HINT}`}>% nothing saved matches “{query.trim()}”.</p>
+                <p className={`py-10 ${HINT}`}>% nothing to read later matches “{query.trim()}”.</p>
               ) : (
                 <div className="mt-5 grid items-stretch gap-4 md:grid-cols-2">
                   {savedListed.map((post) => (

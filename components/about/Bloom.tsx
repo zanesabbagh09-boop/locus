@@ -1,7 +1,9 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { FIELDS, fieldHex } from "@/lib/fields";
+import { FIELDS, fieldHex, fieldMark, fieldTextHex } from "@/lib/fields";
+import { FIELD_COLORS_CHANGED } from "@/lib/fieldColors";
+import { isDay } from "@/lib/useTheme";
 import { makeBloom, STORY, storyStep, type BloomColors } from "@/components/about/bloomEngine";
 import { useCalm } from "@/components/about/Player";
 
@@ -10,7 +12,7 @@ import { useCalm } from "@/components/about/Player";
 // leans a little toward your pointer, and people who prefer less motion see the open flower, still.
 
 const CAPTIONS = [
-  "a locus: every point the same distance from one center.",
+  "a locus: every point where r = cos 5θ.",
   "change the rule to r = |cos 4θ|, and the locus changes with it.",
   "lift it off the page…",
   "…and it blooms. eight petals, one for each field. drag it.",
@@ -51,16 +53,19 @@ export default function Bloom() {
     // Theme colors, read again whenever the theme flips.
     let colors: BloomColors;
     const readColors = () => {
+      const day = isDay();
       const css = getComputedStyle(document.documentElement);
       const v = (name: string, fallback: string) => css.getPropertyValue(name).trim() || fallback;
       colors = {
-        fields: FIELDS.map(fieldHex),
+        fields: FIELDS.map((f) => fieldHex(f, day)),
+        text: FIELDS.map((f) => fieldTextHex(f, day)), // (day: the field names a step deeper, to read on white)
         names: NAMES,
-        accent: v("--color-accent", "#ffc53d"),
-        bright: v("--color-bright", "#fdf6e3"),
-        faint: v("--color-faint", "#586e75"),
-        ink: v("--color-ink", "#002b36"),
-        mono: v("--font-cm-mono", "ui-monospace, monospace"),
+        accent: v("--color-accent", "#ffffff"),
+        bright: v("--color-bright", "#ffffff"),
+        faint: v("--color-faint", "#616161"),
+        ink: v("--color-ink", "#000000"),
+        mono: v("--font-plex", "ui-monospace, monospace"),
+        day,
       };
     };
     readColors();
@@ -131,6 +136,11 @@ export default function Bloom() {
       if (!running()) paint();
     });
     theme.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
+    const recolor = () => {
+      readColors();
+      if (!running()) paint();
+    };
+    window.addEventListener(FIELD_COLORS_CHANGED, recolor); // someone's own field colors, chosen in \settings
     document.fonts?.ready.then(() => {
       if (gone) return;
       readColors();
@@ -177,6 +187,7 @@ export default function Bloom() {
       size.disconnect();
       seen.disconnect();
       theme.disconnect();
+      window.removeEventListener(FIELD_COLORS_CHANGED, recolor);
       document.removeEventListener("visibilitychange", visibility);
       wrap.removeEventListener("pointerdown", grab);
       wrap.removeEventListener("pointerup", release);
@@ -206,7 +217,7 @@ export default function Bloom() {
           ref={canvasRef}
           className="absolute inset-0 h-full w-full"
           role="img"
-          aria-label="A flower drawn in points. They gather into the locus mark, twelve points around a center; slide onto the rose curve r = |cos 4θ|; then lift into a flower with eight petals, one for each field on locus."
+          aria-label="A flower drawn in points. They gather into the locus mark, the five-petalled rose r = cos 5θ; slide onto the rose curve r = |cos 4θ|; then lift into a flower with eight petals, one for each field on locus."
         />
       </div>
       <div className="flex items-start justify-between gap-4">
@@ -240,7 +251,7 @@ export default function Bloom() {
       <ul className="flex flex-wrap gap-x-4 gap-y-1 font-mono text-[11.5px] sm:hidden" aria-label="the petals">
         {FIELDS.map((f) => (
           <li key={f} className="flex items-center gap-1.5 text-muted">
-            <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full" style={{ background: fieldHex(f) }} />
+            <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full" style={{ background: fieldMark(f) }} />
             {f.toLowerCase()}
           </li>
         ))}

@@ -2,7 +2,10 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { FIELDS, fieldColor, fieldHex } from "@/lib/fields";
+import { FIELDS, fieldHex, fieldMark } from "@/lib/fields";
+import { dayInk } from "@/lib/locus/dayColor";
+import { useFieldColors } from "@/lib/fieldColors";
+import { isDay, useTheme } from "@/lib/useTheme";
 
 // The discover map: every paper, section and idea on a timeline.
 // Each field is a stream of glowing dots running left → right through time. The streams start close together
@@ -210,7 +213,8 @@ export default function PointCloud({ items, activeField, onPickField }: { items:
 
   // Shorter on phones, and when there are only a few posts (so they don't float in empty space).
   const h = w < 640 || items.length <= 12 ? 330 : 440;
-  const map = useMemo(() => (w > 0 && items.length > 0 ? layout(items, w, h) : null), [items, w, h]);
+  const hues = useFieldColors(); // (someone's own field colors: lay the dots out again in them)
+  const map = useMemo(() => (w > 0 && items.length > 0 ? layout(items, w, h) : null), [items, w, h, hues]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // How far the intro has played: dots sweep in left → right, then the climb draws itself.
   const anim = useRef({ forMap: null as Layout | null, target: -1, reveal: 0, climb: 0 });
@@ -240,13 +244,14 @@ export default function PointCloud({ items, activeField, onPickField }: { items:
       a.climb = still ? 1 : 0;
     }
 
+    const day = isDay();
     const css = getComputedStyle(document.documentElement);
     const v = (name: string, fallback: string) => css.getPropertyValue(name).trim() || fallback;
-    const BRIGHT = v("--color-bright", "#fdf6e3");
-    const FAINT = v("--color-faint", "#586e75");
-    const MUTED = v("--color-muted", "#839496");
-    const mono = v("--font-cm-mono", "ui-monospace, monospace");
-    const tone = (hex: string) => hex; // field colors as they are (both themes are dark)
+    const BRIGHT = v("--color-bright", "#ffffff");
+    const FAINT = v("--color-faint", "#616161");
+    const MUTED = v("--color-muted", "#9e9e9e");
+    const mono = v("--font-plex", "ui-monospace, monospace");
+    const tone = (hex: string) => (day ? dayInk(hex) : hex); // day: the field's day color (lib/locus/dayColor.ts)
 
     // Who is connected to the lit post: itself, the ideas built on it, the paper it builds on.
     const related = new Set<number>([target]);
@@ -326,7 +331,7 @@ export default function PointCloud({ items, activeField, onPickField }: { items:
         ctx.globalAlpha = alpha;
         ctx.fillStyle = tone(d.hex);
         ctx.shadowColor = d.hex;
-        ctx.shadowBlur = d.section ? 0 : 10;
+        ctx.shadowBlur = d.section || day ? 0 : 10; // (a glow is light: none in day)
         ctx.beginPath();
         ctx.arc(d.x, d.y, d.r, 0, Math.PI * 2);
         ctx.fill();
@@ -382,7 +387,7 @@ export default function PointCloud({ items, activeField, onPickField }: { items:
       }
       if (c < 1) return;
       ctx.shadowColor = BRIGHT;
-      ctx.shadowBlur = 8;
+      ctx.shadowBlur = day ? 0 : 8;
       ctx.beginPath();
       ctx.arc(x1, TOP + 0.5, 3.4, 0, Math.PI * 2);
       ctx.fill();
@@ -473,6 +478,7 @@ export default function PointCloud({ items, activeField, onPickField }: { items:
 
 // Legend: one dot per field, with how many posts it has. Click to show only that field. (The nebula uses it too.)
 export function FieldLegend({ items, activeField, onPickField }: { items: CloudItem[]; activeField: string; onPickField: (field: string) => void }) {
+  const day = useTheme() === "white"; // (no glow round the dots in day)
   const fields = FIELDS.filter((f) => items.some((i) => i.field === f));
   const counts: Record<string, number> = {};
   for (const i of items) counts[i.field] = (counts[i.field] ?? 0) + 1;
@@ -485,7 +491,7 @@ export function FieldLegend({ items, activeField, onPickField }: { items: CloudI
         const on = activeField === "ALL" || activeField === f;
         return (
           <button key={f} type="button" aria-pressed={activeField === f} onClick={() => onPickField(activeField === f ? "ALL" : f)} className="group flex items-center gap-2">
-            <span aria-hidden="true" className="h-2 w-2 rounded-full transition-opacity" style={{ background: fieldColor(f), boxShadow: `0 0 8px ${fieldHex(f)}`, opacity: on ? 1 : 0.3 }} />
+            <span aria-hidden="true" className="h-2 w-2 rounded-full transition-opacity" style={{ background: fieldMark(f), boxShadow: day ? undefined : `0 0 8px ${fieldMark(f)}`, opacity: on ? 1 : 0.3 }} />
             <span className={on ? "text-soft group-hover:text-paper" : "text-muted group-hover:text-soft"}>{f.toLowerCase()}</span>
             <span className="text-muted">{counts[f]}</span>
           </button>

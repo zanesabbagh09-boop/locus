@@ -23,7 +23,7 @@ const RESEND_AFTER = 30; // seconds before you can ask for another code
 const never = () => () => {};
 const cameBackWithError = () => new URLSearchParams(window.location.search).has("error");
 
-const WITH_ACCOUNT = ["your documents, on every device", "publish papers and share ideas", "endorse, comment, build on, follow"];
+const WITH_ACCOUNT = ["your documents, on every device", "publish papers and share ideas", "upvote, comment, build on, follow"];
 
 export default function SignInPage() {
   const returnedWithError = useSyncExternalStore(never, cameBackWithError, () => false);

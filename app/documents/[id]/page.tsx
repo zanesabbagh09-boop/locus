@@ -11,7 +11,7 @@ import { lineExtent, lineToPdf, parseSyncTex, pdfToLine, type PdfSpot, type Sync
 import { BIB_FILE, bibAuthors, bibForCompile, bibPlain, bibliographyHooks, parseBibtex } from "@/lib/references/bibtex";
 import ReferencesPanel from "@/components/ReferencesPanel";
 import { readTexLog } from "@/lib/compiler/texErrors";
-import LogoMark from "@/components/LogoMark";
+import LocusMark from "@/components/LocusMark";
 import GraphsPanel from "@/components/GraphsPanel";
 import ChemistryPanel from "@/components/ChemistryPanel";
 import ImagesPanel from "@/components/ImagesPanel";
@@ -32,7 +32,7 @@ import { CIRCUITIKZ_PREAMBLE, EXAMPLE_CIRCUIT, HAS_CIRCUITIKZ, type Circuit } fr
 import { USES_CHEMFIG, loadTexHelper } from "@/lib/tex/helpers";
 import type { CompileInput } from "@/lib/compiler";
 import { findGraphInSource, replaceGraphInSource, removeGraphFromSource } from "@/lib/graphs/paper";
-import { fieldHex } from "@/lib/fields";
+import { fieldColor, fieldHex } from "@/lib/fields";
 import Wordmark from "@/components/Wordmark";
 import { compiler } from "@/lib/compiler";
 import PdfViewer from "@/components/PdfViewer";
@@ -43,6 +43,7 @@ import { useParams } from "next/navigation";
 import { documentStore, type TheoremDocument } from "@/lib/documents";
 import { useTheme } from "@/lib/useTheme";
 import { useEditorPrefs } from "@/lib/editorPrefs";
+import { useFieldColors } from "@/lib/fieldColors";
 
 
 
@@ -108,8 +109,8 @@ function Meta({ label, after, children }: { label: ReactNode; after?: ReactNode;
     </div>
   );
 }
-const META_INPUT = "w-full border border-rule bg-transparent px-3 py-2 font-serif text-[15px] text-paper outline-none transition-colors placeholder:text-muted focus:border-accent";
-const CMD = "text-[#268bd2]"; // the editor's color for \commands
+const META_INPUT = "w-full border border-rule bg-transparent px-3 py-2 text-[15px] text-paper outline-none transition-colors placeholder:text-muted focus:border-accent";
+const CMD = "text-hue-blue"; // the editor's color for \commands
 const HEAD_BTN = "border border-rule px-3 py-1.5 font-mono text-[13px] text-soft transition-colors hover:border-accent hover:text-accent";
 const MENU_ITEM = "px-3 py-2 text-left font-mono text-[13px] text-soft transition-colors hover:bg-panel hover:text-paper";
 const EDITOR_TABS = [
@@ -136,6 +137,7 @@ const PDF_WIDTH = 42; // the PDF's share of the width, in percent, until the div
 const NO_PACKAGE = { line: "", test: /^/ }; // for snippets that need nothing loaded (a \cite)
 
 function ArticlePage() {
+  useFieldColors(); // (redraw in someone's own field colors when they change them)
   const theme = useTheme();
   const prefs = useEditorPrefs(); // which optional tabs (chemistry, physics) are turned on in \settings
   const [code, setCode] = useState(starterCode);
@@ -407,9 +409,9 @@ const latestShowRef = useRef<(line?: number, quiet?: boolean) => void>(() => {})
 const latestFocusRef = useRef<() => void>(() => {});
 const editorRef = useRef<MonacoEditor.IStandaloneCodeEditor | null>(null);
 const loadedSourceRef = useRef<string | null>(null); // a loaded draft waiting for the editor to mount
-// The site's typewriter font (Computer Modern) for the code. Read from the page's CSS once, in the browser.
+// The site's mono (IBM Plex Mono) for the code. Read from the page's CSS once, in the browser.
 const monoFont = useMemo(
-  () => (typeof document === "undefined" ? "" : getComputedStyle(document.documentElement).getPropertyValue("--font-cm-mono").trim()) || "ui-monospace, monospace",
+  () => (typeof document === "undefined" ? "" : getComputedStyle(document.documentElement).getPropertyValue("--font-plex").trim()) || "ui-monospace, monospace",
   [],
 );
 const monacoRef = useRef<Monaco | null>(null);
@@ -745,13 +747,13 @@ useEffect(() => {
               {"\\library"}
             </Link>
             <span className="hidden text-muted md:inline">/</span>
-            <span className="truncate font-serif text-[15px] text-soft">{title.trim() || "untitled"}</span>
+            <span className="truncate text-[15px] text-soft">{title.trim() || "untitled"}</span>
           </nav>
         </div>
 
         <div className="flex shrink-0 items-center gap-2">
           <span className="mr-1 flex items-center gap-2 font-mono text-xs text-muted md:mr-2" aria-live="polite" title={saveLabel}>
-            <span className={`h-1.5 w-1.5 rounded-full ${saving ? "animate-pulse bg-accent" : "bg-[#859900]"}`} />
+            <span className={`h-1.5 w-1.5 rounded-full ${saving ? "animate-pulse bg-accent" : "bg-hue-green"}`} />
             <span className="hidden md:inline">{saveLabel}</span>
           </span>
           <button
@@ -913,14 +915,14 @@ useEffect(() => {
               <input value={author} onChange={(e) => setAuthor(e.target.value)} placeholder="Your Name" className={META_INPUT} />
             </Meta>
             <Meta
-              label={<><span className="text-[#859900]">\begin</span><span className="text-muted">{"{"}</span><span className="text-[#6c71c4]">abstract</span><span className="text-muted">{"}"}</span></>}
-              after={<><span className="text-[#859900]">\end</span><span className="text-muted">{"{"}</span><span className="text-[#6c71c4]">abstract</span><span className="text-muted">{"}"}</span></>}
+              label={<><span className="text-hue-green">\begin</span><span className="text-muted">{"{"}</span><span className="text-hue-violet">abstract</span><span className="text-muted">{"}"}</span></>}
+              after={<><span className="text-hue-green">\end</span><span className="text-muted">{"{"}</span><span className="text-hue-violet">abstract</span><span className="text-muted">{"}"}</span></>}
             >
               <textarea value={abstract} onChange={(e) => setAbstract(e.target.value)} placeholder="Summarize your article..." rows={5} className={`${META_INPUT} resize-y text-[14px] leading-6`} />
             </Meta>
             <Meta label={<><span className={CMD}>\field</span><span className="text-muted"> % where it shows up on discover</span></>}>
               <span className="relative block">
-                <span aria-hidden="true" className="pointer-events-none absolute left-3 top-1/2 h-2 w-2 -translate-y-1/2 rounded-full" style={{ background: field ? fieldHex(field) : "transparent", border: field ? "none" : "1px solid var(--color-faint)" }} />
+                <span aria-hidden="true" className="pointer-events-none absolute left-3 top-1/2 h-2 w-2 -translate-y-1/2 rounded-full" style={{ background: field ? fieldColor(field) : "transparent", border: field ? "none" : "1px solid var(--color-faint)" }} />
                 <select value={field} onChange={(e) => setField(e.target.value)} className="w-full appearance-none border border-rule bg-ink py-2 pl-8 pr-8 font-mono text-[13px] text-paper outline-none transition-colors focus:border-accent">
                   <option value="">choose a field</option>
                   <option value="Mathematics">mathematics</option>
@@ -1058,7 +1060,7 @@ useEffect(() => {
     <Editor
       height="100%"
       language="latex"
-      theme={theme === "black" ? "locus-black" : "locus-night"}
+      theme={theme === "white" ? "locus-white" : "locus-black"}
       beforeMount={(monaco) => {
         setupLatex(monaco);
         registerCompletion(monaco);
@@ -1149,7 +1151,7 @@ useEffect(() => {
                 </button>
               ) : (
                 <span className="flex items-center gap-1.5">
-                  <span className={`h-1.5 w-1.5 rounded-full ${pdfUrl ? "bg-[#859900]" : "bg-rule-strong"}`} />
+                  <span className={`h-1.5 w-1.5 rounded-full ${pdfUrl ? "bg-hue-green" : "bg-rule-strong"}`} />
                   {pdfUrl ? "compiles" : "not compiled yet"}
                 </span>
               )}
@@ -1237,7 +1239,7 @@ useEffect(() => {
             ) : !problem ? (
               <div className="absolute inset-0 flex items-center justify-center p-8">
                 <div className="flex aspect-[8.5/11] w-full max-w-[340px] flex-col items-center justify-center gap-4 border border-dashed border-rule-strong px-8 text-center">
-                  <LogoMark size={34} className={`text-accent ${isCompiling || !draftLoaded ? "animate-[spin_5s_linear_infinite]" : "opacity-60"}`} />
+                  <LocusMark size={34} className={`text-accent ${isCompiling || !draftLoaded ? "animate-[spin_5s_linear_infinite]" : "opacity-60"}`} />
                   <p className="font-mono text-[13px] text-soft">{isCompiling || !draftLoaded ? "\\compiling" : "\\pdf"}</p>
                   <p className="font-mono text-[12px] leading-5 text-muted">
                     {isCompiling ? "the first compile downloads the TeX engine (about 17 MB). after that it's quick." : "your pdf shows up here as you write."}

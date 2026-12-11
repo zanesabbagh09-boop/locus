@@ -37,11 +37,11 @@ export default function DiscoverSidebar({
   const score = (p: SidebarPost) => endorsements[postKey(p.kind, p.id)]?.count ?? 0;
   const talk = (p: SidebarPost) => comments[postKey(p.kind, p.id)] ?? 0;
 
-  // Trending: this week's posts by endorsements, then comments. A quiet week shows the newest.
+  // Trending: this week's posts by upvotes, then comments. A quiet week shows the newest.
   const recent = posts.filter((p) => Date.now() - p.date < WEEK);
   const trending = (recent.some((p) => score(p) + talk(p) > 0) ? [...recent].sort((a, b) => score(b) - score(a) || talk(b) - talk(a)) : [...posts]).slice(0, 5);
 
-  // Authors to follow: people you don't follow yet, by endorsements their work has received.
+  // Authors to follow: people you don't follow yet, by upvotes their work has received.
   const byAuthor = new Map<string, { id: string; name: string; field: string; endorsed: number }>();
   for (const p of posts) {
     if (p.authorId === me || followees.has(p.authorId)) continue;

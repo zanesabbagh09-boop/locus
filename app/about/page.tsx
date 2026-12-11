@@ -58,7 +58,7 @@ const SECTIONS = [
 // The rooms: what each is, in a line. [command, where it lives (if it has a page), what it is]
 const ROOMS: [string, string | null, string][] = [
   ["\\locus", "/locus", "the locus of everything: every paper, theorem, idea, problem, journal and person as one map, drawn as a single plant of light. turn it, search it, watch it grow."],
-  ["\\thebook", "/book", "every theorem published here that a reader has endorsed, a chapter for each field. a result others build on earns its author's name."],
+  ["\\thebook", "/book", "every theorem published here that a reader has upvoted, a chapter for each field. a result others build on earns its author's name."],
   ["\\problems", "/problems", "things people can state but can't settle. each gets a number and keeps it. settle one in a paper and the paper goes on it."],
   ["\\replay", null, "any paper can be played back: its source types itself on the left while the page typesets on the right. the button is on every paper."],
   ["\\margin", null, "the margins of a paper are open. press a page's right edge to leave a note there, in 140 characters. fermat's was too narrow too."],

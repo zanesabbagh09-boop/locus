@@ -186,7 +186,7 @@ function ProfileContent() {
     const svg = document.querySelector<SVGSVGElement>("[data-crest] svg");
     if (!svg) return;
     const theme = getComputedStyle(document.documentElement);
-    const text = new XMLSerializer().serializeToString(svg).replace(/var\((--[\w-]+)\)/g, (_, name: string) => theme.getPropertyValue(name).trim() || "#002b36");
+    const text = new XMLSerializer().serializeToString(svg).replace(/var\((--[\w-]+)\)/g, (_, name: string) => theme.getPropertyValue(name).trim() || "#000");
     const link = document.createElement("a");
     link.href = URL.createObjectURL(new Blob([text.replace(/width="\d+" height="\d+"/, 'width="512" height="512"')], { type: "image/svg+xml" }));
     link.download = "crest.svg";
@@ -293,9 +293,9 @@ function ProfileContent() {
             {plant !== 0 && (
               <figure className="relative mb-10 border border-rule bg-ink">
                 <MiniLocus who={id} mode="embed" detail={0.45} speed={0.6} pose={PLANT_VIEW} onReady={setPlant} waiting="% growing their plant…" className="h-[260px] w-full sm:h-[300px]" />
-                <figcaption className="pointer-events-none absolute inset-x-0 bottom-0 flex items-end justify-between gap-4 px-4 py-3 font-mono text-[11.5px] text-[#93a1a1]">
+                <figcaption className="pointer-events-none absolute inset-x-0 bottom-0 flex items-end justify-between gap-4 px-4 py-3 font-mono text-[11.5px] text-soft">
                   <span>% {mine ? "your" : "their"} plant: everything {mine ? "you've" : `${data.name.split(" ")[0]} has`} made here. drag to turn it.</span>
-                  <Link href={`/locus?who=${id}`} className="pointer-events-auto shrink-0 text-[#ffc53d] underline-offset-4 hover:underline">
+                  <Link href={`/locus?who=${id}`} className="pointer-events-auto shrink-0 text-accent underline-offset-4 hover:underline">
                     find it on \locus →
                   </Link>
                 </figcaption>
@@ -365,7 +365,7 @@ function ProfileContent() {
               {[
                 [data.papers.length, data.papers.length === 1 ? "paper" : "papers"],
                 [data.ideas.length, data.ideas.length === 1 ? "idea" : "ideas"],
-                [sum(data.votes), "endorsements"],
+                [sum(data.votes), "upvotes"],
                 [sum(data.talk), "comments received"],
                 [followers?.length ?? "…", "followers"],
                 [following?.length ?? "…", "following"],
@@ -419,7 +419,7 @@ function ProfileContent() {
                   sort
                   {(["newest", "endorsed"] as const).map((s) => (
                     <button key={s} type="button" aria-pressed={sort === s} onClick={() => setSort(s)} className={sort === s ? "text-accent" : "hover:text-paper"}>
-                      {s === "endorsed" ? "most endorsed" : s}
+                      {s === "endorsed" ? "most upvoted" : s}
                     </button>
                   ))}
                 </span>
@@ -438,7 +438,7 @@ function ProfileContent() {
                             <span className="text-muted">[</span>
                             <span style={{ color: fieldColor(p.field) }}>{p.field.toLowerCase()}</span>
                             <span className="text-muted">]</span>
-                            {best?.id === p.id && <span className="ml-3 text-accent">★ most endorsed</span>}
+                            {best?.id === p.id && <span className="ml-3 text-accent">★ most upvoted</span>}
                           </span>
                           <span className="shrink-0 text-muted">{shortDate(p.publishedAt)}</span>
                         </p>
@@ -449,7 +449,7 @@ function ProfileContent() {
                         </h2>
                         {(p.abstract || p.excerpt) && <MathText inline text={p.abstract || p.excerpt} className="mt-2 line-clamp-3 text-[15.5px] leading-7 text-soft" />}
                         <p className="mt-auto flex flex-wrap items-center gap-x-5 pt-3.5 font-mono text-[12.5px] text-muted">
-                          <span>{voteOf("paper", p.id)} endorsements</span>
+                          <span>{voteOf("paper", p.id)} upvotes</span>
                           <span>{talkOf("paper", p.id)} comments</span>
                           <Link href={`/p/${p.slug}`} className={`ml-auto text-[13px] text-accent ${LINK}`}>
                             read →
@@ -483,13 +483,13 @@ function ProfileContent() {
                           {on && (
                             <p className="mt-2.5 truncate font-mono text-[12px] text-muted">
                               ↳ builds on{" "}
-                              <Link href={`/p/${on.slug}`} className={`font-serif text-[15px] italic text-soft ${LINK}`}>
+                              <Link href={`/p/${on.slug}`} className={`text-[15px] italic text-soft ${LINK}`}>
                                 <MathText inline text={on.title} />
                               </Link>
                             </p>
                           )}
                           <p className="mt-auto flex flex-wrap items-center gap-x-5 pt-3.5 font-mono text-[12.5px] text-muted">
-                            <span>{voteOf("idea", i.id)} endorsements</span>
+                            <span>{voteOf("idea", i.id)} upvotes</span>
                             <span>{talkOf("idea", i.id)} comments</span>
                             <Link href={`/#post-${i.id}`} className={`ml-auto text-[13px] text-accent ${LINK}`}>
                               see it in the feed →
