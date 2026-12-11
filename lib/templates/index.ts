@@ -7,7 +7,7 @@ import type { DesignSettings } from "@/lib/design/buildCompileInput";
 import { DEFAULT_DESIGN, DEFAULT_METADATA } from "@/lib/documents/defaults";
 import type { TheoremDocument } from "@/lib/documents/types";
 
-export type TemplateGroup = "papers" | "coursework" | "writing";
+export type TemplateGroup = "papers" | "coursework" | "writing"; // as the templates below are written (kept as is)
 export type Template = {
   id: string; // also its preview: /templates/<id>.png
   name: string;
@@ -21,7 +21,12 @@ export type Template = {
   source: string;
 };
 
-export const TEMPLATE_GROUPS: TemplateGroup[] = ["papers", "coursework", "writing"];
+// What a reader sees: two kinds (not three). Papers and writing are one kind, "papers"; the old values are mapped here, so the
+// data never has to change. Each kind has a color (--color-kind-*, in globals.css) and a shape, so color is never
+// the only difference: papers a square, coursework a triangle.
+export type TemplateKind = "papers" | "coursework";
+export const TEMPLATE_KINDS: TemplateKind[] = ["papers", "coursework"];
+export const kindOf = (t: Pick<Template, "group">): TemplateKind => (t.group === "coursework" ? "coursework" : "papers");
 
 // A new document from a template, not saved yet: call documentStore.save(doc) to keep it.
 export function documentFromTemplate(t: Template, author = DEFAULT_METADATA.author): TheoremDocument {
