@@ -3,7 +3,7 @@ import { knownMissing, noTable, rememberMissing } from "@/lib/supabase/missing";
 
 // Credence: how likely each person thinks an open problem's statement is true, from 0 to 100.
 // One number per person per problem, changeable any time while the problem is open. The wall shows the
-// room's spread and its middle. The table is in scripts/sql/academy.sql.
+// room's spread and its middle. The table is in supabase/migrations/20261203000000_academy.sql.
 
 export type Credence = { problemNo: number; userId: string; credence: number };
 

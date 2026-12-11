@@ -5,7 +5,7 @@ import type { PresentState } from "@/components/PaperPresent";
 
 // Seminars: a talk on a paper at a set time. The host gives it with \present; everyone in the room sees the
 // host's screen (the same page, the same half, the laser), a count of who's there, and a queue of questions
-// anyone can add to and vote up. The time and the host are a row in a table (scripts/sql/garden.sql); the room
+// anyone can add to and vote up. The time and the host are a row in a table (supabase/migrations/20261204000000_garden.sql); the room
 // itself is live only (a broadcast: nothing said in it is stored). Until the table exists, seminars are off.
 
 export type Seminar = {

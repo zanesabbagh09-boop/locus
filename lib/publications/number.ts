@@ -1,5 +1,5 @@
 // A paper's number: "locus, no. 143". Papers are numbered in the order they were first published.
-// With the serial_no column (section 5 of scripts/sql/rooms.sql, run once in Supabase's SQL editor) a number
+// With the serial_no column (section 5 of supabase/migrations/20261202000000_rooms.sql, run once in Supabase's SQL editor) a number
 // is permanent: it never changes and is never reused. Until then it's the paper's place in the order of
 // publication, which is the same number unless an earlier paper has since been unpublished.
 import { createClient } from "@/lib/supabase/client";

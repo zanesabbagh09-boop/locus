@@ -306,7 +306,7 @@ export async function getPaperSource(slug: string): Promise<string | null> {
 
 // Citations between papers here. When a paper is published, every link to another locus paper in its source
 // or its references (locus.pub/p/<slug>: what "copy BibTeX" writes) is saved in its cites column, so the
-// cited paper can list who cites it. The column (run once in Supabase's SQL editor: scripts/sql/academy.sql):
+// cited paper can list who cites it. The column (run once in Supabase's SQL editor: supabase/migrations/20261203000000_academy.sql):
 //   alter table publications add column if not exists cites text[] not null default '{}';
 let citesColumn = true;
 const HOSTS = [...new Set([SITE_URL.replace(/^https?:\/\//, ""), "locus.pub"])];

@@ -1,6 +1,6 @@
 -- locus, part two: journals, referee reports, credence on open problems, paper versions, and citations
 -- between papers. Paste the whole file into Supabase's SQL editor and run it. Safe to run more than once.
--- Run scripts/sql/rooms.sql first (credence hangs off its problems table).
+-- Run supabase/migrations/20261202000000_rooms.sql first (credence hangs off its problems table).
 -- Each table ends with its GRANT lines: the site can't see a new table until it has been granted.
 
 -- 1. Journals ---------------------------------------------------------------------------------

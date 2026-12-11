@@ -3,7 +3,7 @@ import { knownMissing, noTable, rememberMissing } from "@/lib/supabase/missing";
 
 // Versions. Every time a paper is published or updated, that state is kept: its PDF (a frozen copy), its
 // source, and one line from the author on what changed. Readers can open any earlier version and see exactly
-// what changed in the source between two of them. The table is in scripts/sql/academy.sql.
+// what changed in the source between two of them. The table is in supabase/migrations/20261203000000_academy.sql.
 // A paper first published before versions were kept starts its history at v2 (its v1 wasn't kept).
 
 export type PaperVersion = { version: number; note: string; title: string; pdfUrl: string; createdAt: number };

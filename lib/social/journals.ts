@@ -4,7 +4,7 @@ import { knownMissing, noTable, rememberMissing } from "@/lib/supabase/missing";
 
 // Journals. Anyone can found one and sit as its editor. Authors submit their published papers; the editor
 // accepts them into the current issue (or declines), and opens the next issue when one is full.
-// A paper can appear in more than one journal. The tables are in scripts/sql/academy.sql.
+// A paper can appear in more than one journal. The tables are in supabase/migrations/20261203000000_academy.sql.
 
 export type Journal = {
   id: string;

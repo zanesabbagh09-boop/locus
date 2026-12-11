@@ -2,7 +2,7 @@ import { createClient } from "@/lib/supabase/client";
 import { knownMissing, noTable, rememberMissing } from "@/lib/supabase/missing";
 
 // The gazette by email: are you on the list, and getting on and off it. The list is one table
-// (scripts/sql/gazette.sql); until it exists this is off and the gazette page doesn't mention email.
+// (supabase/migrations/20261205000000_gazette.sql); until it exists this is off and the gazette page doesn't mention email.
 // You subscribe with the address your account signed in with, so nobody can sign someone else up.
 
 export type GazetteMail = "off" | "signed-out" | "no" | "yes";

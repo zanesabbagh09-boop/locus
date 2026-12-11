@@ -4,7 +4,7 @@ import { loadLocus } from "@/lib/locus/data";
 import { SITE_URL } from "@/lib/site";
 
 // The Monday timer (vercel.json) calls this: it writes last week's issue of the gazette and emails it to
-// everyone on the list (scripts/sql/gazette.sql), once. A quiet week isn't sent. Each email ends with that
+// everyone on the list (supabase/migrations/20261205000000_gazette.sql), once. A quiet week isn't sent. Each email ends with that
 // person's own unsubscribe link. It needs RESEND_API_KEY, SUPABASE_SERVICE_ROLE_KEY and CRON_SECRET set on
 // the host; without them it says what's missing and sends nothing.
 // ?dry=1 does everything but send (and doesn't mark the week as sent): it answers with what it would do.
@@ -25,7 +25,7 @@ export async function GET(request: Request) {
 
   const db = createAdminClient()!; // (the key was checked above)
   const { data: already, error: asked } = await db.from("gazette_sent").select("week").eq("week", week.key).maybeSingle();
-  if (asked) return say(503, { sent: 0, why: "the list isn't set up (run scripts/sql/gazette.sql)" });
+  if (asked) return say(503, { sent: 0, why: "the list isn't set up (run supabase/migrations/20261205000000_gazette.sql)" });
   if (already) return say(200, { sent: 0, week: week.key, why: "already sent" });
   const { data: people, error } = await db.from("gazette_subscribers").select("email, token").limit(5000);
   if (error) return say(503, { sent: 0, why: "the list couldn't be read" });

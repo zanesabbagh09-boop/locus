@@ -3,7 +3,7 @@
 // <user id>/<publication id>/<image name>, so anyone can see them on Discover.
 // The publications.photos column holds [{ path, caption, featured }]. At most one is featured: the author ticks
 // "feature this photo" when publishing, and Discover shows it large, like a print, under the paper.
-// The column (run once in Supabase's SQL editor: scripts/sql/photos.sql):
+// The column (run once in Supabase's SQL editor: supabase/migrations/20261206000000_photos.sql):
 //   alter table publications add column if not exists photos jsonb not null default '[]'::jsonb;
 
 export type Photo = { url: string; caption: string; featured: boolean };

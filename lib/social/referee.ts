@@ -4,7 +4,7 @@ import { knownMissing, noTable, rememberMissing } from "@/lib/supabase/missing";
 
 // Referee reports: a reader's formal review of a paper. A summary of what it claims, the concerns, and a
 // verdict; signed, one per referee per paper, never by the paper's own author. The author can reply once
-// under each. The table (and the rule that an author can only touch the reply) is in scripts/sql/academy.sql.
+// under each. The table (and the rule that an author can only touch the reply) is in supabase/migrations/20261203000000_academy.sql.
 
 export type Verdict = "accept" | "minor" | "major" | "reject";
 export const VERDICTS: Record<Verdict, { label: string; color: string }> = {
