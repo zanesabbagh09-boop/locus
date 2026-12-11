@@ -4,6 +4,7 @@ import type { GraphSpec } from "@/lib/graphs/types";
 import { sanitizeGraph } from "@/lib/graphs/sanitize";
 import type { DesignSettings } from "@/lib/design/buildCompileInput";
 import type { TheoremDocument } from "@/lib/documents";
+import type { PaperOrigin } from "@/lib/documents/types";
 import { sanitizeFragments, type Fragment } from "./fragments";
 import { SITE_URL } from "@/lib/site";
 import { knownMissing, rememberMissing } from "@/lib/supabase/missing";
@@ -270,6 +271,19 @@ export async function searchPublications(term: string): Promise<PublicationSumma
   return ((data ?? []) as Row[]).map(toSummary);
 }
 
+// Where a paper came from, if it was imported (an arXiv number and its license), else null. Asked separately so
+// a database without the origin column (supabase/migrations/…_paper_origin.sql) still shows every paper.
+export async function getPaperOrigin(id: string): Promise<PaperOrigin | null> {
+  if (knownMissing("publications.origin")) return null;
+  const { data, error } = await createClient().from("publications").select("origin").eq("id", id).maybeSingle();
+  if (error) {
+    rememberMissing("publications.origin");
+    return null;
+  }
+  const o = (data as { origin?: Partial<PaperOrigin> | null } | null)?.origin;
+  return o && typeof o.arxiv === "string" && typeof o.license === "string" ? { arxiv: o.arxiv, license: o.license, licenseUrl: typeof o.licenseUrl === "string" ? o.licenseUrl : null } : null;
+}
+
 export async function getPublicationBySlug(slug: string): Promise<Publication | undefined> {
   const { data, error } = await createClient()
     .from("publications")
@@ -425,6 +439,8 @@ export async function publishDocument(doc: TheoremDocument, pdf: Blob, sync?: Sy
     pdf_path: pdfPath,
     published_at: existing ? new Date(existing.publishedAt).toISOString() : now,
     updated_at: now,
+    // An imported paper carries where it came from and its license, which its page must show (null otherwise).
+    ...(doc.metadata.origin ? { origin: doc.metadata.origin } : {}),
   };
   const save = (row: Row) => supabase.from("publications").upsert(row).select(FULL_COLUMNS).single();
   // Two columns were added later (fragments, cites). Whichever the database doesn't have yet is left out.
@@ -433,6 +449,8 @@ export async function publishDocument(doc: TheoremDocument, pdf: Blob, sync?: Sy
   if (citesColumn) extra.cites = citedSlugs(doc.source, doc.metadata.references ?? "").filter((cited) => cited !== slug);
   if (photosColumn) extra.photos = photos;
   let { data, error } = await save({ ...record, ...extra });
+  if (error && record.origin && /origin/.test(error.message ?? ""))
+    throw new Error("This paper came from arXiv, and its page has to show its license: the database needs supabase/migrations/20261211000500_paper_origin.sql first.");
   for (let tries = 0; error && tries < 3; tries++) {
     const missing = /cites/.test(error.message ?? "") ? "cites" : isMissingPhotos(error) ? "photos" : isMissingFragments(error) ? "fragments" : null;
     if (!missing || !(missing in extra)) break;

@@ -273,9 +273,11 @@ export default function LibraryPage() {
     setImportNote(null);
     try {
       const got = await fetch(`/api/arxiv?id=${encodeURIComponent(asked)}`);
-      const answer = (await got.json().catch(() => null)) as { tex?: string; name?: string; id?: string; error?: string } | null;
-      if (!got.ok || !answer?.tex) throw new Error(answer?.error || "That paper couldn't be imported.");
-      const item = documentFromTex(`% imported from arXiv:${answer.id}\n${answer.tex}`, answer.name || "arxiv.tex");
+      const answer = (await got.json().catch(() => null)) as { tex?: string; name?: string; id?: string; error?: string; license?: { name: string; url: string | null } } | null;
+      if (!got.ok || !answer?.tex || !answer.id || !answer.license) throw new Error(answer?.error || "That paper couldn't be imported.");
+      const credit = `% imported from arXiv:${answer.id} (https://arxiv.org/abs/${answer.id}), under ${answer.license.name}${answer.license.url ? ` (${answer.license.url})` : ""}`;
+      const item = documentFromTex(`${credit}\n${answer.tex}`, answer.name || "arxiv.tex");
+      item.document.metadata.origin = { arxiv: answer.id, license: answer.license.name, licenseUrl: answer.license.url };
       await documentStore.save(item.document);
       setArxiv("");
       const left = item.left.filter((x) => !x.includes("\\input"));

@@ -29,7 +29,7 @@ import { markSeen } from "@/lib/locus/seen";
 import LocusMark from "@/components/LocusMark";
 import { IdeaPost } from "@/components/FeedCards";
 import { fieldColor, fieldHex } from "@/lib/fields";
-import { getPaperPage, getPaperSource, listCitedBy, listPublications, type PaperPage, type PublicationSummary } from "@/lib/publications";
+import { getPaperPage, getPaperSource, listCitedBy, listPublications, type PaperPage, type PublicationSummary, getPaperOrigin } from "@/lib/publications";
 import { texToPlain } from "@/lib/tex/plain";
 import { listIdeas, type Idea } from "@/lib/ideas";
 import { avatarsFor } from "@/lib/profile/avatar";
@@ -38,6 +38,7 @@ import { endorsementsFor, postKey, setVote, type EndorseState, type Vote } from 
 import { mySaves, setSaved } from "@/lib/social/saves";
 import { createClient } from "@/lib/supabase/client";
 import { useFieldColors } from "@/lib/fieldColors";
+import type { PaperOrigin } from "@/lib/documents/types";
 
 // The reading page. Written like the paper's own LaTeX: a \paper[field] header with the field's bar,
 // the title and author, the abstract between \begin{abstract} and \end{abstract}, the same actions as on
@@ -226,6 +227,16 @@ function Paper({
   const [copied, setCopied] = useState(false);
   const [others, setOthers] = useState<PublicationSummary[]>([]); // other papers, for "more to read"
   const [number, setNumber] = useState<number | null>(null); // "locus, no. 143"
+  const [origin, setOrigin] = useState<PaperOrigin | null>(null); // imported from arXiv: its license, and the original
+  useEffect(() => {
+    let cancelled = false;
+    getPaperOrigin(p.id)
+      .then((o) => !cancelled && setOrigin(o))
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [p.id]);
   useEffect(() => {
     let cancelled = false;
     paperNumber(p)
@@ -354,6 +365,23 @@ function Paper({
           <Avatar url={avatars[p.authorId]} name={p.authorName} size={26} color={fieldColor(p.field)} seed={p.authorId} />
           {p.authorName}
         </Link>
+        {/* an imported paper: where it came from, under what license (which asks for this credit), and the original */}
+        {origin && (
+          <p className="mt-3 font-mono text-[12.5px] leading-6 text-muted">
+            % imported from{" "}
+            <a href={`https://arxiv.org/abs/${origin.arxiv}`} target="_blank" rel="noopener noreferrer" className="text-soft underline underline-offset-4 hover:text-paper">
+              arXiv:{origin.arxiv}
+            </a>{" "}
+            · under{" "}
+            {origin.licenseUrl ? (
+              <a href={origin.licenseUrl} target="_blank" rel="noopener noreferrer license" className="text-soft underline underline-offset-4 hover:text-paper">
+                {origin.license}
+              </a>
+            ) : (
+              <span className="text-soft">{origin.license}</span>
+            )}
+          </p>
+        )}
         {/* the journals it has been accepted into */}
         {inJournals.length > 0 && (
           <p className="mt-3 flex flex-wrap gap-x-5 gap-y-1 text-[16px] text-soft">

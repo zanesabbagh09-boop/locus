@@ -44,6 +44,7 @@ import { documentStore, type TheoremDocument } from "@/lib/documents";
 import { useTheme } from "@/lib/useTheme";
 import { useEditorPrefs } from "@/lib/editorPrefs";
 import { useFieldColors } from "@/lib/fieldColors";
+import type { PaperOrigin } from "@/lib/documents/types";
 
 
 
@@ -199,6 +200,7 @@ const params = useParams<{ id: string }>();
 const documentId = params.id;
 const [notFound, setNotFound] = useState(false);
 const createdAtRef = useRef(Date.now()); // original creation time, kept when saving
+const originRef = useRef<PaperOrigin | undefined>(undefined); // where an imported draft came from (its license), kept when saving
 const lastSavedRef = useRef(""); // last saved content, so just opening a document does not count as an edit
 
 // ---------- Load the document ----------
@@ -212,6 +214,7 @@ useEffect(() => {
       return;
     }
     createdAtRef.current = doc.createdAt;
+    originRef.current = doc.metadata.origin;
     lastSavedRef.current = JSON.stringify({ source: doc.source, metadata: doc.metadata, design: doc.design, graphs: doc.graphs ?? EMPTY_GRAPHS });
 
     setCode(doc.source);
@@ -254,7 +257,7 @@ useEffect(() => {
 
   const content = {
     source: code,
-    metadata: { title, author, abstract, field, ...(references.trim() ? { references } : {}) },
+    metadata: { title, author, abstract, field, ...(references.trim() ? { references } : {}), ...(originRef.current ? { origin: originRef.current } : {}) },
     design: {
       backgroundColor,
       textColor,
@@ -463,7 +466,7 @@ function getPublishDocument(): TheoremDocument {
     createdAt: createdAtRef.current,
     updatedAt: Date.now(),
     source: code,
-    metadata: { title, author, abstract, field, ...(references.trim() ? { references } : {}) },
+    metadata: { title, author, abstract, field, ...(references.trim() ? { references } : {}), ...(originRef.current ? { origin: originRef.current } : {}) },
     design: designSettings,
     graphs,
   };

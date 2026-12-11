@@ -129,7 +129,7 @@ const SECTIONS: LegalSection[] = [
       ["\\resend", <>Delivers our email: sign-in codes and, if you asked for it, the gazette. It sees your address and the email.</>],
       ["\\sentry", <>Receives error reports (above).</>],
       ["\\siglum", <>Supplies the TeX engine and packages your browser downloads to compile (above).</>],
-      ["\\arxiv", <>Only when you import a paper from arXiv: our server asks arXiv for it, so arXiv sees our server, not you.</>],
+      ["\\arxiv", <>Only when you import a paper from arXiv: our server asks arXiv for it and its license, so arXiv sees our server, not you.</>],
       ["\\ratelimits", <>Run in our own database, not by an outside service.</>],
     ],
   },

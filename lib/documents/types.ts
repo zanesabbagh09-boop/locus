@@ -1,6 +1,10 @@
 import type { DesignSettings, DocumentMetadata } from "@/lib/design/buildCompileInput";
 import type { DocumentGraphs } from "@/lib/graphs/types";
 
+// Where a paper came from when it wasn't written here (an arXiv import): its number, its license, and the license's
+// address. Shown on the published paper, which links the original. (Kept on the draft, copied when it's published.)
+export type PaperOrigin = { arxiv: string; license: string; licenseUrl: string | null };
+
 // One document in the user's library.
 // Named TheoremDocument (not "Document") because browsers already have a built-in type called Document.
 export type TheoremDocument = {
@@ -8,7 +12,7 @@ export type TheoremDocument = {
   createdAt: number; // milliseconds since 1970 (how JavaScript stores dates)
   updatedAt: number;
   source: string; // the LaTeX
-  metadata: DocumentMetadata & { field: string; references?: string }; // title, author, abstract + field (e.g. Mathematics) + the references, as BibTeX
+  metadata: DocumentMetadata & { field: string; references?: string; origin?: PaperOrigin }; // title, author, abstract + field (e.g. Mathematics) + the references, as BibTeX (+ where it came from, if imported)
   design: DesignSettings; // every Design panel setting
   graphs?: DocumentGraphs; // graphs from the GRAPHS tab (missing on older documents)
 };
