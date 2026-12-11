@@ -1,0 +1,244 @@
+// The database, rebuilt from the repo and checked: `npm run test:db`.
+//
+// Builds a Postgres in memory (PGlite: no Docker, no Supabase project, never the live database), loads
+// supabase-stubs.sql (Supabase's roles, auth.uid(), storage), runs every migration in order, then plays two fake
+// people (A and B) and a signed-out visitor against the rules: drafts private, papers public to read and written
+// only by their author, comments/votes/follows only as yourself, one vote per person per post, totals counted in
+// the database, rate limits. It also replays the migrations onto a database shaped like the hand-made live one
+// (doubles, a too-broad policy, RLS off on drafts) and checks they're cleaned up, and runs everything twice to
+// show the migrations are safe to re-run.
+import { PGlite } from "@electric-sql/pglite";
+import { readFileSync, readdirSync } from "node:fs";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
+
+const here = dirname(fileURLToPath(import.meta.url));
+const dir = join(here, "..", "migrations");
+const migrations = readdirSync(dir).filter((f) => f.endsWith(".sql")).sort();
+const stubs = readFileSync(join(here, "supabase-stubs.sql"), "utf8");
+
+const A = "00000000-0000-4000-8000-00000000000a";
+const B = "00000000-0000-4000-8000-00000000000b";
+const PAPER = "00000000-0000-4000-8000-0000000000f1";
+const PAPER_B = "00000000-0000-4000-8000-0000000000f2";
+
+let passed = 0;
+const failed = [];
+const check = (name, ok, detail = "") => {
+  if (ok) passed++;
+  else failed.push(`${name}${detail ? `: ${detail}` : ""}`);
+};
+
+async function build({ before = "", twice = false } = {}) {
+  const db = new PGlite();
+  await db.exec(stubs);
+  await db.exec(`insert into auth.users (id, email) values ('${A}', 'a@example.test'), ('${B}', 'b@example.test');`);
+  if (before) await db.exec(before);
+  for (let round = 0; round < (twice ? 2 : 1); round++) {
+    for (const f of migrations) {
+      try {
+        await db.exec(readFileSync(join(dir, f), "utf8"));
+      } catch (e) {
+        throw new Error(`${f}${round ? " (second run)" : ""}: ${e.message}`);
+      }
+    }
+  }
+  return db;
+}
+
+// Run one statement as someone: "anon", "service" (the site itself), or a user id.
+async function as(db, who, sql, params = []) {
+  if (who === "anon" || who === "service") {
+    await db.exec(`set role ${who === "anon" ? "anon" : "service_role"}; set request.jwt.claim.sub = ''; set request.jwt.claims = '';`);
+  } else {
+    const claims = JSON.stringify({ sub: who, role: "authenticated", email: who === A ? "a@example.test" : "b@example.test" });
+    await db.exec(`set role authenticated; set request.jwt.claim.sub = '${who}'; set request.jwt.claims = '${claims}';`);
+  }
+  try {
+    return await db.query(sql, params);
+  } finally {
+    await db.exec("reset role; set request.jwt.claim.sub = ''; set request.jwt.claims = '';");
+  }
+}
+const tryAs = (db, who, sql, params) =>
+  as(db, who, sql, params).then(
+    (r) => ({ ok: true, rows: r.rows, n: r.rows.length || r.affectedRows || 0 }),
+    (e) => ({ ok: false, error: `${e.code ?? ""} ${e.message}` }),
+  );
+const allowed = async (name, p) => {
+  const r = await p;
+  check(name, r.ok, r.error);
+  return r;
+};
+const refused = async (name, p, like = /row-level security|permission denied|violates/i) => {
+  const r = await p;
+  check(name, !r.ok && like.test(r.error), r.ok ? `allowed (${r.n} rows)` : r.error);
+};
+const touches = async (name, p, n) => {
+  const r = await p;
+  check(name, r.ok && r.n === n, r.ok ? `touched ${r.n}, wanted ${n}` : r.error);
+};
+
+const paper = (id, extra = "") =>
+  `insert into publications (id, author_name, slug, title, field, pdf_path${extra ? ", author_id" : ""})
+   values ('${id}', 'Someone', 'p-${id.slice(-4)}', 'A paper', 'mathematics', 'x/${id}.pdf'${extra ? `, '${extra}'` : ""})`;
+
+// 1. A fresh database, built from the repo alone (twice over: every migration must be safe to re-run). --------
+{
+  const db = await build({ twice: true });
+  check("rebuild: every migration applies to an empty database, twice", true);
+
+  // Drafts
+  await allowed("drafts: A saves a draft", tryAs(db, A, `insert into documents (id, source) values (gen_random_uuid(), 'hello')`));
+  await touches("drafts: A sees their own draft", tryAs(db, A, `select * from documents`), 1);
+  await touches("drafts: B sees none of A's", tryAs(db, B, `select * from documents`), 0);
+  await touches("drafts: B can't change A's", tryAs(db, B, `update documents set source = 'mine now'`), 0);
+  await touches("drafts: B can't delete A's", tryAs(db, B, `delete from documents`), 0);
+  await refused("drafts: B can't save one as A", tryAs(db, B, `insert into documents (id, owner_id, source) values (gen_random_uuid(), '${A}', 'x')`));
+  await refused("drafts: signed out sees nothing", tryAs(db, "anon", `select * from documents`));
+
+  // Published papers
+  await allowed("papers: A publishes", tryAs(db, A, paper(PAPER)));
+  await allowed("papers: B publishes", tryAs(db, B, paper(PAPER_B)));
+  await touches("papers: signed out reads them", tryAs(db, "anon", `select id from publications`), 2);
+  await touches("papers: B can't change A's", tryAs(db, B, `update publications set title = 'mine' where id = '${PAPER}'`), 0);
+  await touches("papers: B can't unpublish A's", tryAs(db, B, `delete from publications where id = '${PAPER}'`), 0);
+  await refused("papers: B can't publish as A", tryAs(db, B, paper("00000000-0000-4000-8000-0000000000f3", A)));
+  await refused("papers: signed out can't publish", tryAs(db, "anon", paper("00000000-0000-4000-8000-0000000000f4")));
+  await touches("papers: A changes their own", tryAs(db, A, `update publications set title = 'Better' where id = '${PAPER}'`), 1);
+  await refused("papers: A can't give theirs to B", tryAs(db, A, `update publications set author_id = '${B}' where id = '${PAPER}'`));
+
+  // Profiles
+  await allowed("profiles: A makes theirs", tryAs(db, A, `insert into profiles (id, display_name) values ('${A}', 'A')`));
+  await touches("profiles: B can't change A's", tryAs(db, B, `update profiles set display_name = 'B was here' where id = '${A}'`), 0);
+  await refused("profiles: B can't make one for A", tryAs(db, B, `insert into profiles (id, display_name) values ('${A}', 'fake')`));
+
+  // Ideas
+  await allowed("ideas: A posts", tryAs(db, A, `insert into ideas (author_name, field, body) values ('A', 'physics', 'what if?')`));
+  await touches("ideas: B can't delete A's", tryAs(db, B, `delete from ideas`), 0);
+  await refused("ideas: B can't post as A", tryAs(db, B, `insert into ideas (author_id, author_name, field, body) values ('${A}', 'A', 'physics', 'fake')`));
+  await refused("ideas: signed out can't post", tryAs(db, "anon", `insert into ideas (author_name, field, body) values ('x', 'physics', 'x')`));
+
+  // Comments
+  const c = await allowed("comments: B comments on A's paper", tryAs(db, B, `insert into comments (kind, target_id, body) values ('paper', '${PAPER}', 'nice') returning id`));
+  await refused("comments: B can't comment as A", tryAs(db, B, `insert into comments (kind, target_id, author_id, body) values ('paper', '${PAPER}', '${A}', 'fake')`));
+  await refused("comments: signed out can't comment", tryAs(db, "anon", `insert into comments (kind, target_id, body) values ('paper', '${PAPER}', 'x')`));
+  await allowed("comments: A comments on B's paper", tryAs(db, A, `insert into comments (kind, target_id, body) values ('paper', '${PAPER_B}', 'hm')`));
+  await touches("comments: B, the paper's author, removes A's comment on it", tryAs(db, B, `delete from comments where target_id = '${PAPER_B}'`), 1);
+  await touches("comments: A (the paper's author) removes B's comment on it", tryAs(db, A, `delete from comments where id = '${c.rows?.[0]?.id}'`), 1);
+
+  // Votes
+  const vote = (who, id, v) =>
+    tryAs(db, who, `insert into endorsements (user_id, kind, target_id, value) values ('${who}', 'paper', '${id}', ${v})
+                    on conflict (user_id, kind, target_id) do update set value = excluded.value`);
+  await allowed("votes: B upvotes A's paper", vote(B, PAPER, 1));
+  await allowed("votes: B upvotes it again (a double click)", vote(B, PAPER, 1));
+  await refused("votes: a second row for the same person and post is refused", tryAs(db, B, `insert into endorsements (user_id, kind, target_id, value) values ('${B}', 'paper', '${PAPER}', 1)`), /duplicate key|unique/i);
+  await allowed("votes: A votes on their own paper too", vote(A, PAPER, -1));
+  const totals = await tryAs(db, "anon", `select * from post_votes(array['${PAPER}']::uuid[])`);
+  check("votes: totals are counted in the database (1 up, 1 down)", totals.ok && totals.rows[0]?.up === 1 && totals.rows[0]?.down === 1, JSON.stringify(totals.rows ?? totals.error));
+  await touches("votes: A sees only their own vote row", tryAs(db, A, `select * from endorsements`), 1);
+  await refused("votes: signed out can't read vote rows", tryAs(db, "anon", `select * from endorsements`));
+  await refused("votes: B can't vote as A", tryAs(db, B, `insert into endorsements (user_id, kind, target_id, value) values ('${A}', 'paper', '${PAPER_B}', 1)`));
+  await refused("votes: a vote is +1 or -1", vote(B, PAPER_B, 5), /check|violates/i);
+  await touches("votes: A's notifications see B's upvote (not who)", tryAs(db, A, `select * from my_upvotes()`), 1);
+  await touches("votes: B's notifications see none", tryAs(db, B, `select * from my_upvotes()`), 0);
+  await refused("votes: signed out can't call my_upvotes", tryAs(db, "anon", `select * from my_upvotes()`));
+
+  // Follows and read later
+  await allowed("follows: B follows A", tryAs(db, B, `insert into follows (followee_id) values ('${A}')`));
+  await refused("follows: twice is refused", tryAs(db, B, `insert into follows (followee_id) values ('${A}')`), /duplicate key|unique/i);
+  await refused("follows: not yourself", tryAs(db, B, `insert into follows (followee_id) values ('${B}')`), /check/i);
+  await refused("follows: B can't follow on A's behalf", tryAs(db, B, `insert into follows (follower_id, followee_id) values ('${A}', '${B}')`));
+  await touches("follows: A can't undo B's follow", tryAs(db, A, `delete from follows`), 0);
+  await allowed("read later: B keeps A's paper", tryAs(db, B, `insert into saves (kind, target_id) values ('paper', '${PAPER}')`));
+  await refused("read later: twice is refused", tryAs(db, B, `insert into saves (kind, target_id) values ('paper', '${PAPER}')`), /duplicate key|unique/i);
+  await touches("read later: A can't see B's list", tryAs(db, A, `select * from saves`), 0);
+
+  // Reports
+  await allowed("reports: B reports A's paper", tryAs(db, B, `insert into reports (kind, target_id, reason) values ('publication', '${PAPER}', 'spam')`));
+  await refused("reports: twice is refused (the site treats it as done)", tryAs(db, B, `insert into reports (kind, target_id, reason) values ('publication', '${PAPER}', 'spam')`), /duplicate key|unique/i);
+  await refused("reports: nobody reads them through the API", tryAs(db, B, `select * from reports`));
+
+  // Storage
+  const file = (bucket, path) => `insert into storage.objects (bucket_id, name) values ('${bucket}', '${path}')`;
+  await allowed("storage: A uploads into their own folder", tryAs(db, A, file("figures", `${A}/doc/fig.png`)));
+  await refused("storage: A can't upload into B's folder", tryAs(db, A, file("covers", `${B}/x.jpg`)));
+  await touches("storage: B can't list A's private figures", tryAs(db, B, `select * from storage.objects where bucket_id = 'figures'`), 0);
+  await touches("storage: B can't remove A's files", tryAs(db, B, `delete from storage.objects`), 0);
+  const buckets = await db.query(`select id, public from storage.buckets order by id`);
+  check("storage: four buckets, figures private", JSON.stringify(buckets.rows) === JSON.stringify([
+    { id: "avatars", public: true }, { id: "covers", public: true }, { id: "figures", public: false }, { id: "publications", public: true },
+  ]), JSON.stringify(buckets.rows));
+
+  // Rate limits
+  let limited = null;
+  for (let i = 1; i <= 21 && !limited; i++) {
+    const r = await tryAs(db, B, `insert into comments (kind, target_id, body) values ('paper', '${PAPER}', 'comment ${i}')`);
+    if (!r.ok) limited = { at: i, error: r.error };
+  }
+  // (B's count includes the comment A removed above: deleting one doesn't hand the allowance back.)
+  const counted = await db.query(`select count(*)::int as n from rate_events where user_id = '${B}' and action = 'comment'`);
+  check("rate limits: B's 21st comment in ten minutes is refused, in plain words", counted.rows[0].n === 20 && /Slow down/.test(limited?.error ?? ""), JSON.stringify({ limited, kept: counted.rows[0].n }));
+  let republished = true;
+  for (let i = 0; i < 25; i++) {
+    const r = await tryAs(db, A, `insert into publications (id, author_name, slug, title, field, pdf_path) values ('${PAPER}', 'A', 'p-00f1', 'v${i}', 'mathematics', 'x.pdf')
+      on conflict (id) do update set title = excluded.title`);
+    if (!r.ok) republished = r.error;
+  }
+  check("rate limits: republishing one paper 25 times isn't counted as 25 new papers", republished === true, String(republished));
+  await refused("rate limits: nobody can call the limiter directly", tryAs(db, B, `select rate_limit('comment', 1, '1 minute', 'x')`));
+  await refused("rate limits: nobody can read the counters", tryAs(db, B, `select * from rate_events`));
+  const site = await db.query(`select count(*)::int as n from comments`);
+  await db.exec(`set role service_role`);
+  for (let i = 0; i < 25; i++) await db.query(`insert into comments (kind, target_id, author_id, body) values ('paper', '${PAPER}', '${B}', 'from the site')`);
+  await db.exec(`reset role`);
+  const after = await db.query(`select count(*)::int as n from comments`);
+  check("rate limits: the site itself (service role) isn't limited", after.rows[0].n - site.rows[0].n === 25);
+  await db.close();
+}
+
+// 2. The live database's likely shape (made by hand, before these migrations), and what they do to it. -------
+{
+  const before = `
+    create table publications (
+      id uuid primary key default gen_random_uuid(), author_id uuid not null default auth.uid(), author_name text not null,
+      document_id uuid, slug text not null unique, title text not null, abstract text default '', field text not null,
+      source text, design jsonb, sections text[], excerpt text, featured_graph jsonb, pdf_path text not null, cover_path text,
+      published_at timestamptz default now(), updated_at timestamptz default now());
+    alter table publications enable row level security;
+    create policy "Enable update for everyone" on publications for update using (true);
+    create policy "Enable read access for all users" on publications for select using (true);
+    create table ideas (id uuid primary key default gen_random_uuid(), author_id uuid not null default auth.uid(), author_name text not null,
+      field text not null, body text not null, builds_on uuid, created_at timestamptz default now());
+    create table documents (id uuid primary key, owner_id uuid not null default auth.uid(), source text, metadata jsonb, design jsonb,
+      graphs jsonb, created_at timestamptz, updated_at timestamptz);
+    create table endorsements (user_id uuid not null, kind text not null, target_id uuid not null, value smallint, created_at timestamptz default now());
+    insert into endorsements (user_id, kind, target_id, value) values
+      ('${B}', 'paper', '${PAPER}', 1), ('${B}', 'paper', '${PAPER}', 1), ('${B}', 'paper', '${PAPER}', null), ('${A}', 'paper', '${PAPER}', -1);
+    create table reports (id uuid primary key default gen_random_uuid(), user_id uuid not null default auth.uid(), kind text not null,
+      target_id uuid not null, reason text, created_at timestamptz default now());
+    create table follows (follower_id uuid not null default auth.uid(), followee_id uuid not null, created_at timestamptz default now());
+    insert into follows (follower_id, followee_id) values ('${B}', '${A}'), ('${B}', '${A}'), ('${A}', '${A}');
+    insert into documents (id, owner_id, source) values (gen_random_uuid(), '${A}', 'secret draft');
+  `;
+  const db = await build({ before });
+  check("live shape: the migrations apply over hand-made tables", true);
+  await refused("live shape: a too-broad old policy is gone (B can't edit A's paper)", (async () => {
+    await as(db, A, paper(PAPER));
+    const r = await tryAs(db, B, `update publications set title = 'defaced' where id = '${PAPER}'`);
+    return r.ok && r.n === 0 ? { ok: false, error: "permission denied (0 rows)" } : r;
+  })());
+  await touches("live shape: drafts that were readable by everyone are now private", tryAs(db, B, `select * from documents`), 0);
+  const votes = await db.query(`select user_id, value from endorsements order by user_id`);
+  check("live shape: doubled votes are folded into one per person, values made +1/-1", votes.rows.length === 2 && votes.rows.every((r) => r.value === 1 || r.value === -1), JSON.stringify(votes.rows));
+  const follows = await db.query(`select * from follows`);
+  check("live shape: doubled follows and self-follows are removed", follows.rows.length === 1, JSON.stringify(follows.rows));
+  await allowed("live shape: reports' own column (user_id here) is found and used", tryAs(db, B, `insert into reports (kind, target_id, reason) values ('idea', '${PAPER}', 'x')`));
+  await refused("live shape: B can't file a report as A", tryAs(db, B, `insert into reports (user_id, kind, target_id) values ('${A}', 'idea', '${PAPER_B}')`));
+  await db.close();
+}
+
+console.log(`database checks: ${passed} passed, ${failed.length} failed`);
+for (const f of failed) console.log(`  ✗ ${f}`);
+process.exit(failed.length ? 1 : 0);

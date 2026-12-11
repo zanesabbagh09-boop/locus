@@ -7,7 +7,9 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
-    "postinstall": "node scripts/copy-workers.mjs"
+    "postinstall": "node scripts/copy-workers.mjs",
+    "test:db": "node supabase/tests/run.mjs",
+    "typecheck": "tsc --noEmit -p ."
   },
   "dependencies": {
     "@monaco-editor/react": "^4.7.0",
@@ -23,6 +25,7 @@
     "xzwasm": "0.1.2"
   },
   "devDependencies": {
+    "@electric-sql/pglite": "^0.6.3",
     "@tailwindcss/turbopack": "4.3.3",
     "@types/katex": "^0.16.8",
     "@types/node": "^20",
