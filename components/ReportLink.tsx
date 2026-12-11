@@ -4,13 +4,14 @@ import { useEffect, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { reportItem, type ReportKind } from "@/lib/reports";
 import { Icon, IconButton } from "@/components/PostActions";
+import { limitMessage } from "@/lib/rateLimit";
 
 // Report a paper or idea: a 🚩 square, then an optional reason and Send / Cancel squares.
 export default function ReportLink({ kind, targetId, small }: { kind: ReportKind; targetId: string; small?: boolean }) {
   const [signedIn, setSignedIn] = useState<boolean | null>(null);
   const [step, setStep] = useState<"idle" | "asking" | "sending" | "sent">("idle");
   const [reason, setReason] = useState("");
-  const [failed, setFailed] = useState(false);
+  const [failed, setFailed] = useState<string | false>(false); // (a rate limit's message, or just "failed")
 
   useEffect(() => {
     createClient()
@@ -58,8 +59,8 @@ export default function ReportLink({ kind, targetId, small }: { kind: ReportKind
           try {
             await reportItem(kind, targetId, reason);
             setStep("sent");
-          } catch {
-            setFailed(true);
+          } catch (e) {
+            setFailed(limitMessage(e) ?? "couldn't send. try again.");
             setStep("asking");
           }
         }}
@@ -69,7 +70,7 @@ export default function ReportLink({ kind, targetId, small }: { kind: ReportKind
       <IconButton small={small} label="Cancel" onClick={() => setStep("idle")}>
         <Icon.close />
       </IconButton>
-      {failed && <span className="font-mono text-[12px] text-error">couldn&apos;t send. try again.</span>}
+      {failed && <span className="font-mono text-[12px] text-error">{failed}</span>}
     </span>
   );
 }

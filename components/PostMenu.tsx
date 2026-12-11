@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { reportItem, type ReportKind } from "@/lib/reports";
+import { limitMessage } from "@/lib/rateLimit";
 
 // The ⋯ at the top right of a paper or an idea: what you'd rarely do to a post. Report it (someone else's), or
 // delete it (your own idea). Opens a small list under the ⋯; Escape or a click elsewhere puts it away.
@@ -21,7 +22,7 @@ export default function PostMenu({
   const [open, setOpen] = useState(false);
   const [step, setStep] = useState<"menu" | "asking" | "sending" | "sent" | "deleting">("menu");
   const [reason, setReason] = useState("");
-  const [failed, setFailed] = useState(false);
+  const [failed, setFailed] = useState<string | false>(false); // (a rate limit's message, or just "failed")
   const box = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -81,8 +82,8 @@ export default function PostMenu({
                 try {
                   await reportItem(report.kind, report.targetId, reason);
                   setStep("sent");
-                } catch {
-                  setFailed(true);
+                } catch (e) {
+                  setFailed(limitMessage(e) ?? "couldn't send. try again.");
                   setStep("asking");
                 }
               }}
@@ -106,7 +107,7 @@ export default function PostMenu({
                   cancel
                 </button>
               </span>
-              {failed && <span className="font-mono text-[12px] text-error">couldn&apos;t send. try again.</span>}
+              {failed && <span className="font-mono text-[12px] text-error">{failed}</span>}
             </form>
           )}
           {onDelete && step === "menu" && (
