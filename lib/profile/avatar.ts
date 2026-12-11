@@ -1,6 +1,7 @@
 // Author photos: 256 × 256 JPEGs in the public "avatars" bucket at <user id>/a<8 letters>.jpg.
 // The path lives in profiles.avatar_path (anyone can read it; only the owner can change it).
 import { createClient } from "@/lib/supabase/client";
+import { safeHttpUrl } from "@/lib/safeUrl";
 
 const BUCKET = "avatars";
 const SIZE = 256;
@@ -124,7 +125,8 @@ export async function profilesFor(ids: string[]): Promise<Record<string, PublicP
 export type ProfileDetails = { affiliation: string; location: string; website: string; orcid: string };
 const DETAILS = "affiliation, location, website, orcid";
 type ProfileRow = Record<string, string | null> | null;
-const detailsOf = (row: ProfileRow): ProfileDetails => ({ affiliation: row?.affiliation ?? "", location: row?.location ?? "", website: row?.website ?? "", orcid: row?.orcid ?? "" });
+// (The website is read back through the http(s) check: the column takes anything the API is sent.)
+const detailsOf = (row: ProfileRow): ProfileDetails => ({ affiliation: row?.affiliation ?? "", location: row?.location ?? "", website: safeHttpUrl(row?.website) ?? "", orcid: row?.orcid ?? "" });
 // A profile row with the newer columns when they exist, without them when they don't.
 async function profileRow(id: string): Promise<ProfileRow> {
   const supabase = createClient();

@@ -22,8 +22,10 @@ export default function MathText({ text, className, inline }: { text: string; cl
 
         const tex = display ? part.slice(2, -2) : part.slice(1, -1);
         // throwOnError: false → a typo shows red LaTeX instead of crashing the page.
-        // KaTeX's default "trust: false" blocks links and HTML inside math, so user posts can't inject anything.
-        const html = katex.renderToString(tex, { displayMode: display, throwOnError: false });
+        // Everything people write (titles, abstracts, comments, ideas, margin notes) reaches the page here or as
+        // plain React text. trust: false (said out loud, not left to the default) renders no \href, \url, \includegraphics
+        // or raw HTML, so math can't carry a link or a script; maxExpand stops a macro that grows forever.
+        const html = katex.renderToString(tex, { displayMode: display, throwOnError: false, trust: false, maxExpand: 1000 });
         return <span key={i} dangerouslySetInnerHTML={{ __html: html }} />;
       })}
     </Tag>
