@@ -10,9 +10,10 @@ import { colorize, KINDS } from "@/lib/locus/build";
 import { BED, buildGarden, GARDEN, type Plot } from "@/lib/locus/garden";
 import { loadLocus, type LocusData } from "@/lib/locus/data";
 import LoadError from "@/components/LoadError";
+import ViewSwitch from "./ViewSwitch";
 import { useFieldColors } from "@/lib/fieldColors";
 
-// The garden: everyone who has made something here, each with a plant of their own, planted in rows in a
+// \locus, the garden view (/locus?view=garden; /garden redirects here): everyone who has made something here, each with a plant of their own, planted in rows in a
 // raised bed (lib/locus/garden.ts: so many to a row, and a new row whenever one fills). The same view as the map of everything draws it. Pick a plant (or a name in the
 // list) and the view flies to it and the others dim; pick a point of light on it and it says what it is.
 
@@ -21,7 +22,7 @@ const PANEL = "border border-rule bg-ink/80 backdrop-blur-sm";
 const QUIET = "text-soft underline-offset-4 hover:text-paper hover:underline";
 const GOLD = "text-accent underline-offset-4 hover:underline";
 
-export default function GardenPage() {
+export default function GardenView() {
   const [loaded, setLoaded] = useState<{ data: LocusData; at: number } | null>(null);
   const [failed, setFailed] = useState(false);
   const [chosen, setChosen] = useState<number | null>(null); // a plant, by its place in garden.plots
@@ -98,7 +99,7 @@ export default function GardenPage() {
 
   return (
     <main className="bg-ink text-paper">
-      <SiteHeader active="garden" />
+      <SiteHeader active="locus" />
       <section aria-label="The garden" className="relative h-[calc(100dvh-4.1rem)] min-h-[520px] overflow-hidden lg:h-[100dvh]">
         {model && <LocusMap model={model} layout="plant" colors={colors} state={state} now={1} turning speed={0.45} labels selected={picked} focus={null} onPick={pick} pose={pose} />}
         {!model && (
@@ -124,11 +125,7 @@ export default function GardenPage() {
             % everyone who has made something here, each with a plant of their own. {GARDEN.perRow} to a row; a new row is dug whenever one fills.
             {garden && garden.left > 0 && <> the {garden.plots.length} busiest are shown; {garden.left} more are still seedlings.</>}
           </p>
-          <p className="pointer-events-auto mt-2 font-mono text-[12px]">
-            <Link href="/locus" className={QUIET}>
-              ← all of it as one plant
-            </Link>
-          </p>
+          <ViewSwitch view="garden" className="pointer-events-auto mt-3" />
         </div>
 
         {/* the gardeners */}

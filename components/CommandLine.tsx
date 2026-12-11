@@ -27,7 +27,7 @@ const PLACES: Record<string, string> = {
   ...(FEATURES.problems ? { problems: "/problems" } : {}),
   ...(FEATURES.journals ? { journals: "/journals" } : {}),
   ...(FEATURES.gazette ? { gazette: "/gazette" } : {}),
-  garden: "/garden",
+  garden: "/locus?view=garden",
   lists: "/lists",
   tour: "/locus?tour=1",
   mathematics: "/f/mathematics",
@@ -104,7 +104,7 @@ export default function CommandLine() {
       ...(FEATURES.journals ? [{ name: "journals", what: "journals founded here", run: () => go("/journals") }] : []),
       { name: "tour", what: "a walk round the map of everything", run: () => go("/locus?tour=1") },
       ...(FEATURES.gazette ? [{ name: "gazette", what: "this week on locus, as a paper", run: () => go("/gazette") }] : []),
-      { name: "garden", what: "everyone's own plant, in one garden", run: () => go("/garden") },
+      { name: "garden", what: "everyone's own plant, in one garden", run: () => go("/locus?view=garden") },
       { name: "lists", what: "reading lists: papers in order", run: () => go("/lists") },
       { name: "library", what: "your documents", run: () => go("/library") },
       {

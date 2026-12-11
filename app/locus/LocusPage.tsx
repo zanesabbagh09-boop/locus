@@ -23,6 +23,9 @@ import { FEATURES } from "@/lib/features";
 import { onPulse, type Pulse } from "@/lib/social/pulse";
 import { texToPlain } from "@/lib/tex/plain";
 import { useFieldColors } from "@/lib/fieldColors";
+import { useSearchParams } from "next/navigation";
+import ViewSwitch from "./ViewSwitch";
+import GardenView from "./GardenView";
 
 // \locus: the locus of everything. One map with every public thing on the site in it, as points of light.
 // By default it's a single plant (lib/locus/build.ts says what each part is); the panel rearranges the same
@@ -61,7 +64,8 @@ function pulseLine(p: Pulse, e: Entity | undefined): string {
   return e ? `a seminar is live · ${title}` : "a seminar is live";
 }
 
-export default function LocusPage() {
+// \locus, the plant view (the default). The page below picks it or the garden (GardenView) from ?view.
+function PlantView() {
   const day = useTheme() === "white";
   const dot = (color: string) => (day ? dayInk(color) : color); // the legend's dots, as the map draws them
   const [loaded, setLoaded] = useState<{ data: LocusData; at: number; detail: number; demo?: number; started?: number } | null>(null); // demo: made-up, in development (?demo=<papers>)
@@ -453,6 +457,7 @@ export default function LocusPage() {
             % <i>locus</i>, n. the set of all points that satisfy a condition.
             <br />% here: every point of light is something someone made on this site.
           </p>
+          <ViewSwitch view="plant" className={`mt-3 ${tour ? "" : "pointer-events-auto"}`} />
           {process.env.NODE_ENV !== "production" && demo !== null && (
             <p className="mt-2 font-mono text-[11px] leading-5 text-hue-yellow">
               % demo: {demo.toLocaleString()} made-up papers, in memory only. none of it is real.
@@ -854,4 +859,11 @@ export default function LocusPage() {
       {readingPaper && <MapReader paper={readingPaper} onClose={() => setReading(null)} />}
     </main>
   );
+}
+
+// /locus shows the plant; /locus?view=garden shows the garden. (Read from the address, so links between the two,
+// and Back, just work.)
+export default function LocusPage() {
+  const view = useSearchParams().get("view") === "garden" ? "garden" : "plant";
+  return view === "garden" ? <GardenView /> : <PlantView />;
 }

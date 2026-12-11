@@ -19,6 +19,10 @@ const nextConfig: NextConfig = {
       { source: "/((?!embed/).*)", headers: [{ key: "X-Frame-Options", value: "SAMEORIGIN" }] },
     ];
   },
+  // The garden is a view of \locus now, not a page of its own.
+  async redirects() {
+    return [{ source: "/garden", destination: "/locus?view=garden", permanent: false }];
+  },
   partialPrefetching: true,
   // Crawlers that read a page's <head> as it arrives get the metadata there, not streamed in after it:
   // Next's own list, plus Googlebot (which Google Scholar crawls with) and more link-preview bots.
