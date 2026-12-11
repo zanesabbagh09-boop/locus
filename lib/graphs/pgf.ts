@@ -4,6 +4,7 @@ import { restParam, settled } from "./motion";
 import { prepareGraph } from "./range";
 import { HEIGHT_COLORS, is3D, prepare3D, viewOf } from "./three";
 import { BLUEPRINT } from "./blueprint";
+import { boxOf, CLOUD, isPoints, nearness, PDF_CAP_2D, PDF_CAP_3D, points2D, points3D, thin, TRAIL, type Cloud2D } from "./points";
 
 // Lines the paper needs once, before \begin{document}, to draw graphs.
 export const PGFPLOTS_PREAMBLE = "\\usepackage{pgfplots}\n\\pgfplotsset{compat=1.18}";
@@ -14,10 +15,44 @@ const hex = (c: unknown) => (typeof c === "string" && /^#[0-9a-fA-F]{6}$/.test(c
 const MARKS = { circle: "*", square: "square*", triangle: "triangle*", none: "none" } as const;
 
 // GraphSpec → a LaTeX figure (pgfplots). Formulas must already be valid (parse() throws otherwise).
-// Colors the author picked are used; series left on "default" are drawn in black.
+// Colors the author picked are used; series left on "default" are drawn in black (points graphs: in "locusink",
+// black unless the design panel says the field's color; see lib/design/buildCompileInput.ts).
 export function graphToLatex(asked: GraphSpec): string {
   const g = settled(asked); // (a moving graph: the window it keeps on screen)
+  if (g.image && isPoints(g)) return imageFigure(g);
   return withParam(restParam(g), () => (is3D(g) ? graph3DToLatex(g) : graph2DToLatex(g))); // …drawn where its sweep ends
+}
+
+// ---------- points graphs ----------
+// The same seeded points as on screen (lib/graphs/points.ts), as tiny round marks: "only marks", ~0.3pt. A graph
+// puts at most PDF_CAP_2D (2D) or PDF_CAP_3D (3D) points in the PDF, every n-th one, so a paper with several
+// graphs still compiles quickly.
+const INK = "locusink";
+const PROVIDE_INK = "  \\providecolor{locusink}{HTML}{000000}"; // (the design file defines it first when it's set to the field's color)
+const MARK = "mark size=0.3pt";
+const marksOf = (color: string, opacity?: number) => ["only marks", "mark=*", MARK, `color=${color}`, `mark options={draw=none${opacity !== undefined && opacity < 1 ? `, fill opacity=${opacity}` : ""}}`];
+
+// Numbers for thousands of points: as short as they can be without moving a point (1/5000 of the window).
+function coordText(lo: number, hi: number, log = false) {
+  if (log) return (v: number) => String(Number(v.toPrecision(5)));
+  const step = 10 ** Math.floor(Math.log10((hi - lo) / 5000));
+  return (v: number) => String(Number((Math.round(v / step) * step).toPrecision(12)));
+}
+// A long list of points, ten to a line.
+function coordLines(items: string[]): string {
+  const rows: string[] = [];
+  for (let i = 0; i < items.length; i += 10) rows.push("        " + items.slice(i, i + 10).join(" "));
+  return `coordinates {\n${rows.join("\n")}\n      }`;
+}
+
+// "Export as image": the graph as a 300 dpi picture made in the browser (lib/graphs/image.ts), for graphs too heavy
+// to typeset quickly. It compiles at once, but blurs when the PDF is zoomed.
+export const graphImageName = (g: Pick<GraphSpec, "id">) => `graph-${g.id}.png`;
+function imageFigure(g: GraphSpec): string {
+  const lines = ["\\begin{figure}[!htbp]", "  \\centering", `  \\includegraphics[width=0.8\\linewidth]{${graphImageName(g)}}`];
+  if (g.title.trim()) lines.push(`  \\caption{${escapeText(g.title)}}`);
+  lines.push(`  \\label{fig:${g.id}}`, "\\end{figure}");
+  return lines.join("\n");
 }
 
 function graph2DToLatex(g: GraphSpec): string {
@@ -37,6 +72,18 @@ function graph2DToLatex(g: GraphSpec): string {
 
   const hasLegend = eg.series.some((s) => !s.quiet && s.label.trim() !== "");
   const plots: string[] = [];
+  // Points: the screen's points, every n-th one if there are more than the cap (data dots are never dropped).
+  const dots = isPoints(g);
+  const clouds = dots ? points2D(P, g.id, TRAIL) : [];
+  const every = thin(clouds, PDF_CAP_2D, (c) => c.kind !== "dots");
+  const partOf = new Map(P.series.map((p, k) => [p.s, k]));
+  const tx = coordText(P.xMin, P.xMax, P.xLog);
+  const ty = coordText(P.yMin, P.yMax, P.yLog);
+  const pick = (c: Cloud2D, lo = 0, hi = Infinity) => {
+    const out: string[] = [];
+    for (let i = 0; i < c.x.length; i++) if (every(i) && c.a[i] >= lo && c.a[i] < hi) out.push(`(${tx(c.x[i])},${ty(c.y[i])})`);
+    return out;
+  };
   // The blueprint look: the plot area is a sheet of blue, ruled in white, and unpicked colors are chalk.
   const bp = g.look === "blueprint";
   const [sheet, edge] = bp ? [colorName(BLUEPRINT.blue), colorName(BLUEPRINT.deep)] : [null, null]; // (named now, so they're defined before the axis uses them)
@@ -50,6 +97,46 @@ function graph2DToLatex(g: GraphSpec): string {
     ].filter(Boolean);
     const markSize = `mark size=${num((Math.min(12, Math.max(2, s.markerSize ?? 6)) / 2) * 0.75)}pt`;
     const opacity = `fill opacity=${num(s.fillOpacity ?? 0.12)}`;
+    if (dots) {
+      // A points graph: each of this series' clouds as tiny marks; then its data dots, as real marks with their error bars.
+      const ink = c ?? INK;
+      let first = !s.quiet;
+      const add = (opts: string[], items: string[]) => {
+        if (!items.length) return;
+        plots.push(`      \\addplot[${[...opts, first ? "" : "forget plot"].filter(Boolean).join(", ")}] ${coordLines(items)};`);
+        first = false;
+      };
+      const mine = clouds.filter((cl) => cl.part === partOf.get(s));
+      for (const cl of mine) {
+        if (cl.kind === "trail") add(marksOf(ink), pick(cl));
+        else if (cl.kind === "fine") add(marksOf("black!50"), pick(cl));
+        else if (cl.kind === "stipple") add(marksOf(ink, 0.45), pick(cl));
+        else if (cl.kind === "streak") {
+          add(marksOf(ink, 0.3), pick(cl, 0, 0.4)); // faint at the tail…
+          add(marksOf(ink, 0.6), pick(cl, 0.4, 0.75));
+          add(marksOf(ink), pick(cl, 0.75)); // …strong at the head
+        }
+      }
+      if (s.kind === "data" && s.vectors && s.points.length) {
+        plots.push(`      \\addplot[draw=none, mark=none, forget plot] coordinates {${s.points.map(([x, y]) => `(${num(x)},${num(y)})`).join(" ")}};`); // so the axes fit the field
+      }
+      if (s.kind === "data" && mine.some((cl) => cl.kind === "dots")) {
+        const mark = MARKS[s.marker ?? "circle"];
+        const errs = Array.isArray(s.errors) && s.errors.some(([d, u]) => d > 0 || u > 0) ? s.errors : null;
+        const eb = errs ? ["error bars/y dir=both", "error bars/y explicit"] : [];
+        const pt = (x: number, y: number, j: number) => {
+          const e = errs?.[j];
+          return e && (e[0] > 0 || e[1] > 0) ? `(${num(x)},${num(y)}) += (0,${num(e[1])}) -= (0,${num(e[0])})` : `(${num(x)},${num(y)})`;
+        };
+        if (Array.isArray(s.pointColors) && s.pointColors.some((pc) => hex(pc))) {
+          s.points.forEach(([x, y], j) => add(["only marks", `mark=${mark}`, markSize, `color=${colorName(s.pointColors?.[j]) ?? ink}`, ...eb], [pt(x, y, j)]));
+        } else {
+          add(["only marks", `mark=${mark}`, markSize, `color=${ink}`, ...eb], s.points.map(([x, y], j) => pt(x, y, j)));
+        }
+      }
+      if (hasLegend && !s.quiet && !first) plots.push(`      \\addlegendentry{${escapeText(s.label)}}`);
+      continue;
+    }
     if (s.kind === "data" && s.vectors) {
       // vector field: one arrow per grid point, plus invisible dots so the axes stretch to fit them
       for (const [x, y, dx, dy] of s.vectors) {
@@ -144,6 +231,7 @@ function graph2DToLatex(g: GraphSpec): string {
   const lines = [
     "\\begin{figure}[!htbp]",
     "  \\centering",
+    ...(dots ? [PROVIDE_INK] : []),
     ...[...colorNames].map(([h, name]) => `  \\definecolor{${name}}{HTML}{${h}}`),
     "  \\begin{tikzpicture}",
     "    \\begin{axis}[",
@@ -158,6 +246,7 @@ function graph2DToLatex(g: GraphSpec): string {
     `      ymin=${lim(P.yMin)}, ymax=${lim(P.yMax)},`, // the same window as on screen (blank ends were fitted there)
     ...(P.equal ? ["      axis equal image,"] : []), // one unit as long across as up: circles stay round
     ...(hasLegend ? ["      legend pos=outer north east,"] : []),
+    ...(hasLegend && dots ? ["      legend image post style={mark size=1.5pt, mark options={fill opacity=1}},"] : []), // (a 0.3pt point is too small to see in a legend)
     ...(bp ? [`      axis background/.style={fill=${sheet}}, grid=major, grid style={white, opacity=0.22}, axis line style={draw=${edge}},`] : []),
     ...(bp && hasLegend ? [`      legend style={fill=${sheet}, text=white, draw=white},`] : []),
     "    ]",
@@ -193,7 +282,41 @@ function graph3DToLatex(g: GraphSpec): string {
   const entry = (label: string) => {
     if (named) plots.push(label.trim() ? `      \\addlegendentry{${escapeText(label)}}` : "      \\addlegendentry{}");
   };
+  const dots = isPoints(g);
+  if (dots) {
+    // A points graph: the screen's cloud, seen from the angle it was left at. Each cloud is split by how near
+    // the viewer its points are, drawn back to front and fainter behind, so it reads as solid as it turns away.
+    const clouds = points3D(P, g.id, CLOUD);
+    const every = thin(clouds, PDF_CAP_3D);
+    const B = boxOf(P);
+    const near = nearness(view);
+    const parts = [...P.surfaces, ...P.curves];
+    const [tx, ty, tz] = [coordText(P.x[0], P.x[1]), coordText(P.y[0], P.y[1]), coordText(P.z[0], P.z[1])];
+    const inkOf = (part: number) => {
+      const { s, slot } = parts[part];
+      return colorName(s.color) ?? (bp ? chalk(slot) : INK);
+    };
+    const bands: [number, number, number][] = [[-Infinity, -0.45, 0.35], [-0.45, 0.45, 0.65], [0.45, Infinity, 1]];
+    for (const [lo, hi, opacity] of bands) {
+      for (const c of clouds) {
+        const items: string[] = [];
+        for (let i = 0; i < c.x.length; i++) {
+          if (!every(i)) continue;
+          const d = near(B.X(c.x[i]), B.Y(c.y[i]), B.Z(c.z[i]));
+          if (d >= lo && d < hi) items.push(`(${tx(c.x[i])},${ty(c.y[i])},${tz(c.z[i])})`);
+        }
+        if (items.length) plots.push(`      \\addplot3[${[...marksOf(inkOf(c.part), opacity), "forget plot"].join(", ")}] ${coordLines(items)};`);
+      }
+    }
+    if (named) {
+      parts.forEach((x, part) => {
+        plots.push(`      \\addlegendimage{only marks, mark=*, mark size=1.5pt, color=${inkOf(part)}}`);
+        entry(x.s.label);
+      });
+    }
+  }
   P.surfaces.forEach(({ s, n, z }, k) => {
+    if (dots) return;
     const rows: string[] = [];
     for (let j = 0; j <= n; j++) {
       const y = P.y[0] + ((P.y[1] - P.y[0]) * j) / n;
@@ -215,7 +338,7 @@ function graph3DToLatex(g: GraphSpec): string {
     plots.push(`      \\addplot3[${[...style, `mesh/rows=${n + 1}`, "z buffer=sort", "unbounded coords=jump", "line width=0.15pt"].join(", ")}] coordinates {\n${rows.join("\n")}\n      };`);
     entry(s.label);
   });
-  for (const { s, slot, pts } of P.curves) {
+  for (const { s, slot, pts } of dots ? [] : P.curves) {
     const c = colorName(s.color) ?? (bp ? chalk(slot) : null);
     const opts = [
       c ? `color=${c}` : "",
@@ -230,6 +353,7 @@ function graph3DToLatex(g: GraphSpec): string {
   const lines = [
     "\\begin{figure}[!htbp]",
     "  \\centering",
+    ...(dots ? [PROVIDE_INK] : []),
     ...[...colorNames].map(([h, name]) => `  \\definecolor{${name}}{HTML}{${h}}`),
     "  \\begin{tikzpicture}",
     "    \\begin{axis}[",

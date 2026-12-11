@@ -446,8 +446,10 @@ export function nearness(view: View) {
   return (X: number, Y: number, Z: number) => X * sa * ce - Y * ca * ce + Z * se;
 }
 
-// Every n-th point, so a graph stays under a cap (the same points as on screen, just fewer).
-export function thin<T extends { x: Float64Array }>(clouds: T[], cap: number, counts: (c: T) => boolean = () => true): number {
+// Which points to keep so a graph stays under a cap: evenly through each cloud, the same points as on screen,
+// just fewer (keep(i) for the i-th point of a cloud).
+export function thin<T extends { x: Float64Array }>(clouds: T[], cap: number, counts: (c: T) => boolean = () => true): (i: number) => boolean {
   const total = clouds.reduce((n, c) => n + (counts(c) ? c.x.length : 0), 0);
-  return Math.max(1, Math.ceil(total / cap));
+  const f = Math.min(1, cap / Math.max(1, total));
+  return f >= 1 ? () => true : (i) => Math.floor((i + 1) * f) > Math.floor(i * f);
 }

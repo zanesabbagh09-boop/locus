@@ -15,12 +15,14 @@ export type DesignSettings = {
   showPageNumbers: boolean;
   pageNumberPosition: string; // "left" | "center" | "right"
   startingPageNumber: string; // "1"
+  graphInk?: "black" | "field"; // points graphs in the PDF: black (missing) or the paper's field color
 };
 
 export type DocumentMetadata = {
   title: string;
   author: string;
   abstract: string;
+  fieldColor?: string; // "#RRGGBB": the paper's field color for print, when graphs are set to it
 };
 
 // Characters that break LaTeX when typed as plain text (e.g. "R&D", "50%", "#1").
@@ -82,6 +84,8 @@ function buildDesignSty(d: DesignSettings, m: DocumentMetadata): string {
     "",
     "% Packages are loaded WITHOUT options, so the user's own \\usepackage lines don't clash.",
     "\\RequirePackage{xcolor}",
+    "% The ink of graphs drawn as points (each figure falls back to black if this is missing).",
+    `\\definecolor{locusink}{HTML}{${d.graphInk === "field" && /^#[0-9a-fA-F]{6}$/.test(m.fieldColor ?? "") ? hexColor(m.fieldColor!) : "000000"}}`,
     "\\RequirePackage{geometry}",
     "\\RequirePackage{fancyhdr}",
     `\\RequirePackage[fontsize=${d.fontSize}]{scrextend}`,

@@ -20,7 +20,9 @@ import PhysicsPanel from "@/components/PhysicsPanel";
 import CircuitsSection from "@/components/CircuitsSection";
 import EditorToolbar from "@/components/EditorToolbar";
 import DesignPanel from "@/components/DesignPanel";
-import { graphToLatex } from "@/lib/graphs/pgf";
+import { graphImageName, graphToLatex } from "@/lib/graphs/pgf";
+import { graphImage } from "@/lib/graphs/image";
+import { isPoints } from "@/lib/graphs/points";
 import { EMPTY_GRAPHS, type DocumentGraphs } from "@/lib/graphs/types";
 import { PGFPLOTS_PREAMBLE } from "@/lib/graphs/pgf";
 import { EXAMPLE_REACTION, HAS_MHCHEM, MHCHEM_PREAMBLE, type Reaction } from "@/lib/chem/reaction";
@@ -194,6 +196,7 @@ const [pageOrientation, setPageOrientation] = useState("portrait");
 const [showPageNumbers, setShowPageNumbers] = useState(true);
 const [pageNumberPosition, setPageNumberPosition] = useState("center");
 const [startingPageNumber, setStartingPageNumber] = useState("1");
+const [graphInk, setGraphInk] = useState<"black" | "field">("black"); // points graphs in the PDF
 const [fontSize, setFontSize] = useState("12pt");
 // ---------- Which document is open (from the URL /documents/[id]) ----------
 const params = useParams<{ id: string }>();
@@ -242,6 +245,7 @@ useEffect(() => {
     setShowPageNumbers(doc.design.showPageNumbers);
     setPageNumberPosition(doc.design.pageNumberPosition);
     setStartingPageNumber(doc.design.startingPageNumber);
+    setGraphInk(doc.design.graphInk === "field" ? "field" : "black");
 
     setDraftLoaded(true);
     setSaveStatus("Saved");
@@ -272,6 +276,7 @@ useEffect(() => {
       showPageNumbers,
       pageNumberPosition,
       startingPageNumber,
+      ...(graphInk === "field" ? { graphInk } : {}), // (only when set: older drafts stay as they were)
     },
     graphs,
   };
@@ -313,6 +318,7 @@ useEffect(() => {
   showPageNumbers,
   pageNumberPosition,
   startingPageNumber,
+  graphInk,
   graphs,
 ]);
 // ---------- Insert a graph from the GRAPHS tab ----------
@@ -441,6 +447,7 @@ const designSettings = {
   showPageNumbers,
   pageNumberPosition,
   startingPageNumber,
+  graphInk,
 };
 // The \design panel changes settings through this one door; each goes to its own state.
 const setDesign = (p: Partial<DesignSettings>) => {
@@ -457,6 +464,7 @@ const setDesign = (p: Partial<DesignSettings>) => {
   if (p.showPageNumbers !== undefined) setShowPageNumbers(p.showPageNumbers);
   if (p.pageNumberPosition !== undefined) setPageNumberPosition(p.pageNumberPosition);
   if (p.startingPageNumber !== undefined) setStartingPageNumber(p.startingPageNumber);
+  if (p.graphInk !== undefined) setGraphInk(p.graphInk);
 };
 
 // The draft exactly as it is on screen right now.
@@ -474,7 +482,7 @@ function getPublishDocument(): TheoremDocument {
 
 // The compile project: wrapper + your LaTeX + design file, plus the bytes of every uploaded image the paper uses.
 async function buildInput(): Promise<CompileInput> {
-  const input = buildCompileInput(code, designSettings, { title, author, abstract });
+  const input = buildCompileInput(code, designSettings, { title, author, abstract, fieldColor: field ? fieldHex(field, true) : undefined });
   const files: CompileInput["files"] = { ...input.files };
   const names = referencedImages(code);
   const loaded = await Promise.all(names.map((n) => loadImage(documentId, n).then((l) => l.bytes, () => null)));
@@ -482,6 +490,16 @@ async function buildInput(): Promise<CompileInput> {
     const bytes = loaded[k];
     if (bytes) files[n] = bytes; // a missing one: LaTeX's error will name the file
   });
+  // Graphs exported as pictures (heavy points graphs): drawn here, at 300 dpi, in the paper's graph ink.
+  const pictured = graphs.list.filter((g) => g.image && isPoints(g) && findGraphInSource(code, g.id) !== null);
+  if (pictured.length) {
+    const ink = { ink: graphInk === "field" && field ? fieldHex(field, true) : "#000000", text: textColor };
+    const made = await Promise.all(pictured.map((g) => graphImage(g, ink).catch(() => null)));
+    pictured.forEach((g, k) => {
+      const bytes = made[k];
+      if (bytes) files[graphImageName(g)] = bytes;
+    });
+  }
   if (references.trim()) {
     files[`${BIB_FILE}.bib`] = bibForCompile(references); // BibTeX reads it
     const hooks = bibliographyHooks(code, references); // a style, and the list at the end, unless the source says otherwise
@@ -604,6 +622,9 @@ useEffect(() => {
   showPageNumbers,
   pageNumberPosition,
   startingPageNumber,
+  graphInk,
+  graphs, // (a graph exported as a picture changes without its LaTeX changing)
+  field,
   title,
   author,
 ]);

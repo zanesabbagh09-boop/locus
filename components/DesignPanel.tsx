@@ -20,6 +20,12 @@ import { CODE, Choice, HINT, Heading, SMALL } from "@/components/panelUi";
 // \design: everything about how the whole PDF looks, in one place (the toolbar's ⋯ opens it).
 // Settings on the left; on the right a sketch of a page that follows them as you change them.
 
+// Graphs drawn as points: their unpicked series in black, or in the paper's field color.
+const GRAPH_INKS: { value: "black" | "field"; label: string }[] = [
+  { value: "black", label: "black" },
+  { value: "field", label: "field color" },
+];
+
 const NUMBER =
   "w-24 border border-rule bg-transparent px-3 py-2 font-mono text-sm text-paper outline-none transition-colors placeholder:text-muted focus:border-accent";
 
@@ -282,6 +288,12 @@ export default function DesignPanel({
               </Row>
               <Row label="text">
                 <Swatches label="Text color" swatches={TEXT_SWATCHES} value={d.textColor} onPick={(textColor) => onChange({ textColor })} />
+              </Row>
+            </Group>
+
+            <Group cmd="\graphs" note="graphs drawn as points">
+              <Row label="points">
+                <Choice options={GRAPH_INKS} value={d.graphInk ?? "black"} onPick={(graphInk) => onChange({ graphInk })} />
               </Row>
             </Group>
 
