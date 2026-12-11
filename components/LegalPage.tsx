@@ -24,13 +24,12 @@ export function A({ href, children }: { href: string; children: ReactNode }) {
   );
 }
 
-export default function LegalPage({ command, title, lede, updated, sections }: { command: string; title: string; lede: ReactNode; updated: string; sections: LegalSection[] }) {
+export default function LegalPage({ title, lede, updated, sections }: { title: string; lede: ReactNode; updated: string; sections: LegalSection[] }) {
   return (
     <main className="min-h-screen bg-ink text-paper">
       <SiteHeader />
 
       <header className="mx-auto max-w-[1100px] px-6 pb-10 pt-20 lg:px-12 lg:pt-28">
-        <p className="mb-6 font-mono text-sm text-muted">{command}</p>
         <h1 className="text-5xl leading-[1.06] md:text-7xl">{title}</h1>
         <div className="mt-7 max-w-2xl text-base leading-8 text-soft md:text-lg">{lede}</div>
         <p className="mt-5 font-mono text-[12px] text-muted">% last updated {updated}</p>

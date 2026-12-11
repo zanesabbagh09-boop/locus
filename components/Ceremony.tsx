@@ -26,14 +26,14 @@ export default function Ceremony({ no, status, statement, poser, solver, paper, 
     <div role="dialog" aria-modal="true" aria-label={`Problem ${no} is settled`} className="locus-fade-fast fixed inset-0 z-[80] flex items-center justify-center overflow-y-auto bg-black/92 px-6 py-10 text-center">
       <div className="w-full max-w-[640px]">
         <p className="locus-fade font-mono text-[13px] text-[#93a1a1]" style={late(0.2)}>
-          problem {no} ·{" "}
+          problem {no},{" "}
           <span className="relative inline-block">
             <span className="locus-fade text-[#839496] line-through" style={late(0.2)}>
               open
             </span>
           </span>{" "}
           <span className="locus-fade" style={{ ...late(1.9), color }}>
-            → {status} ∎
+            {status} ∎
           </span>
         </p>
         <p className="locus-fade mt-4 text-[24px] leading-[1.35] text-[#fdf6e3] md:text-[28px]" style={late(0.7)}>

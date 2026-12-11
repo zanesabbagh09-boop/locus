@@ -146,7 +146,7 @@ const BEATS: Beat[] = [
     ms: SCRIPT.ends[3] - SCRIPT.ends[2],
     log: [
       [into(3, SCRIPT.marks.jump) - 200, "go to line"],
-      [into(3, SCRIPT.marks.jump) + 500, "\\zeat → \\zeta"],
+      [into(3, SCRIPT.marks.jump) + 500, "\\zeat becomes \\zeta"],
       [into(3, C4.end), `compiled in ${secs(C4)}s. that's the whole loop`],
     ],
   },

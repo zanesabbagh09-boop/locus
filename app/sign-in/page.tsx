@@ -146,8 +146,8 @@ export default function SignInPage() {
   const opened = done ? DIGITS : codeSent ? code.length : 0;
   const caption = done
     ? goingBack
-      ? "% in. taking you back…"
-      : "% in. opening your library…"
+      ? "% you're in. taking you back…"
+      : "% you're in. opening your library…"
     : working
       ? "% opening google…"
       : emailWorking
@@ -164,8 +164,7 @@ export default function SignInPage() {
 
       <section className="mx-auto grid max-w-[1080px] items-center gap-x-14 gap-y-10 px-6 pb-24 pt-14 lg:grid-cols-[minmax(0,1fr)_320px] lg:px-12 lg:pt-20">
         <div className="min-w-0">
-          <p className="font-mono text-[13px] text-muted">\signin</p>
-          <h1 className="mt-5 text-5xl leading-none md:text-7xl">sign in.</h1>
+          <h1 className="text-5xl leading-none md:text-7xl">sign in.</h1>
           <p className="mt-6 max-w-xl text-[17px] leading-8 text-soft">Keep your documents in your account, on every device. locus is free.</p>
 
           <div className="locus-box locus-still mt-9 flex max-w-md flex-col gap-6 px-5 py-6 sm:px-6">
@@ -189,7 +188,7 @@ export default function SignInPage() {
 
             <div className="flex flex-col gap-3">
               <button type="button" onClick={signInWithGoogle} disabled={working || done || !agreed} className={`${PRIMARY} py-3 text-[13.5px]`}>
-                {working ? "opening google…" : "continue with google →"}
+                {working ? "opening google…" : "continue with google"}
               </button>
               {failed && <p className={ERROR}>sign-in didn&apos;t finish. try again, or use an email code below.</p>}
             </div>
@@ -208,7 +207,7 @@ export default function SignInPage() {
                 </label>
                 <div>
                   <button type="submit" disabled={emailWorking || !agreed} className={BUTTON}>
-                    {emailWorking ? "sending…" : "send me a code →"}
+                    {emailWorking ? "sending…" : "send me a code"}
                   </button>
                 </div>
                 <p className={HINT}>% no password: we email you a 6-digit code each time.</p>
@@ -262,7 +261,7 @@ export default function SignInPage() {
                 </label>
                 <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
                   <button type="submit" disabled={emailWorking || done || code.length !== DIGITS} className={PRIMARY}>
-                    {emailWorking || done ? "signing in…" : "sign in →"}
+                    {emailWorking || done ? "signing in…" : "sign in"}
                   </button>
                   <button type="button" onClick={sendAgain} disabled={wait > 0 || emailWorking || done} className={SMALL}>
                     {wait > 0 ? `new code in ${wait}s` : "send a new code"}

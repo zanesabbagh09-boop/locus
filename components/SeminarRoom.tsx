@@ -50,10 +50,10 @@ export default function SeminarRoom({ seminar, title, pdfUrl, stops, me, onClose
       <div data-room className="absolute bottom-4 right-4 w-[min(340px,calc(100vw-2rem))] border border-[#586e75] bg-black/90 font-mono text-[12.5px] text-[#93a1a1]">
         <button type="button" onClick={() => setOpen(!open)} aria-expanded={open} className="flex w-full items-center justify-between gap-3 px-3.5 py-2 text-left">
           <span className="flex items-center gap-2">
-            <span className={`h-2 w-2 rounded-full ${over ? "bg-[#586e75]" : here.host ? "motion-safe:animate-pulse bg-error" : "bg-[#b58900]"}`} />
+            <span className={`h-2 w-2 rounded-full ${over ? "bg-[#586e75]" : here.host ? "bg-error" : "bg-[#b58900]"}`} />
             <span className="text-[#eee8d5]">{over ? "ended" : here.host ? "live" : "waiting for the host"}</span>
             <span>
-              · {here.count} {here.count === 1 ? "person" : "people"} here
+              , {here.count} {here.count === 1 ? "person" : "people"} here
             </span>
           </span>
           <span>
@@ -67,7 +67,7 @@ export default function SeminarRoom({ seminar, title, pdfUrl, stops, me, onClose
               <p className="text-paper">
                 The seminar has ended.{" "}
                 <button type="button" onClick={onClose} className="text-accent underline-offset-4 hover:underline">
-                  leave the room →
+                  leave the room
                 </button>
               </p>
             ) : (

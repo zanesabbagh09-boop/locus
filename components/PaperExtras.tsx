@@ -137,7 +137,7 @@ export default function PaperExtras({ paper, me, className = "" }: { paper: { id
               </form>
               {error && <p className={`mt-2 ${ERROR}`}>{error}</p>}
               <Link href="/lists" className={`mt-2 inline-block ${SMALL}`}>
-                all reading lists →
+                all reading lists
               </Link>
             </div>
           )}

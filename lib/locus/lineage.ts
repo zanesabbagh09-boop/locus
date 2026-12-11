@@ -47,7 +47,7 @@ export function familyTree(data: LocusData, slug: string, reach = 3, wide = 6): 
           // a problem it settled is the question it answers
           for (const problem of data.problems) {
             const idea = ideaOf.get(problem.ideaId);
-            if (problem.solvedBy === at.id && problem.status !== "open" && idea) add({ key: `problem:${problem.no}`, kind: "problem", title: idea.body, by: idea.authorName, field: idea.field, date: problem.posedAt, href: `/problems#problem-${problem.no}`, tag: `problem ${problem.no} · ${problem.status}` }, at);
+            if (problem.solvedBy === at.id && problem.status !== "open" && idea) add({ key: `problem:${problem.no}`, kind: "problem", title: idea.body, by: idea.authorName, field: idea.field, date: problem.posedAt, href: `/problems#problem-${problem.no}`, tag: `problem ${problem.no}, ${problem.status}` }, at);
           }
         } else {
           for (const citing of citedBy.get(at.slug) ?? []) {
@@ -57,7 +57,7 @@ export function familyTree(data: LocusData, slug: string, reach = 3, wide = 6): 
           for (const idea of data.ideas) {
             if (idea.buildsOn !== at.id) continue;
             const problem = posed.get(idea.id);
-            add({ key: `idea:${idea.id}`, kind: "idea", title: idea.body, by: idea.authorName, field: idea.field, date: idea.createdAt, href: problem ? `/problems#problem-${problem.no}` : `/#post-${idea.id}`, tag: problem ? `problem ${problem.no} · ${problem.status}` : idea.body.trim().endsWith("?") ? "a question" : "an idea" }, at);
+            add({ key: `idea:${idea.id}`, kind: "idea", title: idea.body, by: idea.authorName, field: idea.field, date: idea.createdAt, href: problem ? `/problems#problem-${problem.no}` : `/#post-${idea.id}`, tag: problem ? `problem ${problem.no}, ${problem.status}` : idea.body.trim().endsWith("?") ? "a question" : "an idea" }, at);
           }
         }
       }

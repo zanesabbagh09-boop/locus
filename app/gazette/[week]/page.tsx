@@ -8,7 +8,7 @@ import DynamicMarker from "@/components/DynamicMarker";
 export async function generateMetadata({ params }: { params: Promise<{ week: string }> }): Promise<Metadata> {
   const { week } = await params;
   const m = /^(\d{4})-w(\d{1,2})$/i.exec(week);
-  return { title: m ? `the gazette · week ${Number(m[2])}, ${m[1]}` : "the gazette", description: "One week on locus, as an issue of the Locus Gazette.", alternates: { canonical: `/gazette/${week.toLowerCase()}` } };
+  return { title: m ? `the gazette, week ${Number(m[2])}, ${m[1]}` : "the gazette", description: "One week on locus, as an issue of the Locus Gazette.", alternates: { canonical: `/gazette/${week.toLowerCase()}` } };
 }
 
 export default function Page() {

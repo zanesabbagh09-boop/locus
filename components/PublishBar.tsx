@@ -158,7 +158,7 @@ export default function PublishBar({ getDocument, getPdf, getSync, onClose }: Pu
           <span className="text-soft">publishing needs an account.</span>
           <span className="ml-auto flex items-center gap-4">
             <Link href="/sign-in" className={PRIMARY}>
-              sign in to publish →
+              sign in to publish
             </Link>
             {close}
           </span>
@@ -174,7 +174,7 @@ export default function PublishBar({ getDocument, getPdf, getSync, onClose }: Pu
             <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-hue-green" />
             published at
             <Link href={`/p/${publication.slug}`} target="_blank" className="truncate text-paper underline-offset-4 hover:underline">
-              /p/{publication.slug} ↗
+              /p/{publication.slug}
             </Link>
           </span>
           <span className="ml-auto flex flex-wrap items-center gap-4">
@@ -210,10 +210,10 @@ export default function PublishBar({ getDocument, getPdf, getSync, onClose }: Pu
       ) : (
         <>
           <span className="min-w-0 truncate text-soft">
-            “<span className="text-paper">{title || "Untitled"}</span>” · {doc.metadata.author.trim() || "Anonymous"}
+            “<span className="text-paper">{title || "Untitled"}</span>”, {doc.metadata.author.trim() || "Anonymous"}
             {field && (
               <>
-                {" · "}
+                {", "}
                 <span style={{ color: fieldColor(field) }}>{field.toLowerCase()}</span>
               </>
             )}
@@ -221,7 +221,7 @@ export default function PublishBar({ getDocument, getPdf, getSync, onClose }: Pu
           <span className="ml-auto flex items-center gap-4">
             {missing && <span className="text-muted">next: {missing}</span>}
             <button type="button" onClick={publish} disabled={busy || missing !== null} className={PRIMARY}>
-              {busy ? "publishing…" : "publish now →"}
+              {busy ? "publishing…" : "publish now"}
             </button>
             <button type="button" onClick={onClose} className={SMALL}>
               cancel

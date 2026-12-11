@@ -141,8 +141,7 @@ export default function PublishPage() {
       <SiteHeader active="paper" />
 
       <section className="mx-auto max-w-[1080px] px-6 pb-24 pt-12 lg:px-12 lg:pt-16">
-        <p className="font-mono text-[13px] text-muted">\publish</p>
-        <h1 className="mt-5 text-5xl leading-none md:text-7xl">what are you sharing?</h1>
+        <h1 className="text-5xl leading-none md:text-7xl">what are you sharing?</h1>
         <p className="mt-6 max-w-xl text-[17px] leading-8 text-soft">Contribute to the exchange of ideas: share a thought, or publish a whole paper.</p>
 
         {/* the two ways to publish */}
@@ -160,7 +159,7 @@ export default function PublishPage() {
               <span className="font-mono text-[13px] text-muted">\idea</span>
               <span className="mt-3 text-[30px] leading-tight text-paper">share an idea</span>
               <span className="mt-2 text-[15.5px] leading-7 text-soft">A question, an observation, or a thought still in progress. It goes on Discover as soon as you share it.</span>
-              <span className="mt-5 font-mono text-[13px] text-accent underline-offset-4 group-hover:underline">write it below ↓</span>
+              <span className="mt-5 font-mono text-[13px] text-accent underline-offset-4 group-hover:underline">write it below</span>
             </span>
           </button>
           <Link href="/create" className="locus-box group flex flex-col items-start gap-x-5 gap-y-3 px-5 py-6 sm:flex-row sm:px-6">
@@ -168,7 +167,7 @@ export default function PublishPage() {
               <span className="font-mono text-[13px] text-muted">\paper</span>
               <span className="mt-3 text-[30px] leading-tight text-paper">write a paper</span>
               <span className="mt-2 text-[15.5px] leading-7 text-soft">Research, an essay, or theoretical work, written in LaTeX. Publish it from the editor when it&apos;s ready.</span>
-              <span className="mt-5 font-mono text-[13px] text-accent underline-offset-4 group-hover:underline">open the editor →</span>
+              <span className="mt-5 font-mono text-[13px] text-accent underline-offset-4 group-hover:underline">open the editor</span>
             </span>
           </Link>
         </div>
@@ -186,7 +185,7 @@ export default function PublishPage() {
               <MathText text={posted.body} className="mt-2 line-clamp-3 max-w-2xl text-[16px] leading-7 text-soft" />
               <div className="mt-4 flex flex-wrap items-center gap-5">
                 <Link href={`/#post-${posted.id}`} className={PRIMARY}>
-                  see it on discover →
+                  see it on discover
                 </Link>
                 <button type="button" onClick={() => setPosted(null)} className={SMALL}>
                   share another
@@ -244,11 +243,11 @@ export default function PublishPage() {
                 <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
                   {signedIn === false ? (
                     <Link href="/sign-in" className={PRIMARY}>
-                      sign in to share →
+                      sign in to share
                     </Link>
                   ) : (
                     <button type="button" onClick={share} disabled={posting || next !== null || !signedIn} className={PRIMARY}>
-                      {posting ? "sharing…" : "share idea →"}
+                      {posting ? "sharing…" : "share idea"}
                     </button>
                   )}
                   {next ? <span className={HINT}>next: {next}</span> : signedIn === false ? <span className={HINT}>% it&apos;s kept in this browser while you sign in</span> : <span className={`${HINT} max-md:hidden`}>⌘↵ shares it</span>}
@@ -301,12 +300,12 @@ export default function PublishPage() {
                 <li key={d.id}>
                   <Link href={`/documents/${d.id}`} className="locus-box group flex h-full flex-col px-4 pb-3 pt-4" style={{ "--field": d.metadata.field ? fieldColor(d.metadata.field) : "var(--color-rule-strong)" } as CSSProperties}>
                     <span className="font-mono text-[12.5px] text-muted">
-                      \draft{d.metadata.field && <span style={{ color: fieldColor(d.metadata.field) }}>[{d.metadata.field.toLowerCase()}]</span>} · edited {shortDate(d.updatedAt)}
+                      \draft{d.metadata.field && <span style={{ color: fieldColor(d.metadata.field) }}>[{d.metadata.field.toLowerCase()}]</span>}, edited {shortDate(d.updatedAt)}
                     </span>
                     <span className="mt-2 line-clamp-2 text-[21px] leading-tight text-paper">
                       <MathText inline text={d.metadata.title.trim() || "Untitled"} />
                     </span>
-                    <span className="mt-auto pt-3 font-mono text-[12.5px] text-accent underline-offset-4 group-hover:underline">open it →</span>
+                    <span className="mt-auto pt-3 font-mono text-[12.5px] text-accent underline-offset-4 group-hover:underline">open it</span>
                   </Link>
                 </li>
               ))}
@@ -324,7 +323,7 @@ export default function PublishPage() {
             </Link>
             {drafts.length > 3 && (
               <Link href="/library" className={SMALL}>
-                all {drafts.length} drafts in your library →
+                all {drafts.length} drafts in your library
               </Link>
             )}
           </div>

@@ -381,7 +381,7 @@ export default function PaperPages({
   return (
     <div ref={rootRef} className="locus-reader">
       {/* The bar that follows you down the paper. */}
-      <div className="sticky top-0 z-20 border-y border-rule bg-ink/95 backdrop-blur">
+      <div className="sticky top-0 z-20 border-y border-rule bg-ink">
         <div className="flex h-11 items-center gap-1 px-2 sm:px-3">
           <span className="hidden shrink-0 font-mono text-[12.5px] text-soft sm:inline">\pdf</span>
           <span className={`ml-2 hidden min-w-0 flex-1 truncate text-[15px] text-paper transition-opacity duration-300 md:block ${page > 1 || progress > 0.02 ? "" : "opacity-0"}`}>{title}</span>
@@ -457,7 +457,7 @@ export default function PaperPages({
             <p className="py-16 text-center font-mono text-[13px] text-muted">
               the pdf couldn&apos;t be shown here.{" "}
               <a href={download} className="text-accent underline-offset-4 hover:underline">
-                download it instead ↓
+                download it instead
               </a>
             </p>
           ) : !doc || fit === 0 ? (

@@ -23,8 +23,7 @@ function Content() {
   }
   return (
     <section className="mx-auto max-w-[720px] px-6 pb-24 pt-12 lg:px-12 lg:pt-16">
-      <p className="font-mono text-[13px] text-muted">{"\\gazette"}</p>
-      <h1 className="mt-5 text-5xl leading-none">{state === "done" ? "stopped." : "stop the gazette?"}</h1>
+      <h1 className="text-5xl leading-none">{state === "done" ? "stopped." : "stop the gazette?"}</h1>
       {(state === "ask" || state === "busy" || state === "failed") && (
         <>
           <p className="mt-5 text-[19px] leading-8 text-soft">The Locus Gazette won&apos;t be emailed to you any more. It&apos;s still on the site every week.</p>
@@ -39,7 +38,7 @@ function Content() {
       {state === "gone" && <p className={`mt-5 ${HINT}`}>% this link isn&apos;t on the list (you may already have stopped it).</p>}
       <p className="mt-8 font-mono text-[13px]">
         <Link href="/gazette" className="text-accent underline-offset-4 hover:underline">
-          this week&apos;s gazette →
+          this week&apos;s gazette
         </Link>
       </p>
     </section>

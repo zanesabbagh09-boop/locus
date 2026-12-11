@@ -197,7 +197,7 @@ export function buildGarden(data: LocusData, now: number): Garden | null {
     const top = move(PLACES.heart);
     const lantern = m.entities.find((e) => e.kind === "person" && e.authorId === who.id) ?? m.entities.find((e) => e.kind === "person");
     plots.push({ id: who.id, name: who.name || "Someone", things: who.things, papers: who.papers, row: Math.floor(k / GARDEN.perRow), at: [fx, soil, fz], top, size: s, person: lantern ? lantern.i + first : null, first, last: entities.length });
-    labels.push({ text: `${who.name || "someone"} · ${who.things}`, at: [top[0], top[1] + 1.95 * s, top[2]], small: people.length > 12 && k >= GARDEN.perRow });
+    labels.push({ text: `${who.name || "someone"} ${who.things}`, at: [top[0], top[1] + 1.95 * s, top[2]], small: people.length > 12 && k >= GARDEN.perRow });
   });
   bed.forEach((g, i) => {
     const j = at + i;

@@ -23,14 +23,14 @@ export default function MapReader({ paper, onClose }: { paper: PublicationSummar
       <header className="flex shrink-0 items-start gap-4 border-b border-rule px-5 py-3.5">
         <div className="min-w-0 flex-1">
           <p className="font-mono text-[12px] text-muted">
-            <span className="text-muted">{"\\paper"}</span>[<span style={{ color: fieldColor(paper.field) }}>{paper.field.toLowerCase()}</span>] · {paper.authorName}
+            <span className="text-muted">{"\\paper"}</span>[<span style={{ color: fieldColor(paper.field) }}>{paper.field.toLowerCase()}</span>], {paper.authorName}
           </p>
           <p className="mt-1 line-clamp-2 text-[21px] leading-snug">
             <MathText inline text={paper.title || "Untitled"} />
           </p>
         </div>
         <Link href={`/p/${paper.slug}`} className="shrink-0 pt-0.5 font-mono text-[12.5px] text-accent underline-offset-4 hover:underline">
-          the full page →
+          the full page
         </Link>
         <button type="button" onClick={onClose} aria-label="Close the paper" title="Close (Esc)" className="shrink-0 px-1 font-mono text-[15px] text-muted transition-colors hover:text-paper">
           ✕

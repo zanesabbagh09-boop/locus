@@ -139,11 +139,11 @@ export default function Discussion({ kind, targetId, me, postAuthorId, onCount }
 
       {!me ? (
         <Link href="/sign-in" className="w-fit font-mono text-[12.5px] text-accent underline-offset-4 hover:underline">
-          sign in to join the discussion →
+          sign in to join the discussion
         </Link>
       ) : myName === null ? (
         <Link href="/settings" className="w-fit font-mono text-[12.5px] text-accent underline-offset-4 hover:underline">
-          set your public name in {"\\settings"} first →
+          set your public name in {"\\settings"} first
         </Link>
       ) : myName === undefined ? null : (
         <div className="flex flex-col gap-2">

@@ -84,8 +84,8 @@ export default function FieldColorsSettings() {
                 <p className="font-mono text-[11.5px] leading-5 text-muted">
                   {d ? (
                     <>
-                      {pick} → night <Chip hex={d.night} />
-                      {d.night === pick ? "as picked" : d.night} · day <Chip hex={d.day} />
+                      {pick}: at night <Chip hex={d.night} />
+                      {d.night === pick ? "as picked" : d.night}, by day <Chip hex={d.day} />
                       {d.day === pick ? "as picked" : d.day}
                     </>
                   ) : (

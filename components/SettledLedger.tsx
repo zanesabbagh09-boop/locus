@@ -40,7 +40,6 @@ export default function SettledLedger({ className = "" }: { className?: string }
   return (
     <section id="settled" className={`scroll-mt-24 ${className}`} aria-labelledby="settled-head">
       <div className="flex items-baseline gap-4 border-b border-rule pb-3">
-        <p className="font-mono text-[13px] text-muted">the last pages</p>
         <h2 id="settled-head" className="text-[34px] leading-none text-paper">
           Settled
         </h2>

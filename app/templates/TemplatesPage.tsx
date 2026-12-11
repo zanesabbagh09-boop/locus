@@ -21,7 +21,7 @@ function TemplateBox({ t, busy, onUse }: { t: Template; busy: string | null; onU
   const kind = kindOf(t);
   return (
     <article
-      className="locus-box locus-rise group flex flex-col"
+      className="locus-box group flex flex-col"
       style={{ "--field": KIND_COLOR[kind] } as CSSProperties}
     >
       {/* the first page, on the editor's dark desk: the top of it, large enough to read the headings */}
@@ -46,7 +46,7 @@ function TemplateBox({ t, busy, onUse }: { t: Template; busy: string | null; onU
         <p className={`mt-2 ${HINT}`}>% for {t.goodFor}</p>
         <div className="mt-auto pt-4">
           <button type="button" onClick={onUse} disabled={busy !== null} className="font-mono text-[13px] text-accent underline-offset-4 hover:underline disabled:opacity-50">
-            {busy === t.id ? "opening…" : "use this →"}
+            {busy === t.id ? "opening…" : "use this"}
           </button>
         </div>
       </div>
@@ -90,8 +90,7 @@ export default function TemplatesPage() {
         {/* the title */}
         <div>
           <div className="min-w-0">
-            <p className="font-mono text-[13px] text-muted">\templates</p>
-            <h1 className="mt-5 text-5xl leading-none md:text-7xl">start from something.</h1>
+            <h1 className="text-5xl leading-none md:text-7xl">start from something.</h1>
             <p className="mt-6 max-w-xl text-[17px] leading-8 text-soft">
               Whole papers, already set up: pick one, and it opens in the editor with everything in place to write over. Each one compiles as it stands.
             </p>
@@ -106,7 +105,7 @@ export default function TemplatesPage() {
         </div>
 
         {/* one kind, or all of them */}
-        <div className="sticky top-0 z-20 mt-10 flex items-center gap-5 overflow-x-auto border-y border-rule bg-ink/95 py-3.5 backdrop-blur [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+        <div className="sticky top-0 z-20 mt-10 flex items-center gap-5 overflow-x-auto border-y border-rule bg-ink py-3.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
           <button type="button" aria-pressed={kind === null} onClick={() => setKind(null)} className={`${TAB} ${kind === null ? "text-paper underline decoration-2" : "text-muted hover:text-paper"}`}>
             all <span className="font-mono text-[13px] font-normal text-muted">{TEMPLATES.length}</span>
           </button>

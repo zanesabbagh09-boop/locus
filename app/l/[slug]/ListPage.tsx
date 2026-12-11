@@ -172,8 +172,8 @@ function Content() {
                   <Link href={`/u/${list.ownerId}`} className="text-soft underline-offset-4 hover:text-paper hover:underline">
                     {list.ownerName}
                   </Link>
-                  · {day(list.createdAt)} · {list.paperIds.length} {list.paperIds.length === 1 ? "paper" : "papers"}
-                  {known.length > 0 && done > 0 && ` · you've opened ${done} of ${known.length}`}
+                  , {day(list.createdAt)}, {list.paperIds.length} {list.paperIds.length === 1 ? "paper" : "papers"}
+                  {known.length > 0 && done > 0 && `, you've opened ${done} of ${known.length}`}
                 </p>
                 {list.about && <p className="mt-5 max-w-2xl whitespace-pre-wrap text-[19px] leading-8 text-soft">{list.about}</p>}
               </>
@@ -181,7 +181,7 @@ function Content() {
             <p className="mt-6 flex flex-wrap items-center gap-3">
               {next && papers[next] && (
                 <Link href={`/p/${papers[next].slug}`} className={PRIMARY}>
-                  {done > 0 && done < known.length ? "go on reading →" : "start reading →"}
+                  {done > 0 && done < known.length ? "go on reading" : "start reading"}
                 </Link>
               )}
               {list.paperIds.length > 0 && (
@@ -216,7 +216,7 @@ function Content() {
                             </Link>
                             <p className="mt-1 flex flex-wrap items-center gap-x-2 font-mono text-[12px] text-muted">
                               <span className="h-2 w-2 rounded-full" style={{ background: fieldColor(p.field) }} />
-                              {p.authorName} · {p.field.toLowerCase()} · {day(p.publishedAt)}
+                              {p.authorName}, {p.field.toLowerCase()}, {day(p.publishedAt)}
                             </p>
                           </>
                         ) : (
@@ -236,15 +236,15 @@ function Content() {
                             </button>
                           </form>
                         ) : (
-                          list.notes[id] && <p className="mt-2 max-w-2xl border-l-2 border-rule-strong pl-3 text-[16.5px] italic leading-7 text-soft">{list.notes[id]}</p>
+                          list.notes[id] && <p className="mt-2 max-w-2xl text-[16.5px] italic leading-7 text-soft">{list.notes[id]}</p>
                         )}
                         {mine && noting?.id !== id && dropping === id && (
                           <p className={`mt-2 ${HINT}`}>
                             % take {p ? <i>{p.title ? <MathText inline text={p.title} /> : "it"}</i> : "it"} off the list?{list.notes[id] ? " its note goes with it." : ""}{" "}
                             <button type="button" disabled={busy} className="text-error underline-offset-4 hover:underline disabled:opacity-40" onClick={() => drop(id)}>
                               yes, take it off
-                            </button>{" "}
-                            ·{" "}
+                            </button>
+,{" "}
                             <button type="button" className="underline-offset-4 hover:text-paper hover:underline" onClick={() => setDropping(null)}>
                               keep it
                             </button>
@@ -304,8 +304,8 @@ function Content() {
                         }
                       >
                         yes, take it down
-                      </button>{" "}
-                      ·{" "}
+                      </button>
+,{" "}
                       <button type="button" className="underline-offset-4 hover:underline" onClick={() => setSure(false)}>
                         keep it
                       </button>

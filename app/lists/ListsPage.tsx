@@ -67,8 +67,7 @@ export default function ListsPage() {
     <main className="min-h-screen bg-ink text-paper">
       <SiteHeader active="lists" />
       <section className="mx-auto max-w-[1080px] px-6 pb-24 pt-12 lg:px-12 lg:pt-16">
-        <p className="font-mono text-[13px] text-muted">{"\\lists"}</p>
-        <h1 className="mt-5 text-6xl leading-none md:text-8xl">Reading lists.</h1>
+        <h1 className="text-6xl leading-none md:text-8xl">Reading lists.</h1>
         <p className="mt-6 max-w-xl text-[19px] leading-8 text-soft">A syllabus anyone can make: papers on locus in the order they should be read, each with a line on why it&apos;s there. On the map of everything, a list grows as a vine from paper to paper.</p>
         {lists === undefined && !failed && <Waiting className="mt-10">% fetching the lists…</Waiting>}
         {failed && <LoadError what="the reading lists" onRetry={retry} className="mt-10" />}
@@ -117,7 +116,7 @@ export default function ListsPage() {
                   <span className="text-[25px] leading-tight text-paper underline-offset-4 group-hover:underline">{list.title}</span>
                   <span className="mt-2 flex items-center gap-2 font-mono text-[12px] text-muted">
                     <CrestMark seed={list.ownerId} size={18} />
-                    {list.ownerName} · {list.paperIds.length} {list.paperIds.length === 1 ? "paper" : "papers"}
+                    {list.ownerName}, {list.paperIds.length} {list.paperIds.length === 1 ? "paper" : "papers"}
                   </span>
                   {list.about && <span className="mt-3 line-clamp-2 text-[16px] leading-7 text-soft">{list.about}</span>}
                   {list.paperIds.length > 0 && (

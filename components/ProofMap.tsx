@@ -47,7 +47,7 @@ export default function ProofMap({ nodes, pages, onPick }: { nodes: MapNode[]; p
                 title={page === null ? undefined : `Go to it in the paper (p. ${page})`}
                 className="group flex min-w-0 max-w-full items-baseline gap-2.5 text-left font-mono text-[12.5px] enabled:cursor-pointer"
               >
-                <span className="shrink-0 border-l-2 pl-2 text-paper group-enabled:group-hover:underline" style={{ borderColor: mapColor(n.kind) }}>
+                <span className="shrink-0 text-paper group-enabled:group-hover:underline" style={{ color: mapColor(n.kind) }}>
                   {mapName(n)}
                 </span>
                 {n.title && (
@@ -57,9 +57,9 @@ export default function ProofMap({ nodes, pages, onPick }: { nodes: MapNode[]; p
                 )}
                 <span className="shrink-0 text-[11.5px] text-muted">
                   {n.uses.length > 0 && `uses ${n.uses.length}`}
-                  {n.uses.length > 0 && usedBy(n.id) > 0 && " · "}
+                  {n.uses.length > 0 && usedBy(n.id) > 0 && ", "}
                   {usedBy(n.id) > 0 && `used by ${usedBy(n.id)}`}
-                  {page !== null && ` · p. ${page}`}
+                  {page !== null && `, p. ${page}`}
                 </span>
               </button>
             </li>

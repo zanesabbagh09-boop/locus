@@ -71,8 +71,7 @@ function Content() {
       <main className="min-h-screen bg-ink text-paper">
         <SiteHeader active="paper" />
         <section className="mx-auto max-w-[1080px] px-6 pb-24 pt-12 lg:px-12 lg:pt-16">
-          <p className={H2}>{"\\field"}</p>
-          <h1 className="mt-5 text-5xl leading-none">no such field.</h1>
+          <h1 className="text-5xl leading-none">no such field.</h1>
           <p className="mt-6 flex flex-wrap gap-x-4 gap-y-1 font-mono text-[13px]">
             {FIELDS.map((f) => (
               <Link key={f} href={`/f/${fieldSlug(f)}`} className="underline-offset-4 hover:underline" style={{ color: fieldColor(f) }}>
@@ -105,7 +104,7 @@ function Content() {
         {data === null && <LoadError what="this field" onRetry={retry} />}
         {view && (
           <>
-            <dl className={`grid grid-cols-2 gap-px border border-rule bg-rule ${FEATURES.problems && FEATURES.journals ? "sm:grid-cols-5" : FEATURES.problems || FEATURES.journals ? "sm:grid-cols-4" : "sm:grid-cols-3"}`}>
+            <dl className="flex flex-wrap gap-x-10 gap-y-4">
               {(
                 [
                   [view.papers.length, view.papers.length === 1 ? "paper" : "papers"],
@@ -115,7 +114,7 @@ function Content() {
                   FEATURES.journals && [view.journals.length, view.journals.length === 1 ? "journal" : "journals"],
                 ].filter(Boolean) as [number, string][]
               ).map(([n, label]) => (
-                <div key={label} className="bg-ink px-4 py-3.5">
+                <div key={label}>
                   <dd className="text-[28px] leading-none text-paper">{n}</dd>
                   <dt className="mt-1.5 font-mono text-[12px] text-muted">{label}</dt>
                 </div>
@@ -126,7 +125,7 @@ function Content() {
                 \feed
               </a>
               <Link href="/publish" className="text-accent underline-offset-4 hover:underline">
-                share an idea in it →
+                share an idea in it
               </Link>
             </p>
 
@@ -149,9 +148,9 @@ function Content() {
                           <p className="mt-1 font-mono text-[12px] text-muted">
                             <Link href={`/u/${p.authorId}`} className="underline-offset-4 hover:text-paper hover:underline">
                               {p.authorName}
-                            </Link>{" "}
-                            · {day(p.publishedAt)}
-                            {view.votes(p.id) > 0 && ` · ${view.votes(p.id)} ${view.votes(p.id) === 1 ? "upvote" : "upvotes"}`}
+                            </Link>
+                            , {day(p.publishedAt)}
+                            {view.votes(p.id) > 0 && `, ${view.votes(p.id)} ${view.votes(p.id) === 1 ? "upvote" : "upvotes"}`}
                           </p>
                         </li>
                       ))}
@@ -167,7 +166,7 @@ function Content() {
                   <p className={`mt-3 ${HINT}`}>
                     % no problems posed in this field yet.{" "}
                     <Link href="/problems" className="text-accent underline-offset-4 hover:underline">
-                      pose one →
+                      pose one
                     </Link>
                   </p>
                 ) : (
@@ -176,7 +175,7 @@ function Content() {
                       <li key={p.no} className="py-3">
                         <Link href={`/problems#problem-${p.no}`} className="group block">
                           <span className="font-mono text-[12px]" style={{ color: hueVar(PROBLEM_COLORS[p.status]) }}>
-                            problem {p.no} · {p.status}
+                            problem {p.no}, {p.status}
                           </span>
                           <span className="mt-1 line-clamp-3 block text-[17px] leading-snug text-paper underline-offset-4 group-hover:underline">
                             <MathText inline text={p.idea.body} />
@@ -197,7 +196,7 @@ function Content() {
                   <p className={`mt-3 ${HINT}`}>
                     % no journal covers this field yet.{" "}
                     <Link href="/journals" className="text-accent underline-offset-4 hover:underline">
-                      found one →
+                      found one
                     </Link>
                   </p>
                 ) : (

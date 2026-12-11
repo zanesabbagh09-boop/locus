@@ -135,7 +135,7 @@ function Content() {
             <p className={`mt-4 ${HINT}`}>
               % issues are numbered by week, like /gazette/2026-w49.{" "}
               <Link href="/gazette" className="text-accent underline-offset-4 hover:underline">
-                this week&apos;s →
+                this week&apos;s
               </Link>
             </p>
           </>
@@ -148,7 +148,7 @@ function Content() {
             <header className="border-y-4 border-double border-rule-strong py-5 text-center">
               <p className="flex flex-wrap items-baseline justify-between gap-x-4 font-mono text-[11.5px] uppercase tracking-[0.18em] text-muted">
                 <span>
-                  Vol. {roman(issue.volume)} · No. {issue.no}
+                  Vol. {roman(issue.volume)}, No. {issue.no}
                 </span>
                 <span>{dated}</span>
                 <span>price: nothing</span>
@@ -165,7 +165,7 @@ function Content() {
             ) : (
               <>
                 <p className="mx-auto mt-8 max-w-[44rem] text-[21px] leading-9 text-paper first-letter:float-left first-letter:mr-2 first-letter:mt-1 first-letter:text-[64px] first-letter:leading-[0.8] first-letter:text-accent">
-                  {current && issue.quiet ? "A quiet week so far. Nothing has been published, nothing asked." : issue.lead}
+                  {current && issue.quiet ? "Nothing has been published or asked this week so far." : issue.lead}
                   {current && !issue.quiet && " The week isn't over."}
                 </p>
 
@@ -174,7 +174,7 @@ function Content() {
                     <h2 className={RULE}>Papers</h2>
                     <ol className="mt-3">
                       {issue.papers.map((p) => (
-                        <Entry key={p.id} href={`/p/${p.slug}`} who={`${p.authorName} · ${p.field.toLowerCase()}`} mark={<span aria-hidden="true" className="h-2 w-2 shrink-0 translate-y-[-2px] rounded-full" style={{ background: fieldColor(p.field) }} />}>
+                        <Entry key={p.id} href={`/p/${p.slug}`} who={`${p.authorName}, ${p.field.toLowerCase()}`} mark={<span aria-hidden="true" className="h-2 w-2 shrink-0 translate-y-[-2px] rounded-full" style={{ background: fieldColor(p.field) }} />}>
                           <MathText inline text={p.title || "Untitled"} />
                         </Entry>
                       ))}
@@ -236,7 +236,7 @@ function Content() {
                         </Entry>
                       ))}
                       {issue.reports.map((r, n) => (
-                        <Entry key={n} href={`/p/${r.paper.slug}#referee`} who={`${r.referee} · ${r.verdict}`}>
+                        <Entry key={n} href={`/p/${r.paper.slug}#referee`} who={`${r.referee}, ${r.verdict}`}>
                           A referee&apos;s report on <MathText inline text={r.paper.title || "Untitled"} />
                         </Entry>
                       ))}
@@ -248,7 +248,7 @@ function Content() {
                     <h2 className={RULE}>Reading lists</h2>
                     <ol className="mt-3">
                       {issue.lists.map((l) => (
-                        <Entry key={l.id} href={`/l/${l.slug}`} who={`${l.ownerName} · ${l.paperIds.length} ${l.paperIds.length === 1 ? "paper" : "papers"}`}>
+                        <Entry key={l.id} href={`/l/${l.slug}`} who={`${l.ownerName}, ${l.paperIds.length} ${l.paperIds.length === 1 ? "paper" : "papers"}`}>
                           {l.title}
                         </Entry>
                       ))}
@@ -303,7 +303,7 @@ function Content() {
                   <p className={`mt-8 text-center ${HINT}`}>
                     % nothing to report{current ? " yet" : ""}.{" "}
                     <Link href="/create" className="text-accent underline-offset-4 hover:underline">
-                      {current ? "write something, and be this week's front page →" : "write something, and be on the next front page →"}
+                      {current ? "write something, and be this week's front page" : "write something, and be on the next front page"}
                     </Link>
                   </p>
                 )}
@@ -316,7 +316,7 @@ function Content() {
                   <>
                     % want it in your inbox every monday?{" "}
                     <Link href="/sign-in" className="text-accent underline-offset-4 hover:underline">
-                      sign in →
+                      sign in
                     </Link>
                   </>
                 ) : (

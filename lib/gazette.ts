@@ -146,7 +146,7 @@ export function gazetteOf(data: LocusData, week: Week): GazetteIssue {
     candle: { minutes, people: new Set(sittings.map((s) => s.userId)).size },
     newcomers,
     top,
-    lead: quiet ? "A quiet week. Nothing was published, nothing was asked; the plant rested." : `${says.join(". ")}.`,
+    lead: quiet ? "Nothing was published or asked this week." : `${says.join(". ")}.`,
     quiet,
   };
 }
@@ -159,7 +159,7 @@ export function gazetteEmail(issue: GazetteIssue, origin: string, dated: string)
     return t.length > most ? `${t.slice(0, most - 1)}…` : t;
   };
   const sections: { head: string; rows: { text: string; href?: string; note?: string }[] }[] = [
-    { head: "Papers", rows: issue.papers.map((p) => ({ text: plain(p.title || "Untitled"), href: `${origin}/p/${p.slug}`, note: `${p.authorName} · ${p.field.toLowerCase()}` })) },
+    { head: "Papers", rows: issue.papers.map((p) => ({ text: plain(p.title || "Untitled"), href: `${origin}/p/${p.slug}`, note: `${p.authorName}, ${p.field.toLowerCase()}` })) },
     { head: "Results stated", rows: issue.theorems.map((t) => ({ text: `${t.env}${t.title ? ` (${plain(t.title, 50)})` : ""}. ${plain(t.tex)}`, href: `${origin}/p/${t.paper.slug}/card/${t.n}`, note: t.paper.authorName })) },
     { head: "Ideas and questions", rows: issue.ideas.map((i) => ({ text: plain(i.body), href: `${origin}/#post-${i.id}`, note: i.authorName })) },
     { head: "Problems posed", rows: issue.posed.map((x) => ({ text: `Problem ${x.problem.no}. ${plain(x.idea.body)}`, href: `${origin}/problems#problem-${x.problem.no}`, note: x.idea.authorName })) },
@@ -168,16 +168,16 @@ export function gazetteEmail(issue: GazetteIssue, origin: string, dated: string)
   ].filter((s) => s.rows.length > 0);
   const subject = `The Locus Gazette, no. ${issue.no}: ${dated}`;
   const more = `${origin}/gazette/${issue.week.key}`;
-  const text = [`THE LOCUS GAZETTE · Vol. ${roman(issue.volume)}, No. ${issue.no} · ${dated}`, "", issue.lead, "", ...sections.flatMap((s) => [s.head.toUpperCase(), ...s.rows.map((r) => `  · ${r.text}${r.note ? ` (${r.note})` : ""}${r.href ? `\n    ${r.href}` : ""}`), ""]), `The whole issue: ${more}`].join("\n");
+  const text = [`THE LOCUS GAZETTE, Vol. ${roman(issue.volume)}, No. ${issue.no}, ${dated}`, "", issue.lead, "", ...sections.flatMap((s) => [s.head.toUpperCase(), ...s.rows.map((r) => `, ${r.text}${r.note ? ` (${r.note})` : ""}${r.href ? `\n    ${r.href}` : ""}`), ""]), `The whole issue: ${more}`].join("\n");
   const html = `<div style="max-width:620px;margin:0 auto;padding:24px 20px;font-family:Georgia,'Times New Roman',serif;color:#222;line-height:1.55">
-<p style="margin:0;text-align:center;font-size:12px;letter-spacing:.18em;text-transform:uppercase;color:#777">Vol. ${roman(issue.volume)} · No. ${issue.no} · ${esc(dated)}</p>
+<p style="margin:0;text-align:center;font-size:12px;letter-spacing:.18em;text-transform:uppercase;color:#777">Vol. ${roman(issue.volume)}, No. ${issue.no}, ${esc(dated)}</p>
 <p style="margin:14px 0 0;text-align:center"><img src="${esc(origin)}/mark-ink.png" width="40" height="40" alt="locus" style="display:inline-block;border:0"></p>
 <h1 style="margin:8px 0 10px;text-align:center;font-size:34px;font-weight:normal;letter-spacing:.04em;border-top:3px double #222;border-bottom:3px double #222;padding:10px 0">The Locus Gazette</h1>
 <p style="font-size:17px">${esc(issue.lead)}</p>
 ${sections
   .map(
     (s) => `<h2 style="margin:22px 0 6px;font-size:13px;letter-spacing:.16em;text-transform:uppercase;font-weight:normal;color:#555;border-bottom:1px solid #ccc;padding-bottom:4px">${esc(s.head)}</h2>
-<ul style="margin:0;padding:0;list-style:none">${s.rows.map((r) => `<li style="margin:7px 0;font-size:16px">${r.href ? `<a href="${esc(r.href)}" style="color:#1a4f8a;text-decoration:none">${esc(r.text)}</a>` : esc(r.text)}${r.note ? ` <span style="color:#777;font-size:13px">· ${esc(r.note)}</span>` : ""}</li>`).join("")}</ul>`,
+<ul style="margin:0;padding:0;list-style:none">${s.rows.map((r) => `<li style="margin:7px 0;font-size:16px">${r.href ? `<a href="${esc(r.href)}" style="color:#1a4f8a;text-decoration:none">${esc(r.text)}</a>` : esc(r.text)}${r.note ? `<span style="color:#777;font-size:13px">, ${esc(r.note)}</span>` : ""}</li>`).join("")}</ul>`,
   )
   .join("\n")}
 <p style="margin-top:26px;font-size:14px;color:#555">The whole issue is at <a href="${esc(more)}" style="color:#1a4f8a">${esc(more.replace(/^https?:\/\//, ""))}</a>.</p>

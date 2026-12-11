@@ -23,7 +23,7 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
   if (!card) notFound();
   const { paper, fragment } = card;
   const statement = plainSummary(fragment.kind === "theorem" ? fragment.tex : `$${fragment.tex}$`, 200);
-  const title = `${card.label || "An equation"} · ${paper.authorName}`;
+  const title = `${card.label || "An equation"}, ${paper.authorName}`;
   const path = `/p/${paper.slug}/card/${card.n}`;
   return {
     title,
@@ -60,8 +60,7 @@ async function Card({ params }: Params) {
         <p className="font-mono text-[13px] text-muted">
           {"\\card"}
           <span className="text-muted">
-            {" "}
-            · {card.n} of {card.total} from this paper
+            , {card.n} of {card.total} from this paper
           </span>
         </p>
 
@@ -90,7 +89,7 @@ async function Card({ params }: Params) {
               ),
             )}
             <Link href="/book" className="ml-2 self-center text-muted underline-offset-4 transition-colors hover:text-accent hover:underline">
-              {"\\thebook"} →
+              {"\\thebook"}
             </Link>
           </p>
         )}

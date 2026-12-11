@@ -89,5 +89,5 @@ const SECTIONS: LegalSection[] = [
 ];
 
 export default function CopyrightPage() {
-  return <LegalPage command="\copyright" title="copyright." lede={<p>How to tell us that something on locus infringes your copyright, what happens next, and how to answer if it was your work that came down.</p>} updated={UPDATED} sections={SECTIONS} />;
+  return <LegalPage title="copyright." lede={<p>How to tell us that something on locus infringes your copyright, what happens next, and how to answer if it was your work that came down.</p>} updated={UPDATED} sections={SECTIONS} />;
 }

@@ -11,7 +11,7 @@ export default function ThemeToggle() {
     <button
       type="button"
       onClick={() => setTheme(next)}
-      title={`${THEME_NAME[theme]} → ${THEME_NAME[next]}`}
+      title={`switch to ${THEME_NAME[next]}`}
       aria-label={`theme: ${THEME_NAME[theme]}. switch to ${THEME_NAME[next]}`}
       className="flex h-10 w-10 items-center justify-center border border-rule text-accent transition-colors hover:border-accent"
     >

@@ -77,7 +77,7 @@ export default function PaperHistory({ paperId, updatedAt }: { paperId: string; 
                 <span>{shortDate(v.createdAt)}</span>
                 {v.note && <span className="text-[15px] italic text-soft">“{v.note}”</span>}
                 <a href={v.pdfUrl} target="_blank" rel="noopener" className="underline-offset-4 hover:text-accent hover:underline">
-                  its pdf ↗
+                  its pdf
                 </a>
                 {kept.has(v.version - 1) && (
                   <button type="button" onClick={() => compare(v.version)} disabled={busy !== null} aria-expanded={diff?.version === v.version} className="underline-offset-4 hover:text-accent hover:underline">

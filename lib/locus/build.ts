@@ -289,7 +289,7 @@ export function buildLocus(data: LocusData, now: number, options: BuildOptions =
       const color = hex(fieldHex(p.field));
       const e = make("paper", p.id, {
         title: p.title || "Untitled",
-        sub: `${p.authorName} · ${p.field.toLowerCase()}`,
+        sub: `${p.authorName}, ${p.field.toLowerCase()}`,
         field: p.field,
         authorId: p.authorId,
         authorName: p.authorName,
@@ -358,7 +358,7 @@ export function buildLocus(data: LocusData, now: number, options: BuildOptions =
     const color = hex(fieldHex(idea.field));
     const e = make("idea", idea.id, {
       title: idea.body,
-      sub: `${idea.authorName} · ${asks ? "a question" : "an idea"} · ${idea.field.toLowerCase()}`,
+      sub: `${idea.authorName}, ${asks ? "a question" : "an idea"}, ${idea.field.toLowerCase()}`,
       field: idea.field,
       authorId: idea.authorId,
       authorName: idea.authorName,
@@ -392,7 +392,7 @@ export function buildLocus(data: LocusData, now: number, options: BuildOptions =
     const k = fieldIndex(idea.field);
     const e = make("problem", String(problem.no), {
       title: idea.title,
-      sub: `problem ${problem.no} · ${problem.status}${voices.length ? ` · ${voices.length} ${voices.length === 1 ? "voice" : "voices"}` : ""}`,
+      sub: `problem ${problem.no}, ${problem.status}${voices.length ? `, ${voices.length} ${voices.length === 1 ? "voice" : "voices"}` : ""}`,
       field: idea.field,
       authorId: idea.authorId,
       authorName: idea.authorName,
@@ -435,7 +435,7 @@ export function buildLocus(data: LocusData, now: number, options: BuildOptions =
       const color = hex(fieldHex(journal.field));
       const e = make("journal", journal.id, {
         title: journal.name,
-        sub: `a journal · edited by ${journal.editorName} · no. ${journal.currentIssue}`,
+        sub: `a journal, edited by ${journal.editorName}, no. ${journal.currentIssue}`,
         field: journal.field,
         authorId: journal.editorId,
         authorName: journal.editorName,
@@ -464,7 +464,7 @@ export function buildLocus(data: LocusData, now: number, options: BuildOptions =
     const head = stops[0];
     const e = make("list", list.id, {
       title: list.title,
-      sub: `a reading list · ${list.ownerName} · ${stops.length} ${stops.length === 1 ? "paper" : "papers"}`,
+      sub: `a reading list, ${list.ownerName}, ${stops.length} ${stops.length === 1 ? "paper" : "papers"}`,
       field: null,
       authorId: list.ownerId,
       authorName: list.ownerName,
@@ -545,7 +545,7 @@ export function buildLocus(data: LocusData, now: number, options: BuildOptions =
     const color = hex(VERDICTS[report.verdict].color);
     const e = make("report", `${report.paperId}:${report.refereeId}`, {
       title: `A referee's report on ${paper.title}`,
-      sub: `${report.refereeName} · ${VERDICTS[report.verdict].label}`,
+      sub: `${report.refereeName}, ${VERDICTS[report.verdict].label}`,
       field: paper.field,
       authorId: report.refereeId,
       authorName: report.refereeName,
@@ -788,11 +788,11 @@ export function buildLocus(data: LocusData, now: number, options: BuildOptions =
   const counts = Object.fromEntries(KINDS.map((k) => [k.key, entities.filter((e) => e.kind === k.key).length])) as Record<Kind, number>;
   const labels: Record<Layout, LocusLabel[]> = {
     plant: [
-      ...FIELDS.map((field, k): LocusLabel => ({ text: inField[k].length ? `${field.toLowerCase()} · ${inField[k].length}` : field.toLowerCase(), at: add(petal(phiOf(k), 1.2, 0, open[k]), [0, 0.1, 0]), color: fieldHex(field), small: inField[k].length === 0 })),
-      ...(counts.theorem ? [{ text: `the heart · ${counts.theorem} ${counts.theorem === 1 ? "theorem" : "theorems"}`, at: add(HEART, [0, 1.25, 0]) as V3, small: true }] : []),
+      ...FIELDS.map((field, k): LocusLabel => ({ text: inField[k].length ? `${field.toLowerCase()} ${inField[k].length}` : field.toLowerCase(), at: add(petal(phiOf(k), 1.2, 0, open[k]), [0, 0.1, 0]), color: fieldHex(field), small: inField[k].length === 0 })),
+      ...(counts.theorem ? [{ text: `the heart: ${counts.theorem} ${counts.theorem === 1 ? "theorem" : "theorems"}`, at: add(HEART, [0, 1.25, 0]) as V3, small: true }] : []),
       { text: "now", at: axis(Y1 - 0.14), small: true, aside: 32 },
       { text: short(first), at: axis(Y0 + 0.12), small: true, aside: 46 },
-      { text: counts.idea ? `roots · ${counts.idea} ${counts.idea === 1 ? "idea" : "ideas"}` : "roots · ideas", at: [1.55, Y0 - 0.75, 0.4], small: true },
+      { text: counts.idea ? `roots: ${counts.idea} ${counts.idea === 1 ? "idea" : "ideas"}` : "roots: ideas", at: [1.55, Y0 - 0.75, 0.4], small: true },
       ...problems.slice(0, 8).map((p): LocusLabel => ({ text: `problem ${p.no}${p.status === "open" ? "" : " ∎"}`, at: add(tipOf.get(p.ideaId) as V3, [0, -0.1, 0]), color: PROBLEM_COLORS[p.status], small: true })),
       ...entities
         .filter((e) => e.kind === "list")
@@ -800,7 +800,7 @@ export function buildLocus(data: LocusData, now: number, options: BuildOptions =
         .map((e): LocusLabel => ({ text: e.title.slice(0, 32), at: add(e.at.plant, [0, 0.09, 0]), color: "#9fd3a0", small: true })),
       ...data.journals.slice(0, 6).flatMap((j): LocusLabel[] => (ribOf.has(j.id) ? [{ text: j.name, at: (ribOf.get(j.id) as (s: number) => V3)(1.05), color: fieldHex(j.field), small: true }] : [])),
     ],
-    fields: [...FIELDS.map((field, k): LocusLabel => ({ text: `${field.toLowerCase()} · ${inField[k].length}`, at: add(centre(k), [0, 0.98, 0]), color: fieldHex(field) })), ...(personIds.length ? [{ text: "people", at: [0, 0.78, 0] as V3, small: true }] : [])],
+    fields: [...FIELDS.map((field, k): LocusLabel => ({ text: `${field.toLowerCase()} ${inField[k].length}`, at: add(centre(k), [0, 0.98, 0]), color: fieldHex(field) })), ...(personIds.length ? [{ text: "people", at: [0, 0.78, 0] as V3, small: true }] : [])],
     time: [
       ...([
         ["papers", 2.4],

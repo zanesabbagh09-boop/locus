@@ -43,7 +43,7 @@ const SECTIONS: LegalSection[] = [
     items: [
       ["\\illegal", <>Anything that breaks the law where you are or where we are.</>],
       ["\\infringing", <>Work you don&apos;t have the right to share, or someone else&apos;s work passed off as yours. See <A href="/copyright">copyright</A> to report it.</>],
-      ["\\misconduct", <>Results or data you know are made up, presented as real.</>],
+      ["\\misconduct", <>Results or data you know are made up, presented as genuine.</>],
       ["\\harassment", <>Threats, harassment, or attacks on people for who they are, and encouraging others to do the same.</>],
       ["\\private", <>Someone else&apos;s private information (their address, phone, documents) without their permission.</>],
       ["\\minors", <>Any sexual content involving minors, ever. We report it to the authorities.</>],
@@ -100,5 +100,5 @@ const SECTIONS: LegalSection[] = [
 ];
 
 export default function TermsPage() {
-  return <LegalPage command="\terms" title="terms." lede={<p>The rules for using locus: what&apos;s yours, what you let locus do with it, and what isn&apos;t allowed.</p>} updated={UPDATED} sections={SECTIONS} />;
+  return <LegalPage title="terms." lede={<p>The rules for using locus: what&apos;s yours, what you let locus do with it, and what isn&apos;t allowed.</p>} updated={UPDATED} sections={SECTIONS} />;
 }

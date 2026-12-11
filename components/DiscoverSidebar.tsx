@@ -84,7 +84,7 @@ export default function DiscoverSidebar({
         {trending.length > 0 && (
           <div className={BOX}>
             <h2 className={HEADING}>Trending this week</h2>
-            {trending.map((p) => postLink(p, `${p.authorName} · ✓ ${score(p)} · 💬 ${talk(p)}`))}
+            {trending.map((p) => postLink(p, `${p.authorName}, ✓ ${score(p)}, 💬 ${talk(p)}`))}
           </div>
         )}
 
@@ -98,7 +98,7 @@ export default function DiscoverSidebar({
                   <span className="min-w-0">
                     <span className="block truncate text-sm text-paper">{a.name}</span>
                     <span className="block text-[11px] lowercase" style={{ color: fieldColor(a.field) }}>
-                      {a.field} · ✓ {a.endorsed}
+                      {a.field}, ✓ {a.endorsed}
                     </span>
                   </span>
                 </Link>

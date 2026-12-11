@@ -300,7 +300,7 @@ export default function PaperReplay({ slug, title, pdfUrl, onClose }: { slug: st
                 {cover !== null && !done && (
                   <>
                     <div className="absolute inset-x-0 bottom-0" style={{ top: cover, background: paper }} />
-                    {k === frontPage && <div className="absolute inset-x-0 h-[2px] bg-[#ffc53d] shadow-[0_0_12px_#ffc53d]" style={{ top: cover }} />}
+                    {k === frontPage && <div className="absolute inset-x-0 h-[2px] bg-[#ffc53d]" style={{ top: cover }} />}
                   </>
                 )}
               </div>
@@ -312,7 +312,7 @@ export default function PaperReplay({ slug, title, pdfUrl, onClose }: { slug: st
 
       <footer className="flex shrink-0 items-center justify-between gap-4 border-t border-rule px-4 py-2 font-mono text-[12px] text-muted">
         <span>{plan ? (done ? "∎ the paper, as published" : `line ${line + 1} of ${plan.lines.length}`) : "…"}</span>
-        <span className="hidden sm:inline">{plan && !plan.exact ? "% an older paper: the page keeps pace with the source, roughly" : "space pauses · esc closes"}</span>
+        <span className="hidden sm:inline">{plan && !plan.exact ? "% an older paper: the page keeps pace with the source, roughly" : "space pauses, esc closes"}</span>
       </footer>
     </div>
   );

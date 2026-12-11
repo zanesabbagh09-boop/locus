@@ -432,7 +432,7 @@ function DataField({
 
 // ---------- statistics series ----------
 
-const short = (n: number) => String(Number(n.toPrecision(4))); // 2.000137 → "2"
+const short = (n: number) => String(Number(n.toPrecision(4))); // 2.000137 "2"
 const defaultParams = (dist: DistributionName) => Object.fromEntries(DISTRIBUTIONS[dist].params.map((q) => [q.key, q.default]));
 
 // Pick a curve, then one number box per setting it has (μ, σ, …).
@@ -560,14 +560,14 @@ function HistogramFields({
         {skipped > 0 && <span className={ERROR}>{skipped} skipped: not a number</span>}
         {bars && (
           <p className="mt-1.5 font-mono text-[11.5px] leading-5 text-muted">
-            {s.values.length} values → {bars.heights.length} {bars.heights.length === 1 ? "bar" : "bars"}
+            {s.values.length} values in {bars.heights.length} {bars.heights.length === 1 ? "bar" : "bars"}
             {bars.perValue ? ", one per value" : `, each ${short(bars.width)} wide`}.
             {fit && (
               <>
                 {" "}
                 {outside && <span className="text-accent">some are outside the x window. </span>}
                 <button type="button" onClick={() => onFitX(fit[0], fit[1])} className="text-muted underline underline-offset-4 transition-colors hover:text-accent">
-                  fit x to them ({short(fit[0])} to {short(fit[1])}) →
+                  fit x to them ({short(fit[0])} to {short(fit[1])})
                 </button>
               </>
             )}
@@ -812,7 +812,7 @@ function GroupField({ group, onChange, onRemove }: { group: Group; onChange: (g:
           }}
         />
         <span className="mt-1.5 block font-mono text-[11.5px] leading-5 text-muted">
-          {group.values.length} values{skipped > 0 ? ` · ${skipped} skipped (not numbers)` : ""}
+          {group.values.length} values{skipped > 0 ? `, ${skipped} skipped (not numbers)` : ""}
         </span>
       </div>
       <button type="button" className={`${SMALL} self-start`} onClick={onRemove}>
@@ -848,7 +848,7 @@ function BoxPlotFields({ s, onChange }: { s: BoxPlotSeries; onChange: (s: BoxPlo
         + Group
       </button>
       <span className="font-mono text-[11.5px] leading-5 text-muted">
-        box = the middle half of the data (Q1 to Q3) · line = median · whiskers = furthest values within 1.5 × IQR · dots = outliers
+        box = the middle half of the data (Q1 to Q3), line = median, whiskers = furthest values within 1.5 × IQR, dots = outliers
       </span>
     </div>
   );
@@ -871,7 +871,7 @@ function TrendChoice({ s, onChange }: { s: DataSeries; onChange: (s: DataSeries)
       {s.trend === "linear" &&
         (fit ? (
           <span className="mt-2 block font-mono text-[12px] text-muted">
-            y = {short(fit.slope)}x {fit.intercept < 0 ? "−" : "+"} {short(Math.abs(fit.intercept))} · R² = {fit.r2.toFixed(3)}
+            y = {short(fit.slope)}x {fit.intercept < 0 ? "−" : "+"} {short(Math.abs(fit.intercept))}, R² = {fit.r2.toFixed(3)}
           </span>
         ) : (
           <span className={ERROR}>Needs at least 2 points with different x values</span>
@@ -1176,9 +1176,9 @@ function GraphEditor({
     set({ series: graph.series.filter((_, j) => j !== i) });
     setVersion((v) => v + 1);
   };
-  const axisSummary = `x ${num(graph.xMin)} → ${num(graph.xMax)} · y ${graph.yMin === undefined ? "auto" : num(graph.yMin)} → ${graph.yMax === undefined ? "auto" : num(graph.yMax)}${
-    graph.xLog || graph.yLog ? ` · log ${[graph.xLog && "x", graph.yLog && "y"].filter(Boolean).join(" + ")}` : ""
-  } · labels ${graph.xLabel || "–"}, ${graph.yLabel || "–"}`;
+  const axisSummary = `x ${num(graph.xMin)} to ${num(graph.xMax)}, y ${graph.yMin === undefined ? "auto" : num(graph.yMin)} to ${graph.yMax === undefined ? "auto" : num(graph.yMax)}${
+    graph.xLog || graph.yLog ? `, log ${[graph.xLog && "x", graph.yLog && "y"].filter(Boolean).join(" + ")}` : ""
+  }, labels ${graph.xLabel || "–"}, ${graph.yLabel || "–"}`;
 
   // Return in any box updates the paper (when this graph is in it and has changes).
   // In the data box Return makes a new line, so there it is Cmd+Return (Ctrl+Return on Windows).
@@ -1265,7 +1265,7 @@ function GraphEditor({
                   {errors[i] && !isBlank(s) ? (
                     <span className={ERROR}>{errors[i]}</span>
                   ) : (
-                    <span className="mt-1.5 block font-mono text-[11.5px] text-muted">x · + − * / ^ · pi e · sin cos tan sqrt exp ln log abs</span>
+                    <span className="mt-1.5 block font-mono text-[11.5px] text-muted">x, + − * / ^, pi e, sin cos tan sqrt exp ln log abs</span>
                   )}
                 </div>
               ) : (
@@ -1380,7 +1380,7 @@ function GraphEditor({
         <Section name="\notes" summary={notes.length ? `${notes.length} on the graph` : "text and arrows on the graph"}>
           <NotesField notes={notes} onChange={(next) => set({ notes: next.length ? next : undefined })} />
         </Section>
-        <Section name="\motion" summary={[graph.motion ? `a goes ${graph.motion.from} → ${graph.motion.to} in ${graph.motion.seconds}s` : "", threeD && graph.spin ? "spinning" : ""].filter(Boolean).join(", ") || "still"}>
+        <Section name="\motion" summary={[graph.motion ? `a goes from ${graph.motion.from} to ${graph.motion.to} in ${graph.motion.seconds}s` : "", threeD && graph.spin ? "spinning" : ""].filter(Boolean).join(", ") || "still"}>
           <div>
             <span className={LABEL}>make it move (write the letter a in any formula: sin(x - a), a*x^2, sin(x + a)*cos(y))</span>
             <Choice options={[{ value: "off", label: "still" }, { value: "on", label: "moving" }]} value={graph.motion ? "on" : "off"} onPick={(v) => set({ motion: v === "on" ? (graph.motion ?? DEFAULT_MOTION) : undefined })} />
@@ -1417,7 +1417,7 @@ function GraphEditor({
       <div className="sticky bottom-0 z-10 -mx-6 mt-6 flex flex-wrap items-center gap-2 border-t border-rule bg-panel px-6 py-3">
         {placed === null ? (
           <button className={PRIMARY} disabled={!canInsert} onClick={() => onInsert(graphToLatex(graph))}>
-            insert into paper →
+            insert into paper
           </button>
         ) : upToDate ? (
           <span className="flex items-center gap-2 px-1 font-mono text-[12.5px] text-soft">
@@ -1470,7 +1470,7 @@ function GraphEditor({
           </p>
         )}
         {placed !== null && canInsert && !upToDate && (
-          <p className="basis-full font-mono text-[12px] text-muted">your paper has an older version · ↵ in any box updates it</p>
+          <p className="basis-full font-mono text-[12px] text-muted">your paper has an older version, ↵ in any box updates it</p>
         )}
       </div>
     </div>
@@ -1502,8 +1502,7 @@ function StartScreen({ onPick }: { onPick: (kind: Series["kind"]) => void }) {
   const main: Series["kind"][] = ["function", "data", "distribution", "histogram"];
   return (
     <div className="max-w-[620px] py-4">
-      <p className="font-mono text-[12px] text-muted">% graphs</p>
-      <h3 className="mt-2 text-[26px] leading-tight text-paper">what are you plotting?</h3>
+      <h3 className="text-[26px] leading-tight text-paper">what are you plotting?</h3>
       <p className="mt-2 text-[14px] leading-6 text-soft">Pick one to start. You can put more on the same graph after, insert it into your paper, and ★ feature it on Discover.</p>
       <div className="mt-6 grid gap-2 sm:grid-cols-2">
         {main.map((kind) => {

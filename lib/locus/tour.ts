@@ -34,7 +34,7 @@ export function tourOf(model: LocusModel): TourStop[] {
     (p) => p.links.length * 1000 - p.date / 1e9,
   );
   const settled = problems.find((p) => !p.sub.includes("open"));
-  if (open) stops.push({ caption: `Still open: ${plain(open.title)}`, sub: `${open.sub.split(" · ")[0]}. an open problem is the bulb at a root's tip.`, pose: { entity: open.i, dist: 2.7 }, pick: open.i });
+  if (open) stops.push({ caption: `Still open: ${plain(open.title)}`, sub: `${open.sub.split(", ")[0]}. an open problem is the bulb at a root's tip.`, pose: { entity: open.i, dist: 2.7 }, pick: open.i });
   if (settled) stops.push({ caption: `Settled: ${plain(settled.title)}`, sub: "when a problem is settled, its bulb opens into a flower of its own.", pose: { entity: settled.i, dist: 2.4 }, pick: settled.i });
   stops.push({
     caption: `Time runs up the stem: ${when(model.span[0])} at the soil, today at the top.`,
@@ -42,7 +42,7 @@ export function tourOf(model: LocusModel): TourStop[] {
     pose: { target: PLACES.stem((PLACES.soil + PLACES.top) / 2), dist: 4.4, pitch: 0.1 },
   });
   const journal = most(journals, (j) => j.links.length);
-  if (journal) stops.push({ caption: `${plain(journal.title, 50)}: a journal, a leaf on the stem.`, sub: `${journal.sub.replace("a journal · ", "")}. a thread runs to each paper it has accepted.`, pose: { entity: journal.i, dist: 3 }, pick: journal.i });
+  if (journal) stops.push({ caption: `${plain(journal.title, 50)}: a journal, a leaf on the stem.`, sub: `${journal.sub.replace("a journal, ", "")}. a thread runs to each paper it has accepted.`, pose: { entity: journal.i, dist: 3 }, pick: journal.i });
   const leaned = most(theorems, (t) => (model.entities[t.links[0]]?.links.length ?? 0) + (t.title.includes("'s ") ? 50 : 0));
   stops.push(
     leaned
@@ -50,7 +50,7 @@ export function tourOf(model: LocusModel): TourStop[] {
       : { caption: "The heart of the flower is where theorems go.", sub: "every stated result becomes a stamen here.", pose: { target: PLACES.heart, dist: 3, pitch: 0.32 } },
   );
   const newest = most(papers, (p) => p.date);
-  if (newest) stops.push({ caption: `The newest paper: ${plain(newest.title, 60)}`, sub: `${newest.sub} · ${when(newest.date)}. papers are lights on the petal of their field.`, pose: { entity: newest.i, dist: 2.8, pitch: 0.3 }, pick: newest.i });
+  if (newest) stops.push({ caption: `The newest paper: ${plain(newest.title, 60)}`, sub: `${newest.sub}, ${when(newest.date)}. papers are lights on the petal of their field.`, pose: { entity: newest.i, dist: 2.8, pitch: 0.3 }, pick: newest.i });
   const joined = most(
     papers.filter((p) => p !== newest),
     (p) => p.links.length,

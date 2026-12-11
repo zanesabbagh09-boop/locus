@@ -12,8 +12,6 @@ export default function SiteFooter() {
       <div className="mx-auto flex max-w-[1500px] flex-wrap items-center justify-between gap-4 px-6 py-7 lg:px-12">
         <Wordmark className="text-xl" scratch={1} />
 
-        <span className="text-sm text-soft">research. ideas. discovery.</span>
-
         <div className="flex flex-wrap gap-x-6 gap-y-2">
           {FEATURES.gazette && (
             <Link href="/gazette" title="This week on locus" className={LINK}>

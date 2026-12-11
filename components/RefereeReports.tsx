@@ -48,7 +48,7 @@ function Report({ report, n, me, paperAuthorId, onChange, onGone }: { report: Re
           <Link href={`/u/${report.refereeId}`} className="text-paper underline-offset-4 hover:underline">
             {report.refereeName}
           </Link>
-          <span className="font-mono text-[12px] text-muted">· {shortDate(report.createdAt)}</span>
+         <span className="font-mono text-[12px] text-muted">, {shortDate(report.createdAt)}</span>
         </p>
       </header>
       <p className="mt-4 font-mono text-[12px] text-muted">% what the paper claims</p>
@@ -60,8 +60,8 @@ function Report({ report, n, me, paperAuthorId, onChange, onGone }: { report: Re
         </>
       )}
       {report.reply && replying === null && (
-        <div className="mt-5 border-l-2 border-accent pl-4">
-          <p className="font-mono text-[12px] text-muted">% the author replies{report.repliedAt ? ` · ${shortDate(report.repliedAt)}` : ""}</p>
+        <div className="mt-5">
+          <p className="font-mono text-[12px] text-muted">% the author replies{report.repliedAt ? `, ${shortDate(report.repliedAt)}` : ""}</p>
           <MathText text={report.reply} className="mt-1 text-[17px] leading-[1.6] text-paper [overflow-wrap:anywhere]" />
         </div>
       )}

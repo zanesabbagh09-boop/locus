@@ -64,7 +64,7 @@ function CredenceRow({ values, mine, open, signedIn, onSet }: { values: number[]
       <span>
         {mid === null ? "no one has said yet" : (
           <>
-            the room{open ? "" : " said"}: <span className="text-paper">{mid}%</span> true · {values.length} {values.length === 1 ? "voice" : "voices"}
+            the room{open ? "" : " said"}: <span className="text-paper">{mid}%</span> true, {values.length} {values.length === 1 ? "voice" : "voices"}
           </>
         )}
       </span>
@@ -153,7 +153,7 @@ function ProblemBox({
     });
 
   return (
-    <article id={`problem-${problem.no}`} className="locus-box locus-still locus-rise scroll-mt-24 px-5 py-5 sm:px-7 sm:py-6" style={{ "--field": fieldColor(idea.field) } as CSSProperties}>
+    <article id={`problem-${problem.no}`} className="locus-box locus-still scroll-mt-24 px-5 py-5 sm:px-7 sm:py-6" style={{ "--field": fieldColor(idea.field) } as CSSProperties}>
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
         <h2 className="text-[30px] leading-none text-paper">
           <span className="font-mono text-[13px] text-muted">problem </span>
@@ -161,7 +161,7 @@ function ProblemBox({
         </h2>
         <Stamp status={problem.status} />
         <p className="ml-auto font-mono text-[12px] text-muted">
-          <span style={{ color: fieldColor(idea.field) }}>{idea.field.toLowerCase()}</span> · posed {shortDate(problem.posedAt)}
+          <span style={{ color: fieldColor(idea.field) }}>{idea.field.toLowerCase()}</span>, posed {shortDate(problem.posedAt)}
         </p>
       </div>
 
@@ -176,7 +176,7 @@ function ProblemBox({
           </Link>
         </span>
         <Link href={`/#post-${idea.id}`} className="ml-auto font-mono text-[12.5px] text-accent underline-offset-4 hover:underline">
-          discuss it on {"\\discover"} →
+          discuss it on {"\\discover"}
         </Link>
       </p>
 
@@ -201,7 +201,7 @@ function ProblemBox({
           ) : (
             <span className="font-mono text-[12.5px] text-muted">% the paper that settled it is no longer published</span>
           )}
-          {problem.settledAt && <span className="font-mono text-[12px] text-muted">· {shortDate(problem.settledAt)}</span>}
+          {problem.settledAt && <span className="font-mono text-[12px] text-muted">, {shortDate(problem.settledAt)}</span>}
         </p>
       )}
 
@@ -258,8 +258,8 @@ function ProblemBox({
               )}{" "}
               <button type="button" disabled={busy} onClick={sure === "withdraw" ? withdraw : reopen} className="text-error underline-offset-4 hover:underline disabled:opacity-40">
                 {sure === "withdraw" ? "yes, withdraw it" : "yes, open it again"}
-              </button>{" "}
-              ·{" "}
+              </button>
+,{" "}
               <button type="button" onClick={() => setSure(null)} className="underline-offset-4 hover:text-paper hover:underline">
                 keep it
               </button>
@@ -340,7 +340,7 @@ function Composer({ onPosed }: { onPosed: (p: Problem, idea: Idea) => void }) {
         className="mt-3 w-full resize-y border border-rule bg-transparent px-3.5 py-3 text-[18px] leading-7 text-paper outline-none transition-colors placeholder:text-muted focus:border-accent"
       />
       {body.trim() && (
-        <div className="mt-3 border-l-2 border-rule-strong pl-4">
+        <div className="mt-3">
           <p className={HINT}>% as it will read</p>
           <MathText text={body} className="mt-1 text-[18px] leading-[1.55] text-paper" />
         </div>
@@ -461,25 +461,14 @@ export default function ProblemsPage() {
       <section className="mx-auto max-w-[1080px] px-6 pb-24 pt-12 lg:px-12 lg:pt-16">
         <div>
           <div className="min-w-0">
-            <p className="font-mono text-[13px] text-muted">{"\\problems"}</p>
-            <h1 className="mt-5 text-6xl leading-none md:text-8xl">Open problems.</h1>
+            <h1 className="text-6xl leading-none md:text-8xl">Open problems.</h1>
             <p className="mt-6 max-w-xl text-[19px] leading-8 text-soft">
               Things people here can state but can&apos;t settle. Each one has a number and keeps it. Settle one in a paper, and the paper and your name go on it for good.
             </p>
-            <ol className="mt-7 grid max-w-xl gap-px border border-rule bg-rule sm:grid-cols-3">
-              {[
-                ["posed", "Someone states a problem. It gets the next number."],
-                ["worked on", "It's discussed and built on, like any idea."],
-                ["settled", "A paper proves or refutes it, and is stamped on it."],
-              ].map(([step, text], i) => (
-                <li key={step} className="bg-ink px-4 py-3">
-                  <p className="font-mono text-[12.5px] text-paper">
-                    <span className="text-muted">{i + 1}.</span> {step}
-                  </p>
-                  <p className="mt-1 text-[14px] leading-5 text-soft">{text}</p>
-                </li>
-              ))}
-            </ol>
+            <p className="mt-4 max-w-xl text-[17px] leading-8 text-soft">
+              A problem gets the next number when someone states it. It&apos;s discussed and built on like any idea until a paper proves or refutes it, and that
+              paper is stamped on it.
+            </p>
           </div>
           <Picks label="Status" items={STATUSES.map((s) => ({ key: s, label: s, color: PROBLEM_COLORS[s], count: counts[s] }))} active={status} onPick={setStatus} className="mt-8" />
         </div>
@@ -498,7 +487,7 @@ export default function ProblemsPage() {
         {problems === undefined && !failed && <Waiting className="mt-12">% reading the wall…</Waiting>}
         {failed && <LoadError what="the problems" onRetry={retry} className="mt-12" />}
         {problems !== undefined && !failed && shown.length === 0 && (
-          <div className="mt-12 border-l-2 border-rule-strong py-1 pl-5">
+          <div className="mt-12">
             <p className="text-[19px] text-soft">No problems posed yet.</p>
             <p className={`mt-1 ${HINT}`}>% the first one is problem 1.</p>
           </div>

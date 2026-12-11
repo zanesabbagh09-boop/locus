@@ -24,7 +24,7 @@ export async function GET(request: Request) {
 
   const week = weekBefore(weekOf(Date.now())); // the week that just ended
   const issue = gazetteOf(await loadLocus(true), week);
-  if (issue.quiet) return say(200, { sent: 0, week: week.key, why: "a quiet week: nothing to send" });
+  if (issue.quiet) return say(200, { sent: 0, week: week.key, why: "nothing happened this week, so there is nothing to send" });
 
   const db = createAdminClient()!; // (the key was checked above)
   const { data: already, error: asked } = await db.from("gazette_sent").select("week").eq("week", week.key).maybeSingle();

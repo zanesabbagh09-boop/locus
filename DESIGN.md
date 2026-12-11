@@ -40,6 +40,11 @@ colors:
   day-field-psychology: "#c2186b"
   day-field-philosophy: "#c62828"
   day-field-other: "#a26a00"
+  kind-papers: "#5fd38d"
+  kind-coursework: "#d98cf0"
+  day-kind-papers: "#167a3e"
+  day-kind-coursework: "#8f2a9e"
+  badge: "#e0261b"
 typography:
   display:
     fontFamily: "Fira Sans, system-ui, sans-serif"
@@ -140,9 +145,9 @@ components:
 
 **Creative North Star: "Nocturne"**
 
-locus is a LaTeX document, read by lamplight or by daylight. The page is black at night and white by day, and the interface speaks in Fira Sans in the page's opposite, with IBM Plex Mono for its commands and hints; Knuth's Computer Modern is kept for the work itself, so a paper always looks like a paper against the site around it. Nothing is decorated to look academic. The site is built from what LaTeX already has: `\commands` for navigation, `%` comments for hints, `\tableofcontents`, numbered sections, description lists, rules.
+locus is a LaTeX document, read by lamplight or by daylight. The page is black at night and white by day, and the interface speaks in Fira Sans in the page's opposite, with IBM Plex Mono for its commands and hints; Knuth's Computer Modern is kept for the work itself, so a paper always looks like a paper against the site around it. Nothing is decorated to look academic. The site is built from what LaTeX already has: `\commands` for navigation, `%` comments for hints, `\tableofcontents`, description lists, rules.
 
-The surface is quiet and drawn rather than filled. Boxes are hairline outlines with square corners. Where a box needs presence, it sits on dotted graph paper with corner marks in its field's color. Color carries meaning, never ornament. The page's opposite (white at night, black by day) means primary text and action, the gray steps rank everything else, and eight hues mark the eight fields wherever a paper appears. Motion is botanical. Things on the map bloom, draw themselves in and open like petals, once, and hold still for anyone who prefers reduced motion. The flower itself is always three-dimensional: points of light at night, points of ink by day.
+The surface is drawn rather than filled. Boxes are hairline outlines with square corners; where a box needs presence it gets corner marks in its field's color. Only the editor's PDF desk is dotted like graph paper. Color carries meaning, never ornament. The page's opposite (white at night, black by day) means primary text and action, the gray steps rank everything else, and eight hues mark the eight fields wherever a paper appears. Content is there when the page opens: nothing fades or slides in. Motion belongs to the map and to graphs, which bloom and draw themselves in once and hold still for anyone who prefers reduced motion. The plant on `\locus` (and its garden view) is the one illustration on the site, always three-dimensional: points of light at night, points of ink by day.
 
 locus rejects the generic vibe-coded SaaS look (gradients, rounded cards, emoji icons) and anything that feels extra or decorative instead of readable. If an element doesn't help someone read, write or find work, it goes.
 
@@ -153,7 +158,8 @@ There are two themes: **night** (`data-theme="black"`: pure black, white type, g
 - Lowercase voice; commands as labels (`\create`, `\discover`).
 - Square corners, 1px rules, no fills except the one primary action.
 - White on black, or black on white; gray steps for hierarchy; field hues only for fields.
-- Dotted graph paper and corner marks as the signature surface.
+- Hairline boxes with corner marks; dotted graph paper only on the editor's desk.
+- The plant on `\locus` is the only illustration; the mark is the only other drawing.
 
 ## Colors
 
@@ -176,6 +182,7 @@ Black and white with a gray ladder doing the rest of the work. The interface has
 | `bright` | #ffffff | #000000 | graph highlights only: the lit line, notes on a plot |
 
 ### Status
+- **Unread** (`badge`, #e0261b in both themes): the notification bell's circle only, with white numerals (4.7:1 on it; the circle is 4.5:1 off black and 4.7:1 off white).
 - **Error** (`error`; night #ff6b66, day #9b1c1c): something went wrong — the `\\error` word, an error box's border, a failed-compile dot. Kept apart from Philosophy's red in both themes. Errors say what went wrong and offer `\\retry`.
 - **Saved** (`hue-green`; night #859900, day #5f6e00): the small "saved" / "in your paper" dot only.
 
@@ -200,19 +207,21 @@ Field-colored **text** must reach 4.5:1 on its page. Night's all do on black. Fo
 
 **Your own field colors.** Anyone can choose their own color for each field in `\settings` (`\fieldcolors`); it changes only what they see. From one pick, locus derives a night and a day version by moving only its OKLCH lightness (lighter for black, darker for white) until it reaches 4.5:1, and warns when that moves it far from what was picked, or when two fields come out nearly the same. The picks are set on `<html>` as `--user-field-<slug>-night` / `-day` (before first paint, from `localStorage`), which every field variable falls back through; signed in, they are kept on the profile (`profiles.field_colors`) and follow the person. Drawings listen for `locus:field-colors` and redraw (`useFieldColors()`); the map is rebuilt in the new colors.
 
+### Template Kinds
+Templates come in two kinds, told apart by color and shape so color is never the only difference (`components/KindMark.tsx`): **papers** (`kind-papers`; night #5fd38d, day #167a3e) with a square, and **coursework** (`kind-coursework`; night #d98cf0, day #8f2a9e) with a triangle. Both reach 4.5:1 in both themes and reuse no field hue. The database keeps its groups ("writing" is shown as papers).
+
 ### Day
-- **Pictures** (the map, the garden, every flower, the about page's bloom, the Discover point cloud) are drawn natively in each theme, not inverted. At night they are light: additive blending (`lighter`, WebGL `ONE, ONE`), glows and white-hot centers. By day they are ink: normal blending (`source-over`, WebGL premultiplied over), no glows, every mark about 1.6× as opaque and the map's points 1.2× as large. Colors are deepened for white by `dayInk()` / `dayText()` (`lib/locus/dayColor.ts`; the map's shader does the same sums): a field's color goes to day's palette, and anything else is deepened and capped in lightness, so the plant's pale stem, roots and dust come out dark. The map's gold markers become black.
-- **The `\create` lamp** is off: a glow of black on white is a smudge.
+- **Pictures** (the map and the garden) are drawn natively in each theme, not inverted. At night they are light: additive blending (`lighter`, WebGL `ONE, ONE`), glows and white-hot centers. By day they are ink: normal blending (`source-over`, WebGL premultiplied over), no glows, every mark about 1.6× as opaque and the map's points 1.2× as large. Colors are deepened for white by `dayInk()` / `dayText()` (`lib/locus/dayColor.ts`; the map's shader does the same sums): a field's color goes to day's palette, and anything else is deepened and capped in lightness, so the plant's pale stem, roots and dust come out dark. The map's gold markers become black.
 - **The PDF desk** is a light gray (ink darkened 7%), so white pages still stand off it.
 - **Code**: the editor has a theme per mode, `locus-black` and `locus-white`, in the `hue-*` colors.
-- Some surfaces stay dark in both themes on purpose: the presentation screen, the ceremony, the seminar room's panel and the overlays behind full-screen readers. Cream paper (margin notes, theorem cards, the honors certificate) stays cream, and link previews (`lib/og`) are always night.
+- Some surfaces stay dark in both themes on purpose: the presentation screen, the ceremony, the seminar room's panel and the overlays behind full-screen readers. Paper-like surfaces (margin notes, theorem cards, the honors certificate) are pure white in both, and link previews (`lib/og`) are always night.
 
 ### Named Rules
 **The Loudest Is Spoken Rule.** Full contrast (`paper`, `accent`) is for what the reader should read first or press. Secondary copy steps down the gray ladder (soft, muted, faint); it is never a hue.
 
-**The Field Hue Rule.** A field hue means a field. Never use one for status, decoration or emphasis outside field identity Status colors (above) and stamps (below) are the only exceptions; on a stamp the word carries the status and the hue only reinforces it. Kinds of things (on the map, in notifications, template groups) are told apart by steps of warm gold and gray, position and words, never by field hues; by day those golds are deepened the same way as the map's colors (`useTones()`). The editor's syntax hues stay inside code and LaTeX source too; they never become interface accents.
+**The Field Hue Rule.** A field hue means a field. Never use one for status, decoration or emphasis outside field identity Status colors (above) and stamps (below) are the only exceptions; on a stamp the word carries the status and the hue only reinforces it. Kinds of things (on the map, in notifications) are told apart by steps of warm gold and gray, position and words, never by field hues, and the two template kinds have their own tokens and shapes (above); by day those golds are deepened the same way as the map's colors (`useTones()`). The editor's syntax hues stay inside code and LaTeX source too; they never become interface accents.
 
-**The Work Brings the Color Rule.** The interface is black, white and grays. Every other color on screen comes from the work: a field, a graph, the flower, a paper's own design.
+**The Work Brings the Color Rule.** The interface is black, white and grays. Every other color on screen comes from the work: a field, a graph, the plant, a paper's own design. The bell's red circle and the two template kinds are the only interface colors.
 
 **The Readable Hint Rule.** Any text a reader needs, even a `%` hint, a placeholder or an inactive nav link, is `muted` or brighter. `faint` is for decoration only.
 
@@ -226,7 +235,7 @@ Field-colored **text** must reach 4.5:1 on its page. Night's all do on black. Fo
 
 ### Hierarchy
 - **Display** (Fira 400, 4.5rem at 2xl, 3.75rem md, 3rem mobile; line-height 1.04): one per page, the opening line.
-- **Headline** (Fira 400, 3rem md / 2.5rem mobile; 1.08): section heads. A section number in `muted` sits inline before the title, as LaTeX sets `\section`. The Discover head ("new papers") is 600, at 34–40px.
+- **Headline** (Fira 400, 3rem md / 2.5rem mobile; 1.08): section heads, unnumbered. The Discover head ("new papers") is 600, at 34–40px.
 - **Title** (Fira 600, 40px desktop / 34px tablet / 28px mobile; 1.12; -0.005em): the title of a work: a paper or an entry in the feed.
 - **Lead** (Fira 400, 18px; 2): the paragraph under a heading, in `soft`.
 - **Body** (Fira 400, 1rem; 1.75): running text; 15–16.5px in lists, bylines and cards.
@@ -250,21 +259,20 @@ Breakpoints are Tailwind's: sm 640, md 768, lg 1024 (sidebar), xl 1280 (two-colu
 
 ## Elevation & Depth
 
-Flat, layered by tone and rules: `ink` page, `panel` for raised work surfaces, `locus-desk` (ink darkened 22% with an 18px dot grid) for where PDF pages lie. Shadows exist only where a real object sits on a surface.
+Flat, layered by tone and rules: `ink` page, `panel` for raised work surfaces, `locus-desk` (ink darkened 22%) for where PDF pages lie; the editor's desk alone adds an 18px dot grid (`locus-desk-dots`). Shadows exist only where a real object sits on a surface.
 
 **Shadow Vocabulary:**
 - **Page on desk** (`0 10px 40px rgba(0,0,0,0.45)`): PDF pages and paper previews.
 - **Print** (`0 14px 30px rgba(0,0,0,0.45)`): a featured photo on Discover.
 - **Lifted sheet** (`0 12px 40px rgba(0,0,0,0.4)`, `0 10px 30px rgba(0,0,0,0.35)`): popovers and floating cards.
 - **Overlay** (`0 30px 90px rgba(0,0,0,0.7)`): full-screen readers and dialogs.
-- **Lamp glow** (`0 0 24px -6px var(--color-accent)`): the sidebar `\create` button only.
 
 ### Named Rules
-**The Paper Casts, Chrome Doesn't Rule.** A shadow means a sheet of paper or a lifted sheet. Buttons, boxes, cards and nav never get one, apart from the single lamp glow on `\create`.
+**The Paper Casts, Chrome Doesn't Rule.** A shadow means a sheet of paper or a lifted sheet. Buttons, boxes, cards and nav never get one, and nothing glows.
 
 ## Shapes
 
-Square. Every box, button, input, chip and panel has 0 radius; `rounded-full` is used only for dots (status, nav markers, field swatches). Edges are 1px lines: `rule` for quiet division, `rule-strong` for outlines that hold, `accent` for focus and hover. Dashed outlines mean an open question. Grids of boxes share their borders (`gap-px` over a `rule` background) rather than floating apart.
+Square. Every box, button, input, chip and panel has 0 radius; `rounded-full` is used only for dots (status, field swatches) and the bell's unread circle. Edges are 1px lines: `rule` for quiet division, `rule-strong` for outlines that hold, `accent` for focus and hover. Dashed outlines mean an open question. Grids of boxes share their borders (`gap-px` over a `rule` background) rather than floating apart.
 
 ### Named Rules
 **The Rows, Not Boxes Rule.** List items (papers in a list, notifications, FAQ, rooms) are separated by a single rule. Only grids of tiles get boxes.
@@ -273,7 +281,7 @@ Square. Every box, button, input, chip and panel has 0 radius; `rounded-full` is
 
 ### Buttons
 Typed, not pressed: commands in IBM Plex Mono.
-- **Primary** (`\create → start writing`): `accent` fill and border, `ink` text, 12px 20px. Hover empties the fill to `transparent` with `accent` text. One per view.
+- **Primary** (`\create a document`): `accent` fill and border, `ink` text, 12px 20px. Hover empties the fill to `transparent` with `accent` text. One per view.
 - **Secondary** (`\discover`): `rule-strong` 1px outline, `paper` text, same padding. Hover turns border and text `accent`.
 - **Small** (toolbars, forms): `rule` outline, `soft` text, 12.5px, 6px 12px. Hover goes `accent`; disabled is 40% opacity and ignores hover.
 - **Focus:** a 1px `accent` outline offset 4px on `:focus-visible`.
@@ -284,13 +292,13 @@ Typed, not pressed: commands in IBM Plex Mono.
 A bare 1px `rule` box, transparent, `paper` text at 16px, `muted` placeholder, 10px 12px (12px 16px on sign-in). Focus turns the border `accent`; no glow, no fill. On phones, every field is at least 16px so iOS doesn't zoom.
 
 ### Navigation
-A list of `\commands` in IBM Plex Mono, `muted` until hovered or active; the active item turns `paper` and gets a small dot. The site also answers to a command line: press `\` anywhere.
+A list of `\commands` in IBM Plex Mono, `muted` until hovered or active; the active item turns `paper` (with `aria-current` for screen readers), and nothing else marks it. `\locus` is one entry; its garden is a view on the same page. Notifications are a bell (the post row's line style) pinned to the window's top right, and in the top bar on phones: a red circle with a white count (1 to 9+) when something is unread, and an `aria-label` that says how many. The site also answers to a command line: press `\` anywhere.
 
 ### Blueprint Box (signature)
-Any box drawn "the same way" (`.locus-box`): sign-in, settings, the reading page's panels: a 1px `rule-strong` outline over a 16px dot grid, with two 16px corner marks (3px, top-left and bottom-right) in the field's hue. Hover tints the border and a 7% wash in that hue. Dashed means an open problem.
+Any box drawn "the same way" (`.locus-box`): sign-in, settings, the reading page's panels: a 1px `rule-strong` outline, with two 16px corner marks (3px, top-left and bottom-right) in the field's hue. Hover tints the border and a 7% wash in that hue. Dashed means an open problem.
 
 ### Contents and Lists
-`\tableofcontents`: number, title, a dotted leader, the section's command. Lists of features are LaTeX description lists — command in the left column (11rem), text beside it, a `rule` between rows — never a grid of identical cards.
+`\tableofcontents`: title, a dotted leader, the section's command. Lists of features are LaTeX description lists — command in the left column (11rem), text beside it, a `rule` between rows — never a grid of identical cards.
 
 ### Stamps
 An ink stamp on a document: the problem status, the referee verdict, and the problem tag in the feed. Uppercase IBM Plex Mono at 10.5–11px with wide letter-spacing (0.2–0.26em), a 1–2px border in the status color, rotated 1–2°. Status colors are the `hue-*` tokens (deeper by day, through `hueVar()`): green for proved or accept, yellow for open or minor revision, orange for major revision, red for refuted or reject. The word always says the status, so the color never has to.
@@ -300,9 +308,9 @@ Where a page is set as a printed journal (the gazette's section rules and dateli
 
 ### The Desk (Discover, signature)
 Discover's feed is an arXiv listing laid on a desk (`components/Feed.tsx`, `components/FeedCards.tsx`).
-- **Head:** `\discover` in Plex Mono `muted`, then "new papers" (Fira 600); to the right, the orders (`newest · top · controversial`) as mono words with the chosen one in `accent`, and the search; under them `\field{all · ● mathematics · …}`, a line that wraps, never a sideways rail.
+- **Head:** "new papers" (Fira 600), right under the bell, with nothing above it; to the right, the orders (`newest  top  controversial`) as mono words spaced apart with the chosen one in `accent`, and the search; under them `\field{all, ● mathematics, …}`, a line that wraps, never a sideways rail. The feed starts straight after.
 - **Days:** newest first, under day headings in Plex Mono (`thu, dec 10 (2 papers)`, `soft` with the tally in `muted`), set close to the entry above (about 32px), so a day reads as its own group. Top, controversial and search results are one numbered list without days.
-- **Entry:** a meta line `[n]  \paper · ● field · dec 10  [pdf, source, replay]` (Plex Mono 13.5px `muted`, the field as a dot in its hue with the word in gray, the links in `accent`); the title (Title role, `paper`); the lead entry's badge on a line of its own (`★ best of the week`, Plex Mono 13px `accent`); the author (Fira 16.5px `soft`, underlined in `rule-strong`); `3 ideas build on it →` when some do; then the post row, which carries the score and the comment count (there's no counts line in words); its ⋯ sits at the top right of the meta line. Entries are separated by a single `rule`, never boxed.
+- **Entry:** a meta line `[n]  \paper  ● field  dec 10  [pdf, source, replay]` (spaced, no separators) (Plex Mono 13.5px `muted`, the field as a dot in its hue with the word in gray, the links in `accent`); the title (Title role, `paper`); the lead entry's badge on a line of its own (`★ best of the week`, Plex Mono 13px `accent`); the author (Fira 16.5px `soft`, underlined in `rule-strong`); `3 ideas build on it` when some do; then the post row, which carries the score and the comment count (there's no counts line in words); its ⋯ sits at the top right of the meta line. Entries are separated by a single `rule`, never boxed.
 - **Two columns, like Are.na:** from 1024px wide, an entry's words take the left two fifths and its strip the right three; on smaller screens they stack, the strip between the words and the icons.
 - **The strip:** under each paper, outlined blocks (1px `rule-strong` on `ink`; the idea on `panel`) put down like papers on a desk: a statement from inside it in CMU Serif or else its abstract (320–360px), its figure (250px), the newest idea built on it (230px), and its photos (200px). Only the blocks the paper has; a paper with none is just its text, like arXiv. No PDF pages in the feed. The blocks sit at offsets of 0–30px down, and the blocks with no live text (the figure, the photos) at tilts of ±0.6–1°, never more.
 - **The featured print:** the one photo the author ticked "feature this photo" when publishing leads the strip, large (540px) like a print: a 10px `bright` border, a tilt under a degree, the Print shadow. Under it, upright, its caption (Fira 14.5px `soft`) and `★ featured by the author` (Plex Mono 11.5px `accent`). Its other photos stay small blocks.
@@ -312,12 +320,12 @@ Discover's feed is an arXiv listing laid on a desk (`components/Feed.tsx`, `comp
 ### Disclosures
 `details` toggles with a `›` that turns 90° when open; "read more" opens an indented column with a `rule` on its left edge.
 
-### The Flower (signature)
-The map's flower (`components/Flower.tsx`, `components/Bloom3D.tsx`): eight petals, one per field, drawn in three dimensions as points of light in the field hues. It turns when dragged and blooms in once. The small flowers across the site (`components/Petals.tsx`) are the same 3D flower, with petals standing for documents, fields or steps.
+### The Plant (signature)
+`\locus` (`app/locus`): everything on locus as one plant, eight petals for the eight fields, drawn in three dimensions as points of light in the field hues, with a garden view (`?view=garden`) of each person's plot. It is the only illustration on the site: there are no small flowers, plants or petals anywhere else (not in empty states, headers, filters or progress), and a filter is a row of words (`components/Picks.tsx`), never a flower.
 
 ### The Mark
 
-The locus mark is the rose curve **r = cos 5θ**: five petals drawn as one closed stroke, round-joined, unfilled, around a filled centre dot. It is a locus in the literal sense, every point that satisfies the rule, and it is the same kind of curve the about page's bloom changes into. It is always one color, `currentColor`, which is `accent` wherever it signs the site, so it follows day and night by itself.
+The locus mark is the rose curve **r = cos 5θ**: five petals drawn as one closed stroke, round-joined, unfilled, around a filled centre dot. It is a locus in the literal sense, every point that satisfies the rule. It is always one color, `currentColor`, which is `accent` wherever it signs the site, so it follows day and night by itself.
 
 - **Geometry** (`lib/locusMark.ts`): a -50…50 viewBox; θ from 0 to π in 720 steps (an odd rose traces every petal once in half a turn); point = (44·cos 5θ·cos θ, 44·cos 5θ·sin θ).
 - **Two weights.** Large: stroke 3.2, centre dot radius 5. Small, for anything under 40px (the favicon, tabs, the sidebar, spinners): stroke 7, dot radius 8, so the petals still read at 16px. `<LocusMark size={…} />` picks the weight from its size; share images pick it from the size they are usually seen at.
@@ -332,7 +340,7 @@ The row under every post (`components/PostActions.tsx`), the same on Discover, o
 | 1 | upvote | triangle pointing up | the score | filled, in the post's field color |
 | 2 | downvote | triangle pointing down | | filled, in the text color (`paper`), never red |
 | 3 | comment | speech bubble | comments | the thread is open: `paper` |
-| 4 | cite | quotation marks | | opens "copy bibtex · copy apa" under it |
+| 4 | cite | quotation marks | | opens "copy bibtex" and "copy apa" under it |
 | 5 | read later | bookmark | | filled, in the text color |
 | 6 | build on | a fork: two branches joining | ideas built on it | the box is open: `paper` |
 
@@ -340,9 +348,9 @@ Cite and build on are for papers only. At rest the icons are `muted`; pointed at
 
 **The ⋯ menu.** What you'd rarely do to a post isn't in its row: report (someone else's) and delete (your own idea) live in the ⋯ at the post's top right (`components/PostMenu.tsx`), on Discover entries, ideas and the paper page. It opens a small hairline list; report asks for an optional reason there; delete asks once more.
 
-**Words.** The action is "upvote" everywhere a reader sees it ("1 upvote", "best of the month · 4 upvotes", "most upvoted", notifications, the gazette). "Read later" is the bookmark and the library's list. The database keeps its names (`endorsements`, `saves`).
+**Words.** The action is "upvote" everywhere a reader sees it ("1 upvote", "best of the month, 4 upvotes", "most upvoted", notifications, the gazette). "Read later" is the bookmark and the library's list. The database keeps its names (`endorsements`, `saves`).
 
-**The Character First Rule.** Where a character will do (`\`, `%`, `→`, `›`, `·`, a dotted leader), use it instead of an icon. Drawn SVG icons are kept for what no character can say, like the post row's actions.
+**The Character First Rule.** Where a character will do (`\`, `%`, `›`, a dotted leader), use it instead of an icon. Drawn SVG icons are kept for what no character can say, like the post row's actions and the bell. Arrows appear only where they mean a real direction: back and next, moving something up or down, back to the top, a keyboard key, a download (`↓ .pdf`).
 
 ## Do's and Don'ts
 
@@ -359,20 +367,38 @@ Cite and build on are for papers only. At rest the icons are `muted`; pointed at
 ### Don't:
 - **Don't** round corners, except dots.
 - **Don't** shadow chrome: shadows are for paper on a desk and lifted sheets.
-- **Don't** put an eyebrow, kicker or tag above a heading. The one exception is a page's running head: its `\command` in Plex Mono, `muted`, directly above the page title (as Discover sets `\discover` over "new papers"). Section heads are numbered inline, LaTeX-style.
+- **Don't** put an eyebrow, kicker, tag or `\command` line above a heading, a page title included. The sidebar already says where you are.
 - **Don't** use a field hue for anything but its field.
 - **Don't** bring in a third typeface for the interface, set chrome in Computer Modern, or use monospace for running prose.
 - **Don't** capitalize headings or buttons.
-- **Don't** fill boxes with color; use outlines, dot grids and `panel` tone.
+- **Don't** fill boxes with color; use outlines and `panel` tone.
 - **Don't** set running text, labels or ordinary headings bold. Weight 600 is for the title of a work (a paper, a feed entry) and Discover's head; everything else is 400, and hierarchy comes from size and color.
 - **Don't** tighten letter-spacing past -0.005em (titles only), or space out lowercase.
 - **Don't** rotate text. Tilt only text-free blocks, and keep captions outside the tilt; stamps are the exception.
 - **Don't** use pills, badges or "popular" ribbons. Labels are `\commands` or `%` comments.
 - **Don't** color-block sections or cycle bright cards down the page. The page stays `ink`; color comes from the work.
-- **Don't** add mascots, 3D characters, stock photos or atmospheric hero imagery. The flower is the only illustration.
+- **Don't** add mascots, 3D characters, stock photos or atmospheric hero imagery. The plant on `\locus` is the only illustration.
 - **Don't** set labels in uppercase mono. Labels are lowercase like everything else; spaced capitals are for stamps and print mastheads only.
 - **Don't** add closing stripes or ornamental signature bands. A section ends with a rule and space.
 - **Don't** build horizontal scrolling rails of promo tiles.
 - **Don't** drift into the generic vibe-coded SaaS look: no decorative gradients, no rounded cards, no emoji icons. A gradient is allowed only when it encodes data, like the age scale on the `\locus` map's legend.
 - **Don't** add anything that feels extra or decorative instead of readable; every element earns its place by helping someone read, write or find work.
-- **Don't** draw the flower flat: no 2D versions of it. It is always the 3D flower of points of light (`Bloom3D`).
+- **Don't** draw the plant flat, or small: no 2D versions, and no small flowers, plants, petals or blooms anywhere but `\locus` (the logo mark is not a flower graphic).
+- **Don't** put arrows on buttons or links (`→`, `↓`, `->`). Keep one only where it means a real direction: back and next, up and down, back to the top, a keyboard key, a download.
+- **Don't** separate words with ` · `. Use spacing, a line break or real punctuation.
+- **Don't** use cream or off-white backgrounds. Day is pure white (`#ffffff`), and paper-like surfaces are white too. (A paper's own page color, chosen in `\design`, is the writer's.)
+- **Don't** set one word of a headline in italic or in a color.
+- **Don't** use sparkle icons (`✦`, `✨`) or fleurons.
+- **Don't** box things that don't need a box: a notice, a stat, a quote or an empty state is text on the page. Discover's block strip under each post is the exception.
+- **Don't** write "quiet", "real" or "simply" in UI copy.
+- **Don't** number sections (`§1`, `01`, `1.`). Numbered entries in a real list (the feed's `[1]`, a reading list) stay.
+- **Don't** pulse dots. A still dot and the word ("live") are enough. Loading skeletons may pulse.
+- **Don't** use blurry glows or `backdrop-blur`, on `\create` or anywhere else. Bars over content are solid `ink`.
+- **Don't** bring in Instrument Serif or any face not listed in Typography.
+- **Don't** put colored (or gray) bars down the left edge of posts, cards, quotes or empty states.
+- **Don't** set things three in a row for rhythm: three icon cards, three-step explainers, "a, b and c" triads, a three-word tagline. Write a sentence, a plain list, or the real number of items.
+- **Don't** put pills or badges above headlines.
+- **Don't** show made-up or demo numbers as if they were real.
+- **Don't** write choppy two-word sentences ("No install. No account."). Write normal sentences.
+- **Don't** fade or slide sections or cards in on scroll or on load. Content is just there.
+- **Don't** use dithering or dither-style textures.

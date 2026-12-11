@@ -249,8 +249,8 @@ export default function Home() {
       const c = getComputedStyle(el).getPropertyValue("--field").trim() || "currentColor";
       el.animate(
         [
-          { boxShadow: `0 0 0 2px ${c}, 0 0 32px color-mix(in oklab, ${c} 40%, transparent)` },
-          { boxShadow: "0 0 0 2px transparent, 0 0 32px transparent" },
+          { boxShadow: `0 0 0 2px ${c}` },
+          { boxShadow: "0 0 0 2px transparent" },
         ],
         { duration: 1800, delay: 250, easing: "ease-out" },
       );
@@ -364,7 +364,7 @@ export default function Home() {
           .sort((a, b) => b.score - a.score || b.item.date - a.item.date)
           .map((m) => m.item);
   // "in biology · following": what else the results are narrowed to.
-  const scope = [activeField !== "ALL" ? `in ${activeField.toLowerCase()}` : "", feedMode !== "all" ? feedMode : ""].filter(Boolean).join(" · ");
+  const scope = [activeField !== "ALL" ? `in ${activeField.toLowerCase()}` : "", feedMode !== "all" ? feedMode : ""].filter(Boolean).join(", ");
 
 
   async function removeIdea(id: string) {
@@ -427,7 +427,7 @@ export default function Home() {
       if (recent.length === 0) continue;
       const best = recent.reduce((a, b) => (scoreOf(b) > scoreOf(a) ? b : a)); // a tie goes to the newer one
       const n = endorsements[keyOf(best)]?.count ?? 0;
-      lead = { item: best, badge: `best of the ${label}${n > 0 ? ` · ${n} upvote${n === 1 ? "" : "s"}` : ""}` };
+      lead = { item: best, badge: `best of the ${label}${n > 0 ? `, ${n} upvote${n === 1 ? "" : "s"}` : ""}` };
       break;
     }
   }
@@ -439,18 +439,14 @@ export default function Home() {
     <div className="pt-12">
       <header className="flex flex-wrap items-end justify-between gap-x-8 gap-y-4">
         <div>
-          <p className="font-mono text-[14px] text-muted">{"\\discover"}</p>
-          <h2 className="mt-1.5 text-[34px] font-semibold leading-[1.1] text-paper sm:text-[40px]">{searching ? "search" : feedMode === "all" ? "new papers" : MODE_NAME[feedMode]}</h2>
+          <h2 className="text-[34px] font-semibold leading-[1.1] text-paper sm:text-[40px]">{searching ? "search" : feedMode === "all" ? "new papers" : MODE_NAME[feedMode]}</h2>
         </div>
         <div className="flex w-full flex-col gap-2.5 sm:w-auto sm:items-end">
-          <p className="font-mono text-[13.5px] text-muted">
-            {modes.map((m, i) => (
-              <span key={m}>
-                {i > 0 && " · "}
-                <button type="button" aria-pressed={feedMode === m} onClick={() => setFeedMode(m)} className={`${FILTER} ${feedMode === m ? FILTER_ON : FILTER_OFF}`}>
-                  {m === "following" ? `following (${followees.size})` : MODE_NAME[m]}
-                </button>
-              </span>
+          <p className="flex flex-wrap gap-x-5 font-mono text-[13.5px] text-muted">
+            {modes.map((m) => (
+              <button key={m} type="button" aria-pressed={feedMode === m} onClick={() => setFeedMode(m)} className={`${FILTER} ${feedMode === m ? FILTER_ON : FILTER_OFF}`}>
+                {m === "following" ? `following (${followees.size})` : MODE_NAME[m]}
+              </button>
             ))}
           </p>
           <div className="w-full sm:w-80">
@@ -463,7 +459,7 @@ export default function Home() {
           {"\\field{"}
           {["ALL", ...FIELDS].map((field, i) => (
             <span key={field}>
-              {i > 0 && " · "}
+              {i > 0 && ", "}
               <button type="button" aria-pressed={activeField === field} onClick={() => setActiveField(field)} className={`${FILTER} ${activeField === field ? FILTER_ON : FILTER_OFF}`}>
                 {field !== "ALL" && <span aria-hidden="true" className="mr-1 inline-block h-1.5 w-1.5 rounded-full align-[0.15em]" style={{ background: fieldColor(field) }} />}
                 {field === "ALL" ? "all" : field.toLowerCase()}
@@ -516,7 +512,7 @@ export default function Home() {
                 }}
                 className="text-accent underline-offset-4 hover:underline"
               >
-                search everything →
+                search everything
               </button>
             )}
             <button type="button" onClick={() => search("")} className="text-accent underline-offset-4 hover:underline">
@@ -541,7 +537,7 @@ export default function Home() {
           </p>
           {!failed && (
             <Link href="/publish" className="mt-4 inline-block text-sm font-medium text-accent underline underline-offset-4 hover:opacity-80">
-              Share the first one →
+              Share the first one
             </Link>
           )}
         </div>
@@ -579,7 +575,7 @@ export default function Home() {
               searching ? null : older.papers || older.ideas ? (
                 <div className="flex flex-col items-center gap-2 pt-4">
                   <button type="button" onClick={loadOlder} disabled={loadingOlder} className="border border-rule-strong px-4 py-2 font-mono text-[13px] lowercase text-soft transition-colors hover:border-accent hover:text-accent disabled:opacity-50">
-                    {loadingOlder ? "loading…" : "load older posts ↓"}
+                    {loadingOlder ? "loading…" : "load older posts"}
                   </button>
                   <p className="font-mono text-[11.5px] text-muted">% {posts.length} so far</p>
                 </div>

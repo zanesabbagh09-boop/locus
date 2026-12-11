@@ -8,9 +8,9 @@ export default function NotFound() {
     <main className="min-h-screen bg-ink text-paper">
       <SiteHeader />
       <section className="mx-auto max-w-[1180px] px-6 pb-24 pt-16 lg:px-12 lg:pt-24">
-        <p className="font-mono text-[13px] text-error">! LaTeX Error: File not found.</p>
-        <h1 className="mt-5 text-5xl leading-none md:text-7xl">nothing here.</h1>
-        <div className="mt-9 max-w-2xl border-l-2 border-rule-strong pl-5 text-[19px] leading-[1.7] text-soft sm:pl-7">
+        <h1 className="text-5xl leading-none md:text-7xl">nothing here.</h1>
+        <p className="mt-5 font-mono text-[13px] text-error">! LaTeX Error: File not found.</p>
+        <div className="mt-9 max-w-2xl text-[19px] leading-[1.7] text-soft">
           <p>
             <b className="text-paper">Theorem 404.</b> <i>There is no page at this address.</i>
           </p>
@@ -24,13 +24,13 @@ export default function NotFound() {
         </div>
         <div className="mt-9 flex flex-wrap gap-6 font-mono text-[13px]">
           <Link href="/" className="text-accent underline-offset-4 hover:underline">
-            {"\\discover"} →
+            {"\\discover"}
           </Link>
           <Link href="/book" className="text-soft underline-offset-4 transition-colors hover:text-paper hover:underline">
-            {"\\thebook"} →
+            {"\\thebook"}
           </Link>
           <Link href="/library" className="text-soft underline-offset-4 transition-colors hover:text-paper hover:underline">
-            {"\\library"} →
+            {"\\library"}
           </Link>
         </div>
       </section>

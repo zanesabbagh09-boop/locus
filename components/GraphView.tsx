@@ -50,7 +50,7 @@ function logTicks(min: number, max: number) {
   for (let k = Math.ceil(Math.log10(min)), n = 0; k <= Math.floor(Math.log10(max)) && n < 50; k++, n++) out.push(10 ** k);
   return out;
 }
-const plain = (s: string) => s.replace(/[$\\]/g, ""); // "$x$" → "x" for on-screen labels
+const plain = (s: string) => s.replace(/[$\\]/g, ""); // "$x$" "x" for on-screen labels
 const clamp = (n: unknown, lo: number, hi: number, fallback: number) =>
   typeof n === "number" && Number.isFinite(n) ? Math.min(hi, Math.max(lo, n)) : fallback;
 

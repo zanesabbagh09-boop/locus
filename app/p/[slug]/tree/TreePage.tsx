@@ -7,7 +7,6 @@ import SiteHeader from "@/components/SiteHeader";
 import SiteFooter from "@/components/SiteFooter";
 import MathText from "@/components/MathText";
 import { HINT } from "@/components/panelUi";
-import { fieldColor } from "@/lib/fields";
 import { loadLocus, type LocusData } from "@/lib/locus/data";
 import LoadError from "@/components/LoadError";
 import Waiting from "@/components/Waiting";
@@ -25,14 +24,14 @@ function Card({ kin, x, y, self }: { kin: Kin; x: number; y: number; self?: bool
   return (
     <Link
       href={kin.href}
-      className={`absolute flex flex-col justify-between border bg-ink px-3 py-2 transition-colors hover:border-accent ${self ? "border-accent shadow-[0_0_24px_-8px_var(--color-accent)]" : kin.kind === "paper" ? "border-rule-strong" : "border-dashed border-rule-strong"}`}
-      style={{ left: x, top: y, width: CARD_W, height: CARD_H, borderLeftColor: fieldColor(kin.field), borderLeftWidth: 3, borderLeftStyle: "solid" }}
+      className={`absolute flex flex-col justify-between border bg-ink px-3 py-2 transition-colors hover:border-accent ${self ? "border-accent" : kin.kind === "paper" ? "border-rule-strong" : "border-dashed border-rule-strong"}`}
+      style={{ left: x, top: y, width: CARD_W, height: CARD_H }}
     >
       <span className="line-clamp-2 text-[14.5px] leading-[1.25] text-paper [overflow-wrap:anywhere]">
         <MathText inline text={kin.title} />
       </span>
       <span className="truncate font-mono text-[10.5px] text-muted">
-        {kin.tag} · {kin.by} · {year(kin.date)}
+        {kin.tag}, {kin.by}, {year(kin.date)}
       </span>
     </Link>
   );
@@ -92,15 +91,15 @@ function Content() {
               The family of <MathText inline text={tree.self.title} />
             </h1>
             <p className="mt-4 font-mono text-[13px] text-soft">
-              {ancestors} {ancestors === 1 ? "ancestor" : "ancestors"} · {descendants} {descendants === 1 ? "descendant" : "descendants"}
-              {tree.more > 0 && ` · ${tree.more} more not shown`}
+              {ancestors} {ancestors === 1 ? "ancestor" : "ancestors"}, {descendants} {descendants === 1 ? "descendant" : "descendants"}
+              {tree.more > 0 && `, ${tree.more} more not shown`}
             </p>
             <p className="mt-3 flex flex-wrap gap-x-5 gap-y-1 font-mono text-[13px]">
               <Link href={tree.self.href} className="text-accent underline-offset-4 hover:underline">
                 ← the paper
               </Link>
               <Link href={`/locus?at=${encodeURIComponent(tree.self.key)}&stars=1`} className="text-accent underline-offset-4 hover:underline">
-                its constellation on \locus →
+                its constellation on \locus
               </Link>
             </p>
             <div className="mt-10 overflow-x-auto pb-4">

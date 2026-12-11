@@ -17,7 +17,7 @@ import { useFieldColors } from "@/lib/fieldColors";
 // Every card carries data-post (the post it belongs to), so the page can light that post on the map.
 
 const PANEL =
-  "locus-card locus-rise scroll-mt-8 flex flex-col border-l-2 border-[var(--field)] bg-panel px-5 pb-2 pt-3.5 transition-colors hover:bg-[color-mix(in_oklab,var(--color-panel),var(--field)_6%)]";
+  "locus-card scroll-mt-8 flex flex-col bg-panel px-5 pb-2 pt-3.5 transition-colors hover:bg-[color-mix(in_oklab,var(--color-panel),var(--field)_6%)]";
 
 function Header({ kind, field, date, right }: { kind: string; field: string; date: string; right?: ReactNode }) {
   return (
@@ -66,7 +66,7 @@ function Block({ drop, tilt, width, caption, children }: { drop: number; tilt?: 
   );
 }
 
-// The photo the author featured: a print on the desk, cream border and a shadow, its caption under it.
+// The photo the author featured: a print on the desk, a white border and a shadow, its caption under it.
 function FeaturedPhoto({ p, photo, tilt }: { p: PublicationSummary; photo: Photo; tilt: number }) {
   return (
     <figure className="w-[540px] max-w-full flex-none">
@@ -134,7 +134,7 @@ function Figure({ p, drop, tilt }: { p: PublicationSummary; drop: number; tilt: 
   useFieldColors(); // (redraw in someone's own field colors when they change them)
   const graph = p.featuredGraph;
   return (
-    <Block drop={drop} tilt={tilt} width="w-[250px]" caption={graph?.title ? <>figure 1 · <span className="text-soft">{graph.title}</span></> : "figure 1"}>
+    <Block drop={drop} tilt={tilt} width="w-[250px]" caption={graph?.title ? <>figure 1: <span className="text-soft">{graph.title}</span></> : "figure 1"}>
       <Link href={`/p/${p.slug}`} tabIndex={-1} aria-label={`Figure 1 of ${p.title}`} className={`block p-2.5 ${FRAME}`}>
         {graph ? (
           <GraphView graph={graph} color={fieldHex(p.field)} width={228} height={130} compact />
@@ -153,7 +153,7 @@ function LatestIdea({ idea, drop, onOpen }: { idea: DeskIdea; drop: number; onOp
   return (
     <Block drop={drop} width="w-[230px]">
       <button type="button" onClick={onOpen} className="block w-full border border-rule-strong bg-panel p-3.5 text-left transition-colors hover:border-accent">
-        <span className="block font-mono text-[12px] text-muted">{"\\idea"} · {idea.date}</span>
+        <span className="block font-mono text-[12px] text-muted">{"\\idea"}<span className="ml-4">{idea.date}</span></span>
         <span className="mt-2 line-clamp-4 block text-[14.5px] leading-[1.5] text-soft">
           <span className="text-paper">{idea.author}:</span> <MathText inline text={idea.body} />
         </span>
@@ -245,7 +245,7 @@ export function IdeaPost({
     <article
       id={`post-${idea.id}`}
       data-post={idea.id}
-      className={`${PANEL} relative overflow-hidden ${question ? "border-dashed" : ""}`}
+      className={`${PANEL} relative overflow-hidden ${question ? "border border-dashed border-rule-strong" : ""}`}
       style={{ "--field": color } as CSSProperties}
     >
       {question && (
@@ -269,9 +269,9 @@ export function IdeaPost({
       {quote && <div className="relative mt-3">{quote}</div>}
       {question && answers && (
         <div className="relative mt-3 flex items-baseline justify-between gap-3 font-mono text-[12px]">
-          <span className="text-muted">% {answers.count === 0 ? "open: no answers yet" : `open · ${answers.count} ${answers.count === 1 ? "answer" : "answers"}`}</span>
+          <span className="text-muted">% {answers.count === 0 ? "open: no answers yet" : `open, ${answers.count} ${answers.count === 1 ? "answer" : "answers"}`}</span>
           <button type="button" onClick={answers.onToggle} className="shrink-0 text-accent underline-offset-4 hover:underline">
-            {answers.open ? "close ↑" : answers.count === 0 ? "answer it →" : "read & answer →"}
+            {answers.open ? "close" : answers.count === 0 ? "answer it" : "read & answer"}
           </button>
         </div>
       )}

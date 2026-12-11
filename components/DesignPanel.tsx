@@ -174,7 +174,7 @@ function PageSketch({ d }: { d: DesignSettings }) {
         <p className="text-[15px] font-bold">Theorem 1.1</p>
         <p className="text-[14px]">Let A be an invertible matrix. Then its determinant is nonzero.</p>
       </div>
-      <p className={`text-center ${HINT}`}>% a sketch. the pdf is the real thing.</p>
+      <p className={`text-center ${HINT}`}>% a sketch. the pdf shows exactly how it will look.</p>
     </div>
   );
 }

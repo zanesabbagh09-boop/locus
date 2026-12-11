@@ -204,7 +204,7 @@ function Log({ p }: { p: Player }) {
                 aria-current={on ? "step" : undefined}
                 className={`flex w-full items-baseline gap-3 px-4 py-1.5 text-left font-mono text-[12.5px] leading-5 transition-colors hover:bg-panel ${on ? "bg-panel" : ""}`}
               >
-                <span className={`shrink-0 tabular-nums ${on ? "text-accent" : "text-muted"}`}>{String(i + 1).padStart(2, "0")}</span>
+                <span className={`shrink-0 tabular-nums ${on ? "text-accent" : "text-muted"}`}>{i + 1}</span>
                 <span className={on ? "text-paper" : done ? "text-muted" : "text-muted"}>{b.title}</span>
               </button>
               {lines.length > 0 && (

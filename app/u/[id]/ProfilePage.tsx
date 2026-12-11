@@ -252,7 +252,7 @@ function ProfileContent() {
             <CrestMark seed={id} size={24} />
             {mine && (
               <button type="button" onClick={saveCrest} className={`text-muted ${LINK} hover:text-accent`}>
-                save it ↓
+                save it
               </button>
             )}
           </span>,
@@ -275,11 +275,10 @@ function ProfileContent() {
 
         {data === null && (
           <div>
-            <p className="font-mono text-[13px] text-muted">{"\\author"}</p>
-            <h1 className="mt-4 text-[44px] leading-tight text-paper">no one here.</h1>
+            <h1 className="text-[44px] leading-tight text-paper">no one here.</h1>
             <p className="mt-4 max-w-xl text-[17px] leading-8 text-soft">The link may be mistyped, or this account has nothing public yet.</p>
             <Link href="/" className="mt-6 inline-block font-mono text-[13px] text-accent underline-offset-4 hover:underline">
-              {"\\discover"} →
+              {"\\discover"}
             </Link>
           </div>
         )}
@@ -292,8 +291,7 @@ function ProfileContent() {
                 <div className="flex flex-wrap items-start gap-6">
                   <Avatar url={data.avatarUrl ?? undefined} name={data.name} size={104} seed={id} />
                   <div className="min-w-0 flex-1">
-                    <p className="font-mono text-[13px] text-muted">{"\\author"}</p>
-                    <h1 className="mt-3 text-4xl leading-none md:text-6xl">{data.name}</h1>
+                    <h1 className="text-4xl leading-none md:text-6xl">{data.name}</h1>
                     {d.affiliation && <p className="mt-3 text-[18px] text-soft">{d.affiliation}</p>}
                     <FollowBar userId={id} me={me} />
                   </div>
@@ -331,7 +329,7 @@ function ProfileContent() {
                   <p className={`mt-3 ${HINT}`}>
                     % only you see this: your profile has no {missing.join(", ")} yet.{" "}
                     <Link href="/settings" className={`text-accent ${LINK}`}>
-                      add in \settings →
+                      add in \settings
                     </Link>
                   </p>
                 )}
@@ -342,7 +340,7 @@ function ProfileContent() {
             </header>
 
             {/* in numbers */}
-            <dl className="mt-10 grid grid-cols-2 gap-px border border-rule bg-rule sm:grid-cols-3 lg:grid-cols-6">
+            <dl className="mt-10 flex flex-wrap gap-x-10 gap-y-4">
               {[
                 [data.papers.length, data.papers.length === 1 ? "paper" : "papers"],
                 [data.ideas.length, data.ideas.length === 1 ? "idea" : "ideas"],
@@ -351,7 +349,7 @@ function ProfileContent() {
                 [followers?.length ?? "…", "followers"],
                 [following?.length ?? "…", "following"],
               ].map(([n, label]) => (
-                <div key={label} className="bg-ink px-4 py-3.5">
+                <div key={label}>
                   <dd className="text-[28px] leading-none text-paper">{n}</dd>
                   <dt className="mt-1.5 font-mono text-[12px] text-muted">{label}</dt>
                 </div>
@@ -361,7 +359,7 @@ function ProfileContent() {
             {/* what they've earned here */}
             <Honors userId={id} name={data.name} papers={data.papers} votes={data.votes} rings={rings?.length ?? 0} citations={citations} mine={mine} />
 
-            <div className="sticky top-0 z-20 mt-8 flex items-center gap-6 overflow-x-auto border-y border-rule bg-ink/95 py-3.5 backdrop-blur [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" role="tablist" aria-label="What to show">
+            <div className="sticky top-0 z-20 mt-8 flex items-center gap-6 overflow-x-auto border-y border-rule bg-ink py-3.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" role="tablist" aria-label="What to show">
               {tabs.map(([t, n]) => (
                 <button key={t} type="button" role="tab" aria-selected={tab === t} onClick={() => setTab(t)} className={`${TAB} ${tab === t ? "text-paper underline decoration-2" : "text-muted hover:text-paper"}`}>
                   {t} {n !== null && <span className="font-mono text-[13px] font-normal text-muted">{n}</span>}
@@ -405,7 +403,7 @@ function ProfileContent() {
                           <span>{voteOf("paper", p.id)} upvotes</span>
                           <span>{talkOf("paper", p.id)} comments</span>
                           <Link href={`/p/${p.slug}`} className={`ml-auto text-[13px] text-accent ${LINK}`}>
-                            read →
+                            read
                           </Link>
                         </p>
                       </article>
@@ -445,7 +443,7 @@ function ProfileContent() {
                             <span>{voteOf("idea", i.id)} upvotes</span>
                             <span>{talkOf("idea", i.id)} comments</span>
                             <Link href={`/#post-${i.id}`} className={`ml-auto text-[13px] text-accent ${LINK}`}>
-                              see it in the feed →
+                              see it in the feed
                             </Link>
                           </p>
                         </article>

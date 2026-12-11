@@ -29,10 +29,10 @@ export default function CardActions({ slug, n, fileName }: { slug: string; n: nu
         {copied === "embed" ? "✓ snippet copied" : "embed </>"}
       </button>
       <a href={`/p/${slug}/card/${n}/opengraph-image`} download={`${fileName}.png`} className={ACTION}>
-        download the image ↓
+        download the image
       </a>
       <Link href={`/p/${slug}`} className={`${ACTION} border-accent text-accent`}>
-        read the proof →
+        read the proof
       </Link>
       <Link href={`/p/${slug}?replay`} className={ACTION}>
         ▶ {"\\replay"}

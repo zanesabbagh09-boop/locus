@@ -46,7 +46,7 @@ function EntryBox({ e, number }: { e: Entry; number: string }) {
   const named = isNamed(e.builds);
   const name = resultName(e.paper.authorName, e.env);
   return (
-    <article className="locus-rise border-l-2 border-[var(--field)] py-1 pl-5 sm:pl-7" style={{ "--field": fieldColor(e.paper.field) } as CSSProperties}>
+    <article className="py-1" style={{ "--field": fieldColor(e.paper.field) } as CSSProperties}>
       <p className="font-mono text-[12.5px] text-muted">
         {number}
         {named && <span className="ml-3 text-accent">★ {name}</span>}
@@ -79,16 +79,16 @@ function EntryBox({ e, number }: { e: Entry; number: string }) {
           {e.score} {e.score === 1 ? "upvote" : "upvotes"}
         </span>
         <span>
-          {e.builds} built on it{!named && e.builds > 0 ? ` · ${NAMED_AFTER - e.builds} more and it's ${name}` : ""}
+          {e.builds} built on it{!named && e.builds > 0 ? `, ${NAMED_AFTER - e.builds} more and it's ${name}` : ""}
         </span>
         <Link href={`/p/${e.paper.slug}`} className="text-accent underline-offset-4 hover:underline">
-          read the proof →
+          read the proof
         </Link>
         <Link href={`/p/${e.paper.slug}?replay`} className="underline-offset-4 hover:text-accent hover:underline">
           {"\\replay"}
         </Link>
         <Link href={`/p/${e.paper.slug}/card/${e.n}`} className="underline-offset-4 hover:text-accent hover:underline">
-          its card ↗
+          its card
         </Link>
       </p>
     </article>
@@ -147,20 +147,19 @@ export default function BookPage() {
         {/* the title page */}
         <div>
           <div className="min-w-0">
-            <p className="font-mono text-[13px] text-muted">\thebook</p>
-            <h1 className="mt-5 text-6xl leading-none md:text-8xl">The Book.</h1>
-            <blockquote className="mt-7 max-w-xl border-l-2 border-rule-strong pl-5">
+            <h1 className="text-6xl leading-none md:text-8xl">The Book.</h1>
+            <blockquote className="mt-7 max-w-xl">
               <p className="text-[21px] italic leading-[1.5] text-soft">“There is no permanent place in the world for ugly mathematics.”</p>
               <footer className="mt-2 font-mono text-[12.5px] text-muted">— G. H. Hardy. The Book is Paul Erdős’s name for where the perfect proofs are kept</footer>
             </blockquote>
             {entries && (
-              <dl className="mt-8 grid max-w-md grid-cols-3 gap-px border border-rule bg-rule">
+              <dl className="mt-8 flex flex-wrap gap-x-10 gap-y-4">
                 {[
                   [inside.length, inside.length === 1 ? "result" : "results"],
                   [named, "named"],
                   [waiting.length, "at the door"],
                 ].map(([n, label]) => (
-                  <div key={label} className="bg-ink px-4 py-3">
+                  <div key={label}>
                     <dd className="text-[26px] leading-none text-paper">{n}</dd>
                     <dt className="mt-1.5 font-mono text-[12px] text-muted">{label}</dt>
                   </div>
@@ -173,27 +172,18 @@ export default function BookPage() {
           )}
         </div>
 
-        {/* how a result gets in: three steps */}
-        <ol className="mt-10 grid gap-px border border-rule bg-rule md:grid-cols-3">
-          {[
-            ["stated", "Write a theorem, lemma or proposition in a paper, and publish it. It's at the door."],
-            ["upvoted", "A reader upvotes the paper. Its results enter The Book, in their field's chapter."],
-            ["named", `${NAMED_AFTER} ideas are built on the paper. Its results carry the author's name from then on.`],
-          ].map(([step, text], i) => (
-            <li key={step} className="bg-ink px-5 py-4">
-              <p className="font-mono text-[13px] text-paper">
-                <span className="text-muted">{i + 1}.</span> {step}
-              </p>
-              <p className="mt-1.5 text-[15px] leading-6 text-soft">{text}</p>
-            </li>
-          ))}
-        </ol>
+        {/* how a result gets in */}
+        <p className="mt-10 max-w-2xl text-[17px] leading-8 text-soft">
+          A result gets in by being written down: put a theorem, lemma or proposition in a paper and publish it, and it waits at the door. Once a reader upvotes
+          the paper, its results enter The Book in their field&apos;s chapter. When {NAMED_AFTER} ideas have been built on the paper, its results carry the
+          author&apos;s name from then on.
+        </p>
 
         {entries === null && !failed && <Waiting className="mt-12">% opening the book…</Waiting>}
         {failed && <LoadError what="the book" onRetry={retry} className="mt-12" />}
 
         {entries && inside.length === 0 && (
-          <div className="mt-12 border-l-2 border-rule-strong py-1 pl-5">
+          <div className="mt-12">
             <p className="text-[19px] text-soft">The Book is still empty.</p>
             <p className={`mt-1 ${HINT}`}>% the first upvoted theorem opens it. upvote a paper on \discover, or publish one of your own.</p>
           </div>
@@ -205,7 +195,6 @@ export default function BookPage() {
           return (
             <section key={f} className="mt-14" aria-labelledby={`chapter-${chapter}`}>
               <div className="flex items-baseline gap-4 border-b border-rule pb-3">
-                <p className="font-mono text-[13px] text-muted">chapter {chapter}</p>
                 <h2 id={`chapter-${chapter}`} className="text-[34px] leading-none" style={{ color: fieldColor(f) }}>
                   {f}
                 </h2>
@@ -245,9 +234,9 @@ export default function BookPage() {
                     <b className="text-paper">.</b> <MathText inline text={e.tex} />
                   </p>
                   <p className="mt-1 font-mono text-[12.5px] text-muted">
-                    {e.paper.authorName} · <span style={{ color: fieldColor(e.paper.field) }}>{e.paper.field.toLowerCase()}</span> ·{" "}
+                    {e.paper.authorName}, <span style={{ color: fieldColor(e.paper.field) }}>{e.paper.field.toLowerCase()}</span>,{" "}
                     <Link href={`/p/${e.paper.slug}`} className="text-accent underline-offset-4 hover:underline">
-                      read it, and upvote it if it holds →
+                      read it, and upvote it if it holds
                     </Link>
                   </p>
                 </li>

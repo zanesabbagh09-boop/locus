@@ -112,7 +112,7 @@ const QUICK: { value: string; label: string; title: string }[] = [
 function ForceRow({ force, onChange, onRemove }: { force: Force; onChange: (f: Force) => void; onRemove: () => void }) {
   const angle = ((Math.round(force.angle) % 360) + 360) % 360;
   return (
-    <div className="border-l-2 border-accent pl-4">
+    <div>
       <div className="mb-2.5 flex items-center gap-3 font-mono text-[12.5px]">
         <span className="shrink-0 text-soft">\force</span>
         <input
@@ -257,7 +257,7 @@ export default function PhysicsPanel({
           </div>
           <div className="flex flex-col gap-4">
             <span className={`${LABEL} !mb-0`}>
-              forces <span className="text-muted">· 0° points right, 90° up</span>
+              forces<span className="text-muted">, 0° points right, 90° up</span>
             </span>
             {b.forces.map((f, j) => (
               <ForceRow key={j} force={f} onChange={(next) => setForce(j, next)} onRemove={() => set({ forces: b.forces.filter((_, k) => k !== j) })} />

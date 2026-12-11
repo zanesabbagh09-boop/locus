@@ -210,7 +210,7 @@ export default function EditorToolbar(p: EditorToolbarProps) {
         menu={(close) =>
           p.graphs.length === 0 ? (
             <button type="button" className={MENU_ITEM} onClick={() => { p.onOpenGraphs(); close(); }}>
-              No graphs yet: make one →
+              No graphs yet: make one
             </button>
           ) : (
             <>
@@ -230,7 +230,7 @@ export default function EditorToolbar(p: EditorToolbarProps) {
                 );
               })}
               <button type="button" className={`${MENU_ITEM} text-muted`} onClick={() => { p.onOpenGraphs(); close(); }}>
-                Edit graphs →
+                Edit graphs
               </button>
             </>
           )

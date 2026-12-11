@@ -189,7 +189,7 @@ function Appearance() {
             % saved in this browser. the sun or moon in the menu switches it too.{" "}
             {chosen && (
               <button type="button" onClick={followSystem} className="text-soft underline-offset-4 hover:text-accent hover:underline">
-                follow the system instead →
+                follow the system instead
               </button>
             )}
           </>
@@ -353,9 +353,8 @@ export default function SettingsPage() {
         {/* the title */}
         <div>
           <div className="min-w-0">
-            <p className="font-mono text-[13px] text-muted">\settings</p>
-            <h1 className="mt-5 text-5xl leading-none md:text-7xl">settings.</h1>
-            <p className="mt-6 max-w-xl text-[17px] leading-8 text-soft">Who you are on locus, how it looks, and what the editor shows.</p>
+            <h1 className="text-5xl leading-none md:text-7xl">settings.</h1>
+            <p className="mt-6 max-w-xl text-[17px] leading-8 text-soft">Your profile, how locus looks, the editor&apos;s tabs and your account.</p>
             <nav aria-label="Sections" className="mt-7 flex flex-wrap gap-x-5 gap-y-2 font-mono text-[14px]">
               {SECTIONS.map((s) => (
                 <a key={s} href={`#${s}`} className="text-muted underline-offset-4 transition-colors hover:text-accent hover:underline">
@@ -388,7 +387,7 @@ export default function SettingsPage() {
               <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
                 <p className="text-[16px] leading-7 text-soft">Sign in to set your name, photo, bio and the rest of your profile.</p>
                 <Link href="/sign-in" className={PRIMARY}>
-                  sign in →
+                  sign in
                 </Link>
               </div>
             </Card>
@@ -402,7 +401,7 @@ export default function SettingsPage() {
                   <Avatar url={me.avatarUrl} name={shownName} size={56} seed={me.id} />
                   <div className="min-w-0 flex-1">
                     <p className="truncate text-[26px] leading-tight text-paper">{shownName}</p>
-                    {(tidy.affiliation || tidy.location) && <p className="mt-1 text-[15.5px] leading-6 text-soft">{[tidy.affiliation, tidy.location].filter(Boolean).join(" · ")}</p>}
+                    {(tidy.affiliation || tidy.location) && <p className="mt-1 text-[15.5px] leading-6 text-soft">{[tidy.affiliation, tidy.location].filter(Boolean).join(", ")}</p>}
                     {bio.trim() && <p className="mt-2 whitespace-pre-wrap text-[16px] leading-7 text-soft">{bio.trim()}</p>}
                     {(site || tidy.orcid) && !problem && (
                       <p className="mt-2 flex flex-wrap gap-x-5 gap-y-1 font-mono text-[12.5px] text-accent">
@@ -485,7 +484,7 @@ export default function SettingsPage() {
                   changed && <span className={HINT}>% not saved yet</span>
                 )}
                 <Link href={`/u/${me.id}`} className="ml-auto font-mono text-[12.5px] text-accent underline-offset-4 hover:underline">
-                  view your profile →
+                  view your profile
                 </Link>
               </div>
             </Card>
@@ -526,7 +525,7 @@ export default function SettingsPage() {
                   </button>
                   <ExportWork />
                   <Link href="/privacy" className={SMALL}>
-                    what locus keeps about you →
+                    what locus keeps about you
                   </Link>
                 </div>
                 <DeleteAccount />
@@ -538,7 +537,7 @@ export default function SettingsPage() {
                   <span className="flex flex-wrap items-center gap-x-5 gap-y-2">
                     <ExportWork />
                     <Link href="/sign-in" className={BUTTON}>
-                      sign in →
+                      sign in
                     </Link>
                   </span>
                 )}

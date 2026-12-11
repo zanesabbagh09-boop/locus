@@ -48,7 +48,7 @@ export default function ImportResult({ onImport }: { onImport: (r: Imported) => 
         </p>
         {results === null && (
           <button type="button" onClick={load} disabled={loading} className={SMALL}>
-            {loading ? "opening…" : "browse the results on locus →"}
+            {loading ? "opening…" : "browse the results on locus"}
           </button>
         )}
       </div>
@@ -77,7 +77,7 @@ export default function ImportResult({ onImport }: { onImport: (r: Imported) => 
                     <b className="text-paper">.</b> <MathText inline text={r.tex} />
                   </span>
                   <span className="mt-0.5 block truncate font-mono text-[11.5px] text-muted">
-                    {r.paper.authorName} · {r.paper.title}
+                    {r.paper.authorName}, {r.paper.title}
                   </span>
                 </p>
                 <button
@@ -90,7 +90,7 @@ export default function ImportResult({ onImport }: { onImport: (r: Imported) => 
                   title="Write it where the cursor is, and add its paper to your references"
                   className="shrink-0 border border-rule px-2.5 py-1 font-mono text-[12px] text-soft transition-colors hover:border-accent hover:text-accent"
                 >
-                  {done === r.key ? "imported ✓" : "import →"}
+                  {done === r.key ? "imported ✓" : "import"}
                 </button>
               </li>
             ))}

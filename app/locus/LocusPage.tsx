@@ -35,7 +35,7 @@ import GardenView from "./GardenView";
 // walks round it; \print saves the view as a poster.
 
 const clock = () => Date.now();
-const PANEL = "border border-rule bg-ink/80 backdrop-blur-sm"; // (the map sits on the theme's background: black at night, white by day)
+const PANEL = "border border-rule bg-ink"; // (the map sits on the theme's background: black at night, white by day)
 const HEAD = "font-mono text-[12px] text-muted";
 const QUIET = "text-soft underline-offset-4 hover:text-paper hover:underline";
 const chip = (on: boolean) => `border px-2 py-0.5 font-mono text-[11.5px] transition-colors ${on ? "border-accent text-accent" : "border-rule text-soft hover:text-paper"}`;
@@ -51,7 +51,7 @@ const STOP_FOR = 8500; // how long the tour stays at each stop
 const pulseId = (p: Pulse) => (!p.id ? null : p.kind === "comment" ? p.id : p.kind === "candle" ? `person:${p.id}` : p.kind === "problem" || p.kind === "settled" ? `problem:${p.id}` : p.kind === "journal" ? `journal:${p.id}` : p.kind === "list" ? `list:${p.id}` : p.kind === "idea" ? `idea:${p.id}` : `paper:${p.id}`);
 function pulseLine(p: Pulse, e: Entity | undefined): string {
   const title = e ? plain(e.title, 48) : "";
-  if (p.kind === "paper") return e ? `published · ${title} · ${e.authorName}` : "a paper was just published";
+  if (p.kind === "paper") return e ? `published, ${title}, ${e.authorName}` : "a paper was just published";
   if (p.kind === "idea") return e ? `${e.authorName} shared an idea` : "someone shared an idea";
   if (p.kind === "comment") return e ? `a comment on ${title}` : "someone left a comment";
   if (p.kind === "candle") return `${e ? e.title : "someone"} lit a candle`;
@@ -60,8 +60,8 @@ function pulseLine(p: Pulse, e: Entity | undefined): string {
   if (p.kind === "report") return e ? `a referee's report on ${title}` : "a referee's report was filed";
   if (p.kind === "note") return e ? `a note in the margin of ${title}` : "a note was left in a margin";
   if (p.kind === "journal") return e ? `${title} accepted a paper` : "a journal accepted a paper";
-  if (p.kind === "list") return e ? `a reading list · ${title}` : "a reading list was started";
-  return e ? `a seminar is live · ${title}` : "a seminar is live";
+  if (p.kind === "list") return e ? `a reading list, ${title}` : "a reading list was started";
+  return e ? `a seminar is live, ${title}` : "a seminar is live";
 }
 
 // \locus, the plant view (the default). The page below picks it or the garden (GardenView) from ?view.
@@ -412,7 +412,7 @@ function PlantView() {
       const made = model.entities.length - people;
       const poster = composePoster(shot.canvas, {
         title: "the locus of everything.",
-        line: `${now >= 1 ? longDate(model.span[1]) : `as it was on ${longDate(dayShown)}`}  ·  seen from az ${shot.az.toFixed(0)}°, el ${shot.el.toFixed(0)}°  ·  ${LAYOUTS.find((l) => l.key === layout)?.label}`,
+        line: `${now >= 1 ? longDate(model.span[1]) : `as it was on ${longDate(dayShown)}`}, seen from az ${shot.az.toFixed(0)}°, el ${shot.el.toFixed(0)}°, ${LAYOUTS.find((l) => l.key === layout)?.label}`,
         fields: FIELDS.map((f) => ({ name: f.toLowerCase(), color: fieldHex(f), count: fieldCounts[f] })),
         kinds: SHOWN_KINDS.filter((k) => model.counts[k.key] > 0 || k.key === "paper").map((k) => ({ label: k.label, color: k.color, count: model.counts[k.key] })),
         foot: `${made.toLocaleString()} ${made === 1 ? "thing" : "things"} by ${people} ${people === 1 ? "person" : "people"}`,
@@ -451,8 +451,7 @@ function PlantView() {
 
         {/* what this is, and the search */}
         <div className={`pointer-events-none absolute left-4 top-4 max-w-[min(300px,calc(100%-2rem))] transition-opacity duration-500 sm:left-6 sm:top-5 ${tour ? "opacity-0" : ""}`}>
-          <p className="font-mono text-[12px] text-soft">{"\\locus"}</p>
-          <h1 className="mt-1 text-[24px] leading-[1.05] text-accent sm:text-[30px]">the locus of everything.</h1>
+          <h1 className="text-[24px] leading-[1.05] text-accent sm:text-[30px]">the locus of everything.</h1>
           <p className="mt-2 hidden font-mono text-[11px] leading-5 text-muted xl:block">
             % <i>locus</i>, n. the set of all points that satisfy a condition.
             <br />% here: every point of light is something someone made on this site.
@@ -460,7 +459,7 @@ function PlantView() {
           <ViewSwitch view="plant" className={`mt-3 ${tour ? "" : "pointer-events-auto"}`} />
           {process.env.NODE_ENV !== "production" && demo !== null && (
             <p className="mt-2 font-mono text-[11px] leading-5 text-hue-yellow">
-              % demo: {demo.toLocaleString()} made-up papers, in memory only. none of it is real.
+              % demo: {demo.toLocaleString()} made-up papers, kept in memory and never saved.
             </p>
           )}
           {model && (
@@ -480,7 +479,7 @@ function PlantView() {
                   {found.slice(0, 40).map((e) => (
                     <li key={e.id}>
                       <button type="button" onClick={() => (pick(e.i, true), setQuery(""))} className="block w-full truncate px-3 py-1.5 text-left font-mono text-[12px] text-soft transition-colors hover:bg-panel hover:text-paper">
-                        <span style={{ color: KINDS.find((k) => k.key === e.kind)?.color }}>{e.kind}</span> · {plain(e.title, 80)}
+                        <span style={{ color: KINDS.find((k) => k.key === e.kind)?.color }}>{e.kind}</span>, {plain(e.title, 80)}
                       </button>
                     </li>
                   ))}
@@ -503,7 +502,7 @@ function PlantView() {
           <p className={`${PANEL} absolute left-1/2 top-3 -translate-x-1/2 whitespace-nowrap px-3 py-1.5 font-mono text-[12px] text-soft sm:top-5`}>
             the locus on <span className="text-accent">{longDate(dayShown)}</span>
             <button type="button" onClick={() => (setNow(1), setCapsule(false))} className={`ml-3 ${QUIET}`}>
-              back to now →
+              back to now
             </button>
           </p>
         )}
@@ -519,7 +518,7 @@ function PlantView() {
               </button>
             )}
             <Link href={`/documents/${born.doc}`} className={QUIET}>
-              back to the editor →
+              back to the editor
             </Link>
             <button type="button" onClick={() => setBorn(null)} aria-label="Dismiss" className="px-1 text-muted hover:text-paper">
               ✕
@@ -537,7 +536,7 @@ function PlantView() {
         )}
         {stars && picked && (
           <p className="pointer-events-none absolute left-1/2 top-3 max-w-[calc(100%-1.5rem)] -translate-x-1/2 truncate font-mono text-[12.5px] text-accent sm:top-5">
-            ✦ {constellationName(picked)} · {stars.stars.length} {stars.stars.length === 1 ? "star" : "stars"}
+            {constellationName(picked)}, {stars.stars.length} {stars.stars.length === 1 ? "star" : "stars"}
           </p>
         )}
 
@@ -623,7 +622,7 @@ function PlantView() {
             <p className="flex items-center justify-between gap-3 font-mono text-[11px]">
               <span style={{ color: KINDS.find((k) => k.key === picked.kind)?.color }}>
                 {picked.kind}
-                {picked.field && <span style={{ color: fieldColor(picked.field) }}> · {picked.field.toLowerCase()}</span>}
+                {picked.field && <span style={{ color: fieldColor(picked.field) }}>, {picked.field.toLowerCase()}</span>}
               </span>
               <button type="button" onClick={() => pick(null)} aria-label="Let go of it" className="px-1 text-[13px] text-muted hover:text-paper">
                 ✕
@@ -636,7 +635,7 @@ function PlantView() {
               </p>
             </div>
             <p className="mt-1.5 font-mono text-[11.5px] text-soft">
-              {picked.sub} · {longDate(picked.date)}
+              {picked.sub}, {longDate(picked.date)}
             </p>
             <p className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 font-mono text-[12px]">
               {picked.kind === "paper" && (
@@ -646,7 +645,7 @@ function PlantView() {
               )}
               {picked.href && (
                 <Link href={picked.href} className={picked.kind === "paper" ? QUIET : "text-accent underline-offset-4 hover:underline"}>
-                  {picked.kind === "paper" ? "its page →" : "open it →"}
+                  {picked.kind === "paper" ? "its page" : "open it"}
                 </Link>
               )}
               <button type="button" onClick={() => setFocus((f) => ({ i: picked.i, n: (f?.n ?? 0) + 1 }))} className={QUIET}>
@@ -655,7 +654,7 @@ function PlantView() {
             </p>
             <p className="mt-1.5 flex flex-wrap items-center gap-x-4 gap-y-1 font-mono text-[12px]">
               <button type="button" aria-pressed={starsOn} onClick={() => setStarsOn(!starsOn)} title="Everything it's joined to, a few steps out, lit and lined" className={starsOn ? "text-accent" : QUIET}>
-                ✦ its constellation
+                its constellation
               </button>
               <button type="button" onClick={() => (setChain({ from: picked.i, to: null, path: null }), setStarsOn(false))} title="The shortest chain of joins from this to another thing" className={QUIET}>
                 a path from here…
@@ -685,7 +684,7 @@ function PlantView() {
                     return e ? (
                       <li key={e.id}>
                         <button type="button" onClick={() => pick(e.i, true)} className="block w-full truncate py-0.5 text-left font-mono text-[11.5px] text-soft transition-colors hover:text-paper">
-                          <span style={{ color: KINDS.find((k) => k.key === e.kind)?.color }}>{e.kind}</span> · {plain(e.title)}
+                          <span style={{ color: KINDS.find((k) => k.key === e.kind)?.color }}>{e.kind}</span>, {plain(e.title)}
                         </button>
                       </li>
                     ) : null;
@@ -718,7 +717,7 @@ function PlantView() {
                         <button type="button" onClick={() => setFocus((f) => ({ i: e.i, n: (f?.n ?? 0) + 1 }))} className="flex w-full items-baseline gap-2 py-0.5 text-left font-mono text-[11.5px] text-soft transition-colors hover:text-paper">
                           <span className="w-4 shrink-0 text-right tabular-nums text-accent">{n + 1}</span>
                           <span className="min-w-0 truncate">
-                            <span style={{ color: KINDS.find((k) => k.key === e.kind)?.color }}>{e.kind}</span> · {plain(e.title, 44)}
+                            <span style={{ color: KINDS.find((k) => k.key === e.kind)?.color }}>{e.kind}</span>, {plain(e.title, 44)}
                           </span>
                         </button>
                       </li>
@@ -779,8 +778,8 @@ function PlantView() {
           <ul aria-live="polite" className="pointer-events-none absolute bottom-[7.4rem] left-3 flex max-w-[min(360px,calc(100%-1.5rem))] flex-col gap-1 sm:left-5">
             {ticker.map((line) => (
               <li key={line.key} className="locus-fade-fast truncate font-mono text-[11.5px] text-paper">
-                <span className="mr-2 inline-block h-1.5 w-1.5 animate-pulse rounded-full bg-accent align-middle" />
-                just now · {line.text}
+                <span className="mr-2 inline-block h-1.5 w-1.5 rounded-full bg-accent align-middle" />
+                just now, {line.text}
               </li>
             ))}
           </ul>
@@ -789,7 +788,7 @@ function PlantView() {
         {/* the legend: what the colors are (press one to see just that) */}
         {model && !tour && (
           <div className="absolute bottom-3 left-3 hidden max-w-[46%] sm:left-5 sm:block">
-            <p className={HEAD}>{colorBy === "field" ? "fields · papers" : colorBy === "kind" ? "kinds" : colorBy === "person" ? "people" : "age"}</p>
+            <p className={HEAD}>{colorBy === "field" ? "fields" : colorBy === "kind" ? "kinds" : colorBy === "person" ? "people" : "age"}</p>
             {colorBy === "age" ? (
               <p className="mt-1.5 flex items-center gap-2 font-mono text-[11px] text-soft">
                 {longDate(model.span[0])}
@@ -812,7 +811,7 @@ function PlantView() {
                     </button>
                     {row.on && colorBy === "field" && (
                       <Link href={`/f/${fieldSlug(row.key)}`} className="ml-4 block pb-0.5 text-[11px] text-accent underline-offset-4 hover:underline">
-                        its page →
+                        its page
                       </Link>
                     )}
                   </li>

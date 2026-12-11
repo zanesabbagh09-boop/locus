@@ -94,17 +94,16 @@ export default function NotificationsPage() {
         {/* the title, and what happened in numbers */}
         <div>
           <div className="min-w-0">
-            <p className="font-mono text-[13px] text-muted">{"\\notifications"}</p>
-            <h1 className="mt-5 text-5xl leading-[1.02] md:text-6xl">what happened to your work.</h1>
+            <h1 className="text-5xl leading-[1.02] md:text-6xl">what happened to your work.</h1>
             <p className="mt-6 max-w-xl text-[17px] leading-8 text-soft">Who commented, replied, upvoted, built on your papers, and followed you.</p>
             {loaded && (
-              <dl className="mt-8 grid max-w-md grid-cols-3 gap-px border border-rule bg-rule">
+              <dl className="mt-8 flex flex-wrap gap-x-10 gap-y-4">
                 {[
                   [fresh, "new"],
                   [week, "this week"],
                   [notes.length, "in all"],
                 ].map(([n, label]) => (
-                  <div key={label} className="bg-ink px-4 py-3">
+                  <div key={label}>
                     <dd className={`text-[26px] leading-none ${label === "new" && fresh > 0 ? "text-accent" : "text-paper"}`}>{n}</dd>
                     <dt className="mt-1.5 font-mono text-[12px] text-muted">{label}</dt>
                   </div>
@@ -116,21 +115,21 @@ export default function NotificationsPage() {
 
         {state === null && <Waiting className="mt-10">% looking…</Waiting>}
         {state === "signed-out" && (
-          <div className="locus-box locus-still mt-10 flex flex-wrap items-center justify-between gap-x-8 gap-y-3 px-5 py-4">
+          <div className="mt-10 flex flex-wrap items-center gap-x-8 gap-y-3">
             <p className="text-[17px] leading-7 text-soft">Sign in to see who&apos;s been reading, upvoting and building on your work.</p>
             <Link href="/sign-in" className={PRIMARY}>
-              sign in →
+              sign in
             </Link>
           </div>
         )}
         {state === "failed" && <LoadError what="your notifications" onRetry={retry} className="mt-10" />}
 
         {loaded && notes.length === 0 && (
-          <div className="mt-10 border-l-2 border-rule-strong py-1 pl-5">
-            <p className="text-[17px] text-soft">Nothing yet.</p>
+          <div className="mt-10">
+            <p className="text-[17px] text-soft">Nothing has happened to your work yet.</p>
             <p className={`mt-1 ${HINT}`}>% when someone comments on your work, upvotes it, builds on it, or follows you, it shows up here.</p>
             <Link href="/publish" className={`mt-4 inline-block ${PRIMARY}`}>
-              share something →
+              share something
             </Link>
           </div>
         )}
@@ -138,7 +137,7 @@ export default function NotificationsPage() {
         {loaded && notes.length > 0 && (
           <>
             {/* one kind, or all of them */}
-            <div className="sticky top-0 z-20 mt-10 flex items-center gap-5 overflow-x-auto border-y border-rule bg-ink/95 py-3.5 backdrop-blur [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+            <div className="sticky top-0 z-20 mt-10 flex items-center gap-5 overflow-x-auto border-y border-rule bg-ink py-3.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
               <Tab on={only === null} onClick={() => setOnly(null)} label="all" count={notes.length} />
               {KINDS.filter((k) => counts[k.key] > 0).map((k) => (
                 <Tab key={k.key} on={only === k.key} onClick={() => setOnly(only === k.key ? null : k.key)} label={k.label} count={counts[k.key]} color={k.color} />
@@ -178,7 +177,7 @@ function Group({ title, notes, now, isNew }: { title: string; notes: Note[]; now
   return (
     <section className="mt-8">
       <h2 className={`font-mono text-[12.5px] ${isNew ? "text-accent" : "text-muted"}`}>
-        % {title} <span className="text-muted">· {notes.length}</span>
+        % {title}<span className="text-muted">, {notes.length}</span>
       </h2>
       <ul className="locus-box locus-still mt-3 flex flex-col divide-y divide-rule" style={isNew ? undefined : ({ "--field": "var(--color-rule-strong)" } as CSSProperties)}>
         {notes.map((note) => (
@@ -261,7 +260,7 @@ function Row({ note, now, isNew }: { note: Note; now: number; isNew: boolean }) 
           )}
           {line}
         </p>
-        {quote && <p className="mt-2 line-clamp-2 border-l-2 border-[var(--kind)] pl-4 text-[16px] leading-7 text-soft">{quote}</p>}
+        {quote && <p className="mt-2 line-clamp-2 text-[16px] leading-7 text-soft">{quote}</p>}
       </div>
       <span className="flex shrink-0 items-center gap-2 pt-1.5 font-mono text-[12px] text-muted">
         {isNew && <span aria-label="new" className="h-1.5 w-1.5 rounded-full bg-accent" />}

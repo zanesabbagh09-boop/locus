@@ -49,7 +49,7 @@ const cmMono = localFont({
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL), // links in previews and tags are absolute: https://locus.pub/…
-  title: { default: SITE_NAME, template: "%s · locus" },
+  title: { default: SITE_NAME, template: "%s | locus" },
   description: SITE_DESCRIPTION,
   applicationName: SITE_NAME,
   alternates: { types: { "application/atom+xml": [{ url: "/feed.xml", title: "locus: new papers" }] } },

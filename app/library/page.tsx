@@ -86,7 +86,7 @@ function DocumentBox({ row, now, onDuplicate, onDelete }: { row: Row; now: numbe
   const graphs = doc.graphs?.list.length ?? 0;
   const open = `/documents/${doc.id}`;
   return (
-    <article className="locus-box locus-rise flex flex-col px-5 pb-3 pt-4" style={{ "--field": doc.metadata.field ? fieldColor(doc.metadata.field) : "var(--color-rule-strong)" } as CSSProperties}>
+    <article className="locus-box flex flex-col px-5 pb-3 pt-4" style={{ "--field": doc.metadata.field ? fieldColor(doc.metadata.field) : "var(--color-rule-strong)" } as CSSProperties}>
       <div className="flex items-baseline justify-between gap-4 font-mono text-[13px]">
         <Head row={row} />
         <span className="shrink-0 text-muted">edited {ago(doc.updatedAt, now)}</span>
@@ -97,16 +97,16 @@ function DocumentBox({ row, now, onDuplicate, onDelete }: { row: Row; now: numbe
       {abstract && <MathText inline text={abstract} className="mt-2 line-clamp-2 text-[15.5px] leading-7 text-soft" />}
       <p className="mt-3 font-mono text-[12px] text-muted">
         {row.words.toLocaleString()} {row.words === 1 ? "word" : "words"}
-        {graphs > 0 && ` · ${graphs} ${graphs === 1 ? "graph" : "graphs"}`} · started {shortDate(doc.createdAt)}
+        {graphs > 0 && `, ${graphs} ${graphs === 1 ? "graph" : "graphs"}`}, started {shortDate(doc.createdAt)}
       </p>
       <div className="mt-auto flex flex-wrap items-center gap-x-5 gap-y-2 pt-3.5">
         <Link href={open} className="font-mono text-[13px] text-accent underline-offset-4 hover:underline">
-          open →
+          open
         </Link>
         {slug ? (
           <Link href={`/p/${slug}`} className="flex items-center gap-2 font-mono text-[12.5px] text-soft underline-offset-4 transition-colors hover:text-paper hover:underline">
             <span className="h-1.5 w-1.5 rounded-full bg-hue-green" />
-            published · read it →
+            published, read it
           </Link>
         ) : (
           <span className="font-mono text-[12.5px] text-muted">private</span>
@@ -143,7 +143,7 @@ function SavedBox({ post, onUnsave }: { post: SavedPost; onUnsave: () => void })
   const question = post.kind === "idea" && post.idea.body.trim().endsWith("?");
   const href = post.kind === "paper" ? `/p/${post.p.slug}` : `/#post-${post.idea.id}`;
   return (
-    <article className={`locus-box locus-rise flex flex-col px-5 pb-3 pt-4 ${question ? "border-dashed" : ""}`} style={{ "--field": fieldColor(field) } as CSSProperties}>
+    <article className={`locus-box flex flex-col px-5 pb-3 pt-4 ${question ? "border-dashed" : ""}`} style={{ "--field": fieldColor(field) } as CSSProperties}>
       <div className="flex items-baseline justify-between gap-4 font-mono text-[13px]">
         <span>
           <span className="text-muted">{post.kind === "paper" ? "\\paper" : question ? "\\question" : "\\idea"}</span>
@@ -163,7 +163,7 @@ function SavedBox({ post, onUnsave }: { post: SavedPost; onUnsave: () => void })
         </>
       ) : (
         <>
-          <div className={`mt-3 border-l-2 border-[var(--field)] pl-4 ${question ? "border-dashed" : ""}`}>
+          <div className="mt-3">
             <MathText text={post.idea.body} className="line-clamp-4 text-[18px] leading-[1.55] text-paper" />
           </div>
           <p className="mt-2 text-[15px] text-soft">{post.idea.authorName}</p>
@@ -171,7 +171,7 @@ function SavedBox({ post, onUnsave }: { post: SavedPost; onUnsave: () => void })
       )}
       <div className="mt-auto flex flex-wrap items-center gap-x-5 gap-y-2 pt-3.5">
         <Link href={href} className="font-mono text-[13px] text-accent underline-offset-4 hover:underline">
-          {post.kind === "paper" ? "read it →" : "see it on discover →"}
+          {post.kind === "paper" ? "read it" : "see it on discover"}
         </Link>
         <button type="button" className={`ml-auto ${SMALL}`} onClick={onUnsave}>
           unsave
@@ -366,17 +366,16 @@ export default function LibraryPage() {
         {/* the title, and the bookplate: whose library this is */}
         <div className="grid items-start gap-x-12 gap-y-8 lg:grid-cols-[minmax(0,1fr)_auto]">
           <div>
-            <p className="font-mono text-[13px] text-muted">\library</p>
-            <h1 className="mt-5 text-5xl leading-none md:text-7xl">my library.</h1>
-            <p className="mt-6 max-w-xl text-[17px] leading-8 text-soft">Everything you&apos;re writing. Private until you choose to publish.</p>
-            <dl className="mt-8 grid max-w-xl grid-cols-2 gap-px border border-rule bg-rule sm:grid-cols-4">
+            <h1 className="text-5xl leading-none md:text-7xl">my library.</h1>
+            <p className="mt-6 max-w-xl text-[17px] leading-8 text-soft">Everything you&apos;re writing, kept private until you choose to publish it.</p>
+            <dl className="mt-8 flex flex-wrap gap-x-10 gap-y-4">
               {[
                 [documents === null ? "…" : count, count === 1 ? "document" : "documents"],
                 [documents === null ? "…" : published, "published"],
                 [documents === null ? "…" : count - published, count - published === 1 ? "draft" : "drafts"],
                 [documents === null ? "…" : words.toLocaleString(), "words"],
               ].map(([n, label]) => (
-                <div key={label} className="bg-ink px-4 py-3">
+                <div key={label}>
                   <dd className="text-[26px] leading-none text-paper">{n}</dd>
                   <dt className="mt-1.5 font-mono text-[12px] text-muted">{label}</dt>
                 </div>
@@ -390,7 +389,7 @@ export default function LibraryPage() {
                 from a template
               </Link>
               <button type="button" className={BUTTON} disabled={importing} onClick={() => fileInput.current?.click()}>
-                {importing ? "importing…" : "↑ import .tex"}
+                {importing ? "importing…" : "import .tex"}
               </button>
               <input
                 ref={fileInput}
@@ -415,7 +414,7 @@ export default function LibraryPage() {
             >
               <input value={arxiv} onChange={(e) => setArxiv(e.target.value)} aria-label="An arXiv link or number" placeholder="or paste an arXiv link: arxiv.org/abs/2301.01234" className={`${INPUT} min-w-0 flex-1 font-mono !text-[13px]`} />
               <button type="submit" className={BUTTON} disabled={importing || !arxiv.trim()}>
-                {importing && arxiv.trim() ? "fetching…" : "↓ from arXiv"}
+                {importing && arxiv.trim() ? "fetching…" : "import from arXiv"}
               </button>
             </form>
             <p className={`mt-3 max-w-xl ${importNote ? (importNote.error ? ERROR : "font-mono text-[12px] leading-5 text-muted") : HINT}`} role={importNote ? "status" : undefined}>
@@ -440,7 +439,7 @@ export default function LibraryPage() {
           <div className="mt-8 flex flex-wrap items-center justify-between gap-x-6 gap-y-3 border border-rule px-4 py-3">
             <p className="text-[15px] text-soft">These live only in this browser.</p>
             <Link href="/sign-in" className={BUTTON}>
-              sign in to keep them on every device →
+              sign in to keep them on every device
             </Link>
           </div>
         )}
@@ -451,7 +450,7 @@ export default function LibraryPage() {
               {browserOnlyCount} {browserOnlyCount === 1 ? "document is" : "documents are"} saved only in this browser.
             </p>
             <button type="button" onClick={moveIntoAccount} disabled={moving} className={PRIMARY}>
-              {moving ? "moving…" : "move into your account →"}
+              {moving ? "moving…" : "move into your account"}
             </button>
             {moveError && <p className={`w-full ${ERROR}`}>{moveError}</p>}
           </div>
@@ -463,13 +462,13 @@ export default function LibraryPage() {
             <p className="mt-3 max-w-[60ch] text-[16px] leading-7 text-soft">Start a blank document, pick a template, or bring in a .tex file you already have. Everything you write here typesets as you type.</p>
             <div className="mt-6 flex flex-wrap items-center gap-x-5 gap-y-3">
               <Link href="/create" className={PRIMARY}>
-                start your first →
+                start your first
               </Link>
               <Link href="/templates" className={BUTTON}>
                 from a template
               </Link>
               <button type="button" className={BUTTON} disabled={importing} onClick={() => fileInput.current?.click()}>
-                ↑ import .tex
+                import .tex
               </button>
             </div>
           </div>
@@ -483,19 +482,19 @@ export default function LibraryPage() {
             style={{ "--field": last.doc.metadata.field ? fieldColor(last.doc.metadata.field) : "var(--color-accent)" } as CSSProperties}
           >
             <span className="min-w-0">
-              <span className="block font-mono text-[12.5px] text-muted">% pick up where you left off · edited {ago(last.doc.updatedAt, now)}</span>
+              <span className="block font-mono text-[12.5px] text-muted">% pick up where you left off, edited {ago(last.doc.updatedAt, now)}</span>
               <span className="mt-1.5 block truncate text-[26px] leading-tight text-paper group-hover:underline group-hover:underline-offset-[5px]">
                 <MathText inline text={last.title} />
               </span>
             </span>
-            <span className="shrink-0 font-mono text-[13px] text-accent">continue writing →</span>
+            <span className="shrink-0 font-mono text-[13px] text-accent">continue writing</span>
           </Link>
         )}
 
         {(count > 0 || savedPosts.length > 0) && (
           <>
             {/* find, filter, sort */}
-            <div className="sticky top-0 z-20 mt-8 flex flex-col border-y border-rule bg-ink/95 backdrop-blur sm:flex-row sm:items-center">
+            <div className="sticky top-0 z-20 mt-8 flex flex-col border-y border-rule bg-ink sm:flex-row sm:items-center">
               <label className="flex items-center gap-2 border-b border-rule py-3 font-mono text-[14px] text-muted sm:w-64 sm:shrink-0 sm:self-stretch sm:border-b-0 sm:border-r sm:py-0 sm:pr-5">
                 <span className="shrink-0">\find{"{"}</span>
                 <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="a title, a field" aria-label="Find a document" className="min-w-0 flex-1 bg-transparent text-paper outline-none placeholder:text-muted" />
@@ -520,7 +519,7 @@ export default function LibraryPage() {
 
             {show === "saved" ? (
               savedPosts.length === 0 ? (
-                <div className="mt-8 border-l-2 border-rule-strong py-1 pl-5">
+                <div className="mt-8">
                   <p className="text-[17px] text-soft">Nothing to read later yet.</p>
                   <p className={`mt-1 ${HINT}`}>% press the bookmark under a paper or an idea on \discover, and it&apos;s kept here. only you can see this list.</p>
                 </div>

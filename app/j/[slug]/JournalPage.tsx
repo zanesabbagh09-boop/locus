@@ -36,7 +36,7 @@ function PaperLine({ paper, note }: { paper: PublicationSummary; note?: string }
         <Link href={`/u/${paper.authorId}`} className="text-soft underline-offset-4 hover:underline">
           {paper.authorName}
         </Link>
-        {note && <span>· {note}</span>}
+        {note && <span>, {note}</span>}
       </span>
     </p>
   );
@@ -49,8 +49,8 @@ function Confirm({ question, yes, busy, onYes, onNo }: { question: string; yes: 
       % {question}{" "}
       <button type="button" disabled={busy} onClick={onYes} className="text-error underline-offset-4 hover:underline disabled:opacity-40">
         {yes}
-      </button>{" "}
-      ·{" "}
+      </button>
+,{" "}
       <button type="button" onClick={onNo} className="underline-offset-4 hover:text-paper hover:underline">
         keep it
       </button>
@@ -141,10 +141,9 @@ function Content() {
   if (journal === null) {
     return (
       <section className="mx-auto max-w-[1080px] px-6 py-20 lg:px-12 lg:py-28">
-        <p className="font-mono text-[13px] text-muted">{"\\journal"}</p>
-        <h1 className="mt-4 text-[44px] leading-tight text-paper">no journal here.</h1>
+        <h1 className="text-[44px] leading-tight text-paper">no journal here.</h1>
         <Link href="/journals" className="mt-6 inline-block font-mono text-[13px] text-accent underline-offset-4 hover:underline">
-          {"\\journals"} →
+          {"\\journals"}
         </Link>
       </section>
     );
@@ -153,9 +152,9 @@ function Content() {
   return (
     <section className="mx-auto max-w-[1080px] px-6 pb-24 pt-12 lg:px-12 lg:pt-16" style={{ "--field": fieldColor(journal.field) } as CSSProperties}>
       {/* the masthead */}
-      <header className="locus-rise border-y-2 border-paper py-7 text-center">
+      <header className="border-y-2 border-paper py-7 text-center">
         <p className="font-mono text-[12px] uppercase tracking-[0.3em] text-muted">
-          vol. {volumeOf(journal, today || journal.createdAt)} · no. {journal.currentIssue} · <span className="text-[var(--field)]">{journal.field}</span>
+          vol. {volumeOf(journal, today || journal.createdAt)}, no. {journal.currentIssue}, <span className="text-[var(--field)]">{journal.field}</span>
         </p>
         <h1 className="mx-auto mt-4 max-w-4xl text-5xl leading-[1.05] md:text-7xl">{journal.name}</h1>
         <p className="mt-5 flex flex-wrap items-center justify-center gap-x-2.5 gap-y-1 text-[16px] text-soft">
@@ -165,7 +164,7 @@ function Content() {
             <Avatar name={journal.editorName} size={22} seed={journal.editorId} />
             {journal.editorName}
           </Link>
-          <span className="font-mono text-[12px] text-muted">· founded {monthYear(journal.createdAt)}</span>
+         <span className="font-mono text-[12px] text-muted">, founded {monthYear(journal.createdAt)}</span>
         </p>
       </header>
       {editing === null ? (
@@ -293,7 +292,7 @@ function Content() {
             <li key={e.paperId} className="flex flex-wrap items-center gap-x-3">
               <span className="text-soft">{papers[e.paperId].title || "Untitled"}</span>
               <span style={{ color: e.status === "accepted" ? "var(--color-hue-green)" : e.status === "declined" ? "var(--color-error)" : "var(--color-accent)" }}>
-                {e.status === "accepted" ? `accepted · no. ${e.issue}` : e.status === "declined" ? "declined" : "with the editor"}
+                {e.status === "accepted" ? `accepted, no. ${e.issue}` : e.status === "declined" ? "declined" : "with the editor"}
               </span>
               {sure === `withdraw:${e.paperId}` ? (
                 <Confirm question={`withdraw it from ${journal.name}?`} yes="yes, withdraw" busy={busy} onYes={() => run(async () => (await removeFromJournal(journal.id, e.paperId), setEntries((all) => all.filter((x) => x.paperId !== e.paperId))))} onNo={() => setSure(null)} />
@@ -310,7 +309,7 @@ function Content() {
 
       {/* the issues */}
       {issues.length === 0 && (
-        <div className="mt-12 border-l-2 border-rule-strong py-1 pl-5">
+        <div className="mt-12">
           <p className="text-[19px] text-soft">No. 1 is still empty.</p>
           <p className={`mt-1 ${HINT}`}>% the first paper accepted opens it.</p>
         </div>

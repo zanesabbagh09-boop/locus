@@ -139,10 +139,6 @@
   --foreground: #000000;
 }
 
-/* Day has no lamp: the \create button's glow is light, and black light on white is only a smudge. */
-[data-theme="white"] .locus-lamp {
-  box-shadow: none;
-}
 
 /* Selected text inverts, like the original locus. */
 ::selection {
@@ -179,7 +175,7 @@ body {
   }
 }
 
-/* Discover: posts fade up as the page loads (skipped for people who prefer less motion). */
+/* The about page's editor demo: a block rising into place as it's typed. Pages themselves don't animate in. */
 @keyframes locus-rise {
   from { opacity: 0; transform: translateY(12px); }
   to { opacity: 1; transform: none; }
@@ -323,7 +319,7 @@ body {
 /* A blueprint box that holds a list or a form: it doesn't light up as a whole when pointed at. */
 .locus-box.locus-still:hover { border-color: var(--color-rule-strong); background-color: transparent; }
 
-/* The scriptorium's candle (components/Scriptorium.tsx): a flame that leans and stretches, and its glow. */
+/* The scriptorium's candle (components/Scriptorium.tsx): a flame that leans and stretches. */
 @keyframes locus-flame {
   0%, 100% { transform: scale(1, 1) rotate(-2deg); }
   30% { transform: scale(0.94, 1.08) rotate(2deg); }
@@ -331,8 +327,6 @@ body {
   80% { transform: scale(0.97, 1.05) rotate(3deg); }
 }
 .locus-flame { animation: locus-flame 1.7s ease-in-out infinite; }
-@keyframes locus-glow { 50% { opacity: 0.26; } }
-.locus-glow { animation: locus-glow 2.3s ease-in-out infinite; }
 @media (prefers-reduced-motion: reduce) {
-  .locus-flame, .locus-glow { animation: none; }
+  .locus-flame { animation: none; }
 }

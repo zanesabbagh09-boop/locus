@@ -21,7 +21,6 @@ function Candle({ left, lit }: { left: number; lit: boolean }) {
   const top = 40 - wax;
   return (
     <svg width="22" height="44" viewBox="0 0 22 44" aria-hidden="true" className="shrink-0 overflow-visible">
-      {lit && <circle cx="11" cy={top - 6} r="11" fill="var(--color-accent)" opacity="0.16" className="locus-glow" />}
       <rect x="6.5" y={top} width="9" height={wax} rx="1.2" fill="var(--color-soft)" opacity="0.9" />
       <rect x="4" y="40" width="14" height="2.4" rx="1.2" fill="var(--color-faint)" />
       <line x1="11" y1={top} x2="11" y2={top - 2.6} stroke="var(--color-faint)" strokeWidth="1" />
@@ -218,7 +217,7 @@ export default function Scriptorium({ words, onBurning }: { words: number; onBur
         )}
         {rings && rings.count > 0 && !burning && (
           <span className="hidden md:inline" title="Sittings sealed in this browser">
-            ∎ {rings.count} · {spanOf(rings.minutes)}
+            ∎ {rings.count}, {spanOf(rings.minutes)}
           </span>
         )}
       </span>

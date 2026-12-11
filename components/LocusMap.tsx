@@ -655,7 +655,7 @@ export default function LocusMap({
           tip.current.style.transform = `translate3d(${Math.round(x + 14)}px, ${Math.round(y - 10)}px, 0)`;
           if (tip.current.dataset.i !== String(hovered)) {
             tip.current.dataset.i = String(hovered);
-            tip.current.textContent = `${e.kind} · ${e.title.replace(/\$+/g, "").slice(0, 70)}${e.title.length > 70 ? "…" : ""}`;
+            tip.current.textContent = `${e.kind}, ${e.title.replace(/\$+/g, "").slice(0, 70)}${e.title.length > 70 ? "…" : ""}`;
           }
         }
         el.style.cursor = e ? "pointer" : fingers.size ? "grabbing" : "grab";
@@ -663,7 +663,7 @@ export default function LocusMap({
       if (!small) ticks++;
       if (readout.current && ticks % 8 === 0) {
         const az = ((((c.yaw * 180) / Math.PI) % 360) + 360) % 360;
-        readout.current.textContent = `az ${az.toFixed(0).padStart(3, "0")}°  el ${((c.pitch * 180) / Math.PI).toFixed(0)}°  ×${(homeOf(m.to).dist / c.dist).toFixed(2)}  ·  ${model.count.toLocaleString()} points`;
+        readout.current.textContent = `az ${az.toFixed(0).padStart(3, "0")}°  el ${((c.pitch * 180) / Math.PI).toFixed(0)}°  ×${(homeOf(m.to).dist / c.dist).toFixed(2)}, ${model.count.toLocaleString()} points`;
       }
     };
     raf = requestAnimationFrame(draw);
@@ -758,7 +758,7 @@ export default function LocusMap({
           );
         })}
       </div>
-      <span ref={ring} aria-hidden="true" className="pointer-events-none absolute left-0 top-0 h-7 w-7 rounded-full border border-accent opacity-0 locus-lamp shadow-[0_0_12px_var(--color-accent)]" />
+      <span ref={ring} aria-hidden="true" className="pointer-events-none absolute left-0 top-0 h-7 w-7 rounded-full border border-accent opacity-0" />
       {mode !== "still" && <div ref={tip} aria-hidden="true" className="pointer-events-none absolute left-0 top-0 max-w-[320px] truncate border border-rule-strong bg-ink/85 px-2 py-1 font-mono text-[11.5px] text-paper opacity-0" />}
       {mode === "full" && <span ref={readout} aria-hidden="true" className="pointer-events-none absolute bottom-2 left-1/2 hidden -translate-x-1/2 whitespace-pre font-mono text-[11px] text-muted sm:block" />}
     </div>

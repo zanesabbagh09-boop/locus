@@ -18,7 +18,7 @@ import { useFieldColors } from "@/lib/fieldColors";
 // list) and the view flies to it and the others dim; pick a point of light on it and it says what it is.
 
 const clock = () => Date.now();
-const PANEL = "border border-rule bg-ink/80 backdrop-blur-sm";
+const PANEL = "border border-rule bg-ink";
 const QUIET = "text-soft underline-offset-4 hover:text-paper hover:underline";
 const GOLD = "text-accent underline-offset-4 hover:underline";
 
@@ -119,8 +119,7 @@ export default function GardenView() {
 
         {/* what this is */}
         <div className="pointer-events-none absolute left-4 top-4 max-w-[min(310px,calc(100%-2rem))] sm:left-6 sm:top-5">
-          <p className="font-mono text-[12px] text-soft">{"\\garden"}</p>
-          <h1 className="mt-1 text-[24px] leading-[1.05] text-accent sm:text-[30px]">The garden.</h1>
+          <h1 className="text-[24px] leading-[1.05] text-accent sm:text-[30px]">The garden.</h1>
           <p className="mt-2 font-mono text-[11px] leading-5 text-muted">
             % everyone who has made something here, each with a plant of their own. {GARDEN.perRow} to a row; a new row is dug whenever one fills.
             {garden && garden.left > 0 && <> the {garden.plots.length} busiest are shown; {garden.left} more are still seedlings.</>}
@@ -132,7 +131,7 @@ export default function GardenView() {
         {garden && (
           <aside aria-label="The gardeners" className={`${PANEL} absolute bottom-4 left-4 flex max-h-[min(30%,360px)] sm:max-h-[min(46%,360px)] w-[min(250px,calc(100%-2rem))] flex-col p-3 sm:left-6 sm:bottom-5`}>
             <p className="font-mono text-[12px] text-muted">
-              {garden.plots.length} {garden.plots.length === 1 ? "gardener" : "gardeners"} · {garden.rows} {garden.rows === 1 ? "row" : "rows"}
+              {garden.plots.length} {garden.plots.length === 1 ? "gardener" : "gardeners"}, {garden.rows} {garden.rows === 1 ? "row" : "rows"}
             </p>
             {garden.plots.length > 6 && (
               <input value={query} onChange={(e) => setQuery(e.target.value)} aria-label="Find a gardener" placeholder="find someone…" className="mt-2 w-full border border-rule bg-ink/80 px-2 py-1 font-mono text-[12px] text-paper outline-none placeholder:text-muted focus:border-accent" />
@@ -162,28 +161,28 @@ export default function GardenView() {
             </div>
             <p className="mt-1 text-[22px] leading-tight text-paper">{plot.name}</p>
             <p className="mt-1 font-mono text-[12px] text-soft">
-              row {plot.row + 1} · {plot.papers} {plot.papers === 1 ? "paper" : "papers"} · {plot.things} {plot.things === 1 ? "thing" : "things"} made
+              row {plot.row + 1}, {plot.papers} {plot.papers === 1 ? "paper" : "papers"}, {plot.things} {plot.things === 1 ? "thing" : "things"} made
             </p>
             <p className="mt-3 flex flex-wrap gap-x-4 gap-y-1 font-mono text-[12.5px]">
               <Link href={`/u/${plot.id}`} className={GOLD}>
-                their page →
+                their page
               </Link>
               <Link href={`/locus?who=${plot.id}`} className={QUIET}>
-                find them on \locus →
+                find them on \locus
               </Link>
             </p>
             {thing && (
               <div className="mt-4 border-t border-rule pt-3">
                 <p className="font-mono text-[11px] text-muted">
                   {KINDS.find((x) => x.key === thing.kind)?.label ?? thing.kind}
-                  {thing.field ? ` · ${thing.field.toLowerCase()}` : ""}
+                  {thing.field ? `, ${thing.field.toLowerCase()}` : ""}
                 </p>
                 <p className="mt-1 line-clamp-3 text-[16px] leading-snug">
                   <MathText inline text={thing.title} />
                 </p>
                 {thing.href && (
                   <Link href={thing.href} className={`mt-2 inline-block font-mono text-[12.5px] ${GOLD}`}>
-                    open it →
+                    open it
                   </Link>
                 )}
               </div>
@@ -191,7 +190,7 @@ export default function GardenView() {
             {!thing && <p className="mt-3 font-mono text-[11px] text-muted">% press any point of light on it to see what it is.</p>}
           </aside>
         )}
-        {garden && !plot && <p className="pointer-events-none absolute bottom-4 right-4 hidden font-mono sm:block text-[11px] text-muted sm:bottom-5 sm:right-6">% drag to turn · scroll to zoom · press a plant</p>}
+        {garden && !plot && <p className="pointer-events-none absolute bottom-4 right-4 hidden font-mono sm:block text-[11px] text-muted sm:bottom-5 sm:right-6">% drag to turn, scroll to zoom, press a plant</p>}
       </section>
     </main>
   );

@@ -43,7 +43,7 @@ function Certificate({ honor, name, userId, onClose }: { honor: Honor; name: str
   return (
     <div role="dialog" aria-modal="true" aria-label={`Certificate: ${honor.title}`} className="fixed inset-0 z-[75] flex flex-col items-center justify-center gap-4 bg-black/75 p-4" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
       <svg ref={sheet} xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 700" className="locus-fade-fast h-auto w-full max-w-[860px] shadow-[0_30px_90px_rgba(0,0,0,0.7)]" style={{ fontFamily: serif }}>
-        <rect width="1000" height="700" fill="#fdf6e3" />
+        <rect width="1000" height="700" fill="#ffffff" />
         <rect x="26" y="26" width="948" height="648" fill="none" stroke="#073642" strokeWidth="3" />
         <rect x="38" y="38" width="924" height="624" fill="none" stroke="#073642" strokeWidth="1" />
         {[
@@ -52,7 +52,7 @@ function Certificate({ honor, name, userId, onClose }: { honor: Honor; name: str
           [26, 674],
           [974, 674],
         ].map(([x, y]) => (
-          <circle key={`${x}-${y}`} cx={x} cy={y} r="9" fill="#fdf6e3" stroke="#073642" strokeWidth="2" />
+          <circle key={`${x}-${y}`} cx={x} cy={y} r="9" fill="#ffffff" stroke="#073642" strokeWidth="2" />
         ))}
         <text x="500" y="112" textAnchor="middle" fontSize="27" letterSpacing="14" fill="#b58900">
           LOCUS
@@ -88,7 +88,7 @@ function Certificate({ honor, name, userId, onClose }: { honor: Honor; name: str
       </svg>
       <p className="flex items-center gap-5 font-mono text-[13px]">
         <button type="button" onClick={save} className="border border-accent px-3.5 py-1.5 text-accent transition-colors hover:bg-accent hover:text-ink">
-          save it ↓
+          save it
         </button>
         <button type="button" onClick={onClose} className="text-[#93a1a1] underline-offset-4 hover:underline">
           close
@@ -189,12 +189,11 @@ export default function Honors({
           </button>
         )}
       </p>
-      <ul className="mt-4 grid gap-px border border-rule bg-rule sm:grid-cols-2 lg:grid-cols-3">
+      <ul className="mt-4 grid border-l border-t border-rule sm:grid-cols-2 lg:grid-cols-3">
         {shown.map((h) => (
-          <li key={h.key} className="bg-ink">
+          <li key={h.key} className="border-b border-r border-rule bg-ink">
             <button type="button" disabled={!h.earned} onClick={() => setShowing(h)} className={`flex h-full w-full flex-col px-4 py-3.5 text-left transition-colors enabled:hover:bg-panel ${h.earned ? "" : "opacity-45"}`}>
               <span className="text-[19px] italic leading-tight text-paper">
-                {h.earned && <span className="mr-1.5 not-italic text-accent">❦</span>}
                 {h.title}
               </span>
               <span className="mt-1 font-mono text-[11.5px] leading-5 text-muted">{h.earned ? h.why : `% not yet: ${h.why.replace(/^for /, "")}`}</span>

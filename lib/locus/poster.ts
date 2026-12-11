@@ -70,7 +70,7 @@ export function composePoster(shot: HTMLCanvasElement, info: PosterInfo): HTMLCa
   const row = 2.7 * u;
   g.font = `${1.55 * u}px ${mono}`;
   g.fillStyle = FAINT;
-  g.fillText("F I E L D S  ·  P A P E R S", pad * 1.4, base);
+  g.fillText("F I E L D S   A N D   P A P E R S", pad * 1.4, base);
   g.fillText("O N   I T", pad * 1.4 + 52 * u, base);
   g.font = `${1.9 * u}px ${mono}`;
   const entry = (x: number, y: number, color: string, label: string, count: number, wide: number) => {

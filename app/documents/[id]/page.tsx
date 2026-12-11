@@ -697,7 +697,7 @@ useEffect(() => {
   useEffect(() => {
     setCompletionContext({
       labels: labelsOf(code),
-      cites: parseBibtex(references).entries.map((e) => ({ key: e.key, detail: [bibAuthors(e), e.fields.year, bibPlain(e.fields.title ?? "")].filter(Boolean).join(" · ").slice(0, 80) })),
+      cites: parseBibtex(references).entries.map((e) => ({ key: e.key, detail: [bibAuthors(e), e.fields.year, bibPlain(e.fields.title ?? "")].filter(Boolean).join(", ").slice(0, 80) })),
     });
   }, [code, references]);
 
@@ -725,13 +725,12 @@ useEffect(() => {
     return (
       <main className="min-h-screen bg-ink text-paper">
         <section className="mx-auto max-w-[1500px] px-6 py-20 lg:px-12 lg:py-28">
-          <p className="mb-6 font-mono text-sm text-muted">\document</p>
           <h1 className="text-5xl font-normal leading-[1.06]">document not found.</h1>
           <p className="mt-7 max-w-xl text-base leading-8 text-soft">
             It may have been deleted, or it was created in a different browser.
           </p>
           <Link href="/library" className="mt-6 inline-block text-sm font-medium underline underline-offset-4">
-            Back to My Library →
+            Back to My Library
           </Link>
         </section>
       </main>
@@ -756,7 +755,7 @@ useEffect(() => {
 
         <div className="flex shrink-0 items-center gap-2">
           <span className="mr-1 flex items-center gap-2 font-mono text-xs text-muted md:mr-2" aria-live="polite" title={saveLabel}>
-            <span className={`h-1.5 w-1.5 rounded-full ${saving ? "animate-pulse bg-accent" : "bg-hue-green"}`} />
+            <span className={`h-1.5 w-1.5 rounded-full ${saving ? "bg-accent" : "bg-hue-green"}`} />
             <span className="hidden md:inline">{saveLabel}</span>
           </span>
           <button
@@ -860,12 +859,12 @@ useEffect(() => {
             }`}
           >
             {"\\" + p}
-            {p === "pdf" && (problem ? <span className="h-1.5 w-1.5 rounded-full bg-error" title="The latest change didn't compile" /> : isCompiling ? <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-accent" /> : null)}
+            {p === "pdf" && (problem ? <span className="h-1.5 w-1.5 rounded-full bg-error" title="The latest change didn't compile" /> : isCompiling ? <span className="h-1.5 w-1.5 rounded-full bg-accent" /> : null)}
           </button>
         ))}
         {problem && pane !== "pdf" && (
           <button type="button" onClick={() => setPane("pdf")} className="ml-auto flex items-center gap-1.5 self-center truncate text-[12px] text-error hover:underline">
-            1 error{problemLine ? ` · l.${problemLine}` : ""} →
+            1 error{problemLine ? `, l.${problemLine}` : ""}
           </button>
         )}
       </div>
@@ -1140,17 +1139,17 @@ useEffect(() => {
           <footer className="flex h-8 shrink-0 items-center justify-between gap-4 overflow-hidden whitespace-nowrap border-t border-rule px-4 font-mono text-[12px] text-muted">
             <span className="truncate">
               ln {cursor.line}, col {cursor.col}
-              <span className="hidden sm:inline"> · {words.toLocaleString()} words</span>
+              <span className="hidden sm:inline">, {words.toLocaleString()} words</span>
               {canSync && editorTab === "latex" && (
                 <button type="button" onClick={() => showInPdf()} title="Show this line in the PDF (⌥↵). Clicking a line lights it there too." className="ml-3 hidden transition-colors hover:text-accent sm:inline">
-                  show in pdf →
+                  show in pdf
                 </button>
               )}
             </span>
             <span className="flex items-center gap-4">
               {problem ? (
                 <button type="button" onClick={() => problemLine && jumpTo(problemLine)} className="flex items-center gap-1.5 text-error hover:underline">
-                  <span className="h-1.5 w-1.5 rounded-full bg-error" />1 error{problemLine ? ` · l.${problemLine}` : ""}
+                  <span className="h-1.5 w-1.5 rounded-full bg-error" />1 error{problemLine ? `, l.${problemLine}` : ""}
                 </button>
               ) : (
                 <span className="flex items-center gap-1.5">
@@ -1158,7 +1157,7 @@ useEffect(() => {
                   {pdfUrl ? "compiles" : "not compiled yet"}
                 </span>
               )}
-              <span className="hidden xl:inline">latex · utf-8</span>
+              <span className="hidden xl:inline">latex, utf-8</span>
             </span>
           </footer>
         
@@ -1197,11 +1196,11 @@ useEffect(() => {
             <span className="flex items-center gap-2 text-[12px] text-muted">
               {isCompiling ? (
                 <>
-                  <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-accent" />
+                  <span className="h-1.5 w-1.5 rounded-full bg-accent" />
                   compiling…
                 </>
               ) : pdfUrl ? (
-                `${pages ?? "?"} ${pages === 1 ? "page" : "pages"}${compileMs ? ` · compiled in ${(compileMs / 1000).toFixed(1)}s` : ""}`
+                `${pages ?? "?"} ${pages === 1 ? "page" : "pages"}${compileMs ? `, compiled in ${(compileMs / 1000).toFixed(1)}s` : ""}`
               ) : (
                 "not compiled yet"
               )}
@@ -1225,7 +1224,7 @@ useEffect(() => {
                 >
                   <span className="shrink-0 text-error">l.{problemLine}</span>
                   <span className="truncate text-soft">{(code.split("\n")[problemLine - 1] ?? "").trim() || problem.near}</span>
-                  <span className="ml-auto shrink-0 text-muted">go to line →</span>
+                  <span className="ml-auto shrink-0 text-muted">go to line</span>
                 </button>
               )}
               <details className="mt-2 font-mono text-[11.5px] text-muted">
@@ -1255,10 +1254,10 @@ useEffect(() => {
           <div className="flex h-8 shrink-0 items-center justify-between gap-4 overflow-hidden whitespace-nowrap border-t border-rule px-4 font-mono text-[12px] text-muted">
             <span>
               {pdfUrl ? `page ${Math.min(page, pages ?? page)} / ${pages ?? 1}` : "page –"}
-              {pdfUrl && canSync && <span className="hidden xl:inline"> · click the paper to go to that line in the source</span>}
+              {pdfUrl && canSync && <span className="hidden xl:inline">, click the paper to go to that line in the source</span>}
             </span>
             <span className="truncate">
-              {paperSize === "a4paper" ? "a4" : "letter"} · {fontFamily.toLowerCase()} · {fontSize}
+              {paperSize === "a4paper" ? "a4" : "letter"}, {fontFamily.toLowerCase()}, {fontSize}
             </span>
           </div>
         </aside>

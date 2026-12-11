@@ -191,7 +191,7 @@ export default function CommandLine() {
 
   if (!open) return null;
   return (
-    <div role="dialog" aria-modal="true" aria-label="Command line" className="fixed inset-0 z-[80] flex items-start justify-center bg-black/55 px-4 pt-[14vh] backdrop-blur-[2px]" onMouseDown={(e) => e.target === e.currentTarget && close()}>
+    <div role="dialog" aria-modal="true" aria-label="Command line" className="fixed inset-0 z-[80] flex items-start justify-center bg-black/55 px-4 pt-[14vh]-[2px]" onMouseDown={(e) => e.target === e.currentTarget && close()}>
       <div className="locus-fade-fast w-full max-w-[600px] border border-rule-strong bg-ink shadow-[0_24px_80px_rgba(0,0,0,0.6)]">
         <div className="flex items-center gap-3 border-b border-rule px-4">
           <span aria-hidden="true" className="font-mono text-[13px] text-muted">

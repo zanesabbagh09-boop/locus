@@ -29,7 +29,7 @@ export default function AuthButton() {
   if (!user) {
     return (
       <Link href="/sign-in" className="text-left text-lg font-bold lowercase text-paper underline-offset-4 hover:underline">
-        sign in →
+        sign in
       </Link>
     );
   }

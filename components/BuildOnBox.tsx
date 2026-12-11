@@ -40,7 +40,7 @@ export default function BuildOnBox({ paper, signedIn, onPosted }: { paper: Publi
   }
   const writeIt = (
     <button type="button" onClick={write} disabled={starting} className="w-fit font-mono text-[12.5px] text-accent underline-offset-4 hover:underline disabled:opacity-60">
-      {starting ? "opening the editor…" : "or write a paper that builds on it: it opens already cited →"}
+      {starting ? "opening the editor…" : "or write a paper that builds on it: it opens already cited"}
     </button>
   );
 
@@ -62,7 +62,7 @@ export default function BuildOnBox({ paper, signedIn, onPosted }: { paper: Publi
     return (
       <div className="mt-5 flex flex-col gap-2">
         <Link href="/sign-in" className="block w-fit font-mono text-[12.5px] text-accent underline-offset-4 hover:underline">
-          sign in to build on this with an idea →
+          sign in to build on this with an idea
         </Link>
         {writeIt}
       </div>

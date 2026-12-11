@@ -9,7 +9,7 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   const { slug } = await params;
   const paper = await getPaper(slug).catch(() => null);
   const title = paper ? texToPlain(paper.title) || "Untitled" : "a paper";
-  return { title: `family tree · ${title}`, description: `What ${title} stands on, and what has grown from it, on locus.`, alternates: { canonical: `/p/${slug}/tree` } };
+  return { title: `family tree, ${title}`, description: `What ${title} stands on, and what has grown from it, on locus.`, alternates: { canonical: `/p/${slug}/tree` } };
 }
 
 export default function Page() {

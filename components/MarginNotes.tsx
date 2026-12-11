@@ -10,7 +10,7 @@ import { MARGIN_MAX, type MarginNote } from "@/lib/social/margin";
 // at the height it was written; press a crest to read the note. Press an empty spot to write one of your own,
 // in at most 140 characters (Fermat's margin was too narrow too).
 
-const CARD = "absolute right-8 z-10 w-[min(264px,calc(100vw-5rem))] -translate-y-1/2 border border-[#d9cfae] bg-[#fdf6e3] px-3.5 py-3 text-left text-[#073642] shadow-[0_10px_30px_rgba(0,0,0,0.35)]";
+const CARD = "absolute right-8 z-10 w-[min(264px,calc(100vw-5rem))] -translate-y-1/2 border border-[#d9d9d9] bg-white px-3.5 py-3 text-left text-[#073642] shadow-[0_10px_30px_rgba(0,0,0,0.35)]";
 const shortDate = (ms: number) => new Date(ms).toLocaleDateString("en-US", { month: "short", day: "numeric" }).toLowerCase();
 const within = (y: number) => `${Math.min(92, Math.max(8, y * 100))}%`; // a card stays on its page
 
@@ -178,7 +178,7 @@ export default function PageMargin({ page, notes, actions }: { page: number; not
               <span className={draft.text.length >= MARGIN_MAX ? "text-error" : "text-[#93a1a1]"}>
                 {draft.text.length}/{MARGIN_MAX}
               </span>
-              <button type="submit" disabled={busy || !draft.text.trim()} className="ml-auto border border-[#b58900] bg-[#b58900] px-2 py-1 text-[#fdf6e3] transition-opacity disabled:opacity-40">
+              <button type="submit" disabled={busy || !draft.text.trim()} className="ml-auto border border-[#b58900] bg-[#b58900] px-2 py-1 text-white transition-opacity disabled:opacity-40">
                 {busy ? "…" : "write it"}
               </button>
               <button type="button" onClick={() => setDraft(null)} className="text-[#93a1a1] underline-offset-2 hover:underline">
@@ -193,7 +193,7 @@ export default function PageMargin({ page, notes, actions }: { page: number; not
             <p className="text-[16px] italic leading-snug">The margins are open to anyone signed in.</p>
             <p className="mt-2 font-mono text-[11.5px]">
               <Link href="/sign-in" className="text-[#b58900] underline-offset-2 hover:underline">
-                sign in to write here →
+                sign in to write here
               </Link>
             </p>
           </div>

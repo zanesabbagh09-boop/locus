@@ -78,7 +78,7 @@ function ImageCard({
         <div className="flex flex-wrap items-center gap-2">
           {placed === null ? (
             <button className={PRIMARY} onClick={() => onInsert(latex)}>
-              insert into paper →
+              insert into paper
             </button>
           ) : upToDate ? (
             <span className="flex items-center gap-2 px-1 font-mono text-[12.5px] text-soft">
@@ -237,7 +237,7 @@ export default function ImagesPanel({
               e.target.value = ""; // so choosing the same file again still works
             }}
           />
-          <p className={HINT}>png or jpeg · big photos shrink to 2000 px · hidden data (like gps location) is removed · up to {MAX_IMAGES} per paper</p>
+          <p className={HINT}>png or jpeg, big photos shrink to 2000 px, hidden data (like gps location) is removed, up to {MAX_IMAGES} per paper</p>
           {busy && <p className="font-mono text-[12px] text-accent">{busy}</p>}
         </div>
 
@@ -245,7 +245,7 @@ export default function ImagesPanel({
           <p className={HINT}>
             % images are saved to your account, so adding them needs you signed in.{" "}
             <Link href="/sign-in" className="text-accent underline-offset-4 hover:underline">
-              \sign-in →
+              \sign-in
             </Link>
           </p>
         ) : (

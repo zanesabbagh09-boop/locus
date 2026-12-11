@@ -32,7 +32,7 @@ export default function FollowBar({ userId, me }: { userId: string; me: string |
   return (
     <div className="mt-4 flex flex-wrap items-center gap-4">
       <span className="font-mono text-[12.5px] text-muted">
-        {plural(counts.followers, "follower")} · {counts.following} following
+        {plural(counts.followers, "follower")}, {counts.following} following
       </span>
       {me !== userId &&
         (me ? (

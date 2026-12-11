@@ -140,13 +140,13 @@ const SECTIONS: LegalSection[] = [
       [
         "\\export",
         <>
-          <A href="/settings#account">\settings → export my work</A> downloads a zip of everything you&apos;ve written: every draft, with its images and references, and every paper you&apos;ve published, with its PDF.
+          <A href="/settings#account">export my work</A>, in \settings, downloads a zip of everything you&apos;ve written: every draft, with its images and references, and every paper you&apos;ve published, with its PDF.
         </>,
       ],
       [
         "\\delete",
         <>
-          <A href="/settings#account">\settings → delete my account</A> deletes your account and everything in it, published papers included. Your papers, their PDFs and versions, your ideas, comments, margin notes, votes, follows, lists,
+          <A href="/settings#account">delete my account</A>, in \settings, deletes your account and everything in it, published papers included. Your papers, their PDFs and versions, your ideas, comments, margin notes, votes, follows, lists,
           profile and drafts all go, along with comments others left on your papers and ideas. It can&apos;t be undone, so export first. Copies can stay in our hosts&apos; backups for a short time, until those expire.
         </>,
       ],
@@ -172,5 +172,5 @@ const SECTIONS: LegalSection[] = [
 ];
 
 export default function PrivacyPage() {
-  return <LegalPage command="\privacy" title="privacy." lede={<p>What locus keeps about you, why, who else handles it, and how to take it back. In plain words.</p>} updated={UPDATED} sections={SECTIONS} />;
+  return <LegalPage title="privacy." lede={<p>What locus keeps about you, why, who else handles it, and how to take it back. In plain words.</p>} updated={UPDATED} sections={SECTIONS} />;
 }

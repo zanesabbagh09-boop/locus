@@ -152,11 +152,10 @@ export default function ReadingPage({ slug, initial }: { slug: string; initial?:
 
       {publication === null && (
         <section className="mx-auto max-w-[1180px] px-6 py-20 lg:px-12 lg:py-28">
-          <p className="font-mono text-[13px] text-muted">{"\\paper"}</p>
-          <h1 className="mt-4 text-[44px] leading-tight text-paper">{loadError ? "this paper couldn't be loaded." : "no paper here."}</h1>
+          <h1 className="text-[44px] leading-tight text-paper">{loadError ? "this paper couldn't be loaded." : "no paper here."}</h1>
           <p className="mt-4 max-w-xl text-[17px] leading-8 text-soft">{loadError || "it may have been unpublished, or the link is mistyped."}</p>
           <Link href="/" className="mt-6 inline-block font-mono text-[13px] text-accent underline-offset-4 hover:underline">
-            {"\\discover"} →
+            {"\\discover"}
           </Link>
         </section>
       )}
@@ -328,16 +327,8 @@ function Paper({
 
   return (
     <article className="mx-auto max-w-[1180px] px-6 pb-24 pt-10 lg:px-12 lg:pt-14" style={{ "--field": color, "--tone": color } as CSSProperties}>
-      {/* \paper[field] · date, the title and who wrote it, on the field's bar */}
-      {/* the masthead: where this was published, and its number there */}
-      <p className="mb-7 flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1 border-y border-rule py-2 font-mono text-[12px] tracking-[0.22em] text-muted">
-        <span>
-          <span className="text-accent">locus</span>
-          {number !== null && <> · no. {number}</>} · {new Date(p.publishedAt).getFullYear()}
-        </span>
-        <span>research · ideas · discovery</span>
-      </p>
-      <header className="locus-rise border-l-2 border-[var(--field)] pl-5 md:pl-7">
+      {/* \paper[field], when, its number on locus, the title and who wrote it */}
+      <header>
         <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1 font-mono text-[13px]">
           <span>
             <span className="text-muted">{"\\paper"}</span>
@@ -348,11 +339,11 @@ function Paper({
           <span className="flex items-baseline gap-1 text-muted">
             <span>
             {longDate(p.publishedAt, local)}
-            {updated && <> · updated {longDate(p.updatedAt, local)}</>}
+            {number !== null && <>, no. {number}</>}
+            {updated && <>, updated {longDate(p.updatedAt, local)}</>}
             {pages !== null && (
               <>
-                {" "}
-                · {pages} {pages === 1 ? "page" : "pages"}
+                , {pages} {pages === 1 ? "page" : "pages"}
               </>
             )}
             </span>
@@ -372,8 +363,8 @@ function Paper({
             % imported from{" "}
             <a href={`https://arxiv.org/abs/${origin.arxiv}`} target="_blank" rel="noopener noreferrer" className="text-soft underline underline-offset-4 hover:text-paper">
               arXiv:{origin.arxiv}
-            </a>{" "}
-            · under{" "}
+            </a>
+            , under{" "}
             {origin.licenseUrl ? (
               <a href={origin.licenseUrl} target="_blank" rel="noopener noreferrer license" className="text-soft underline underline-offset-4 hover:text-paper">
                 {origin.license}
@@ -523,7 +514,7 @@ function Paper({
               title="This statement by itself, with a link and a picture of its own"
               className="border border-rule px-2.5 py-1 text-soft transition-colors hover:border-accent hover:text-accent"
             >
-              {f.kind === "theorem" ? `${f.env.toLowerCase()}${f.title ? `: ${texToPlain(f.title).slice(0, 28)}` : ""}` : "equation"} ↗
+              {f.kind === "theorem" ? `${f.env.toLowerCase()}${f.title ? `: ${texToPlain(f.title).slice(0, 28)}` : ""}` : "equation"}
             </Link>
           ))}
           <span className="text-muted">% share one result without the whole paper</span>
@@ -543,7 +534,7 @@ function Paper({
       <OneTimeHint id="reader" className="mt-5">
         % reading on locus: the paper is part of the page, so just scroll.
         <br />% {p.sections?.length ? "press a section in \\contents to jump to it. " : ""}the bar above the paper zooms it, widens it, and fills the screen.
-        <br />% the text is real: select it, copy it, or find in it with ⌘F.
+        <br />% the text is selectable: copy it, or find in it with ⌘F.
       </OneTimeHint>
       {/* the proof map: its results, and which lean on which */}
       {showMap && (
@@ -567,7 +558,7 @@ function Paper({
         <section aria-label="The paper" className="min-w-0">
           <PaperPages url={p.pdfUrl} title={texToPlain(p.title)} download={download} sections={p.sections} wide={wide} onWide={setWide} onPages={onPages} onSectionPages={setSectionPages} finds={resultNames} onFinds={setResultPages} margin={margin} />
           <p className="mt-2 flex flex-wrap items-center gap-x-6 gap-y-2 border-t border-rule pt-4 font-mono text-[12.5px] text-muted">
-            <span>% the end{pages !== null && ` · ${pages} ${pages === 1 ? "page" : "pages"}`}</span>
+            <span>% the end{pages !== null && `, ${pages} ${pages === 1 ? "page" : "pages"}`}</span>
             <button type="button" onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })} className="text-accent underline-offset-4 hover:underline">
               ↑ back to the top
             </button>
@@ -638,7 +629,7 @@ function Paper({
                 <dt className="text-muted">\refereed</dt>
                 <dd>
                   <a href="#referee" className="text-soft underline-offset-4 hover:text-accent hover:underline">
-                    {reportCount === 1 ? "1 report" : `${reportCount} reports`} ↓
+                    {reportCount === 1 ? "1 report" : `${reportCount} reports`}
                   </a>
                 </dd>
               </>
@@ -700,12 +691,12 @@ function Paper({
                     <ul className="mt-2 flex flex-col">
                       {list.map((x) => (
                         <li key={x.id}>
-                          <Link href={`/p/${x.slug}`} className="group block border-l-2 py-2.5 pl-4 transition-colors hover:bg-panel" style={{ borderColor: fieldColor(x.field) }}>
+                          <Link href={`/p/${x.slug}`} className="group block py-2.5 transition-colors">
                             <span className="block text-[18px] leading-snug text-paper underline-offset-4 group-hover:underline">
                               <MathText inline text={x.title} />
                             </span>
                             <span className="mt-0.5 block font-mono text-[12px] text-muted">
-                              {x.authorName} · {shortDate(x.publishedAt, local)}
+                              {x.authorName}, {shortDate(x.publishedAt, local)}
                             </span>
                           </Link>
                         </li>

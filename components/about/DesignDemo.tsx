@@ -38,7 +38,7 @@ const CHANGES: Change[] = [
   { title: "a navy page, white type", patch: { backgroundColor: "#03061C", textColor: "#FFFFFF" }, rows: ["page", "text"] },
   { title: "Fira Sans, on a4", patch: { fontFamily: "Fira Sans", paperSize: "a4paper", fontSize: "12pt" }, rows: ["font", "paper", "size"] },
   { title: "page numbers on the right", patch: { pageNumberPosition: "right", pageMargin: "1in", lineSpacing: "1.15" }, rows: ["page numbers", "margins", "line spacing"] },
-  { title: "any color at all", patch: { backgroundColor: "#fdf6e3", textColor: "#073642" }, rows: ["page", "text"] },
+  { title: "any color at all", patch: { backgroundColor: "#1f4e3d", textColor: "#ffffff" }, rows: ["page", "text"] },
   { title: "and back to the default", patch: { ...DEFAULT_DESIGN }, rows: [] },
 ];
 const APPLY_AT = 450; // ms into a beat when its change lands (the row lights up first)
@@ -49,7 +49,7 @@ const BEATS: Beat[] = CHANGES.map((c, i) => ({
   log:
     i === CHANGES.length - 1
       ? [[APPLY_AT, "same source, every time. only the design changed"]]
-      : [[APPLY_AT, c.rows.length ? `${c.rows.join(", ")} → ${describe(c.patch)}` : ""]],
+      : [[APPLY_AT, c.rows.length ? `${c.rows.join(", ")}: ${describe(c.patch)}` : ""]],
 }));
 
 function describe(patch: Partial<DesignSettings>) {
@@ -244,7 +244,7 @@ export default function DesignDemo({ math }: { math: CompileMath }) {
             </Row>
           </Group>
           <p className="px-3 font-mono text-[11.5px] leading-5 text-muted">
-            {yours ? "% your turn. press play to hand it back." : "% pause it anytime and pick your own."}
+            {yours ? "% it's your turn now. press play to hand it back." : "% pause it anytime and pick your own."}
           </p>
         </div>
 

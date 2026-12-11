@@ -28,7 +28,7 @@ async function Embed({ params }: Params) {
   const date = new Date(p.publishedAt).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" }).toLowerCase();
   return (
     <main className="min-h-screen bg-ink p-0 text-paper">
-      <a href={link} target="_blank" rel="noopener" className="block h-full border border-rule border-l-[3px] border-l-[var(--field)] px-5 py-4 transition-colors hover:border-accent" style={{ "--field": fieldColor(p.field) } as CSSProperties}>
+      <a href={link} target="_blank" rel="noopener" className="block h-full border border-rule px-5 py-4 transition-colors hover:border-accent" style={{ "--field": fieldColor(p.field) } as CSSProperties}>
         <p className="flex justify-between gap-4 font-mono text-[12px] text-muted">
           <span>
             <span className="text-muted">{"\\paper"}</span>[<span className="text-[var(--field)]">{p.field.toLowerCase()}</span>]
@@ -44,7 +44,7 @@ async function Embed({ params }: Params) {
         </p>
         <p className="mt-2.5 line-clamp-3 text-[15px] leading-6 text-soft">{plainSummary(p.abstract || p.excerpt, 320)}</p>
         <p className="mt-3 flex items-center justify-between font-mono text-[12px]">
-          <span className="text-accent">read it on locus →</span>
+          <span className="text-accent">read it on locus</span>
           <span className="text-muted">locus.pub</span>
         </p>
       </a>

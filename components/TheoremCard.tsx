@@ -15,14 +15,14 @@ export default function TheoremCard({ card, outside = false }: { card: CardData;
   const away = outside ? { target: "_blank", rel: "noopener" } : {};
   return (
     <article
-      className="locus-rise mx-auto max-w-[720px] bg-[#fdf6e3] text-[#073642] shadow-[0_18px_60px_rgba(0,0,0,0.5)]"
+      className="mx-auto max-w-[720px] bg-white text-[#073642] shadow-[0_18px_60px_rgba(0,0,0,0.5)]"
       style={{ "--field": fieldColor(paper.field) } as CSSProperties}
     >
       <div className="h-1.5 bg-[var(--field)]" />
       <div className="px-6 pb-6 pt-5 sm:px-11 sm:pb-9 sm:pt-6">
         <p className="flex flex-wrap justify-between gap-x-4 font-mono text-[11px] uppercase tracking-[0.24em] text-[#93a1a1]">
           <span>
-            locus · <span className="text-[var(--field)]">{paper.field}</span>
+            locus, <span className="text-[var(--field)]">{paper.field}</span>
           </span>
           <span>{year}</span>
         </p>

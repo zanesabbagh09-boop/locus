@@ -51,7 +51,7 @@ export default function ReferencesPanel({ references, onChange, source, onCite, 
           />
         </label>
         <p className={HINT}>
-          % paste BibTeX here: Google Scholar&apos;s “cite → BibTeX”, a journal&apos;s “export citation”, or a Zotero export.
+          % paste BibTeX here: Google Scholar&apos;s “cite”, then “BibTeX”, a journal&apos;s “export citation”, or a Zotero export.
           <br />% {placed ? `the list prints where your source says \\bibliography{${BIB_FILE}}.` : `the list prints at the end of the paper. to put it somewhere else, write \\bibliography{${BIB_FILE}} there.`}
         </p>
 
@@ -77,7 +77,7 @@ export default function ReferencesPanel({ references, onChange, source, onCite, 
                   <span aria-hidden="true" title={used ? "cited in the paper" : "not cited yet"} className={`mt-2 h-2 w-2 shrink-0 rounded-full ${used ? "bg-hue-green" : "border border-rule-strong"}`} />
                   <div className="min-w-0 flex-1">
                     <p className="font-mono text-[12.5px] text-muted">
-                      {e.key} <span className="text-muted">· @{e.type}</span>
+                      {e.key}<span className="text-muted">, @{e.type}</span>
                     </p>
                     <p className="mt-0.5 text-[16px] leading-6 text-paper">
                       {who && `${who}${e.fields.year ? ` (${bibPlain(e.fields.year)})` : ""}. `}
@@ -86,7 +86,7 @@ export default function ReferencesPanel({ references, onChange, source, onCite, 
                     </p>
                   </div>
                   <button type="button" onClick={() => onCite(e.key)} title={`Write \\cite{${e.key}} where the cursor is`} className="shrink-0 border border-rule px-2.5 py-1 font-mono text-[12px] text-soft transition-colors hover:border-accent hover:text-accent">
-                    \cite →
+                    \cite
                   </button>
                 </li>
               );

@@ -81,7 +81,7 @@ function NavLinks({ active }: { active?: NavKey }) {
       {/* \create: the one filled button in the sidebar. It opens a blank document at once. */}
       <Link
         href="/create"
-        className="group mt-7 flex items-center justify-between border border-accent bg-accent px-4 py-2.5 font-mono text-lg lowercase text-ink shadow-[0_0_24px_-6px_var(--color-accent)] transition-colors locus-lamp hover:bg-transparent hover:text-accent"
+        className="group mt-7 flex items-center justify-between border border-accent bg-accent px-4 py-2.5 font-mono text-lg lowercase text-ink transition-colors hover:bg-transparent hover:text-accent"
       >
         \create
         <span aria-hidden="true" className="text-2xl leading-none transition-transform duration-300 group-hover:rotate-90">
@@ -89,7 +89,7 @@ function NavLinks({ active }: { active?: NavKey }) {
         </span>
       </Link>
       <Link href="/publish" className="mt-2.5 font-mono text-[13px] lowercase text-muted underline-offset-4 transition-colors hover:text-accent hover:underline">
-        or share an idea →
+        or share an idea
       </Link>
     </>
   );

@@ -123,25 +123,14 @@ export default function JournalsPage() {
     <main className="min-h-screen bg-ink text-paper">
       <SiteHeader active="journals" />
       <section className="mx-auto max-w-[1080px] px-6 pb-24 pt-12 lg:px-12 lg:pt-16">
-        <p className="font-mono text-[13px] text-muted">{"\\journals"}</p>
-        <h1 className="mt-5 text-6xl leading-none md:text-8xl">Journals.</h1>
+        <h1 className="text-6xl leading-none md:text-8xl">Journals.</h1>
         <p className="mt-6 max-w-xl text-[19px] leading-8 text-soft">
           A journal here is a name, an editor, and a run of numbered issues. Anyone can found one. Authors submit papers they&apos;ve published; the editor decides what goes in.
         </p>
-        <ol className="mt-7 grid max-w-2xl gap-px border border-rule bg-rule sm:grid-cols-3">
-          {[
-            ["found", "Name a journal and say what it's for. You're its editor."],
-            ["submit", "Authors send it papers they've already published here."],
-            ["issue", "The editor accepts papers into the current issue, then opens the next."],
-          ].map(([step, text], i) => (
-            <li key={step} className="bg-ink px-4 py-3">
-              <p className="font-mono text-[12.5px] text-paper">
-                <span className="text-muted">{i + 1}.</span> {step}
-              </p>
-              <p className="mt-1 text-[14px] leading-5 text-soft">{text}</p>
-            </li>
-          ))}
-        </ol>
+        <p className="mt-4 max-w-xl text-[17px] leading-8 text-soft">
+          Whoever founds a journal is its editor. Authors send it papers they&apos;ve already published here, and the editor accepts papers into the current issue
+          before opening the next.
+        </p>
 
         {journals && me && mine < JOURNAL_LIMITS.perEditor && <Found onFounded={(j) => router.push(`/j/${j.slug}`)} />}
         {journals && me && mine >= JOURNAL_LIMITS.perEditor && <p className={`mt-8 ${HINT}`}>% you edit {mine} journals: that&apos;s as many as one editor can run.</p>}
@@ -158,7 +147,7 @@ export default function JournalsPage() {
         {journals === undefined && !failed && <Waiting className="mt-12">% fetching the journals…</Waiting>}
         {failed && <LoadError what="the journals" onRetry={retry} className="mt-12" />}
         {journals !== undefined && !failed && (journals ?? []).length === 0 && (
-          <div className="mt-12 border-l-2 border-rule-strong py-1 pl-5">
+          <div className="mt-12">
             <p className="text-[19px] text-soft">No journals yet.</p>
             <p className={`mt-1 ${HINT}`}>% the first one founded is the oldest journal on locus, for good.</p>
           </div>
@@ -167,12 +156,12 @@ export default function JournalsPage() {
         <ul className="mt-10 grid gap-5 md:grid-cols-2">
           {(journals ?? []).map((j) => (
             <li key={j.id}>
-              <Link href={`/j/${j.slug}`} className="locus-box locus-rise flex h-full gap-4 px-5 py-5" style={{ "--field": fieldColor(j.field) } as CSSProperties}>
+              <Link href={`/j/${j.slug}`} className="locus-box flex h-full gap-4 px-5 py-5" style={{ "--field": fieldColor(j.field) } as CSSProperties}>
                 <CrestMark seed={j.id} size={56} />
                 <span className="min-w-0 flex-1">
                   <span className="block text-[25px] leading-[1.15] text-paper">{j.name}</span>
                   <span className="mt-1.5 block font-mono text-[12px] text-muted">
-                    <span style={{ color: fieldColor(j.field) }}>{j.field.toLowerCase()}</span> · edited by {j.editorName} · no. {j.currentIssue} · {counts[j.id] ?? 0} {counts[j.id] === 1 ? "paper" : "papers"}
+                    <span style={{ color: fieldColor(j.field) }}>{j.field.toLowerCase()}</span>, edited by {j.editorName}, no. {j.currentIssue}, {counts[j.id] ?? 0} {counts[j.id] === 1 ? "paper" : "papers"}
                   </span>
                   {j.about && <span className="mt-2 line-clamp-2 block text-[15.5px] leading-6 text-soft">{j.about}</span>}
                 </span>

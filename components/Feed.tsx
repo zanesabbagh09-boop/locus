@@ -56,9 +56,10 @@ function Meta({ n, post, kind, links }: { n: number; post: FeedPost; kind: strin
 function MetaLine({ n, post, kind, links }: { n: number; post: FeedPost; kind: string; links?: ReactNode }) {
   return (
     <p className="font-mono text-[13.5px] leading-6 text-muted">
-      [{n}]&nbsp; <span className="text-soft">{"\\" + kind}</span> ·{" "}
-      <span aria-hidden="true" className="mr-1.5 inline-block h-2 w-2 rounded-full align-[0.05em]" style={{ background: fieldColor(post.field) }} />
-      {post.field.toLowerCase()} · {post.date}
+      [{n}]&nbsp; <span className="text-soft">{"\\" + kind}</span>
+      <span aria-hidden="true" className="ml-4 mr-1.5 inline-block h-2 w-2 rounded-full align-[0.05em]" style={{ background: fieldColor(post.field) }} />
+      {post.field.toLowerCase()}
+      <span className="ml-4">{post.date}</span>
       {links && (
         <>
           {" "}
@@ -88,7 +89,7 @@ function IdeasToggle({ ideas, open, onIdeas }: { ideas: number; open: boolean; o
   return (
     <p className="mt-1 font-mono text-[13px]">
       <button type="button" aria-expanded={open} onClick={onIdeas} className="text-soft transition-colors hover:text-accent">
-        {plural(ideas, "idea builds", "ideas build")} on it {open ? "↑" : "→"}
+        {plural(ideas, "idea builds", "ideas build")} on it
       </button>
     </p>
   );
@@ -167,8 +168,8 @@ function Reply({ post }: { post: IdeaPost }) {
         <p className="font-mono text-[12.5px] text-muted">
           <Link href={`/u/${post.authorId}`} className="text-soft underline-offset-4 hover:underline">
             {post.author}
-          </Link>{" "}
-          · {post.date}
+          </Link>
+          , {post.date}
         </p>
         {post.menu && <div className="-mr-3 -mt-3 shrink-0 sm:-mr-2 sm:-mt-1.5">{post.menu}</div>}
       </div>
@@ -190,7 +191,7 @@ function IdeaEntry({ n, post, badge }: { n: number; post: IdeaPost; badge: strin
       {post.problem && (
         <p className="mt-1 font-mono text-[13px]">
           <Link href={`/problems#problem-${post.problem.no}`} title="This is an open problem: see it on the wall" className="underline-offset-4 hover:underline" style={{ color: hueVar(PROBLEM_COLORS[post.problem.status]) }}>
-            problem {post.problem.no} · {post.problem.status}
+            problem {post.problem.no}, {post.problem.status}
           </Link>
         </p>
       )}

@@ -180,7 +180,7 @@ export function InPaper({
   onKeep: () => void;
 }) {
   return (
-    <div className={`border-l-2 py-2 pl-4 pr-1 transition-colors ${active ? "border-accent bg-panel" : "border-rule-strong"}`}>
+    <div className={`py-2 pl-4 pr-1 transition-colors ${active ? "bg-panel" : ""}`}>
       <div className="flex items-baseline justify-between gap-3">
         <span className="min-w-0 truncate font-mono text-[11px] text-muted">{label}</span>
         <div className="flex shrink-0 items-center gap-3">
@@ -196,7 +196,7 @@ export function InPaper({
           ) : (
             <>
               <button type="button" className={SMALL} disabled={!editable} title={editTitle} onClick={onEdit}>
-                {active ? "editing ↑" : "edit"}
+                {active ? "editing" : "edit"}
               </button>
               <button type="button" className={SMALL} onClick={onAskDelete}>
                 delete
