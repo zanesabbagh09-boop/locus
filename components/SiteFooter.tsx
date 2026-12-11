@@ -1,8 +1,10 @@
 import Link from "next/link";
 import Wordmark from "@/components/Wordmark";
+import { CONTACT_EMAIL } from "@/lib/site";
 
+const LINK = "font-mono text-sm text-muted underline underline-offset-4 hover:text-paper";
 
-// Same classes as the original homepage footer.
+// Same classes as the original homepage footer. Under it, a row for the fine print.
 export default function SiteFooter() {
   return (
     <footer className="border-t border-rule">
@@ -12,22 +14,35 @@ export default function SiteFooter() {
         <span className="text-sm text-soft">research. ideas. discovery.</span>
 
         <div className="flex flex-wrap gap-x-6 gap-y-2">
-          <Link href="/gazette" title="This week on locus" className="font-mono text-sm text-muted underline underline-offset-4 hover:text-paper">
+          <Link href="/gazette" title="This week on locus" className={LINK}>
             \gazette
           </Link>
-          <Link href="/lists" title="Reading lists" className="font-mono text-sm text-muted underline underline-offset-4 hover:text-paper">
+          <Link href="/lists" title="Reading lists" className={LINK}>
             \lists
           </Link>
-          <a href="/feed.xml" title="Every new paper, for a feed reader" className="font-mono text-sm text-muted underline underline-offset-4 hover:text-paper">
+          <a href="/feed.xml" title="Every new paper, for a feed reader" className={LINK}>
             \feed
           </a>
-          <Link href="/privacy" className="font-mono text-sm text-muted underline underline-offset-4 hover:text-paper">
-            \privacy
-          </Link>
-          <Link href="/about" className="font-mono text-sm text-muted underline underline-offset-4 hover:text-paper">
+          <Link href="/about" className={LINK}>
             \about
           </Link>
         </div>
+
+        {/* the fine print, in the order people look for it; contact is the one address (NEXT_PUBLIC_CONTACT_EMAIL) */}
+        <nav aria-label="Legal" className="flex w-full flex-wrap gap-x-6 gap-y-2 border-t border-rule pt-4">
+          <Link href="/privacy" className={LINK}>
+            \privacy
+          </Link>
+          <Link href="/terms" className={LINK}>
+            \terms
+          </Link>
+          <Link href="/copyright" className={LINK}>
+            \copyright
+          </Link>
+          <a href={`mailto:${CONTACT_EMAIL}`} title={CONTACT_EMAIL} className={LINK}>
+            \contact
+          </a>
+        </nav>
       </div>
     </footer>
   );
