@@ -1,36 +1,32 @@
 import Link from "next/link";
-import Wordmark from "@/components/Wordmark";
+import LocusMark from "@/components/LocusMark";
 import { CONTACT_EMAIL } from "@/lib/site";
-import { FEATURES } from "@/lib/features";
 
-const LINK = "font-mono text-sm text-muted underline underline-offset-4 hover:text-paper";
+// One row under a thin rule: the mark and name on the left (as in the sidebar), the links on the right.
+// On phones the mark takes its own line and the links wrap under it, each a full 44px tall to tap.
+const FOCUS = "outline-none focus-visible:outline focus-visible:outline-1 focus-visible:outline-offset-4 focus-visible:outline-accent";
+const LINK = `inline-flex items-center font-mono text-sm text-muted transition-colors hover:text-paper max-md:min-h-11 ${FOCUS}`;
 
-// Same classes as the original homepage footer. Under it, a row for the fine print.
 export default function SiteFooter() {
   return (
     <footer className="border-t border-rule">
-      <div className="mx-auto flex max-w-[1500px] flex-wrap items-center justify-between gap-4 px-6 py-7 lg:px-12">
-        <Wordmark className="text-xl" scratch={1} />
+      <div className="mx-auto flex max-w-[1500px] flex-wrap items-center justify-between gap-x-12 gap-y-4 px-6 py-10 lg:px-12">
+        <Link href="/" className={`flex items-center gap-2.5 max-md:w-full ${FOCUS}`}>
+          <LocusMark size={26} className="text-accent" />
+          <span className="font-serif text-[21px] leading-none text-accent">locus</span>
+        </Link>
 
-        <div className="flex flex-wrap gap-x-6 gap-y-2">
-          {FEATURES.gazette && (
-            <Link href="/gazette" title="This week on locus" className={LINK}>
-              \gazette
-            </Link>
-          )}
-          <Link href="/lists" title="Reading lists" className={LINK}>
-            \lists
-          </Link>
+        {/* contact is the one address (NEXT_PUBLIC_CONTACT_EMAIL) */}
+        <nav aria-label="Footer" className="flex flex-wrap items-center gap-x-7">
           <a href="/feed.xml" title="Every new paper, for a feed reader" className={LINK}>
             \feed
           </a>
+          <Link href="/lists" title="Reading lists" className={LINK}>
+            \lists
+          </Link>
           <Link href="/about" className={LINK}>
             \about
           </Link>
-        </div>
-
-        {/* the fine print, in the order people look for it; contact is the one address (NEXT_PUBLIC_CONTACT_EMAIL) */}
-        <nav aria-label="Legal" className="flex w-full flex-wrap gap-x-6 gap-y-2 border-t border-rule pt-4">
           <Link href="/privacy" className={LINK}>
             \privacy
           </Link>
