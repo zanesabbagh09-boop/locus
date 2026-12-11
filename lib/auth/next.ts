@@ -1,0 +1,48 @@
+// After signing in, go back to the page the reader was on ("sign in to endorse" should end on that paper).
+// Every link to /sign-in benefits without passing anything: RememberPage notes the last page in this tab.
+// A link may still say where to go with /sign-in?next=/some/page, which wins.
+
+export const NEXT_COOKIE = "locus-next"; // carries the page through Google's sign-in, to /auth/callback
+const LAST_PAGE = "locus:last-page"; // sessionStorage: this tab only
+
+const HOME = "/library";
+
+// Only a page on this site; never back to sign-in itself. Anything else goes to the library.
+export function safeNext(raw: string | null | undefined): string {
+  if (!raw || !raw.startsWith("/") || raw.startsWith("//") || raw.startsWith("/\\")) return HOME;
+  let url: URL;
+  try {
+    url = new URL(raw, "https://locus.invalid");
+  } catch {
+    return HOME;
+  }
+  if (url.origin !== "https://locus.invalid") return HOME;
+  const path = url.pathname;
+  if (path === "/sign-in" || path.startsWith("/auth/")) return HOME;
+  // Drafts kept in this browser aren't in the account the moment you sign in;
+  // the library is where they're offered "move into your account".
+  if (path === "/create" || path.startsWith("/documents/")) return HOME;
+  return path + url.search + url.hash;
+}
+
+export function rememberPage(path: string) {
+  if (path === "/sign-in" || path.startsWith("/auth/")) return;
+  try {
+    sessionStorage.setItem(LAST_PAGE, path);
+  } catch {}
+}
+
+// On the sign-in page: ?next= if given, else the last page this tab was on.
+export function nextAfterSignIn(): string {
+  const given = new URLSearchParams(window.location.search).get("next");
+  let last: string | null = null;
+  try {
+    last = sessionStorage.getItem(LAST_PAGE);
+  } catch {}
+  return safeNext(given ?? last);
+}
+
+// Before leaving for Google: the callback route reads this (10 minutes is plenty for a sign-in).
+export function carryNextThroughGoogle(next: string) {
+  document.cookie = `${NEXT_COOKIE}=${encodeURIComponent(next)}; path=/; max-age=600; samesite=lax`;
+}

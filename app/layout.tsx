@@ -3,6 +3,7 @@ import localFont from "next/font/local";
 import "./globals.css";
 import { SITE_DESCRIPTION, SITE_NAME, SITE_URL } from "@/lib/site";
 import CommandLine from "@/components/CommandLine";
+import RememberPage from "@/components/RememberPage";
 
 // Computer Modern (Knuth's LaTeX font), self-hosted from app/fonts. OFL license in app/fonts/OFL.txt.
 const cmSerif = localFont({
@@ -53,6 +54,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       </head>
       <body className="min-h-full flex flex-col">
         {children}
+        <RememberPage />
         {/* press \ anywhere: the whole site by command */}
         <CommandLine />
       </body>

@@ -7,6 +7,7 @@ import SiteFooter from "@/components/SiteFooter";
 import { StepFlower } from "@/components/Petals";
 import { BUTTON, ERROR, HINT, LABEL, PRIMARY, SMALL } from "@/components/panelUi";
 import { createClient } from "@/lib/supabase/client";
+import { carryNextThroughGoogle, nextAfterSignIn } from "@/lib/auth/next";
 
 // Signing in: with Google, or with a 6-digit code sent to your email (no passwords).
 // Beside the form a flower with six petals, one for each digit of the code: every digit you type opens one,
@@ -40,6 +41,7 @@ export default function SignInPage() {
   const [wait, setWait] = useState(0); // seconds until another code can be sent
   const [resent, setResent] = useState(false);
   const [done, setDone] = useState(false); // the code was right: on the way to the library
+  const [goingBack, setGoingBack] = useState(false); // ...or back to the page the reader came from
 
   // Count the wait down, a second at a time.
   useEffect(() => {
@@ -50,6 +52,7 @@ export default function SignInPage() {
 
   async function signInWithGoogle() {
     setWorking(true);
+    carryNextThroughGoogle(nextAfterSignIn());
     const { error } = await createClient().auth.signInWithOAuth({
       provider: "google",
       options: { redirectTo: `${window.location.origin}/auth/callback` },
@@ -96,9 +99,11 @@ export default function SignInPage() {
       setEmailMessage(error.status === 429 ? "Too many attempts. Wait a minute, then try again." : "That code is wrong or has expired.");
       return;
     }
+    const next = nextAfterSignIn();
+    setGoingBack(next !== "/library");
     setDone(true);
     // Full page load so every part of the site sees the new session.
-    window.location.assign("/library");
+    window.location.assign(next);
   }
 
   function typeCode(value: string) {
@@ -117,7 +122,9 @@ export default function SignInPage() {
 
   const opened = done ? DIGITS : codeSent ? code.length : 0;
   const caption = done
-    ? "% in. opening your library…"
+    ? goingBack
+      ? "% in. taking you back…"
+      : "% in. opening your library…"
     : working
       ? "% opening google…"
       : emailWorking

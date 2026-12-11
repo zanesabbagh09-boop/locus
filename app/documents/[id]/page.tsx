@@ -213,6 +213,11 @@ useEffect(() => {
     lastSavedRef.current = JSON.stringify({ source: doc.source, metadata: doc.metadata, design: doc.design, graphs: doc.graphs ?? EMPTY_GRAPHS });
 
     setCode(doc.source);
+    // The editor is uncontrolled: put the loaded text into it now if it is open, or the moment it mounts
+    // (Monaco often finishes starting after the draft has loaded, created from the starter text).
+    const model = editorRef.current?.getModel();
+    if (model) model.setValue(doc.source);
+    else loadedSourceRef.current = doc.source;
     setTitle(doc.metadata.title);
     setAuthor(doc.metadata.author);
     setAbstract(doc.metadata.abstract);
@@ -328,6 +333,33 @@ const CHEMFIG = { line: CHEMFIG_PREAMBLE, test: HAS_CHEMFIG };
 const TIKZ = { line: TIKZ_PREAMBLE, test: HAS_TIKZ };
 const CIRCUITIKZ = { line: CIRCUITIKZ_PREAMBLE, test: HAS_CIRCUITIKZ };
 
+// Change the source from outside the typing: into Monaco's model when the editor is open (only the
+// part that differs, so the cursor and undo history survive; Monaco then reports it to React), else into state.
+function changeSource(update: (current: string) => string) {
+  const ed = editorRef.current;
+  const model = ed?.getModel();
+  if (!ed || !model) {
+    setCode(update);
+    return;
+  }
+  const current = model.getValue();
+  const next = update(current);
+  if (next === current) return;
+  let start = 0;
+  while (start < current.length && start < next.length && current[start] === next[start]) start++;
+  let endOld = current.length;
+  let endNew = next.length;
+  while (endOld > start && endNew > start && current[endOld - 1] === next[endNew - 1]) {
+    endOld--;
+    endNew--;
+  }
+  const from = model.getPositionAt(start);
+  const to = model.getPositionAt(endOld);
+  ed.pushUndoStop();
+  ed.executeEdits("locus", [{ range: { startLineNumber: from.lineNumber, startColumn: from.column, endLineNumber: to.lineNumber, endColumn: to.column }, text: next.slice(start, endNew) }]);
+  ed.pushUndoStop();
+}
+
 function insertGraph(latex: string) {
   insertSnippet(latex, PGFPLOTS);
 }
@@ -336,7 +368,7 @@ function insertGraph(latex: string) {
 // inline: exactly at the cursor (a reaction inside a sentence). Otherwise on its own lines, never inside another block.
 function insertSnippet(latex: string, pkg: { line: string; test: RegExp }, inline = false) {
   const cursorAt = cursorOffsetRef.current; // read once, out here: React may run the function below twice, and it moves the cursor
-  setCode((current) => {
+  changeSource((current) => {
     let source = current;
     const beginTag = "\\begin{document}";
     const begin = source.indexOf(beginTag);
@@ -374,6 +406,7 @@ const latestJumpRef = useRef<(line: number) => void>(() => {});
 const latestShowRef = useRef<(line?: number, quiet?: boolean) => void>(() => {});
 const latestFocusRef = useRef<() => void>(() => {});
 const editorRef = useRef<MonacoEditor.IStandaloneCodeEditor | null>(null);
+const loadedSourceRef = useRef<string | null>(null); // a loaded draft waiting for the editor to mount
 // The site's typewriter font (Computer Modern) for the code. Read from the page's CSS once, in the browser.
 const monoFont = useMemo(
   () => (typeof document === "undefined" ? "" : getComputedStyle(document.documentElement).getPropertyValue("--font-cm-mono").trim()) || "ui-monospace, monospace",
@@ -1030,10 +1063,20 @@ useEffect(() => {
         setupLatex(monaco);
         registerCompletion(monaco);
       }}
-      value={code}
+      // Uncontrolled: Monaco owns the text while it is open, and tells React about each change.
+      // (Passing value={code} back in let a render with a keystroke-old value reset the whole
+      // document mid-typing, which threw the cursor to the end; see changeSource for edits from outside.)
+      defaultValue={code}
       onChange={(value) => setCode(value ?? "")}
       onMount={(editor, monaco) => {
         editorRef.current = editor;
+        if (loadedSourceRef.current !== null) {
+          if (editor.getValue() !== loadedSourceRef.current) editor.getModel()?.setValue(loadedSourceRef.current);
+          loadedSourceRef.current = null;
+        }
+        editor.onDidDispose(() => {
+          if (editorRef.current === editor) editorRef.current = null;
+        });
         monacoRef.current = monaco;
         // Remember the cursor position (Insert in the other tabs puts things there), and show it in the status bar.
         let shownLine = 0; // the line last lit in the PDF by a click
