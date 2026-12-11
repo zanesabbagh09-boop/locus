@@ -726,21 +726,33 @@ function PiecewiseFields({ s, onChange }: { s: PiecewiseSeries; onChange: (s: Pi
 }
 
 // Arrows on a grid, F = (Fx, Fy).
-function SurfaceFields({ s, onChange }: { s: SurfaceSeries; onChange: (s: SurfaceSeries) => void }) {
+// (A points graph draws a surface in one color, its field's or the one picked: a cloud, or rows along its mesh.)
+function SurfaceFields({ s, points, onChange }: { s: SurfaceSeries; points: boolean; onChange: (s: SurfaceSeries) => void }) {
   return (
     <div className="flex flex-col gap-3">
       <FormulaInput label="z(x, y) =" value={s.expr} placeholder="sin(x) cos(y)" error={formulaError(s.expr, ["x"], ["y"])} onChange={(expr) => onChange({ ...s, expr })} />
       <div>
         <span className={LABEL}>Look</span>
-        <Choice
-          options={[
-            { value: "height", label: "colored by height" },
-            { value: "solid", label: "one color" },
-            { value: "wire", label: "mesh only" },
-          ]}
-          value={s.look ?? "height"}
-          onPick={(look) => onChange({ ...s, look: look === "height" ? undefined : look })}
-        />
+        {points ? (
+          <Choice
+            options={[
+              { value: "cloud", label: "a cloud of points" },
+              { value: "wire", label: "points along the mesh" },
+            ]}
+            value={s.look === "wire" ? "wire" : "cloud"}
+            onPick={(look) => onChange({ ...s, look: look === "wire" ? "wire" : undefined })}
+          />
+        ) : (
+          <Choice
+            options={[
+              { value: "height", label: "colored by height" },
+              { value: "solid", label: "one color" },
+              { value: "wire", label: "mesh only" },
+            ]}
+            value={s.look ?? "height"}
+            onPick={(look) => onChange({ ...s, look: look === "height" ? undefined : look })}
+          />
+        )}
       </div>
       <span className="block font-mono text-[11.5px] leading-5 text-muted">x and y are the variables. drag the picture to turn it: the pdf is drawn from the view you leave it at.</span>
     </div>
@@ -1235,7 +1247,7 @@ function GraphEditor({
               </div>
 
               {s.kind === "surface" ? (
-                <SurfaceFields s={s} onChange={(next) => setSeries(i, next)} />
+                <SurfaceFields s={s} points={isPoints(graph)} onChange={(next) => setSeries(i, next)} />
               ) : s.kind === "curve3d" ? (
                 <Curve3DFields s={s} onChange={(next) => setSeries(i, next)} />
               ) : s.kind === "vectorfield" ? (

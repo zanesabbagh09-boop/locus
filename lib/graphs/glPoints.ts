@@ -49,7 +49,7 @@ void main() {
   gl_PointSize = size * ratio * mix(0.8, 1.3, d);
   float a = str * drift;
   if (night > 0.5) {
-    v = vec4(col * mix(0.5, 1.15, d), a * mix(0.28, 1.0, d));
+    v = vec4(col * mix(0.55, 1.0, d), a * mix(0.22, 0.75, d)); // (dense near patches add up toward white: kept below it)
   } else {
     v = vec4(mix(vec3(1.0), col, mix(0.7, 1.0, d)), a * mix(0.45, 1.0, d));
   }

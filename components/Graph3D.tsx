@@ -303,7 +303,7 @@ export default function Graph3D({ graph, color: given = "#268bd2", width = 480, 
       // Points: on the graphics card, or (small previews, no WebGL) here, faint far ones first.
       const { cloud, day } = live.current;
       const night = !day || blue;
-      const size = compact ? 1.4 : night ? 1.7 : 1.8;
+      const size = compact ? 1.4 : night ? 1.6 : 1.8;
       if (cloud && gl) {
         if (live.current.fresh) gl.set(cloud);
         live.current.fresh = false;
