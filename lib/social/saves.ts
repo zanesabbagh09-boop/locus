@@ -16,6 +16,7 @@
 // Until the table exists, nothing shows as saved and saving says what's missing.
 import { createClient } from "@/lib/supabase/client";
 import { postKey, type PostKind } from "@/lib/social/endorse";
+import { inOrder } from "@/lib/social/inOrder";
 
 export type Saved = { kind: PostKind; id: string; at: number };
 
@@ -32,7 +33,10 @@ export async function mySaves(me: string): Promise<Set<string>> {
 }
 
 // Save it, or let it go. user_id is filled in by the database (it's always you).
-export async function setSaved(kind: PostKind, id: string, on: boolean) {
+export function setSaved(kind: PostKind, id: string, on: boolean) {
+  return inOrder(`save:${postKey(kind, id)}`, () => saveNow(kind, id, on)); // (clicks on one post go in order)
+}
+async function saveNow(kind: PostKind, id: string, on: boolean) {
   const supabase = createClient();
   const { data } = await supabase.auth.getUser();
   if (!data.user) throw new Error("Sign in to keep things to read later.");

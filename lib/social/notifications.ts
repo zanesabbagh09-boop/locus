@@ -5,6 +5,7 @@
 import { createClient } from "@/lib/supabase/client";
 import { profilesFor } from "@/lib/profile/avatar";
 import { texToPlain } from "@/lib/tex/plain";
+import { noFunction } from "@/lib/supabase/missing";
 
 export type PostRef = { kind: "paper" | "idea"; id: string; title: string; href: string };
 export type Person = { id: string; name: string; avatarUrl: string | null };
@@ -83,8 +84,13 @@ export async function loadNotifications(me: string, { since, seen = since, limit
     if (after) q = q.gt("created_at", after);
     return q.order("created_at", { ascending: false }).limit(100);
   };
-  const upvotes = () =>
-    supabase.from("endorsements").select("target_id, created_at").in("target_id", postIds).neq("user_id", me).eq("value", 1).order("created_at", { ascending: false }).limit(1000);
+  // Upvotes on your posts: when and on what, never by whom (my_upvotes, in the votes migration). Before that
+  // migration has run, the rows are read directly.
+  const upvotes = async () => {
+    const counted = await supabase.rpc("my_upvotes");
+    if (!counted.error || !noFunction(counted.error)) return counted as { data: { target_id: string; created_at: string }[] | null };
+    return supabase.from("endorsements").select("target_id, created_at").in("target_id", postIds).neq("user_id", me).eq("value", 1).order("created_at", { ascending: false }).limit(1000);
+  };
   const buildOns = () => {
     let q = supabase.from("ideas").select("id, author_id, author_name, body, created_at, builds_on").in("builds_on", paperIds).neq("author_id", me);
     if (after) q = q.gt("created_at", after);

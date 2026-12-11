@@ -1,5 +1,6 @@
 // Following people. One row per (follower, followee); the database forbids doubles and self-follows.
 import { createClient } from "@/lib/supabase/client";
+import { inOrder } from "@/lib/social/inOrder";
 
 export async function followCounts(id: string): Promise<{ followers: number; following: number }> {
   const supabase = createClient();
@@ -23,12 +24,14 @@ export async function myFollowees(me: string): Promise<Set<string>> {
 }
 
 // follower_id is filled in by the database (it's always you).
-export async function setFollowing(me: string, id: string, on: boolean) {
-  const supabase = createClient();
-  const { error } = on
-    ? await supabase.from("follows").insert({ followee_id: id })
-    : await supabase.from("follows").delete().eq("follower_id", me).eq("followee_id", id);
-  if (error && !(on && error.code === "23505")) throw new Error(error.message); // 23505 = already following: fine
+export function setFollowing(me: string, id: string, on: boolean) {
+  return inOrder(`follow:${id}`, async () => {
+    const supabase = createClient();
+    const { error } = on
+      ? await supabase.from("follows").insert({ followee_id: id })
+      : await supabase.from("follows").delete().eq("follower_id", me).eq("followee_id", id);
+    if (error && !(on && error.code === "23505")) throw new Error(error.message); // 23505 = already following: fine
+  });
 }
 
 // Who follows someone, and who they follow: ids, newest 200.
