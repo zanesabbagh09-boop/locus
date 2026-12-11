@@ -46,7 +46,7 @@ export async function seenAt(): Promise<{ me: string; at: number } | null> {
   return { me: user.id, at: now };
 }
 
-// You've looked: everything up to now is read. The count beside \notifications goes back to 0.
+// You've looked: everything up to now is read. The number on the bell goes back to 0.
 export async function markSeen(at = Date.now()) {
   await createClient().auth.updateUser({ data: { [SEEN]: new Date(at).toISOString() } });
   cached = { ...(cached ?? { me: "" }), count: 0, at: Date.now() };
@@ -197,4 +197,51 @@ export function unreadCount(): Promise<number | null> {
 
 export function forgetUnreadCount() {
   cached = null;
+}
+
+// ---------- the bell's number, kept up to date ----------
+// Every bell on the page (top right on big screens, in the top bar on phones) listens to one poller: the count is
+// asked again every 30 seconds while the tab is in front, at once when you come back to the tab, and the moment the
+// notifications page marks everything read. (Supabase realtime can't help here: votes are private rows, so the
+// changes that make a notification aren't ones this browser can watch.)
+const POLL_MS = 30_000;
+type Listener = (count: number | null) => void;
+const listeners = new Set<Listener>();
+let latest: number | null | undefined; // undefined: not asked yet
+let timer: number | undefined;
+
+function refresh(fresh: boolean) {
+  if (fresh) forgetUnreadCount();
+  unreadCount()
+    .then((n) => {
+      latest = n;
+      listeners.forEach((l) => l(n));
+    })
+    .catch(() => {});
+}
+const onVisible = () => {
+  if (document.visibilityState === "visible") refresh(true);
+};
+// markSeen has just marked everything read: every bell shows none at once, without asking again.
+const onRead = () => {
+  latest = 0;
+  listeners.forEach((l) => l(0));
+};
+
+export function watchUnread(listener: Listener): () => void {
+  listeners.add(listener);
+  if (latest !== undefined) listener(latest);
+  if (listeners.size === 1) {
+    refresh(false);
+    timer = window.setInterval(() => document.visibilityState === "visible" && refresh(true), POLL_MS);
+    document.addEventListener("visibilitychange", onVisible);
+    window.addEventListener("locus:notifications", onRead);
+  }
+  return () => {
+    listeners.delete(listener);
+    if (listeners.size > 0) return;
+    window.clearInterval(timer);
+    document.removeEventListener("visibilitychange", onVisible);
+    window.removeEventListener("locus:notifications", onRead);
+  };
 }

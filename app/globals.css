@@ -28,6 +28,9 @@
      each at least 4.5:1 on its page in both themes; always shown with its shape and its name, never color alone. */
   --color-kind-papers: #5fd38d;      /* 11.2:1 on black */
   --color-kind-coursework: #d98cf0;  /*  9.0:1 on black */
+  /* The notification bell's unread circle, the same in both themes: white numerals on it are 4.7:1, and the circle
+     itself stands 4.5:1 off black and 4.7:1 off white. */
+  --color-badge: #e0261b;
 }
 
 /* The field colors. Each field has a night color (tuned for black) and a day color (darker, more saturated, for

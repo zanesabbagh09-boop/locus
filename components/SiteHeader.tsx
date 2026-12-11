@@ -3,7 +3,7 @@ import AuthButton from "@/components/AuthButton";
 import ProfileChip from "@/components/ProfileChip";
 import LocusMark from "@/components/LocusMark";
 import ThemeToggle from "@/components/ThemeToggle";
-import NotificationsLink from "@/components/NotificationsLink";
+import NotificationBell from "@/components/NotificationBell";
 import { SidebarBloom, SidebarRecent } from "@/components/SidebarExtras";
 import { FEATURES, type Feature } from "@/lib/features";
 // What a page can say it is, so the sidebar can show where you are.
@@ -77,7 +77,6 @@ function NavLinks({ active }: { active?: NavKey }) {
             </div>
           );
         })}
-        <NotificationsLink active={active === "notifications"} className={LINK} />
       </nav>
       {/* \create: the one filled button in the sidebar. It opens a blank document at once. */}
       <Link
@@ -124,11 +123,15 @@ export default function SiteHeader({ active }: { active?: NavKey }) {
         </div>
       </aside>
 
+      {/* the bell: top right on big screens (over the page), in the top bar on phones */}
+      <NotificationBell active={active === "notifications"} floating />
+
       <header className="border-b border-rule lg:hidden">
-        <div className="flex items-center justify-between px-6 py-4">
+        <div className="flex items-center justify-between gap-4 px-6 py-4">
           <Link href="/">
             <LocusMark size={32} className="text-accent" />
           </Link>
+          <NotificationBell active={active === "notifications"} className="ml-auto" />
           <details className="relative">
             <summary className="cursor-pointer list-none font-mono text-lg lowercase text-paper [&::-webkit-details-marker]:hidden">\menu</summary>
             <div className="absolute right-0 z-40 mt-3 flex w-64 flex-col border border-rule bg-ink p-6">
