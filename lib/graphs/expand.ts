@@ -25,6 +25,8 @@ export type DrawHints = {
   fillOpacity?: number; // default 0.12
   domain?: [number, number]; // formulas: draw only for x in [a, b] (piecewise)
   vectors?: [number, number, number, number][]; // vector field arrows: start (x, y) and change (dx, dy), in graph units
+  flow?: { fx: string; fy: string }; // vector fields: the field itself, so points graphs can follow it (lib/graphs/points.ts)
+  fit?: boolean; // a trend line worked out from data: points graphs draw it as a fine dotted trail
 };
 export type ExpandedSeries = BasicSeries & DrawHints;
 export type ExpandedGraph = Omit<GraphSpec, "series"> & { series: ExpandedSeries[]; categories?: string[] };
@@ -160,7 +162,7 @@ function expandPiecewise(s: PiecewiseSeries, slot: number, xMin: number, xMax: n
 
 // F = (fx, fy) on an n × n grid. Arrow length ∝ |F| (longest = 85% of a cell), or all equal when normalize is on.
 function expandVectorField(s: VectorFieldSeries, slot: number, g: GraphSpec, xMin: number, xMax: number): ExpandedSeries {
-  const base = { ...styleOf(s), pointColors: undefined, kind: "data" as const, style: "scatter" as const, marker: "none" as const, label: s.label, slot, quiet: true };
+  const base = { ...styleOf(s), pointColors: undefined, kind: "data" as const, style: "scatter" as const, marker: "none" as const, label: s.label, slot, quiet: true, flow: { fx: s.fx, fy: s.fy } };
   const span = xMax - xMin;
   const yLo = g.yMin ?? (g.yMax !== undefined ? g.yMax - span : xMin); // blank y: a square window, same width as x
   const yHi = g.yMax ?? yLo + span;
@@ -235,6 +237,7 @@ export function expandGraph(g: GraphSpec): ExpandedGraph {
           dash: "dashed",
           fill: false,
           slot,
+          fit: true,
         });
       }
     } else series.push({ ...s, slot });

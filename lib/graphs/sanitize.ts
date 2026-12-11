@@ -141,7 +141,9 @@ export function sanitizeGraph(raw: unknown): GraphSpec | null {
     glow: g.glow === true ? true : undefined,
     look: g.look === "blueprint" ? "blueprint" : undefined,
     motion: motionOf(g.motion),
-    spin: g.spin === true ? true : undefined,
+    spin: typeof g.spin === "boolean" ? g.spin : undefined,
+    style: g.style === "points" || g.style === "lines" ? g.style : undefined,
+    image: g.image === true ? true : undefined,
     scale: g.scale === "equal" || g.scale === "free" ? g.scale : undefined,
     series,
   };

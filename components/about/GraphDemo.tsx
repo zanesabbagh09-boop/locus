@@ -27,7 +27,7 @@ type Scene = {
   spec: GraphSpec;
   log: string;
 };
-const base = { title: "", xLabel: "x", yLabel: "y" };
+const base = { title: "", xLabel: "x", yLabel: "y", style: "points" as const }; // drawn as points, like every new graph
 const SCENES: Scene[] = [
   {
     kind: "y = f(x)",

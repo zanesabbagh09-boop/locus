@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useId, useMemo, useState, type ReactNode } from "react";
+import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from "react";
 import type { GraphSpec } from "@/lib/graphs/types";
 import { prepareGraph, type PreparedSeries } from "@/lib/graphs/range";
 import { isHexColor, seriesColor } from "@/lib/graphs/colors";
@@ -12,12 +12,16 @@ import { paramAt, restParam, settled, type Motion } from "@/lib/graphs/motion";
 import { yLabelUpright } from "@/lib/graphs/pgf";
 import { is3D, type View } from "@/lib/graphs/three";
 import Graph3D from "@/components/Graph3D";
+import { isPoints, points2D, TRAIL, type Cloud2D } from "@/lib/graphs/points";
+import { paint2D, paintErrorDots } from "@/lib/graphs/paintPoints";
 
 // The on-screen look (the PDF is drawn separately, by pgfplots):
 // two thin axis lines, a faint dot at every tick crossing instead of grid lines, crisp lines (glow is an option),
 // each series named at the end of its line (a dot legend underneath when that won't fit), small typewriter labels
 // (written as the author typed them: units like Hz keep their case), and notes as bright labels with a dashed
 // line down to a ring on what they point at. Colors come from the site's theme, so graphs follow night and day.
+// A points graph (style "points", lib/graphs/points.ts) draws its curves, areas and dots as thousands of small
+// points on a canvas under the drawing; the axes, numbers and notes stay sharp text on top.
 const C = {
   faint: "var(--color-faint)",
   muted: "var(--color-muted)",
@@ -163,6 +167,8 @@ function Graph2D({ graph, color: given = "#268bd2", width = 480, height = 300, c
   }
   // The y window, breaks at asymptotes and one shared scale are worked out in prepareGraph, which the PDF uses too.
   const P = withParam(at, () => prepareGraph(graph, compact ? 80 : 200));
+  const dots = isPoints(graph); // drawn as points (the same seeded points as in the PDF), not lines
+  const clouds = dots ? withParam(at, () => points2D(P, graph.id, compact ? 500 : TRAIL)) : [];
   const { xMin, xMax, xLog, yLog, yMin, yMax } = P;
   const categories = P.eg.categories; // box plots: one tick per group
   const ok = (x: number, y: number) => (!xLog || x > 0) && (!yLog || y > 0);
@@ -265,8 +271,41 @@ function Graph2D({ graph, color: given = "#268bd2", width = 480, height = 300, c
   const strokeOf = (p: Prepared) => (p.s.spectrum ? `url(#${specId})` : p.color);
   const dotColor = (p: Prepared, x: number, j: number) => (p.s.spectrum ? spectrumAt((sx(x) - padL) / plotW) : pointColor(p, j));
 
-  return (
-    <svg viewBox={`0 0 ${width} ${H}`} width="100%" style={{ maxWidth: width }} role="img" aria-label={graph.title || "Graph"} className="block overflow-visible">
+  // Points: the canvas's drawing, in the same units as the svg's viewBox.
+  const drawPoints = (ctx: CanvasRenderingContext2D, px: number, drift: number, css: CSSStyleDeclaration) => {
+    const colorOf = (c: Cloud2D) => {
+      const p = prepared[c.part];
+      if (p.s.spectrum) return { base: p.color, at: (x: number) => spectrumAt((sx(x) - padL) / plotW) };
+      if (p.s.pointColors?.some(isHexColor)) return { base: p.color, at: (_: number, j: number) => (j >= 0 ? pointColor(p, j) : p.color) };
+      return { base: p.color };
+    };
+    const night = !day || blue;
+    paint2D(ctx, {
+      clouds,
+      sx,
+      sy,
+      clip: [padL, padT - 4, plotW, plotH + 8],
+      colorOf,
+      fine: css.getPropertyValue("--color-muted").trim() || "#9e9e9e",
+      night,
+      px,
+      drift,
+      dotR: (c) => (clamp(prepared[c.part].s.markerSize, 2, 12, 6) / 2) * scale * 0.8,
+    });
+    const bars = prepared.flatMap((p) => {
+      const errs = p.s.kind === "data" ? p.s.errors : undefined;
+      if (!errs) return [];
+      return p.points.flatMap(([x, y], j) => {
+        const e = errs[j];
+        if (!e || (e[0] <= 0 && e[1] <= 0)) return [];
+        return [{ x: sx(x), lo: sy(yLog ? Math.max(y - e[0], yMin) : y - e[0]), hi: sy(y + e[1]), color: pointColor(p, j) }];
+      });
+    });
+    if (bars.length) paintErrorDots(ctx, bars, px, 4 * scale, drift, night);
+  };
+
+  const svg = (
+    <svg viewBox={`0 0 ${width} ${H}`} width="100%" style={{ maxWidth: width }} role="img" aria-label={graph.title || "Graph"} className={`block overflow-visible ${dots ? "relative" : ""}`}>
       <defs>
         <linearGradient id={specId} gradientUnits="userSpaceOnUse" x1={padL} y1={0} x2={padL + plotW} y2={0}>
           {SPECTRUM.map((c, k) => (
@@ -306,7 +345,7 @@ function Graph2D({ graph, color: given = "#268bd2", width = 480, height = 300, c
       {!compact && <line x1={padL - 0.5} x2={padL - 0.5} y1={padT} y2={bottom} style={{ stroke: C.faint }} />}
       {!compact && xTicks.filter(inX).map((v) => <line key={`kx${v}`} x1={sx(v)} x2={sx(v)} y1={bottom} y2={bottom + 5} style={{ stroke: C.faint }} />)}
 
-      <g clipPath={`url(#${clipId})`}>
+      {!dots && <g clipPath={`url(#${clipId})`}>
         {/* soft color under formula curves (unless turned off) */}
         {prepared.map((p, i) =>
           (!yLog || p.s.closed) && (p.s.kind === "function" ? p.s.fill !== false && !p.breaks : p.s.fill === true && p.segments.length > 0) ? (
@@ -417,7 +456,7 @@ function Graph2D({ graph, color: given = "#268bd2", width = 480, height = 300, c
             );
           })}
         </g>
-      </g>
+      </g>}
 
       {/* notes: bright text; a dashed line from it down to a ring on what it points at */}
       {!compact &&
@@ -502,4 +541,68 @@ function Graph2D({ graph, color: given = "#268bd2", width = 480, height = 300, c
       )}
     </svg>
   );
+  if (!dots) return svg;
+  return (
+    <div className="relative" style={{ maxWidth: width }}>
+      <PointsCanvas width={width} replay={graph.id} draw={drawPoints} />
+      {svg}
+    </div>
+  );
+}
+
+// The canvas a points graph's points are drawn on, under its svg. The points drift into place over 0.6s the
+// first time a graph appears (not for someone who has asked for less motion), and are redrawn whenever the
+// drawing changes: a new number, a turn of the theme, a moving graph's next frame.
+function PointsCanvas({ width, replay, draw }: { width: number; replay: string; draw: (ctx: CanvasRenderingContext2D, px: number, drift: number, css: CSSStyleDeclaration) => void }) {
+  const ref = useRef<HTMLCanvasElement>(null);
+  const api = useRef({ draw, paint: () => {} });
+  useEffect(() => {
+    const canvas = ref.current;
+    const ctx = canvas?.getContext("2d");
+    const me = api.current;
+    if (!canvas || !ctx) return;
+    let cw = 0;
+    let frame = 0;
+    let start = 0;
+    const calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches || canvas.closest(".locus-still") !== null;
+    const paint = () => {
+      frame = 0;
+      if (!cw) return;
+      const now = performance.now();
+      if (!start) start = now;
+      const t = calm ? 1 : Math.min(1, (now - start) / 600);
+      const ratio = Math.min(2, window.devicePixelRatio || 1);
+      const k = cw / width; // css pixels per viewBox unit
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      ctx.setTransform(k * ratio, 0, 0, k * ratio, 0, 0);
+      me.draw(ctx, 1 / k, 1 - (1 - t) ** 3, getComputedStyle(canvas));
+      if (t < 1) frame = requestAnimationFrame(paint);
+    };
+    me.paint = () => {
+      if (!frame) frame = requestAnimationFrame(paint);
+    };
+    const size = new ResizeObserver(([entry]) => {
+      const ratio = Math.min(2, window.devicePixelRatio || 1);
+      cw = entry.contentRect.width;
+      canvas.width = Math.round(cw * ratio);
+      canvas.height = Math.round(entry.contentRect.height * ratio);
+      cancelAnimationFrame(frame);
+      paint(); // at once: a resized canvas is blank until drawn
+    });
+    size.observe(canvas);
+    const theme = new MutationObserver(() => me.paint());
+    theme.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
+    return () => {
+      cancelAnimationFrame(frame);
+      size.disconnect();
+      theme.disconnect();
+      me.paint = () => {};
+    };
+  }, [width, replay]);
+  useEffect(() => {
+    api.current.draw = draw;
+    api.current.paint();
+  });
+  return <canvas ref={ref} aria-hidden="true" className="pointer-events-none absolute inset-0 h-full w-full" />;
 }
