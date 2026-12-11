@@ -13,6 +13,7 @@ import { primeOf } from "@/lib/profile/crest";
 import CrestMark from "@/components/Crest";
 import { markSeen } from "@/lib/locus/seen";
 import Honors from "@/components/Honors";
+import WritingCalendar from "@/components/WritingCalendar";
 import { journalsEditedBy, type Journal } from "@/lib/social/journals";
 import { listSessions, localSessions, type WritingSession } from "@/lib/social/sessions";
 import { BUTTON, HINT } from "@/components/panelUi";
@@ -355,6 +356,9 @@ function ProfileContent() {
                 </div>
               ))}
             </dl>
+
+            {/* what they did, day by day, this past year */}
+            <WritingCalendar userId={id} own={mine} className="mt-12" />
 
             {/* what they've earned here */}
             <Honors userId={id} name={data.name} papers={data.papers} votes={data.votes} rings={rings?.length ?? 0} citations={citations} mine={mine} />
