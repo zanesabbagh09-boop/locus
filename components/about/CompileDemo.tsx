@@ -118,7 +118,7 @@ const BEATS: Beat[] = [
       [200, "the paper's open. \\title{} is empty"],
       [into(0, SCRIPT.marks.typed1), "you stop typing"],
       [into(0, C1.start), "a second later: compiling"],
-      [into(0, C1.end), `1 page · compiled in ${secs(C1)}s`],
+      [into(0, C1.end), `1 page, compiled in ${secs(C1)}s`],
     ],
   },
   {
@@ -145,7 +145,7 @@ const BEATS: Beat[] = [
     title: "fix it",
     ms: SCRIPT.ends[3] - SCRIPT.ends[2],
     log: [
-      [into(3, SCRIPT.marks.jump) - 200, "go to line →"],
+      [into(3, SCRIPT.marks.jump) - 200, "go to line"],
       [into(3, SCRIPT.marks.jump) + 500, "\\zeat → \\zeta"],
       [into(3, C4.end), `compiled in ${secs(C4)}s. that's the whole loop`],
     ],
@@ -335,18 +335,18 @@ function Editor({ s }: { s: State }) {
         ))}
         {s.waiting !== null && (
           <span className="absolute right-3 top-2 border border-dashed border-accent/60 bg-ink px-2 py-1 font-mono text-[11px] text-accent">
-            % paused · compiling in {(s.waiting / 1000).toFixed(1)}s
+            % paused, compiling in {(s.waiting / 1000).toFixed(1)}s
           </span>
         )}
       </div>
       <div className="flex h-8 shrink-0 items-center justify-between gap-3 border-t border-rule px-4 font-mono text-[11.5px] text-muted">
         <span className="truncate">
           ln {line}, col {col}
-          <span className="hidden sm:inline"> · {countWords(src)} words</span>
+          <span className="hidden sm:inline">, {countWords(src)} words</span>
         </span>
         {s.error ? (
           <span className="flex items-center gap-1.5 text-error">
-            <span className="h-1.5 w-1.5 rounded-full bg-error" />1 error · l.16
+            <span className="h-1.5 w-1.5 rounded-full bg-error" />1 error, line 16
           </span>
         ) : (
           <span className="flex items-center gap-1.5">
@@ -371,11 +371,11 @@ function Pdf({ s, math }: { s: State; math: CompileMath }) {
         <span className="flex items-center gap-2 text-[11.5px] text-muted">
           {s.compiling ? (
             <>
-              <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-accent" />
+              <span className="h-1.5 w-1.5 rounded-full bg-accent" />
               compiling…
             </>
           ) : s.lastGood ? (
-            `1 page · compiled in ${secs(s.lastGood)}s`
+            `1 page, compiled in ${secs(s.lastGood)}s`
           ) : (
             "not compiled yet"
           )}
@@ -396,7 +396,7 @@ function Pdf({ s, math }: { s: State; math: CompileMath }) {
           >
             <span className="shrink-0 text-error">l.16</span>
             <span className="truncate text-soft">{errorLine}</span>
-            <span className={`ml-auto shrink-0 ${s.pressing ? "text-accent" : "text-muted"}`}>go to line →</span>
+            <span className={`ml-auto shrink-0 ${s.pressing ? "text-accent" : "text-muted"}`}>go to line</span>
           </span>
         </div>
       )}

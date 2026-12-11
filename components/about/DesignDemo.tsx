@@ -72,7 +72,7 @@ function designAt(n: number): DesignSettings {
 
 function Row({ label, lit, children }: { label: string; lit: boolean; children: ReactNode }) {
   return (
-    <div className={`flex flex-col gap-1 border-l-2 py-1 pl-3 pr-2 transition-colors duration-300 ${lit ? "border-accent bg-panel" : "border-transparent"}`}>
+    <div className={`flex flex-col gap-1 py-1 pl-3 pr-2 transition-colors duration-300 ${lit ? "bg-panel" : ""}`}>
       <span className={`font-mono text-[11.5px] lowercase transition-colors ${lit ? "text-accent" : "text-muted"}`}>{label}</span>
       <div className="min-w-0">{children}</div>
     </div>
@@ -275,7 +275,7 @@ export default function DesignDemo({ math }: { math: CompileMath }) {
               </p>
             </div>
             <p className="mt-2 font-mono text-[11px] leading-5 text-muted">
-              {FONTS.find((f) => f.value === d.fontFamily)?.label.toLowerCase()} · {d.fontSize.replace("pt", " pt")} · {d.paperSize === "a4paper" ? "a4" : "us letter"}
+              {FONTS.find((f) => f.value === d.fontFamily)?.label.toLowerCase()}, {d.fontSize.replace("pt", " pt")}, {d.paperSize === "a4paper" ? "a4" : "us letter"}
             </p>
           </div>
           </div>
