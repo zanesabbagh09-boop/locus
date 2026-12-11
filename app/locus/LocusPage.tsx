@@ -26,6 +26,7 @@ import { useFieldColors } from "@/lib/fieldColors";
 import { useSearchParams } from "next/navigation";
 import ViewSwitch from "./ViewSwitch";
 import GardenView from "./GardenView";
+import RiverView from "./RiverView";
 
 // \locus: the locus of everything. One map with every public thing on the site in it, as points of light.
 // By default it's a single plant (lib/locus/build.ts says what each part is); the panel rearranges the same
@@ -860,9 +861,9 @@ function PlantView() {
   );
 }
 
-// /locus shows the plant; /locus?view=garden shows the garden. (Read from the address, so links between the two,
-// and Back, just work.)
+// /locus shows the plant; /locus?view=garden the garden and /locus?view=river the river. (Read from the address, so
+// links between them, and Back, just work.)
 export default function LocusPage() {
-  const view = useSearchParams().get("view") === "garden" ? "garden" : "plant";
-  return view === "garden" ? <GardenView /> : <PlantView />;
+  const view = useSearchParams().get("view");
+  return view === "garden" ? <GardenView /> : view === "river" ? <RiverView /> : <PlantView />;
 }

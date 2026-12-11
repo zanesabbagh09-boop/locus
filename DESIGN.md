@@ -321,7 +321,7 @@ Discover's feed is an arXiv listing laid on a desk (`components/Feed.tsx`, `comp
 `details` toggles with a `›` that turns 90° when open; "read more" opens an indented column with a `rule` on its left edge.
 
 ### The Plant (signature)
-`\locus` (`app/locus`): everything on locus as one plant, eight petals for the eight fields, drawn in three dimensions as points of light in the field hues, with a garden view (`?view=garden`) of each person's plot. It is the only illustration on the site: there are no small flowers, plants or petals anywhere else (not in empty states, headers, filters or progress), and a filter is a row of words (`components/Picks.tsx`), never a flower.
+`\locus` (`app/locus`): everything on locus as one plant, eight petals for the eight fields, drawn in three dimensions as points of light in the field hues, with a garden view (`?view=garden`) of each person's plot, and a river view (`?view=river`, `app/locus/RiverView.tsx`): every paper as a dot along time (months, left to right) in its field's band, sized by how many papers built on it, joined by curves in the newer paper's field color to the papers it built on. Pointing at one keeps its whole family lit over a wash of the page's color and names it in a hairline card; the river is flat, in the marks palette, with no glow. It is the only illustration on the site: there are no small flowers, plants or petals anywhere else (not in empty states, headers, filters or progress), and a filter is a row of words (`components/Picks.tsx`), never a flower.
 
 ### The Mark
 
