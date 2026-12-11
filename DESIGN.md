@@ -147,7 +147,7 @@ components:
 
 locus is a LaTeX document, read by lamplight or by daylight. The page is black at night and white by day, and the interface speaks in Fira Sans in the page's opposite, with IBM Plex Mono for its commands and hints; Knuth's Computer Modern is kept for the work itself, so a paper always looks like a paper against the site around it. Nothing is decorated to look academic. The site is built from what LaTeX already has: `\commands` for navigation, `%` comments for hints, `\tableofcontents`, description lists, rules.
 
-The surface is drawn rather than filled. Boxes are hairline outlines with square corners; where a box needs presence it gets corner marks in its field's color. Only the editor's PDF desk is dotted like graph paper. Color carries meaning, never ornament. The page's opposite (white at night, black by day) means primary text and action, the gray steps rank everything else, and eight hues mark the eight fields wherever a paper appears. Content is there when the page opens: nothing fades or slides in. Motion belongs to the map and to graphs, which bloom and draw themselves in once and hold still for anyone who prefers reduced motion. The plant on `\locus` (and its garden view) is the one illustration on the site, always three-dimensional: points of light at night, points of ink by day.
+The surface is drawn rather than filled. Boxes are hairline outlines with square corners; where a box needs presence it gets corner marks in its field's color. Only the editor's PDF desk is dotted like graph paper. Color carries meaning, never ornament. The page's opposite (white at night, black by day) means primary text and action, the gray steps rank everything else, and eight hues mark the eight fields wherever a paper appears. Content is there when the page opens: nothing fades or slides in. Motion belongs to the map and to graphs, which drift into place once and hold still for anyone who prefers reduced motion. The plant on `\locus` (and its garden view) is the one illustration on the site, always three-dimensional: points of light at night, points of ink by day.
 
 locus rejects the generic vibe-coded SaaS look (gradients, rounded cards, emoji icons) and anything that feels extra or decorative instead of readable. If an element doesn't help someone read, write or find work, it goes.
 
@@ -355,6 +355,18 @@ Cite and build on are for papers only. At rest the icons are `muted`; pointed at
 ### The Calendar (profiles)
 `components/WritingCalendar.tsx`: one square per day for the last year, a column per week, `mon`, `wed`, `fri` down the left and month names along the top in Plex Mono 11px `muted`. A square is the text color (`paper`) at five steps of opacity (none at 9%, then 30%, 50%, 75%, full); no green, no hue. It counts papers published, ideas and comments; drafting days (editor sittings, drafts started or changed) count only on your own profile and are never read for anyone else's. Pointing at or moving onto a square names it in the post row's tooltip ("3 papers on mar 14", "no activity on mar 14"). Under it, one line ("12 contributions in the last year") and a less-to-more key; no streaks, no other stats. On phones it scrolls sideways from this week, with the day names held at the left.
 
+### Graphs (points)
+A graph is drawn the way the plant is: thousands of small points instead of solid lines (`lib/graphs/points.ts`), in the editor's preview, on the paper page, on Discover and in the about demo. Each graph has a style, `points` or `lines`, in its `\look`: new graphs are points; graphs made before points have no style and keep their lines until their author switches; published papers are frozen snapshots and are never redrawn.
+- **Curves** are a dense trail, about 1,500 points a curve, each nudged a little sideways, so the line reads as a stream of dots, not a dotted line. Dashed and dotted lines (envelopes, guides) are quieter rows of evenly spaced points.
+- **Surfaces** are a cloud of about 4,000 points (wire surfaces: rows of points along the mesh), nearer points bigger and brighter, those behind fainter. Drag to turn; a points graph turns slowly by itself until someone takes hold of it, and only while it is on screen.
+- **Data** is a dot per value with a faint flat halo (never a blur); a fit line is a fine gray trail of evenly spaced points. Shaded areas and bars are scattered points, with a close row along each bar's top.
+- **Vector fields** are short streaks that follow the flow, faint at the tail and strong at the head. No arrowheads.
+- **Color.** The first series takes the paper's field color (`fieldHex`, so custom field colors follow); a color the author picked wins. Night: bright points on black that add up like light. Day: darker, stronger points on white with normal blending, nearest on top. A blueprint sheet keeps its chalk.
+- **Seeded.** The jitter comes from the graph's id: the same graph looks the same every time, on screen and in the PDF.
+- **Motion.** Points drift into place over 0.6s the first time a graph appears; nothing for `prefers-reduced-motion`. No loops, no pulsing.
+- **Drawing.** 2D points on a canvas under the svg (axes, numbers and notes stay sharp text); 3D points with WebGL between the box's far sides and its near edges (small previews and browsers without WebGL use a canvas). 20,000 points hold 60fps.
+- **In the PDF** (pgfplots): the same seeded points as `only marks`, round, 0.3pt, in `locusink`: black, or the field's print color when `\design`'s `\graphs` row says so; picked colors stay. At most 1,500 points a 2D graph and 3,000 a 3D one (every n-th, evenly; data dots are never dropped). A 3D graph is seen from the angle its author left it at, its cloud in three layers by nearness, fainter behind. A heavy graph can be exported as a 300 dpi picture instead (`lib/graphs/image.ts`, off by default): it compiles at once but blurs when zoomed.
+
 ## Do's and Don'ts
 
 ### Do:
@@ -395,6 +407,7 @@ Cite and build on are for papers only. At rest the icons are `muted`; pointed at
 - **Don't** box things that don't need a box: a notice, a stat, a quote or an empty state is text on the page. Discover's block strip under each post is the exception.
 - **Don't** write "quiet", "real" or "simply" in UI copy.
 - **Don't** number sections (`§1`, `01`, `1.`). Numbered entries in a real list (the feed's `[1]`, a reading list) stay.
+- **Don't** draw a new graph in solid lines, give points graphs glow or arrowheads, or make their points loop or pulse.
 - **Don't** pulse dots. A still dot and the word ("live") are enough. Loading skeletons may pulse.
 - **Don't** use blurry glows or `backdrop-blur`, on `\create` or anywhere else. Bars over content are solid `ink`.
 - **Don't** bring in Instrument Serif or any face not listed in Typography.

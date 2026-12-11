@@ -11,6 +11,7 @@ import { DISTRIBUTIONS, distributionProblem, histogram, linearFit, probabilityBe
 import { dataXRange, fitRange } from "@/lib/graphs/range";
 import { DEFAULT_VIEW, is3D, viewOf } from "@/lib/graphs/three";
 import { DEFAULT_MOTION, MOTION_LIMITS } from "@/lib/graphs/motion";
+import { isPoints, spins } from "@/lib/graphs/points";
 import {
   GRAPH_LIMITS,
   type BoxPlotSeries,
@@ -121,7 +122,8 @@ const WINDOWS: Partial<Record<Series["kind"], Partial<GraphSpec>>> = {
 };
 
 function newGraph(kind: Series["kind"] = "function"): GraphSpec {
-  return { id: newId(), title: "", xLabel: "$x$", yLabel: "$y$", xMin: -5, xMax: 5, ...WINDOWS[kind], series: [blankSeries(kind, true)] };
+  // New graphs are drawn as points (graphs made before points have no style, and keep their lines).
+  return { id: newId(), title: "", xLabel: "$x$", yLabel: "$y$", xMin: -5, xMax: 5, ...WINDOWS[kind], style: "points", series: [blankSeries(kind, true)] };
 }
 
 // One button that opens a short menu of every kind, grouped. Closes on a pick, a click outside, or Escape.
@@ -1380,7 +1382,7 @@ function GraphEditor({
         <Section name="\notes" summary={notes.length ? `${notes.length} on the graph` : "text and arrows on the graph"}>
           <NotesField notes={notes} onChange={(next) => set({ notes: next.length ? next : undefined })} />
         </Section>
-        <Section name="\motion" summary={[graph.motion ? `a goes from ${graph.motion.from} to ${graph.motion.to} in ${graph.motion.seconds}s` : "", threeD && graph.spin ? "spinning" : ""].filter(Boolean).join(", ") || "still"}>
+        <Section name="\motion" summary={[graph.motion ? `a goes from ${graph.motion.from} to ${graph.motion.to} in ${graph.motion.seconds}s` : "", threeD && spins(graph) ? "spinning" : ""].filter(Boolean).join(", ") || "still"}>
           <div>
             <span className={LABEL}>make it move (write the letter a in any formula: sin(x - a), a*x^2, sin(x + a)*cos(y))</span>
             <Choice options={[{ value: "off", label: "still" }, { value: "on", label: "moving" }]} value={graph.motion ? "on" : "off"} onPick={(v) => set({ motion: v === "on" ? (graph.motion ?? DEFAULT_MOTION) : undefined })} />
@@ -1395,21 +1397,53 @@ function GraphEditor({
           {threeD && (
             <div>
               <span className={LABEL}>turn by itself (until someone takes hold of it)</span>
-              <Choice options={[{ value: "off", label: "off" }, { value: "on", label: "spinning" }]} value={graph.spin ? "on" : "off"} onPick={(v) => set({ spin: v === "on" ? true : undefined })} />
+              <Choice
+                options={[{ value: "off", label: "off" }, { value: "on", label: "spinning" }]}
+                value={spins(graph) ? "on" : "off"}
+                onPick={(v) => set({ spin: isPoints(graph) ? (v === "on" ? undefined : false) : v === "on" ? true : undefined })} // (points graphs spin unless told not to)
+              />
             </div>
           )}
           <span className="font-mono text-[11.5px] text-muted">a sweeps there and back, for as long as you watch. the pdf can&apos;t move: it&apos;s drawn where the sweep ends.</span>
         </Section>
-        <Section name="\look" summary={[graph.look === "blueprint" ? "blueprint" : "", graph.glow ? "glowing (on screen only)" : "crisp"].filter(Boolean).join(", ")}>
+        <Section
+          name="\look"
+          summary={[
+            isPoints(graph) ? "points" : "lines",
+            isPoints(graph) && graph.image ? "a picture in the pdf" : "",
+            graph.look === "blueprint" ? "blueprint" : "",
+            !isPoints(graph) && graph.glow ? "glowing (on screen only)" : "",
+          ]
+            .filter(Boolean)
+            .join(", ")}
+        >
+          <div>
+            <span className={LABEL}>drawn as (points: thousands of small points, like the locus map; lines: solid lines)</span>
+            <Choice
+              options={[{ value: "points", label: "points" }, { value: "lines", label: "lines" }]}
+              value={isPoints(graph) ? "points" : "lines"}
+              onPick={(v) => set({ style: v === "points" ? "points" : "lines", ...(v === "lines" ? { image: undefined } : {}) })}
+            />
+          </div>
+          {isPoints(graph) && (
+            <div>
+              <span className={LABEL}>in the pdf (a picture compiles at once, but blurs when zoomed in: for very heavy graphs)</span>
+              <Choice options={[{ value: "pgf", label: "pgfplots figure" }, { value: "image", label: "picture, 300 dpi" }]} value={graph.image ? "image" : "pgf"} onPick={(v) => set({ image: v === "image" ? true : undefined })} />
+            </div>
+          )}
           <div>
             <span className={LABEL}>style (blueprint: chalk on blue, on screen and in the pdf)</span>
             <Choice options={[{ value: "plain", label: "plain" }, { value: "blueprint", label: "blueprint" }]} value={graph.look === "blueprint" ? "blueprint" : "plain"} onPick={(v) => set({ look: v === "blueprint" ? "blueprint" : undefined })} />
           </div>
-          <div>
-            <span className={LABEL}>glow (on screen only: the pdf stays crisp)</span>
-            <Choice options={[{ value: "off", label: "off" }, { value: "on", label: "on" }]} value={graph.glow ? "on" : "off"} onPick={(v) => set({ glow: v === "on" ? true : undefined })} />
-          </div>
-          <span className="font-mono text-[11.5px] text-muted">each line&apos;s color, thickness and dots are under its own &quot;style&quot;.</span>
+          {!isPoints(graph) && (
+            <div>
+              <span className={LABEL}>glow (on screen only: the pdf stays crisp)</span>
+              <Choice options={[{ value: "off", label: "off" }, { value: "on", label: "on" }]} value={graph.glow ? "on" : "off"} onPick={(v) => set({ glow: v === "on" ? true : undefined })} />
+            </div>
+          )}
+          <span className="font-mono text-[11.5px] text-muted">
+            {isPoints(graph) ? "each series' color is under its own \"style\". in the pdf, points left on the default color take the ink set in \\design." : "each line's color, thickness and dots are under its own \"style\"."}
+          </span>
         </Section>
       </div>
 

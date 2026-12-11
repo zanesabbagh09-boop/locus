@@ -407,8 +407,8 @@ export default function Graph3D({ graph, color: given = "#268bd2", width = 480, 
   }, [graph.xLabel, graph.yLabel, graph.zLabel, dots, compact]);
 
   // Spinning: it turns slowly by itself, and stops for good once you take hold of it. (Points graphs spin
-  // unless the author turned it off.) Only while it's on screen.
-  const spin = spins(graph) && !turned;
+  // unless the author turned it off, except as small previews in a feed.) Only while it's on screen.
+  const spin = spins(graph) && !turned && !(compact && dots);
   useEffect(() => {
     if (!spin || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     let frame = 0;
