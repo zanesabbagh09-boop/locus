@@ -15,7 +15,7 @@ import { useTheme } from "@/lib/useTheme";
 import { crestOf } from "@/lib/profile/crest";
 import { loadLocus, type LocusData } from "@/lib/locus/data";
 import LoadError from "@/components/LoadError";
-import { buildLocus, colorize, COLOR_BY, FORM, KINDS, LAYOUTS, PLACES, THREAD, type ColorBy, type Entity, type Kind, type Layout } from "@/lib/locus/build";
+import { buildLocus, colorize, COLOR_BY, FORM, KINDS, SHOWN_KINDS, LAYOUTS, PLACES, THREAD, type ColorBy, type Entity, type Kind, type Layout } from "@/lib/locus/build";
 import { constellationName, constellationOf, pathBetween } from "@/lib/locus/graph";
 import { tourOf, type TourStop } from "@/lib/locus/tour";
 import { composePoster, saveCanvas } from "@/lib/locus/poster";
@@ -410,7 +410,7 @@ export default function LocusPage() {
         title: "the locus of everything.",
         line: `${now >= 1 ? longDate(model.span[1]) : `as it was on ${longDate(dayShown)}`}  ·  seen from az ${shot.az.toFixed(0)}°, el ${shot.el.toFixed(0)}°  ·  ${LAYOUTS.find((l) => l.key === layout)?.label}`,
         fields: FIELDS.map((f) => ({ name: f.toLowerCase(), color: fieldHex(f), count: fieldCounts[f] })),
-        kinds: KINDS.filter((k) => model.counts[k.key] > 0 || k.key === "paper").map((k) => ({ label: k.label, color: k.color, count: model.counts[k.key] })),
+        kinds: SHOWN_KINDS.filter((k) => model.counts[k.key] > 0 || k.key === "paper").map((k) => ({ label: k.label, color: k.color, count: model.counts[k.key] })),
         foot: `${made.toLocaleString()} ${made === 1 ? "thing" : "things"} by ${people} ${people === 1 ? "person" : "people"}`,
       });
       await saveCanvas(poster, `locus-${isoDay(now >= 1 ? model.span[1] : dayShown)}.png`);
@@ -569,7 +569,7 @@ export default function LocusPage() {
                 </div>
                 <p className={`mt-3.5 ${HEAD}`}>show</p>
                 <ul className="mt-1.5 flex flex-col gap-0.5">
-                  {[...KINDS.map((k) => ({ key: k.key as string, label: k.label, part: k.part, color: k.color, count: model.counts[k.key as Kind] })), { key: "thread", label: "threads", part: "what joins them", color: "#93a1a1", count: null }, { key: "form", label: "the form", part: "the faint dust", color: "#586e75", count: null }].map((k) => (
+                  {[...SHOWN_KINDS.map((k) => ({ key: k.key as string, label: k.label, part: k.part, color: k.color, count: model.counts[k.key as Kind] })), { key: "thread", label: "threads", part: "what joins them", color: "#93a1a1", count: null }, { key: "form", label: "the form", part: "the faint dust", color: "#586e75", count: null }].map((k) => (
                     <li key={k.key}>
                       <button type="button" role="switch" aria-checked={!hidden.has(k.key)} onClick={() => toggle(k.key)} title={`${k.label}: ${k.part}`} className={`flex w-full items-center gap-2 py-0.5 text-left font-mono text-[11.5px] transition-opacity ${hidden.has(k.key) ? "opacity-35" : ""}`}>
                         <span className="h-2 w-2 shrink-0 rounded-full" style={{ background: dot(k.color) }} />
@@ -796,7 +796,7 @@ export default function LocusPage() {
                 {(colorBy === "field"
                   ? FIELDS.map((f) => ({ key: f as string, label: f.toLowerCase(), color: fieldHex(f), count: fieldCounts[f], on: isolate === f, press: () => setIsolate(isolate === f ? null : f) }))
                   : colorBy === "kind"
-                    ? KINDS.map((k) => ({ key: k.key as string, label: k.label, color: k.color, count: model.counts[k.key], on: false, press: () => toggle(k.key) }))
+                    ? SHOWN_KINDS.map((k) => ({ key: k.key as string, label: k.label, color: k.color, count: model.counts[k.key], on: false, press: () => toggle(k.key) }))
                     : topPeople.map((e) => ({ key: e.id, label: e.title, color: crestOf(e.authorId ?? "").outer, count: e.links.length, on: selected === e.i, press: () => pick(e.i, true) }))
                 ).map((row) => (
                   <li key={row.key}>

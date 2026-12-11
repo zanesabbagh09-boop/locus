@@ -12,6 +12,7 @@ import { loadLocus, type LocusData } from "@/lib/locus/data";
 import LoadError from "@/components/LoadError";
 import Waiting from "@/components/Waiting";
 import { familyTree, type Kin } from "@/lib/locus/lineage";
+import { FEATURES } from "@/lib/features";
 
 // \lineage: a paper's family tree. Above it, what it stands on (the papers it cites, a problem it settled),
 // one generation to a row, oldest at the top; below it, what grew from it (the papers that cite it, the
@@ -117,8 +118,8 @@ function Content() {
               </div>
             </div>
             <div className={`mt-6 flex flex-col gap-1 ${HINT}`}>
-              <p>% read it downward: each row is a generation. solid cards are papers; dashed ones are ideas and problems.</p>
-              {ancestors === 0 && <p>% it stands on nothing here yet: a paper it cites that&apos;s also on locus, or a problem it settles, would appear above it.</p>}
+              <p>% read it downward: each row is a generation. solid cards are papers; dashed ones are ideas{FEATURES.problems ? " and problems" : ""}.</p>
+              {ancestors === 0 && <p>% it stands on nothing here yet: a paper it cites that&apos;s also on locus{FEATURES.problems ? ", or a problem it settles," : ""} would appear above it.</p>}
               {descendants === 0 && <p>% nothing has grown from it yet: cite it, or share an idea that builds on it, and it appears below.</p>}
             </div>
           </>

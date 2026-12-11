@@ -1,6 +1,7 @@
 import Link from "next/link";
 import Wordmark from "@/components/Wordmark";
 import { CONTACT_EMAIL } from "@/lib/site";
+import { FEATURES } from "@/lib/features";
 
 const LINK = "font-mono text-sm text-muted underline underline-offset-4 hover:text-paper";
 
@@ -14,9 +15,11 @@ export default function SiteFooter() {
         <span className="text-sm text-soft">research. ideas. discovery.</span>
 
         <div className="flex flex-wrap gap-x-6 gap-y-2">
-          <Link href="/gazette" title="This week on locus" className={LINK}>
-            \gazette
-          </Link>
+          {FEATURES.gazette && (
+            <Link href="/gazette" title="This week on locus" className={LINK}>
+              \gazette
+            </Link>
+          )}
           <Link href="/lists" title="Reading lists" className={LINK}>
             \lists
           </Link>

@@ -10,6 +10,7 @@ import { endorsementsFor, postKey } from "@/lib/social/endorse";
 import { listAcceptedPapers, listJournals, type Journal, type JournalPaper } from "@/lib/social/journals";
 import { listAllMarginNotes } from "@/lib/social/margin";
 import { listProblems, type Problem } from "@/lib/social/problems";
+import { FEATURES } from "@/lib/features";
 import { listAllReports } from "@/lib/social/referee";
 import type { Verdict } from "@/lib/social/referee";
 import { listAllSessions } from "@/lib/social/sessions";
@@ -104,10 +105,11 @@ export async function readLocus(): Promise<LocusData> {
       pages((before) => listIdeas(undefined, before), IDEAS_PAGE, (i) => i.createdAt),
       [] as Idea[],
     ),
-    or(listProblems(), null),
-    or(listCredences(), null),
-    or(listJournals(), null),
-    or(listAcceptedPapers(), []),
+    // (a part that's switched off in lib/features.ts isn't read, so it's nowhere on the map)
+    FEATURES.problems ? or(listProblems(), null) : null,
+    FEATURES.problems ? or(listCredences(), null) : null,
+    FEATURES.journals ? or(listJournals(), null) : null,
+    FEATURES.journals ? or(listAcceptedPapers(), []) : [],
     or(listAllReports(), []),
     or(listAllMarginNotes(), []),
     or(listAllSessions(), []),

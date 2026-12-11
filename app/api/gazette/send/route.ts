@@ -2,6 +2,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { gazetteEmail, gazetteOf, weekBefore, weekOf } from "@/lib/gazette";
 import { loadLocus } from "@/lib/locus/data";
 import { SITE_URL } from "@/lib/site";
+import { FEATURES } from "@/lib/features";
 
 // The Monday timer (vercel.json) calls this: it writes last week's issue of the gazette and emails it to
 // everyone on the list (supabase/migrations/20261205000000_gazette.sql), once. A quiet week isn't sent. Each email ends with that
@@ -13,6 +14,8 @@ const say = (status: number, body: Record<string, unknown>) => Response.json(bod
 const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/"/g, "&quot;");
 
 export async function GET(request: Request) {
+  // Paused while the gazette is switched off (lib/features.ts): nobody is emailed about a page they can't open.
+  if (!FEATURES.gazette) return say(200, { sent: 0, why: "the gazette is switched off (lib/features.ts)" });
   const secret = process.env.CRON_SECRET;
   const missing = [!process.env.RESEND_API_KEY && "RESEND_API_KEY", !process.env.SUPABASE_SERVICE_ROLE_KEY && "SUPABASE_SERVICE_ROLE_KEY", !secret && "CRON_SECRET"].filter(Boolean);
   if (missing.length > 0) return say(503, { sent: 0, why: `not set up: ${missing.join(", ")} missing on the host` });

@@ -26,6 +26,7 @@ import { commentCountsFor } from "@/lib/social/comments";
 import { endorsementsFor, postKey } from "@/lib/social/endorse";
 import { listFollowers, listFollowing } from "@/lib/social/follow";
 import { createClient } from "@/lib/supabase/client";
+import { FEATURES } from "@/lib/features";
 
 // Someone's page. Who they are (photo, name, bio, where they work, where they are, their site and ORCID),
 // what they've done here in numbers, a flower of the fields they work in (click a petal to see just that
@@ -143,7 +144,7 @@ function ProfileContent() {
   // The journals they edit.
   const [edits, setEdits] = useState<Journal[]>([]);
   useEffect(() => {
-    if (!valid) return;
+    if (!valid || !FEATURES.journals) return;
     let cancelled = false;
     journalsEditedBy(id)
       .then((list) => !cancelled && setEdits(list))

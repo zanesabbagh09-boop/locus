@@ -1,5 +1,6 @@
 "use client";
 
+import { FEATURES } from "@/lib/features";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import CrestMark from "@/components/Crest";
@@ -23,9 +24,9 @@ const PLACES: Record<string, string> = {
   map: "/locus",
   book: "/book",
   thebook: "/book",
-  problems: "/problems",
-  journals: "/journals",
-  gazette: "/gazette",
+  ...(FEATURES.problems ? { problems: "/problems" } : {}),
+  ...(FEATURES.journals ? { journals: "/journals" } : {}),
+  ...(FEATURES.gazette ? { gazette: "/gazette" } : {}),
   garden: "/garden",
   lists: "/lists",
   tour: "/locus?tour=1",
@@ -99,10 +100,10 @@ export default function CommandLine() {
       { name: "idea", what: "share an idea or a question", run: () => go("/publish") },
       { name: "locus", what: "the map of everything, as one plant", run: () => go("/locus") },
       { name: "thebook", what: "the theorems readers have upvoted", run: () => go("/book") },
-      { name: "problems", what: "the wall of open problems", run: () => go("/problems") },
-      { name: "journals", what: "journals founded here", run: () => go("/journals") },
+      ...(FEATURES.problems ? [{ name: "problems", what: "the wall of open problems", run: () => go("/problems") }] : []),
+      ...(FEATURES.journals ? [{ name: "journals", what: "journals founded here", run: () => go("/journals") }] : []),
       { name: "tour", what: "a walk round the map of everything", run: () => go("/locus?tour=1") },
-      { name: "gazette", what: "this week on locus, as a paper", run: () => go("/gazette") },
+      ...(FEATURES.gazette ? [{ name: "gazette", what: "this week on locus, as a paper", run: () => go("/gazette") }] : []),
       { name: "garden", what: "everyone's own plant, in one garden", run: () => go("/garden") },
       { name: "lists", what: "reading lists: papers in order", run: () => go("/lists") },
       { name: "library", what: "your documents", run: () => go("/library") },

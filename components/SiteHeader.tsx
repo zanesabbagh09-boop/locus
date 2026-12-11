@@ -5,25 +5,26 @@ import LocusMark from "@/components/LocusMark";
 import ThemeToggle from "@/components/ThemeToggle";
 import NotificationsLink from "@/components/NotificationsLink";
 import { SidebarBloom, SidebarRecent } from "@/components/SidebarExtras";
+import { FEATURES, type Feature } from "@/lib/features";
 // What a page can say it is, so the sidebar can show where you are.
 export type NavKey = "discover" | "paper" | "book" | "problems" | "journals" | "lists" | "gazette" | "locus" | "garden" | "write" | "library" | "templates" | "about" | "settings" | "profile" | "notifications";
 
 // locus is three things: what's been made (\discover), all of it as one map (\locus), and making it (\write).
 // Everything else is a room off one of them, and shows under it while you're there.
-type Room = { key: NavKey; label: string; href: string };
+type Room = { key: NavKey; label: string; href: string; feature?: Feature }; // feature: shown only while it's on (lib/features.ts)
 const PILLARS: { key: "discover" | "locus" | "write"; label: string; href: string; rooms: Room[]; also?: NavKey[] }[] = [
   {
     key: "discover",
     label: "\\discover",
     href: "/",
-    rooms: [
+    rooms: ([
       { key: "discover", label: "the feed", href: "/" },
       { key: "book", label: "the book", href: "/book" },
-      { key: "problems", label: "problems", href: "/problems" },
-      { key: "journals", label: "journals", href: "/journals" },
+      { key: "problems", label: "problems", href: "/problems", feature: "problems" },
+      { key: "journals", label: "journals", href: "/journals", feature: "journals" },
       { key: "lists", label: "reading lists", href: "/lists" },
-      { key: "gazette", label: "the gazette", href: "/gazette" },
-    ],
+      { key: "gazette", label: "the gazette", href: "/gazette", feature: "gazette" },
+    ] satisfies Room[] as Room[]).filter((room) => !room.feature || FEATURES[room.feature]),
     also: ["paper"], // reading a paper, a field's page: in \discover, but in none of its rooms
   },
   {

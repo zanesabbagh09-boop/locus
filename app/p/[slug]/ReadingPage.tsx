@@ -265,9 +265,10 @@ function Paper({
     listCitedBy(p.slug)
       .then((list) => !cancelled && setCitedBy(list))
       .catch(() => {});
-    journalsOfPaper(p.id)
-      .then((list) => !cancelled && setInJournals(list))
-      .catch(() => {});
+    if (FEATURES.journals)
+      journalsOfPaper(p.id)
+        .then((list) => !cancelled && setInJournals(list))
+        .catch(() => {});
     return () => {
       cancelled = true;
     };

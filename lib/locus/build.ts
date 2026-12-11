@@ -13,6 +13,7 @@ import { crestOf, seedOf } from "@/lib/profile/crest";
 import { isNamed, resultName } from "@/lib/publications/book";
 import { postKey } from "@/lib/social/endorse";
 import { PROBLEM_COLORS } from "@/lib/social/problems";
+import { FEATURES } from "@/lib/features";
 import { VERDICTS } from "@/lib/social/referee";
 import type { Credence } from "@/lib/social/credence";
 import type { LocusData } from "./data";
@@ -41,6 +42,9 @@ export const KINDS: { key: Kind; label: string; part: string; color: string }[] 
   { key: "sitting", label: "sittings", part: "rings", color: "#9c7f3c" },
   { key: "list", label: "reading lists", part: "vines", color: "#9fd3a0" },
 ];
+// The kinds a visitor can see listed (legend, "show"): a part switched off in lib/features.ts isn't on the map at all.
+// (KINDS itself keeps every kind, so the colors and positions stay in step with the shader.)
+export const SHOWN_KINDS = KINDS.filter((k) => (k.key !== "problem" || FEATURES.problems) && (k.key !== "journal" || FEATURES.journals));
 const K = Object.fromEntries(KINDS.map((k, i) => [k.key, i])) as Record<Kind, number>;
 export const THREAD = KINDS.length; // a thread between two things
 export const FORM = KINDS.length + 1; // the plant's own shape (nobody's)

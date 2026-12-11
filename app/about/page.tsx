@@ -10,6 +10,7 @@ import CompileDemo from "@/components/about/CompileDemo";
 import DesignDemo from "@/components/about/DesignDemo";
 import GraphDemo from "@/components/about/GraphDemo";
 import { SITE_NAME } from "@/lib/site";
+import { FEATURES } from "@/lib/features";
 import { ebGaramond, firaSans } from "./typefaces";
 
 const DESCRIPTION =
@@ -55,9 +56,10 @@ const SECTIONS = [
   { id: "questions", cmd: "\\faq", title: "questions" },
 ];
 
-// The rooms: what each is, in a line. [command, where it lives (if it has a page), what it is]
-const ROOMS: [string, string | null, string][] = [
-  ["\\locus", "/locus", "the locus of everything: every paper, theorem, idea, problem, journal and person as one map, drawn as a single plant of light. turn it, search it, watch it grow."],
+// The rooms: what each is, in a line. [command, where it lives (if it has a page), what it is]. A room whose part is
+// switched off (lib/features.ts) isn't listed.
+const ALL_ROOMS: [string, string | null, string][] = [
+  ["\\locus", "/locus", "the locus of everything: every paper, theorem, idea and person as one map, drawn as a single plant of light. turn it, search it, watch it grow."],
   ["\\thebook", "/book", "every theorem published here that a reader has upvoted, a chapter for each field. a result others build on earns its author's name."],
   ["\\problems", "/problems", "things people can state but can't settle. each gets a number and keeps it. settle one in a paper and the paper goes on it."],
   ["\\replay", null, "any paper can be played back: its source types itself on the left while the page typesets on the right. the button is on every paper."],
@@ -70,14 +72,17 @@ const ROOMS: [string, string | null, string][] = [
   ["\\proofmap", null, "every paper shows a map of its own results: which lemma each theorem leans on, drawn from the paper's source."],
   ["\\present", null, "any paper is a talk: full screen, arrow keys, a clock, a laser pointer. half a page at a time, big enough for a room."],
   ["\\cite", null, "papers here cite each other. import a result from another paper into yours with its citation, and that paper lists yours under cited by."],
-  ["\\honors", null, "what you've earned, the way an academy records it: a first paper, a named result, a settled problem. each with a certificate."],
+  ["\\honors", null, "what you've earned, the way an academy records it: a first paper, a named result, a page in the book. each with a certificate."],
   ["\\number", null, "papers are numbered in the order they were published, like a journal's. the number is in the masthead and in the citation."],
   ["\\tour", "/locus?tour=1", "a walk round the map of everything, root to petal, stopping at what stands out. on the map you can also ask for a thing's constellation, a path between two things, or a poster of the view."],
   ["\\lineage", null, "every paper has a family tree: what it stands on above it, what grew from it below."],
-  ["\\field", "/f/mathematics", "each field has a page of its own: its petal, its papers, its open problems, its journals, its people."],
+  ["\\field", "/f/mathematics", "each field has a page of its own: its papers, its ideas and the people writing in it."],
   ["\\gazette", "/gazette", "one week on locus as an issue of a paper, set like the front of an old journal. the site writes it; any past week has its own."],
   ["\\lists", "/lists", "reading lists: papers in the order they should be read, each with a line on why. on the map, a list is a vine from paper to paper."],
 ];
+
+const HIDDEN = new Set([!FEATURES.problems && "/problems", !FEATURES.journals && "/journals", !FEATURES.gazette && "/gazette"].filter(Boolean));
+const ROOMS = ALL_ROOMS.filter(([, href]) => !href || !HIDDEN.has(href));
 
 const LEAD = "mt-6 max-w-[65ch] text-[18px] leading-8 text-soft";
 // A visible ring for keyboard users, in the accent, on every link and toggle here.

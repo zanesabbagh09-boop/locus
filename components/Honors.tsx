@@ -11,6 +11,7 @@ import { postKey } from "@/lib/social/endorse";
 import { journalsEditedBy } from "@/lib/social/journals";
 import { listProblems } from "@/lib/social/problems";
 import { countReportsBy } from "@/lib/social/referee";
+import { FEATURES } from "@/lib/features";
 
 // \honors: what someone has earned here, the way an academy records it. Not points: each honor is a fact
 // (a first paper, a named result, a settled problem, a journal founded) with a certificate you can keep.
@@ -122,7 +123,7 @@ export default function Honors({
   useEffect(() => {
     let cancelled = false;
     (async () => {
-      const [builds, problems, journals, reports] = await Promise.all([buildCounts().catch(() => ({}) as Record<string, number>), listProblems().catch(() => null), journalsEditedBy(userId).catch(() => []), countReportsBy(userId).catch(() => 0)]);
+      const [builds, problems, journals, reports] = await Promise.all([buildCounts().catch(() => ({}) as Record<string, number>), FEATURES.problems ? listProblems().catch(() => null) : null, FEATURES.journals ? journalsEditedBy(userId).catch(() => []) : [], countReportsBy(userId).catch(() => 0)]);
       if (cancelled) return;
       const ids = new Set(paperIds.split(","));
       setExtra({
@@ -158,9 +159,14 @@ export default function Honors({
         when: named?.publishedAt,
       },
       { key: "cited", title: "Cited", why: "for a paper another paper here cites", earned: citations >= 1 },
-      { key: "poser", title: "Poser of Problems", why: "for stating a problem nobody had settled", earned: (extra?.posed ?? 0) >= 1 },
-      { key: "settler", title: "A Problem Settled", why: extra?.settled ? `for settling Problem ${extra.settled}` : "for settling an open problem in a paper", earned: !!extra?.settled },
-      { key: "editor", title: "Editor", why: extra?.journal ? `for founding ${extra.journal}` : "for founding a journal", earned: !!extra?.journal },
+      // (the problem and journal honors only while those parts are on: lib/features.ts)
+      ...(FEATURES.problems
+        ? [
+            { key: "poser", title: "Poser of Problems", why: "for stating a problem nobody had settled", earned: (extra?.posed ?? 0) >= 1 },
+            { key: "settler", title: "A Problem Settled", why: extra?.settled ? `for settling Problem ${extra.settled}` : "for settling an open problem in a paper", earned: !!extra?.settled },
+          ]
+        : []),
+      ...(FEATURES.journals ? [{ key: "editor", title: "Editor", why: extra?.journal ? `for founding ${extra.journal}` : "for founding a journal", earned: !!extra?.journal }] : []),
       { key: "referee", title: "Referee", why: "for refereeing a paper", earned: (extra?.reports ?? 0) >= 1 },
       { key: "ten-sittings", title: "Ten Sittings", why: "for ten sittings by candlelight", earned: rings >= 10 },
       { key: "fifty-sittings", title: "Fifty Sittings", why: "for fifty sittings by candlelight", earned: rings >= 50 },

@@ -15,6 +15,7 @@ import { buildCounts } from "@/lib/ideas";
 import { endorsementsFor, postKey } from "@/lib/social/endorse";
 import { FIELDS, fieldColor } from "@/lib/fields";
 import { NAMED_AFTER, UPRIGHT, isNamed, resultName } from "@/lib/publications/book";
+import { FEATURES } from "@/lib/features";
 
 // The Book. Paul Erdős spoke of a book that holds the perfect proof of every theorem. This is locus's:
 // every theorem stated in a published paper is a candidate; the ones readers have upvoted are in, a chapter
@@ -256,7 +257,7 @@ export default function BookPage() {
           </section>
         )}
         {/* the problems that have been settled: both names on each */}
-        {entries && field === null && <SettledLedger className="mt-16" />}
+        {FEATURES.problems && entries && field === null && <SettledLedger className="mt-16" />}
       </section>
       <SiteFooter />
     </main>

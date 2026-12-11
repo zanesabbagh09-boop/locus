@@ -16,6 +16,7 @@ import LoadError from "@/components/LoadError";
 import Waiting from "@/components/Waiting";
 import { PROBLEM_COLORS } from "@/lib/social/problems";
 import { hueVar } from "@/lib/locus/dayColor";
+import { FEATURES } from "@/lib/features";
 
 // A field's own page (/f/mathematics): its petal on the plant of everything, lit; what's been published in
 // it (the most upvoted, the newest); its open problems; its journals and who edits them; who writes in it.
@@ -117,15 +118,15 @@ function Content() {
         {data === null && <LoadError what="this field" onRetry={retry} />}
         {view && (
           <>
-            <dl className="grid grid-cols-2 gap-px border border-rule bg-rule sm:grid-cols-5">
+            <dl className={`grid grid-cols-2 gap-px border border-rule bg-rule ${FEATURES.problems && FEATURES.journals ? "sm:grid-cols-5" : FEATURES.problems || FEATURES.journals ? "sm:grid-cols-4" : "sm:grid-cols-3"}`}>
               {(
                 [
                   [view.papers.length, view.papers.length === 1 ? "paper" : "papers"],
                   [view.theorems, view.theorems === 1 ? "theorem" : "theorems"],
                   [view.ideas, view.ideas === 1 ? "idea" : "ideas"],
-                  [open.length, open.length === 1 ? "open problem" : "open problems"],
-                  [view.journals.length, view.journals.length === 1 ? "journal" : "journals"],
-                ] as [number, string][]
+                  FEATURES.problems && [open.length, open.length === 1 ? "open problem" : "open problems"],
+                  FEATURES.journals && [view.journals.length, view.journals.length === 1 ? "journal" : "journals"],
+                ].filter(Boolean) as [number, string][]
               ).map(([n, label]) => (
                 <div key={label} className="bg-ink px-4 py-3.5">
                   <dd className="text-[28px] leading-none text-paper">{n}</dd>
@@ -172,6 +173,7 @@ function Content() {
                 </section>
               ))}
 
+              {FEATURES.problems && (
               <section aria-label="problems">
                 <h2 className={H2}>{"\\problems"}</h2>
                 {view.problems.length === 0 ? (
@@ -198,8 +200,11 @@ function Content() {
                   </ol>
                 )}
               </section>
+              )}
 
-              <section aria-label="journals and people">
+              <section aria-label={FEATURES.journals ? "journals and people" : "people"}>
+                {FEATURES.journals && (
+                  <>
                 <h2 className={H2}>{"\\journals"}</h2>
                 {view.journals.length === 0 ? (
                   <p className={`mt-3 ${HINT}`}>
@@ -222,7 +227,9 @@ function Content() {
                     ))}
                   </ul>
                 )}
-                <h2 className={`mt-9 ${H2}`}>{"\\people"}</h2>
+                  </>
+                )}
+                <h2 className={`${FEATURES.journals ? "mt-9 " : ""}${H2}`}>{"\\people"}</h2>
                 {view.people.length === 0 ? (
                   <p className={`mt-3 ${HINT}`}>% nobody has published in this field yet.</p>
                 ) : (

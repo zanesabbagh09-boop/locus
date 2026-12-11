@@ -25,6 +25,7 @@ import { myFollowees } from "@/lib/social/follow";
 import { mySaves, setSaved } from "@/lib/social/saves";
 import { listProblems, type ProblemStatus } from "@/lib/social/problems";
 import { controversy, endorsementsFor, postKey, setVote, type EndorseState, type PostKind, type Vote } from "@/lib/social/endorse";
+import { FEATURES } from "@/lib/features";
 
 // One feed, two kinds of item.
 type FeedItem =
@@ -108,6 +109,7 @@ export default function Home() {
   const [followees, setFollowees] = useState<Set<string>>(new Set());
   const [problems, setProblems] = useState<Record<string, { no: number; status: ProblemStatus }>>({}); // ideas posed as open problems, by idea id
   useEffect(() => {
+    if (!FEATURES.problems) return; // (switched off: ideas carry no problem stamp)
     listProblems()
       .then((list) => setProblems(Object.fromEntries((list ?? []).map((p) => [p.ideaId, { no: p.no, status: p.status }]))))
       .catch(() => {});

@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
+import { notFound } from "next/navigation";
 import GazettePage from "../GazettePage";
+import { FEATURES } from "@/lib/features";
 import DynamicMarker from "@/components/DynamicMarker";
 
 // One week's issue of the Locus Gazette (/gazette/2026-w49).
@@ -10,6 +12,7 @@ export async function generateMetadata({ params }: { params: Promise<{ week: str
 }
 
 export default function Page() {
+  if (!FEATURES.gazette) notFound(); // switched off (lib/features.ts)
   return (
     <>
       <GazettePage />

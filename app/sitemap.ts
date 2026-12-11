@@ -1,3 +1,4 @@
+import { FEATURES } from "@/lib/features";
 import type { MetadataRoute } from "next";
 import { connection } from "next/server";
 import { listPaperLinks } from "@/lib/publications/server";
@@ -22,9 +23,9 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { url: `${SITE_URL}/templates`, changeFrequency: "monthly", priority: 0.5 },
     { url: `${SITE_URL}/locus`, changeFrequency: "daily", priority: 0.8 },
     { url: `${SITE_URL}/book`, changeFrequency: "daily", priority: 0.7 },
-    { url: `${SITE_URL}/problems`, changeFrequency: "daily", priority: 0.7 },
-    { url: `${SITE_URL}/journals`, changeFrequency: "daily", priority: 0.6 },
-    { url: `${SITE_URL}/gazette`, changeFrequency: "weekly", priority: 0.6 },
+    ...(FEATURES.problems ? [{ url: `${SITE_URL}/problems`, changeFrequency: "daily" as const, priority: 0.7 }] : []),
+    ...(FEATURES.journals ? [{ url: `${SITE_URL}/journals`, changeFrequency: "daily" as const, priority: 0.6 }] : []),
+    ...(FEATURES.gazette ? [{ url: `${SITE_URL}/gazette`, changeFrequency: "weekly" as const, priority: 0.6 }] : []),
     { url: `${SITE_URL}/garden`, changeFrequency: "daily", priority: 0.6 },
     { url: `${SITE_URL}/lists`, changeFrequency: "daily", priority: 0.5 },
     ...FIELDS.map((f) => ({ url: `${SITE_URL}/f/${fieldSlug(f)}`, changeFrequency: "daily" as const, priority: 0.6 })),
