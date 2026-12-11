@@ -239,6 +239,55 @@ const paper = (id, extra = "") =>
   await db.close();
 }
 
+// 3. Deleting an account: everything of A's goes (papers included), B's own things stay. -----------------------
+{
+  const db = await build();
+  const IDEA_A = "00000000-0000-4000-8000-0000000000e1";
+  const IDEA_B = "00000000-0000-4000-8000-0000000000e2";
+  await as(db, A, paper(PAPER));
+  await as(db, B, paper(PAPER_B));
+  await as(db, A, `insert into ideas (id, author_name, field, body) values ('${IDEA_A}', 'A', 'physics', 'mine')`);
+  await as(db, B, `insert into ideas (id, author_name, field, body, builds_on) values ('${IDEA_B}', 'B', 'physics', 'building on A', '${PAPER}')`);
+  await as(db, A, `insert into documents (id, source) values (gen_random_uuid(), 'secret')`);
+  await as(db, B, `insert into documents (id, source) values (gen_random_uuid(), 'B draft')`);
+  await as(db, A, `insert into profiles (id, display_name) values ('${A}', 'A')`);
+  await as(db, B, `insert into comments (kind, target_id, body) values ('paper', '${PAPER}', 'B on A''s paper')`);
+  await as(db, B, `insert into comments (kind, target_id, body) values ('paper', '${PAPER_B}', 'B on B''s paper')`);
+  await as(db, A, `insert into comments (kind, target_id, body) values ('paper', '${PAPER_B}', 'A on B''s paper')`);
+  await as(db, B, `insert into endorsements (user_id, kind, target_id, value) values ('${B}', 'paper', '${PAPER}', 1)`);
+  await as(db, A, `insert into endorsements (user_id, kind, target_id, value) values ('${A}', 'paper', '${PAPER_B}', 1)`);
+  await as(db, B, `insert into saves (kind, target_id) values ('paper', '${PAPER}')`);
+  await as(db, A, `insert into follows (followee_id) values ('${B}')`);
+  await as(db, B, `insert into follows (followee_id) values ('${A}')`);
+  await as(db, A, `insert into reports (kind, target_id) values ('idea', '${IDEA_B}')`);
+  await as(db, B, `insert into margin_notes (publication_id, author_name, page, y, body) values ('${PAPER}', 'B', 1, 0.5, 'note on A')`);
+
+  await refused("delete account: a signed-in person can't call it directly", tryAs(db, B, `select delete_account('${A}')`));
+  await allowed("delete account: the site (service role) deletes A", tryAs(db, "service", `select delete_account('${A}')`));
+  const count = async (sql) => (await db.query(sql)).rows[0].n;
+  check("delete account: A's papers, ideas, drafts and profile are gone",
+    (await count(`select count(*)::int n from publications where author_id = '${A}'`)) === 0 &&
+    (await count(`select count(*)::int n from ideas where author_id = '${A}'`)) === 0 &&
+    (await count(`select count(*)::int n from documents where owner_id = '${A}'`)) === 0 &&
+    (await count(`select count(*)::int n from profiles where id = '${A}'`)) === 0);
+  check("delete account: A's comments, votes, follows and reports are gone",
+    (await count(`select count(*)::int n from comments where author_id = '${A}'`)) === 0 &&
+    (await count(`select count(*)::int n from endorsements where user_id = '${A}'`)) === 0 &&
+    (await count(`select count(*)::int n from follows where follower_id = '${A}' or followee_id = '${A}'`)) === 0 &&
+    (await count(`select count(*)::int n from reports`)) === 0);
+  check("delete account: what B left on A's paper goes with it (comment, vote, bookmark, margin note)",
+    (await count(`select count(*)::int n from comments where target_id = '${PAPER}'`)) === 0 &&
+    (await count(`select count(*)::int n from endorsements where target_id = '${PAPER}'`)) === 0 &&
+    (await count(`select count(*)::int n from saves`)) === 0 &&
+    (await count(`select count(*)::int n from margin_notes`)) === 0);
+  check("delete account: B's own paper, comment, draft and idea stay (the idea no longer builds on A's paper)",
+    (await count(`select count(*)::int n from publications where author_id = '${B}'`)) === 1 &&
+    (await count(`select count(*)::int n from comments where author_id = '${B}'`)) === 1 &&
+    (await count(`select count(*)::int n from documents where owner_id = '${B}'`)) === 1 &&
+    (await count(`select count(*)::int n from ideas where id = '${IDEA_B}' and builds_on is null`)) === 1);
+  await db.close();
+}
+
 console.log(`database checks: ${passed} passed, ${failed.length} failed`);
 for (const f of failed) console.log(`  ✗ ${f}`);
 process.exit(failed.length ? 1 : 0);

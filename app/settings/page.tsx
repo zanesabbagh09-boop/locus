@@ -9,8 +9,8 @@ import { StepFlower } from "@/components/Petals";
 import FieldColorsSettings from "@/components/FieldColorsSettings";
 import { BUTTON, ERROR, HINT, LABEL, PRIMARY, SMALL } from "@/components/panelUi";
 import { createClient } from "@/lib/supabase/client";
-import { documentStore } from "@/lib/documents";
-import { documentsZip } from "@/lib/documents/exportZip";
+import { exportMyWork } from "@/lib/account/export";
+import { CONFIRM_DELETE, deleteMyAccount } from "@/lib/account/delete";
 import { cleanDetails, getMyProfile, removeMyAvatar, setMyAvatar, setMyBio, setMyDetails, setMyName, type MyProfile, type ProfileDetails } from "@/lib/profile/avatar";
 import { setEditorPrefs, useEditorPrefs, type EditorPrefs } from "@/lib/editorPrefs";
 import { followSystem, setTheme, useChosenTheme, useTheme, type Theme } from "@/lib/useTheme";
@@ -25,19 +25,21 @@ const FIELD =
 const NO_DETAILS: ProfileDetails = { affiliation: "", location: "", website: "", orcid: "" };
 
 // One group of settings, headed like LaTeX: \editor % what it's for.
-// Every document you have, as a .zip of .tex files (and .bib for references), downloaded here. Signed in, that's
-// your account's; signed out, the ones kept in this browser. Your work is always yours to take.
-function ExportDocuments() {
+// \export: everything you've written, as one .zip, gathered in this browser (lib/account/export.ts). Signed in:
+// your drafts with their images and references, every paper you've published with its PDF and versions, and your
+// account, profile, ideas and comments. Signed out: the drafts kept in this browser. Your work is always yours to take.
+function ExportWork() {
   const [state, setState] = useState<"idle" | "busy" | "empty" | "failed">("idle");
+  const [step, setStep] = useState("");
   async function download() {
     setState("busy");
     try {
-      const docs = await documentStore.list();
-      if (docs.length === 0) return setState("empty");
-      const url = URL.createObjectURL(documentsZip(docs));
+      const { blob, count } = await exportMyWork(setStep);
+      if (count === 0) return setState("empty");
+      const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
       a.href = url;
-      a.download = `locus-documents-${new Date().toISOString().slice(0, 10)}.zip`;
+      a.download = `locus-${new Date().toISOString().slice(0, 10)}.zip`;
       a.click();
       window.setTimeout(() => URL.revokeObjectURL(url), 10_000);
       setState("idle");
@@ -48,11 +50,82 @@ function ExportDocuments() {
   return (
     <span className="flex flex-wrap items-center gap-x-4 gap-y-1">
       <button type="button" className={BUTTON} disabled={state === "busy"} onClick={download}>
-        {state === "busy" ? "packing…" : "download my documents (.zip)"}
+        {state === "busy" ? `packing ${step || "…"}…` : "export my work (.zip)"}
       </button>
-      {state === "empty" && <span className={HINT}>% nothing to download yet.</span>}
-      {state === "failed" && <span className={ERROR}>couldn&apos;t gather them. try again.</span>}
+      {state === "empty" && <span className={HINT}>% nothing to export yet.</span>}
+      {state === "failed" && <span className={ERROR}>couldn&apos;t gather it all. try again.</span>}
     </span>
+  );
+}
+
+// \delete: the account and everything in it, published papers included, after you type the words. What it says
+// here, the privacy page and delete_account (supabase/migrations/…_delete_account.sql) must agree.
+const DANGER =
+  "border border-error px-3 py-1.5 font-mono text-[12.5px] lowercase text-error transition-colors hover:bg-error hover:text-ink disabled:opacity-40 disabled:hover:bg-transparent disabled:hover:text-error";
+function DeleteAccount() {
+  const [open, setOpen] = useState(false);
+  const [typed, setTyped] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  if (!open)
+    return (
+      <button type="button" className={`${SMALL} text-error hover:text-error`} onClick={() => setOpen(true)}>
+        delete my account…
+      </button>
+    );
+  return (
+    <div className="flex flex-col gap-4 border-t border-rule pt-5">
+      <p className="font-mono text-[14px] text-error">\delete % for good</p>
+      <p className="max-w-[60ch] text-[16px] leading-7 text-soft">
+        This deletes your account and everything in it, <span className="text-paper">published papers included</span>: your papers with their PDFs and versions, your ideas, comments, margin notes, votes, follows, lists,
+        profile and drafts, and the comments others left on your papers and ideas. It can&apos;t be undone.
+      </p>
+      <p className={HINT}>
+        % export your work first if you want a copy. <Link href="/privacy#choices" className="underline underline-offset-4 hover:text-paper">what&apos;s kept, what&apos;s deleted</Link>
+      </p>
+      <label className="block max-w-sm">
+        <span className={LABEL}>type &ldquo;{CONFIRM_DELETE}&rdquo; to confirm</span>
+        <input className={FIELD} value={typed} onChange={(e) => setTyped(e.target.value)} autoComplete="off" spellCheck={false} />
+      </label>
+      <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
+        <button
+          type="button"
+          className={DANGER}
+          disabled={busy || typed.trim().toLowerCase() !== CONFIRM_DELETE}
+          onClick={async () => {
+            setBusy(true);
+            setError("");
+            try {
+              await deleteMyAccount(CONFIRM_DELETE);
+              await createClient().auth.signOut().catch(() => {});
+              window.location.assign("/");
+            } catch (e) {
+              setError(e instanceof Error ? e.message : "Your account couldn't be deleted just now.");
+              setBusy(false);
+            }
+          }}
+        >
+          {busy ? "deleting…" : "delete everything, for good"}
+        </button>
+        <button
+          type="button"
+          className={SMALL}
+          disabled={busy}
+          onClick={() => {
+            setOpen(false);
+            setTyped("");
+            setError("");
+          }}
+        >
+          keep my account
+        </button>
+      </div>
+      {error && (
+        <p role="alert" className={ERROR}>
+          {error}
+        </p>
+      )}
+    </div>
   );
 }
 
@@ -423,7 +496,7 @@ export default function SettingsPage() {
           <EditorSettings />
 
           {/* \account */}
-          <Card id="account" cmd="\account" note="how you sign in">
+          <Card id="account" cmd="\account" note="how you sign in, your work, and leaving">
             {me ? (
               <>
                 <dl className="grid gap-x-8 gap-y-4 sm:grid-cols-3">
@@ -449,18 +522,19 @@ export default function SettingsPage() {
                   >
                     sign out
                   </button>
-                  <ExportDocuments />
+                  <ExportWork />
                   <Link href="/privacy" className={SMALL}>
                     what locus keeps about you →
                   </Link>
                 </div>
+                <DeleteAccount />
               </>
             ) : (
               <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
                 <p className="text-[16px] leading-7 text-soft">{me === undefined ? "…" : "You're not signed in. Your documents live in this browser."}</p>
                 {me === null && (
                   <span className="flex flex-wrap items-center gap-x-5 gap-y-2">
-                    <ExportDocuments />
+                    <ExportWork />
                     <Link href="/sign-in" className={BUTTON}>
                       sign in →
                     </Link>

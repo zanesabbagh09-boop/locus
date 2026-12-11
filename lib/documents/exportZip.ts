@@ -20,7 +20,7 @@ function crc32(bytes: Uint8Array): number {
 }
 
 // A name that works on every computer, and never twice in one zip.
-function fileName(title: string, taken: Set<string>): string {
+export function fileName(title: string, taken: Set<string>): string {
   const base =
     title
       .toLowerCase()
@@ -34,7 +34,7 @@ function fileName(title: string, taken: Set<string>): string {
   return name;
 }
 
-function texOf(doc: TheoremDocument): string {
+export function texOf(doc: TheoremDocument): string {
   const m = doc.metadata;
   const lines = [
     `% ${m.title}`,
@@ -56,6 +56,16 @@ export function documentsZip(docs: TheoremDocument[]): Blob {
     files.push({ name: enc.encode(`${name}.tex`), data: enc.encode(texOf(doc)) });
     if (doc.metadata.references?.trim()) files.push({ name: enc.encode(`${name}.bib`), data: enc.encode(doc.metadata.references) });
   }
+  return zipBytes(files);
+}
+
+// Any files, as one .zip (stored, not compressed): names may hold folders ("drafts/euler/euler.tex").
+export function zip(entries: { name: string; data: Uint8Array }[]): Blob {
+  const enc = new TextEncoder();
+  return zipBytes(entries.map((e) => ({ name: enc.encode(e.name), data: e.data })));
+}
+
+function zipBytes(files: { name: Uint8Array; data: Uint8Array }[]): Blob {
   const parts: Uint8Array[] = [];
   const central: Uint8Array[] = [];
   let offset = 0;
