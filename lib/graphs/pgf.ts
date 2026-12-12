@@ -42,6 +42,12 @@ function toLatex(asked: GraphSpec): string {
 // graphs still compiles quickly.
 const INK = "locusink";
 const PROVIDE_INK = "  \\providecolor{locusink}{HTML}{000000}"; // (the design file defines it first when it's set to the field's color)
+// The axes, ticks, labels, legend and grid are drawn in the paper's text color (locustext, from the design file),
+// so they read on any background; black where the figure is compiled without it (the .tex download).
+const TEXT = "locustext";
+const PROVIDE_TEXT = `  \\providecolor{${TEXT}}{HTML}{000000}`;
+const TEXT_STYLE = `      axis line style={draw=${TEXT}}, tick style={draw=${TEXT}}, label style={text=${TEXT}}, tick label style={text=${TEXT}},`;
+const LEGEND_STYLE = `      legend style={draw=${TEXT}, fill=none, text=${TEXT}},`;
 const MARK = "mark size=0.3pt";
 const marksOf = (color: string, opacity?: number) => ["only marks", "mark=*", MARK, `color=${color}`, `mark options={draw=none${opacity !== undefined && opacity < 1 ? `, fill opacity=${opacity}` : ""}}`];
 
@@ -348,7 +354,7 @@ function graph2DToLatex(g: GraphSpec): string {
   const axes = axesOf(g);
   const full = axes === "full";
   const [ox, oy] = [originIn(eg.xMin, eg.xMax, g.xLog), originIn(P.yMin, P.yMax, g.yLog)];
-  const axisInk = bp ? "white" : "black";
+  const axisInk = bp ? "white" : TEXT;
   const minimal2D = axisEnds([
     [`${lim(eg.xMin)},${lim(oy)}`, `${lim(eg.xMax)},${lim(oy)}`],
     [`${lim(ox)},${lim(P.yMin)}`, `${lim(ox)},${lim(P.yMax)}`],
@@ -359,6 +365,7 @@ function graph2DToLatex(g: GraphSpec): string {
   const lines = [
     "\\begin{figure}[!htbp]",
     "  \\centering",
+    PROVIDE_TEXT,
     ...(dots ? [PROVIDE_INK] : []),
     ...[...colorNames].map(([h, name]) => `  \\definecolor{${name}}{HTML}{${h}}`),
     ...(spectral ? SPECTRUM_MAP : []),
@@ -368,6 +375,7 @@ function graph2DToLatex(g: GraphSpec): string {
     "      width=0.8\\linewidth, height=6cm,",
     ...(spectral ? [`      point meta min=${metaEnd(eg.xMin)}, point meta max=${metaEnd(eg.xMax)},`] : []),
     "      label style={font=\\large}, tick label style={font=\\normalsize},", // bigger axis text, in the paper's own font
+    ...(bp ? [] : [TEXT_STYLE]),
     ...(yLabelUpright(g) ? ["      ylabel style={rotate=-90},"] : []), // short y labels stand upright, halfway up, left of the numbers
     full ? `      xlabel={${escapeText(g.xLabel)}}, ylabel={${escapeText(g.yLabel)}},` : `      xlabel={${PHANTOM(escapeText(g.xLabel))}}, ylabel={${PHANTOM(escapeText(g.yLabel))}},`,
     ...(full ? [] : quietAxes([{ name: "x", log: g.xLog, listed: !!cats }, { name: "y", log: g.yLog }])),
@@ -380,7 +388,7 @@ function graph2DToLatex(g: GraphSpec): string {
     ...(hasLegend ? ["      legend pos=outer north east,"] : []),
     ...(hasLegend && dots ? ["      legend image post style={mark size=1.5pt, mark options={fill opacity=1}},"] : []), // (a 0.3pt point is too small to see in a legend)
     ...(bp ? [full ? `      axis background/.style={fill=${sheet}}, grid=major, grid style={white, opacity=0.22}, axis line style={draw=${edge}},` : `      axis background/.style={fill=${sheet}},`] : []),
-    ...(bp && hasLegend ? [`      legend style={fill=${sheet}, text=white, draw=white},`] : []),
+    ...(hasLegend ? [bp ? `      legend style={fill=${sheet}, text=white, draw=white},` : LEGEND_STYLE] : []),
     "    ]",
     ...plots,
     ...notes,
@@ -488,7 +496,7 @@ function graph3DToLatex(g: GraphSpec): string {
   const full = axes === "full";
   const [ox, oy, oz] = [originIn(P.x[0], P.x[1]), originIn(P.y[0], P.y[1]), originIn(P.z[0], P.z[1])].map(lim);
   const [x0, x1, y0, y1, z0, z1] = [P.x[0], P.x[1], P.y[0], P.y[1], P.z[0], P.z[1]].map(lim);
-  const axisInk = bp ? "white" : "black";
+  const axisInk = bp ? "white" : TEXT;
   const minimal3D = axisEnds([
     [`${x0},${oy},${oz}`, `${x1},${oy},${oz}`],
     [`${ox},${y0},${oz}`, `${ox},${y1},${oz}`],
@@ -498,6 +506,7 @@ function graph3DToLatex(g: GraphSpec): string {
   const lines = [
     "\\begin{figure}[!htbp]",
     "  \\centering",
+    PROVIDE_TEXT,
     ...(dots ? [PROVIDE_INK] : []),
     ...[...colorNames].map(([h, name]) => `  \\definecolor{${name}}{HTML}{${h}}`),
     "  \\begin{tikzpicture}",
@@ -506,15 +515,16 @@ function graph3DToLatex(g: GraphSpec): string {
     `      view={${num(view.az)}}{${num(view.el)}},`, // the angle you left it at on screen
     `      colormap={locusheight}{${HEIGHT_COLORS.map(rgb).join(" ")}},`,
     "      label style={font=\\large}, tick label style={font=\\normalsize},",
+    ...(bp ? [] : [TEXT_STYLE]),
     full
       ? `      xlabel={${escapeText(g.xLabel)}}, ylabel={${escapeText(g.yLabel)}}, zlabel={${escapeText(g.zLabel ?? "$z$")}},`
       : `      xlabel={${PHANTOM(escapeText(g.xLabel))}}, ylabel={${PHANTOM(escapeText(g.yLabel))}}, zlabel={${PHANTOM(escapeText(g.zLabel ?? "$z$"))}},`,
     ...(full ? [] : quietAxes([{ name: "x" }, { name: "y" }, { name: "z" }])), // (minimal and off: no box, no grid)
     `      xmin=${lim(P.x[0])}, xmax=${lim(P.x[1])}, ymin=${lim(P.y[0])}, ymax=${lim(P.y[1])}, zmin=${lim(P.z[0])}, zmax=${lim(P.z[1])},`,
     `      restrict z to domain*=${lim(P.z[0])}:${lim(P.z[1])},`, // taller than the window: cut off flat, as on screen
-    ...(full ? [bp ? `      grid=major, grid style={white, opacity=0.25}, axis background/.style={fill=${sheet}},` : "      grid=major, grid style={black!15},"] : bp ? [`      axis background/.style={fill=${sheet}},`] : []),
+    ...(full ? [bp ? `      grid=major, grid style={white, opacity=0.25}, axis background/.style={fill=${sheet}},` : `      grid=major, grid style={${TEXT}, opacity=0.15},`] : bp ? [`      axis background/.style={fill=${sheet}},`] : []),
     ...(named ? ["      legend pos=outer north east,"] : []),
-    ...(bp && named ? [`      legend style={fill=${sheet}, text=white, draw=white},`] : []),
+    ...(named ? [bp ? `      legend style={fill=${sheet}, text=white, draw=white},` : LEGEND_STYLE] : []),
     "    ]",
     ...plots,
     ...(axes === "minimal" ? minimal3D.marks : []),

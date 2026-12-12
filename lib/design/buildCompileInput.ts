@@ -86,6 +86,9 @@ function buildDesignSty(d: DesignSettings, m: DocumentMetadata): string {
     "\\RequirePackage{xcolor}",
     "% The ink of graphs drawn as points (each figure falls back to black if this is missing).",
     `\\definecolor{locusink}{HTML}{${d.graphInk === "field" && /^#[0-9a-fA-F]{6}$/.test(m.fieldColor ?? "") ? hexColor(m.fieldColor!) : "000000"}}`,
+    "% The paper's text color. LaTeX puts floats (captions, tables, graphs), footnotes and headers back to",
+    "% \\normalcolor, which is black unless it's redefined: so it is, as this color (set at the start of the body).",
+    `\\definecolor{locustext}{HTML}{${hexColor(d.textColor)}}`,
     "\\RequirePackage{geometry}",
     "\\RequirePackage{fancyhdr}",
     `\\RequirePackage[fontsize=${d.fontSize}]{scrextend}`,
@@ -111,7 +114,7 @@ function buildDesignSty(d: DesignSettings, m: DocumentMetadata): string {
     "% Start of document body: colors, spacing, alignment, page numbers.",
     "\\AddToHook{begindocument/end}{%",
     `  \\pagecolor[HTML]{${hexColor(d.backgroundColor)}}%`,
-    `  \\color[HTML]{${hexColor(d.textColor)}}%`,
+    "  \\renewcommand{\\normalcolor}{\\color{locustext}}\\normalcolor",
     `  \\linespread{${d.lineSpacing}}\\selectfont`,
     `  \\setlength{\\parskip}{${d.paragraphSpacing}}%`,
     `  ${alignment[d.textAlignment] ?? ""}%`,
@@ -139,6 +142,20 @@ function fingerprint(text: string): string {
   return (h >>> 0).toString(16).padStart(8, "0");
 }
 
+// ---------- passes ----------
+// The engine runs LaTeX a second (or third) time only when the main file it's given mentions \ref, \label, \cite,
+// a table of contents and so on, and the log then says labels changed. Our main.tex is the two-line wrapper, so
+// it never did: references resolved only from an .aux an earlier compile left behind, and a fresh compile showed
+// "Proposition ??". The wrapper now carries a comment naming what the source uses (TeX ignores it); the engine
+// still reruns only when the labels actually changed.
+const NEEDS_THREE = /\\(?:tableofcontents|listoffigures|listoftables|printindex|makeindex)\b/;
+const NEEDS_TWO = /\\(?:ref|pageref|eqref|autoref|cref|Cref|cite[pt]?|autocite|textcite|label|bibliography|printbibliography|addbibresource)\b/;
+function passesHint(source: string): string {
+  if (NEEDS_THREE.test(source)) return "% passes: \\tableofcontents\n";
+  if (NEEDS_TWO.test(source)) return "% passes: \\label{}\n";
+  return "";
+}
+
 // ---------- the 3-file project ----------
 
 export function buildCompileInput(
@@ -155,6 +172,7 @@ export function buildCompileInput(
       // Tiny wrapper: right after the user's \documentclass, load the design file; then read their source.
       "main.tex":
         `% aux cache key ${cacheKey}: \\begin{document}\n` +
+        passesHint(source) +
         "\\AddToHook{class/after}{\\RequirePackage{theorem-design}}\n\\input{source.tex}\n",
       "source.tex": source, // the editor's text, never modified
       "theorem-design.sty": buildDesignSty(design, metadata),
