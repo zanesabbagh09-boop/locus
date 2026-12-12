@@ -45,6 +45,12 @@ colors:
   day-kind-papers: "#167a3e"
   day-kind-coursework: "#8f2a9e"
   badge: "#e0261b"
+  vote-up: "#3fcf74"
+  day-vote-up: "#11703a"
+  vote-down: "#ff6378"
+  day-vote-down: "#c0263a"
+  control-edge: "#767676"
+  day-control-edge: "#858585"
 typography:
   display:
     fontFamily: "Fira Sans, system-ui, sans-serif"
@@ -186,6 +192,11 @@ Black and white with a gray ladder doing the rest of the work. The interface has
 - **Error** (`error`; night #ff6b66, day #9b1c1c): something went wrong — the `\\error` word, an error box's border, a failed-compile dot. Kept apart from Philosophy's red in both themes. Errors say what went wrong and offer `\\retry`.
 - **Saved** (`hue-green`; night #859900, day #5f6e00): the small "saved" / "in your paper" dot only.
 
+### Votes and Controls
+- **Upvote** (`--vote-up`; night #3fcf74, day #11703a): the ▲ and its count in the post row, and on profile cards. 10.4:1 on black, 6.2:1 on white, and still ≥ 4.5:1 on a `panel` hover.
+- **Downvote** (`--vote-down`; night #ff6378, day #c0263a): the ▼ and its count. 7.3:1 and 5.9:1. Always red, never gray; kept apart from `error` and Philosophy's red.
+- **Control edge** (`--control-edge`; night #767676, day #858585): the outline of everything you can press, at rest. 4.6:1 and 3.7:1, so a control's edge clears 3:1 where `rule-strong` doesn't.
+
 ### Hues (`hue-*`)
 The syntax and status hues: LaTeX source in the editor, `+` and `−` in a diff, a stamp's status. Night uses Solarized's accents; day deepens each to read on white (≥ 4.5:1): blue #268bd2 / #1a6aa8, green #859900 / #5f6e00, violet #6c71c4 / #5258b0, cyan #2aa198 / #17756e, orange #cb4b16 / #a83c10, magenta #d33682 / #b02a6c, yellow #b58900 / #8a6800, red #dc322f / #b3261e. Code that names a hue by hex (a status color in `lib/social`) goes through `hueVar()` (`lib/locus/dayColor.ts`) for page styles, so it follows the theme.
 
@@ -221,7 +232,7 @@ Templates come in two kinds, told apart by color and shape so color is never the
 
 **The Field Hue Rule.** A field hue means a field. Never use one for status, decoration or emphasis outside field identity Status colors (above) and stamps (below) are the only exceptions; on a stamp the word carries the status and the hue only reinforces it. Kinds of things (on the map, in notifications) are told apart by steps of warm gold and gray, position and words, never by field hues, and the two template kinds have their own tokens and shapes (above); by day those golds are deepened the same way as the map's colors (`useTones()`). The editor's syntax hues stay inside code and LaTeX source too; they never become interface accents.
 
-**The Work Brings the Color Rule.** The interface is black, white and grays. Every other color on screen comes from the work: a field, a graph, the plant, a paper's own design. The bell's red circle and the two template kinds are the only interface colors.
+**The Work Brings the Color Rule.** The interface is black, white and grays. Every other color on screen comes from the work: a field, a graph, the plant, a paper's own design. The bell's red circle, the two template kinds and the vote colors (green up, red down) are the only interface colors.
 
 **The Readable Hint Rule.** Any text a reader needs, even a `%` hint, a placeholder or an inactive nav link, is `muted` or brighter. `faint` is for decoration only.
 
@@ -235,7 +246,7 @@ Templates come in two kinds, told apart by color and shape so color is never the
 
 ### Hierarchy
 - **Display** (Fira 400, 4.5rem at 2xl, 3.75rem md, 3rem mobile; line-height 1.04): one per page, the opening line.
-- **Headline** (Fira 400, 3rem md / 2.5rem mobile; 1.08): section heads, unnumbered. The Discover head ("new papers") is 600, at 34–40px.
+- **Headline** (Fira 400, 3rem md / 2.5rem mobile; 1.08): section heads, unnumbered. The Discover head ("new papers") is 600, at `clamp(2.5rem, 1.75rem + 4vw, 4rem)`: 44px on a phone, 64px on a desktop.
 - **Title** (Fira 600, 40px desktop / 34px tablet / 28px mobile; 1.12; -0.005em): the title of a work: a paper or an entry in the feed.
 - **Lead** (Fira 400, 18px; 2): the paragraph under a heading, in `soft`.
 - **Body** (Fira 400, 1rem; 1.75): running text; 15–16.5px in lists, bylines and cards.
@@ -279,8 +290,14 @@ Square. Every box, button, input, chip and panel has 0 radius; `rounded-full` is
 
 ## Components
 
+### Controls (`.locus-control`, app/globals.css)
+Everything you can press looks pressable, in one style, with no one-offs: a box with a 1px `--control-edge` outline, `paper` label in Plex Mono 13.5px, line-height 1, at least 40px tall, 14px side padding. Hover fills it with `panel` and lights the edge `accent`; pressing darkens the fill; keyboard focus gets the accent ring. On (`aria-pressed`, `aria-current`, `aria-selected`): filled `paper`, the label inverted to `ink`. Disabled: 40% and no hover. Variants: `.locus-primary` (filled `accent`, empties on hover: one per view), `.locus-icon` (a 40px square, the post row). The panels' `BUTTON` and `PRIMARY` are these.
+- **Tabs** (`.locus-tabs`): a segmented control. The boxes share their edges and wrap to a second row rather than scroll; the chosen one is filled. Discover's orders and `\field`, the profile, library, templates and notifications tabs, and every `Picks` row.
+- **Key hints** (`.locus-kbd`): a key like `/` is a `<kbd>` with a heavier bottom edge, never a button.
+- **What stays text:** a link inside a sentence (a name, a title, "sign in") is a link, underlined on hover. Rows inside an open menu are menu rows. The editor's toolbars and the PDF viewer's bar keep their own compact tools.
+
 ### Buttons
-Typed, not pressed: commands in IBM Plex Mono.
+Typed, not pressed: commands in IBM Plex Mono. (Their box is the control above; what follows is their role.)
 - **Primary** (`\create a document`): `accent` fill and border, `ink` text, 12px 20px. Hover empties the fill to `transparent` with `accent` text. One per view.
 - **Secondary** (`\discover`): `rule-strong` 1px outline, `paper` text, same padding. Hover turns border and text `accent`.
 - **Small** (toolbars, forms): `rule` outline, `soft` text, 12.5px, 6px 12px. Hover goes `accent`; disabled is 40% opacity and ignores hover.
@@ -310,9 +327,9 @@ Where a page is set as a printed journal (the gazette's section rules and dateli
 
 ### The Desk (Discover, signature)
 Discover's feed is an arXiv listing laid on a desk (`components/Feed.tsx`, `components/FeedCards.tsx`).
-- **Head:** "new papers" (Fira 600), right under the bell, with nothing above it; to the right, the orders (`newest  top  controversial`) as mono words spaced apart with the chosen one in `accent`, and the search; under them `\field{all, ● mathematics, …}`, a line that wraps, never a sideways rail. The feed starts straight after.
-- **Days:** newest first, under day headings in Plex Mono (`thu, dec 10 (2 papers)`, `soft` with the tally in `muted`), set close to the entry above (about 32px), so a day reads as its own group. Top, controversial and search results are one numbered list without days.
-- **Entry:** a meta line `[n]  \paper  ● field  dec 10  [pdf, source, replay]` (spaced, no separators) (Plex Mono 13.5px `muted`, the field as a dot in its hue with the word in gray, the links in `accent`); the title (Title role, `paper`); the lead entry's badge on a line of its own (`★ best of the week`, Plex Mono 13px `accent`); the author (Fira 16.5px `soft`, underlined in `rule-strong`); `3 ideas build on it` when some do; then the post row, which carries the score and the comment count (there's no counts line in words); its ⋯ sits at the top right of the meta line. Entries are separated by a single `rule`, never boxed.
+- **Head:** "new papers" (Fira 600), right under the bell, with nothing above it; to the right, the orders (`newest | top | controversial`) as a segmented control with the chosen one filled, and the search (`\search{papers, ideas, people}`, as wide as its placeholder so the `}` always shows; the whole line on phones); under them `\field` and the fields as a second segmented control (`all | ● mathematics | …`) that wraps, never a sideways rail. The feed starts straight after.
+- **Days:** newest first, under day headings in Plex Mono at `clamp(1.25rem, 1rem + 0.8vw, 1.375rem)` (`thu, dec 10 (2 papers)`, `soft`, with the tally at 14px in `muted`), set close to the entry above (about 32px), so a day reads as its own group. Top, controversial and search results are one numbered list without days.
+- **Entry:** a meta line `[n]  \paper  ● field  dec 10` (spaced, no separators) (Plex Mono 13.5px `muted`, the field as a dot in its hue with the word in gray), then `[pdf][source][replay]` as a segmented control; the title (Title role, `paper`); the lead entry's badge on a line of its own (`★ best of the week`, Plex Mono 13px `accent`); the author (Fira 16.5px `soft`, underlined in `rule-strong`); `3 ideas build on it` (a control) when some do; then the post row, which carries the upvotes, the downvotes and the comment count (there's no counts line in words); its ⋯ sits at the top right of the meta line. Entries are separated by a single `rule`, never boxed.
 - **Two columns, like Are.na:** from 1024px wide, an entry's words take the left two fifths and its strip the right three; on smaller screens they stack, the strip between the words and the icons.
 - **The strip:** under each paper, outlined blocks (1px `rule-strong` on `ink`; the idea on `panel`) put down like papers on a desk: a statement from inside it in CMU Serif or else its abstract (320–360px), its figure (250px), the newest idea built on it (230px), and its photos (200px). Only the blocks the paper has; a paper with none is just its text, like arXiv. No PDF pages in the feed. The blocks sit at offsets of 0–30px down, and the blocks with no live text (the figure, the photos) at tilts of ±0.6–1°, never more.
 - **The featured print:** the one photo the author ticked "feature this photo" when publishing leads the strip, large (540px) like a print: a 10px `bright` border, a tilt under a degree, the Print shadow. Under it, upright, its caption (Fira 14.5px `soft`) and `★ featured by the author` (Plex Mono 11.5px `accent`). Its other photos stay small blocks.
@@ -335,18 +352,20 @@ The locus mark is the rose curve **r = cos 5θ**: five petals drawn as one close
 - **Don't** redraw it by hand, outline it twice, fill the petals, color it by field, or put it in a box. Never stand any other shape in for it.
 
 ### Action Icons
-The row under every post (`components/PostActions.tsx`), the same on Discover, on a paper's page and under ideas. Icons only, never words: one weight of thin line drawings, 18px, a 1.6px stroke with round caps and joins, `currentColor`. A count sits right after its icon, in Plex Mono 13px `muted`.
+The row under every post (`components/PostActions.tsx`), the same on Discover, on a paper's page and under ideas. Icons only, never words: one weight of thin line drawings, 18px, a 1.6px stroke with round caps and joins, `currentColor`. Each action is a bordered icon control (`.locus-control.locus-icon`: 40px, hover, focus), 6px apart; a count sits inside the box beside its icon, Plex Mono 13px, line-height 1, tabular, centered with it.
 
 | order | action | icon | count | on |
 |---|---|---|---|---|
-| 1 | upvote | triangle pointing up | the score | filled, in the post's field color |
-| 2 | downvote | triangle pointing down | | filled, in the text color (`paper`), never red |
-| 3 | comment | speech bubble | comments | the thread is open: `paper` |
-| 4 | cite | quotation marks | | opens "copy bibtex" and "copy apa" under it |
-| 5 | read later | bookmark | | filled, in the text color |
-| 6 | build on | a fork: two branches joining | ideas built on it | the box is open: `paper` |
+| 1 | upvote | triangle pointing up | upvotes, always | filled; icon and count always `--vote-up` green |
+| 2 | downvote | triangle pointing down | downvotes, always | filled; icon and count always `--vote-down` red, never gray |
+| 3 | comment | speech bubble | comments, when > 0 | the thread is open: the box fills |
+| 4 | cite | a page with a folded corner and lines | papers here citing it, when > 0 and known | opens "copy bibtex" and "copy apa" under it |
+| 5 | read later | bookmark | none | filled, and the box fills |
+| 6 | build on | a fork: two branches joining | ideas built on it, when > 0 | the box is open: it fills |
 
-Cite and build on are for papers only. At rest the icons are `muted`; pointed at or focused they brighten to `paper`, and a small tooltip (Plex Mono 11px, `ink` on `paper`) names the action above it, the same words as its `aria-label`. Every button is a 44px square on phones (32px from `sm` up). You can't vote on your own work: both triangles show, dimmed and disabled. Signed out, the stateful ones lead to sign in.
+**The No Net Score Rule.** Upvotes and downvotes are always shown apart, never as one number (not in the row, the lead badge, profile cards, a field page or `\thebook`). Orders that rank (top, controversial, most upvoted, the book) still use the score; only what's shown changed. Cite isn't quotation marks: in the mono face they read as "55".
+
+Cite and build on are for papers only. A small tooltip (Plex Mono 11px, `ink` on `paper`) names the action above it, the same words as its `aria-label` (the votes add their count: "upvote, 12"). You can't vote on your own work: both votes show at full color with their counts, but don't press ("not on your own work"). Signed out, the stateful ones lead to sign in. Where votes can't be cast (a profile's cards) they show as a tally: ▲ n in green, ▼ m in red.
 
 **The ⋯ menu.** What you'd rarely do to a post isn't in its row: report (someone else's) and delete (your own idea) live in the ⋯ at the post's top right (`components/PostMenu.tsx`), on Discover entries, ideas and the paper page. It opens a small hairline list; report asks for an optional reason there; delete asks once more.
 
