@@ -19,7 +19,9 @@ import { useFieldColors } from "@/lib/fieldColors";
 
 const SEEN = (who: string) => `locus-level-seen:${who}`;
 
-export default function OwnPlant({ who, name, mine, calendar, demo = 0, mood = null, big = false }: { who: string; name: string; mine: boolean; calendar: boolean; demo?: number; mood?: string | null; big?: boolean }) {
+// sample: the about page's timelapse (components/about/Grow.tsx): a made-up person at `demo` papers, flaring each time
+// it's shown at a new level, with nothing kept in the browser and nothing to share.
+export default function OwnPlant({ who, name, mine, calendar, demo = 0, mood = null, big = false, sample = false }: { who: string; name: string; mine: boolean; calendar: boolean; demo?: number; mood?: string | null; big?: boolean; sample?: boolean }) {
   const hues = useFieldColors();
   const [now] = useState(() => Date.now());
   const [fetched, setFetched] = useState<LocusData | null>(null);
@@ -54,12 +56,13 @@ export default function OwnPlant({ who, name, mine, calendar, demo = 0, mood = n
   const key = SEEN(person + (demo ? `:${demo}` : ""));
   const levelUp = useMemo(() => {
     if (!levelOf || !(mine || demo > 0)) return false;
+    if (sample) return true;
     try {
       return levelOf > Number(localStorage.getItem(key) ?? 0);
     } catch {
       return false;
     }
-  }, [levelOf, mine, demo, key]);
+  }, [levelOf, mine, demo, key, sample]);
   const [settled, setSettled] = useState(false); // the flare is over: say the level
   const flaring = !levelUp ? null : settled ? "done" : "pending";
 
@@ -73,7 +76,7 @@ export default function OwnPlant({ who, name, mine, calendar, demo = 0, mood = n
   useEffect(() => {
     if (flaring !== "pending" || !grove) return;
     try {
-      localStorage.setItem(key, String(levelOf));
+      if (!sample) localStorage.setItem(key, String(levelOf));
     } catch {}
     const go = window.setTimeout(() => map.current?.flare?.(), 700);
     const after = window.setTimeout(() => setSettled(true), 3400);
@@ -81,7 +84,7 @@ export default function OwnPlant({ who, name, mine, calendar, demo = 0, mood = n
       window.clearTimeout(go);
       window.clearTimeout(after);
     };
-  }, [flaring, grove, key, levelOf]);
+  }, [flaring, grove, key, levelOf, sample]);
 
   // Frame it: from how high and deep this plant goes (a sprout is small, a plant with rings round it wide), leaving
   // out the few points furthest off.
@@ -140,10 +143,15 @@ export default function OwnPlant({ who, name, mine, calendar, demo = 0, mood = n
 
   if (failed) return null;
   return (
-    <figure className={`relative w-full overflow-hidden border border-rule bg-ink ${big ? "h-full" : "h-[420px] sm:h-[480px]"}`} aria-label={grove ? `${name}'s plant: ${grove.standing.rung.name}, level ${grove.standing.rung.level}` : "a plant, growing"}>
+    <figure className={`relative w-full overflow-hidden bg-ink ${sample ? "" : "border border-rule"} ${big || sample ? "h-full" : "h-[420px] sm:h-[480px]"}`} aria-label={grove ? `${name}'s plant: ${grove.standing.rung.name}, level ${grove.standing.rung.level}` : "a plant, growing"}>
       {!grove && <Rose size="page" label="growing the plant" pad={false} className="absolute inset-0 m-auto h-12 w-12 text-accent" />}
       {grove && <LocusMap key={grove.model.count} ref={map} model={grove.model} layout="plant" colors={colors} state={state} now={1} turning speed={0.7} labels={false} selected={null} focus={null} onPick={() => {}} pose={pose} mode="embed" />}
-      {grove && flaring === "done" && (
+      {grove && sample && (
+        <figcaption className="pointer-events-none absolute inset-x-0 bottom-4 text-center font-mono text-[14px] text-paper">
+          {grove.standing.rung.name} · lv {grove.standing.rung.level}
+        </figcaption>
+      )}
+      {grove && !sample && flaring === "done" && (
         <figcaption className="absolute inset-x-0 bottom-4 flex flex-wrap items-center justify-center gap-x-4 gap-y-2 px-4 font-mono text-[14px] text-paper">
           <span>
             {grove.standing.rung.name} · lv {grove.standing.rung.level}
@@ -153,7 +161,7 @@ export default function OwnPlant({ who, name, mine, calendar, demo = 0, mood = n
           </button>
         </figcaption>
       )}
-      {grove && (grove.evolution || asked) && flaring !== "done" && (
+      {grove && !sample && (grove.evolution || asked) && flaring !== "done" && (
         <figcaption className="pointer-events-none absolute right-3 top-3 font-mono text-[11.5px] text-muted">
           {[grove.evolution && `\\${grove.evolution}`, demo > 0 && `demo · ${demo} papers`, asked && asked !== "none" && `mood: ${asked}`].filter(Boolean).join(" · ")}
         </figcaption>

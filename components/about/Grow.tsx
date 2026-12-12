@@ -6,6 +6,7 @@ import Rose from "@/components/Rose";
 import { useCalm } from "@/components/about/Player";
 import type { LocusData } from "@/lib/locus/data";
 import type { LocusSample } from "@/lib/locus/demo";
+import { rungOf } from "@/lib/locus/levels";
 
 // The about page's locus, growing: a made-up locus of 100 papers (lib/locus/demo.ts: sampleLocus, the same every
 // visit, made in the browser; nothing is read from the database), shown in every view \locus has, by the views
@@ -20,7 +21,7 @@ const PAPERS = 100;
 const AT = Date.UTC(2026, 10, 30, 12); // the sample's "now": fixed, so it's the same plant every visit
 const PLAY_FOR = 10_000; // ms, from no papers to all of them
 
-type View = "plant" | "fields" | "time" | "people" | "garden" | "river";
+type View = "plant" | "fields" | "time" | "people" | "garden" | "river" | "person";
 const VIEWS: { key: View; label: string }[] = [
   { key: "plant", label: "the plant" },
   { key: "fields", label: "by field" },
@@ -28,6 +29,7 @@ const VIEWS: { key: View; label: string }[] = [
   { key: "people", label: "by person" },
   { key: "garden", label: "the garden" },
   { key: "river", label: "the river" },
+  { key: "person", label: "one person" },
 ];
 
 function Loading() {
@@ -40,6 +42,8 @@ function Loading() {
 const GrowMap = dynamic(() => import("./GrowMap"), { ssr: false, loading: Loading });
 const GardenView = dynamic(() => import("@/app/locus/GardenView"), { ssr: false, loading: Loading });
 const RiverView = dynamic(() => import("@/app/locus/RiverView"), { ssr: false, loading: Loading });
+// one made-up person's own plant (\locus?view=yours), at the level the timelapse has reached
+const OwnPlant = dynamic(() => import("@/components/OwnPlant"), { ssr: false, loading: Loading });
 
 // The moment the first `n` papers had been published (n can fall between two: the time moves on between them).
 function untilOf(data: LocusData, n: number): number {
@@ -119,6 +123,7 @@ export default function Grow() {
   }, [playing, n]);
 
   const count = Math.floor(n);
+  const rungAt = count > 0 ? rungOf(count).at : 0; // the papers at the level reached
   const sample: LocusSample | null = data ? { data, at: AT, until: untilOf(data, n) } : null;
   const press = () => {
     played.current = true;
@@ -149,6 +154,9 @@ export default function Grow() {
               <GardenView sample={sample} />
             ) : view === "river" ? (
               <RiverView sample={sample} />
+            ) : view === "person" ? (
+              // rebuilt only when the count reaches a new level (\sprout at 1, \bloom at 5 …), so it passes through them
+              rungAt ? <OwnPlant key={rungAt} who="" name="a sample" mine={false} calendar={false} demo={rungAt} sample /> : <p className="absolute inset-0 flex items-center justify-center font-mono text-[13px] text-muted">% no papers yet</p>
             ) : (
               <GrowMap sample={sample} layout={view} />
             )
