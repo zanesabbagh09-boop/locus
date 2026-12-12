@@ -166,7 +166,7 @@ export default function SignInPage() {
       <section className="mx-auto grid max-w-[1080px] items-center gap-x-14 gap-y-10 px-6 pb-24 pt-14 lg:grid-cols-[minmax(0,1fr)_320px] lg:px-12 lg:pt-20">
         <div className="min-w-0">
           <h1 className="text-5xl leading-none md:text-7xl">sign in.</h1>
-          <p className="mt-6 max-w-xl text-[17px] leading-8 text-soft">Keep your documents in your account, on every device. locus is free.</p>
+          <p className="mt-6 max-w-xl text-[17px] leading-8 text-soft">locus is free.</p>
 
           <div className="locus-box locus-still mt-9 flex max-w-md flex-col gap-6 px-5 py-6 sm:px-6">
             <div className="flex flex-col gap-2.5">
@@ -211,7 +211,6 @@ export default function SignInPage() {
                     {emailWorking ? <><Rose label={null} /> sending</> : "send me a code"}
                   </button>
                 </div>
-                <p className={HINT}>% no password: we email you a 6-digit code each time.</p>
               </form>
             ) : (
               <form
@@ -227,7 +226,7 @@ export default function SignInPage() {
                   {caption}
                 </p>
                 <p className="text-[15.5px] leading-7 text-soft">
-                  We sent a 6-digit code to <span className="text-paper [overflow-wrap:anywhere]">{email.trim()}</span>. Check spam if you don&apos;t see it.
+                  code sent to <span className="text-paper [overflow-wrap:anywhere]">{email.trim()}</span>. check spam too.
                 </p>
                 <label className="block">
                   <span className={LABEL}>code</span>
@@ -274,7 +273,7 @@ export default function SignInPage() {
                     use a different email
                   </button>
                 </div>
-                {resent && <p className={HINT}>% a new code is on its way. the old one no longer works.</p>}
+                {resent && <p className={HINT}>% new code sent. the old one expired.</p>}
               </form>
             )}
 
@@ -286,11 +285,10 @@ export default function SignInPage() {
           </div>
 
           <p className={`mt-5 max-w-md ${HINT}`}>
-            % you can write without an account:{" "}
+            % or write without an account:{" "}
             <Link href="/create" className="text-accent underline-offset-4 hover:underline">
               \create
-            </Link>{" "}
-            keeps your documents in this browser, and they move into your account when you sign in.
+            </Link>
           </p>
         </div>
 

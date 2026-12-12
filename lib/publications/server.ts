@@ -5,6 +5,7 @@ import { cacheLife } from "next/cache";
 import { sanitizeGraph } from "@/lib/graphs/sanitize";
 import type { PaperPage } from "@/lib/publications";
 import { sanitizeFragments, type Fragment } from "@/lib/publications/fragments";
+import { isPlaceholderAuthor, withAuthorNames } from "@/lib/publications/authorName";
 
 const BASE = process.env.NEXT_PUBLIC_SUPABASE_URL ?? "";
 const KEY = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY ?? "";
@@ -19,6 +20,14 @@ async function rest<T>(query: string): Promise<T> {
   const res = await fetch(`${BASE}/rest/v1/${query}`, { headers: { apikey: KEY } });
   if (!res.ok) throw new Error(`The database answered ${res.status}.`);
   return (await res.json()) as T;
+}
+
+// Public names for accounts (for papers stored under the starter's placeholder author): id → name.
+async function accountNames(ids: string[]): Promise<Record<string, string>> {
+  const ok = ids.filter((id) => UUID.test(id)).slice(0, 100);
+  if (ok.length === 0) return {};
+  const rows = await rest<{ id: string; display_name: string | null }[]>(`profiles?select=id,display_name&id=in.(${ok.join(",")})`);
+  return Object.fromEntries(rows.filter((r) => r.display_name).map((r) => [r.id, r.display_name as string]));
 }
 
 type Row = Record<string, unknown> & { pdf_path: string; updated_at: string; published_at: string };
@@ -53,7 +62,7 @@ export async function getPaper(slug: string): Promise<PaperPage | null> {
   cacheLife("minutes");
   if (!SLUG.test(slug)) return null;
   const rows = await rest<Row[]>(`publications?select=${COLUMNS}&slug=eq.${slug}&limit=1`);
-  return rows[0] ? toPaper(rows[0]) : null;
+  return rows[0] ? (await withAuthorNames([toPaper(rows[0])], accountNames))[0] : null;
 }
 
 // The statements and equations taken from inside a paper (for their cards). None if the column isn't there.
@@ -102,7 +111,7 @@ export async function listRecentPapers(only: { field?: string; authorId?: string
   if (only.authorId && !UUID.test(only.authorId)) return [];
   const filter = only.authorId ? `&author_id=eq.${only.authorId}` : only.field ? `&field=eq.${encodeURIComponent(only.field)}` : "";
   const rows = await rest<Record<string, unknown>[]>(`publications?select=slug,title,abstract,excerpt,author_name,author_id,field,published_at,updated_at&order=published_at.desc&limit=50${filter}`);
-  return rows.map((r) => ({
+  return withAuthorNames(rows.map((r) => ({
     slug: String(r.slug),
     title: String(r.title ?? ""),
     summary: String(r.abstract || r.excerpt || ""),
@@ -111,7 +120,7 @@ export async function listRecentPapers(only: { field?: string; authorId?: string
     field: String(r.field ?? "Other"),
     publishedAt: Date.parse(String(r.published_at)),
     updatedAt: Date.parse(String(r.updated_at)),
-  }));
+  })), accountNames);
 }
 
 // Every paper's link and when it last changed, newest first (for the sitemap).
@@ -132,7 +141,7 @@ export async function getAuthor(id: string): Promise<{ name: string; bio: string
     rest<{ author_name: string }[]>(`publications?select=author_name&author_id=eq.${id}&order=published_at.desc&limit=500`),
     rest<{ author_name: string }[]>(`ideas?select=author_name&author_id=eq.${id}&order=created_at.desc&limit=500`),
   ]);
-  const name = profiles[0]?.display_name?.trim() || papers[0]?.author_name || ideas[0]?.author_name || "";
+  const name = profiles[0]?.display_name?.trim() || papers.find((p) => !isPlaceholderAuthor(p.author_name))?.author_name || ideas[0]?.author_name || "";
   if (!name && papers.length === 0 && ideas.length === 0) return null;
   return { name: name || "Anonymous", bio: profiles[0]?.bio?.trim() || null, papers: papers.length, ideas: ideas.length };
 }

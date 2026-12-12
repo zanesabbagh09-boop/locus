@@ -6,6 +6,7 @@ import CrestMark from "@/components/Crest";
 import MathText from "@/components/MathText";
 import { MARGIN_MAX, type MarginNote } from "@/lib/social/margin";
 import Rose from "@/components/Rose";
+import CharCount from "@/components/CharCount";
 
 // One page's margin. A strip down the page's right edge: every note left there shows as its writer's crest,
 // at the height it was written; press a crest to read the note. Press an empty spot to write one of your own,
@@ -176,9 +177,7 @@ export default function PageMargin({ page, notes, actions }: { page: number; not
               className="w-full resize-none border-0 bg-transparent p-0 text-[16.5px] italic leading-snug text-[#073642] outline-none placeholder:text-[#b3ad98]"
             />
             <div className="mt-2 flex items-center gap-2.5 border-t border-[#e4dcc4] pt-2 font-mono text-[11px]">
-              <span className={draft.text.length >= MARGIN_MAX ? "text-error" : "text-[#93a1a1]"}>
-                {draft.text.length}/{MARGIN_MAX}
-              </span>
+              <CharCount length={draft.text.length} max={MARGIN_MAX} className="text-[#93a1a1]" />
               <button type="submit" disabled={busy || !draft.text.trim()} className="ml-auto border border-[#b58900] bg-[#b58900] px-2 py-1 text-white transition-opacity disabled:opacity-40">
                 {busy ? <Rose /> : "write it"}
               </button>
@@ -191,7 +190,6 @@ export default function PageMargin({ page, notes, actions }: { page: number; not
           </form>
         ) : (
           <div className={`${CARD} cursor-auto`} style={{ top: within(draft.y) }} onClick={(e) => e.stopPropagation()}>
-            <p className="text-[16px] italic leading-snug">The margins are open to anyone signed in.</p>
             <p className="mt-2 font-mono text-[11.5px]">
               <Link href="/sign-in" className="text-[#b58900] underline-offset-2 hover:underline">
                 sign in to write here

@@ -104,9 +104,9 @@ function Content({ data }: { data: LocusData | null | undefined }) {
               </div>
             </div>
             <div className={`mt-6 flex flex-col gap-1 ${HINT}`}>
-              <p>% read it downward: each row is a generation. solid cards are papers; dashed ones are ideas{FEATURES.problems ? " and problems" : ""}.</p>
-              {ancestors === 0 && <p>% it stands on nothing here yet: a paper it cites that&apos;s also on locus{FEATURES.problems ? ", or a problem it settles," : ""} would appear above it.</p>}
-              {descendants === 0 && <p>% nothing has grown from it yet: cite it, or share an idea that builds on it, and it appears below.</p>}
+              <p>% solid: papers. dashed: ideas{FEATURES.problems ? " and problems" : ""}.</p>
+              {ancestors === 0 && <p>% stands on nothing here yet</p>}
+              {descendants === 0 && <p>% nothing built on it yet</p>}
             </div>
           </>
         )}

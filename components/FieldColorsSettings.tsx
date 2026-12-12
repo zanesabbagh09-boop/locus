@@ -121,12 +121,12 @@ export default function FieldColorsSettings() {
         </button>
         <span role="status" className="font-mono text-[11.5px] leading-5 text-muted">
           {sync === "account"
-            ? "% kept on your account: they follow you to every device."
+            ? "% saved to your account"
             : sync === "saving"
-              ? <><Rose label={null} /> % saving to your account…</>
+              ? <><Rose label={null} /> % saving</>
               : sync === "unavailable"
-                ? "% kept in this browser. your account can't keep them yet."
-                : "% kept in this browser. sign in and they follow you to every device."}
+                ? "% saved in this browser"
+                : "% saved in this browser"}
         </span>
       </p>
     </>

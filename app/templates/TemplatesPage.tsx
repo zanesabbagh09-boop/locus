@@ -7,7 +7,7 @@ import SiteHeader from "@/components/SiteHeader";
 import KindMark, { KIND_COLOR } from "@/components/KindMark";
 import { ERROR, HINT } from "@/components/panelUi";
 import { documentStore } from "@/lib/documents";
-import { getMyProfile } from "@/lib/profile/avatar";
+import { myPublicName } from "@/lib/publications";
 import { TEMPLATES, TEMPLATE_KINDS, documentFromTemplate, kindOf, type Template, type TemplateKind } from "@/lib/templates";
 import Rose from "@/components/Rose";
 
@@ -61,8 +61,8 @@ export default function TemplatesPage() {
   const [author, setAuthor] = useState<string | undefined>(undefined); // your public name, if you're signed in and have one
 
   useEffect(() => {
-    getMyProfile()
-      .then((me) => setAuthor(me?.name.trim() || undefined))
+    myPublicName()
+      .then((me) => setAuthor(me || undefined))
       .catch(() => {});
   }, []);
 
@@ -90,15 +90,11 @@ export default function TemplatesPage() {
         <div>
           <div className="min-w-0">
             <h1 className="text-5xl leading-none md:text-7xl">start from something.</h1>
-            <p className="mt-6 max-w-xl text-[17px] leading-8 text-soft">
-              Whole papers, already set up: pick one, and it opens in the editor with everything in place to write over. Each one compiles as it stands.
-            </p>
-            <p className={`mt-4 ${HINT}`}>
-              % want an empty page instead?{" "}
+            <p className={`mt-6 ${HINT}`}>
+              % or a blank page:{" "}
               <Link href="/create" className="text-accent underline-offset-4 hover:underline">
                 \create
-              </Link>{" "}
-              opens a blank document.
+              </Link>
             </p>
           </div>
         </div>

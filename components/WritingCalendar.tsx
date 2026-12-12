@@ -179,7 +179,7 @@ export default function WritingCalendar({ userId, own, className = "" }: { userI
       <div className="mt-2 flex flex-wrap items-center justify-between gap-x-8 gap-y-2 font-mono text-[12px] text-muted">
         <p>
           {activity ? plural(totals.made, "contribution", "contributions") : <Rose />} in the last year
-          {own && totals.drafting > 0 && <>, and {plural(totals.drafting, "day", "days")} drafting, which only you can see</>}.
+          {own && totals.drafting > 0 && <>, {plural(totals.drafting, "day", "days")} drafting</>}
         </p>
         <p className="flex items-center gap-1.5 text-[11px]" aria-hidden="true">
           less

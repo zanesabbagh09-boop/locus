@@ -110,7 +110,7 @@ export default function PaperHistory({ paperId, updatedAt }: { paperId: string; 
               )}
             </li>
           ))}
-          {!kept.has(1) && <li className={HINT}>% v1 was published before versions were kept.</li>}
+          {!kept.has(1) && <li className={HINT}>% v1 predates versions</li>}
         </ol>
       )}
     </div>

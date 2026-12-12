@@ -8,13 +8,13 @@ import LoadError from "@/components/LoadError";
 import Waiting from "@/components/Waiting";
 import Picks from "@/components/Picks";
 import SettledLedger from "@/components/SettledLedger";
-import { HINT } from "@/components/panelUi";
 import { listPublications, PUBLICATIONS_PAGE, type PublicationSummary } from "@/lib/publications";
 import { buildCounts } from "@/lib/ideas";
 import { endorsementsFor, postKey } from "@/lib/social/endorse";
 import { FIELDS, fieldColor } from "@/lib/fields";
 import { NAMED_AFTER, UPRIGHT, isNamed, resultName } from "@/lib/publications/book";
 import { FEATURES } from "@/lib/features";
+import InfoTip from "@/components/InfoTip";
 
 // The Book. Paul Erdős spoke of a book that holds the perfect proof of every theorem. This is locus's:
 // every theorem stated in a published paper is a candidate; the ones readers have upvoted are in, a chapter
@@ -171,11 +171,12 @@ export default function BookPage() {
           )}
         </div>
 
-        {/* how a result gets in */}
-        <p className="mt-10 max-w-2xl text-[17px] leading-8 text-soft">
-          A result gets in by being written down: put a theorem, lemma or proposition in a paper and publish it, and it waits at the door. Once a reader upvotes
-          the paper, its results enter The Book in their field&apos;s chapter. When {NAMED_AFTER} ideas have been built on the paper, its results carry the
-          author&apos;s name from then on.
+        {/* how a result gets in: asked for, not said */}
+        <p className="mt-10 font-mono text-[12.5px] text-muted">
+          % how a result gets in{" "}
+          <InfoTip label="how a result gets in">
+            published, it waits at the door; upvoted, it enters its field&apos;s chapter; built on {NAMED_AFTER} times, it carries its author&apos;s name
+          </InfoTip>
         </p>
 
         {entries === null && !failed && <Waiting className="mt-12">% opening the book…</Waiting>}
@@ -184,7 +185,6 @@ export default function BookPage() {
         {entries && inside.length === 0 && (
           <div className="mt-12">
             <p className="text-[19px] text-soft">The Book is still empty.</p>
-            <p className={`mt-1 ${HINT}`}>% the first upvoted theorem opens it. upvote a paper on \discover, or publish one of your own.</p>
           </div>
         )}
 

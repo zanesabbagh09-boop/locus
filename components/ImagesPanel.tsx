@@ -205,7 +205,7 @@ export default function ImagesPanel({
   return (
     <div className="@container h-full overflow-y-auto px-6 py-5">
       <div className="mx-auto flex max-w-4xl flex-col gap-5">
-        <Heading cmd="\images" note={count ? `${count} of ${MAX_IMAGES}: photos, gels, micrographs, figures from other software` : "photos, gels, micrographs, figures from other software"} />
+        <Heading cmd="\images" note={count ? `${count} of ${MAX_IMAGES}` : "photos and figures"} />
 
         <div
           onDragOver={(e) => {
@@ -239,13 +239,13 @@ export default function ImagesPanel({
               e.target.value = ""; // so choosing the same file again still works
             }}
           />
-          <p className={HINT}>png or jpeg, big photos shrink to 2000 px, hidden data (like gps location) is removed, up to {MAX_IMAGES} per paper</p>
+          <p className={HINT}>png or jpeg · location data removed</p>
           {busy && <p className="font-mono text-[12px] text-accent">{busy}</p>}
         </div>
 
         {needsSignIn ? (
           <p className={HINT}>
-            % images are saved to your account, so adding them needs you signed in.{" "}
+            % sign in to add images{" "}
             <Link href="/sign-in" className="text-accent underline-offset-4 hover:underline">
               \sign-in
             </Link>

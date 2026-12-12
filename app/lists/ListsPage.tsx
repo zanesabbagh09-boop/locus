@@ -68,7 +68,7 @@ export default function ListsPage() {
       <SiteHeader active="lists" />
       <section className="mx-auto max-w-[1080px] px-6 pb-24 pt-12 lg:px-12 lg:pt-16">
         <h1 className="text-6xl leading-none md:text-8xl">Reading lists.</h1>
-        <p className="mt-6 max-w-xl text-[19px] leading-8 text-soft">A syllabus anyone can make: papers on locus in the order they should be read, each with a line on why it&apos;s there. On the map of everything, a list grows as a vine from paper to paper.</p>
+        <p className="mt-6 max-w-xl text-[19px] leading-8 text-soft">A syllabus anyone can make.</p>
         {lists === undefined && !failed && <Waiting className="mt-10">% fetching the lists…</Waiting>}
         {failed && <LoadError what="the reading lists" onRetry={retry} className="mt-10" />}
         {lists === null && !failed && <p className={`mt-8 ${HINT}`}>% not open yet.</p>}
@@ -94,7 +94,6 @@ export default function ListsPage() {
             <button type="submit" disabled={busy || title.trim().length < 3} className={`mt-4 ${PRIMARY}`}>
               {busy ? <><Rose label={null} /> starting</> : "start the list"}
             </button>
-            <p className={`mt-3 ${HINT}`}>% then add papers from their pages (&quot;+ reading list&quot;), or by link on the list itself.</p>
           </form>
         )}
         {lists && !me && (
@@ -107,7 +106,7 @@ export default function ListsPage() {
           </p>
         )}
 
-        {lists && lists.length === 0 && <p className="mt-12 text-[19px] text-soft">No lists yet. The first one is yours to write.</p>}
+        {lists && lists.length === 0 && <p className="mt-12 text-[19px] text-soft">No lists yet.</p>}
         {lists && lists.length > 0 && (
           <ul className="mt-12 grid gap-px border border-rule bg-rule md:grid-cols-2">
             {lists.map((list) => (

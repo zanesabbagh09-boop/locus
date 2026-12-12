@@ -198,7 +198,7 @@ function Content() {
             </p>
 
             {list.paperIds.length === 0 ? (
-              <p className="mt-10 text-[18px] text-soft">{mine ? "Nothing on it yet. Add the first paper below, or from any paper's page." : "Nothing on it yet."}</p>
+              <p className="mt-10 text-[18px] text-soft">Nothing on it yet.</p>
             ) : (
               <ol className="mt-10 border-y border-rule">
                 {list.paperIds.map((id, index) => {

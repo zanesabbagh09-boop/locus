@@ -2,7 +2,9 @@
 // people, journals and reading lists in proportion), to see how the plant looks as the site grows. Made here, in
 // memory, from a fixed seed (the same n draws the same plant every time); nothing is read from or written to the
 // database. LocusPage only imports this file behind a NODE_ENV check, so a production build doesn't contain it,
-// and it refuses to run there anyway.
+// and demoLocus refuses to run there anyway.
+// The about page's sample (components/about/Grow.tsx) is the one use in production: sampleLocus, the same made-up
+// papers, made in the visitor's browser and labelled as a sample there.
 import { FIELDS } from "@/lib/fields";
 import type { Fragment } from "@/lib/publications/fragments";
 import type { LocusData } from "./data";
@@ -48,6 +50,18 @@ const SPAN = 548 * DAY; // the last 18 months
 
 export function demoLocus(papersWanted: number, now: number): LocusData {
   if (process.env.NODE_ENV === "production") throw new Error("the locus demo is for development only");
+  return madeUp(papersWanted, now);
+}
+
+// The about page's sample: the same made-up locus, allowed in production because it's shown as a sample. Give it a
+// fixed `now` and it's the same on every visit.
+export function sampleLocus(papersWanted: number, now: number): LocusData {
+  return madeUp(papersWanted, now);
+}
+// What a view on the about page is handed: the sample, the moment it was made, and how far through its history to show.
+export type LocusSample = { data: LocusData; at: number; until: number };
+
+function madeUp(papersWanted: number, now: number): LocusData {
   const n = Math.max(1, Math.min(DEMO_MAX, Math.round(papersWanted)));
   let seed = 20261210 ^ n;
   const r = () => ((seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296);

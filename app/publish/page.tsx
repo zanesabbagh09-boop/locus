@@ -12,6 +12,7 @@ import { documentStore, type TheoremDocument } from "@/lib/documents";
 import { getPublishedSlugsByDocument } from "@/lib/publications";
 import { FIELDS, fieldColor } from "@/lib/fields";
 import Rose from "@/components/Rose";
+import CharCount from "@/components/CharCount";
 
 // Publishing: an idea, written right here, or a paper, written in the editor.
 // Two boxes say which is which. Under them the idea is written with
@@ -129,7 +130,7 @@ export default function PublishPage() {
         field: field || "Other",
         author: me?.name ?? "you",
         authorId: me?.id ?? "",
-        bar: <span className={`py-2 ${HINT}`}>% endorse, comment and build on go here</span>,
+        bar: null,
         thread: null,
         idea: { id: "preview", authorId: me?.id ?? "", authorName: me?.name ?? "you", field: field || "Other", body, createdAt: 0, buildsOn: null },
         parent: null,
@@ -142,7 +143,6 @@ export default function PublishPage() {
 
       <section className="mx-auto max-w-[1080px] px-6 pb-24 pt-12 lg:px-12 lg:pt-16">
         <h1 className="text-5xl leading-none md:text-7xl">what are you sharing?</h1>
-        <p className="mt-6 max-w-xl text-[17px] leading-8 text-soft">Contribute to the exchange of ideas: share a thought, or publish a whole paper.</p>
 
         {/* the two ways to publish */}
         <div className="mt-10 grid gap-4 md:grid-cols-2">
@@ -158,7 +158,7 @@ export default function PublishPage() {
             <span className="flex min-w-0 flex-col">
               <span className="font-mono text-[13px] text-muted">\idea</span>
               <span className="mt-3 text-[30px] leading-tight text-paper">share an idea</span>
-              <span className="mt-2 text-[15.5px] leading-7 text-soft">A question, an observation, or a thought still in progress. It goes on Discover as soon as you share it.</span>
+              <span className="mt-2 text-[15.5px] leading-7 text-soft">A question or a thought in progress.</span>
               <span className="mt-5 font-mono text-[13px] text-accent underline-offset-4 group-hover:underline">write it below</span>
             </span>
           </button>
@@ -166,7 +166,7 @@ export default function PublishPage() {
             <span className="flex min-w-0 flex-col">
               <span className="font-mono text-[13px] text-muted">\paper</span>
               <span className="mt-3 text-[30px] leading-tight text-paper">write a paper</span>
-              <span className="mt-2 text-[15.5px] leading-7 text-soft">Research, an essay, or theoretical work, written in LaTeX. Publish it from the editor when it&apos;s ready.</span>
+              <span className="mt-2 text-[15.5px] leading-7 text-soft">Written in LaTeX, published from the editor.</span>
               <span className="mt-5 font-mono text-[13px] text-accent underline-offset-4 group-hover:underline">open the editor</span>
             </span>
           </Link>
@@ -176,7 +176,7 @@ export default function PublishPage() {
         <div id="idea" className="mt-12 scroll-mt-8 border-t border-rule pt-8">
           <h2 className="flex flex-wrap items-baseline gap-x-3 font-mono text-[14px]">
             <span className="text-paper">\idea</span>
-            <span className="text-[12px] text-muted">% {question ? "ends in a ?: it will be posted as a \\question" : "write it here"}</span>
+            <span className="text-[12px] text-muted">% {question ? "posts as a \\question" : "write it here"}</span>
           </h2>
 
           {posted ? (
@@ -199,9 +199,7 @@ export default function PublishPage() {
                   <label className="block">
                     <span className={`${LABEL} flex justify-between`}>
                       your idea
-                      <span className={body.length > IDEA_MAX_LENGTH - 50 ? "text-accent" : "text-muted"}>
-                        {body.length} / {IDEA_MAX_LENGTH}
-                      </span>
+                      <CharCount length={body.length} max={IDEA_MAX_LENGTH} sep=" / " className="text-accent" />
                     </span>
                     <textarea
                       ref={box}
@@ -227,7 +225,7 @@ export default function PublishPage() {
                       </button>
                     ))}
                   </div>
-                  <p className={`mt-2 ${HINT}`}>% $…$ for math in a sentence, $$…$$ for math on its own line. end with a ? and it&apos;s posted as a \question.</p>
+                  <p className={`mt-2 ${HINT}`}>% $…$ inline math, $$…$$ display</p>
                 </div>
                 <div>
                   <span className={LABEL}>field</span>
@@ -250,7 +248,7 @@ export default function PublishPage() {
                       {posting ? <><Rose label={null} /> sharing</> : "share idea"}
                     </button>
                   )}
-                  {next ? <span className={HINT}>next: {next}</span> : signedIn === false ? <span className={HINT}>% it&apos;s kept in this browser while you sign in</span> : <span className={`${HINT} max-md:hidden`}>⌘↵ shares it</span>}
+                  {next ? <span className={HINT}>next: {next}</span> : signedIn === false ? <span className={HINT}>% kept while you sign in</span> : <span className={`${HINT} max-md:hidden`}>⌘↵ shares it</span>}
                   {written && (
                     <button
                       type="button"
@@ -280,7 +278,7 @@ export default function PublishPage() {
                   </div>
                 ) : (
                   <div className="flex min-h-44 items-center justify-center border border-dashed border-rule-strong px-5">
-                    <p className={HINT}>% your idea shows here as you write it</p>
+                    <p className={HINT}>% preview</p>
                   </div>
                 )}
               </div>
@@ -292,7 +290,7 @@ export default function PublishPage() {
         <div className="mt-12 border-t border-rule pt-8">
           <h2 className="flex flex-wrap items-baseline gap-x-3 font-mono text-[14px]">
             <span className="text-paper">\paper</span>
-            <span className="text-[12px] text-muted">% {drafts.length ? "or publish one you've started" : "written and published in the editor"}</span>
+            <span className="text-[12px] text-muted">% {drafts.length ? "or one you've started" : "written in the editor"}</span>
           </h2>
           {drafts.length > 0 && (
             <ul className="mt-5 grid gap-4 md:grid-cols-3">
@@ -312,7 +310,7 @@ export default function PublishPage() {
             </ul>
           )}
           <p className="mt-5 max-w-2xl text-[16px] leading-7 text-soft">
-            A paper is published from the editor: open a document and press <span className="font-mono text-[14px] text-paper">\publish</span> in its top bar. Until then it&apos;s a draft only you can open. Publishing freezes a copy with a link of its own, which goes on Discover for people to upvote, discuss and build on, while your draft stays yours to keep editing.
+            Press <span className="font-mono text-[14px] text-paper">\publish</span> in the editor&apos;s top bar.
           </p>
           <div className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-2">
             <Link href="/create" className={BUTTON}>

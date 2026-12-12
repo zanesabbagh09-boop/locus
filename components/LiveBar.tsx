@@ -94,7 +94,7 @@ export default function LiveBar({ documentId, getDocument, getPdf, getSync, stam
     <div className="flex shrink-0 flex-wrap items-center gap-x-5 gap-y-2 border-b border-rule bg-panel px-4 py-2 font-mono text-[12px] sm:px-6 sm:text-[12.5px]" role="region" aria-label="This paper is published">
       <span className="flex min-w-0 items-center gap-2.5 text-soft">
         <StatusMark status={changes ? "changed" : "published"} />
-        <span>this paper is live. your edits stay private until you update the publication.</span>
+        <span>live. edits stay private until you update.</span>
       </span>
       <span className="ml-auto flex flex-wrap items-center gap-x-5 gap-y-2">
         {!changes && !busy && <span className="text-muted">% no unpublished changes</span>}

@@ -10,6 +10,7 @@ import { FIELDS, fieldColor, fieldHex } from "@/lib/fields";
 import { useFieldColors } from "@/lib/fieldColors";
 import { useTheme } from "@/lib/useTheme";
 import { builtOn, familyOf, loadRiver, riverFromLocus, type River } from "@/lib/locus/river";
+import type { LocusSample } from "@/lib/locus/demo";
 import ViewSwitch from "./ViewSwitch";
 import Waiting from "@/components/Waiting";
 
@@ -20,6 +21,10 @@ import Waiting from "@/components/Waiting";
 //
 // Drawn on two canvases: the river once (it only changes with the size, the theme or the colors), and above it, the
 // family of the paper being pointed at, over a wash of the page's color. So pointing costs a few dots, not two thousand.
+//
+// With `sample` (the about page, components/about/Grow.tsx) it draws a made-up locus instead, inside its box: nothing
+// is fetched, there's no header, it fits its box's width and height, nothing opens (the papers aren't real), and only
+// the papers published by `sample.until` are drawn, on the whole sample's months.
 
 const FEW = 10; // fewer papers than this and the river says it's still filling in
 const month = (t: number) => {
@@ -40,21 +45,29 @@ const spot = (id: string) => {
 };
 const css = (name: string, fallback: string) => getComputedStyle(document.documentElement).getPropertyValue(name).trim() || fallback;
 
-export default function RiverView() {
+export default function RiverView({ sample }: { sample?: LocusSample } = {}) {
   const router = useRouter();
   const day = useTheme() === "white";
   const hues = useFieldColors();
   const [loaded, setLoaded] = useState<{ river: River; at: number; demo?: number } | null>(null);
   const [failed, setFailed] = useState(false);
   const [attempt, setAttempt] = useState(0);
-  const [active, setActive] = useState<number | null>(null); // the paper whose family is lit
+  const [pointed, setActive] = useState<number | null>(null); // the paper whose family is lit
   const [held, setHeld] = useState(false); // chosen by a tap or a key (it stays), not just pointed at
   const [frameW, setFrameW] = useState(0);
   const [phone, setPhone] = useState(false);
   const [bandH, setBandH] = useState(56);
 
+  const [sampleData, sampleAt] = [sample?.data, sample?.at];
   useEffect(() => {
     let cancelled = false;
+    if (sampleData && sampleAt !== undefined) {
+      const frame = requestAnimationFrame(() => !cancelled && setLoaded({ river: riverFromLocus(sampleData), at: sampleAt }));
+      return () => {
+        cancelled = true;
+        cancelAnimationFrame(frame);
+      };
+    }
     // /locus?view=river&demo=2000, in development only: made-up papers (lib/locus/demo.ts), never saved.
     const asked = process.env.NODE_ENV !== "production" ? Number(new URLSearchParams(window.location.search).get("demo")) : 0;
     if (process.env.NODE_ENV !== "production" && asked > 0) {
@@ -73,10 +86,12 @@ export default function RiverView() {
     return () => {
       cancelled = true;
     };
-  }, [attempt]);
+  }, [attempt, sampleData, sampleAt]);
 
   // How much room there is: the frame's width, and a band's height from the window's.
   const frame = useRef<HTMLDivElement>(null);
+  const box = useRef<HTMLElement>(null);
+  const boxed = !!sample;
   useEffect(() => {
     const el = frame.current;
     if (!el) return;
@@ -84,7 +99,9 @@ export default function RiverView() {
       setFrameW(el.clientWidth);
       const small = window.innerWidth < 640;
       setPhone(small);
-      setBandH(small ? 48 : Math.round(Math.min(84, Math.max(44, (window.innerHeight - 250) / FIELDS.length))));
+      // (a sample fills its box: the bands share its height, less the months along the bottom)
+      if (boxed && box.current) setBandH(Math.floor(Math.min(84, Math.max(26, (box.current.clientHeight - 64) / FIELDS.length))));
+      else setBandH(small ? 48 : Math.round(Math.min(84, Math.max(44, (window.innerHeight - 250) / FIELDS.length))));
     };
     measure();
     const watch = new ResizeObserver(measure);
@@ -94,23 +111,33 @@ export default function RiverView() {
       watch.disconnect();
       window.removeEventListener("resize", measure);
     };
-  }, [loaded]);
+  }, [loaded, boxed]);
 
-  const river = loaded?.river ?? null;
+  // A sample shows only what was published by `until` (the papers come oldest first, so that's the first so many).
+  const whole = loaded?.river ?? null;
+  const until = sample?.until;
+  const river = useMemo(() => {
+    if (!whole || until === undefined) return whole;
+    let n = 0;
+    while (n < whole.papers.length && whole.papers[n].at <= until) n++;
+    return n === whole.papers.length ? whole : { papers: whole.papers.slice(0, n).map((p) => (p.on.every((j) => j < n) ? p : { ...p, on: p.on.filter((j) => j < n) })) };
+  }, [whole, until]);
+  const active = pointed !== null && river && pointed < river.papers.length ? pointed : null;
   const under = useMemo(() => (river ? builtOn(river) : []), [river]);
 
   // Where everything goes. At least six months are shown, ending with this one.
   const layout = useMemo(() => {
-    if (!river || frameW === 0) return null;
+    if (!river || !whole || frameW === 0) return null;
     const end = addMonths(month(loaded!.at), 1);
-    const start = Math.min(month(river.papers[0]?.at ?? end), addMonths(end, -6));
+    const start = Math.min(month(whole.papers[0]?.at ?? end), addMonths(end, -6));
     const months: number[] = [];
     for (let m = start; m < end; m = addMonths(m, 1)) months.push(m);
-    const width = Math.max(frameW, months.length * (phone ? 58 : 40));
+    const width = boxed ? frameW : Math.max(frameW, months.length * (phone ? 58 : 40));
     const [padL, padR] = [14, 18];
     const x = (t: number) => padL + ((t - start) / (end - start)) * (width - padL - padR);
     const n = river.papers.length;
-    const base = n > 400 ? 2.2 : n > 60 ? 3 : 4;
+    const many = boxed ? whole.papers.length : n; // (a sample's dots keep one size as it grows)
+    const base = many > 400 ? 2.2 : many > 60 ? 3 : 4;
     const xs = new Float32Array(n);
     const ys = new Float32Array(n);
     const rs = new Float32Array(n);
@@ -122,7 +149,7 @@ export default function RiverView() {
     });
     const every = Math.max(1, Math.ceil(36 / (x(addMonths(start, 1)) - x(start)))); // label every month there's room for
     return { months, x, xs, ys, rs, width, height: bandH * FIELDS.length, every };
-  }, [river, under, frameW, phone, bandH, loaded]);
+  }, [river, whole, under, frameW, phone, bandH, loaded, boxed]);
 
   // On a phone the river is wider than the screen: start at its newest end.
   const started = useRef(false);
@@ -233,7 +260,7 @@ export default function RiverView() {
     return best;
   };
   const pointer = useRef<string>("mouse");
-  const open = (k: number) => river && router.push(`/p/${river.papers[k].slug}`);
+  const open = (k: number) => river && !boxed && router.push(`/p/${river.papers[k].slug}`);
   const show = (k: number | null, stay: boolean) => {
     setActive(k);
     setHeld(k !== null && stay);
@@ -268,13 +295,14 @@ export default function RiverView() {
     return c;
   }, [river]);
   const labelW = phone ? 92 : 168;
+  const Frame = boxed ? "div" : "main"; // (on the about page it's a box in that page's main)
   const cardW = 264;
 
   return (
-    <main className="min-h-screen bg-ink text-paper">
-      <SiteHeader active="locus" />
-      <section aria-label="The river" className="px-4 pb-16 pt-4 sm:px-6 sm:pt-5">
-        <div className="max-w-[560px]">
+    <Frame className={boxed ? "absolute inset-0 bg-ink text-paper" : "min-h-screen bg-ink text-paper"}>
+      {!boxed && <SiteHeader active="locus" />}
+      <section ref={box} aria-label="The river" className={boxed ? "h-full overflow-y-auto px-3 pb-2 pt-4 sm:px-5" : "px-4 pb-16 pt-4 sm:px-6 sm:pt-5"}>
+        {!boxed && <div className="max-w-[560px]">
           <h1 className="text-[24px] leading-[1.05] text-accent sm:text-[30px]">The river.</h1>
           <p className="mt-2 font-mono text-[11px] leading-5 text-muted">
             % every paper here, by when it was published and in which field. a line joins each paper to the papers it built on, and the more papers have built on one, the bigger its dot.
@@ -285,7 +313,7 @@ export default function RiverView() {
             </p>
           )}
           <ViewSwitch view="river" className="mt-3" />
-        </div>
+        </div>}
 
         {failed && <LoadError what="the river" onRetry={() => (setFailed(false), setAttempt((n) => n + 1))} className="mt-10 max-w-md" />}
         {!failed && !river && (
@@ -294,7 +322,7 @@ export default function RiverView() {
 
         {river && (
           <>
-            <div className="mt-8 flex">
+            <div className={boxed ? "flex" : "mt-8 flex"}>
               {/* the fields, down the left, in their colors */}
               <ul aria-label="Fields" className="shrink-0 pr-3" style={{ width: labelW }}>
                 {FIELDS.map((f) => (
@@ -329,7 +357,7 @@ export default function RiverView() {
                       onClick={(e) => {
                         const k = at(e.nativeEvent.offsetX, e.nativeEvent.offsetY);
                         if (k === null) return show(null, false);
-                        if (pointer.current === "mouse" || (held && k === active)) return open(k);
+                        if (!boxed && (pointer.current === "mouse" || (held && k === active))) return open(k);
                         show(k, true); // a tap: show it first; a second tap opens it
                       }}
                     >
@@ -365,7 +393,7 @@ export default function RiverView() {
                         <p className="mt-1 font-mono text-[11.5px] text-muted">
                           {paper.by}, {longDate(paper.at)}
                         </p>
-                        {held && (
+                        {held && !boxed && (
                           <Link href={`/p/${paper.slug}`} className="mt-2 inline-block font-mono text-[12.5px] text-accent underline-offset-4 hover:underline">
                             open it
                           </Link>
@@ -386,7 +414,7 @@ export default function RiverView() {
           </>
         )}
       </section>
-    </main>
+    </Frame>
   );
 }
 

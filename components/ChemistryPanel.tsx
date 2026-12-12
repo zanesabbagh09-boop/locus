@@ -151,9 +151,7 @@ export default function ChemistryPanel({
               <button type="button" className={SMALL} onClick={() => setEditing(null)}>
                 cancel
               </button>
-            ) : (
-              <span className={HINT}>goes where your cursor was in the latex, then takes you there.</span>
-            )}
+            ) : null}
             {notice && <span className={NOTICE}>{notice}</span>}
           </div>
         </section>

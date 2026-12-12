@@ -20,15 +20,16 @@ export const documentStore: DocumentStore = {
   remove: async (id) => (await currentStore()).remove(id),
 };
 
-// A brand-new document, not saved yet: call documentStore.save(doc) to keep it.
-export function newDocument(): TheoremDocument {
+// A brand-new document, not saved yet: call documentStore.save(doc) to keep it. `author`: the account's name,
+// when someone is signed in (else the starter's placeholder, which publishing asks them to replace).
+export function newDocument(author?: string): TheoremDocument {
   const now = Date.now();
   return {
     id: crypto.randomUUID(),
     createdAt: now,
     updatedAt: now,
     source: STARTER_SOURCE,
-    metadata: { ...DEFAULT_METADATA },
+    metadata: { ...DEFAULT_METADATA, ...(author?.trim() ? { author: author.trim() } : {}) },
     design: { ...DEFAULT_DESIGN },
   };
 }

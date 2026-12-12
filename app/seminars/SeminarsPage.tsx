@@ -85,15 +85,14 @@ export default function SeminarsPage() {
       <SiteHeader />
       <section className="mx-auto max-w-[1000px] px-6 pb-24 pt-12 lg:px-12 lg:pt-16">
         <h1 className="text-6xl leading-none md:text-8xl">Seminars.</h1>
-        <p className="mt-6 max-w-xl text-[19px] leading-8 text-soft">A talk on a paper, at a set time. The host presents; everyone in the room sees the host&apos;s page and laser, and questions queue up for the room to vote on.</p>
-        <p className={`mt-4 ${HINT}`}>% to hold one: open any paper (yours or not: a journal club counts) and press &quot;+ hold a seminar on this paper&quot;.</p>
+        <p className="mt-6 max-w-xl text-[19px] leading-8 text-soft">A talk on a paper, at a set time.</p>
         {list === undefined && !failed && <Waiting className="mt-10">% fetching the seminars…</Waiting>}
         {failed && <LoadError what="the seminars" onRetry={retry} className="mt-10" />}
         {list === null && !failed && <p className={`mt-8 ${HINT}`}>% not open yet.</p>}
         {list && (
           <>
             <h2 className="mt-12 font-mono text-[13px] text-muted">{"\\upcoming"}</h2>
-            {coming.length === 0 ? <p className="mt-3 text-[18px] text-soft">Nothing announced. The room is free.</p> : <ol className="mt-1 divide-y divide-rule border-y border-rule">{coming.map((s) => <Row key={s.id} s={s} paper={papers[s.paperId]} now={now} />)}</ol>}
+            {coming.length === 0 ? <p className="mt-3 text-[18px] text-soft">Nothing announced.</p> : <ol className="mt-1 divide-y divide-rule border-y border-rule">{coming.map((s) => <Row key={s.id} s={s} paper={papers[s.paperId]} now={now} />)}</ol>}
             {held.length > 0 && (
               <>
                 <h2 className="mt-12 font-mono text-[13px] text-muted">{"\\held"}</h2>

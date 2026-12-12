@@ -133,7 +133,7 @@ function Content() {
           <>
             <h1 className="mt-5 text-5xl leading-none">no such issue.</h1>
             <p className={`mt-4 ${HINT}`}>
-              % issues are numbered by week, like /gazette/2026-w49.{" "}
+              %{" "}
               <Link href="/gazette" className="text-accent underline-offset-4 hover:underline">
                 this week&apos;s
               </Link>
@@ -142,7 +142,7 @@ function Content() {
         )}
         {asked !== null && data !== null && (data === undefined || !week) && <Waiting className="mt-10">% going to press…</Waiting>}
         {data === null && <LoadError what="this week's issue" onRetry={retry} className="mt-8" />}
-        {issue && week && shown.last && <p className={`mt-5 ${HINT}`}>% nothing has happened yet this week. this is the last issue with news in it.</p>}
+        {issue && week && shown.last && <p className={`mt-5 ${HINT}`}>% quiet week: the last issue with news</p>}
         {issue && week && (
           <article className="mt-6">
             <header className="border-y-4 border-double border-rule-strong py-5 text-center">
@@ -157,7 +157,7 @@ function Content() {
               <h1 className="mt-3 text-[44px] leading-none tracking-[0.03em] md:text-7xl" style={{ fontVariantCaps: "small-caps" }}>
                 The Locus Gazette
               </h1>
-              <p className="mt-3 font-mono text-[12px] text-muted">% a week on locus, as a paper. nobody edits it: the site writes it every monday.</p>
+              <p className="mt-3 font-mono text-[12px] text-muted">% written by the site, every monday</p>
             </header>
 
             {future ? (
@@ -303,7 +303,7 @@ function Content() {
                   <p className={`mt-8 text-center ${HINT}`}>
                     % nothing to report{current ? " yet" : ""}.{" "}
                     <Link href="/create" className="text-accent underline-offset-4 hover:underline">
-                      {current ? "write something, and be this week's front page" : "write something, and be on the next front page"}
+                      {current ? "be this week's front page" : "be the next front page"}
                     </Link>
                   </p>
                 )}

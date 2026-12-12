@@ -120,8 +120,8 @@ function Content({ data }: { data: LocusData | null | undefined }) {
 
             <div className="mt-12 grid gap-x-14 gap-y-12 lg:grid-cols-2">
               {[
-                { key: "top", head: "\\mostupvoted", list: view.top, none: "nothing in this field has been upvoted yet." },
-                { key: "new", head: "\\newest", list: view.newest, none: "nothing has been published in this field yet. the first paper opens its petal." },
+                { key: "top", head: "\\mostupvoted", list: view.top, none: "nothing upvoted yet." },
+                { key: "new", head: "\\newest", list: view.newest, none: "nothing published yet." },
               ].map((block) => (
                 <section key={block.key} aria-label={block.head.slice(1)}>
                   <h2 className={H2}>{block.head}</h2>
@@ -153,7 +153,7 @@ function Content({ data }: { data: LocusData | null | undefined }) {
                 <h2 className={H2}>{"\\problems"}</h2>
                 {view.problems.length === 0 ? (
                   <p className={`mt-3 ${HINT}`}>
-                    % no problems posed in this field yet.{" "}
+                    % none posed yet.{" "}
                     <Link href="/problems" className="text-accent underline-offset-4 hover:underline">
                       pose one
                     </Link>
@@ -183,7 +183,7 @@ function Content({ data }: { data: LocusData | null | undefined }) {
                 <h2 className={H2}>{"\\journals"}</h2>
                 {view.journals.length === 0 ? (
                   <p className={`mt-3 ${HINT}`}>
-                    % no journal covers this field yet.{" "}
+                    % none yet.{" "}
                     <Link href="/journals" className="text-accent underline-offset-4 hover:underline">
                       found one
                     </Link>

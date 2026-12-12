@@ -11,6 +11,7 @@ import { bibtex, citeKey } from "@/lib/social/cite";
 import { SITE_URL } from "@/lib/site";
 import { texToPlain } from "@/lib/tex/plain";
 import Rose from "@/components/Rose";
+import CharCount, { nearLimit } from "@/components/CharCount";
 
 // "Build on" a paper: an idea in the paper's field, linked to it (shown on Discover as a quote card).
 export default function BuildOnBox({ paper, signedIn, onPosted }: { paper: PublicationSummary; signedIn: boolean; onPosted: (idea: Idea) => void }) {
@@ -41,7 +42,7 @@ export default function BuildOnBox({ paper, signedIn, onPosted }: { paper: Publi
   }
   const writeIt = (
     <button type="button" onClick={write} disabled={starting} className="locus-control w-fit whitespace-normal py-2 text-left leading-snug">
-      {starting ? <><Rose label={null} /> opening the editor</> : "or write a paper that builds on it: it opens already cited"}
+      {starting ? <><Rose label={null} /> opening the editor</> : "or cite it in a new paper"}
     </button>
   );
 
@@ -71,7 +72,7 @@ export default function BuildOnBox({ paper, signedIn, onPosted }: { paper: Publi
   }
   return (
     <div className="mt-5 flex flex-col gap-2 border-l border-rule pl-5">
-      <p className="font-mono text-[12px] text-muted">% building on “{paper.title}”: your idea will link to it</p>
+      <p className="font-mono text-[12px] text-muted">% building on “{paper.title}”</p>
       <div className="flex items-end gap-3">
         <textarea
           rows={3}
@@ -92,12 +93,12 @@ export default function BuildOnBox({ paper, signedIn, onPosted }: { paper: Publi
           {busy ? <Rose label={null} /> : <Icon.send />}
         </IconButton>
       </div>
-      <p className="flex justify-between font-mono text-[11px] text-muted">
-        <span>{error && <span className="text-error">{error}</span>}</span>
-        <span className="font-mono">
-          {body.length}/{IDEA_MAX_LENGTH}
-        </span>
-      </p>
+      {(error || nearLimit(body.length, IDEA_MAX_LENGTH)) && (
+        <p className="flex justify-between font-mono text-[11px] text-muted">
+          <span>{error && <span className="text-error">{error}</span>}</span>
+          <CharCount length={body.length} max={IDEA_MAX_LENGTH} />
+        </p>
+      )}
       {writeIt}
     </div>
   );

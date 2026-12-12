@@ -11,8 +11,8 @@ import { isDay, useTheme } from "@/lib/useTheme";
 // existed by then. Words on the map, the ring round the picked thing and the name under the pointer are
 // ordinary elements, moved to follow their points each frame. Lines between things (a constellation, a
 // path), sparks that travel up the stem, and the "you are here" ring are drawn on a second, flat canvas.
-// The same map is used small (`mode`): "embed" turns when dragged but leaves the page's scrolling alone,
-// "still" just turns by itself.
+// The same map is used small (`mode`): "embed" turns when dragged but leaves the page's scrolling alone (it zooms
+// only to a pinch, or a scroll with ctrl or ⌘ held, which is what a trackpad's pinch sends), "still" just turns by itself.
 
 const FOCAL = 2.4;
 const CAMERA: Record<Layout, { target: V3; dist: number; pitch: number }> = {
@@ -317,7 +317,7 @@ export default function LocusMap({
       const was = fingers.get(e.pointerId);
       if (!was) return void (over = at);
       fingers.set(e.pointerId, at);
-      if (fingers.size === 2 && mode === "full") {
+      if (fingers.size === 2) {
         const [a, b] = [...fingers.values()];
         const apart = Math.hypot(a.x - b.x, a.y - b.y);
         if (pinch) c.distTo = Math.min(FAR, Math.max(1.3, c.distTo * (pinch / apart)));
@@ -339,6 +339,7 @@ export default function LocusMap({
       }
     };
     const wheel = (e: WheelEvent) => {
+      if (mode !== "full" && !e.ctrlKey && !e.metaKey) return; // (embedded, a plain scroll scrolls the page)
       e.preventDefault();
       c.distTo = Math.min(FAR, Math.max(1.3, c.distTo * Math.exp(e.deltaY * 0.0012)));
     };
@@ -350,7 +351,7 @@ export default function LocusMap({
       el.addEventListener("pointercancel", up);
       el.addEventListener("pointerleave", leave);
     }
-    if (mode === "full") el.addEventListener("wheel", wheel, { passive: false });
+    if (mode !== "still") el.addEventListener("wheel", wheel, { passive: false });
     // If the graphics card drops the picture, start again on a fresh canvas.
     let dropped = 0;
     const lost = (e: Event) => {

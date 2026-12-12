@@ -1516,7 +1516,6 @@ function StartScreen({ onPick }: { onPick: (kind: Series["kind"]) => void }) {
   return (
     <div className="max-w-[620px] py-4">
       <h3 className="text-[26px] leading-tight text-paper">what are you plotting?</h3>
-      <p className="mt-2 text-[14px] leading-6 text-soft">Pick one to start. You can put more on the same graph after, insert it into your paper, and ★ feature it on Discover.</p>
       <div className="mt-6 grid gap-2 sm:grid-cols-2">
         {main.map((kind) => {
           const k = KINDS.find((x) => x.kind === kind)!;

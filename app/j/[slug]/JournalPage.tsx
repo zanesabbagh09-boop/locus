@@ -313,7 +313,6 @@ function Content() {
       {issues.length === 0 && (
         <div className="mt-12">
           <p className="text-[19px] text-soft">No. 1 is still empty.</p>
-          <p className={`mt-1 ${HINT}`}>% the first paper accepted opens it.</p>
         </div>
       )}
       {issues.map((n) => {

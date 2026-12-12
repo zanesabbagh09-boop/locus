@@ -139,7 +139,7 @@ export default function StructuresSection({
           )}
           {code && current && preview?.error && <p className={ERROR}>chemfig can&apos;t draw this yet: {preview.error}</p>}
         </Figure>
-        {problem ? <Problem text={problem} /> : current && preview?.error ? null : <p className={HINT}>drawn by the same latex as your pdf.</p>}
+        {problem ? <Problem text={problem} /> : null}
         <div className="flex flex-wrap items-center gap-3">
           <button type="button" disabled={!!problem} onClick={submit} className={PRIMARY}>
             {editing ? "update in paper ↻" : "insert at cursor ↵"}

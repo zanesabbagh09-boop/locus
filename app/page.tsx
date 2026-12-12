@@ -486,9 +486,8 @@ export default function Home() {
       {searching && feed !== null && feed.length === 0 && (
         <div className="py-16">
           <p className="text-base leading-7 text-paper">
-            Nothing matches “{deferredQuery.trim()}”{scope && ` ${scope}`}.
+            nothing matches “{deferredQuery.trim()}”{scope && ` ${scope}`}.
           </p>
-          <p className="mt-2 font-mono text-[12.5px] text-muted">% every word has to appear in a title, an abstract, its contents, an idea, or a name</p>
           <div className="mt-4 flex flex-wrap gap-2">
             {scope && (
               <button
@@ -513,18 +512,18 @@ export default function Home() {
         <div className="py-16">
           <p className="text-base leading-7 text-paper">
             {failed
-              ? "Discover could not be loaded. Please try again."
+              ? "discover couldn't load. try again."
               : feedMode === "following"
-                ? "Nothing from people you follow yet. Visit a profile and press Follow."
+                ? "nothing from people you follow yet."
                 : feedMode === "controversial"
-                  ? "Nothing controversial yet. A post lands here when its votes are close to evenly split."
+                  ? "nothing controversial yet."
                   : activeField === "ALL"
-                    ? "Nothing has been shared yet."
-                    : `Nothing has been shared in ${activeField} yet.`}
+                    ? "nothing shared yet."
+                    : `nothing shared in ${activeField.toLowerCase()} yet.`}
           </p>
           {!failed && (
             <Link href="/publish" className="mt-4 inline-block text-sm font-medium text-accent underline underline-offset-4 hover:opacity-80">
-              Share the first one
+              share the first one
             </Link>
           )}
         </div>

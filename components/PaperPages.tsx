@@ -448,8 +448,7 @@ export default function PaperPages({
       {/* the margins are open: said once, and only where they are */}
       {marginsOpen && !full && (
         <OneTimeHint id="margins" className="mt-4">
-          % the margins of this paper are open. press the right edge of a page to leave a note there.
-          <br />% a note is 140 characters at most (fermat&apos;s margin was too narrow too). each is marked with its writer&apos;s crest: press one to read it.
+          % margins open: press a page&apos;s right edge to write
         </OneTimeHint>
       )}
       <div ref={fitRef} className="mx-auto w-full max-w-full">

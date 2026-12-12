@@ -39,7 +39,7 @@ function Found({ onFounded }: { onFounded: (j: Journal) => void }) {
         <span className="text-[26px] leading-none text-accent transition-transform group-hover:rotate-90">+</span>
         <span>
           <span className="block text-[19px] text-paper">Found a journal</span>
-          <span className={HINT}>% name it, say what it&apos;s for, and you&apos;re its editor. authors submit; you decide.</span>
+          <span className={HINT}>% you&apos;ll be its editor</span>
         </span>
       </button>
     );
@@ -124,16 +124,10 @@ export default function JournalsPage() {
       <SiteHeader active="journals" />
       <section className="mx-auto max-w-[1080px] px-6 pb-24 pt-12 lg:px-12 lg:pt-16">
         <h1 className="text-6xl leading-none md:text-8xl">Journals.</h1>
-        <p className="mt-6 max-w-xl text-[19px] leading-8 text-soft">
-          A journal here is a name, an editor, and a run of numbered issues. Anyone can found one. Authors submit papers they&apos;ve published; the editor decides what goes in.
-        </p>
-        <p className="mt-4 max-w-xl text-[17px] leading-8 text-soft">
-          Whoever founds a journal is its editor. Authors send it papers they&apos;ve already published here, and the editor accepts papers into the current issue
-          before opening the next.
-        </p>
+        <p className="mt-6 max-w-xl text-[19px] leading-8 text-soft">Anyone can found one. Its editor decides what goes in.</p>
 
         {journals && me && mine < JOURNAL_LIMITS.perEditor && <Found onFounded={(j) => router.push(`/j/${j.slug}`)} />}
-        {journals && me && mine >= JOURNAL_LIMITS.perEditor && <p className={`mt-8 ${HINT}`}>% you edit {mine} journals: that&apos;s as many as one editor can run.</p>}
+        {journals && me && mine >= JOURNAL_LIMITS.perEditor && <p className={`mt-8 ${HINT}`}>% you edit {mine}: the most one editor can run</p>}
         {journals && !me && (
           <p className={`mt-8 ${HINT}`}>
             %{" "}
@@ -149,7 +143,6 @@ export default function JournalsPage() {
         {journals !== undefined && !failed && (journals ?? []).length === 0 && (
           <div className="mt-12">
             <p className="text-[19px] text-soft">No journals yet.</p>
-            <p className={`mt-1 ${HINT}`}>% the first one founded is the oldest journal on locus, for good.</p>
           </div>
         )}
 

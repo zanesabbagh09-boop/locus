@@ -73,7 +73,7 @@ export default function SeminarRoom({ seminar, title, pdfUrl, stops, me, onClose
             ) : (
               <>
                 {queue.length === 0 ? (
-                  <p className="leading-5 text-muted">% no questions yet. {host ? "they'll queue up here as people ask." : "ask one: the room can vote it up."}</p>
+                  <p className="leading-5 text-muted">% no questions yet</p>
                 ) : (
                   <ol className="flex max-h-[38vh] flex-col gap-2 overflow-y-auto pr-1">
                     {queue.map((q) => (

@@ -14,6 +14,7 @@ import { setEditorPrefs, useEditorPrefs, type EditorPrefs } from "@/lib/editorPr
 import { followSystem, setTheme, useChosenTheme, useTheme, type Theme } from "@/lib/useTheme";
 import Rose from "@/components/Rose";
 import Waiting from "@/components/Waiting";
+import CharCount from "@/components/CharCount";
 
 // Settings: your profile, how locus looks, the editor's tabs, your account. Under the title, what your profile
 // still lacks (photo, name, bio, affiliation, location, website, ORCID), updated as you type.
@@ -184,10 +185,10 @@ function Appearance() {
       </div>
       <p className={HINT}>
         {chosen === false ? (
-          "% following your system's setting. choosing one here, or with the sun or moon in the menu, keeps it in this browser."
+          "% following your system"
         ) : (
           <>
-            % saved in this browser. the sun or moon in the menu switches it too.{" "}
+            % saved in this browser{" "}
             {chosen && (
               <button type="button" onClick={followSystem} className="locus-control">
                 follow the system instead
@@ -212,9 +213,6 @@ function EditorSettings() {
   const prefs = useEditorPrefs();
   return (
     <Card id="editor" cmd="\editor" note="tabs in the editor">
-      <p className="text-[15.5px] leading-7 text-soft">
-        {"\\latex"}, {"\\graphs"} and {"\\images"} are always there. Turn on the ones your field uses.
-      </p>
       <div className="-mt-1 flex flex-col">
         {EXTRA_TABS.map((t) => {
           const on = prefs[t.key];
@@ -241,7 +239,7 @@ function EditorSettings() {
           );
         })}
       </div>
-      <p className={HINT}>% saved in this browser. open editors update right away.</p>
+      <p className={HINT}>% saved in this browser</p>
     </Card>
   );
 }
@@ -355,7 +353,6 @@ export default function SettingsPage() {
         <div>
           <div className="min-w-0">
             <h1 className="text-5xl leading-none md:text-7xl">settings.</h1>
-            <p className="mt-6 max-w-xl text-[17px] leading-8 text-soft">Your profile, how locus looks, the editor&apos;s tabs and your account.</p>
             <nav aria-label="Sections" className="mt-7 flex flex-wrap gap-x-5 gap-y-2 font-mono text-[14px]">
               {SECTIONS.map((s) => (
                 <a key={s} href={`#${s}`} className="locus-control">
@@ -364,14 +361,12 @@ export default function SettingsPage() {
               ))}
             </nav>
           </div>
-          {me && (
+          {me && filled < parts.length && (
             <p className={`mt-5 ${HINT}`}>
-              {filled === parts.length
-                ? "% your profile is complete."
-                : `% ${filled} of the ${parts.length} parts of your profile are filled in. still empty: ${parts
-                    .filter(([, done]) => !done)
-                    .map(([label]) => label)
-                    .join(", ")}.`}
+              {`% still empty: ${parts
+                .filter(([, done]) => !done)
+                .map(([label]) => label)
+                .join(", ")}`}
             </p>
           )}
         </div>
@@ -386,7 +381,7 @@ export default function SettingsPage() {
           {me === null && (
             <Card id="profile" cmd="\profile" note="how you appear on locus">
               <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
-                <p className="text-[16px] leading-7 text-soft">Sign in to set your name, photo, bio and the rest of your profile.</p>
+                <p className="text-[16px] leading-7 text-soft">sign in to edit your profile.</p>
                 <Link href="/sign-in" className={PRIMARY}>
                   sign in
                 </Link>
@@ -434,7 +429,6 @@ export default function SettingsPage() {
                     remove photo
                   </button>
                 )}
-                <span className={HINT}>% cropped to a square. a face works best.</span>
                 <input
                   ref={fileInput}
                   type="file"
@@ -454,7 +448,7 @@ export default function SettingsPage() {
               </label>
               <label className="block">
                 <span className={`${LABEL} flex justify-between`}>
-                  bio <span className="text-muted">{bio.length} / 280</span>
+                  bio <CharCount length={bio.length} max={280} sep=" / " className="text-muted" />
                 </span>
                 <textarea className={`${FIELD} resize-y leading-7`} rows={3} value={bio} maxLength={280} placeholder="what you study, what you're curious about" onChange={(e) => setBio(e.target.value)} />
               </label>
@@ -493,13 +487,13 @@ export default function SettingsPage() {
           )}
 
           <Appearance />
-          <Card id="fieldcolors" cmd="\fieldcolors" note="your own color for each field. only you see them.">
+          <Card id="fieldcolors" cmd="\fieldcolors" note="only you see them">
             <FieldColorsSettings />
           </Card>
           <EditorSettings />
 
           {/* \account */}
-          <Card id="account" cmd="\account" note="how you sign in, your work, and leaving">
+          <Card id="account" cmd="\account" note="signing in and out">
             {me ? (
               <>
                 <dl className="grid gap-x-8 gap-y-4 sm:grid-cols-3">
@@ -534,7 +528,7 @@ export default function SettingsPage() {
               </>
             ) : (
               <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
-                <p className="text-[16px] leading-7 text-soft">{me === undefined ? <Rose /> : "You're not signed in. Your documents live in this browser."}</p>
+                <p className="text-[16px] leading-7 text-soft">{me === undefined ? <Rose /> : "not signed in."}</p>
                 {me === null && (
                   <span className="flex flex-wrap items-center gap-x-5 gap-y-2">
                     <ExportWork />

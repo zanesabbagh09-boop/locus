@@ -51,8 +51,7 @@ export default function ReferencesPanel({ references, onChange, source, onCite, 
           />
         </label>
         <p className={HINT}>
-          % paste BibTeX here: Google Scholar&apos;s “cite”, then “BibTeX”, a journal&apos;s “export citation”, or a Zotero export.
-          <br />% {placed ? `the list prints where your source says \\bibliography{${BIB_FILE}}.` : `the list prints at the end of the paper. to put it somewhere else, write \\bibliography{${BIB_FILE}} there.`}
+          % {placed ? `prints at \\bibliography{${BIB_FILE}}` : `prints at the end, or at \\bibliography{${BIB_FILE}}`}
         </p>
 
         {bib.problems.map((problem) => (

@@ -5,14 +5,15 @@ import { useRouter } from "next/navigation";
 import SiteHeader from "@/components/SiteHeader";
 import { DEFAULT_METADATA, documentStore, newDocument, STARTER_SOURCE, type TheoremDocument } from "@/lib/documents";
 import { warmEngine } from "@/lib/compiler";
+import { myPublicName } from "@/lib/publications";
 import Waiting from "@/components/Waiting";
 
 // A draft nobody has written in yet: the starter, untouched. /create opens that one again rather than making
 // another, so following \create (or an old /publish/article link) twice doesn't leave empty drafts in the library.
-const untouched = (d: TheoremDocument) =>
+const untouched = (d: TheoremDocument, me: string) =>
   d.source === STARTER_SOURCE &&
   d.metadata.title === DEFAULT_METADATA.title &&
-  d.metadata.author === DEFAULT_METADATA.author &&
+  (d.metadata.author === DEFAULT_METADATA.author || (!!me && d.metadata.author === me)) &&
   !d.metadata.abstract &&
   !d.metadata.field &&
   !(d.graphs && d.graphs.list.length > 0);
@@ -29,8 +30,9 @@ export default function CreatePage() {
     warmEngine().catch(() => {}); // (a failure shows in the editor, with \retry)
 
     (async () => {
-      const blank = (await documentStore.list().catch(() => [])).find(untouched);
-      const doc = blank ?? newDocument();
+      const me = await myPublicName().catch(() => ""); // new papers carry the account's name, not "Your Name"
+      const blank = (await documentStore.list().catch(() => [])).find((d) => untouched(d, me));
+      const doc = blank ?? newDocument(me);
       if (!blank) await documentStore.save(doc);
       // replace (not push): pressing Back from the editor skips /create
       // instead of landing here and creating ANOTHER document.

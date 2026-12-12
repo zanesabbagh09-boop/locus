@@ -2,6 +2,7 @@
 // each paper to every paper it built on (cited). It needs a few words per paper, not the whole site, so it has its own
 // reading: one slim query on the server (app/api/locus/river/route.ts), kept there for a minute, and one request from
 // the browser. Papers come oldest first; a paper's `on` are the places (in that list) of the papers it built on.
+import { isPlaceholderAuthor } from "@/lib/publications/authorName";
 import { createClient } from "@/lib/supabase/client";
 import { FIELDS } from "@/lib/fields";
 import type { LocusData } from "./data";
@@ -18,7 +19,7 @@ export type RiverPaper = {
 };
 export type River = { papers: RiverPaper[] };
 
-type Row = { id: string; slug: string; title: string | null; author_name: string | null; field: string | null; published_at: string; cites?: string[] | null };
+type Row = { id: string; slug: string; title: string | null; author_id?: string | null; author_name: string | null; field: string | null; published_at: string; cites?: string[] | null };
 
 const PAGE = 1000; // (the most rows the database hands back at once)
 const MOST = 10_000;
@@ -45,12 +46,12 @@ function riverOf(rows: { id: string; slug: string; title: string; by: string; fi
 // gets its river, just without lines.
 export async function readRiver(): Promise<River> {
   const db = createClient();
-  let columns = "id, slug, title, author_name, field, published_at, cites";
+  let columns = "id, slug, title, author_id, author_name, field, published_at, cites";
   const rows: Row[] = [];
   while (rows.length < MOST) {
     const { data, error } = await db.from("publications").select(columns).order("published_at", { ascending: false }).range(rows.length, rows.length + PAGE - 1);
     if (error && columns.includes("cites") && /cites/.test(error.message ?? "")) {
-      columns = "id, slug, title, author_name, field, published_at";
+      columns = "id, slug, title, author_id, author_name, field, published_at";
       continue;
     }
     if (error) throw error;
@@ -58,7 +59,14 @@ export async function readRiver(): Promise<River> {
     rows.push(...batch);
     if (batch.length < PAGE) break;
   }
-  return riverOf(rows.map((r) => ({ id: r.id, slug: r.slug, title: r.title || "Untitled", by: r.author_name || "someone", field: r.field || "Other", at: Date.parse(r.published_at), cites: r.cites ?? [] })));
+  const placeholder = [...new Set(rows.filter((r) => isPlaceholderAuthor(r.author_name) && r.author_id).map((r) => r.author_id as string))];
+  const names: Record<string, string> = {};
+  if (placeholder.length > 0) {
+    const { data } = await db.from("profiles").select("id, display_name").in("id", placeholder.slice(0, 200));
+    for (const p of data ?? []) if (p.display_name) names[p.id as string] = p.display_name as string;
+  }
+  const byOf = (r: Row) => (isPlaceholderAuthor(r.author_name) ? (r.author_id && names[r.author_id]) || "someone" : (r.author_name as string));
+  return riverOf(rows.map((r) => ({ id: r.id, slug: r.slug, title: r.title || "Untitled", by: byOf(r), field: r.field || "Other", at: Date.parse(r.published_at), cites: r.cites ?? [] })));
 }
 
 // The same, from the map's whole reading (for /locus?demo=<n>, which makes one up in the browser).

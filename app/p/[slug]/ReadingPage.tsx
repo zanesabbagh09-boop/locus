@@ -11,7 +11,6 @@ import MathText from "@/components/MathText";
 import Discussion from "@/components/Discussion";
 import BuildOnBox from "@/components/BuildOnBox";
 import PostActions from "@/components/PostActions";
-import OneTimeHint from "@/components/OneTimeHint";
 import PaperReplay from "@/components/PaperReplay";
 import PaperPresent from "@/components/PaperPresent";
 import PaperExtras from "@/components/PaperExtras";
@@ -151,7 +150,7 @@ export default function ReadingPage({ slug, initial }: { slug: string; initial?:
       {publication === null && (
         <section className="mx-auto max-w-[1180px] px-6 py-20 lg:px-12 lg:py-28">
           <h1 className="text-[44px] leading-tight text-paper">{loadError ? "this paper couldn't be loaded." : "no paper here."}</h1>
-          <p className="mt-4 max-w-xl text-[17px] leading-8 text-soft">{loadError || "it may have been unpublished, or the link is mistyped."}</p>
+          <p className="mt-4 max-w-xl text-[17px] leading-8 text-soft">{loadError || "unpublished, or a mistyped link."}</p>
           <Link href="/" className="mt-6 inline-block font-mono text-[13px] text-accent underline-offset-4 hover:underline">
             {"\\discover"}
           </Link>
@@ -449,13 +448,13 @@ function Paper({
         <button
           type="button"
           onClick={() => setReplaying(true)}
-          className="locus-control gap-3 whitespace-normal py-2 text-left leading-snug"
+          title="Watch this paper write itself"
+          className="locus-control gap-3"
         >
           <span aria-hidden="true" className="text-[11px]">
             ▶
           </span>
           {"\\replay"}
-          <span className="text-soft">watch this paper write itself</span>
         </button>
         <button
           type="button"
@@ -479,7 +478,7 @@ function Paper({
             } catch {}
           }}
         >
-          {replayCopied ? "link copied ✓" : "copy a link to the replay"}
+          {replayCopied ? "copied ✓" : "replay link"}
         </button>
         <button
           type="button"
@@ -493,7 +492,7 @@ function Paper({
             } catch {}
           }}
         >
-          {embedCopied ? "snippet copied ✓" : "embed </>"}
+          {embedCopied ? "copied ✓" : "embed </>"}
         </button>
         <Link prefetch={false} href={`/locus?at=paper:${p.id}`} title="Where this paper sits on the map of everything" className="locus-control">
           find it on {"\\locus"}
@@ -515,7 +514,6 @@ function Paper({
               {f.kind === "theorem" ? `${f.env.toLowerCase()}${f.title ? `: ${texToPlain(f.title).slice(0, 28)}` : ""}` : "equation"}
             </Link>
           ))}
-          <span className="text-muted">% share one result without the whole paper</span>
         </p>
       )}
       {replaying && <PaperReplay slug={p.slug} title={texToPlain(p.title)} pdfUrl={p.pdfUrl} onClose={() => setReplaying(false)} />}
@@ -528,12 +526,6 @@ function Paper({
         />
       )}
       <ReadingNow paperId={p.id} me={me} className="mt-3" />
-      {/* what this page can do, pointed out once */}
-      <OneTimeHint id="reader" className="mt-5">
-        % reading on locus: the paper is part of the page, so just scroll.
-        <br />% {p.sections?.length ? "press a section in \\contents to jump to it. " : ""}the bar above the paper zooms it, widens it, and fills the screen.
-        <br />% the text is selectable: copy it, or find in it with ⌘F.
-      </OneTimeHint>
       {/* the proof map: its results, and which lean on which */}
       {showMap && (
         <details open={results.length <= 10} className="group mt-6 border border-rule px-4 py-3 sm:px-5">
@@ -543,7 +535,7 @@ function Paper({
             </span>
             <span className="text-paper">{"\\proofmap"}</span>
             <span>
-              % {results.length} results, {results.reduce((sum, r) => sum + r.uses.length, 0)} dependencies. an arc joins a result to each one it cites.
+              % {results.length} results, {results.reduce((sum, r) => sum + r.uses.length, 0)} dependencies
             </span>
           </summary>
           <div className="mt-4 overflow-x-auto pb-1">
@@ -558,7 +550,7 @@ function Paper({
           <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-rule pt-4">
             <span className="mr-2 font-mono text-[12.5px] text-muted">% the end{pages !== null && `, ${pages} ${pages === 1 ? "page" : "pages"}`}</span>
             <button type="button" onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })} className="locus-control">
-              ↑ back to the top
+              ↑ top
             </button>
             <a href="#discussion" className="locus-control">
               {"\\discussion"} ↓
@@ -674,10 +666,7 @@ function Paper({
       {/* more to read: by the same author, and in the same field */}
       {(byAuthor.length > 0 || inField.length > 0) && (
         <section className="mt-16">
-          <h2 className="font-mono text-[13px] text-muted">
-            {"\\more"} <span className="text-muted">% keep reading</span>
-          </h2>
-          <div className="mt-4 grid gap-x-10 gap-y-8 md:grid-cols-2">
+          <div className="grid gap-x-10 gap-y-8 md:grid-cols-2">
             {[
               [`by ${p.authorName}`, byAuthor] as const,
               [`in ${p.field.toLowerCase()}`, inField] as const,
@@ -685,7 +674,9 @@ function Paper({
               ([label, list]) =>
                 list.length > 0 && (
                   <div key={label}>
-                    <p className={NOTE}>% {label}</p>
+                    <h2 className="font-mono text-[13px] text-muted">
+                      {"\\more"} {label}
+                    </h2>
                     <ul className="mt-2 flex flex-col">
                       {list.map((x) => (
                         <li key={x.id}>
@@ -713,7 +704,8 @@ function Paper({
       {/* the discussion, always open here */}
       <section id="discussion" className="mt-16 max-w-3xl scroll-mt-8">
         <h2 className="font-mono text-[13px] text-muted">
-          {"\\discussion"} <span className="text-muted">% {comments === 0 ? "no comments yet" : comments === 1 ? "1 comment" : `${comments} comments`}</span>
+          {"\\discussion"}
+          {comments > 0 && <span className="text-muted"> % {comments === 1 ? "1 comment" : `${comments} comments`}</span>}
         </h2>
         <div className="mt-2">
           <Discussion kind="paper" targetId={p.id} me={me} postAuthorId={p.authorId} onCount={onComments} />

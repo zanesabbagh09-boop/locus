@@ -482,7 +482,6 @@ export default function LibraryPage() {
         <div className="grid items-start gap-x-12 gap-y-8 lg:grid-cols-[minmax(0,1fr)_auto]">
           <div>
             <h1 className="text-5xl leading-none md:text-7xl">my library.</h1>
-            <p className="mt-6 max-w-xl text-[17px] leading-8 text-soft">Everything you&apos;re writing, kept private until you choose to publish it.</p>
             <dl className="mt-8 flex flex-wrap gap-x-10 gap-y-4">
               {[
                 [documents === null ? <Rose key="r" /> : count, count === 1 ? "document" : "documents"],
@@ -518,7 +517,6 @@ export default function LibraryPage() {
                   importFiles(files);
                 }}
               />
-              {documents !== null && <span className={HINT}>% {signedIn ? "in your account, on every device" : "stored in this browser"}</span>}
             </div>
             <form
               className="mt-4 flex max-w-xl items-center gap-2"
@@ -527,14 +525,16 @@ export default function LibraryPage() {
                 importArxiv();
               }}
             >
-              <input value={arxiv} onChange={(e) => setArxiv(e.target.value)} aria-label="An arXiv link or number" placeholder="or paste an arXiv link: arxiv.org/abs/2301.01234" className={`${INPUT} min-w-0 flex-1 font-mono !text-[13px]`} />
+              <input value={arxiv} onChange={(e) => setArxiv(e.target.value)} aria-label="An arXiv link or number" placeholder="arxiv.org/abs/2301.01234" className={`${INPUT} min-w-0 flex-1 font-mono !text-[13px]`} />
               <button type="submit" className={BUTTON} disabled={importing || !arxiv.trim()}>
                 {importing && arxiv.trim() ? <><Rose label={null} /> fetching</> : "import from arXiv"}
               </button>
             </form>
-            <p className={`mt-3 max-w-xl ${importNote ? (importNote.error ? ERROR : "font-mono text-[12px] leading-5 text-muted") : HINT}`} role={importNote ? "status" : undefined}>
-              {importNote ? importNote.text : dragging ? "% let go, and it's imported." : "% have a paper somewhere else? import its .tex file (or drop it anywhere on this page), or bring your own paper over from arXiv."}
-            </p>
+            {(importNote || dragging) && (
+              <p className={`mt-3 max-w-xl ${importNote ? (importNote.error ? ERROR : "font-mono text-[12px] leading-5 text-muted") : HINT}`} role={importNote ? "status" : undefined}>
+                {importNote ? importNote.text : "% let go to import"}
+              </p>
+            )}
           </div>
           <div className="flex flex-col items-start lg:items-end">
             {owner && (
@@ -552,9 +552,9 @@ export default function LibraryPage() {
         {/* Signed out: say where the documents live, and how to keep them */}
         {!signedIn && documents !== null && (
           <div className="mt-8 flex flex-wrap items-center gap-x-6 gap-y-3">
-            <p className="text-[15px] text-soft">These live only in this browser.</p>
+            <p className="text-[15px] text-soft">only in this browser.</p>
             <Link href="/sign-in" className={BUTTON}>
-              sign in to keep them on every device
+              sign in to keep them
             </Link>
           </div>
         )}
@@ -562,7 +562,7 @@ export default function LibraryPage() {
         {signedIn && browserOnlyCount > 0 && (
           <div className="mt-8 flex flex-wrap items-center justify-between gap-x-6 gap-y-3 border border-accent px-4 py-3">
             <p className="text-[15px] text-soft">
-              {browserOnlyCount} {browserOnlyCount === 1 ? "document is" : "documents are"} saved only in this browser.
+              {browserOnlyCount} only in this browser.
             </p>
             <button type="button" onClick={moveIntoAccount} disabled={moving} className={PRIMARY}>
               {moving ? <><Rose label={null} /> moving</> : "move into your account"}
@@ -574,7 +574,7 @@ export default function LibraryPage() {
         {/* No documents at all: one sentence, one button. */}
         {documents !== null && count === 0 && savedPosts.length === 0 && (
           <div className="mt-12 flex flex-wrap items-center gap-x-6 gap-y-4 border-t border-rule pt-8">
-            <p className="text-[19px] text-soft">your first paper is a few lines away.</p>
+            <p className="text-[19px] text-soft">your first paper starts here.</p>
             <Link href="/create" className={PRIMARY}>
               \create
             </Link>
@@ -589,7 +589,7 @@ export default function LibraryPage() {
             style={{ "--field": last.doc.metadata.field ? fieldColor(last.doc.metadata.field) : "var(--color-accent)" } as CSSProperties}
           >
             <span className="min-w-0">
-              <span className="block font-mono text-[12.5px] text-muted">% pick up where you left off, edited {ago(last.doc.updatedAt, now)}</span>
+              <span className="block font-mono text-[12.5px] text-muted">% edited {ago(last.doc.updatedAt, now)}</span>
               <span className="mt-1.5 block truncate text-[26px] leading-tight text-paper group-hover:underline group-hover:underline-offset-[5px]">
                 <MathText inline text={last.title} />
               </span>
@@ -632,11 +632,10 @@ export default function LibraryPage() {
             {show === "saved" ? (
               savedPosts.length === 0 ? (
                 <div className="mt-8">
-                  <p className="text-[17px] text-soft">Nothing to read later yet.</p>
-                  <p className={`mt-1 ${HINT}`}>% press the bookmark under a paper or an idea on \discover, and it&apos;s kept here. only you can see this list.</p>
+                  <p className="text-[17px] text-soft">nothing saved yet.</p>
                 </div>
               ) : savedListed.length === 0 ? (
-                <p className={`py-10 ${HINT}`}>% nothing to read later matches “{query.trim()}”.</p>
+                <p className={`py-10 ${HINT}`}>% nothing matches “{query.trim()}”.</p>
               ) : (
                 <div className="mt-5 grid items-stretch gap-4 md:grid-cols-2">
                   {savedListed.map((post) => (
@@ -646,14 +645,14 @@ export default function LibraryPage() {
               )
             ) : count === 0 ? (
               <div className="mt-8 flex flex-wrap items-center gap-x-6 gap-y-4">
-                <p className="text-[19px] text-soft">your first paper is a few lines away.</p>
+                <p className="text-[19px] text-soft">your first paper starts here.</p>
                 <Link href="/create" className={PRIMARY}>
                   \create
                 </Link>
               </div>
             ) : listed.length === 0 ? (
               <p className="py-8 text-[16px] text-soft">
-                {needle ? `nothing here matches “${query.trim()}”.` : show === "drafts" ? "no drafts: everything here is published." : "nothing published yet."}
+                {needle ? `nothing here matches “${query.trim()}”.` : show === "drafts" ? "no drafts." : "nothing published yet."}
               </p>
             ) : (
               <ul aria-label={show === "all" ? "Your documents" : show === "drafts" ? "Your drafts" : "Your published papers"}>

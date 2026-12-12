@@ -13,6 +13,7 @@ import { recordVersion } from "./versions";
 import { MAX_PHOTOS, PHOTO_BUCKET, captionFor, sanitizePhotos, type Photo, type StoredPhoto } from "./photos";
 import { referencedImages } from "@/lib/images/figure";
 import { draftPrint, noPrintColumn, printColumnKnownMissing, rememberNoPrintColumn } from "./status";
+import { isPlaceholderAuthor, withAuthorNames } from "./authorName";
 
 // ---------- Shapes ----------
 
@@ -108,6 +109,23 @@ function toSummary(row: Row): PublicationSummary {
     pdfUrl: `${createClient().storage.from("publications").getPublicUrl(row.pdf_path).data.publicUrl}?v=${Date.parse(row.updated_at)}`,
   };
 }
+
+// The signed-in account's public name: its profile's, else its sign-in name (as ideas and comments sign).
+export async function myPublicName(): Promise<string> {
+  const supabase = createClient();
+  const { data: auth } = await supabase.auth.getUser();
+  const user = auth.user;
+  if (!user) return "";
+  const { data } = await supabase.from("profiles").select("display_name").eq("id", user.id).maybeSingle();
+  return (data?.display_name as string | undefined)?.trim() || (user.user_metadata?.full_name as string | undefined)?.trim() || user.email?.split("@")[0] || "";
+}
+
+// Public names for accounts (for papers stored under the starter's placeholder author): id → name.
+async function accountNames(ids: string[]): Promise<Record<string, string>> {
+  const { data } = await createClient().from("profiles").select("id, display_name").in("id", ids.slice(0, 200));
+  return Object.fromEntries((data ?? []).filter((r) => r.display_name).map((r) => [r.id as string, r.display_name as string]));
+}
+const withNames = <T extends { authorId: string; authorName: string }>(rows: T[]) => withAuthorNames(rows, accountNames);
 
 function toPublication(row: Row): Publication {
   const summary = toSummary(row);
@@ -222,7 +240,7 @@ export async function listPublications(field?: string, before?: number): Promise
   let { data, error } = await ask();
   while (dropMissing(error)) ({ data, error } = await ask()); // a column not added yet: list without it
   if (error) throw error;
-  return ((data ?? []) as Row[]).map(toSummary);
+  return withNames(((data ?? []) as Row[]).map(toSummary));
 }
 
 // One author's papers, newest first.
@@ -231,7 +249,7 @@ export async function listPublicationsBy(authorId: string, limit = 100): Promise
   let { data, error } = await ask();
   while (dropMissing(error)) ({ data, error } = await ask());
   if (error) throw error;
-  return ((data ?? []) as Row[]).map(toSummary);
+  return withNames(((data ?? []) as Row[]).map(toSummary));
 }
 
 // One field's papers, newest first, a page at a time (before: published before this moment). "Other" is
@@ -247,7 +265,7 @@ export async function listPublicationsInField(field: string, named: readonly str
   let { data, error } = await ask();
   while (dropMissing(error)) ({ data, error } = await ask());
   if (error) throw error;
-  return ((data ?? []) as Row[]).map(toSummary);
+  return withNames(((data ?? []) as Row[]).map(toSummary));
 }
 
 // Papers by slug (a paper's family: what it cites). Ones that are gone are simply missing.
@@ -258,7 +276,7 @@ export async function listPublicationsBySlugs(slugs: string[]): Promise<Publicat
   let { data, error } = await ask();
   while (dropMissing(error)) ({ data, error } = await ask());
   if (error) throw error;
-  return ((data ?? []) as Row[]).map(toSummary);
+  return withNames(((data ?? []) as Row[]).map(toSummary));
 }
 
 // Papers by id, in no particular order (for the library's saved list). Ones that are gone are simply missing.
@@ -267,7 +285,7 @@ export async function getPublicationsByIds(ids: string[]): Promise<PublicationSu
   if (unique.length === 0) return [];
   const { data, error } = await createClient().from("publications").select(SUMMARY_COLUMNS).in("id", unique);
   if (error) throw error;
-  return ((data ?? []) as Row[]).map(toSummary);
+  return withNames(((data ?? []) as Row[]).map(toSummary));
 }
 
 // What the reading page shows: the summary, plus the draft it came from (for the author's \edit button).
@@ -281,7 +299,7 @@ export async function getPaperPage(slug: string): Promise<PaperPage | undefined>
     .eq("slug", slug)
     .maybeSingle();
   if (error) throw error;
-  return data ? { ...toSummary(data), documentId: (data as Row).document_id ?? null } : undefined;
+  return data ? (await withNames([{ ...toSummary(data), documentId: (data as Row).document_id ?? null }]))[0] : undefined;
 }
 
 // Papers whose title, abstract, opening or author contains `term`, newest first. Discover searches what it has
@@ -299,7 +317,7 @@ export async function searchPublications(term: string): Promise<PublicationSumma
   let { data, error } = await ask();
   while (dropMissing(error)) ({ data, error } = await ask());
   if (error) throw error;
-  return ((data ?? []) as Row[]).map(toSummary);
+  return withNames(((data ?? []) as Row[]).map(toSummary));
 }
 
 // Where a paper came from, if it was imported (an arXiv number and its license), else null. Asked separately so
@@ -322,7 +340,7 @@ export async function getPublicationBySlug(slug: string): Promise<Publication | 
     .eq("slug", slug)
     .maybeSingle();
   if (error) throw error;
-  return data ? toPublication(data) : undefined;
+  return data ? (await withNames([toPublication(data)]))[0] : undefined;
 }
 
 export async function getPublicationForDocument(documentId: string): Promise<Publication | undefined> {
@@ -373,7 +391,7 @@ export async function listCitedBy(slug: string): Promise<PublicationSummary[]> {
     rememberMissing("cites");
     return [];
   }
-  return ((data ?? []) as Row[]).map(toSummary).filter((p) => p.slug !== slug);
+  return (await withNames(((data ?? []) as Row[]).map(toSummary))).filter((p) => p.slug !== slug);
 }
 // Every citation between papers here: { the citing paper's slug: the slugs it cites } (for the map of everything).
 export async function listCitations(): Promise<Record<string, string[]>> {
@@ -410,7 +428,9 @@ export async function listPublicationsCiting(slugs: string[], limit = 200): Prom
     rememberMissing("cites");
     return [];
   }
-  return ((data ?? []) as Row[]).map((row) => ({ paper: toSummary(row), cites: (row.cites as string[] | null) ?? [] }));
+  const rows = (data ?? []) as Row[];
+  const papers = await withNames(rows.map(toSummary));
+  return rows.map((row, i) => ({ paper: papers[i], cites: (row.cites as string[] | null) ?? [] }));
 }
 // How many papers cite each of these: { slug: count }.
 export async function citationCounts(slugs: string[]): Promise<Record<string, number>> {
@@ -483,7 +503,7 @@ export async function publishDocument(doc: TheoremDocument, pdf: Blob, sync?: Sy
   const record: Row = {
     id,
     slug,
-    author_name: doc.metadata.author.trim() || "Anonymous",
+    author_name: (isPlaceholderAuthor(doc.metadata.author) ? await myPublicName() : doc.metadata.author.trim()) || "Anonymous",
     document_id: doc.id,
     title,
     abstract: doc.metadata.abstract.trim(),

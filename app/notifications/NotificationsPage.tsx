@@ -94,7 +94,6 @@ export default function NotificationsPage() {
         <div>
           <div className="min-w-0">
             <h1 className="text-5xl leading-[1.02] md:text-6xl">what happened to your work.</h1>
-            <p className="mt-6 max-w-xl text-[17px] leading-8 text-soft">Who commented, replied, upvoted, built on your papers, and followed you.</p>
             {loaded && (
               <dl className="mt-8 flex flex-wrap gap-x-10 gap-y-4">
                 {[
@@ -115,7 +114,7 @@ export default function NotificationsPage() {
         {state === null && <Waiting className="mt-10">% looking…</Waiting>}
         {state === "signed-out" && (
           <div className="mt-10 flex flex-wrap items-center gap-x-8 gap-y-3">
-            <p className="text-[17px] leading-7 text-soft">Sign in to see who&apos;s been reading, upvoting and building on your work.</p>
+            <p className="text-[17px] leading-7 text-soft">sign in to see yours.</p>
             <Link href="/sign-in" className={PRIMARY}>
               sign in
             </Link>
@@ -125,8 +124,7 @@ export default function NotificationsPage() {
 
         {loaded && notes.length === 0 && (
           <div className="mt-10">
-            <p className="text-[17px] text-soft">Nothing has happened to your work yet.</p>
-            <p className={`mt-1 ${HINT}`}>% when someone comments on your work, upvotes it, builds on it, or follows you, it shows up here.</p>
+            <p className="text-[17px] text-soft">nothing yet.</p>
             <Link href="/publish" className={`mt-4 inline-block ${PRIMARY}`}>
               share something
             </Link>
@@ -145,10 +143,7 @@ export default function NotificationsPage() {
 
             {groups.map(([title, list]) => list.length > 0 && <Group key={title} title={title} notes={list} now={now} isNew={title === "new"} />)}
 
-            <p className={`mt-8 ${HINT}`}>
-              % upvotes are counted, never named: votes on locus are anonymous.
-              <br />% opening this page marks everything as read.
-            </p>
+            <p className={`mt-8 ${HINT}`}>% votes are anonymous</p>
           </>
         )}
       </section>

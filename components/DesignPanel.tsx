@@ -15,7 +15,7 @@ import {
   TEXT_SWATCHES,
   type Swatch,
 } from "@/lib/design/options";
-import { CODE, Choice, HINT, Heading, SMALL } from "@/components/panelUi";
+import { CODE, Choice, Heading, SMALL } from "@/components/panelUi";
 
 // \design: everything about how the whole PDF looks, in one place (the toolbar's ⋯ opens it).
 // Settings on the left; on the right a sketch of a page that follows them as you change them.
@@ -180,7 +180,6 @@ function PageSketch({ d }: { d: DesignSettings }) {
         <p className="text-[15px] font-bold">Theorem 1.1</p>
         <p className="text-[14px]">Let A be an invertible matrix. Then its determinant is nonzero.</p>
       </div>
-      <p className={`text-center ${HINT}`}>% a sketch. the pdf shows exactly how it will look.</p>
     </div>
   );
 }
@@ -297,7 +296,6 @@ export default function DesignPanel({
               </Row>
             </Group>
 
-            <p className={HINT}>% these apply to every page of the pdf.</p>
           </div>
         </div>
       </div>

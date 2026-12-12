@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import CrestMark from "@/components/Crest";
-import { HINT, SMALL } from "@/components/panelUi";
+import { SMALL } from "@/components/panelUi";
 import { buildCounts } from "@/lib/ideas";
 import { primeOf } from "@/lib/profile/crest";
 import type { PublicationSummary } from "@/lib/publications";
@@ -181,7 +181,7 @@ export default function Honors({
       <p className="flex flex-wrap items-baseline gap-x-3 gap-y-1 font-mono text-[13px] text-muted">
         {"\\honors"}
         <span className="text-muted">
-          % {earned.length === 0 ? "none yet" : `${earned.length} earned`}. press one for its certificate.
+          % {earned.length === 0 ? "none yet" : `${earned.length} earned`}
         </span>
         {mine && (
           <button type="button" onClick={() => setAll(!all)} className={`ml-auto ${SMALL}`}>
@@ -201,7 +201,6 @@ export default function Honors({
           </li>
         ))}
       </ul>
-      {earned.length === 0 && !all && <p className={`mt-1 ${HINT}`}>% only you see this: publish a paper and the first one is yours.</p>}
       {showing && <Certificate honor={showing} name={name} userId={userId} onClose={() => setShowing(null)} />}
     </section>
   );

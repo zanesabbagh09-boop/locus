@@ -1,3 +1,348 @@
+# concise-about: report
+
+Branch `concise-about`, off `main` after `rose-loader` was merged into it (a local fast-forward; nothing pushed). No database writes: the only database contact is read-only (looking up public profile names), and the screenshots were taken signed out against a production build of a copy of the tree.
+
+## Part 1: fewer words
+
+### The paper page's end
+
+- **\more:** "\more % keep reading" and "% by actuary1_" became one line, "\more by actuary1_" (and "\more in psychology" for the field column).
+- **\referee:** one line.
+  - With no reports: "\referee % none yet ⓘ" plus a **write a report** button. Signed out, the button leads to sign in.
+  - The what-is-a-report sentence is now in the ⓘ (`components/InfoTip.tsx`).
+  - The author gets no explainer, and sees no section at all until there's a report.
+- **\discussion:** both "no comments" lines are gone, and the heading shows a count only when there are comments. The box says "start the discussion ($math$ works)" when empty, and "add to the discussion ($math$ works)" otherwise.
+- **Counters:** "0/2000" is gone. Every counter now shows only past 80% of its limit (`components/CharCount.tsx`): comments, build on, ideas, margin notes, bio, problems.
+
+### "Your Name" in "more by"
+
+Three papers by one account were stored with the starter's author, "Your Name". The rows are untouched. Instead:
+- **When papers are read:** where publications are read (`lib/publications/index.ts`, `lib/publications/server.ts`, `lib/locus/river.ts`), an author that's the placeholder or empty shows the account's public profile name, found in one lookup, only when needed (`lib/publications/authorName.ts`). The author page's name no longer falls back to a placeholder either.
+- **New papers:** they start with the account's name.
+  - Covered: `/create`, templates, and `\new <template>` on the command line (`newDocument(author)`, `myPublicName()`).
+  - Publishing never stores the placeholder: it was already blocked in the publish bar, and `publishDocument` now substitutes the account name as well.
+- **Not changed:** drafts that already exist keep their author, and `.tex` imports keep the file's `\author`.
+
+Checked on a real paper: its "\more by" list showed the account's name where "Your Name" used to be.
+
+### Every string changed, before → after
+
+"*(removed)*" means the line is gone. Where a sentence moved into an ⓘ, the tooltip's words are given.
+
+### paper
+
+| before | after |
+|---|---|
+| \more % keep reading / % by actuary1_ / % in mathematics | \more by actuary1_ / \more in mathematics |
+| ↑ back to the top | ↑ top |
+| \discussion % no comments yet | \discussion (count shown only when there are comments) |
+| % no discussion yet. start it. | *(removed)* |
+| placeholder: add to the discussion… ($math$ works) | placeholder: start the discussion ($math$ works) (empty) / add to the discussion ($math$ works) |
+| 0/2000 (always) | 1640/2000 (only past 80% of the limit) |
+| \referee % no one has refereed this paper yet. a report is a signed review: a summary, the concerns, a verdict. | \referee % none yet ⓘ  [write a report]  (ⓘ: a signed review: a summary, the concerns, a verdict) |
+| \referee % 2 reports. a report is a signed review: … | \referee % 2 reports ⓘ |
+| % this is your paper: you can't referee it, but you can reply under each report. | *(removed)* |
+| % sign in to referee it. | [write a report] (goes to sign in) |
+| referee this paper… | write a report |
+| (author, no reports) the whole \referee section | hidden |
+| "more by" / author lines: Your Name | the account's public name (display only; rows untouched) |
+| it may have been unpublished, or the link is mistyped. | unpublished, or a mistyped link. |
+| \replay watch this paper write itself | \replay (tooltip: watch this paper write itself) |
+| copy a link to the replay / link copied ✓ | replay link / copied ✓ |
+| snippet copied ✓ | copied ✓ |
+| % share one result without the whole paper (after \cards) | *(removed)* |
+| % reading on locus: the paper is part of the page, so just scroll. / % press a section in \contents to jump to it. the bar above the paper zooms it, widens it, and fills the screen. / % the text is selectable: copy it, or find in it with ⌘F. | *(removed)* |
+| \proofmap % 12 results, 30 dependencies. an arc joins a result to each one it cites. | \proofmap % 12 results, 30 dependencies |
+| % the margins of this paper are open. press the right edge of a page to leave a note there. / % a note is 140 characters at most (fermat's margin was too narrow too). each is marked with its writer's crest: press one to read it. | % margins open: press a page's right edge to write |
+| The margins are open to anyone signed in. (above "sign in to write here") | *(removed)* |
+| % v1 was published before versions were kept. | % v1 predates versions |
+| or write a paper that builds on it: it opens already cited | or cite it in a new paper |
+| % building on “…”: your idea will link to it | % building on “…” |
+| % it's signed with your name, and public. | % signed and public |
+
+### discover
+
+| before | after |
+|---|---|
+| Nothing matches “q” in physics. | nothing matches “q” in physics. |
+| % every word has to appear in a title, an abstract, its contents, an idea, or a name | *(removed)* |
+| Discover could not be loaded. Please try again. / Nothing from people you follow yet. Visit a profile and press Follow. / Nothing controversial yet. A post lands here when its votes are close to evenly split. / Nothing has been shared yet. / Nothing has been shared in Physics yet. | discover couldn't load. try again. / nothing from people you follow yet. / nothing controversial yet. / nothing shared yet. / nothing shared in physics yet. |
+| Share the first one | share the first one |
+
+### profile
+
+| before | after |
+|---|---|
+| The link may be mistyped, or this account has nothing public yet. | a mistyped link, or nothing public yet. |
+| % only you see this: your profile has no bio, photo yet. add in \settings | % no bio, photo yet. add in \settings |
+| 12 contributions in the last year, and 30 days drafting, which only you can see. | 12 contributions in the last year, 30 days drafting |
+| \honors % 3 earned. press one for its certificate. | \honors % 3 earned |
+| % only you see this: publish a paper and the first one is yours. (under \honors % none yet) | *(removed)* |
+
+### library
+
+| before | after |
+|---|---|
+| Everything you're writing, kept private until you choose to publish it. | *(removed)* |
+| % in your account, on every device / % stored in this browser | *(removed)* |
+| placeholder: or paste an arXiv link: arxiv.org/abs/2301.01234 | placeholder: arxiv.org/abs/2301.01234 |
+| % have a paper somewhere else? import its .tex file (or drop it anywhere on this page), or bring your own paper over from arXiv. / % let go, and it's imported. | (nothing until you drag) / % let go to import |
+| These live only in this browser. [sign in to keep them on every device] | only in this browser. [sign in to keep them] |
+| 2 documents are saved only in this browser. | 2 only in this browser. |
+| your first paper is a few lines away. | your first paper starts here. |
+| % pick up where you left off, edited 2h ago | % edited 2h ago |
+| Nothing to read later yet. / % press the bookmark under a paper or an idea on \discover, and it's kept here. only you can see this list. | nothing saved yet. |
+| % nothing to read later matches “q”. | % nothing matches “q”. |
+| no drafts: everything here is published. | no drafts. |
+| % no paper on locus states a theorem yet. | % no theorems on locus yet. |
+
+### notifications
+
+| before | after |
+|---|---|
+| Who commented, replied, upvoted, built on your papers, and followed you. | *(removed)* |
+| Sign in to see who's been reading, upvoting and building on your work. | sign in to see yours. |
+| Nothing has happened to your work yet. / % when someone comments on your work, upvotes it, builds on it, or follows you, it shows up here. | nothing yet. |
+| % upvotes are counted, never named: votes on locus are anonymous. / % opening this page marks everything as read. | % votes are anonymous |
+
+### settings
+
+| before | after |
+|---|---|
+| % following your system's setting. choosing one here, or with the sun or moon in the menu, keeps it in this browser. | % following your system |
+| % saved in this browser. the sun or moon in the menu switches it too. | % saved in this browser |
+| \latex, \graphs and \images are always there. Turn on the ones your field uses. | *(removed)* |
+| % saved in this browser. open editors update right away. | % saved in this browser |
+| Your profile, how locus looks, the editor's tabs and your account. | *(removed)* |
+| % your profile is complete. / % 3 of the 5 parts of your profile are filled in. still empty: bio, website. | (nothing when complete) / % still empty: bio, website |
+| Sign in to set your name, photo, bio and the rest of your profile. | sign in to edit your profile. |
+| % cropped to a square. a face works best. | *(removed)* |
+| \fieldcolors % your own color for each field. only you see them. | \fieldcolors % only you see them |
+| You're not signed in. Your documents live in this browser. | not signed in. |
+| \account % how you sign in, your work, and leaving | \account % signing in and out |
+| % kept on your account: they follow you to every device. | % saved to your account |
+| % saving to your account… | (rose) % saving |
+| % kept in this browser. your account can't keep them yet. / % kept in this browser. sign in and they follow you to every device. | % saved in this browser |
+
+### sign-in
+
+| before | after |
+|---|---|
+| Keep your documents in your account, on every device. locus is free. | locus is free. |
+| % no password: we email you a 6-digit code each time. | *(removed)* |
+| We sent a 6-digit code to you@school.edu. Check spam if you don't see it. | code sent to you@school.edu. check spam too. |
+| % a new code is on its way. the old one no longer works. | % new code sent. the old one expired. |
+| % you can write without an account: \create keeps your documents in this browser, and they move into your account when you sign in. | % or write without an account: \create |
+
+### editor
+
+| before | after |
+|---|---|
+| It may have been deleted, or it was created in a different browser. | deleted, or made in another browser. |
+| Back to My Library | back to my library |
+| % these fill in \maketitle. a \title{…} written in your source wins. | % fills \maketitle |
+| page 2 / 7, click the paper to go to that line in the source | page 2 / 7 |
+
+### editor panels
+
+| before | after |
+|---|---|
+| \design: % a sketch. the pdf shows exactly how it will look. | *(removed)* |
+| \design: % these apply to every page of the pdf. | *(removed)* |
+| \images % 3 of 20: photos, gels, micrographs, figures from other software / % photos, gels, micrographs, figures from other software | \images % 3 of 20 / % photos and figures |
+| png or jpeg, big photos shrink to 2000 px, hidden data (like gps location) is removed, up to 20 per paper | png or jpeg · location data removed |
+| % images are saved to your account, so adding them needs you signed in. \sign-in | % sign in to add images \sign-in |
+| % paste BibTeX here: Google Scholar's “cite”, then “BibTeX”, a journal's “export citation”, or a Zotero export. / % the list prints at the end of the paper. to put it somewhere else, write \bibliography{refs} there. | % prints at the end, or at \bibliography{refs} |
+| this paper is live. your edits stay private until you update the publication. | live. edits stay private until you update. |
+| \circuits: drawn by the same latex as your pdf. | *(removed)* |
+| \structures: drawn by the same latex as your pdf. | *(removed)* |
+| \chemistry: goes where your cursor was in the latex, then takes you there. | *(removed)* |
+| \graphs: Pick one to start. You can put more on the same graph after, insert it into your paper, and ★ feature it on Discover. | *(removed)* |
+
+### editors and boxes
+
+| before | after |
+|---|---|
+| character counters always shown (0/2000, 0 / 280, 280 left) | shown only past 80% of the limit |
+
+### publish
+
+| before | after |
+|---|---|
+| Contribute to the exchange of ideas: share a thought, or publish a whole paper. | *(removed)* |
+| A question, an observation, or a thought still in progress. It goes on Discover as soon as you share it. | A question or a thought in progress. |
+| Research, an essay, or theoretical work, written in LaTeX. Publish it from the editor when it's ready. | Written in LaTeX, published from the editor. |
+| % ends in a ?: it will be posted as a \question | % posts as a \question |
+| % $…$ for math in a sentence, $$…$$ for math on its own line. end with a ? and it's posted as a \question. | % $…$ inline math, $$…$$ display |
+| % it's kept in this browser while you sign in | % kept while you sign in |
+| (preview) % endorse, comment and build on go here | *(removed)* |
+| % your idea shows here as you write it | % preview |
+| % or publish one you've started / % written and published in the editor | % or one you've started / % written in the editor |
+| A paper is published from the editor: open a document and press \publish in its top bar. Until then it's a draft only you can open. Publishing freezes a copy with a link of its own, which goes on Discover for people to upvote, discuss and build on, while your draft stays yours to keep editing. | Press \publish in the editor's top bar. |
+
+### about
+
+| before | after |
+|---|---|
+| locus is where you write it out properly. your LaTeX typesets while you write, every page can be designed the way you want it, and graphs draw themselves. when it's ready, publish it here, where people can find it and build on it. | locus is where you write it out properly, in LaTeX that typesets as you type. when it's ready, publish it where people can build on it. |
+| % you don't need an account to write, and there's nothing to install. | % no account needed, nothing to install |
+| there's no compile button to hunt for. stop typing for a second and locus typesets the page with TeX, running in your browser, so there's nothing to install and no queue to wait in. if you make a mistake, the last good version stays up, with the line that broke and a plain-english guess at the fix. | stop typing for a second and locus typesets the page, in your browser. make a mistake and the last good version stays up, with the line that broke and a guess at the fix. |
+| fonts, sizes, spacing, margins, paper, page numbers, the color of the page and the color of the type. change any of it in the design panel and the whole paper resets itself, while the LaTeX you wrote stays exactly as it was. | change the type, the spacing or the colors in the design panel and the whole paper resets itself. the LaTeX you wrote stays exactly as it was. |
+| % about 50 octillion from the panel alone, and since it's all LaTeX underneath, there's no limit past the panel. | % about 50 octillion, from the panel alone |
+| type a formula, a distribution, a table of measurements, a polar curve, a vector field or a surface, and watch it plot. on screen it draws itself in, and you can turn the 3D ones by dragging them. in your paper it's a pgfplots figure, typeset with everything else. | type a formula and watch it plot. in your paper it's a pgfplots figure, typeset with everything else. |
+| publishing gives your paper a page of its own and a link to its pdf, which search engines and Google Scholar can read. it lands in the feed on discover and on the map, and the theorems and equations inside it surface on their own. from there people can comment on it, upvote it, follow you and write ideas that build on it, and you hear about each one. | publishing gives your paper a page of its own, one Google Scholar can read. it lands on discover and on the map, where people can build on it. |
+| the parts of locus that exist because it's for people who like this stuff. press \ anywhere and the whole site answers to commands. | press \ anywhere and the whole site answers to commands. |
+| \locus: the locus of everything: every paper, theorem, idea and person on the site as one map, drawn as a single plant of light. switch to the garden to see everyone's own plant, planted in rows. | \locus: everything on the site as one map, drawn as a plant of light. |
+| \thebook: every theorem published here that a reader has upvoted, a chapter for each field. a result others build on earns its author's name. | \thebook: every upvoted theorem, a chapter for each field. |
+| \problems: things people can state but can't settle. each gets a number and keeps it, and a paper that settles one goes on it. | \problems: numbered open problems, and the papers that settle them. |
+| \replay: any paper can be played back: its source types itself on the left while the page typesets on the right. the button is on every paper. | \replay: watch any paper write itself, source beside page. |
+| \margin: the margins of a paper are open. press a page's right edge to leave a note there, up to 140 characters (fermat's margin was too narrow too). | \margin: notes in a paper's margins, 140 characters at most. |
+| \card: every theorem has a card of its own, with a link and a picture, so a result can travel without the whole paper. | \card: every theorem gets a card, so a result travels alone. |
+| \scriptorium: focus mode in the editor has a candle. light it and write until it burns down; your profile counts the sittings. | \scriptorium: light a candle in focus mode and write until it burns down. |
+| \crest: everyone gets a crest and a prime number, both drawn from their account. the crest seals your papers and your notes, and nobody else has yours. | \crest: a crest and a prime of your own, sealing your papers. |
+| \journals: anyone can found a journal and sit as its editor. authors submit published papers, and the editor accepts them into numbered issues. | \journals: found a journal, edit it, publish numbered issues. |
+| \referee: any reader can referee a paper in a signed report that sums it up, sets out its concerns and gives a verdict. the author replies under it. | \referee: signed reports on any paper, with the author's replies. |
+| \proofmap: every paper shows a map of its own results: which lemma each theorem leans on, drawn from the paper's source. | \proofmap: which lemma each theorem leans on, drawn from the source. |
+| \present: any paper can be given as a talk, full screen and half a page at a time, with the arrow keys to move on, a clock and a laser pointer. | \present: give any paper as a talk, full screen, with a laser. |
+| \cite: papers here cite each other. import a result from another paper into yours with its citation, and that paper lists yours under cited by. | \cite: import a result with its citation; the source lists you under cited by. |
+| \honors: what you've earned, recorded the way an academy would, each honor with a certificate of its own. the first is for publishing a paper. | \honors: honors the way an academy keeps them, each with a certificate. |
+| \number: papers are numbered in the order they were published, like a journal's. the number is in the masthead and in the citation. | \number: papers numbered in the order they were published. |
+| \tour: a walk round the map of everything, from root to petal, stopping at what stands out. the map can also draw the path between any two things, or make a poster of the view. | \tour: a walk round the map, from root to petal. |
+| \lineage: every paper has a family tree: what it stands on above it, what grew from it below. | \lineage: every paper's family tree: what it stands on, what grew from it. |
+| \field: each field has a page of its own: the papers and ideas in it, and who writes them. | \field: a page for each field. |
+| \gazette: one week on locus as an issue of a paper, set like the front of an old journal. the site writes it, and every past week has its own. | \gazette: each week on locus, set as a newspaper. |
+| \lists: reading lists: papers in the order they should be read, each with a line on why. on the map, a list is a vine from paper to paper. | \lists: reading lists: papers in the order to read them. |
+| faq: a place to write research in LaTeX and watch it typeset as you go, then publish it where people can read it and build on it. | faq: a place to write research in LaTeX, then publish it. |
+| faq: no. the TeX engine (TeX Live's pdfLaTeX, compiled to WebAssembly) runs in your browser. the first compile downloads it, about 17 MB, and every compile after that is quick. | faq: no. TeX runs in your browser; the first compile downloads about 17 MB. |
+| faq: not to write. without one, your documents stay in your own browser and never reach locus's servers. sign in with Google, or with a code sent to your email, when you want to publish or join the discussion. | faq: not to write: drafts stay in your browser. you sign in to publish. |
+| faq: papers: anything you can write in LaTeX, from a single proof to a full article, in any field. and ideas: shorter posts, on their own or building on someone's paper. | faq: papers in LaTeX, in any field, and shorter ideas. |
+| faq: on discover, the feed of everything published, which anyone can search and narrow to a field, and on \locus, the map of all of it. each paper also gets a page of its own, with the tags search engines and Google Scholar read, so people can find it from outside locus too. | faq: on discover, on \locus, and through search engines and Google Scholar. |
+| faq: anyone with something worth writing down properly, in a school or a university or on their own. | faq: anyone with something worth writing down properly. |
+| faq: documents in your library are private. what you publish is public, with your name on it. the details are in \privacy. | faq: your library is private; what you publish is public. details in \privacy. |
+
+### book
+
+| before | after |
+|---|---|
+| The Book is still empty. / % the first upvoted theorem opens it. upvote a paper on \discover, or publish one of your own. | The Book is still empty. |
+| A result gets in by being written down: put a theorem, lemma or proposition in a paper and publish it, and it waits at the door. Once a reader upvotes the paper, its results enter The Book in their field's chapter. When 3 ideas have been built on the paper, its results carry the author's name from then on. | % how a result gets in ⓘ (tooltip: published, it waits at the door; upvoted, it enters its field's chapter; built on 3 times, it carries its author's name) |
+
+### field
+
+| before | after |
+|---|---|
+| nothing in this field has been upvoted yet. | nothing upvoted yet. |
+| nothing has been published in this field yet. the first paper opens its petal. | nothing published yet. |
+| \problems % no problems posed in this field yet. pose one | \problems % none posed yet. pose one |
+| \journals % no journal covers this field yet. found one | \journals % none yet. found one |
+
+### gazette
+
+| before | after |
+|---|---|
+| % nothing to report yet. write something, and be this week's front page | % nothing to report yet. be this week's front page |
+| % issues are numbered by week, like /gazette/2026-w49. this week's | % this week's |
+| % nothing has happened yet this week. this is the last issue with news in it. | % quiet week: the last issue with news |
+| % a week on locus, as a paper. nobody edits it: the site writes it every monday. | % written by the site, every monday |
+
+### journal
+
+| before | after |
+|---|---|
+| No. 1 is still empty. / % the first paper accepted opens it. | No. 1 is still empty. |
+
+### journals
+
+| before | after |
+|---|---|
+| A journal here is a name, an editor, and a run of numbered issues. Anyone can found one. Authors submit papers they've published; the editor decides what goes in. / Whoever founds a journal is its editor. Authors send it papers they've already published here, and the editor accepts papers into the current issue before opening the next. | Anyone can found one. Its editor decides what goes in. |
+| % you edit 3 journals: that's as many as one editor can run. | % you edit 3: the most one editor can run |
+| No journals yet. / % the first one founded is the oldest journal on locus, for good. | No journals yet. |
+| Found a journal % name it, say what it's for, and you're its editor. authors submit; you decide. | Found a journal % you'll be its editor |
+
+### reading lists
+
+| before | after |
+|---|---|
+| A syllabus anyone can make: papers on locus in the order they should be read, each with a line on why it's there. On the map of everything, a list grows as a vine from paper to paper. | A syllabus anyone can make. |
+| % then add papers from their pages ("+ reading list"), or by link on the list itself. | *(removed)* |
+| No lists yet. The first one is yours to write. | No lists yet. |
+| Nothing on it yet. Add the first paper below, or from any paper's page. | Nothing on it yet. |
+
+### problems
+
+| before | after |
+|---|---|
+| Things people here can state but can't settle. Each one has a number and keeps it. Settle one in a paper, and the paper and your name go on it for good. / A problem gets the next number when someone states it. It's discussed and built on like any idea until a paper proves or refutes it, and that paper is stamped on it. | Stated here, not yet settled. |
+| No problems posed yet. / % the first one is problem 1. | No problems posed yet. |
+| Pose a problem % something you can state but can't settle. it gets the next number. | Pose a problem % it gets the next number |
+| % it is shared on \discover as an idea too, under your name, so people can discuss it. | % also posted on \discover, signed |
+
+### seminars
+
+| before | after |
+|---|---|
+| % no questions yet. they'll queue up here as people ask. / % no questions yet. ask one: the room can vote it up. | % no questions yet |
+| A talk on a paper, at a set time. The host presents; everyone in the room sees the host's page and laser, and questions queue up for the room to vote on. / % to hold one: open any paper (yours or not: a journal club counts) and press "+ hold a seminar on this paper". | A talk on a paper, at a set time. |
+| Nothing announced. The room is free. | Nothing announced. |
+
+### templates
+
+| before | after |
+|---|---|
+| Whole papers, already set up: pick one, and it opens in the editor with everything in place to write over. Each one compiles as it stands. / % want an empty page instead? \create opens a blank document. | % or a blank page: \create |
+
+### family tree
+
+| before | after |
+|---|---|
+| % read it downward: each row is a generation. solid cards are papers; dashed ones are ideas and problems. / % it stands on nothing here yet: a paper it cites that's also on locus, or a problem it settles, would appear above it. / % nothing has grown from it yet: cite it, or share an idea that builds on it, and it appears below. | % solid: papers. dashed: ideas and problems. / % stands on nothing here yet / % nothing built on it yet |
+
+### Kept on purpose
+
+- **Legal pages and the account-deletion warning:** factual and consequential.
+- **The graphs panel's syntax help:** formula grammar, error-bar format, and similar reference text people need while typing.
+- **The about page's "read more" folds:** they're opt-in.
+- **The 404 page's Theorem / Proof / Corollary:** it's the voice, and the joke is the point. It does say "no page" three ways; say if you want it cut to one line.
+- **Pending and progress text from rose-loader.**
+
+## Part 2: every locus map on /about
+
+`components/about/Grow.tsx` sits after the publish section. Everything else on /about is unchanged except the copy trims above; the Bloom, the editor demos and the blueprint backgrounds are untouched.
+
+- **Views:** the real components with a sample.
+  - The plant, by field, by time and by person: `LocusMap`'s four layouts, through `components/about/GrowMap.tsx`, with drag-to-turn, pinch or ⌘-scroll zoom, hover names, and press to pick.
+  - The garden: `GardenView`.
+  - The river: `RiverView`.
+  - How your list maps on: "individual" is by person; "timeline" is by time.
+  - **Not included:**
+    - "Calendar": no such map exists (the only calendar is the profile's activity calendar).
+    - A paper's family tree: it covers one paper and links to real pages, so it can't take the sample honestly.
+- **Data:** `sampleLocus(100, fixed date)` in `lib/locus/demo.ts`. It's the existing generator with a fixed seed, made in the browser. `/locus?demo=N` stays development-only.
+- **Timelapse:** play/pause, a scrubber and "37 papers".
+  - It autoplays once, about 10s, when 40% of the viewer is on screen.
+  - Switching views keeps the current point in time.
+  - Reduced motion: no autoplay, the full 100, and the scrubber still works.
+- **Copy:** "every paper you publish grows your locus." and "% a locus at 100 papers (sample)". There are no real numbers.
+- **Lazy loading:** next/dynamic for each view plus import() for the data, starting 800px before the viewer.
+  - Before scrolling, /about loads no map code (26 chunks on desktop, 23 on phone).
+  - No supabase or `/api/locus` requests at any point.
+- **Phones:** the viewer fits the width and the switcher scrolls sideways.
+- **Shared components:** new optional props only (`sample` on GardenView and RiverView; pinch or ⌘-scroll zoom in LocusMap's embed mode, which nothing else uses). /locus renders as before; checked with `?demo=300` in all three views.
+- **Known limits:**
+  - On a phone the garden's bed runs past the frame's sides, as it does on /locus.
+  - Map labels stay hidden until the sample has fully grown, because they carry the final counts.
+  - Pinch was not tried on a real device.
+
+## Checks
+
+- **Typecheck:** clean, apart from the dev server's stale `.next/types` errors.
+- **Lint:** 0 errors. 4 warnings, all already on main (location.assign ×2, AuthButton, siglum).
+- **Build:** a production build of a copy of the tree passes (59/59 pages). It was built outside the repo so the dev server's `.next` is untouched.
+- **Screenshots:** the paper page's end and /about mid-timelapse (the plant at 44 papers, by time, the garden, the river), at 1440 and 390, night and day. All looked at.
+
+---
+
 # rose-loader: report
 
 Branch `rose-loader`, off `main` after `polish-buttons` was merged into it (a local fast-forward; nothing pushed). No database changes; the checks below read nothing from it but public pages, signed out.

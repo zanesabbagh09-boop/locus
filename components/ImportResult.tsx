@@ -62,7 +62,7 @@ export default function ImportResult({ onImport }: { onImport: (r: Imported) => 
             aria-label="Search the results"
             className="mt-3 w-full border border-rule bg-transparent px-3 py-2 font-mono text-[13px] text-paper outline-none transition-colors placeholder:text-muted focus:border-accent"
           />
-          {results.length === 0 && <p className={`mt-3 ${HINT}`}>% no paper on locus states a theorem yet.</p>}
+          {results.length === 0 && <p className={`mt-3 ${HINT}`}>% no theorems on locus yet.</p>}
           <ul className="mt-2 divide-y divide-rule">
             {shown.map((r) => (
               <li key={r.key} className="flex items-start gap-4 py-3">

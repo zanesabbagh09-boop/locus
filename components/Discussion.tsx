@@ -11,6 +11,7 @@ import { MAX_COMMENT, addComment, deleteComment, listComments, type Comment } fr
 import type { PostKind } from "@/lib/social/endorse";
 import Waiting from "@/components/Waiting";
 import Rose from "@/components/Rose";
+import CharCount, { nearLimit } from "@/components/CharCount";
 
 // "now", "5m ago", "3h ago", "2d ago", then a date.
 function ago(ms: number) {
@@ -128,7 +129,6 @@ export default function Discussion({ kind, targetId, me, postAuthorId, onCount }
   return (
     <div className="mt-5 flex flex-col gap-5 border-l border-rule pl-5">
       {comments === null && <Waiting>% loading the discussion…</Waiting>}
-      {comments?.length === 0 && <p className="font-mono text-[12px] text-muted">% no discussion yet. start it.</p>}
       {threads.map((t) => {
         const replies = (comments ?? []).filter((c) => c.replyTo === t.id);
         return (
@@ -162,7 +162,7 @@ export default function Discussion({ kind, targetId, me, postAuthorId, onCount }
               rows={2}
               value={body}
               maxLength={MAX_COMMENT}
-              placeholder="add to the discussion… ($math$ works)"
+              placeholder={comments?.length ? "add to the discussion ($math$ works)" : "start the discussion ($math$ works)"}
               onChange={(e) => setBody(e.target.value)}
               onKeyDown={(e) => {
                 if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) {
@@ -176,12 +176,12 @@ export default function Discussion({ kind, targetId, me, postAuthorId, onCount }
               {busy ? <Rose label={null} /> : <Icon.send />}
             </IconButton>
           </div>
-          <p className="flex justify-between font-mono text-[11px] text-muted">
-            <span>{error && <span className="text-error">{error}</span>}</span>
-            <span className="font-mono">
-              {body.length}/{MAX_COMMENT}
-            </span>
-          </p>
+          {(error || nearLimit(body.length, MAX_COMMENT)) && (
+            <p className="flex justify-between font-mono text-[11px] text-muted">
+              <span>{error && <span className="text-error">{error}</span>}</span>
+              <CharCount length={body.length} max={MAX_COMMENT} />
+            </p>
+          )}
         </div>
       )}
     </div>

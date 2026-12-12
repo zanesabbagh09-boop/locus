@@ -280,7 +280,7 @@ function ProfileContent({ person }: { person: PersonSnapshot | null | "failed" |
         {data === null && (
           <div>
             <h1 className="text-[44px] leading-tight text-paper">no one here.</h1>
-            <p className="mt-4 max-w-xl text-[17px] leading-8 text-soft">The link may be mistyped, or this account has nothing public yet.</p>
+            <p className="mt-4 max-w-xl text-[17px] leading-8 text-soft">a mistyped link, or nothing public yet.</p>
             <Link href="/" className="mt-6 inline-block font-mono text-[13px] text-accent underline-offset-4 hover:underline">
               {"\\discover"}
             </Link>
@@ -331,7 +331,7 @@ function ProfileContent({ person }: { person: PersonSnapshot | null | "failed" |
                 </div>
                 {missing.length > 0 && (
                   <p className={`mt-3 ${HINT}`}>
-                    % only you see this: your profile has no {missing.join(", ")} yet.{" "}
+                    % no {missing.join(", ")} yet.{" "}
                     <Link href="/settings" className={`text-accent ${LINK}`}>
                       add in \settings
                     </Link>

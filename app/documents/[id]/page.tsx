@@ -960,10 +960,10 @@ useEffect(() => {
         <section className="mx-auto max-w-[1500px] px-6 py-20 lg:px-12 lg:py-28">
           <h1 className="text-5xl font-normal leading-[1.06]">document not found.</h1>
           <p className="mt-7 max-w-xl text-base leading-8 text-soft">
-            It may have been deleted, or it was created in a different browser.
+            deleted, or made in another browser.
           </p>
           <Link href="/library" className="mt-6 inline-block text-sm font-medium underline underline-offset-4">
-            Back to My Library
+            back to my library
           </Link>
         </section>
       </main>
@@ -1134,7 +1134,7 @@ useEffect(() => {
 
           {/* \maketitle's fields, labelled like the LaTeX they fill in. */}
           <div className="flex flex-col gap-5 px-5 py-5">
-            <p className="font-mono text-[12px] leading-5 text-muted">% these fill in \maketitle. a \title{"{…}"} written in your source wins.</p>
+            <p className="font-mono text-[12px] leading-5 text-muted">% fills \maketitle</p>
             <Meta label={<span className={CMD}>\title</span>}>
               <input value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Untitled Article" className={META_INPUT} />
             </Meta>
@@ -1507,7 +1507,6 @@ useEffect(() => {
           <div className="flex h-8 shrink-0 items-center justify-between gap-4 overflow-hidden whitespace-nowrap border-t border-rule px-4 font-mono text-[12px] text-muted">
             <span>
               {pdfUrl ? `page ${Math.min(page, pages ?? page)} / ${pages ?? 1}` : "page –"}
-              {pdfUrl && canSync && <span className="hidden xl:inline">, click the paper to go to that line in the source</span>}
             </span>
             <span className="truncate">
               {paperSize === "a4paper" ? "a4" : "letter"}, {fontFamily.toLowerCase()}, {fontSize}

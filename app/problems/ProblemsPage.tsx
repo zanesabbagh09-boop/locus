@@ -22,6 +22,7 @@ import { listCredences, median, setCredence, type Credence } from "@/lib/social/
 import { listProblems, poseProblem, settleProblem, slugFromLink, withdrawProblem, PROBLEM_COLORS, type Problem, type ProblemStatus } from "@/lib/social/problems";
 import { hueVar } from "@/lib/locus/dayColor";
 import Rose from "@/components/Rose";
+import { nearLimit } from "@/components/CharCount";
 
 // \problems: the wall of open problems. A problem is an idea its author has posed as one: it has a number
 // (given once), a status stamped on it, and, once someone settles it, the paper that did and who wrote it.
@@ -319,7 +320,7 @@ function Composer({ onPosed }: { onPosed: (p: Problem, idea: Idea) => void }) {
         <span className="text-[26px] leading-none text-accent transition-transform group-hover:rotate-90">+</span>
         <span>
           <span className="block text-[19px] text-paper">Pose a problem</span>
-          <span className={HINT}>% something you can state but can&apos;t settle. it gets the next number.</span>
+          <span className={HINT}>% it gets the next number</span>
         </span>
       </button>
     );
@@ -357,7 +358,7 @@ function Composer({ onPosed }: { onPosed: (p: Problem, idea: Idea) => void }) {
           </select>
         </label>
         <span aria-live="polite" className={`font-mono text-[12px] ${left < 60 ? "text-error" : "text-muted"}`}>
-          {clipped ? `% cut at ${IDEA_MAX_LENGTH} characters` : `${left} left`}
+          {clipped ? `% cut at ${IDEA_MAX_LENGTH} characters` : nearLimit(IDEA_MAX_LENGTH - left, IDEA_MAX_LENGTH) ? `${left} left` : null}
         </span>
         <button type="button" onClick={pose} disabled={busy || !body.trim()} className={`ml-auto ${PRIMARY}`}>
           {busy ? <><Rose label={null} /> posing</> : "pose it"}
@@ -367,7 +368,7 @@ function Composer({ onPosed }: { onPosed: (p: Problem, idea: Idea) => void }) {
         </button>
       </div>
       <p className="mt-3 font-mono text-[13px] text-muted">{"\\end{problem}"}</p>
-      <p className={`mt-1 ${HINT}`}>% it is shared on \discover as an idea too, under your name, so people can discuss it.</p>
+      <p className={`mt-1 ${HINT}`}>% also posted on \discover, signed</p>
       {error && <p className={`mt-2 ${ERROR}`}>{error}</p>}
     </div>
   );
@@ -462,13 +463,7 @@ export default function ProblemsPage() {
         <div>
           <div className="min-w-0">
             <h1 className="text-6xl leading-none md:text-8xl">Open problems.</h1>
-            <p className="mt-6 max-w-xl text-[19px] leading-8 text-soft">
-              Things people here can state but can&apos;t settle. Each one has a number and keeps it. Settle one in a paper, and the paper and your name go on it for good.
-            </p>
-            <p className="mt-4 max-w-xl text-[17px] leading-8 text-soft">
-              A problem gets the next number when someone states it. It&apos;s discussed and built on like any idea until a paper proves or refutes it, and that
-              paper is stamped on it.
-            </p>
+            <p className="mt-6 max-w-xl text-[19px] leading-8 text-soft">Stated here, not yet settled.</p>
           </div>
           <Picks label="Status" items={STATUSES.map((s) => ({ key: s, label: s, color: PROBLEM_COLORS[s], count: counts[s] }))} active={status} onPick={setStatus} className="mt-8" />
         </div>
@@ -489,7 +484,6 @@ export default function ProblemsPage() {
         {problems !== undefined && !failed && shown.length === 0 && (
           <div className="mt-12">
             <p className="text-[19px] text-soft">No problems posed yet.</p>
-            <p className={`mt-1 ${HINT}`}>% the first one is problem 1.</p>
           </div>
         )}
 

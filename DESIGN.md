@@ -336,11 +336,17 @@ Discover's feed is an arXiv listing laid on a desk (`components/Feed.tsx`, `comp
 
 **The Upright Text Rule.** Text is never rotated. Only text-free blocks tilt, and their captions (`figure 1`, a photo's caption, `★ featured by the author`) sit outside the tilted frame. Stamps are the one exception.
 
+### Words on the Page
+Fewer words. One empty-state line per section, six words at most ("% none yet", "nothing saved yet."). No sentence explaining a feature the reader is looking at; if it's truly needed, an ⓘ (`components/InfoTip.tsx`: the post row's tooltip, ink on paper, Plex Mono 11px, wrapped to 260px; hover, keyboard focus or a tap). Never two lines that say the same thing. A section that's empty and that this reader can't act on isn't shown (the author sees no `\referee` until someone referees). Character counters (`components/CharCount.tsx`) appear only past 80% of the limit. Lowercase, `%` comments, no lists of three, no filler.
+
 ### Disclosures
 `details` toggles with a `›` that turns 90° when open; "read more" opens an indented column with a `rule` on its left edge.
 
 ### The Plant (signature)
 `\locus` (`app/locus`): everything on locus as one plant, eight petals for the eight fields, drawn in three dimensions as points of light in the field hues, with a garden view (`?view=garden`) of each person's plot, and a river view (`?view=river`, `app/locus/RiverView.tsx`): every paper as a dot along time (months, left to right) in its field's band, sized by how many papers built on it, joined by curves in the newer paper's field color to the papers it built on. Pointing at one keeps its whole family lit over a wash of the page's color and names it in a hairline card; the river is flat, in the marks palette, with no glow. It and the about page's opening bloom (`components/about/Bloom.tsx`, a locus that blooms beside the first line) are the only plant graphics on the site: there are no small flowers, plants or petals anywhere else (not in empty states, headers, filters or progress), and a filter is a row of words (`components/Picks.tsx`), never a flower.
+
+### The Locus on /about (`components/about/Grow.tsx`)
+One viewer for every map view (the plant, by field, by time, by person, the garden, the river), each the real component fed a sample locus of 100 made-up papers (`sampleLocus`, fixed seed, made in the browser, never the database). A `.locus-tabs` switcher (scrolls sideways on phones), then the map; under it play/pause, a scrubber in papers and a counter ("37 papers"). It grows once, about 10s, when scrolled into view; with reduced motion it starts full and only the scrubber moves it. Each view's code loads when it's first near or chosen. Labelled "% a locus at 100 papers (sample)"; nothing on /about states real numbers.
 
 ### The Mark
 

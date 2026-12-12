@@ -8,6 +8,7 @@ import CompileDemo from "@/components/about/CompileDemo";
 import DesignDemo from "@/components/about/DesignDemo";
 import GraphDemo from "@/components/about/GraphDemo";
 import Bloom from "@/components/about/Bloom";
+import Grow from "@/components/about/Grow";
 import { SITE_NAME } from "@/lib/site";
 import { FEATURES } from "@/lib/features";
 import { ebGaramond, firaSans } from "./typefaces";
@@ -58,26 +59,26 @@ const SECTIONS = [
 // The rooms: what each is, in a line or two. [command, where it lives (if it has a page), what it is]. A room whose
 // part is switched off (lib/features.ts) isn't listed.
 const ALL_ROOMS: [string, string | null, string][] = [
-  ["\\locus", "/locus", "the locus of everything: every paper, theorem, idea and person on the site as one map, drawn as a single plant of light. switch to the garden to see everyone's own plant, planted in rows."],
-  ["\\thebook", "/book", "every theorem published here that a reader has upvoted, a chapter for each field. a result others build on earns its author's name."],
-  ["\\problems", "/problems", "things people can state but can't settle. each gets a number and keeps it, and a paper that settles one goes on it."],
-  ["\\replay", null, "any paper can be played back: its source types itself on the left while the page typesets on the right. the button is on every paper."],
-  ["\\margin", null, "the margins of a paper are open. press a page's right edge to leave a note there, up to 140 characters (fermat's margin was too narrow too)."],
-  ["\\card", null, "every theorem has a card of its own, with a link and a picture, so a result can travel without the whole paper."],
-  ["\\scriptorium", null, "focus mode in the editor has a candle. light it and write until it burns down; your profile counts the sittings."],
-  ["\\crest", null, "everyone gets a crest and a prime number, both drawn from their account. the crest seals your papers and your notes, and nobody else has yours."],
-  ["\\journals", "/journals", "anyone can found a journal and sit as its editor. authors submit published papers, and the editor accepts them into numbered issues."],
-  ["\\referee", null, "any reader can referee a paper in a signed report that sums it up, sets out its concerns and gives a verdict. the author replies under it."],
-  ["\\proofmap", null, "every paper shows a map of its own results: which lemma each theorem leans on, drawn from the paper's source."],
-  ["\\present", null, "any paper can be given as a talk, full screen and half a page at a time, with the arrow keys to move on, a clock and a laser pointer."],
-  ["\\cite", null, "papers here cite each other. import a result from another paper into yours with its citation, and that paper lists yours under cited by."],
-  ["\\honors", null, "what you've earned, recorded the way an academy would, each honor with a certificate of its own. the first is for publishing a paper."],
-  ["\\number", null, "papers are numbered in the order they were published, like a journal's. the number is in the masthead and in the citation."],
-  ["\\tour", "/locus?tour=1", "a walk round the map of everything, from root to petal, stopping at what stands out. the map can also draw the path between any two things, or make a poster of the view."],
-  ["\\lineage", null, "every paper has a family tree: what it stands on above it, what grew from it below."],
-  ["\\field", "/f/mathematics", "each field has a page of its own: the papers and ideas in it, and who writes them."],
-  ["\\gazette", "/gazette", "one week on locus as an issue of a paper, set like the front of an old journal. the site writes it, and every past week has its own."],
-  ["\\lists", "/lists", "reading lists: papers in the order they should be read, each with a line on why. on the map, a list is a vine from paper to paper."],
+  ["\\locus", "/locus", "everything on the site as one map, drawn as a plant of light."],
+  ["\\thebook", "/book", "every upvoted theorem, a chapter for each field."],
+  ["\\problems", "/problems", "numbered open problems, and the papers that settle them."],
+  ["\\replay", null, "watch any paper write itself, source beside page."],
+  ["\\margin", null, "notes in a paper's margins, 140 characters at most."],
+  ["\\card", null, "every theorem gets a card, so a result travels alone."],
+  ["\\scriptorium", null, "light a candle in focus mode and write until it burns down."],
+  ["\\crest", null, "a crest and a prime of your own, sealing your papers."],
+  ["\\journals", "/journals", "found a journal, edit it, publish numbered issues."],
+  ["\\referee", null, "signed reports on any paper, with the author's replies."],
+  ["\\proofmap", null, "which lemma each theorem leans on, drawn from the source."],
+  ["\\present", null, "give any paper as a talk, full screen, with a laser."],
+  ["\\cite", null, "import a result with its citation; the source lists you under cited by."],
+  ["\\honors", null, "honors the way an academy keeps them, each with a certificate."],
+  ["\\number", null, "papers numbered in the order they were published."],
+  ["\\tour", "/locus?tour=1", "a walk round the map, from root to petal."],
+  ["\\lineage", null, "every paper's family tree: what it stands on, what grew from it."],
+  ["\\field", "/f/mathematics", "a page for each field."],
+  ["\\gazette", "/gazette", "each week on locus, set as a newspaper."],
+  ["\\lists", "/lists", "reading lists: papers in the order to read them."],
 ];
 
 const HIDDEN = new Set([!FEATURES.problems && "/problems", !FEATURES.journals && "/journals", !FEATURES.gazette && "/gazette"].filter(Boolean));
@@ -93,25 +94,25 @@ const CMD = "font-mono text-[0.88em] text-paper";
 const QUESTIONS: { q: string; a: ReactNode }[] = [
   {
     q: "what is locus?",
-    a: "a place to write research in LaTeX and watch it typeset as you go, then publish it where people can read it and build on it.",
+    a: "a place to write research in LaTeX, then publish it.",
   },
   {
     q: "do i need to install anything?",
-    a: "no. the TeX engine (TeX Live's pdfLaTeX, compiled to WebAssembly) runs in your browser. the first compile downloads it, about 17 MB, and every compile after that is quick.",
+    a: "no. TeX runs in your browser; the first compile downloads about 17 MB.",
   },
   {
     q: "do i need an account?",
-    a: "not to write. without one, your documents stay in your own browser and never reach locus's servers. sign in with Google, or with a code sent to your email, when you want to publish or join the discussion.",
+    a: "not to write: drafts stay in your browser. you sign in to publish.",
   },
   {
     q: "what can i publish?",
-    a: "papers: anything you can write in LaTeX, from a single proof to a full article, in any field. and ideas: shorter posts, on their own or building on someone's paper.",
+    a: "papers in LaTeX, in any field, and shorter ideas.",
   },
   {
     q: "who can see my work?",
     a: (
       <>
-        documents in your library are private. what you publish is public, with your name on it. the details are in{" "}
+        your library is private; what you publish is public. details in{" "}
         <Link href="/privacy" className={`font-mono text-[0.9em] text-accent underline underline-offset-4 ${FOCUS}`}>
           \privacy
         </Link>
@@ -121,11 +122,11 @@ const QUESTIONS: { q: string; a: ReactNode }[] = [
   },
   {
     q: "how will people find my work?",
-    a: "on discover, the feed of everything published, which anyone can search and narrow to a field, and on \\locus, the map of all of it. each paper also gets a page of its own, with the tags search engines and Google Scholar read, so people can find it from outside locus too.",
+    a: "on discover, on \\locus, and through search engines and Google Scholar.",
   },
   {
     q: "who is locus for?",
-    a: "anyone with something worth writing down properly, in a school or a university or on their own.",
+    a: "anyone with something worth writing down properly.",
   },
 ];
 
@@ -172,8 +173,7 @@ export default function AboutPage() {
           <div>
           <h1 className="max-w-[15ch] text-balance text-[3.25rem] leading-[1.02] sm:text-6xl lg:text-[5rem] 2xl:text-[6rem]">every idea starts as a point.</h1>
           <p className="mt-9 max-w-[52ch] text-[20px] leading-[1.7] text-soft md:text-[23px]">
-            locus is where you write it out properly. your LaTeX typesets while you write, every page can be designed the way you want it, and graphs draw
-            themselves. when it&apos;s ready, publish it here, where people can find it and build on it.
+            locus is where you write it out properly, in LaTeX that typesets as you type. when it&apos;s ready, publish it where people can build on it.
           </p>
           <div className="mt-10 flex flex-wrap items-center gap-3">
             <Link href="/create" className={PRIMARY}>
@@ -183,7 +183,7 @@ export default function AboutPage() {
               \discover
             </Link>
           </div>
-          <p className="mt-5 font-mono text-[13px] text-muted">% you don&apos;t need an account to write, and there&apos;s nothing to install.</p>
+          <p className="mt-5 font-mono text-[13px] text-muted">% no account needed, nothing to install</p>
           </div>
           <div>
             <Bloom />
@@ -207,9 +207,8 @@ export default function AboutPage() {
 
         <Section id="compile" demo={<CompileDemo math={MATH} />}>
           <p className={LEAD}>
-            there&apos;s no compile button to hunt for. stop typing for a second and locus typesets the page with TeX, running in your browser, so there&apos;s
-            nothing to install and no queue to wait in. if you make a mistake, the last good version stays up, with the line that broke and a plain-english guess
-            at the fix.
+            stop typing for a second and locus typesets the page, in your browser. make a mistake and the last good version stays up, with the line that broke
+            and a guess at the fix.
           </p>
           <ReadMore>
             <p>
@@ -225,15 +224,14 @@ export default function AboutPage() {
 
         <Section id="design" demo={<DesignDemo math={MATH} />}>
           <p className={LEAD}>
-            fonts, sizes, spacing, margins, paper, page numbers, the color of the page and the color of the type. change any of it in the design panel and the
-            whole paper resets itself, while the LaTeX you wrote stays exactly as it was.
+            change the type, the spacing or the colors in the design panel and the whole paper resets itself. the LaTeX you wrote stays exactly as it was.
           </p>
           <div className="mt-10 overflow-x-auto text-[17px] text-paper">
             <div className="hidden xl:block" dangerouslySetInnerHTML={{ __html: COUNT_WIDE }} />
             <div className="xl:hidden" dangerouslySetInnerHTML={{ __html: COUNT_NARROW }} />
           </div>
           <p className="mt-3 font-mono text-[13px] leading-6 text-muted">
-            % about 50 octillion from the panel alone, and since it&apos;s all LaTeX underneath, there&apos;s no limit past the panel.
+            % about 50 octillion, from the panel alone
           </p>
           <ReadMore>
             <p>
@@ -247,8 +245,7 @@ export default function AboutPage() {
 
         <Section id="graphs" demo={<GraphDemo />}>
           <p className={LEAD}>
-            type a formula, a distribution, a table of measurements, a polar curve, a vector field or a surface, and watch it plot. on screen it draws itself
-            in, and you can turn the 3D ones by dragging them. in your paper it&apos;s a pgfplots figure, typeset with everything else.
+            type a formula and watch it plot. in your paper it&apos;s a pgfplots figure, typeset with everything else.
           </p>
           <ReadMore>
             <p>
@@ -266,16 +263,14 @@ export default function AboutPage() {
 
         <Section id="publish">
           <p className={LEAD}>
-            publishing gives your paper a page of its own and a link to its pdf, which search engines and Google Scholar can read. it lands in the feed on
-            discover and on the map, and the theorems and equations inside it surface on their own. from there people can comment on it, upvote it, follow
-            you and write ideas that build on it, and you hear about each one.
+            publishing gives your paper a page of its own, one Google Scholar can read. it lands on discover and on the map, where people can build on it.
           </p>
         </Section>
+        <Grow />
 
         <Section id="more">
           <p className={LEAD}>
-            the parts of locus that exist because it&apos;s for people who like this stuff. press <span className={CMD}>\</span> anywhere and the whole site answers
-            to commands.
+            press <span className={CMD}>\</span> anywhere and the whole site answers to commands.
           </p>
           <dl className="mt-12 border-t border-rule">
             {ROOMS.map(([cmd, href, text]) => (

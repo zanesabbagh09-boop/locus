@@ -8,6 +8,7 @@ import { BUTTON, ERROR, HINT, PRIMARY, SMALL } from "@/components/panelUi";
 import { fileReport, listReports, replyToReport, withdrawReport, REPORT_LIMITS, VERDICTS, type RefereeReport, type Verdict } from "@/lib/social/referee";
 import { hueVar } from "@/lib/locus/dayColor";
 import Rose from "@/components/Rose";
+import InfoTip from "@/components/InfoTip";
 
 // \referee: formal reviews of the paper, under it. Each is a signed letter: what the paper claims, what
 // worries the referee, a verdict stamped on it. One per referee; never by the author, who can reply under each.
@@ -134,6 +135,9 @@ export default function RefereeReports({ paperId, paperAuthorId, me, onCount }: 
 
   if (reports === null) return null;
   const mine = reports.some((r) => r.refereeId === me);
+  const isAuthor = !!me && me === paperAuthorId;
+  // Nothing to read and nothing they can do: the author sees no section until someone referees it.
+  if (isAuthor && reports.length === 0) return null;
   const file = async () => {
     setBusy(true);
     setError(null);
@@ -153,31 +157,28 @@ export default function RefereeReports({ paperId, paperAuthorId, me, onCount }: 
 
   return (
     <section id="referee" className="mt-16 max-w-3xl scroll-mt-8">
-      <h2 className="font-mono text-[13px] text-muted">
-        {"\\referee"}{" "}
-        <span className="text-muted">% {reports.length === 0 ? "no one has refereed this paper yet" : reports.length === 1 ? "1 report" : `${reports.length} reports`}. a report is a signed review: a summary, the concerns, a verdict.</span>
-      </h2>
-      <div className="mt-4 flex flex-col gap-5">
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+        <h2 className="font-mono text-[13px] text-muted">
+          {"\\referee"} % {reports.length === 0 ? "none yet" : reports.length === 1 ? "1 report" : `${reports.length} reports`}{" "}
+          <InfoTip label="what's a report?">a signed review: a summary, the concerns, a verdict</InfoTip>
+        </h2>
+        {!me ? (
+          <Link href="/sign-in" className={BUTTON}>
+            write a report
+          </Link>
+        ) : isAuthor || mine || writing ? null : (
+          <button type="button" onClick={() => setWriting(true)} className={BUTTON}>
+            write a report
+          </button>
+        )}
+      </div>
+      {reports.length > 0 && <div className="mt-4 flex flex-col gap-5">
         {reports.map((r, i) => (
           <Report key={r.id} report={r} n={i + 1} me={me} paperAuthorId={paperAuthorId} onChange={(next) => setReports(reports.map((x) => (x.id === next.id ? next : x)))} onGone={(id) => (setReports(reports.filter((x) => x.id !== id)), onCount?.(reports.length - 1))} />
         ))}
-      </div>
+      </div>}
 
-      {!me ? (
-        <p className={`mt-4 ${HINT}`}>
-          %{" "}
-          <Link href="/sign-in" className="text-accent underline-offset-4 hover:underline">
-            sign in
-          </Link>{" "}
-          to referee it.
-        </p>
-      ) : me === paperAuthorId ? (
-        <p className={`mt-4 ${HINT}`}>% this is your paper: you can&apos;t referee it, but you can reply under each report.</p>
-      ) : mine ? null : !writing ? (
-        <button type="button" onClick={() => setWriting(true)} className={`mt-4 ${BUTTON}`}>
-          referee this paper…
-        </button>
-      ) : (
+      {!me || isAuthor || mine || !writing ? null : (
         <div className="locus-box locus-still mt-4 px-5 py-5 sm:px-7">
           <p className="font-mono text-[13px] text-muted">{"\\begin{report}"}</p>
           <label className="mt-3 block">
@@ -203,7 +204,7 @@ export default function RefereeReports({ paperId, paperAuthorId, me, onCount }: 
             <button type="button" onClick={() => setWriting(false)} className={SMALL}>
               cancel
             </button>
-            <span className={HINT}>% it&apos;s signed with your name, and public.</span>
+            <span className={HINT}>% signed and public</span>
           </div>
           <p className="mt-3 font-mono text-[13px] text-muted">{"\\end{report}"}</p>
           {error && <p className={`mt-2 ${ERROR}`}>{error}</p>}
