@@ -6,6 +6,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import SiteHeader from "@/components/SiteHeader";
 import MathText from "@/components/MathText";
+import TexPreview from "@/components/TexPreview";
 import CrestMark from "@/components/Crest";
 import { BUTTON, ERROR, HINT, INPUT, PRIMARY } from "@/components/panelUi";
 import { documentStore, indexedDbStore, supabaseStore, type TheoremDocument } from "@/lib/documents";
@@ -245,7 +246,7 @@ function SavedBox({ post, onUnsave }: { post: SavedPost; onUnsave: () => void })
             <MathText inline text={post.p.title} />
           </Link>
           <p className="mt-1.5 text-[15px] text-soft">{post.p.authorName}</p>
-          {(post.p.abstract || post.p.excerpt) && <MathText inline text={post.p.abstract || post.p.excerpt} className="mt-2 line-clamp-2 text-[15.5px] leading-7 text-soft" />}
+          {(post.p.abstract || post.p.excerpt) && <TexPreview text={post.p.abstract || post.p.excerpt} className="mt-2 line-clamp-2 block text-[15.5px] leading-7 text-soft" />}
         </>
       ) : (
         <>

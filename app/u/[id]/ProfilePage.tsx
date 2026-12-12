@@ -10,6 +10,7 @@ import SiteHeader from "@/components/SiteHeader";
 import Avatar from "@/components/Avatar";
 import FollowBar from "@/components/FollowBar";
 import MathText from "@/components/MathText";
+import TexPreview from "@/components/TexPreview";
 import Picks from "@/components/Picks";
 import { primeOf } from "@/lib/profile/crest";
 import CrestMark from "@/components/Crest";
@@ -409,7 +410,7 @@ function ProfileContent({ person }: { person: PersonSnapshot | null | "failed" |
                             <MathText inline text={p.title} />
                           </Link>
                         </h2>
-                        {(p.abstract || p.excerpt) && <MathText inline text={p.abstract || p.excerpt} className="mt-2 line-clamp-3 text-[15.5px] leading-7 text-soft" />}
+                        {(p.abstract || p.excerpt) && <TexPreview text={p.abstract || p.excerpt} className="mt-2 line-clamp-3 block text-[15.5px] leading-7 text-soft" />}
                         <p className="mt-auto flex flex-wrap items-center gap-x-5 pt-3.5 font-mono text-[12.5px] text-muted">
                           <VoteTally up={upvotesOf("paper", p.id)} down={downvotesOf("paper", p.id)} />
                           <span>{talkOf("paper", p.id)} comments</span>

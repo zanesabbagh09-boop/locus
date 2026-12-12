@@ -114,8 +114,10 @@ function Action({
   href,
   onClick,
   count,
+  bare,
   children,
 }: {
+  bare?: boolean; // no edge (Discover's rows): a faint fill on hover instead
   name: string;
   label?: string; // what a screen reader hears, if more than the name ("upvote, 12")
   on?: boolean;
@@ -126,7 +128,7 @@ function Action({
   count?: number | null; // null: none shown
   children: ReactNode;
 }) {
-  const cls = `locus-control locus-icon${vote ? ` locus-vote locus-vote-${vote}` : ""}`;
+  const cls = `locus-control locus-icon${bare ? " locus-bare" : ""}${vote ? ` locus-vote locus-vote-${vote}` : ""}`;
   const inside = (
     <>
       {children}
@@ -163,7 +165,9 @@ export default function PostActions({
   buildOn,
   save,
   citedBy,
+  bare,
 }: {
+  bare?: boolean; // Discover's rows: the icons without their boxes (the paper page keeps them)
   endorse: EndorseState;
   signedIn: boolean;
   isMine: boolean; // you can't vote on your own work
@@ -202,20 +206,20 @@ export default function PostActions({
 
   return (
     <div className="flex flex-wrap items-center gap-1.5">
-      <Action name="upvote" label={`upvote, ${endorse.up}`} vote="up" count={endorse.up} {...vote(1, endorse.vote === 1)}>
+      <Action bare={bare} name="upvote" label={`upvote, ${endorse.up}`} vote="up" count={endorse.up} {...vote(1, endorse.vote === 1)}>
         <Icon.upvote on={endorse.vote === 1} />
       </Action>
-      <Action name="downvote" label={`downvote, ${endorse.down}`} vote="down" count={endorse.down} {...vote(-1, endorse.vote === -1)}>
+      <Action bare={bare} name="downvote" label={`downvote, ${endorse.down}`} vote="down" count={endorse.down} {...vote(-1, endorse.vote === -1)}>
         <Icon.downvote on={endorse.vote === -1} />
       </Action>
       {discuss && (
-        <Action name="comment" on={discuss.open} onClick={discuss.onToggle} count={discuss.count > 0 ? discuss.count : null}>
+        <Action bare={bare} name="comment" on={discuss.open} onClick={discuss.onToggle} count={discuss.count > 0 ? discuss.count : null}>
           <Icon.comment />
         </Action>
       )}
       {cite && (
         <span ref={citeBox} className="relative inline-flex">
-          <Action name="cite" on={citing} onClick={() => setCiting((c) => !c)} count={citedBy ? citedBy : null}>
+          <Action bare={bare} name="cite" on={citing} onClick={() => setCiting((c) => !c)} count={citedBy ? citedBy : null}>
             <Icon.cite />
           </Action>
           {citing && (
@@ -239,12 +243,12 @@ export default function PostActions({
         </span>
       )}
       {save && (
-        <Action name="read later" {...(signedIn ? { on: save.on, onClick: save.onToggle } : { href: "/sign-in" })}>
+        <Action bare={bare} name="read later" {...(signedIn ? { on: save.on, onClick: save.onToggle } : { href: "/sign-in" })}>
           <Icon.readLater on={save.on} />
         </Action>
       )}
       {buildOn && (
-        <Action name="build on" on={buildOn.open} onClick={buildOn.onToggle} count={buildOn.count > 0 ? buildOn.count : null}>
+        <Action bare={bare} name="build on" on={buildOn.open} onClick={buildOn.onToggle} count={buildOn.count > 0 ? buildOn.count : null}>
           <Icon.buildOn />
         </Action>
       )}

@@ -371,6 +371,7 @@ export default function Home() {
   // Each post's row of actions and its open thread: the same for the lead story and the mosaic.
   const paperBar = (p: PublicationSummary) => (
     <PostActions
+      bare
       endorse={endorsements[postKey("paper", p.id)] ?? NO_ENDORSE}
       signedIn={myUserId !== null}
       isMine={myUserId === p.authorId}
@@ -397,6 +398,7 @@ export default function Home() {
     ) : null;
   const ideaActions = (idea: Idea) => (
     <PostActions
+      bare
       endorse={endorsements[postKey("idea", idea.id)] ?? NO_ENDORSE}
       signedIn={myUserId !== null}
       isMine={myUserId === idea.authorId}
