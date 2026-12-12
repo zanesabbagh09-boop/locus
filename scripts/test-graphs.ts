@@ -57,7 +57,9 @@ check("rejects sin x (no brackets)", rejects("sin x"));
   check("spectrum: on log x, stretched over log x (the colors run evenly across)", log.includes(`point meta min=-1, point meta max=2,`));
   const pts = graphToLatex({ ...curve, style: "points" });
   const ptsPlots = pts.split("\n").filter((l) => l.includes("\\addplot") && !l.includes("addlegendimage") && !l.includes("draw=none, mark=none"));
-  check("spectrum, points style: each point from the colormap", ptsPlots.length > 0 && ptsPlots.every((l) => l.includes("scatter") && l.includes("point meta=x") && !l.includes("color=locusink")));
+  const bands = ptsPlots.filter((l) => /color=locusspectrum[a-p],/.test(l));
+  check("spectrum, points style: the points in a few bands of the colormap, each a plain plot", bands.length >= 8 && bands.length <= 16 * 3 && /\\definecolor\{locusspectruma\}/.test(pts) && bands.every((l) => l.includes("only marks") && !l.includes("scatter")));
+  check("spectrum, points style: the data dots still each from the colormap", ptsPlots.some((l) => l.includes("scatter") && l.includes("point meta=x")) && !pts.includes("color=locusink"));
   const plain = graphToLatex({ ...curve, series: curve.series.map((x) => ({ ...x, spectrum: undefined })) });
   check("no spectrum: no colormap, nothing colored by x", !plain.includes("locusspectrum") && !plain.includes("point meta"));
 }

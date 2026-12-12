@@ -34,6 +34,7 @@ import { CIRCUITIKZ_PREAMBLE, EXAMPLE_CIRCUIT, HAS_CIRCUITIKZ, type Circuit } fr
 import { USES_CHEMFIG, loadTexHelper } from "@/lib/tex/helpers";
 import type { CompileInput } from "@/lib/compiler";
 import { findGraphInSource, replaceGraphInSource, removeGraphFromSource } from "@/lib/graphs/paper";
+import { finishGraphs, prepareGraphs, type Prepared } from "@/lib/compiler/figures";
 import { fieldColor, fieldHex } from "@/lib/fields";
 import Wordmark from "@/components/Wordmark";
 import { compiler, warmEngine } from "@/lib/compiler";
@@ -434,6 +435,9 @@ const compilingRef = useRef(false); // is a compile running right now?
 const firstDoneRef = useRef(false); // has any compile finished (a PDF or a TeX error)? until then, compiles don't wait for typing to pause
 const pendingRef = useRef(false); // did something change while it was running?
 const latestCompileRef = useRef<() => void>(() => {}); // always points at the newest handleCompile
+const latestFinishRef = useRef<() => Promise<boolean>>(async () => false); // compiles the graphs waiting (lib/compiler/figures.ts)
+const finishingRef = useRef(false); // is that scheduled or running?
+const [drafting, setDrafting] = useState(false); // the PDF on screen has draft graphs (not for download or publishing yet)
 
 // ---------- Publishing ----------
 const [publishOpen, setPublishOpen] = useState(false);
@@ -487,9 +491,13 @@ function getPublishDocument(): TheoremDocument {
 }
 
 // The compile project: wrapper + your LaTeX + design file, plus the bytes of every uploaded image the paper uses.
-async function buildInput(): Promise<CompileInput> {
-  const input = buildCompileInput(code, designSettings, { title, author, abstract, fieldColor: field ? fieldHex(field, true) : undefined });
-  const files: CompileInput["files"] = { ...input.files };
+// Its graphs go in compiled where they are (lib/compiler/figures.ts), else drawn in place (points graphs as drafts).
+const compileMeta = () => ({ title, author, abstract, fieldColor: field ? fieldHex(field, true) : undefined });
+async function buildInput(prepared?: Prepared): Promise<CompileInput> {
+  const meta = compileMeta();
+  const ready = prepared ?? prepareGraphs(code, graphs.list, designSettings, meta);
+  const input = buildCompileInput(ready.source, designSettings, meta);
+  const files: CompileInput["files"] = { ...input.files, ...ready.files };
   const names = referencedImages(code);
   const loaded = await Promise.all(names.map((n) => loadImage(documentId, n).then((l) => l.bytes, () => null)));
   names.forEach((n, k) => {
@@ -527,6 +535,7 @@ function inputKey(input: CompileInput) {
 // The preview PDF, but only if it matches what is on screen and has no errors.
 async function getPublishablePdf(): Promise<Blob> {
   if (compileError) throw new Error("Fix the LaTeX errors shown in the preview first.");
+  if (drafting) throw new Error("The graphs are still being finished. Try again in a moment.");
   const current = inputKey(await buildInput());
   if (!pdfUrl || isCompiling || current !== lastGoodInputRef.current) {
     throw new Error("The preview is still updating. Try again in a moment.");
@@ -564,7 +573,8 @@ async function handleCompile() {
 
   try {
     // Build the 3-file project: wrapper + untouched source + generated design file.
-    const input = await buildInput();
+    const prepared = prepareGraphs(code, graphs.list, designSettings, compileMeta());
+    const input = await buildInput(prepared);
 
     const result = await compiler.compile(input);
 
@@ -577,6 +587,8 @@ async function handleCompile() {
 
     firstDoneRef.current = true;
     lastGoodInputRef.current = inputKey(input); // this exact input produced the PDF on screen
+    setDrafting(prepared.drafts > 0);
+    if (prepared.waiting > 0) finishLater();
     setPdfUrl((old) => {
       if (old && old !== result.pdfUrl) URL.revokeObjectURL(old); // free the paper's previous PDF
       return result.pdfUrl;
@@ -601,7 +613,36 @@ async function handleCompile() {
 // Keep latestCompileRef pointing at the newest handleCompile (which sees the newest state).
 useEffect(() => {
   latestCompileRef.current = handleCompile;
+  latestFinishRef.current = () => finishGraphs(code, graphs.list, designSettings, compileMeta());
 });
+
+// Graphs not compiled yet (new, or just changed) are compiled once the editor has been idle a moment, in the
+// background; then the paper is compiled again with them. A compile asked for meanwhile waits its turn.
+function finishLater() {
+  if (finishingRef.current) return;
+  finishingRef.current = true;
+  setTimeout(async () => {
+    if (compilingRef.current) {
+      finishingRef.current = false;
+      finishLater();
+      return;
+    }
+    compilingRef.current = true;
+    let built = false;
+    try {
+      built = await latestFinishRef.current();
+    } catch {
+      // (the graphs stay drawn in place)
+    } finally {
+      compilingRef.current = false;
+      finishingRef.current = false;
+    }
+    if (built || pendingRef.current) {
+      pendingRef.current = false;
+      latestCompileRef.current();
+    }
+  }, 600);
+}
 
 // The TeX engine starts downloading the moment the editor opens (it may already have, from /create), not when
 // the first compile asks for it. Typing works the whole time; the first compile waits for the engine.
@@ -842,7 +883,7 @@ useEffect(() => {
             <button onClick={downloadTex} title="Download the LaTeX source" className={HEAD_BTN}>
               ↓ .tex
             </button>
-            {pdfUrl && !problem && (
+            {pdfUrl && !problem && !drafting && ( /* (draft graphs: the full PDF is a moment away) */
               <a href={pdfUrl} download={`${fileName(title)}.pdf`} title="Download the PDF" className={HEAD_BTN}>
                 ↓ .pdf
               </a>
@@ -872,7 +913,7 @@ useEffect(() => {
               >
                 ↓ .tex
               </button>
-              {pdfUrl && !problem && (
+              {pdfUrl && !problem && !drafting && ( /* (draft graphs: the full PDF is a moment away) */
                 <a href={pdfUrl} download={`${fileName(title)}.pdf`} onClick={(e) => e.currentTarget.closest("details")?.removeAttribute("open")} className={MENU_ITEM}>
                   ↓ .pdf
                 </a>

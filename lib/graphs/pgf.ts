@@ -18,7 +18,19 @@ const MARKS = { circle: "*", square: "square*", triangle: "triangle*", none: "no
 // GraphSpec → a LaTeX figure (pgfplots). Formulas must already be valid (parse() throws otherwise).
 // Colors the author picked are used; series left on "default" are drawn in black (points graphs: in "locusink",
 // black unless the design panel says the field's color; see lib/design/buildCompileInput.ts).
-export function graphToLatex(asked: GraphSpec): string {
+// draft: a points graph with a quarter of its points, for the editor's preview while the full figure is compiled
+// (lib/compiler/figures.ts). The paper's LaTeX, publishing and downloads always use the full one.
+export const DRAFT = 4;
+let share = 1; // (the share of the point caps the figure being written uses)
+export function graphToLatex(asked: GraphSpec, opts: { draft?: boolean } = {}): string {
+  share = opts.draft ? 1 / DRAFT : 1;
+  try {
+    return toLatex(asked);
+  } finally {
+    share = 1;
+  }
+}
+function toLatex(asked: GraphSpec): string {
   const g = settled(asked); // (a moving graph: the window it keeps on screen)
   if (g.image && isPoints(g)) return imageFigure(g);
   return withParam(restParam(g), () => (is3D(g) ? graph3DToLatex(g) : graph2DToLatex(g))); // …drawn where its sweep ends
@@ -45,6 +57,11 @@ const SPECTRUM_MAP = [
   `  \\definecolor{${SPEC}mid}{HTML}{${spectrumAt(0.6).slice(1).toUpperCase()}}`, // a spectrum item's swatch in the legend (as on screen)
 ];
 const BY_X = ["point meta=x", `colormap name=${SPEC}`];
+// A points graph's thousands of points don't each get their own color (pgfplots works that out point by point,
+// and it doubled the graph's compile time): they're sorted into 16 bands across the plot, each band one plain
+// "only marks" plot in the band's middle color. At 0.3pt the steps don't show.
+const BANDS = "abcdefghijklmnop";
+const BAND_COLORS = [...BANDS].map((b, k) => `  \\definecolor{${SPEC}${b}}{HTML}{${spectrumAt((k + 0.5) / BANDS.length).slice(1).toUpperCase()}}`);
 const spectrumMarks = (mark: string, size: string, opacity?: number) => [
   "scatter",
   "only marks",
@@ -124,7 +141,7 @@ function graph2DToLatex(g: GraphSpec): string {
   // Points: the screen's points, every n-th one if there are more than the cap (data dots are never dropped).
   const dots = isPoints(g);
   const clouds = dots ? points2D(P, g.id, TRAIL) : [];
-  const every = thin(clouds, PDF_CAP_2D, (c) => c.kind !== "dots");
+  const every = thin(clouds, Math.round(PDF_CAP_2D * share), (c) => c.kind !== "dots");
   const partOf = new Map(P.series.map((p, k) => [p.s, k]));
   const tx = coordText(P.xMin, P.xMax, P.xLog);
   const ty = coordText(P.yMin, P.yMax, P.yLog);
@@ -149,7 +166,17 @@ function graph2DToLatex(g: GraphSpec): string {
     if (dots) {
       // A points graph: each of this series' clouds as tiny marks; then its data dots, as real marks with their error bars.
       const ink = c ?? INK;
-      const marks = (opacity?: number) => (s.spectrum ? spectrumMarks("*", MARK, opacity) : marksOf(ink, opacity)); // (spectrum: each point its own color)
+      // One cloud (or the part of it between lo and hi along its streaks) as tiny marks; spectrum: one plot per band.
+      const across = (x: number) => (P.xLog ? (Math.log10(x) - Math.log10(eg.xMin)) / (Math.log10(eg.xMax) - Math.log10(eg.xMin)) : (x - eg.xMin) / (eg.xMax - eg.xMin));
+      const cloud = (cl: Cloud2D, opacity?: number, lo = 0, hi = Infinity) => {
+        if (!s.spectrum) return add(marksOf(ink, opacity), pick(cl, lo, hi));
+        const bands = [...BANDS].map(() => [] as string[]);
+        for (let i = 0; i < cl.x.length; i++) {
+          if (!every(i) || cl.a[i] < lo || cl.a[i] >= hi) continue;
+          bands[Math.min(BANDS.length - 1, Math.max(0, Math.floor(across(cl.x[i]) * BANDS.length)))].push(`(${tx(cl.x[i])},${ty(cl.y[i])})`);
+        }
+        bands.forEach((items, k) => add(marksOf(`${SPEC}${BANDS[k]}`, opacity), items));
+      };
       let first = !s.quiet;
       if (s.spectrum && first && hasLegend) {
         plots.push(`      \\addlegendimage{only marks, mark=*, color=${SPEC}mid}`); // (not a scatter's own legend mark)
@@ -162,13 +189,13 @@ function graph2DToLatex(g: GraphSpec): string {
       };
       const mine = clouds.filter((cl) => cl.part === partOf.get(s));
       for (const cl of mine) {
-        if (cl.kind === "trail") add(marks(), pick(cl));
+        if (cl.kind === "trail") cloud(cl);
         else if (cl.kind === "fine") add(marksOf("black!50"), pick(cl));
-        else if (cl.kind === "stipple") add(marks(0.45), pick(cl));
+        else if (cl.kind === "stipple") cloud(cl, 0.45);
         else if (cl.kind === "streak") {
-          add(marks(0.3), pick(cl, 0, 0.4)); // faint at the tail…
-          add(marks(0.6), pick(cl, 0.4, 0.75));
-          add(marks(), pick(cl, 0.75)); // …strong at the head
+          cloud(cl, 0.3, 0, 0.4); // faint at the tail…
+          cloud(cl, 0.6, 0.4, 0.75);
+          cloud(cl, undefined, 0.75); // …strong at the head
         }
       }
       if (s.kind === "data" && s.vectors && s.points.length) {
@@ -335,6 +362,7 @@ function graph2DToLatex(g: GraphSpec): string {
     ...(dots ? [PROVIDE_INK] : []),
     ...[...colorNames].map(([h, name]) => `  \\definecolor{${name}}{HTML}{${h}}`),
     ...(spectral ? SPECTRUM_MAP : []),
+    ...(spectral && dots ? BAND_COLORS : []),
     "  \\begin{tikzpicture}",
     "    \\begin{axis}[",
     "      width=0.8\\linewidth, height=6cm,",
@@ -393,7 +421,7 @@ function graph3DToLatex(g: GraphSpec): string {
     // A points graph: the screen's cloud, seen from the angle it was left at. Each cloud is split by how near
     // the viewer its points are, drawn back to front and fainter behind, so it reads as solid as it turns away.
     const clouds = points3D(P, g.id, CLOUD);
-    const every = thin(clouds, PDF_CAP_3D);
+    const every = thin(clouds, Math.round(PDF_CAP_3D * share));
     const B = boxOf(P);
     const near = nearness(view);
     const parts = [...P.surfaces, ...P.curves];
