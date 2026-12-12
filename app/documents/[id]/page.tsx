@@ -36,7 +36,9 @@ import type { CompileInput } from "@/lib/compiler";
 import { findGraphInSource, replaceGraphInSource, removeGraphFromSource } from "@/lib/graphs/paper";
 import { fieldColor, fieldHex } from "@/lib/fields";
 import Wordmark from "@/components/Wordmark";
-import { compiler } from "@/lib/compiler";
+import { compiler, warmEngine } from "@/lib/compiler";
+import { getEngineStatus } from "@/lib/compiler/engineStatus";
+import EngineLine, { engineWords, useEngineStatus } from "@/components/EngineLine";
 import PdfViewer from "@/components/PdfViewer";
 import PublishBar from "@/components/PublishBar";
 import LiveBar from "@/components/LiveBar";
@@ -429,6 +431,7 @@ const monoFont = useMemo(
 const monacoRef = useRef<Monaco | null>(null);
 // Live preview bookkeeping (refs: remembered between renders, never redraw the screen)
 const compilingRef = useRef(false); // is a compile running right now?
+const firstDoneRef = useRef(false); // has any compile finished (a PDF or a TeX error)? until then, compiles don't wait for typing to pause
 const pendingRef = useRef(false); // did something change while it was running?
 const latestCompileRef = useRef<() => void>(() => {}); // always points at the newest handleCompile
 
@@ -546,6 +549,8 @@ function getPublishableSync(): ([number, number] | null)[] | null {
 }
 
 async function handleCompile() {
+  // The TeX engine didn't download: typing doesn't try again on every key (the preview offers \retry).
+  if (getEngineStatus().phase === "failed") return;
   // A compile is already running: note that another one is needed, and stop here.
   // The running compile will start a fresh one when it finishes.
   if (compilingRef.current) {
@@ -564,10 +569,13 @@ async function handleCompile() {
     const result = await compiler.compile(input);
 
     if (!result.ok) {
+      if (getEngineStatus().phase === "failed") return; // the engine didn't download: the preview says so, with \retry
+      firstDoneRef.current = true;
       setCompileError(`${result.error}\n${result.log}`);
       return;
     }
 
+    firstDoneRef.current = true;
     lastGoodInputRef.current = inputKey(input); // this exact input produced the PDF on screen
     setPdfUrl((old) => {
       if (old && old !== result.pdfUrl) URL.revokeObjectURL(old); // free the paper's previous PDF
@@ -595,14 +603,30 @@ useEffect(() => {
   latestCompileRef.current = handleCompile;
 });
 
+// The TeX engine starts downloading the moment the editor opens (it may already have, from /create), not when
+// the first compile asks for it. Typing works the whole time; the first compile waits for the engine.
+const engine = useEngineStatus();
+useEffect(() => {
+  warmEngine().catch(() => {}); // (a failure shows in the preview, with \retry)
+}, []);
+const retryEngine = () => {
+  warmEngine().then(
+    () => latestCompileRef.current(),
+    () => {},
+  );
+};
+
 // LIVE PREVIEW: when the source or any design setting changes,
-// wait until changes pause for 1 second, then compile.
+// wait until changes pause for 1 second, then compile. (The very first compile doesn't wait.)
 useEffect(() => {
   if (!draftLoaded) return; // don't compile before the saved draft has loaded
 
-  const timer = setTimeout(() => {
-    latestCompileRef.current();
-  }, 1000);
+  const timer = setTimeout(
+    () => {
+      latestCompileRef.current();
+    },
+    firstDoneRef.current ? 1000 : 0,
+  );
 
   // If anything changes again before 1 second passes, cancel this timer.
   // A new one starts, so we only compile once typing pauses.
@@ -1181,8 +1205,8 @@ useEffect(() => {
                 </button>
               ) : (
                 <span className="flex items-center gap-1.5">
-                  <span className={`h-1.5 w-1.5 rounded-full ${pdfUrl ? "bg-hue-green" : "bg-rule-strong"}`} />
-                  {pdfUrl ? "compiles" : "not compiled yet"}
+                  <span className={`h-1.5 w-1.5 shrink-0 rounded-full ${pdfUrl ? "bg-hue-green" : engine.phase === "failed" ? "bg-error" : "bg-rule-strong"}`} />
+                  {pdfUrl ? "compiles" : engineWords(engine, isCompiling) ? <EngineLine compiling={isCompiling} onRetry={retryEngine} /> : "not compiled yet"}
                 </span>
               )}
               <span className="hidden xl:inline">latex, utf-8</span>
@@ -1269,10 +1293,10 @@ useEffect(() => {
             ) : !problem ? (
               <div className="absolute inset-0 flex items-center justify-center p-8">
                 <div className="flex aspect-[8.5/11] w-full max-w-[340px] flex-col items-center justify-center gap-4 border border-dashed border-rule-strong px-8 text-center">
-                  <LocusMark size={34} className={`text-accent ${isCompiling || !draftLoaded ? "animate-[spin_5s_linear_infinite]" : "opacity-60"}`} />
-                  <p className="font-mono text-[13px] text-soft">{isCompiling || !draftLoaded ? "\\compiling" : "\\pdf"}</p>
+                  <LocusMark size={34} className="text-accent opacity-60" />
+                  <p className="font-mono text-[13px] text-soft">{engine.phase !== "failed" && (isCompiling || !draftLoaded) ? "\\compiling" : "\\pdf"}</p>
                   <p className="font-mono text-[12px] leading-5 text-muted">
-                    {isCompiling ? "the first compile downloads the TeX engine (about 17 MB). after that it's quick." : "your pdf shows up here as you write."}
+                    {engineWords(engine, isCompiling) ? <EngineLine compiling={isCompiling} onRetry={retryEngine} /> : "your pdf shows up here as you write."}
                   </p>
                 </div>
               </div>

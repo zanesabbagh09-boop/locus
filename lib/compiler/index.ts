@@ -19,4 +19,5 @@ export const compiler: Compiler = {
 };
 
 export { siglumCompiler };
+export { warmEngine } from "./siglum";
 export type { Compiler, CompileInput, CompileResult } from "./types";

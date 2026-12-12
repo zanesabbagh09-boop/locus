@@ -4,6 +4,7 @@ import { useEffect, useRef } from "react";
 import { useRouter } from "next/navigation";
 import SiteHeader from "@/components/SiteHeader";
 import { DEFAULT_METADATA, documentStore, newDocument, STARTER_SOURCE, type TheoremDocument } from "@/lib/documents";
+import { warmEngine } from "@/lib/compiler";
 
 // A draft nobody has written in yet: the starter, untouched. /create opens that one again rather than making
 // another, so following \create (or an old /publish/article link) twice doesn't leave empty drafts in the library.
@@ -22,6 +23,9 @@ export default function CreatePage() {
   useEffect(() => {
     if (startedRef.current) return;
     startedRef.current = true;
+    // Start downloading the TeX engine now, before the editor has even opened (it carries on across the move to
+    // the draft: same tab, same app). On a device that has it already, this just starts it from disk.
+    warmEngine().catch(() => {}); // (a failure shows in the editor, with \retry)
 
     (async () => {
       const blank = (await documentStore.list().catch(() => [])).find(untouched);
