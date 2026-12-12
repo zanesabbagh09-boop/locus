@@ -12,7 +12,7 @@ import { PROBLEM_COLORS, type ProblemStatus } from "@/lib/social/problems";
 import { hueVar } from "@/lib/locus/dayColor";
 
 // Discover's feed: the desk. Entries set like an arXiv listing, newest first and grouped by day:
-//   [1]  \paper  ● mathematics  dec 10   [pdf][source][replay] (boxed controls)
+//   [1]  \paper  ● mathematics  dec 10
 //   On the spectral gap of random lifts          (Fira Sans, 600, 40px)
 //   ★ best of the week                           (only the lead entry)
 //   Ada Lin
@@ -44,7 +44,7 @@ export type FeedPost = PaperPost | IdeaPost;
 const ident = (post: FeedPost) => ({ id: `post-${post.id}`, "data-post": post.id, ...(post.kind === "paper" ? { "data-shown-paper": post.id, "data-shown-author": post.authorId } : {}) });
 const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 
-// [1]  \paper  ● mathematics  dec 10   [pdf][source][replay] (boxed controls)
+// [1]  \paper  ● mathematics  dec 10
 function Meta({ n, post, kind, links }: { n: number; post: FeedPost; kind: string; links?: ReactNode }) {
   return (
     <div className="flex items-start justify-between gap-3">
@@ -58,9 +58,13 @@ function MetaLine({ n, post, kind, links }: { n: number; post: FeedPost; kind: s
     <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
       <p className="font-mono text-[13.5px] leading-6 text-muted">
         [{n}]&nbsp; <span className="text-soft">{"\\" + kind}</span>
+        {/* the dot, the field and the date in the field's color (fieldColor: the text version, 4.5:1 in both themes,
+            custom colors included) */}
         <span aria-hidden="true" className="ml-4 mr-1.5 inline-block h-2 w-2 rounded-full align-[0.05em]" style={{ background: fieldColor(post.field) }} />
-        {post.field.toLowerCase()}
-        <span className="ml-4 whitespace-nowrap">{post.date}</span>
+        <span style={{ color: fieldColor(post.field) }}>
+          {post.field.toLowerCase()}
+          <span className="ml-4 whitespace-nowrap">{post.date}</span>
+        </span>
       </p>
       {links && <div className="flex flex-wrap gap-1.5">{links}</div>}
     </div>
@@ -69,8 +73,9 @@ function MetaLine({ n, post, kind, links }: { n: number; post: FeedPost; kind: s
 
 function Author({ post }: { post: FeedPost }) {
   return (
-    <p className="mt-2.5 text-[16.5px] text-soft">
-      <Link href={`/u/${post.authorId}`} className="underline decoration-rule-strong underline-offset-4 transition-colors hover:text-paper hover:decoration-soft">
+    <p className="mt-2.5 text-[16.5px]">
+      {/* in the field's color, like the meta line; the underline says it's a link, and firms up on hover */}
+      <Link href={`/u/${post.authorId}`} style={{ color: fieldColor(post.field) }} className="underline decoration-current/40 underline-offset-4 transition-[text-decoration-color] hover:decoration-current">
         {post.author}
       </Link>
     </p>
@@ -112,24 +117,7 @@ function Paper({ n, post, badge, ideas }: { n: number; post: PaperPost; badge: s
     <article {...ident(post)} className="scroll-mt-24 border-t border-rule pb-7 pt-6">
       <div className="lg:grid lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] lg:grid-rows-[auto_1fr] lg:gap-x-10">
         <div className="lg:col-start-1 lg:row-start-1">
-          <Meta
-            n={n}
-            post={post}
-            kind="paper"
-            links={
-              <>
-                <a href={p.pdfUrl} className="locus-control">
-                  pdf
-                </a>
-                <a href={`/p/${p.slug}/source`} className="locus-control">
-                  source
-                </a>
-                <Link href={`/p/${p.slug}?replay`} className="locus-control">
-                  replay
-                </Link>
-              </>
-            }
-          />
+          <Meta n={n} post={post} kind="paper" />
           <h2 className="mt-2.5 max-w-[900px] text-[28px] font-semibold leading-[1.12] tracking-[-0.005em] text-paper sm:text-[34px] lg:text-[40px]">
             <Link href={`/p/${p.slug}`} className="decoration-1 underline-offset-[7px] hover:underline">
               <MathText inline text={p.title} />

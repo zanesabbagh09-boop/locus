@@ -1,3 +1,4 @@
+import { splitTex } from "@/lib/tex/abstract";
 import { createClient } from "@/lib/supabase/client";
 import { sendPulse } from "@/lib/social/pulse";
 import type { GraphSpec } from "@/lib/graphs/types";
@@ -150,23 +151,39 @@ export function extractSections(source: string): string[] {
     .slice(0, 60);
 }
 
-// The first ~240 characters of the paper's own words (LaTeX stripped, inline $math$ kept).
+// The first ~240 characters of the paper's own words: LaTeX structure stripped, inline math kept whole (it's drawn
+// by KaTeX on the card), text escapes like \% kept for the card to read (lib/tex/abstract.ts). Never cut inside math.
 export function excerptFrom(source: string): string {
-  const body = source.split("\\begin{document}")[1] ?? source;
+  const body = (source.split("\\begin{document}")[1] ?? source).split("\\end{document}")[0];
   const text = body
     .replace(/(^|[^\\])%.*$/gm, "$1") // comments
-    .replace(/\\begin\{(figure|table|tikzpicture|axis|equation|align|gather|circuitikz)\*?\}[\s\S]*?\\end\{\1\*?\}/g, " ") // pictures, display math
+    .replace(/\\begin\{(figure|table|tikzpicture|axis|equation|align|gather|multline|circuitikz)\*?\}[\s\S]*?\\end\{\1\*?\}/g, " ") // pictures, display math
+    .replace(/\$\$[\s\S]*?\$\$/g, " ")
     .replace(/\\\[[\s\S]*?\\\]/g, " ")
     .replace(/\\(?:sub)*section\*?\{[^}]*\}/g, " ") // headings
-    .replace(/\\(?:textbf|textit|emph|underline|text)\{([^}]*)\}/g, "$1") // keep styled words
-    .replace(/\\[a-zA-Z]+\*?(\[[^\]]*\])?(\{[^}]*\})?/g, " ") // drop every other command
-    .replace(/[{}~]/g, " ")
-    .replace(/\s+/g, " ")
-    .trim();
-  if (text.length <= 240) return text;
-  let cut = text.slice(0, 240);
-  if (cut.split("$").length % 2 === 0) cut = cut.slice(0, cut.lastIndexOf("$")); // don't cut inside $math$
-  return cut.trim() + "…";
+    .replace(/\\(?:title|author|date|maketitle|tableofcontents)\b(\{[^}]*\})?/g, " ");
+  // words: their commands go (styled words keep their words); math: untouched
+  const parts = splitTex(text).map((p) =>
+    p.math
+      ? p.raw
+      : p.raw
+          .replace(/\\(?:textbf|textit|emph|underline|text|textsc|texttt)\{([^}]*)\}/g, "$1")
+          .replace(/\\[a-zA-Z]+\*?(\[[^\]]*\])?(\{[^}]*\})?/g, " ")
+          .replace(/(^|[^\\])[{}]/g, "$1 ")
+          .replace(/\s+/g, " ")
+          .replace(/ +([,.;:!?)])/g, "$1"),
+  );
+  let out = "";
+  for (const part of parts) {
+    if (out.length + part.length > 240) {
+      if (part.startsWith("$") || part.startsWith("\\(")) break; // math doesn't get cut
+      out += part.slice(0, 240 - out.length);
+      return out.trim().replace(/\\$/, "") + "…";
+    }
+    out += part;
+  }
+  const whole = parts.join("");
+  return out.length < whole.length ? out.trim() + "…" : out.trim();
 }
 
 // Shrink an image in the browser (max width, JPEG). Re-drawing it also drops hidden data like GPS.

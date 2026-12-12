@@ -1,3 +1,33 @@
+# discover-tweaks: report
+
+Branch `discover-tweaks`, off `main` (polish-buttons was already merged into it). No database changes. The only database contact was read-only: one GET to see what the broken excerpt stores, plus the screenshots, which were taken signed out against live data. Typecheck clean; lint 0 errors (4 warnings, all in code this branch didn't touch); production build passes.
+
+Screenshots: `/private/tmp/claude-501/-Users-zanesabbagh-Developer-theorem/d23d7b6c-f467-4a03-b51f-f70a68b495d5/scratchpad/disc/`:
+- discover-{desk,phone}-{black,white}.png
+- hover-*.png, focus-*.png (the bare icons)
+- profile-card-*.png (the fixed excerpt)
+
+## What changed
+1. **Action row without boxes** (`.locus-bare` in globals.css, `<PostActions bare>`):
+   - Upvote, downvote, comment, cite, read later and build on lose their edge on Discover.
+   - Unchanged: icons and counts, the green and red votes, counts centered with their icons, the 40×40 hit area (measured), and the filled look while on.
+   - Hover fills faintly (`panel`); keyboard focus shows the site's focus ring.
+   - The paper page passes nothing, so it keeps its boxes.
+2. **pdf / source / replay** are gone from Discover rows. The paper page still has them.
+3. **Meta line date in the field color.** One thing you didn't ask for: the field's name was gray (DESIGN.md said so), so I colored it too. The dot, name and date now share one color, which seemed to be what you meant by "the same as the dot and field name". It's a one-line revert in `components/Feed.tsx` if you want the name gray.
+4. **Author name in the field color**, underlined at 40% of that color and at full color on hover.
+   - Points 3 and 4 use `fieldColor()`. That is the field's text color, already kept at 4.5:1 on black and on white by moving only lightness, custom field colors included (`lib/fieldColors.ts`). No new color math was needed.
+5. **Abstract and excerpt previews:** one shared function, `previewParts` in `lib/tex/abstract.ts`, drawn by `components/TexPreview.tsx`.
+   - Words: `\%` `\&` `\$` `\#` `\_` become characters; ``''` become curly quotes; `--` and `---` become dashes; `~` becomes a space; `\emph{x}` becomes x; `\cite{…}` is dropped; `\ref{…}` becomes ?.
+   - Math: inline math is rendered by KaTeX. If KaTeX fails, the math is shown as cleaned-up text (≈, ³…), never half-drawn. Punctuation after math stays on its line.
+   - Used in: Discover (and its search, the same rows), profiles, and the library's read-later cards.
+   - **The cause** was `excerptFrom` (what's saved as a paper's excerpt when it has no abstract). It stripped commands inside math and removed braces. It now keeps math whole, so new and updated papers save correct excerpts.
+   - **Excerpts already saved** have lost their operators for good. "there IS a skill ceiling" stores `$1.01^ 365 37.8$` with the ≈ gone. The preview gives such scripts back their braces, and shows math with two numbers separated only by a space as clean text: "1.01³⁶⁵ 37.8". It no longer looks garbled, but the ≈ only comes back when the author updates the paper or someone re-saves its excerpt. Re-saving is a database write, so I didn't do it.
+   - Not changed: the paper page's full abstract (as asked), and the plain-text summaries for the embed card and link previews (`plainSummary`).
+
+## Where else these show
+- `components/Feed.tsx` rows (points 2–4) are also used by the **publish page's preview** (`app/publish/page.tsx`). That preview gets the colored date and author and loses pdf/source/replay; its row isn't bare.
+- Profiles and the library don't use these rows. Only their abstract previews changed (point 5).
 # settings-dashboard: report
 
 Branch `settings-dashboard`, off `main`. Three commits: settings (4cb022b), tracking (c6014f1), dashboard (b9b580b). Not pushed. Nothing was written to the live database: the only contact was read-only probes to see which tables exist. The schema checks run in memory (`npm run test:db`, PGlite: 138 passed). The screenshots were taken on a production build pointed at a local stand-in for Supabase on 127.0.0.1, with a made-up signed-in person and made-up numbers. Those numbers exist only in the screenshots; the pages show only what the database returns.

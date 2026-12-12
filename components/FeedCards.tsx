@@ -5,6 +5,7 @@ import { type CSSProperties, type ReactNode } from "react";
 import Avatar from "@/components/Avatar";
 import GraphView from "@/components/GraphView";
 import MathText from "@/components/MathText";
+import TexPreview from "@/components/TexPreview";
 import { fieldColor, fieldHex } from "@/lib/fields";
 import type { PublicationSummary } from "@/lib/publications";
 import type { Fragment } from "@/lib/publications/fragments";
@@ -124,7 +125,7 @@ function Abstract({ text, drop }: { text: string; drop: number }) {
     <Block drop={drop} width="w-[360px]">
       <div className={`p-3.5 ${FRAME}`}>
         <p className="font-mono text-[11.5px] text-muted">abstract</p>
-        <MathText inline text={text} className="mt-1.5 line-clamp-5 text-[15px] leading-[1.55] text-soft" />
+        <TexPreview text={text} className="mt-1.5 line-clamp-5 block text-[15px] leading-[1.55] text-soft" />
       </div>
     </Block>
   );

@@ -222,6 +222,12 @@
 .locus-control.locus-vote[aria-pressed="true"] { border-color: var(--vote); background-color: transparent; color: var(--vote); }
 .locus-control.locus-vote:disabled { opacity: 1; cursor: default; }
 .locus-control.locus-vote:disabled:hover { background-color: transparent; }
+/* Bare (Discover's post rows): no edge, so a list of posts doesn't read as a wall of boxes. Still 40px, still the
+   same colors; pointing at one fills it faintly, and keyboard focus gets the ring above. */
+.locus-control.locus-bare { border-color: transparent; }
+.locus-control.locus-bare:hover { border-color: transparent; background-color: var(--color-panel); }
+.locus-control.locus-bare.locus-vote[aria-pressed="true"] { border-color: transparent; }
+.locus-control.locus-bare.locus-vote:disabled:hover { background-color: transparent; }
 /* A keyboard key, as a hint ("/" jumps to search): not a button. */
 .locus-kbd {
   display: inline-block;
