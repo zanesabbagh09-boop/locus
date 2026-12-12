@@ -44,6 +44,7 @@ import EngineLine, { engineWords, useEngineStatus } from "@/components/EngineLin
 import PdfViewer from "@/components/PdfViewer";
 import PublishBar from "@/components/PublishBar";
 import LiveBar from "@/components/LiveBar";
+import DownloadMenu, { safeTitle } from "@/components/DownloadMenu";
 import Scriptorium from "@/components/Scriptorium";
 import { buildCompileInput, type DesignSettings } from "@/lib/design/buildCompileInput";
 import { useParams } from "next/navigation";
@@ -438,6 +439,7 @@ const firstDoneRef = useRef(false); // has any compile finished (a PDF or a TeX 
 const pendingRef = useRef(false); // did something change while it was running?
 const latestCompileRef = useRef<() => void>(() => {}); // always points at the newest handleCompile
 const latestFinishRef = useRef<() => Promise<boolean>>(async () => false); // compiles the graphs waiting (lib/compiler/figures.ts)
+const phoneMenuRef = useRef<HTMLDetailsElement>(null); // the phone menu (\\download closes it)
 const finishingRef = useRef(false); // is that scheduled or running?
 const [drafting, setDrafting] = useState(false); // the PDF on screen has draft graphs (not for download or publishing yet)
 
@@ -698,16 +700,19 @@ useEffect(() => {
   title,
   author,
 ]);
-  function downloadTex() {
-    const file = new Blob([code], { type: "text/plain" });
-    const url = URL.createObjectURL(file);
-    const link = document.createElement("a");
-
-    link.href = url;
-    link.download = `${fileName(title)}.tex`;
-    link.click();
-
-    URL.revokeObjectURL(url);
+  // \download → everything: the paper's LaTeX (as <title>.tex), a main.tex that loads the design file and reads it
+  // (so the folder compiles as it is: pdflatex main.tex), the design file, every image the paper uses and its
+  // bibliography. The graphs stay in the LaTeX, as drawn; the compiled graph pages the editor uses aren't included.
+  async function everythingFiles() {
+    const input = await buildInput({ source: code, files: {}, drafts: 0, waiting: 0 });
+    const name = safeTitle(title);
+    const enc = new TextEncoder();
+    return Object.entries(input.files).flatMap(([path, data]) => {
+      if (path.startsWith("locus-graphs-")) return [];
+      const file = path === "source.tex" ? `${name}.tex` : path;
+      const text = path === "main.tex" && typeof data === "string" ? data.replace("\\input{source.tex}", () => `\\input{${name}.tex}`) : data;
+      return [{ name: file, data: typeof text === "string" ? enc.encode(text) : text }];
+    });
   }
 
 
@@ -882,21 +887,14 @@ useEffect(() => {
             <button onClick={() => setPublishOpen(true)} className={HEAD_BTN}>
               {"\\publish"}
             </button>
-            <button onClick={downloadTex} title="Download the LaTeX source" className={HEAD_BTN}>
-              ↓ .tex
-            </button>
-            {pdfUrl && !problem && !drafting && ( /* (draft graphs: the full PDF is a moment away) */
-              <a href={pdfUrl} download={`${fileName(title)}.pdf`} title="Download the PDF" className={HEAD_BTN}>
-                ↓ .pdf
-              </a>
-            )}
+            <DownloadMenu title={title} pdfUrl={pdfUrl && !problem ? pdfUrl : null} drafting={drafting} tex={() => code} everything={everythingFiles} />
           </div>
           {/* Phones: publish and downloads fold into one menu. */}
-          <details className="relative md:hidden">
+          <details ref={phoneMenuRef} className="relative md:hidden">
             <summary aria-label="More" title="More" className="flex h-8 w-8 cursor-pointer list-none items-center justify-center border border-rule font-mono text-[15px] text-soft transition-colors hover:border-accent hover:text-accent [&::-webkit-details-marker]:hidden">
               ⋯
             </summary>
-            <div className="absolute right-0 top-full z-40 mt-1 flex w-44 flex-col border border-rule bg-ink p-1.5 shadow-[0_12px_40px_rgba(0,0,0,0.4)]">
+            <div className="absolute right-0 top-full z-40 mt-1 flex w-52 flex-col border border-rule bg-ink p-1.5 shadow-[0_12px_40px_rgba(0,0,0,0.4)]">
               <button
                 onClick={(e) => {
                   e.currentTarget.closest("details")?.removeAttribute("open");
@@ -906,20 +904,15 @@ useEffect(() => {
               >
                 {"\\publish"}
               </button>
-              <button
-                onClick={(e) => {
-                  e.currentTarget.closest("details")?.removeAttribute("open");
-                  downloadTex();
-                }}
-                className={MENU_ITEM}
-              >
-                ↓ .tex
-              </button>
-              {pdfUrl && !problem && !drafting && ( /* (draft graphs: the full PDF is a moment away) */
-                <a href={pdfUrl} download={`${fileName(title)}.pdf`} onClick={(e) => e.currentTarget.closest("details")?.removeAttribute("open")} className={MENU_ITEM}>
-                  ↓ .pdf
-                </a>
-              )}
+              <DownloadMenu
+                inline
+                title={title}
+                pdfUrl={pdfUrl && !problem ? pdfUrl : null}
+                drafting={drafting}
+                tex={() => code}
+                everything={everythingFiles}
+                onPicked={() => phoneMenuRef.current?.removeAttribute("open")}
+              />
             </div>
           </details>
         </div>
