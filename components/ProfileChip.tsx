@@ -6,7 +6,8 @@ import Avatar from "@/components/Avatar";
 import { Icon, IconButton } from "@/components/PostActions";
 import { getMyProfile, type MyProfile } from "@/lib/profile/avatar";
 
-// Bottom of the sidebar: you (→ your profile) and ⚙ (→ settings). Hidden when signed out.
+// Bottom of the sidebar: you (→ your profile) and ⚙ (→ settings), and under them \dashboard (how your papers are
+// read). Hidden when signed out.
 export default function ProfileChip({ active }: { active?: string }) {
   const [me, setMe] = useState<MyProfile | null>(null);
 
@@ -19,6 +20,7 @@ export default function ProfileChip({ active }: { active?: string }) {
 
   if (!me) return null;
   return (
+    <>
     <div className="flex items-center gap-2">
       <Link
         href={`/u/${me.id}`}
@@ -32,5 +34,9 @@ export default function ProfileChip({ active }: { active?: string }) {
         <Icon.gear />
       </IconButton>
     </div>
+    <Link href="/dashboard" aria-current={active === "dashboard" ? "page" : undefined} className={`font-mono text-[14px] lowercase transition-colors ${active === "dashboard" ? "text-paper" : "text-muted hover:text-paper"}`}>
+      \dashboard
+    </Link>
+    </>
   );
 }

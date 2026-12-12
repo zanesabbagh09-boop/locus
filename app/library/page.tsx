@@ -430,7 +430,7 @@ export default function LibraryPage() {
     if (row.status === "unknown") return [{ label: "open", href: open }, copy]; // (not knowing, nothing that could take a paper down)
     // A published paper with no draft: opening it makes the draft again from the published copy. Nothing to
     // delete, and no unpublishing a paper whose only copy is the published one.
-    if (row.rebuilt && row.live) return [{ label: "open draft", href: open }, { label: "view live version", href: `/p/${row.live.slug}` }];
+    if (row.rebuilt && row.live) return [{ label: "open draft", href: open }, { label: "view live version", href: `/p/${row.live.slug}` }, { label: "stats", href: `/dashboard/${row.live.slug}` }];
     if (!row.live)
       return [
         { label: "open", href: open },
@@ -440,6 +440,7 @@ export default function LibraryPage() {
     return [
       { label: "open draft", href: open },
       { label: "view live version", href: `/p/${row.live.slug}` },
+      { label: "stats", href: `/dashboard/${row.live.slug}` },
       ...(row.status === "changed" ? [{ label: "update publication", href: `${open}?update=1` }] : []),
       { label: "unpublish", danger: true, run: () => takeDown(row), confirm: { question: "sure? the paper comes down. your draft stays.", yes: "unpublish" } },
       copy,

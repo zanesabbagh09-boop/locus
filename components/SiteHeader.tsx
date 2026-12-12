@@ -7,7 +7,7 @@ import NotificationBell from "@/components/NotificationBell";
 import { SidebarRecent } from "@/components/SidebarExtras";
 import { FEATURES, type Feature } from "@/lib/features";
 // What a page can say it is, so the sidebar can show where you are.
-export type NavKey = "discover" | "paper" | "book" | "problems" | "journals" | "lists" | "gazette" | "locus" | "write" | "library" | "templates" | "about" | "settings" | "profile" | "notifications";
+export type NavKey = "discover" | "paper" | "book" | "problems" | "journals" | "lists" | "gazette" | "locus" | "write" | "library" | "templates" | "about" | "settings" | "profile" | "notifications" | "dashboard";
 
 // locus is three things: what's been made (\discover), all of it as one map (\locus), and making it (\write).
 // Everything else is a room off one of them, and shows under it while you're there.
