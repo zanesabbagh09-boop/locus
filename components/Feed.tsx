@@ -12,7 +12,7 @@ import { PROBLEM_COLORS, type ProblemStatus } from "@/lib/social/problems";
 import { hueVar } from "@/lib/locus/dayColor";
 
 // Discover's feed: the desk. Entries set like an arXiv listing, newest first and grouped by day:
-//   [1]  \paper · ● mathematics · dec 10  [pdf, source, replay]
+//   [1]  \paper  ● mathematics  dec 10   [pdf][source][replay] (boxed controls)
 //   On the spectral gap of random lifts          (Fira Sans, 600, 40px)
 //   ★ best of the week                           (only the lead entry)
 //   Ada Lin
@@ -41,10 +41,9 @@ export type IdeaPost = Common & { kind: "idea"; idea: Idea; parent: PublicationS
 export type FeedPost = PaperPost | IdeaPost;
 
 const ident = (post: FeedPost) => ({ id: `post-${post.id}`, "data-post": post.id });
-const LINK = "text-accent underline-offset-4 hover:underline";
 const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 
-// [1]  \paper · ● mathematics · dec 10  [pdf, source, replay]
+// [1]  \paper  ● mathematics  dec 10   [pdf][source][replay] (boxed controls)
 function Meta({ n, post, kind, links }: { n: number; post: FeedPost; kind: string; links?: ReactNode }) {
   return (
     <div className="flex items-start justify-between gap-3">
@@ -55,18 +54,15 @@ function Meta({ n, post, kind, links }: { n: number; post: FeedPost; kind: strin
 }
 function MetaLine({ n, post, kind, links }: { n: number; post: FeedPost; kind: string; links?: ReactNode }) {
   return (
-    <p className="font-mono text-[13.5px] leading-6 text-muted">
-      [{n}]&nbsp; <span className="text-soft">{"\\" + kind}</span>
-      <span aria-hidden="true" className="ml-4 mr-1.5 inline-block h-2 w-2 rounded-full align-[0.05em]" style={{ background: fieldColor(post.field) }} />
-      {post.field.toLowerCase()}
-      <span className="ml-4">{post.date}</span>
-      {links && (
-        <>
-          {" "}
-          <span className="whitespace-nowrap">[{links}]</span>
-        </>
-      )}
-    </p>
+    <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+      <p className="font-mono text-[13.5px] leading-6 text-muted">
+        [{n}]&nbsp; <span className="text-soft">{"\\" + kind}</span>
+        <span aria-hidden="true" className="ml-4 mr-1.5 inline-block h-2 w-2 rounded-full align-[0.05em]" style={{ background: fieldColor(post.field) }} />
+        {post.field.toLowerCase()}
+        <span className="ml-4 whitespace-nowrap">{post.date}</span>
+      </p>
+      {links && <div className="flex flex-wrap gap-1.5">{links}</div>}
+    </div>
   );
 }
 
@@ -87,8 +83,8 @@ const Badge = ({ badge }: { badge: string | null }) => (badge ? <p className="mt
 function IdeasToggle({ ideas, open, onIdeas }: { ideas: number; open: boolean; onIdeas: () => void }) {
   if (ideas === 0) return null;
   return (
-    <p className="mt-1 font-mono text-[13px]">
-      <button type="button" aria-expanded={open} onClick={onIdeas} className="text-soft transition-colors hover:text-accent">
+    <p className="mt-3">
+      <button type="button" aria-expanded={open} onClick={onIdeas} className="locus-control">
         {plural(ideas, "idea builds", "ideas build")} on it
       </button>
     </p>
@@ -121,15 +117,13 @@ function Paper({ n, post, badge, ideas }: { n: number; post: PaperPost; badge: s
             kind="paper"
             links={
               <>
-                <a href={p.pdfUrl} className={LINK}>
+                <a href={p.pdfUrl} className="locus-control">
                   pdf
                 </a>
-                ,{" "}
-                <a href={`/p/${p.slug}/source`} className={LINK}>
+                <a href={`/p/${p.slug}/source`} className="locus-control">
                   source
                 </a>
-                ,{" "}
-                <Link href={`/p/${p.slug}?replay`} className={LINK}>
+                <Link href={`/p/${p.slug}?replay`} className="locus-control">
                   replay
                 </Link>
               </>

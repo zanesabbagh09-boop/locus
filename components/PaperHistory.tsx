@@ -60,11 +60,11 @@ export default function PaperHistory({ paperId, updatedAt }: { paperId: string; 
 
   return (
     <div className="mt-5 border-l-2 border-rule-strong pl-4 font-mono text-[12.5px]">
-      <p className="flex flex-wrap items-baseline gap-x-3 gap-y-1 text-muted">
+      <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-muted">
         <span className="text-paper">v{latest.version}</span>
         <span>{shortDate(latest.createdAt)}</span>
         {latest.note && <span className="text-[15.5px] italic text-soft">“{latest.note}”</span>}
-        <button type="button" onClick={() => setOpen(!open)} aria-expanded={open} className="text-accent underline-offset-4 hover:underline">
+        <button type="button" onClick={() => setOpen(!open)} aria-expanded={open} className="locus-control">
           {open ? "hide the history" : `the history (${versions.length} ${versions.length === 1 ? "version" : "versions"}) ›`}
         </button>
       </p>

@@ -181,7 +181,7 @@ export default function Scriptorium({ words, onBurning }: { words: number; onBur
           <span>
             <span className="text-accent">+{Math.max(0, words - burning.wordsAtStart).toLocaleString()}</span> words
           </span>
-          <button type="button" onClick={() => finish()} title={`Put the candle out now. A sitting of ${MIN_SESSION} minutes or more is sealed.`} className="text-muted underline-offset-4 transition-colors hover:text-paper hover:underline">
+          <button type="button" onClick={() => finish()} title={`Put the candle out now. A sitting of ${MIN_SESSION} minutes or more is sealed.`} className="locus-control">
             snuff it
           </button>
         </>
@@ -192,7 +192,7 @@ export default function Scriptorium({ words, onBurning }: { words: number; onBur
             sealed: {spanOf(sealed.minutes)}, +{sealed.words.toLocaleString()} words
           </span>
           <span className="text-muted">% {sealed.kept === "profile" ? "a new ring on your profile" : "a new ring, kept in this browser"}</span>
-          <button type="button" onClick={() => light(sealed.minutes >= 40 ? 50 : 25)} className="text-accent underline-offset-4 hover:underline">
+          <button type="button" onClick={() => light(sealed.minutes >= 40 ? 50 : 25)} className="locus-control">
             light another
           </button>
         </>

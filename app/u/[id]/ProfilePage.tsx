@@ -32,7 +32,6 @@ import { FEATURES } from "@/lib/features";
 // papers and ideas as blueprint boxes, and the people they follow and are followed by.
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-const TAB = "shrink-0 whitespace-nowrap py-1 text-base font-semibold lowercase underline-offset-[6px] transition-colors";
 const LINK = "underline-offset-4 hover:underline";
 
 // "nov 26" this year, "nov 26, 2025" before (the same dates as Discover).
@@ -248,7 +247,7 @@ function ProfileContent({ person }: { person: PersonSnapshot | null | "failed" |
           <span key="c" data-crest className="flex items-center gap-2.5" title="Their crest: drawn from their account, the same wherever their name appears.">
             <CrestMark seed={id} size={24} />
             {mine && (
-              <button type="button" onClick={saveCrest} className={`text-muted ${LINK} hover:text-accent`}>
+              <button type="button" onClick={saveCrest} className="locus-control">
                 save it
               </button>
             )}
@@ -360,20 +359,24 @@ function ProfileContent({ person }: { person: PersonSnapshot | null | "failed" |
             {/* what they've earned here */}
             <Honors userId={id} name={data.name} papers={data.papers} votes={data.votes} rings={rings?.length ?? 0} citations={citations} mine={mine} />
 
-            <div className="sticky top-0 z-20 mt-8 flex items-center gap-6 overflow-x-auto border-y border-rule bg-ink py-3.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" role="tablist" aria-label="What to show">
-              {tabs.map(([t, n]) => (
-                <button key={t} type="button" role="tab" aria-selected={tab === t} onClick={() => setTab(t)} className={`${TAB} ${tab === t ? "text-paper underline decoration-2" : "text-muted hover:text-paper"}`}>
-                  {t} {n !== null && <span className="font-mono text-[13px] font-normal text-muted">{n}</span>}
-                </button>
-              ))}
+            <div className="sticky top-0 z-20 mt-8 flex flex-wrap items-center gap-x-6 gap-y-2 border-y border-rule bg-ink py-2.5" role="tablist" aria-label="What to show">
+              <div className="locus-tabs">
+                {tabs.map(([t, n]) => (
+                  <button key={t} type="button" role="tab" aria-selected={tab === t} onClick={() => setTab(t)} className="locus-control">
+                    {t} {n !== null && <span className="tabular-nums">{n}</span>}
+                  </button>
+                ))}
+              </div>
               {(tab === "papers" || tab === "ideas") && (
                 <span className="ml-auto flex shrink-0 items-center gap-3 font-mono text-[12.5px] text-muted">
                   sort
-                  {(["newest", "endorsed"] as const).map((s) => (
-                    <button key={s} type="button" aria-pressed={sort === s} onClick={() => setSort(s)} className={sort === s ? "text-accent" : "hover:text-paper"}>
-                      {s === "endorsed" ? "most upvoted" : s}
-                    </button>
-                  ))}
+                  <span role="group" aria-label="Sort" className="locus-tabs flex-nowrap">
+                    {(["newest", "endorsed"] as const).map((s) => (
+                      <button key={s} type="button" aria-pressed={sort === s} onClick={() => setSort(s)} className="locus-control shrink-0">
+                        {s === "endorsed" ? "most upvoted" : s}
+                      </button>
+                    ))}
+                  </span>
                 </span>
               )}
             </div>
@@ -403,7 +406,7 @@ function ProfileContent({ person }: { person: PersonSnapshot | null | "failed" |
                         <p className="mt-auto flex flex-wrap items-center gap-x-5 pt-3.5 font-mono text-[12.5px] text-muted">
                           <span>{voteOf("paper", p.id)} upvotes</span>
                           <span>{talkOf("paper", p.id)} comments</span>
-                          <Link href={`/p/${p.slug}`} className={`ml-auto text-[13px] text-accent ${LINK}`}>
+                          <Link href={`/p/${p.slug}`} className="locus-control ml-auto">
                             read
                           </Link>
                         </p>
@@ -443,7 +446,7 @@ function ProfileContent({ person }: { person: PersonSnapshot | null | "failed" |
                           <p className="mt-auto flex flex-wrap items-center gap-x-5 pt-3.5 font-mono text-[12.5px] text-muted">
                             <span>{voteOf("idea", i.id)} upvotes</span>
                             <span>{talkOf("idea", i.id)} comments</span>
-                            <Link href={`/#post-${i.id}`} className={`ml-auto text-[13px] text-accent ${LINK}`}>
+                            <Link href={`/#post-${i.id}`} className="locus-control ml-auto">
                               see it in the feed
                             </Link>
                           </p>

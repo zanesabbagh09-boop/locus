@@ -59,8 +59,8 @@ const longDate = (ms: number, local: boolean) =>
 const shortDate = (ms: number, local: boolean) =>
   new Date(ms).toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: local ? undefined : "UTC" }).toLowerCase();
 
-const PRIMARY = "border border-accent bg-accent px-3 py-1.5 font-mono text-[13px] text-ink transition-colors hover:bg-transparent hover:text-accent";
-const BUTTON = "border border-rule px-3 py-1.5 font-mono text-[13px] text-soft transition-colors hover:border-accent hover:text-accent";
+const PRIMARY = "locus-control locus-primary";
+const BUTTON = "locus-control";
 const NOTE = "font-mono text-[12px] text-muted";
 
 export default function ReadingPage({ slug, initial }: { slug: string; initial?: PaperPage }) {
@@ -445,17 +445,17 @@ function Paper({
       )}
 
       {/* \replay: watch the paper being written */}
-      <div className="mt-8 flex flex-wrap items-center gap-x-5 gap-y-2">
+      <div className="mt-8 flex flex-wrap items-center gap-2">
         <button
           type="button"
           onClick={() => setReplaying(true)}
-          className="group flex items-center gap-3 border border-accent px-4 py-2 font-mono text-[13.5px] text-accent transition-colors hover:bg-accent hover:text-ink"
+          className="locus-control gap-3 whitespace-normal py-2 text-left leading-snug"
         >
           <span aria-hidden="true" className="text-[11px]">
             ▶
           </span>
           {"\\replay"}
-          <span className="text-soft transition-colors group-hover:text-ink">watch this paper write itself</span>
+          <span className="text-soft">watch this paper write itself</span>
         </button>
         <button
           type="button"
@@ -464,13 +464,13 @@ function Paper({
             setPresenting(true);
           }}
           title="Give this paper as a talk: full screen, arrow keys, a clock and a laser"
-          className="border border-rule px-4 py-2 font-mono text-[13.5px] text-soft transition-colors hover:border-accent hover:text-accent"
+          className="locus-control"
         >
           {"\\present"}
         </button>
         <button
           type="button"
-          className="font-mono text-[12px] text-muted underline-offset-4 transition-colors hover:text-paper hover:underline"
+          className="locus-control"
           onClick={async () => {
             try {
               await navigator.clipboard.writeText(`${window.location.origin}/p/${p.slug}?replay`);
@@ -484,7 +484,7 @@ function Paper({
         <button
           type="button"
           title="Copy a snippet that shows this paper on another site"
-          className="font-mono text-[12px] text-muted underline-offset-4 transition-colors hover:text-paper hover:underline"
+          className="locus-control"
           onClick={async () => {
             try {
               await navigator.clipboard.writeText(`<iframe src="${window.location.origin}/embed/p/${p.slug}" width="560" height="250" style="border:0;max-width:100%" loading="lazy" title="${texToPlain(p.title).replace(/"/g, "&quot;")}"></iframe>`);
@@ -495,7 +495,7 @@ function Paper({
         >
           {embedCopied ? "snippet copied ✓" : "embed </>"}
         </button>
-        <Link prefetch={false} href={`/locus?at=paper:${p.id}`} title="Where this paper sits on the map of everything" className="font-mono text-[12px] text-muted underline-offset-4 transition-colors hover:text-paper hover:underline">
+        <Link prefetch={false} href={`/locus?at=paper:${p.id}`} title="Where this paper sits on the map of everything" className="locus-control">
           find it on {"\\locus"}
         </Link>
       </div>
@@ -555,15 +555,15 @@ function Paper({
       <div className={`mt-10 grid gap-x-10 gap-y-8 ${wide ? "" : "lg:grid-cols-[minmax(0,1fr)_250px]"}`}>
         <section aria-label="The paper" className="min-w-0">
           <PaperPages url={p.pdfUrl} title={texToPlain(p.title)} download={download} sections={p.sections} wide={wide} onWide={setWide} onPages={onPages} onSectionPages={setSectionPages} finds={resultNames} onFinds={setResultPages} margin={margin} />
-          <p className="mt-2 flex flex-wrap items-center gap-x-6 gap-y-2 border-t border-rule pt-4 font-mono text-[12.5px] text-muted">
-            <span>% the end{pages !== null && `, ${pages} ${pages === 1 ? "page" : "pages"}`}</span>
-            <button type="button" onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })} className="text-accent underline-offset-4 hover:underline">
+          <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-rule pt-4">
+            <span className="mr-2 font-mono text-[12.5px] text-muted">% the end{pages !== null && `, ${pages} ${pages === 1 ? "page" : "pages"}`}</span>
+            <button type="button" onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })} className="locus-control">
               ↑ back to the top
             </button>
-            <a href="#discussion" className="text-accent underline-offset-4 hover:underline">
+            <a href="#discussion" className="locus-control">
               {"\\discussion"} ↓
             </a>
-          </p>
+          </div>
         </section>
 
         {/* On phones this comes first: tap a section to jump into the paper. */}

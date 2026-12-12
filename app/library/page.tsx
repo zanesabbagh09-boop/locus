@@ -7,7 +7,7 @@ import { useRouter } from "next/navigation";
 import SiteHeader from "@/components/SiteHeader";
 import MathText from "@/components/MathText";
 import CrestMark from "@/components/Crest";
-import { BUTTON, ERROR, HINT, INPUT, PRIMARY, SMALL } from "@/components/panelUi";
+import { BUTTON, ERROR, HINT, INPUT, PRIMARY } from "@/components/panelUi";
 import { documentStore, indexedDbStore, supabaseStore, type TheoremDocument } from "@/lib/documents";
 import { importLegacyDraft } from "@/lib/documents/importLegacyDraft";
 import { documentFromTex, importTexFiles } from "@/lib/documents/importTex";
@@ -258,7 +258,7 @@ function SavedBox({ post, onUnsave }: { post: SavedPost; onUnsave: () => void })
         <Link href={href} className="font-mono text-[13px] text-accent underline-offset-4 hover:underline">
           {post.kind === "paper" ? "read it" : "see it on discover"}
         </Link>
-        <button type="button" className={`ml-auto ${SMALL}`} onClick={onUnsave}>
+        <button type="button" className="locus-control ml-auto" onClick={onUnsave}>
           unsave
         </button>
       </div>
@@ -266,7 +266,6 @@ function SavedBox({ post, onUnsave }: { post: SavedPost; onUnsave: () => void })
   );
 }
 
-const TAB = "shrink-0 whitespace-nowrap py-1 text-base font-semibold lowercase underline-offset-[6px] transition-colors";
 
 export default function LibraryPage() {
   const [documents, setDocuments] = useState<TheoremDocument[] | null>(null); // null = still loading
@@ -602,11 +601,11 @@ export default function LibraryPage() {
           <>
             {/* the tabs, with how many each holds, and find */}
             <div className="sticky top-0 z-20 mt-8 flex flex-col border-y border-rule bg-ink sm:flex-row sm:items-center">
-              <div className="flex min-w-0 flex-1 items-center gap-6 overflow-x-auto py-3.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+              <div className="locus-tabs min-w-0 flex-1 flex-nowrap overflow-x-auto py-2.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
                 {(signedIn ? (["all", "drafts", "published", "saved"] as const) : (["all", "drafts", "published"] as const)).map((t) => (
-                  <button key={t} type="button" aria-pressed={show === t} onClick={() => setShow(t)} className={`${TAB} ${FOCUS} ${show === t ? "text-paper underline decoration-2" : "text-muted hover:text-paper"}`}>
+                  <button key={t} type="button" aria-pressed={show === t} onClick={() => setShow(t)} className="locus-control shrink-0">
                     {t === "saved" ? "read later" : t}{" "}
-                    <span className="font-mono text-[13px] font-normal tabular-nums text-muted">
+                    <span className="tabular-nums">
                       {documents === null ? "…" : t === "all" ? count : t === "published" ? (live ? published : "?") : t === "saved" ? savedPosts.length : live ? drafts : "?"}
                     </span>
                   </button>
@@ -620,7 +619,7 @@ export default function LibraryPage() {
             {live === null && show !== "saved" && (
               <p className={`mt-4 ${ERROR}`} role="alert">
                 % couldn&apos;t check which of these are published.{" "}
-                <button type="button" onClick={refresh} className="underline underline-offset-4">
+                <button type="button" onClick={refresh} className="locus-control">
                   \retry
                 </button>
               </p>

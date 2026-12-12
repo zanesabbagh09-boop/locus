@@ -150,7 +150,7 @@ export default function Discussion({ kind, targetId, me, postAuthorId, onCount }
           {replyTo && (
             <p className="flex items-center gap-2 font-mono text-[12px] text-muted">
               replying to {nameOf(replyTo.authorId)}
-              <button type="button" aria-label="Stop replying" onClick={() => setReplyTo(null)} className="text-muted hover:text-paper">
+              <button type="button" aria-label="Stop replying" onClick={() => setReplyTo(null)} className="locus-control locus-icon">
                 ✕
               </button>
             </p>

@@ -8,7 +8,7 @@ import LoadError from "@/components/LoadError";
 import Waiting from "@/components/Waiting";
 import CrestMark from "@/components/Crest";
 import MathText from "@/components/MathText";
-import { BUTTON, ERROR, HINT, INPUT, PRIMARY, SMALL } from "@/components/panelUi";
+import { BUTTON, ERROR, HINT, INPUT, PRIMARY } from "@/components/panelUi";
 import { createClient } from "@/lib/supabase/client";
 import { fieldColor } from "@/lib/fields";
 import { markSeen, seenSet } from "@/lib/locus/seen";
@@ -158,7 +158,7 @@ function Content() {
                   <button type="button" disabled={busy} onClick={saveHead} className={PRIMARY}>
                     save
                   </button>
-                  <button type="button" onClick={() => setEditing(null)} className={SMALL}>
+                  <button type="button" onClick={() => setEditing(null)} className="locus-control">
                     never mind
                   </button>
                 </p>
@@ -240,27 +240,27 @@ function Content() {
                         {mine && noting?.id !== id && dropping === id && (
                           <p className={`mt-2 ${HINT}`}>
                             % take {p ? <i>{p.title ? <MathText inline text={p.title} /> : "it"}</i> : "it"} off the list?{list.notes[id] ? " its note goes with it." : ""}{" "}
-                            <button type="button" disabled={busy} className="text-error underline-offset-4 hover:underline disabled:opacity-40" onClick={() => drop(id)}>
+                            <button type="button" disabled={busy} className="locus-control text-error" onClick={() => drop(id)}>
                               yes, take it off
                             </button>
-,{" "}
-                            <button type="button" className="underline-offset-4 hover:text-paper hover:underline" onClick={() => setDropping(null)}>
+{" "}
+                            <button type="button" className="locus-control" onClick={() => setDropping(null)}>
                               keep it
                             </button>
                           </p>
                         )}
                         {mine && noting?.id !== id && dropping !== id && (
-                          <p className="mt-2 flex flex-wrap gap-x-4 gap-y-1">
-                            <button type="button" onClick={() => setNoting({ id, text: list.notes[id] ?? "" })} className={SMALL}>
+                          <p className="mt-2 flex flex-wrap gap-2">
+                            <button type="button" onClick={() => setNoting({ id, text: list.notes[id] ?? "" })} className="locus-control">
                               {list.notes[id] ? "change the note" : "+ a note"}
                             </button>
-                            <button type="button" disabled={busy || index === 0} onClick={() => move(index, -1)} className={SMALL} aria-label="Move it earlier">
+                            <button type="button" disabled={busy || index === 0} onClick={() => move(index, -1)} className="locus-control" aria-label="Move it earlier">
                               ↑ earlier
                             </button>
-                            <button type="button" disabled={busy || index === list.paperIds.length - 1} onClick={() => move(index, 1)} className={SMALL} aria-label="Move it later">
+                            <button type="button" disabled={busy || index === list.paperIds.length - 1} onClick={() => move(index, 1)} className="locus-control" aria-label="Move it later">
                               ↓ later
                             </button>
-                            <button type="button" disabled={busy} onClick={() => setDropping(id)} className={SMALL}>
+                            <button type="button" disabled={busy} onClick={() => setDropping(id)} className="locus-control">
                               take it off
                             </button>
                           </p>
@@ -294,7 +294,7 @@ function Content() {
                       take the whole list down?{" "}
                       <button
                         type="button"
-                        className="text-error underline-offset-4 hover:underline"
+                        className="locus-control text-error"
                         onClick={() =>
                           run(async () => {
                             await deleteReadingList(list.id);
@@ -304,13 +304,13 @@ function Content() {
                       >
                         yes, take it down
                       </button>
-,{" "}
-                      <button type="button" className="underline-offset-4 hover:underline" onClick={() => setSure(false)}>
+{" "}
+                      <button type="button" className="locus-control" onClick={() => setSure(false)}>
                         keep it
                       </button>
                     </>
                   ) : (
-                    <button type="button" className="underline-offset-4 hover:text-paper hover:underline" onClick={() => setSure(true)}>
+                    <button type="button" className="locus-control" onClick={() => setSure(true)}>
                       take this list down
                     </button>
                   )}

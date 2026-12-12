@@ -46,11 +46,11 @@ function Confirm({ question, yes, busy, onYes, onNo }: { question: string; yes: 
   return (
     <span className={HINT}>
       % {question}{" "}
-      <button type="button" disabled={busy} onClick={onYes} className="text-error underline-offset-4 hover:underline disabled:opacity-40">
+      <button type="button" disabled={busy} onClick={onYes} className="locus-control text-error">
         {yes}
       </button>
-,{" "}
-      <button type="button" onClick={onNo} className="underline-offset-4 hover:text-paper hover:underline">
+{" "}
+      <button type="button" onClick={onNo} className="locus-control">
         keep it
       </button>
     </span>
@@ -192,7 +192,7 @@ function Content() {
             >
               save
             </button>
-            <button type="button" onClick={() => setEditing(null)} className={SMALL}>
+            <button type="button" onClick={() => setEditing(null)} className="locus-control">
               cancel
             </button>
           </div>
@@ -215,7 +215,7 @@ function Content() {
                 {sure === `decline:${e.paperId}` ? (
                   <Confirm question="decline it? the author will see it declined." yes="yes, decline" busy={busy} onYes={() => run(async () => replace(await decideSubmission(journal.id, e.paperId, false, journal.currentIssue)))} onNo={() => setSure(null)} />
                 ) : (
-                  <button type="button" disabled={busy} className={SMALL} onClick={() => setSure(`decline:${e.paperId}`)}>
+                  <button type="button" disabled={busy} className="locus-control" onClick={() => setSure(`decline:${e.paperId}`)}>
                     decline
                   </button>
                 )}
@@ -296,7 +296,7 @@ function Content() {
               {sure === `withdraw:${e.paperId}` ? (
                 <Confirm question={`withdraw it from ${journal.name}?`} yes="yes, withdraw" busy={busy} onYes={() => run(async () => (await removeFromJournal(journal.id, e.paperId), setEntries((all) => all.filter((x) => x.paperId !== e.paperId))))} onNo={() => setSure(null)} />
               ) : (
-                <button type="button" disabled={busy} className={SMALL} onClick={() => setSure(`withdraw:${e.paperId}`)}>
+                <button type="button" disabled={busy} className="locus-control" onClick={() => setSure(`withdraw:${e.paperId}`)}>
                   withdraw
                 </button>
               )}
@@ -335,7 +335,7 @@ function Content() {
                     (sure === `remove:${e.paperId}` ? (
                       <Confirm question={`take it out of no. ${n}?`} yes="yes, remove it" busy={busy} onYes={() => run(async () => (await removeFromJournal(journal.id, e.paperId), setEntries((all) => all.filter((x) => x.paperId !== e.paperId))))} onNo={() => setSure(null)} />
                     ) : (
-                      <button type="button" disabled={busy} className={SMALL} title="Take it out of the journal" onClick={() => setSure(`remove:${e.paperId}`)}>
+                      <button type="button" disabled={busy} className="locus-control" title="Take it out of the journal" onClick={() => setSure(`remove:${e.paperId}`)}>
                         remove
                       </button>
                     ))}

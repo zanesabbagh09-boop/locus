@@ -39,7 +39,7 @@ export default function BuildOnBox({ paper, signedIn, onPosted }: { paper: Publi
     }
   }
   const writeIt = (
-    <button type="button" onClick={write} disabled={starting} className="w-fit font-mono text-[12.5px] text-accent underline-offset-4 hover:underline disabled:opacity-60">
+    <button type="button" onClick={write} disabled={starting} className="locus-control w-fit whitespace-normal py-2 text-left leading-snug">
       {starting ? "opening the editor…" : "or write a paper that builds on it: it opens already cited"}
     </button>
   );

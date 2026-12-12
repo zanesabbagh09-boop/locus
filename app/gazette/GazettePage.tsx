@@ -321,7 +321,7 @@ function Content() {
                 ) : (
                   <>
                     {mail === "yes" ? "% it's emailed to you every monday. " : "% want it in your inbox every monday? "}
-                    <button type="button" onClick={toggleMail} disabled={mailBusy} className="text-accent underline-offset-4 hover:underline">
+                    <button type="button" onClick={toggleMail} disabled={mailBusy} className="locus-control">
                       {mailBusy ? "…" : mail === "yes" ? "stop sending it" : "email it to me"}
                     </button>
                   </>
@@ -330,26 +330,26 @@ function Content() {
             )}
             <footer className="mt-12 flex flex-wrap items-baseline justify-between gap-x-6 gap-y-3 border-t-4 border-double border-rule-strong pt-4 font-mono text-[12.5px]">
               <span className="flex gap-5">
-                <Link href={`/gazette/${weekBefore(week).key}`} className="text-accent underline-offset-4 hover:underline">
+                <Link href={`/gazette/${weekBefore(week).key}`} className="locus-control">
                   ← the week before
                 </Link>
                 {!current && !future && (
-                  <Link href={`/gazette/${weekAfter(week).key}`} className="text-accent underline-offset-4 hover:underline">
+                  <Link href={`/gazette/${weekAfter(week).key}`} className="locus-control">
                     the week after →
                   </Link>
                 )}
                 {!current && (
-                  <Link href={shown.last && today !== null ? `/gazette/${weekOf(today).key}` : "/gazette"} className="text-muted underline-offset-4 hover:text-paper hover:underline">
+                  <Link href={shown.last && today !== null ? `/gazette/${weekOf(today).key}` : "/gazette"} className="locus-control">
                     this week
                   </Link>
                 )}
               </span>
               {!future && (
                 <span className="flex gap-5">
-                  <button type="button" onClick={email} className="text-accent underline-offset-4 hover:underline" title="Copies the issue, formatted, to paste into an email or a newsletter">
+                  <button type="button" onClick={email} className="locus-control" title="Copies the issue, formatted, to paste into an email or a newsletter">
                     {copied ? "copied ✓" : "copy it as an email"}
                   </button>
-                  <a href={`mailto:?subject=${encodeURIComponent(gazetteEmail(issue, "https://locus.pub", dated).subject)}&body=${encodeURIComponent(gazetteEmail(issue, "https://locus.pub", dated).text.slice(0, 1700))}`} className="text-muted underline-offset-4 hover:text-paper hover:underline">
+                  <a href={`mailto:?subject=${encodeURIComponent(gazetteEmail(issue, "https://locus.pub", dated).subject)}&body=${encodeURIComponent(gazetteEmail(issue, "https://locus.pub", dated).text.slice(0, 1700))}`} className="locus-control">
                     send it to someone
                   </a>
                 </span>

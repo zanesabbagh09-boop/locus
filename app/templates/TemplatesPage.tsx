@@ -14,7 +14,6 @@ import { TEMPLATES, TEMPLATE_KINDS, documentFromTemplate, kindOf, type Template,
 // makes a new document from it in your library and opens it in the editor, where it compiles as it stands.
 // (\create still opens a blank document at once.) Two kinds, papers and coursework, each told by its name, its
 // shape and its color (components/KindMark.tsx).
-const TAB = "shrink-0 whitespace-nowrap py-1 text-base font-semibold lowercase underline-offset-[6px] transition-colors";
 
 function TemplateBox({ t, busy, onUse }: { t: Template; busy: string | null; onUse: () => void }) {
   const kind = kindOf(t);
@@ -44,7 +43,7 @@ function TemplateBox({ t, busy, onUse }: { t: Template; busy: string | null; onU
         <p className="mt-2 text-[15.5px] leading-7 text-soft">{t.what}</p>
         <p className={`mt-2 ${HINT}`}>% for {t.goodFor}</p>
         <div className="mt-auto pt-4">
-          <button type="button" onClick={onUse} disabled={busy !== null} className="font-mono text-[13px] text-accent underline-offset-4 hover:underline disabled:opacity-50">
+          <button type="button" onClick={onUse} disabled={busy !== null} className="locus-control">
             {busy === t.id ? "opening…" : "use this"}
           </button>
         </div>
@@ -104,14 +103,14 @@ export default function TemplatesPage() {
         </div>
 
         {/* one kind, or all of them */}
-        <div className="sticky top-0 z-20 mt-10 flex items-center gap-5 overflow-x-auto border-y border-rule bg-ink py-3.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-          <button type="button" aria-pressed={kind === null} onClick={() => setKind(null)} className={`${TAB} ${kind === null ? "text-paper underline decoration-2" : "text-muted hover:text-paper"}`}>
-            all <span className="font-mono text-[13px] font-normal text-muted">{TEMPLATES.length}</span>
+        <div className="locus-tabs sticky top-0 z-20 mt-10 flex-nowrap overflow-x-auto border-y border-rule bg-ink py-2.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+          <button type="button" aria-pressed={kind === null} onClick={() => setKind(null)} className="locus-control shrink-0">
+            all <span className="tabular-nums">{TEMPLATES.length}</span>
           </button>
           {TEMPLATE_KINDS.map((k) => (
-            <button key={k} type="button" aria-pressed={kind === k} onClick={() => setKind(kind === k ? null : k)} className={`${TAB} flex items-center gap-2 ${kind === k ? "text-paper underline decoration-2" : "text-muted hover:text-paper"}`}>
+            <button key={k} type="button" aria-pressed={kind === k} onClick={() => setKind(kind === k ? null : k)} className="locus-control shrink-0">
               <KindMark kind={k} />
-              {k} <span className="font-mono text-[13px] font-normal text-muted">{TEMPLATES.filter((t) => kindOf(t) === k).length}</span>
+              {k} <span className="tabular-nums">{TEMPLATES.filter((t) => kindOf(t) === k).length}</span>
             </button>
           ))}
         </div>

@@ -28,7 +28,7 @@ export default function OneTimeHint({ id, children, className = "" }: { id: stri
           } catch {}
           setShow(false);
         }}
-        className="shrink-0 border border-rule px-2.5 py-1 font-mono text-[12px] text-soft transition-colors hover:border-accent hover:text-accent"
+        className="locus-control shrink-0"
       >
         got it
       </button>

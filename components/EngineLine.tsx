@@ -30,7 +30,7 @@ export default function EngineLine({ compiling, onRetry, className = "" }: { com
       {status.phase === "failed" && (
         <>
           {" "}
-          <button type="button" onClick={onRetry} className="text-paper underline underline-offset-4 hover:text-accent">
+          <button type="button" onClick={onRetry} className="locus-control">
             {"\\retry"}
           </button>
         </>

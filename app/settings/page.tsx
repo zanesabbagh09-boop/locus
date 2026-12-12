@@ -5,7 +5,7 @@ import Link from "next/link";
 import SiteHeader from "@/components/SiteHeader";
 import Avatar from "@/components/Avatar";
 import FieldColorsSettings from "@/components/FieldColorsSettings";
-import { BUTTON, ERROR, HINT, LABEL, PRIMARY, SMALL } from "@/components/panelUi";
+import { BUTTON, ERROR, HINT, LABEL, PRIMARY } from "@/components/panelUi";
 import { createClient } from "@/lib/supabase/client";
 import { exportMyWork } from "@/lib/account/export";
 import { CONFIRM_DELETE, deleteMyAccount } from "@/lib/account/delete";
@@ -66,7 +66,7 @@ function DeleteAccount() {
   const [error, setError] = useState("");
   if (!open)
     return (
-      <button type="button" className={`${SMALL} text-error hover:text-error`} onClick={() => setOpen(true)}>
+      <button type="button" className="locus-control text-error" onClick={() => setOpen(true)}>
         delete my account…
       </button>
     );
@@ -106,7 +106,7 @@ function DeleteAccount() {
         </button>
         <button
           type="button"
-          className={SMALL}
+          className="locus-control"
           disabled={busy}
           onClick={() => {
             setOpen(false);
@@ -187,7 +187,7 @@ function Appearance() {
           <>
             % saved in this browser. the sun or moon in the menu switches it too.{" "}
             {chosen && (
-              <button type="button" onClick={followSystem} className="text-soft underline-offset-4 hover:text-accent hover:underline">
+              <button type="button" onClick={followSystem} className="locus-control">
                 follow the system instead
               </button>
             )}
@@ -356,7 +356,7 @@ export default function SettingsPage() {
             <p className="mt-6 max-w-xl text-[17px] leading-8 text-soft">Your profile, how locus looks, the editor&apos;s tabs and your account.</p>
             <nav aria-label="Sections" className="mt-7 flex flex-wrap gap-x-5 gap-y-2 font-mono text-[14px]">
               {SECTIONS.map((s) => (
-                <a key={s} href={`#${s}`} className="text-muted underline-offset-4 transition-colors hover:text-accent hover:underline">
+                <a key={s} href={`#${s}`} className="locus-control">
                   \{s}
                 </a>
               ))}
@@ -419,7 +419,7 @@ export default function SettingsPage() {
                 {me.avatarUrl && (
                   <button
                     type="button"
-                    className={SMALL}
+                    className="locus-control"
                     disabled={busy}
                     onClick={() =>
                       run(async () => {
@@ -471,7 +471,7 @@ export default function SettingsPage() {
                   {busy ? "saving…" : "save"}
                 </button>
                 {changed && !busy && (
-                  <button type="button" className={SMALL} onClick={discard}>
+                  <button type="button" className="locus-control" onClick={discard}>
                     discard changes
                   </button>
                 )}
@@ -523,7 +523,7 @@ export default function SettingsPage() {
                     sign out
                   </button>
                   <ExportWork />
-                  <Link href="/privacy" className={SMALL}>
+                  <Link href="/privacy" className="locus-control">
                     what locus keeps about you
                   </Link>
                 </div>

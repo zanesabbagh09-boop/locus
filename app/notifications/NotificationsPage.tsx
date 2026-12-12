@@ -136,7 +136,7 @@ export default function NotificationsPage() {
         {loaded && notes.length > 0 && (
           <>
             {/* one kind, or all of them */}
-            <div className="sticky top-0 z-20 mt-10 flex items-center gap-5 overflow-x-auto border-y border-rule bg-ink py-3.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+            <div className="locus-tabs sticky top-0 z-20 mt-10 flex-nowrap overflow-x-auto border-y border-rule bg-ink py-2.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
               <Tab on={only === null} onClick={() => setOnly(null)} label="all" count={notes.length} />
               {KINDS.filter((k) => counts[k.key] > 0).map((k) => (
                 <Tab key={k.key} on={only === k.key} onClick={() => setOnly(only === k.key ? null : k.key)} label={k.label} count={counts[k.key]} color={k.color} />
@@ -163,10 +163,10 @@ function Tab({ on, onClick, label, count, color }: { on: boolean; onClick: () =>
       type="button"
       aria-pressed={on}
       onClick={onClick}
-      className={`flex shrink-0 items-center gap-2 whitespace-nowrap py-1 text-base font-semibold lowercase underline-offset-[6px] transition-colors ${on ? "text-paper underline decoration-2" : "text-muted hover:text-paper"}`}
+      className="locus-control shrink-0"
     >
       {color && <span aria-hidden="true" className="h-2 w-2 rounded-full" style={{ background: ink(color) }} />}
-      {label} <span className="font-mono text-[13px] font-normal text-muted">{count}</span>
+      {label} <span className="tabular-nums">{count}</span>
     </button>
   );
 }

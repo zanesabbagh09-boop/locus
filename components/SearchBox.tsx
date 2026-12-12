@@ -45,12 +45,12 @@ export default function SearchBox({ value, onChange }: { value: string; onChange
                 input.current?.focus();
               }}
               aria-label="Clear the search"
-              className="ml-2 shrink-0 text-muted transition-colors hover:text-paper"
+              className="locus-control locus-icon ml-2 shrink-0"
             >
               ×
             </button>
           ) : (
-            <kbd aria-hidden="true" className="ml-2 hidden shrink-0 border border-rule px-1 text-[11px] leading-4 text-muted lg:inline">
+            <kbd title="press / to search" className="locus-kbd ml-2 hidden shrink-0 lg:inline-block">
               /
             </kbd>
           )

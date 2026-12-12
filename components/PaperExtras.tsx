@@ -9,7 +9,6 @@ import { addToList, listReadingLists, listsWith, removeFromList, startReadingLis
 // way to put it on one of yours), and the map of everything as it was the day it was published.
 
 const isoDay = (ms: number) => new Date(ms - new Date(ms).getTimezoneOffset() * 60000).toISOString().slice(0, 10);
-const LINK = "font-mono text-[12px] text-muted underline-offset-4 transition-colors hover:text-paper hover:underline";
 
 export default function PaperExtras({ paper, me, className = "" }: { paper: { id: string; slug: string; publishedAt: number }; me: string | null; className?: string }) {
   const [on, setOn] = useState<ReadingList[]>([]); // the lists this paper is on
@@ -78,15 +77,15 @@ export default function PaperExtras({ paper, me, className = "" }: { paper: { id
     });
 
   return (
-    <div className={`flex flex-wrap items-baseline gap-x-5 gap-y-2 ${className}`}>
-      <Link href={`/p/${paper.slug}/tree`} className={LINK} title="What this paper stands on, and what has grown from it">
+    <div className={`flex flex-wrap items-center gap-2 ${className}`}>
+      <Link href={`/p/${paper.slug}/tree`} className="locus-control" title="What this paper stands on, and what has grown from it">
         {"\\lineage"}: its family tree
       </Link>
-      <Link prefetch={false} href={`/locus?on=${isoDay(paper.publishedAt)}&at=paper:${paper.id}`} className={LINK} title="The map of everything as it was the day this was published">
+      <Link prefetch={false} href={`/locus?on=${isoDay(paper.publishedAt)}&at=paper:${paper.id}`} className="locus-control" title="The map of everything as it was the day this was published">
         the locus that day
       </Link>
       {on.length > 0 && (
-        <span className="font-mono text-[12px] text-muted">
+        <span className="ml-2 font-mono text-[12px] text-muted">
           on {on.length === 1 ? "the reading list" : "reading lists"}{" "}
           {on.slice(0, 3).map((l, i) => (
             <span key={l.id}>
@@ -101,7 +100,7 @@ export default function PaperExtras({ paper, me, className = "" }: { paper: { id
       )}
       {mine !== null && (
         <span ref={menu} className="relative">
-          <button type="button" onClick={() => setOpen(!open)} aria-expanded={open} className={LINK}>
+          <button type="button" onClick={() => setOpen(!open)} aria-expanded={open} className="locus-control">
             + reading list
           </button>
           {open && (

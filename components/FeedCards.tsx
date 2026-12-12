@@ -268,9 +268,9 @@ export function IdeaPost({
       </Link>
       {quote && <div className="relative mt-3">{quote}</div>}
       {question && answers && (
-        <div className="relative mt-3 flex items-baseline justify-between gap-3 font-mono text-[12px]">
+        <div className="relative mt-3 flex items-center justify-between gap-3 font-mono text-[12px]">
           <span className="text-muted">% {answers.count === 0 ? "open: no answers yet" : `open, ${answers.count} ${answers.count === 1 ? "answer" : "answers"}`}</span>
-          <button type="button" onClick={answers.onToggle} className="shrink-0 text-accent underline-offset-4 hover:underline">
+          <button type="button" onClick={answers.onToggle} className="locus-control shrink-0">
             {answers.open ? "close" : answers.count === 0 ? "answer it" : "read & answer"}
           </button>
         </div>

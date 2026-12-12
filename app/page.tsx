@@ -47,9 +47,6 @@ function shortDate(ms: number) {
 type FeedMode = "all" | "top" | "following" | "controversial";
 const NO_ENDORSE: EndorseState = { count: 0, mine: false, up: 0, down: 0, vote: 0 };
 // The feed's filters: mono words in a line, the chosen one in gold (like the design's "newest · best this week").
-const FILTER = "whitespace-nowrap py-1 transition-colors";
-const FILTER_ON = "text-accent";
-const FILTER_OFF = "text-soft hover:text-paper";
 const MODE_NAME: Record<FeedMode, string> = { all: "newest", top: "top", following: "following", controversial: "controversial" };
 const DAY = 24 * 60 * 60 * 1000;
 
@@ -441,30 +438,28 @@ export default function Home() {
           <h2 className="text-[34px] font-semibold leading-[1.1] text-paper sm:text-[40px]">{searching ? "search" : feedMode === "all" ? "new papers" : MODE_NAME[feedMode]}</h2>
         </div>
         <div className="flex w-full flex-col gap-2.5 sm:w-auto sm:items-end">
-          <p className="flex flex-wrap gap-x-5 font-mono text-[13.5px] text-muted">
+          <div role="group" aria-label="Order the feed" className="locus-tabs">
             {modes.map((m) => (
-              <button key={m} type="button" aria-pressed={feedMode === m} onClick={() => setFeedMode(m)} className={`${FILTER} ${feedMode === m ? FILTER_ON : FILTER_OFF}`}>
+              <button key={m} type="button" aria-pressed={feedMode === m} onClick={() => setFeedMode(m)} className="locus-control">
                 {m === "following" ? `following (${followees.size})` : MODE_NAME[m]}
               </button>
             ))}
-          </p>
+          </div>
           <SearchBox value={query} onChange={search} />
         </div>
       </header>
-      <div className="mt-5 border-b border-rule pb-3">
-        <p className="font-mono text-[13px] leading-7 text-muted">
-          {"\\field{"}
-          {["ALL", ...FIELDS].map((field, i) => (
-            <span key={field}>
-              {i > 0 && ", "}
-              <button type="button" aria-pressed={activeField === field} onClick={() => setActiveField(field)} className={`${FILTER} ${activeField === field ? FILTER_ON : FILTER_OFF}`}>
-                {field !== "ALL" && <span aria-hidden="true" className="mr-1 inline-block h-1.5 w-1.5 rounded-full align-[0.15em]" style={{ background: fieldColor(field) }} />}
-                {field === "ALL" ? "all" : field.toLowerCase()}
-              </button>
-            </span>
+      <div className="mt-5 flex flex-wrap items-center gap-x-3 gap-y-2 border-b border-rule pb-4">
+        <span id="field-filter" className="font-mono text-[13px] text-muted">
+          {"\\field"}
+        </span>
+        <div role="group" aria-labelledby="field-filter" className="locus-tabs">
+          {["ALL", ...FIELDS].map((field) => (
+            <button key={field} type="button" aria-pressed={activeField === field} onClick={() => setActiveField(field)} className="locus-control">
+              {field !== "ALL" && <span aria-hidden="true" className="h-2 w-2 shrink-0 rounded-full" style={{ background: fieldColor(field) }} />}
+              {field === "ALL" ? "all" : field.toLowerCase()}
+            </button>
           ))}
-          {"}"}
-        </p>
+        </div>
       </div>
     </div>
   );
@@ -499,7 +494,7 @@ export default function Home() {
             Nothing matches “{deferredQuery.trim()}”{scope && ` ${scope}`}.
           </p>
           <p className="mt-2 font-mono text-[12.5px] text-muted">% every word has to appear in a title, an abstract, its contents, an idea, or a name</p>
-          <div className="mt-4 flex flex-wrap gap-5 font-mono text-[13px]">
+          <div className="mt-4 flex flex-wrap gap-2">
             {scope && (
               <button
                 type="button"
@@ -507,12 +502,12 @@ export default function Home() {
                   setFeedMode("all");
                   setActiveField("ALL");
                 }}
-                className="text-accent underline-offset-4 hover:underline"
+                className="locus-control"
               >
                 search everything
               </button>
             )}
-            <button type="button" onClick={() => search("")} className="text-accent underline-offset-4 hover:underline">
+            <button type="button" onClick={() => search("")} className="locus-control">
               clear the search
             </button>
           </div>

@@ -12,7 +12,7 @@ import LoadError from "@/components/LoadError";
 import Waiting from "@/components/Waiting";
 import Avatar from "@/components/Avatar";
 import Picks from "@/components/Picks";
-import { BUTTON, ERROR, HINT, PRIMARY, SMALL } from "@/components/panelUi";
+import { BUTTON, ERROR, HINT, PRIMARY } from "@/components/panelUi";
 import { createClient } from "@/lib/supabase/client";
 import { getIdeasByIds, postIdea, IDEA_MAX_LENGTH, type Idea } from "@/lib/ideas";
 import { getPublicationBySlug, getPublicationsByIds, type PublicationSummary } from "@/lib/publications";
@@ -232,7 +232,7 @@ function ProblemBox({
                 <button type="button" onClick={settle} disabled={busy || !link.trim()} className={PRIMARY}>
                   {busy ? "checking…" : "settle it ∎"}
                 </button>
-                <button type="button" onClick={() => setSettling(false)} className={SMALL}>
+                <button type="button" onClick={() => setSettling(false)} className="locus-control">
                   cancel
                 </button>
               </div>
@@ -255,11 +255,11 @@ function ProblemBox({
                   .
                 </>
               )}{" "}
-              <button type="button" disabled={busy} onClick={sure === "withdraw" ? withdraw : reopen} className="text-error underline-offset-4 hover:underline disabled:opacity-40">
+              <button type="button" disabled={busy} onClick={sure === "withdraw" ? withdraw : reopen} className="locus-control text-error">
                 {sure === "withdraw" ? "yes, withdraw it" : "yes, open it again"}
               </button>
-,{" "}
-              <button type="button" onClick={() => setSure(null)} className="underline-offset-4 hover:text-paper hover:underline">
+{" "}
+              <button type="button" onClick={() => setSure(null)} className="locus-control">
                 keep it
               </button>
             </p>
@@ -271,11 +271,11 @@ function ProblemBox({
                   someone settled it…
                 </button>
               ) : (
-                <button type="button" onClick={() => setSure("reopen")} disabled={busy} className={SMALL}>
+                <button type="button" onClick={() => setSure("reopen")} disabled={busy} className="locus-control">
                   open it again
                 </button>
               )}
-              <button type="button" onClick={() => setSure("withdraw")} disabled={busy} title="Take it off the wall. The idea itself stays on Discover." className={SMALL}>
+              <button type="button" onClick={() => setSure("withdraw")} disabled={busy} title="Take it off the wall. The idea itself stays on Discover." className="locus-control">
                 withdraw
               </button>
             </div>
@@ -361,7 +361,7 @@ function Composer({ onPosed }: { onPosed: (p: Problem, idea: Idea) => void }) {
         <button type="button" onClick={pose} disabled={busy || !body.trim()} className={`ml-auto ${PRIMARY}`}>
           {busy ? "posing…" : "pose it"}
         </button>
-        <button type="button" onClick={() => setOpen(false)} className={SMALL}>
+        <button type="button" onClick={() => setOpen(false)} className="locus-control">
           cancel
         </button>
       </div>

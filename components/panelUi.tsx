@@ -10,10 +10,9 @@ export const LABEL = "mb-1.5 block font-mono text-[12px] lowercase text-muted";
 export const INPUT =
   "w-full border border-rule bg-transparent px-3 py-2 text-sm text-paper outline-none transition-colors placeholder:text-muted focus:border-accent";
 export const CODE = `${INPUT} font-mono`;
-export const BUTTON =
-  "border border-rule px-3 py-1.5 font-mono text-[12.5px] lowercase text-soft transition-colors hover:border-accent hover:text-accent disabled:opacity-40 disabled:hover:border-rule disabled:hover:text-soft";
-export const PRIMARY =
-  "border border-accent bg-accent px-3 py-1.5 font-mono text-[12.5px] lowercase text-ink transition-colors hover:bg-transparent hover:text-accent disabled:opacity-40 disabled:hover:bg-accent disabled:hover:text-ink";
+// Buttons are the site's one control (app/globals.css: .locus-control): an edge you can see, 40px tall, a fill on hover.
+export const BUTTON = "locus-control lowercase";
+export const PRIMARY = "locus-control locus-primary lowercase";
 export const SMALL =
   "font-mono text-[12px] lowercase text-muted underline-offset-4 transition-colors hover:text-paper hover:underline disabled:opacity-40 disabled:hover:text-muted disabled:hover:no-underline";
 export const ERROR = "font-mono text-[12px] leading-5 text-error";
