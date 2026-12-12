@@ -3,7 +3,7 @@
 import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from "react";
 import { axesOf, originIn, type GraphSpec } from "@/lib/graphs/types";
 import { prepareGraph, type PreparedSeries } from "@/lib/graphs/range";
-import { isHexColor, seriesColor } from "@/lib/graphs/colors";
+import { isHexColor, seriesColor, spectrumAt, SPECTRUM } from "@/lib/graphs/colors";
 import { dayInk } from "@/lib/locus/dayColor";
 import { useTheme } from "@/lib/useTheme";
 import { BLUEPRINT, BLUEPRINT_VARS } from "@/lib/graphs/blueprint";
@@ -58,16 +58,6 @@ const plain = (s: string) => s.replace(/[$\\]/g, ""); // "$x$" "x" for on-screen
 const clamp = (n: unknown, lo: number, hi: number, fallback: number) =>
   typeof n === "number" && Number.isFinite(n) ? Math.min(hi, Math.max(lo, n)) : fallback;
 
-// "Spectrum" lines run through the Solarized accents, left to right.
-const SPECTRUM = ["#cb4b16", "#b58900", "#859900", "#2aa198", "#268bd2", "#6c71c4", "#d33682"];
-function spectrumAt(f: number) {
-  const t = Math.min(1, Math.max(0, f)) * (SPECTRUM.length - 1);
-  const i = Math.min(SPECTRUM.length - 2, Math.floor(t));
-  const mix = (a: string, b: string, k: number) => Math.round(parseInt(a, 16) * (1 - k) + parseInt(b, 16) * k);
-  const [a, b] = [SPECTRUM[i], SPECTRUM[i + 1]];
-  const ch = (o: number) => mix(a.slice(o, o + 2), b.slice(o, o + 2), t - i).toString(16).padStart(2, "0");
-  return `#${ch(1)}${ch(3)}${ch(5)}`;
-}
 
 // Data dots pop in one after another (capped, so long series don't take forever).
 const pop = (j: number) => ({ animationDelay: `${Math.min(j * 18, 700)}ms` });

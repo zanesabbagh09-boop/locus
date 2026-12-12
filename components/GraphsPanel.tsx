@@ -10,8 +10,7 @@ import { findGraphInSource } from "@/lib/graphs/paper";
 import { DISTRIBUTIONS, distributionProblem, histogram, linearFit, probabilityBetween } from "@/lib/graphs/stats";
 import { dataXRange, fitRange } from "@/lib/graphs/range";
 import { DEFAULT_VIEW, is3D, viewOf } from "@/lib/graphs/three";
-import { DEFAULT_MOTION, MOTION_LIMITS } from "@/lib/graphs/motion";
-import { isPoints, spins } from "@/lib/graphs/points";
+import { isPoints } from "@/lib/graphs/points";
 import {
   GRAPH_LIMITS,
   type BoxPlotSeries,
@@ -124,7 +123,8 @@ const WINDOWS: Partial<Record<Series["kind"], Partial<GraphSpec>>> = {
 
 function newGraph(kind: Series["kind"] = "function"): GraphSpec {
   // New graphs are drawn as points (graphs made before points have no style, and keep their lines).
-  return { id: newId(), title: "", xLabel: "$x$", yLabel: "$y$", xMin: -5, xMax: 5, ...WINDOWS[kind], style: "points", series: [blankSeries(kind, true)] };
+  // They're still: no motion, and a 3D one doesn't turn by itself (graphs saved with motion or spin keep it).
+  return { id: newId(), title: "", xLabel: "$x$", yLabel: "$y$", xMin: -5, xMax: 5, ...WINDOWS[kind], style: "points", spin: false, series: [blankSeries(kind, true)] };
 }
 
 // One button that opens a short menu of every kind, grouped. Closes on a pick, a click outside, or Escape.
@@ -727,37 +727,8 @@ function PiecewiseFields({ s, onChange }: { s: PiecewiseSeries; onChange: (s: Pi
 }
 
 // Arrows on a grid, F = (Fx, Fy).
-// (A points graph draws a surface in one color, its field's or the one picked: a cloud, or rows along its mesh.)
-function SurfaceFields({ s, points, onChange }: { s: SurfaceSeries; points: boolean; onChange: (s: SurfaceSeries) => void }) {
-  return (
-    <div className="flex flex-col gap-3">
-      <FormulaInput label="z(x, y) =" value={s.expr} placeholder="sin(x) cos(y)" error={formulaError(s.expr, ["x"], ["y"])} onChange={(expr) => onChange({ ...s, expr })} />
-      <div>
-        <span className={LABEL}>Look</span>
-        {points ? (
-          <Choice
-            options={[
-              { value: "cloud", label: "a cloud of points" },
-              { value: "wire", label: "points along the mesh" },
-            ]}
-            value={s.look === "wire" ? "wire" : "cloud"}
-            onPick={(look) => onChange({ ...s, look: look === "wire" ? "wire" : undefined })}
-          />
-        ) : (
-          <Choice
-            options={[
-              { value: "height", label: "colored by height" },
-              { value: "solid", label: "one color" },
-              { value: "wire", label: "mesh only" },
-            ]}
-            value={s.look ?? "height"}
-            onPick={(look) => onChange({ ...s, look: look === "height" ? undefined : look })}
-          />
-        )}
-      </div>
-      <span className="block font-mono text-[11.5px] leading-5 text-muted">x and y are the variables. drag the picture to turn it: the pdf is drawn from the view you leave it at.</span>
-    </div>
-  );
+function SurfaceFields({ s, onChange }: { s: SurfaceSeries; onChange: (s: SurfaceSeries) => void }) {
+  return <FormulaInput label="z(x, y) =" value={s.expr} placeholder="sin(x) cos(y)" error={formulaError(s.expr, ["x"], ["y"])} onChange={(expr) => onChange({ ...s, expr })} />;
 }
 
 function Curve3DFields({ s, onChange }: { s: Curve3DSeries; onChange: (s: Curve3DSeries) => void }) {
@@ -895,9 +866,9 @@ function TrendChoice({ s, onChange }: { s: DataSeries; onChange: (s: DataSeries)
   );
 }
 
-// ---------- the STYLE section of one series ----------
+// ---------- one plotted item's controls in \style ----------
 
-function StyleControls({ s, color, onChange }: { s: Series; color: string; onChange: (s: Series) => void }) {
+function StyleControls({ s, color, points, onChange }: { s: Series; color: string; points: boolean; onChange: (s: Series) => void }) {
   const isData = s.kind === "data";
   const curve = s.kind === "distribution" && !DISTRIBUTIONS[s.dist].discrete; // continuous distributions are lines
   const hasLine = s.kind === "function" || curve || s.kind === "boxplot" || s.kind === "parametric" || s.kind === "polar" || s.kind === "piecewise" || s.kind === "vectorfield" || s.kind === "curve3d" || (s.kind === "data" && s.style === "line");
@@ -906,12 +877,7 @@ function StyleControls({ s, color, onChange }: { s: Series; color: string; onCha
   const pointWord = s.kind === "data" && s.style === "bar" ? "bar" : "point";
 
   return (
-    <details className="group/style mt-2.5">
-      <summary className="flex cursor-pointer list-none items-center gap-2 font-mono text-[12px] text-muted transition-colors hover:text-soft [&::-webkit-details-marker]:hidden">
-        <span className="transition-transform group-open/style:rotate-90">▸</span>
-        style
-      </summary>
-      <div className="mt-4 flex flex-col gap-5">
+      <div className="flex flex-col gap-4">
         <div>
           <span className={LABEL}>Color</span>
           <Swatches value={color} onPick={(c) => onChange({ ...s, color: c })} />
@@ -919,7 +885,7 @@ function StyleControls({ s, color, onChange }: { s: Series; color: string; onCha
 
         {(hasLine || (s.kind === "data" && s.style === "scatter")) && s.kind !== "vectorfield" && s.kind !== "boxplot" && s.kind !== "curve3d" && (
           <div>
-            <span className={LABEL}>Spectrum (on screen: runs through the field colors, left to right; the PDF uses the color above)</span>
+            <span className={LABEL}>Spectrum</span>
             <Choice options={[{ value: "off", label: "Off" }, { value: "on", label: "On" }]} value={s.spectrum ? "on" : "off"} onPick={(v) => onChange({ ...s, spectrum: v === "on" ? true : undefined })} />
           </div>
         )}
@@ -961,7 +927,7 @@ function StyleControls({ s, color, onChange }: { s: Series; color: string; onCha
                     </span>
                   );
                 })}
-                {s.points.length > MAX_POINT_CHIPS && <span className="self-center font-mono text-[11.5px] text-muted">+{s.points.length - MAX_POINT_CHIPS} more use the main color</span>}
+                {s.points.length > MAX_POINT_CHIPS && <span className="self-center font-mono text-[11.5px] text-muted">+{s.points.length - MAX_POINT_CHIPS}</span>}
               </div>
             )}
           </div>
@@ -987,7 +953,7 @@ function StyleControls({ s, color, onChange }: { s: Series; color: string; onCha
 
         {(s.kind === "function" || curve || s.kind === "piecewise") && (
           <div>
-            <span className={LABEL}>Fill under the curve</span>
+            <span className={LABEL}>Fill</span>
             <Choice
               options={[
                 { value: "on", label: "On" },
@@ -1002,7 +968,7 @@ function StyleControls({ s, color, onChange }: { s: Series; color: string; onCha
         {hasMarkers && (
           <>
             <div>
-              <span className={LABEL}>Dot shape</span>
+              <span className={LABEL}>Dots</span>
               <Choice
                 options={[
                   { value: "circle", label: "●" },
@@ -1017,8 +983,33 @@ function StyleControls({ s, color, onChange }: { s: Series; color: string; onCha
             <Slider label="Dot size" value={s.markerSize ?? 6} min={2} max={12} step={1} onChange={(n) => onChange({ ...s, markerSize: n })} />
           </>
         )}
+
+        {s.kind === "surface" && (
+          <div>
+            <span className={LABEL}>Look</span>
+            {points ? (
+              <Choice
+                options={[
+                  { value: "cloud", label: "cloud" },
+                  { value: "wire", label: "mesh" },
+                ]}
+                value={s.look === "wire" ? "wire" : "cloud"}
+                onPick={(look) => onChange({ ...s, look: look === "wire" ? "wire" : undefined })}
+              />
+            ) : (
+              <Choice
+                options={[
+                  { value: "height", label: "by height" },
+                  { value: "solid", label: "one color" },
+                  { value: "wire", label: "mesh" },
+                ]}
+                value={s.look ?? "height"}
+                onPick={(look) => onChange({ ...s, look: look === "height" ? undefined : look })}
+              />
+            )}
+          </div>
+        )}
       </div>
-    </details>
   );
 }
 
@@ -1086,28 +1077,26 @@ function NotesField({ notes, onChange }: { notes: GraphNote[]; onChange: (n: Gra
       <button type="button" className={`${BUTTON} self-start`} disabled={notes.length >= GRAPH_LIMITS.notes} onClick={() => onChange([...notes, { x: 0, y: 1, text: "" }])}>
         + note
       </button>
-      <span className="font-mono text-[11.5px] text-muted">positions use the graph&apos;s own numbers. $math$ works in the pdf.</span>
     </div>
   );
 }
 
 // ---------- one graph ----------
 
-// A folded section: its name and a one-line summary (or what needs fixing, in red); click to open.
-function Section({ name, summary, alert, children }: { name: string; summary: ReactNode; alert?: string | null; children: ReactNode }) {
+// A folded section: its name (and what needs fixing, in red); click to open.
+function Section({ name, alert, children }: { name: string; alert?: string | null; children: ReactNode }) {
   return (
     <details className="group/section border-t border-rule">
       <summary className="flex cursor-pointer list-none items-baseline gap-3 py-3 font-mono text-[13px] transition-colors hover:text-paper [&::-webkit-details-marker]:hidden">
         <span className="w-3 shrink-0 text-muted transition-transform group-open/section:rotate-90">▸</span>
         <span className="shrink-0 text-paper">{name}</span>
-        <span className={`min-w-0 truncate text-[12px] ${alert ? "text-error" : "text-muted"}`}>{alert ?? summary}</span>
+        {alert && <span className="min-w-0 truncate text-[12px] text-error">{alert}</span>}
       </summary>
       <div className="flex flex-col gap-4 pb-5 pl-6">{children}</div>
     </details>
   );
 }
 
-const num = (n: number) => String(Number(n.toPrecision(6)));
 
 function GraphEditor({
   graph,
@@ -1191,9 +1180,6 @@ function GraphEditor({
     set({ series: graph.series.filter((_, j) => j !== i) });
     setVersion((v) => v + 1);
   };
-  const axisSummary = `${axesOf(graph) === "minimal" ? "minimal, " : axesOf(graph) === "off" ? "hidden, " : ""}x ${num(graph.xMin)} to ${num(graph.xMax)}, y ${graph.yMin === undefined ? "auto" : num(graph.yMin)} to ${graph.yMax === undefined ? "auto" : num(graph.yMax)}${
-    graph.xLog || graph.yLog ? `, log ${[graph.xLog && "x", graph.yLog && "y"].filter(Boolean).join(" + ")}` : ""
-  }, labels ${graph.xLabel || "–"}, ${graph.yLabel || "–"}`;
 
   // Return in any box updates the paper (when this graph is in it and has changes).
   // In the data box Return makes a new line, so there it is Cmd+Return (Ctrl+Return on Windows).
@@ -1248,7 +1234,7 @@ function GraphEditor({
               </div>
 
               {s.kind === "surface" ? (
-                <SurfaceFields s={s} points={isPoints(graph)} onChange={(next) => setSeries(i, next)} />
+                <SurfaceFields s={s} onChange={(next) => setSeries(i, next)} />
               ) : s.kind === "curve3d" ? (
                 <Curve3DFields s={s} onChange={(next) => setSeries(i, next)} />
               ) : s.kind === "vectorfield" ? (
@@ -1300,8 +1286,6 @@ function GraphEditor({
                   <TrendChoice s={s} onChange={(next) => setSeries(i, next)} />
                 </>
               )}
-
-              <StyleControls s={s} color={c} onChange={(next) => setSeries(i, next)} />
             </div>
           );
         })}
@@ -1313,9 +1297,9 @@ function GraphEditor({
 
       {/* Everything else, folded away until you need it. */}
       <div className="mt-8">
-        <Section name="\axes" summary={axisSummary} alert={axisAlert}>
+        <Section name="\axes" alert={axisAlert}>
           <div>
-            <span className={LABEL}>show (minimal: just the lines through the origin; off: only what&apos;s plotted, at the same size)</span>
+            <span className={LABEL}>show</span>
             <Choice
               options={[{ value: "full", label: "full" }, { value: "minimal", label: "minimal" }, { value: "off", label: "off" }]}
               value={axesOf(graph)}
@@ -1354,17 +1338,16 @@ function GraphEditor({
               </>
             )}
           </div>
-          {threeD && <span className="block font-mono text-[11.5px] leading-5 text-muted">3d: leave y blank to use the same range as x, and z blank to fit. log scales, notes and the settings below are for flat graphs.</span>}
           <div className="flex flex-wrap items-end gap-x-8 gap-y-3">
             <div>
-              <span className={LABEL}>log scale (growth, decay, power laws)</span>
+              <span className={LABEL}>log scale</span>
               <div className="flex gap-2">
                 <Choice options={[{ value: "lin", label: "x linear" }, { value: "log", label: "x log" }]} value={graph.xLog ? "log" : "lin"} onPick={(v) => set({ xLog: v === "log" ? true : undefined })} />
                 <Choice options={[{ value: "lin", label: "y linear" }, { value: "log", label: "y log" }]} value={graph.yLog ? "log" : "lin"} onPick={(v) => set({ yLog: v === "log" ? true : undefined })} />
               </div>
             </div>
             <div>
-              <span className={LABEL}>y label direction</span>
+              <span className={LABEL}>y label</span>
               <Choice
                 options={[
                   { value: "auto", label: "auto" },
@@ -1391,55 +1374,15 @@ function GraphEditor({
             </div>
             {canFitX && fitX && (
               <button type="button" className={BUTTON} onClick={() => set({ xMin: fitX[0], xMax: fitX[1] })}>
-                fit x to the data ({fitX[0]} to {fitX[1]})
+                fit x to the data
               </button>
             )}
           </div>
           {axisAlert && <span className={ERROR}>{axisAlert}</span>}
-          <span className="font-mono text-[11.5px] leading-5 text-muted">
-            labels take $math$, like $t$ (s). blank &quot;y&quot; ends fit the data. 1 : 1 keeps circles round; auto uses it for polar, parametric and vector fields.
-          </span>
         </Section>
-        <Section name="\notes" summary={notes.length ? `${notes.length} on the graph` : "text and arrows on the graph"}>
-          <NotesField notes={notes} onChange={(next) => set({ notes: next.length ? next : undefined })} />
-        </Section>
-        <Section name="\motion" summary={[graph.motion ? `a goes from ${graph.motion.from} to ${graph.motion.to} in ${graph.motion.seconds}s` : "", threeD && spins(graph) ? "spinning" : ""].filter(Boolean).join(", ") || "still"}>
+        <Section name="\style">
           <div>
-            <span className={LABEL}>make it move (write the letter a in any formula: sin(x - a), a*x^2, sin(x + a)*cos(y))</span>
-            <Choice options={[{ value: "off", label: "still" }, { value: "on", label: "moving" }]} value={graph.motion ? "on" : "off"} onPick={(v) => set({ motion: v === "on" ? (graph.motion ?? DEFAULT_MOTION) : undefined })} />
-          </div>
-          {graph.motion && (
-            <div className="grid grid-cols-3 gap-3">
-              <NumberField label="a from" value={graph.motion.from} onChange={(n) => graph.motion && set({ motion: { ...graph.motion, from: n } })} />
-              <NumberField label="a to" value={graph.motion.to} onChange={(n) => graph.motion && set({ motion: { ...graph.motion, to: n } })} />
-              <NumberField label="seconds" value={graph.motion.seconds} onChange={(n) => graph.motion && set({ motion: { ...graph.motion, seconds: Math.min(MOTION_LIMITS.seconds[1], Math.max(MOTION_LIMITS.seconds[0], n)) } })} />
-            </div>
-          )}
-          {threeD && (
-            <div>
-              <span className={LABEL}>turn by itself (until someone takes hold of it)</span>
-              <Choice
-                options={[{ value: "off", label: "off" }, { value: "on", label: "spinning" }]}
-                value={spins(graph) ? "on" : "off"}
-                onPick={(v) => set({ spin: isPoints(graph) ? (v === "on" ? undefined : false) : v === "on" ? true : undefined })} // (points graphs spin unless told not to)
-              />
-            </div>
-          )}
-          <span className="font-mono text-[11.5px] text-muted">a sweeps there and back, for as long as you watch. the pdf can&apos;t move: it&apos;s drawn where the sweep ends.</span>
-        </Section>
-        <Section
-          name="\look"
-          summary={[
-            isPoints(graph) ? "points" : "lines",
-            isPoints(graph) && graph.image ? "a picture in the pdf" : "",
-            graph.look === "blueprint" ? "blueprint" : "",
-            !isPoints(graph) && graph.glow ? "glowing (on screen only)" : "",
-          ]
-            .filter(Boolean)
-            .join(", ")}
-        >
-          <div>
-            <span className={LABEL}>drawn as (points: thousands of small points, like the locus map; lines: solid lines)</span>
+            <span className={LABEL}>drawn as</span>
             <Choice
               options={[{ value: "points", label: "points" }, { value: "lines", label: "lines" }]}
               value={isPoints(graph) ? "points" : "lines"}
@@ -1448,23 +1391,38 @@ function GraphEditor({
           </div>
           {isPoints(graph) && (
             <div>
-              <span className={LABEL}>in the pdf (a picture compiles at once, but blurs when zoomed in: for very heavy graphs)</span>
-              <Choice options={[{ value: "pgf", label: "pgfplots figure" }, { value: "image", label: "picture, 300 dpi" }]} value={graph.image ? "image" : "pgf"} onPick={(v) => set({ image: v === "image" ? true : undefined })} />
+              <span className={LABEL}>in the pdf</span>
+              <Choice options={[{ value: "pgf", label: "pgfplots" }, { value: "image", label: "picture" }]} value={graph.image ? "image" : "pgf"} onPick={(v) => set({ image: v === "image" ? true : undefined })} />
             </div>
           )}
-          <div>
-            <span className={LABEL}>style (blueprint: chalk on blue, on screen and in the pdf)</span>
-            <Choice options={[{ value: "plain", label: "plain" }, { value: "blueprint", label: "blueprint" }]} value={graph.look === "blueprint" ? "blueprint" : "plain"} onPick={(v) => set({ look: v === "blueprint" ? "blueprint" : undefined })} />
-          </div>
-          {!isPoints(graph) && (
+          <div className="flex flex-wrap items-end gap-x-8 gap-y-3">
             <div>
-              <span className={LABEL}>glow (on screen only: the pdf stays crisp)</span>
-              <Choice options={[{ value: "off", label: "off" }, { value: "on", label: "on" }]} value={graph.glow ? "on" : "off"} onPick={(v) => set({ glow: v === "on" ? true : undefined })} />
+              <span className={LABEL}>sheet</span>
+              <Choice options={[{ value: "plain", label: "plain" }, { value: "blueprint", label: "blueprint" }]} value={graph.look === "blueprint" ? "blueprint" : "plain"} onPick={(v) => set({ look: v === "blueprint" ? "blueprint" : undefined })} />
             </div>
-          )}
-          <span className="font-mono text-[11.5px] text-muted">
-            {isPoints(graph) ? "each series' color is under its own \"style\". in the pdf, points left on the default color take the ink set in \\design." : "each line's color, thickness and dots are under its own \"style\"."}
-          </span>
+            {!isPoints(graph) && (
+              <div>
+                <span className={LABEL}>glow</span>
+                <Choice options={[{ value: "off", label: "off" }, { value: "on", label: "on" }]} value={graph.glow ? "on" : "off"} onPick={(v) => set({ glow: v === "on" ? true : undefined })} />
+              </div>
+            )}
+          </div>
+          {/* each plotted thing, with its own color, line and dots */}
+          {graph.series.map((s, i) => {
+            const c = seriesColor(s, i, color);
+            return (
+              <div key={`${version}-${i}`} className="mt-2 border-l-2 pl-4" style={{ borderColor: c }}>
+                <p className="mb-3 truncate font-mono text-[12.5px]">
+                  <span className="text-soft">{KIND_COMMAND[s.kind]}</span>
+                  {s.label.trim() && <span className="ml-3 text-paper">{s.label}</span>}
+                </p>
+                <StyleControls s={s} color={c} points={isPoints(graph)} onChange={(next) => setSeries(i, next)} />
+              </div>
+            );
+          })}
+        </Section>
+        <Section name="\notes">
+          <NotesField notes={notes} onChange={(next) => set({ notes: next.length ? next : undefined })} />
         </Section>
       </div>
 

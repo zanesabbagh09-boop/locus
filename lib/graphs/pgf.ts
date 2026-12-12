@@ -4,6 +4,7 @@ import { restParam, settled } from "./motion";
 import { prepareGraph } from "./range";
 import { HEIGHT_COLORS, is3D, prepare3D, viewOf } from "./three";
 import { BLUEPRINT } from "./blueprint";
+import { SPECTRUM, spectrumAt } from "./colors";
 import { boxOf, CLOUD, isPoints, nearness, PDF_CAP_2D, PDF_CAP_3D, points2D, points3D, thin, TRAIL, type Cloud2D } from "./points";
 
 // Lines the paper needs once, before \begin{document}, to draw graphs.
@@ -31,6 +32,30 @@ const INK = "locusink";
 const PROVIDE_INK = "  \\providecolor{locusink}{HTML}{000000}"; // (the design file defines it first when it's set to the field's color)
 const MARK = "mark size=0.3pt";
 const marksOf = (color: string, opacity?: number) => ["only marks", "mark=*", MARK, `color=${color}`, `mark options={draw=none${opacity !== undefined && opacity < 1 ? `, fill opacity=${opacity}` : ""}}`];
+
+// Spectrum: a line, its fill, its dots and its points run through SPECTRUM left to right across the plot, as on
+// screen. The figure defines the colormap itself (rgb255 stops, the screen's own), each mark or piece of line takes
+// its color from its x (point meta=x, stretched over the plot's width), and only core pgfplots is used: a line is a
+// "mesh", dots and points are "scatter", and the fill is a two-row "surf" (the curve over its baseline) shaded
+// across. No optional library.
+const SPEC = "locusspectrum";
+const rgb255 = (h: string) => `rgb255=(${parseInt(h.slice(1, 3), 16)},${parseInt(h.slice(3, 5), 16)},${parseInt(h.slice(5, 7), 16)})`;
+const SPECTRUM_MAP = [
+  `  \\pgfplotsset{colormap={${SPEC}}{${SPECTRUM.map(rgb255).join(" ")}}}`,
+  `  \\definecolor{${SPEC}mid}{HTML}{${spectrumAt(0.6).slice(1).toUpperCase()}}`, // a spectrum item's swatch in the legend (as on screen)
+];
+const BY_X = ["point meta=x", `colormap name=${SPEC}`];
+const spectrumMarks = (mark: string, size: string, opacity?: number) => [
+  "scatter",
+  "only marks",
+  `mark=${mark}`,
+  size,
+  ...BY_X,
+  // each mark filled with its own color and no outline (pgfplots' default rims it in a darker shade, which
+  // swamps a 0.3pt point; "draw=none" in here isn't taken, so the rim is kept and made invisible)
+  "scatter/use mapped color={draw=mapped color, fill=mapped color}",
+  `mark options={draw opacity=0${opacity !== undefined && opacity < 1 ? `, fill opacity=${opacity}` : ""}}`,
+];
 
 // Numbers for thousands of points: as short as they can be without moving a point (1/5000 of the window).
 function coordText(lo: number, hi: number, log = false) {
@@ -124,7 +149,12 @@ function graph2DToLatex(g: GraphSpec): string {
     if (dots) {
       // A points graph: each of this series' clouds as tiny marks; then its data dots, as real marks with their error bars.
       const ink = c ?? INK;
+      const marks = (opacity?: number) => (s.spectrum ? spectrumMarks("*", MARK, opacity) : marksOf(ink, opacity)); // (spectrum: each point its own color)
       let first = !s.quiet;
+      if (s.spectrum && first && hasLegend) {
+        plots.push(`      \\addlegendimage{only marks, mark=*, color=${SPEC}mid}`); // (not a scatter's own legend mark)
+        first = false;
+      }
       const add = (opts: string[], items: string[]) => {
         if (!items.length) return;
         plots.push(`      \\addplot[${[...opts, first ? "" : "forget plot"].filter(Boolean).join(", ")}] ${coordLines(items)};`);
@@ -132,13 +162,13 @@ function graph2DToLatex(g: GraphSpec): string {
       };
       const mine = clouds.filter((cl) => cl.part === partOf.get(s));
       for (const cl of mine) {
-        if (cl.kind === "trail") add(marksOf(ink), pick(cl));
+        if (cl.kind === "trail") add(marks(), pick(cl));
         else if (cl.kind === "fine") add(marksOf("black!50"), pick(cl));
-        else if (cl.kind === "stipple") add(marksOf(ink, 0.45), pick(cl));
+        else if (cl.kind === "stipple") add(marks(0.45), pick(cl));
         else if (cl.kind === "streak") {
-          add(marksOf(ink, 0.3), pick(cl, 0, 0.4)); // faint at the tail…
-          add(marksOf(ink, 0.6), pick(cl, 0.4, 0.75));
-          add(marksOf(ink), pick(cl, 0.75)); // …strong at the head
+          add(marks(0.3), pick(cl, 0, 0.4)); // faint at the tail…
+          add(marks(0.6), pick(cl, 0.4, 0.75));
+          add(marks(), pick(cl, 0.75)); // …strong at the head
         }
       }
       if (s.kind === "data" && s.vectors && s.points.length) {
@@ -152,7 +182,9 @@ function graph2DToLatex(g: GraphSpec): string {
           const e = errs?.[j];
           return e && (e[0] > 0 || e[1] > 0) ? `(${num(x)},${num(y)}) += (0,${num(e[1])}) -= (0,${num(e[0])})` : `(${num(x)},${num(y)})`;
         };
-        if (Array.isArray(s.pointColors) && s.pointColors.some((pc) => hex(pc))) {
+        if (s.spectrum) {
+          add([...spectrumMarks(mark, markSize), ...eb], s.points.map(([x, y], j) => pt(x, y, j)));
+        } else if (Array.isArray(s.pointColors) && s.pointColors.some((pc) => hex(pc))) {
           s.points.forEach(([x, y], j) => add(["only marks", `mark=${mark}`, markSize, `color=${colorName(s.pointColors?.[j]) ?? ink}`, ...eb], [pt(x, y, j)]));
         } else {
           add(["only marks", `mark=${mark}`, markSize, `color=${ink}`, ...eb], s.points.map(([x, y], j) => pt(x, y, j)));
@@ -187,7 +219,40 @@ function graph2DToLatex(g: GraphSpec): string {
       first = false;
     };
 
-    if (s.kind === "function") {
+    // Spectrum lines (formulas, and data drawn as lines or dots): the line as a mesh colored by x, the fill under it
+    // shaded across, the dots as scatter marks. (Picked colors per point give way to it, as on screen.)
+    const bare = line.filter((o) => !o.startsWith("color="));
+    const byX = (pts: [number, number][]) => `coordinates {${pts.map(([x, y]) => `(${num(x)},${num(y)})`).join(" ")}}`;
+    const shade = (pts: [number, number][]) => {
+      // the curve over its baseline (y = 0, or the window's nearer edge), as a two-row surface shaded by x
+      const base = Math.min(P.yMax, Math.max(P.yMin, 0));
+      if (pts.length < 2) return;
+      plots.push(`      \\addplot[surf, shader=interp, ${BY_X.join(", ")}, mesh/rows=2, draw=none, ${opacity}, forget plot] coordinates {${pts.map(([x, y]) => `(${num(x)},${num(y)})`).join(" ")} ${pts.map(([x]) => `(${num(x)},${num(base)})`).join(" ")}};`);
+    };
+    if (s.spectrum && first && hasLegend && (s.kind === "function" || (s.kind === "data" && s.style !== "bar" && !s.noLine))) {
+      const legendMark = s.kind === "data" && (s.marker ?? "circle") !== "none" ? [`mark=${MARKS[s.marker ?? "circle"]}`, markSize] : ["mark=none"];
+      plots.push(`      \\addlegendimage{${[...(s.kind === "data" && s.style === "scatter" ? ["only marks"] : bare), ...legendMark, `color=${SPEC}mid`].join(", ")}}`);
+      first = false;
+    }
+    if (s.spectrum && s.kind === "function") {
+      const prep = prepOf.get(s);
+      const segs = prep?.segments ?? [];
+      if (!prep?.breaks && s.fill !== false && !g.yLog) segs.forEach(shade);
+      const body = segs
+        .map((seg, k) => {
+          const pts = seg.map(([x, y]) => `(${num(x)},${num(y)})`).join(" ");
+          return k === 0 ? pts : `(${num((segs[k - 1][segs[k - 1].length - 1][0] + seg[0][0]) / 2)},nan) ${pts}`;
+        })
+        .join(" ");
+      if (body) add([...bare, "mesh", ...BY_X, "mark=none", "unbounded coords=jump"], `coordinates {${body}}`);
+    } else if (s.spectrum && s.kind === "data" && s.style !== "bar" && !s.noLine) {
+      const mark = MARKS[s.marker ?? "circle"];
+      if (s.style === "line") {
+        if (s.fill === true && !s.closed && !g.yLog) shade(s.points);
+        add([...bare, "mesh", ...BY_X, "mark=none"], byX(s.points));
+      }
+      if (mark !== "none") add([...spectrumMarks(mark, markSize), ...eb], withErrors(s.points));
+    } else if (s.kind === "function") {
       const prep = prepOf.get(s);
       if (prep?.breaks) {
         // In pieces (tan x, 1/x): the very points drawn on screen, with a break (nan) between pieces,
@@ -261,14 +326,19 @@ function graph2DToLatex(g: GraphSpec): string {
     [`${lim(eg.xMin)},${lim(oy)}`, `${lim(eg.xMax)},${lim(oy)}`],
     [`${lim(ox)},${lim(P.yMin)}`, `${lim(ox)},${lim(P.yMax)}`],
   ]);
+  const spectral = eg.series.some((s) => s.spectrum === true);
+  // (point meta=x on a log axis is the x's base-10 logarithm, so the colors run evenly across the plot, as on screen)
+  const metaEnd = (x: number) => lim(g.xLog ? Math.log10(x) : x);
   const lines = [
     "\\begin{figure}[!htbp]",
     "  \\centering",
     ...(dots ? [PROVIDE_INK] : []),
     ...[...colorNames].map(([h, name]) => `  \\definecolor{${name}}{HTML}{${h}}`),
+    ...(spectral ? SPECTRUM_MAP : []),
     "  \\begin{tikzpicture}",
     "    \\begin{axis}[",
     "      width=0.8\\linewidth, height=6cm,",
+    ...(spectral ? [`      point meta min=${metaEnd(eg.xMin)}, point meta max=${metaEnd(eg.xMax)},`] : []),
     "      label style={font=\\large}, tick label style={font=\\normalsize},", // bigger axis text, in the paper's own font
     ...(yLabelUpright(g) ? ["      ylabel style={rotate=-90},"] : []), // short y labels stand upright, halfway up, left of the numbers
     full ? `      xlabel={${escapeText(g.xLabel)}}, ylabel={${escapeText(g.yLabel)}},` : `      xlabel={${PHANTOM(escapeText(g.xLabel))}}, ylabel={${PHANTOM(escapeText(g.yLabel))}},`,

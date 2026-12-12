@@ -14,3 +14,15 @@ export function seriesColor(s: { color?: string }, index: number, base: string, 
   if (isHexColor(s.color)) return s.color;
   return index === 0 ? base : extras[(index - 1) % extras.length];
 }
+
+// "Spectrum" lines run through the Solarized accents, left to right across the plot: on screen (GraphView) and
+// in the PDF (lib/graphs/pgf.ts writes these same stops as its colormap), so the two can't drift apart.
+export const SPECTRUM = ["#cb4b16", "#b58900", "#859900", "#2aa198", "#268bd2", "#6c71c4", "#d33682"];
+export function spectrumAt(f: number) {
+  const t = Math.min(1, Math.max(0, f)) * (SPECTRUM.length - 1);
+  const i = Math.min(SPECTRUM.length - 2, Math.floor(t));
+  const mix = (a: string, b: string, k: number) => Math.round(parseInt(a, 16) * (1 - k) + parseInt(b, 16) * k);
+  const [a, b] = [SPECTRUM[i], SPECTRUM[i + 1]];
+  const ch = (o: number) => mix(a.slice(o, o + 2), b.slice(o, o + 2), t - i).toString(16).padStart(2, "0");
+  return `#${ch(1)}${ch(3)}${ch(5)}`;
+}

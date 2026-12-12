@@ -10,7 +10,7 @@ export type SeriesStyle = {
   marker?: "circle" | "square" | "triangle" | "none"; // data dots
   markerSize?: number; // 2–12
   pointColors?: string[]; // data: one color per point/bar (overrides color)
-  spectrum?: boolean; // on screen: the line runs through the Solarized accents, left to right (the PDF keeps one color)
+  spectrum?: boolean; // the line, its fill, dots and points run through the Solarized accents, left to right (lib/graphs/colors.ts: SPECTRUM), on screen and in the PDF
 };
 
 export type FunctionSeries = { kind: "function"; expr: string; label: string } & SeriesStyle; // e.g. "x^2"
