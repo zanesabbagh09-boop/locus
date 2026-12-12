@@ -1,6 +1,6 @@
 "use client";
 
-import { useDeferredValue, useEffect, useEffectEvent, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { useCallback, useDeferredValue, useEffect, useEffectEvent, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { flushSync } from "react-dom";
 import Link from "next/link";
 import SiteHeader from "@/components/SiteHeader";
@@ -28,6 +28,7 @@ import Rose from "@/components/Rose";
 import { useSettings } from "@/lib/settings/useSettings";
 import { useHidden } from "@/lib/settings/useMuted";
 import { hiddenAuthors } from "@/lib/settings/hidden";
+import { useImpressions } from "@/lib/track/useImpressions";
 
 // One feed, two kinds of item.
 type FeedItem =
@@ -455,6 +456,9 @@ export default function Home() {
       break;
     }
   }
+  // Papers on screen for a second count as "shown" on their author's dashboard (not your own).
+  const notMine = useCallback((author: string) => author === myUserId, [myUserId]);
+  const feedSection = useImpressions(searching ? "search" : "discover", notMine);
   // ---------- the pieces of the page ----------
 
   // The feed's head: "new papers", how to order it and search; then the fields, on a line that wraps.
@@ -576,7 +580,7 @@ export default function Home() {
     <main className="flex-1 bg-ink text-paper">
       <SiteHeader active="discover" />
 
-      <section id="feed" className="locus-feed mx-auto max-w-[1180px] overflow-x-clip px-6 pb-24">
+      <section ref={feedSection} id="feed" className="locus-feed mx-auto max-w-[1180px] overflow-x-clip px-6 pb-24">
         {bar}
         {notices}
         {posts.length > 0 && (

@@ -6,6 +6,7 @@ import "./globals.css";
 import { SITE_DESCRIPTION, SITE_NAME, SITE_URL } from "@/lib/site";
 import CommandLine from "@/components/CommandLine";
 import RememberPage from "@/components/RememberPage";
+import PageTrail from "@/components/PageTrail";
 import FieldColorsSync from "@/components/FieldColorsSync";
 import PageFooter from "@/components/PageFooter";
 import SiteFooter from "@/components/SiteFooter";
@@ -89,6 +90,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         {/* reads the address, so it streams in rather than holding up prerendering */}
         <Suspense fallback={null}>
           <RememberPage />
+          <PageTrail />
         </Suspense>
         {/* your field colors follow your account */}
         <FieldColorsSync />

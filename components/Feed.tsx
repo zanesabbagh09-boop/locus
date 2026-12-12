@@ -40,7 +40,8 @@ export type PaperPost = Common & { kind: "paper"; p: PublicationSummary };
 export type IdeaPost = Common & { kind: "idea"; idea: Idea; parent: PublicationSummary | null; problem?: { no: number; status: ProblemStatus } | null }; // problem: it hangs on \problems
 export type FeedPost = PaperPost | IdeaPost;
 
-const ident = (post: FeedPost) => ({ id: `post-${post.id}`, "data-post": post.id });
+// (a paper's row also says which paper, for its author's dashboard: "shown", lib/track/useImpressions.ts)
+const ident = (post: FeedPost) => ({ id: `post-${post.id}`, "data-post": post.id, ...(post.kind === "paper" ? { "data-shown-paper": post.id, "data-shown-author": post.authorId } : {}) });
 const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 
 // [1]  \paper  ● mathematics  dec 10   [pdf][source][replay] (boxed controls)

@@ -1,6 +1,6 @@
 "use client";
 
-import { Suspense, useEffect, useMemo, useState, type CSSProperties, type ReactNode } from "react";
+import { Suspense, useCallback, useEffect, useMemo, useState, type CSSProperties, type ReactNode } from "react";
 import Link from "next/link";
 import { VoteTally } from "@/components/PostActions";
 import { useParams, useRouter } from "next/navigation";
@@ -16,6 +16,7 @@ import CrestMark from "@/components/Crest";
 import { markSeen } from "@/lib/locus/seen";
 import Honors from "@/components/Honors";
 import WritingCalendar from "@/components/WritingCalendar";
+import { useImpressions } from "@/lib/track/useImpressions";
 import { journalsEditedBy, type Journal } from "@/lib/social/journals";
 import { listSessions, localSessions, type WritingSession } from "@/lib/social/sessions";
 import { BUTTON, HINT } from "@/components/panelUi";
@@ -162,6 +163,9 @@ function ProfileContent({ person, id: resolved }: { person: PersonSnapshot | nul
       cancelled = true;
     };
   }, [id, valid]);
+  // Their papers on screen count as "shown" on their dashboard (not when it's your own page).
+  const ownRow = useCallback((author: string) => author === me, [me]);
+  const paperRows = useImpressions("profile", ownRow);
   // Muting and blocking them (yours, private: \settings → \feed, \blocked).
   const { muted } = useMuted();
   const isMuted = muted.accounts.some((a) => a.accountId === id);
@@ -443,9 +447,9 @@ function ProfileContent({ person, id: resolved }: { person: PersonSnapshot | nul
             <div className="mt-5">
               {tab === "papers" &&
                 (papers.length ? (
-                  <div className="grid items-stretch gap-4 md:grid-cols-2">
+                  <div ref={paperRows} className="grid items-stretch gap-4 md:grid-cols-2">
                     {papers.map((p) => (
-                      <article key={p.id} className="locus-box flex flex-col px-5 pb-3.5 pt-4" style={{ "--field": fieldColor(p.field) } as CSSProperties}>
+                      <article key={p.id} data-shown-paper={p.id} data-shown-author={p.authorId} className="locus-box flex flex-col px-5 pb-3.5 pt-4" style={{ "--field": fieldColor(p.field) } as CSSProperties}>
                         <p className="flex items-baseline justify-between gap-4 font-mono text-[13px]">
                           <span>
                             <span className="text-muted">\paper</span>

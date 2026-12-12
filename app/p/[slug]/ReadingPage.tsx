@@ -28,6 +28,8 @@ import { IdeaPost } from "@/components/FeedCards";
 import { fieldColor, fieldHex } from "@/lib/fields";
 import { getPaperPage, getPaperSource, listCitedBy, listPublications, type PaperPage, type PublicationSummary, getPaperOrigin, getPaperLicense } from "@/lib/publications";
 import { licenseOf } from "@/lib/settings";
+import { trackDownload, trackPaperPage } from "@/lib/track/client";
+import FollowAuthor from "@/components/FollowAuthor";
 import { texToPlain } from "@/lib/tex/plain";
 import { listIdeas, type Idea } from "@/lib/ideas";
 import { avatarsFor } from "@/lib/profile/avatar";
@@ -91,11 +93,13 @@ export default function ReadingPage({ slug, initial }: { slug: string; initial?:
     };
   }, [slug, initial]);
 
+  const [meKnown, setMeKnown] = useState(false); // (the dashboard doesn't count the author: wait to know who this is)
   useEffect(() => {
     createClient()
       .auth.getSession()
       .then(({ data }) => setMe(data.session?.user.id ?? null))
-      .catch(() => {});
+      .catch(() => {})
+      .finally(() => setMeKnown(true));
   }, []);
 
   // Its score (and your vote), how many comments, and which ideas build on it.
@@ -160,6 +164,7 @@ export default function ReadingPage({ slug, initial }: { slug: string; initial?:
 
       {publication && (
         <Paper
+          meKnown={meKnown}
           p={publication}
           me={me}
           endorse={endorse}
@@ -186,6 +191,7 @@ export default function ReadingPage({ slug, initial }: { slug: string; initial?:
 function Paper({
   p,
   me,
+  meKnown,
   endorse,
   onVote,
   comments,
@@ -200,6 +206,7 @@ function Paper({
 }: {
   p: PaperPage;
   me: string | null;
+  meKnown: boolean;
   endorse: EndorseState;
   onVote: (v: Vote) => void;
   comments: number;
@@ -216,6 +223,23 @@ function Paper({
   const color = fieldColor(p.field);
   const local = useLocalDates();
   const mine = me !== null && me === p.authorId;
+  // For its author's dashboard (lib/track/client.ts): this open, how far it was read, and PDF downloads. Never the
+  // author's own visits; nothing that says who the reader is.
+  const paperId = p.id;
+  const paperAuthor = p.authorId;
+  useEffect(() => {
+    if (!meKnown) return;
+    const stop = trackPaperPage(paperId, paperAuthor, mine, () => document.getElementById("paper-end"));
+    const onClick = (e: MouseEvent) => {
+      const a = (e.target as Element | null)?.closest?.("a[href]");
+      if (a && /[?&]download=/.test(a.getAttribute("href") ?? "") && !mine) trackDownload(paperId);
+    };
+    document.addEventListener("click", onClick, { capture: true });
+    return () => {
+      stop();
+      document.removeEventListener("click", onClick, { capture: true });
+    };
+  }, [meKnown, mine, paperId, paperAuthor]);
   const updated = p.updatedAt - p.publishedAt > 60_000;
   const download = `${p.pdfUrl}&download=${p.slug}.pdf`;
   const [wide, setWide] = useState(false); // the paper takes the whole width; the side notes step aside
@@ -355,10 +379,13 @@ function Paper({
         <h1 className="mt-4 max-w-4xl text-[38px] leading-[1.1] text-paper md:text-[54px] md:leading-[1.06]">
           <MathText inline text={p.title} />
         </h1>
-        <Link href={`/u/${p.authorId}`} className="mt-5 inline-flex items-center gap-2.5 text-[17px] text-soft transition-colors hover:text-paper">
-          <Avatar url={avatars[p.authorId]} name={p.authorName} size={26} color={fieldColor(p.field)} seed={p.authorId} />
-          {p.authorName}
-        </Link>
+        <div className="mt-5 flex items-center gap-3">
+          <Link href={`/u/${p.authorId}`} className="inline-flex items-center gap-2.5 text-[17px] text-soft transition-colors hover:text-paper">
+            <Avatar url={avatars[p.authorId]} name={p.authorName} size={26} color={fieldColor(p.field)} seed={p.authorId} />
+            {p.authorName}
+          </Link>
+          <FollowAuthor authorId={p.authorId} me={me} paperId={p.id} />
+        </div>
         {/* an imported paper: where it came from, under what license (which asks for this credit), and the original */}
         {origin && (
           <p className="mt-3 font-mono text-[12.5px] leading-6 text-muted">
@@ -566,7 +593,7 @@ function Paper({
         <section aria-label="The paper" className="min-w-0">
           <PaperPages url={p.pdfUrl} title={texToPlain(p.title)} download={download} sections={p.sections} wide={wide} onWide={setWide} onPages={onPages} onSectionPages={setSectionPages} finds={resultNames} onFinds={setResultPages} margin={margin} />
           <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-rule pt-4">
-            <span className="mr-2 font-mono text-[12.5px] text-muted">% the end{pages !== null && `, ${pages} ${pages === 1 ? "page" : "pages"}`}</span>
+            <span id="paper-end" className="mr-2 font-mono text-[12.5px] text-muted">% the end{pages !== null && `, ${pages} ${pages === 1 ? "page" : "pages"}`}</span>
             <button type="button" onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })} className="locus-control">
               ↑ top
             </button>

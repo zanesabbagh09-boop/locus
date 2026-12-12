@@ -5,7 +5,7 @@ export const metadata = { title: "Privacy", description: "What locus keeps about
 
 // Keep this page in step with the code. Every line here should be true of what the site does today: when a
 // feature starts keeping something new, or sends it somewhere new, change this page in the same commit.
-const UPDATED = "December 11, 2026";
+const UPDATED = "December 12, 2026";
 const mail = <A href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</A>;
 
 const SECTIONS: LegalSection[] = [
@@ -80,6 +80,16 @@ const SECTIONS: LegalSection[] = [
         <>&ldquo;Reading now&rdquo;, the scriptorium and seminar rooms show who&apos;s there, live. That&apos;s passed along while you&apos;re on the page and never stored.</>,
       ],
       [
+        "\\reading",
+        <>
+          So authors can see how their papers are read, locus counts, for each paper: how often it was on screen in a list, opened, and read to the end (or most of the way), how far down
+          readers got, where they came from (Discover, a profile, search, or another site&apos;s name, never the page), PDF downloads, and follows that came from it. Nothing in these counts says who you
+          are: no account, no IP address, no browser details, no cookie. A random number kept in your browser tab (not a cookie, gone when the tab closes) lets a tab count a paper once; we store only a
+          scrambled form of it joined to the paper, which can&apos;t be traced back. Authors see totals, never single visits. An author&apos;s own visits aren&apos;t counted. To slow down floods, our
+          server briefly looks at the address a count came from; that&apos;s held in memory for a minute and never stored.
+        </>,
+      ],
+      [
         "\\notifications",
         <>When you last looked at your notifications, kept on your account so it follows you to other devices. Notifications themselves are worked out from activity on your posts, not stored.</>,
       ],
@@ -119,7 +129,7 @@ const SECTIONS: LegalSection[] = [
     title: "what we don't do.",
     items: [
       ["\\ads", <>None. We don&apos;t sell, rent or trade your data, and we don&apos;t use it to advertise to you anywhere else.</>],
-      ["\\analytics", <>None. No tracking cookies, no analytics scripts, no fingerprinting. Error reports (above) are the only reports the site sends about itself.</>],
+      ["\\analytics", <>No tracking cookies, no outside analytics scripts, no fingerprinting. The reading counts for authors (above) are counted by locus itself and say nothing about who read.</>],
     ],
   },
   {
