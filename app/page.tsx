@@ -448,9 +448,7 @@ export default function Home() {
               </button>
             ))}
           </p>
-          <div className="w-full sm:w-80">
-            <SearchBox value={query} onChange={search} />
-          </div>
+          <SearchBox value={query} onChange={search} />
         </div>
       </header>
       <div className="mt-5 border-b border-rule pb-3">

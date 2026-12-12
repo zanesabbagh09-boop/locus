@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef } from "react";
+import BraceInput from "@/components/BraceInput";
 
 // Discover's search, written like a command: \search{…}. "/" jumps to it from anywhere on the page; Esc clears it.
 export default function SearchBox({ value, onChange }: { value: string; onChange: (value: string) => void }) {
@@ -19,17 +20,14 @@ export default function SearchBox({ value, onChange }: { value: string; onChange
   }, []);
 
   return (
-    <div className="flex w-full min-w-0 items-baseline font-mono text-[14px] pointer-coarse:text-base" role="search">
-      <label htmlFor="discover-search" className="shrink-0 cursor-text">
-        <span className="text-muted">{"\\search"}</span>
-        <span className="text-muted">{"{"}</span>
-      </label>
-      <input
-        ref={input}
+    <div role="search" className="w-full sm:w-auto">
+      <BraceInput
+        command="search"
         id="discover-search"
         type="search"
+        inputRef={input}
         value={value}
-        onChange={(e) => onChange(e.target.value)}
+        onChange={onChange}
         onKeyDown={(e) => {
           if (e.key === "Escape") {
             onChange("");
@@ -37,29 +35,27 @@ export default function SearchBox({ value, onChange }: { value: string; onChange
           }
         }}
         placeholder="papers, ideas, people"
-        aria-label="Search papers, ideas and people"
-        autoComplete="off"
-        spellCheck={false}
-        className="w-0 min-w-0 flex-1 bg-transparent px-0.5 text-paper placeholder:text-muted focus:outline-none [&::-webkit-search-cancel-button]:hidden"
+        label="Search papers, ideas and people"
+        after={
+          value ? (
+            <button
+              type="button"
+              onClick={() => {
+                onChange("");
+                input.current?.focus();
+              }}
+              aria-label="Clear the search"
+              className="ml-2 shrink-0 text-muted transition-colors hover:text-paper"
+            >
+              ×
+            </button>
+          ) : (
+            <kbd aria-hidden="true" className="ml-2 hidden shrink-0 border border-rule px-1 text-[11px] leading-4 text-muted lg:inline">
+              /
+            </kbd>
+          )
+        }
       />
-      <span className="shrink-0 text-muted">{"}"}</span>
-      {value ? (
-        <button
-          type="button"
-          onClick={() => {
-            onChange("");
-            input.current?.focus();
-          }}
-          aria-label="Clear the search"
-          className="ml-2 shrink-0 text-muted transition-colors hover:text-paper"
-        >
-          ×
-        </button>
-      ) : (
-        <kbd aria-hidden="true" className="ml-2 hidden shrink-0 border border-rule px-1 text-[11px] leading-4 text-muted lg:inline">
-          /
-        </kbd>
-      )}
     </div>
   );
 }

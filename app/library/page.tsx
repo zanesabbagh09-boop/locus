@@ -1,5 +1,6 @@
 "use client";
 
+import BraceInput from "@/components/BraceInput";
 import { useEffect, useRef, useState, type CSSProperties, type DragEvent } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -611,11 +612,9 @@ export default function LibraryPage() {
                   </button>
                 ))}
               </div>
-              <label className="flex items-center gap-2 border-t border-rule py-3 font-mono text-[14px] text-muted sm:w-64 sm:shrink-0 sm:self-stretch sm:border-l sm:border-t-0 sm:py-0 sm:pl-5">
-                <span className="shrink-0">\find{"{"}</span>
-                <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="a title, a field" aria-label="Find a document" className="min-w-0 flex-1 bg-transparent text-paper outline-none placeholder:text-muted" />
-                <span>{"}"}</span>
-              </label>
+              <div className="flex items-center border-t border-rule py-1.5 sm:shrink-0 sm:self-stretch sm:border-l sm:border-t-0 sm:py-0 sm:pl-5">
+                <BraceInput command="find" id="library-find" value={query} onChange={setQuery} placeholder="a title, a field" label="Find a document" />
+              </div>
             </div>
 
             {live === null && show !== "saved" && (
