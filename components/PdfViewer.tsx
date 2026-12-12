@@ -11,9 +11,11 @@ type PdfViewerProps = {
   // Light the line at this spot (a baseline) for a moment, scrolling to it; `n` changes to ask again.
   // quiet: only scroll when the spot is out of view (for following the cursor, which shouldn't keep moving the page).
   mark?: { page: number; x: number; y: number; n: number; quiet?: boolean } | null;
+  // Text selected on a page: what it says, where it starts (PDF points), and its box on screen.
+  onSelectText?: (picked: { page: number; x: number; y: number; text: string; box: { left: number; top: number; bottom: number } }) => void;
 };
 
-export default function PdfViewer({ url, onPageCount, onPage, onPick, mark, className = "absolute inset-0 overflow-auto px-6 py-6" }: PdfViewerProps) {
+export default function PdfViewer({ url, onPageCount, onPage, onPick, mark, onSelectText, className = "absolute inset-0 overflow-auto px-6 py-6" }: PdfViewerProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const [width, setWidth] = useState(0); // the panel's width; 0 while it's hidden
 
@@ -83,7 +85,8 @@ export default function PdfViewer({ url, onPageCount, onPage, onPick, mark, clas
       const pixelRatio = window.devicePixelRatio || 1;
 
       // 1) Draw every page OFF-SCREEN first (the old pages stay visible meanwhile)...
-      const canvases: HTMLCanvasElement[] = [];
+      // Each page: its picture, and its real text laid invisibly over it, so it can be selected.
+      const pages: HTMLDivElement[] = [];
       for (let pageNumber = 1; pageNumber <= pdf.numPages; pageNumber++) {
         const page = await pdf.getPage(pageNumber);
         const fitScale = availableWidth / page.getViewport({ scale: 1 }).width;
@@ -94,20 +97,27 @@ export default function PdfViewer({ url, onPageCount, onPage, onPick, mark, clas
         canvas.height = viewport.height;
         canvas.style.width = `${viewport.width / pixelRatio}px`;
         canvas.style.height = `${viewport.height / pixelRatio}px`;
-        canvas.className = "mx-auto mb-6 block bg-white shadow-[0_10px_40px_rgba(0,0,0,0.45)]";
-        canvas.dataset.page = String(pageNumber);
-        canvas.dataset.scale = String(fitScale); // screen pixels per PDF point
+        canvas.className = "block";
+        const wrap = document.createElement("div");
+        wrap.className = "relative mx-auto mb-6 w-fit bg-white shadow-[0_10px_40px_rgba(0,0,0,0.45)]";
+        wrap.dataset.page = String(pageNumber);
+        wrap.dataset.scale = String(fitScale); // screen pixels per PDF point
+        wrap.style.setProperty("--total-scale-factor", String(fitScale));
+        const text = document.createElement("div");
+        text.className = "textLayer";
+        wrap.append(canvas, text);
 
         await page.render({ canvas, viewport }).promise;
+        await new pdfjs.TextLayer({ textContentSource: page.streamTextContent(), container: text, viewport: page.getViewport({ scale: fitScale }) }).render();
         if (cancelled) {
           pdf.loadingTask.destroy();
           return;
         }
-        canvases.push(canvas);
+        pages.push(wrap);
       }
 
       // 2) ...then swap them all in at once: no blank flash, scroll position kept.
-      container.replaceChildren(...canvases);
+      container.replaceChildren(...pages);
       pdf.loadingTask.destroy();
     }
 
@@ -125,22 +135,64 @@ export default function PdfViewer({ url, onPageCount, onPage, onPick, mark, clas
     const el = containerRef.current;
     if (!el || !onPick) return;
     const pick = (e: MouseEvent) => {
-      const canvas = e.target instanceof HTMLCanvasElement ? e.target : null;
-      const scale = Number(canvas?.dataset.scale);
-      if (!canvas || !scale) return;
-      const box = canvas.getBoundingClientRect();
-      onPick({ page: Number(canvas.dataset.page), x: (e.clientX - box.left) / scale, y: (e.clientY - box.top) / scale });
+      if (!(window.getSelection()?.isCollapsed ?? true)) return; // the end of a selection, not a click
+      const page = e.target instanceof Element ? e.target.closest<HTMLElement>("[data-page]") : null;
+      const scale = Number(page?.dataset.scale);
+      if (!page || !scale) return;
+      const box = page.getBoundingClientRect();
+      onPick({ page: Number(page.dataset.page), x: (e.clientX - box.left) / scale, y: (e.clientY - box.top) / scale });
     };
     el.addEventListener("click", pick);
     return () => el.removeEventListener("click", pick);
   }, [onPick]);
+
+  // Text selected on a page (with the mouse, a finger, or the keyboard): say what and where, once it settles.
+  useEffect(() => {
+    const el = containerRef.current;
+    if (!el || !onSelectText) return;
+    let timer: number | undefined;
+    const report = () => {
+      const selection = window.getSelection();
+      if (!selection || selection.isCollapsed || !selection.rangeCount) return;
+      const range = selection.getRangeAt(0);
+      if (!el.contains(range.commonAncestorContainer)) return;
+      const start = range.startContainer instanceof Element ? range.startContainer : range.startContainer.parentElement;
+      const page = start?.closest<HTMLElement>("[data-page]");
+      const scale = Number(page?.dataset.scale);
+      const rects = Array.from(range.getClientRects()).filter((r) => r.width > 0);
+      const text = selection.toString();
+      if (!page || !scale || !rects.length || !text.trim()) return;
+      const box = page.getBoundingClientRect();
+      const first = rects[0];
+      onSelectText({
+        page: Number(page.dataset.page),
+        x: (first.left - box.left) / scale,
+        y: (first.bottom - box.top) / scale,
+        text,
+        box: { left: Math.min(...rects.map((r) => r.left)), top: Math.min(...rects.map((r) => r.top)), bottom: Math.max(...rects.map((r) => r.bottom)) },
+      });
+    };
+    const settle = () => {
+      window.clearTimeout(timer);
+      timer = window.setTimeout(report, 250);
+    };
+    el.addEventListener("mouseup", settle);
+    el.addEventListener("keyup", settle);
+    el.addEventListener("touchend", settle);
+    return () => {
+      window.clearTimeout(timer);
+      el.removeEventListener("mouseup", settle);
+      el.removeEventListener("keyup", settle);
+      el.removeEventListener("touchend", settle);
+    };
+  }, [onSelectText]);
 
   // Asked to show a spot: bring it a third of the way down the panel (when quiet, only if it's out of view),
   // and light the line: a gold band that holds for a moment, then fades.
   useEffect(() => {
     const el = containerRef.current;
     if (!el || !mark) return;
-    const canvas = el.querySelector<HTMLCanvasElement>(`canvas[data-page="${mark.page}"]`);
+    const canvas = el.querySelector<HTMLElement>(`[data-page="${mark.page}"]`);
     const scale = Number(canvas?.dataset.scale);
     if (!canvas || !scale) return;
     const top = canvas.offsetTop + (mark.y - 10) * scale; // a line of text above the baseline…
@@ -156,5 +208,5 @@ export default function PdfViewer({ url, onPageCount, onPage, onPick, mark, clas
     return () => band.remove();
   }, [mark]);
 
-  return <div ref={containerRef} className={onPick ? `${className} [&_canvas]:cursor-pointer` : className} />;
+  return <div ref={containerRef} className={`locus-pdf ${onPick ? `${className} [&_canvas]:cursor-pointer` : className}`} />;
 }

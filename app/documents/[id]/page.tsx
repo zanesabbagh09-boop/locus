@@ -14,6 +14,10 @@ import { readTexLog } from "@/lib/compiler/texErrors";
 import LocusMark from "@/components/LocusMark";
 import GraphsPanel from "@/components/GraphsPanel";
 import CoverPanel from "@/components/CoverPanel";
+import SelectionToolbar, { type Anchor } from "@/components/SelectionToolbar";
+import { analyze, applyFormat, type Analysis, type Format, type FormatKind } from "@/lib/latex/formatSelection";
+import { sourceRangeFor } from "@/lib/editor/pdfSelection";
+import { createPortal } from "react-dom";
 import { coverFromSource, withCover, type Cover } from "@/lib/cover/cover";
 import { ensurePackage, syncFragmentFonts } from "@/lib/latex/fragmentFonts";
 import ChemistryPanel from "@/components/ChemistryPanel";
@@ -809,6 +813,105 @@ useEffect(() => {
     const line = syncRef.current && pdfToLine(syncRef.current, spot);
     if (line) latestJumpRef.current(line);
   }, []);
+  // ---------- The toolbar by a selection: bold, italic, size, color… for just that text ----------
+  // (lib/latex/formatSelection.ts writes the LaTeX.) The selection is kept as offsets in the source, so it works
+  // from the PDF preview too, even with another panel open instead of the source.
+  const [selTool, setSelTool] = useState<{ anchor: Anchor; analysis: Analysis; from: "editor" | "pdf" } | null>(null);
+  const selRangeRef = useRef<[number, number] | null>(null);
+  const formattingRef = useRef(false); // the toolbar is changing the source (so the change doesn't close it)
+  const currentSource = () => editorRef.current?.getModel()?.getValue() ?? code;
+
+  // Where the editor's selection is on screen: from its first line to its last (null when scrolled out of sight).
+  function editorAnchor(): Anchor | null {
+    const ed = editorRef.current;
+    const sel = ed?.getSelection();
+    const node = ed?.getDomNode();
+    if (!ed || !sel || !node) return null;
+    const a = ed.getScrolledVisiblePosition(sel.getStartPosition());
+    const b = ed.getScrolledVisiblePosition(sel.getEndPosition());
+    if (!a || !b) return null;
+    const box = node.getBoundingClientRect();
+    const top = box.top + a.top;
+    const bottom = box.top + b.top + b.height;
+    if (bottom < box.top + 4 || top > box.bottom - 4) return null;
+    return { left: box.left + a.left, top: Math.max(top, box.top), bottom: Math.min(bottom, box.bottom) };
+  }
+  function selectEditorRange(start: number, end: number, reveal = false) {
+    const ed = editorRef.current;
+    const model = ed?.getModel();
+    if (!ed || !model) return;
+    const p = model.getPositionAt(start);
+    const q = model.getPositionAt(end);
+    const range = { startLineNumber: p.lineNumber, startColumn: p.column, endLineNumber: q.lineNumber, endColumn: q.column };
+    ed.setSelection(range);
+    if (reveal) ed.revealRangeInCenterIfOutsideViewport(range);
+  }
+  // The editor's selection, settled: the toolbar by it, or none.
+  function readEditorSelection() {
+    const ed = editorRef.current;
+    const model = ed?.getModel();
+    const sel = ed?.getSelection();
+    if (!ed || !model || !sel || sel.isEmpty()) {
+      setSelTool((t) => (t?.from === "editor" ? null : t));
+      return;
+    }
+    const range: [number, number] = [model.getOffsetAt(sel.getStartPosition()), model.getOffsetAt(sel.getEndPosition())];
+    const anchor = editorAnchor();
+    selRangeRef.current = range;
+    setSelTool(anchor ? { anchor, analysis: analyze(model.getValue(), ...range), from: "editor" } : null);
+  }
+  // Text selected in the PDF: SyncTeX finds its line, and the words are found near it; the editor selects them too.
+  function readPdfSelection(picked: { page: number; x: number; y: number; text: string; box: Anchor }) {
+    const map = syncRef.current;
+    const line = map && pdfToLine(map, picked);
+    const src = currentSource();
+    const range = line ? sourceRangeFor(src, line, picked.text) : null;
+    selRangeRef.current = range;
+    if (!range) {
+      setSelTool({ anchor: picked.box, analysis: { ok: false, reason: "couldn't find that in the source" }, from: "pdf" });
+      return;
+    }
+    selectEditorRange(...range, true);
+    setSelTool({ anchor: picked.box, analysis: analyze(src, ...range), from: "pdf" });
+  }
+  // Put a format on the selection (or take it off, or change it). The same text stays selected.
+  function formatSelection(f: Format) {
+    const range = selRangeRef.current;
+    if (!range) return;
+    const src = currentSource();
+    const a = analyze(src, ...range);
+    if (!a.ok) {
+      setSelTool((t) => (t ? { ...t, analysis: a } : t));
+      return;
+    }
+    const done = applyFormat(src, a.sel, f);
+    formattingRef.current = true;
+    changeSource(() => done.source);
+    formattingRef.current = false;
+    selRangeRef.current = [done.start, done.end];
+    selectEditorRange(done.start, done.end);
+    setSelTool((t) => (t ? { anchor: t.from === "editor" ? (editorAnchor() ?? t.anchor) : t.anchor, analysis: analyze(done.source, done.start, done.end), from: t.from } : t));
+  }
+  // ⌘B, ⌘I, ⌘U in the source: the editor's selection, then the format (or why it can't be).
+  function formatKey(kind: FormatKind) {
+    readEditorSelection();
+    if (editorRef.current?.getSelection()?.isEmpty() === false) formatSelection({ kind });
+  }
+  const closeSelTool = useCallback(() => setSelTool(null), []);
+  const pickTextInPdf = useCallback((picked: { page: number; x: number; y: number; text: string; box: Anchor }) => latestFormatRef.current.pdf(picked), []);
+  type PdfPicked = { page: number; x: number; y: number; text: string; box: Anchor };
+  const latestFormatRef = useRef<{ read: () => void; key: (kind: FormatKind) => void; pdf: (picked: PdfPicked) => void; edited: () => void }>({ read() {}, key() {}, pdf() {}, edited() {} });
+  useEffect(() => {
+    latestFormatRef.current = {
+      read: readEditorSelection,
+      key: formatKey,
+      pdf: readPdfSelection,
+      edited: () => {
+        if (!formattingRef.current) setSelTool(null);
+      },
+    };
+  });
+
   // Focus mode: just the source, centered. ⌘⇧F, or \focus in the header.
   const toggleFocus = () => setFocus((on) => !on);
   const toggleProject = () => {
@@ -1216,6 +1319,30 @@ useEffect(() => {
             latestShowRef.current(position.lineNumber, true);
           } else if (e.source !== "mouse") shownLine = 0;
         });
+        // A selection, once it settles (the mouse let go, or shift-arrows paused): the format toolbar by it.
+        let dragging = false;
+        let settle: number | undefined;
+        const readSoon = (ms: number) => {
+          window.clearTimeout(settle);
+          settle = window.setTimeout(() => latestFormatRef.current.read(), ms);
+        };
+        editor.onMouseDown(() => {
+          dragging = true;
+        });
+        editor.onMouseUp(() => {
+          dragging = false;
+          readSoon(0);
+        });
+        editor.onDidChangeCursorSelection((e) => {
+          if (e.source === "api") return; // the toolbar or the preview selecting
+          if (e.selection.isEmpty()) readSoon(0);
+          else if (!dragging) readSoon(250);
+        });
+        editor.onDidScrollChange(() => readSoon(60));
+        editor.onDidChangeModelContent(() => latestFormatRef.current.edited());
+        editor.addCommand(monaco.KeyMod.CtrlCmd | monaco.KeyCode.KeyB, () => latestFormatRef.current.key("bold"));
+        editor.addCommand(monaco.KeyMod.CtrlCmd | monaco.KeyCode.KeyI, () => latestFormatRef.current.key("italic"));
+        editor.addCommand(monaco.KeyMod.CtrlCmd | monaco.KeyCode.KeyU, () => latestFormatRef.current.key("underline"));
         // ⌘↵ compiles now; ⌘S too (instead of the browser's "save page").
         editor.addCommand(monaco.KeyMod.CtrlCmd | monaco.KeyCode.Enter, () => latestCompileRef.current());
         editor.addCommand(monaco.KeyMod.CtrlCmd | monaco.KeyCode.KeyS, () => latestCompileRef.current());
@@ -1358,7 +1485,7 @@ useEffect(() => {
           {/* The PDF, on a dark desk. */}
           <div className="locus-desk locus-desk-dots relative min-h-0 flex-1">
             {pdfUrl ? (
-              <PdfViewer url={pdfUrl} onPageCount={setPages} onPage={setPage} onPick={pickInPdf} mark={pdfMark} />
+              <PdfViewer url={pdfUrl} onPageCount={setPages} onPage={setPage} onPick={pickInPdf} onSelectText={canSync ? pickTextInPdf : undefined} mark={pdfMark} />
             ) : !problem ? (
               <div className="absolute inset-0 flex items-center justify-center p-8">
                 <div className="flex aspect-[8.5/11] w-full max-w-[340px] flex-col items-center justify-center gap-4 border border-dashed border-rule-strong px-8 text-center">
@@ -1383,6 +1510,7 @@ useEffect(() => {
           </div>
         </aside>
       </div>
+      {selTool && typeof document !== "undefined" && createPortal(<SelectionToolbar key={`${selTool.anchor.left},${selTool.anchor.top}`} anchor={selTool.anchor} analysis={selTool.analysis} onApply={formatSelection} onClose={closeSelTool} />, document.body)}
     </main>
   );
 }

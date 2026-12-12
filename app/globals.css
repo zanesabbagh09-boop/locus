@@ -275,7 +275,7 @@ body {
 .locus-reader:fullscreen { overflow-y: auto; background: var(--color-ink); padding: 0 1.5rem 3rem; }
 /* Each page's real text, laid invisibly over its picture, so it can be selected, copied and found.
    (pdf.js positions the pieces; these are its own rules for the layer, trimmed to what's used.) */
-.locus-reader .textLayer {
+.textLayer:is(.locus-reader *, .locus-pdf *) {
   position: absolute;
   inset: 0;
   overflow: clip;
@@ -291,7 +291,7 @@ body {
   --text-scale-factor: calc(var(--total-scale-factor) * var(--min-font-size));
   --min-font-size-inv: calc(1 / var(--min-font-size));
 }
-.locus-reader .textLayer :is(span, br) {
+.textLayer:is(.locus-reader *, .locus-pdf *) :is(span, br) {
   color: transparent;
   position: absolute;
   white-space: pre;
@@ -299,16 +299,16 @@ body {
   transform-origin: 0% 0%;
   user-select: text;
 }
-.locus-reader .textLayer > :not(.markedContent),
-.locus-reader .textLayer .markedContent span:not(.markedContent) {
+.textLayer:is(.locus-reader *, .locus-pdf *) > :not(.markedContent),
+.textLayer:is(.locus-reader *, .locus-pdf *) .markedContent span:not(.markedContent) {
   --font-height: 0;
   font-size: calc(var(--text-scale-factor) * var(--font-height));
   --scale-x: 1;
   --rotate: 0deg;
   transform: rotate(var(--rotate)) scaleX(var(--scale-x)) scale(var(--min-font-size-inv));
 }
-.locus-reader .textLayer .markedContent { display: contents; }
-.locus-reader .textLayer ::selection { background: rgb(38 139 210 / 0.35); color: transparent; }
+.textLayer:is(.locus-reader *, .locus-pdf *) .markedContent { display: contents; }
+.textLayer:is(.locus-reader *, .locus-pdf *) ::selection { background: rgb(38 139 210 / 0.35); color: transparent; }
 
 /* ---------- The post row's tooltips (components/PostActions.tsx) ----------
    An action's name, shown above it while it's pointed at or focused from the keyboard. */

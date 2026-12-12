@@ -1,27 +1,27 @@
 // Fonts for a part of the paper (the cover, a selection), not the whole of it.
 //
-// {\fontfamily{…}\selectfont …} only works when the font's files are loaded, and the compiler only fetches a font
-// whose package is in the preamble: without it the switch is ignored, or for some fonts (Charter, Times) the
-// compile stops. But those packages also make their font the paper's. So the preamble gets one block, between
-// markers, that loads the packages the paper's fragments use, with the paper's own default families saved first
-// and put back after: the body keeps its font (the \design panel's still wins, loading after this). T1 encoding
-// is loaded alongside the usual one for the fonts that need it, without becoming the default.
+// {\fontfamily{…}\selectfont …} only works when the font's files are there, and the compiler only fetches the
+// files of packages it finds named in the source: without them the switch is ignored, or for some fonts (Charter,
+// Times) the compile stops. Loading the packages themselves would make their font the paper's, and some clash with
+// the \design panel's font (XCharter and newtx both define the same commands). So the preamble gets one block,
+// between markers, that names those packages in a comment, which is enough for the compiler to fetch their files,
+// and loads nothing but T1 encoding (alongside the usual one, not as the default). The body keeps its font.
 //
 // The block is worked out from the source each time (syncFragmentFonts): a font no longer used anywhere drops out.
 
-export type FragmentFont = { name: string; family: string; encoding: "OT1" | "T1"; pkg: string };
+export type FragmentFont = { name: string; family: string; encoding: "OT1" | "T1"; pkg: string }; // pkg: whose files it needs
 
 // The \design panel's fonts, each as a family a fragment can switch to (all checked with the compiler).
 export const FRAGMENT_FONTS: FragmentFont[] = [
   { name: "Computer Modern", family: "cmr", encoding: "OT1", pkg: "" },
-  { name: "Latin Modern", family: "lmr", encoding: "T1", pkg: "\\usepackage{lmodern}" },
-  { name: "Times", family: "qtm", encoding: "T1", pkg: "\\usepackage{tgtermes}" },
-  { name: "Kp-Fonts", family: "jkp", encoding: "T1", pkg: "\\usepackage[nomath]{kpfonts}" },
-  { name: "Libertinus", family: "LibertinusSerif-TLF", encoding: "T1", pkg: "\\usepackage{libertinus}" },
-  { name: "EB Garamond", family: "EBGaramond-LF", encoding: "T1", pkg: "\\usepackage{ebgaramond}" },
-  { name: "Charter", family: "XCharter-TLF", encoding: "T1", pkg: "\\usepackage{XCharter}" },
-  { name: "Helvetica", family: "qhv", encoding: "T1", pkg: "\\usepackage{tgheros}" },
-  { name: "Fira Sans", family: "FiraSans-TLF", encoding: "T1", pkg: "\\usepackage{FiraSans}" },
+  { name: "Latin Modern", family: "lmr", encoding: "T1", pkg: "lmodern" },
+  { name: "Times", family: "qtm", encoding: "T1", pkg: "tgtermes" },
+  { name: "Kp-Fonts", family: "jkp", encoding: "T1", pkg: "kpfonts" },
+  { name: "Libertinus", family: "LibertinusSerif-TLF", encoding: "T1", pkg: "libertinus-type1" },
+  { name: "EB Garamond", family: "EBGaramond-LF", encoding: "T1", pkg: "ebgaramond" },
+  { name: "Charter", family: "XCharter-TLF", encoding: "T1", pkg: "XCharter" },
+  { name: "Helvetica", family: "qhv", encoding: "T1", pkg: "tgheros" },
+  { name: "Fira Sans", family: "FiraSans-TLF", encoding: "T1", pkg: "FiraSans" },
 ];
 
 export const fontByName = (name: string) => FRAGMENT_FONTS.find((f) => f.name === name) ?? null;
@@ -32,8 +32,6 @@ export const fontSwitch = (f: FragmentFont) => `\\fontencoding{${f.encoding}}\\f
 
 const START = "% fonts for the cover and selections: kept up to date by locus";
 const END = "% fonts: end";
-const SAVE = "\\let\\locusrm\\rmdefault\\let\\locussf\\sfdefault\\let\\locustt\\ttdefault\\let\\locusfam\\familydefault";
-const RESTORE = "\\let\\rmdefault\\locusrm\\let\\sfdefault\\locussf\\let\\ttdefault\\locustt\\let\\familydefault\\locusfam";
 const BLOCK = new RegExp(`\\n?${START.replace(/[\\^$.*+?()[\]{}|]/g, "\\$&")}[\\s\\S]*?${END}\\n?`);
 
 // The fonts the body of the paper switches to (outside this block).
@@ -51,7 +49,12 @@ export function syncFragmentFonts(source: string): string {
   const hasBlock = BLOCK.test(source.slice(0, begin));
   const ownEncoding = /\\usepackage(\[[^\]]*\])?\{fontenc\}/.test(source.slice(0, begin).replace(BLOCK, "\n"));
   const block = used.length
-    ? [START, ...(ownEncoding ? [] : ["\\usepackage[T1,OT1]{fontenc}"]), SAVE, ...used.map((f) => f.pkg), RESTORE, END].join("\n") + "\n"
+    ? [
+        START,
+        ...(ownEncoding ? [] : ["\\usepackage[T1,OT1]{fontenc}"]),
+        `% files the compiler fetches, not loaded: ${used.map((f) => `\\usepackage{${f.pkg}}`).join(" ")}`,
+        END,
+      ].join("\n") + "\n"
     : "";
   if (hasBlock) {
     const preamble = source.slice(0, begin).replace(BLOCK, block ? `\n${block}` : "\n");
