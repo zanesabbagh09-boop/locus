@@ -5,6 +5,7 @@ import { createClient } from "@/lib/supabase/client";
 import { reportItem, type ReportKind } from "@/lib/reports";
 import { Icon, IconButton } from "@/components/PostActions";
 import { limitMessage } from "@/lib/rateLimit";
+import Rose from "@/components/Rose";
 
 // Report a paper or idea: a 🚩 square, then an optional reason and Send / Cancel squares.
 export default function ReportLink({ kind, targetId, small }: { kind: ReportKind; targetId: string; small?: boolean }) {
@@ -65,7 +66,7 @@ export default function ReportLink({ kind, targetId, small }: { kind: ReportKind
           }
         }}
       >
-        <Icon.send />
+        {step === "sending" ? <Rose label={null} /> : <Icon.send />}
       </IconButton>
       <IconButton small={small} label="Cancel" onClick={() => setStep("idle")}>
         <Icon.close />

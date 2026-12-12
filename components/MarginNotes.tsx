@@ -5,6 +5,7 @@ import Link from "next/link";
 import CrestMark from "@/components/Crest";
 import MathText from "@/components/MathText";
 import { MARGIN_MAX, type MarginNote } from "@/lib/social/margin";
+import Rose from "@/components/Rose";
 
 // One page's margin. A strip down the page's right edge: every note left there shows as its writer's crest,
 // at the height it was written; press a crest to read the note. Press an empty spot to write one of your own,
@@ -179,7 +180,7 @@ export default function PageMargin({ page, notes, actions }: { page: number; not
                 {draft.text.length}/{MARGIN_MAX}
               </span>
               <button type="submit" disabled={busy || !draft.text.trim()} className="ml-auto border border-[#b58900] bg-[#b58900] px-2 py-1 text-white transition-opacity disabled:opacity-40">
-                {busy ? "…" : "write it"}
+                {busy ? <Rose /> : "write it"}
               </button>
               <button type="button" onClick={() => setDraft(null)} className="text-[#93a1a1] underline-offset-2 hover:underline">
                 cancel

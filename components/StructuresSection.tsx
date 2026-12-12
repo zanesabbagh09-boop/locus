@@ -7,6 +7,7 @@ import katex from "katex";
 import "katex/contrib/mhchem"; // formulas on the gallery buttons
 import { GALLERY, findStructuresInSource, structureProblem, structureToLatex, type FoundStructure, type Structure, type StructureLayout } from "@/lib/chem/structure";
 import { CODE, Choice, ERROR, Figure, Fold, HINT, Heading, InPaper, InPaperList, LABEL, NOTICE, PRIMARY, Problem, SMALL, Sheet, chip } from "@/components/panelUi";
+import Waiting from "@/components/Waiting";
 
 const LAYOUTS: { value: StructureLayout; label: string; title: string }[] = [
   { value: "figure", label: "figure (with caption)", title: "On its own, with a caption under it" },
@@ -134,7 +135,7 @@ export default function StructuresSection({
               <PdfPicture url={preview.url} onDark />
             </div>
           ) : codeProblem || (current && preview?.error) ? null : (
-            <p className={HINT}>% drawing…</p>
+            <Waiting>% drawing…</Waiting>
           )}
           {code && current && preview?.error && <p className={ERROR}>chemfig can&apos;t draw this yet: {preview.error}</p>}
         </Figure>

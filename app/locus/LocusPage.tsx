@@ -3,7 +3,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import SiteHeader from "@/components/SiteHeader";
-import LocusMark from "@/components/LocusMark";
 import MathText from "@/components/MathText";
 import CrestMark from "@/components/Crest";
 import MapReader from "@/components/MapReader";
@@ -27,6 +26,8 @@ import { useRouter, useSearchParams } from "next/navigation";
 import ViewSwitch from "./ViewSwitch";
 import GardenView from "./GardenView";
 import RiverView from "./RiverView";
+import Rose from "@/components/Rose";
+import Waiting from "@/components/Waiting";
 
 // \locus: the locus of everything. One map with every public thing on the site in it, as points of light.
 // By default it's a single plant (lib/locus/build.ts says what each part is); the panel rearranges the same
@@ -408,7 +409,7 @@ function PlantView({ snapshot }: { snapshot: LocusData | null }) {
   const print = async () => {
     if (!model || printing) return;
     setPrinting(true);
-    await new Promise((done) => window.setTimeout(done, 40)); // (let "drawing…" show first)
+    await new Promise((done) => window.setTimeout(done, 40)); // (let "drawing" and the rose show first)
     const tall = window.innerWidth < 720 ? 2000 : 4000;
     const shot = map.current?.poster(Math.round(tall * 0.75), tall);
     if (shot) {
@@ -445,10 +446,7 @@ function PlantView({ snapshot }: { snapshot: LocusData | null }) {
                 className="mx-6 max-w-md"
               />
             ) : (
-              <>
-                <LocusMark size={22} className="animate-[spin_5s_linear_infinite] text-accent" />
-                <p role="status" className="font-mono text-[12px] text-muted">% gathering everything…</p>
-              </>
+              <Waiting>% gathering everything…</Waiting>
             )}
           </div>
         )}
@@ -514,7 +512,7 @@ function PlantView({ snapshot }: { snapshot: LocusData | null }) {
         {born && !capsule && !tour && (
           <p className={`${PANEL} locus-pop absolute left-1/2 top-3 flex max-w-[calc(100%-1.5rem)] -translate-x-1/2 flex-wrap items-center gap-x-4 gap-y-1 px-4 py-2 font-mono text-[12.5px] text-soft sm:top-5`}>
             <span>
-              <span className="text-accent">∎ published.</span> {bornAt ? "that new light is your paper." : "finding it on the map…"}
+              <span className="text-accent">∎ published.</span> {bornAt ? "that new light is your paper." : <><Rose label={null} /> finding it on the map…</>}
             </span>
             {bornAt && (
               <button type="button" onClick={() => setReading(bornAt.id)} className="text-accent underline-offset-4 hover:underline">
@@ -609,7 +607,7 @@ function PlantView({ snapshot }: { snapshot: LocusData | null }) {
                 <p className={`mt-3.5 ${HEAD}`}>more</p>
                 <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
                   <button type="button" onClick={print} disabled={printing} title="Save this view as a poster (a PNG), with a legend and the date" className={chip(false)}>
-                    {printing ? "drawing…" : "\\print"}
+                    {printing ? <><Rose label={null} /> drawing</> : "\\print"}
                   </button>
                 </div>
                 <button type="button" onClick={() => (map.current?.reset(), setSelected(null), setIsolate(null), setQuery(""), setChain(null), setStarsOn(false))} className="mt-3 font-mono text-[11.5px] text-soft underline-offset-4 hover:text-accent hover:underline">

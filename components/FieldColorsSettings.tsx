@@ -2,6 +2,7 @@
 
 import { FIELDS, FIELD_COLORS, fieldSlug } from "@/lib/fields";
 import { TOO_CLOSE, derive, distance, resetFieldColors, setFieldColor, useFieldColorsSync, useFieldPicks, type Field } from "@/lib/fieldColors";
+import Rose from "@/components/Rose";
 
 // \settings → \fieldcolors: your own color for each field. One pick per field; locus makes a night and a day
 // version of it (lib/fieldColors.ts), and the previews show both, each on its own page color, live.
@@ -122,7 +123,7 @@ export default function FieldColorsSettings() {
           {sync === "account"
             ? "% kept on your account: they follow you to every device."
             : sync === "saving"
-              ? "% saving to your account…"
+              ? <><Rose label={null} /> % saving to your account…</>
               : sync === "unavailable"
                 ? "% kept in this browser. your account can't keep them yet."
                 : "% kept in this browser. sign in and they follow you to every device."}

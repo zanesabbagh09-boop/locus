@@ -25,7 +25,6 @@ import { journalsOfPaper, volumeOf, type Journal } from "@/lib/social/journals";
 import { mapName, proofMap, type MapNode } from "@/lib/tex/proofmap";
 import { paperNumber } from "@/lib/publications/number";
 import { markSeen } from "@/lib/locus/seen";
-import LocusMark from "@/components/LocusMark";
 import { IdeaPost } from "@/components/FeedCards";
 import { fieldColor, fieldHex } from "@/lib/fields";
 import { getPaperPage, getPaperSource, listCitedBy, listPublications, type PaperPage, type PublicationSummary, getPaperOrigin } from "@/lib/publications";
@@ -38,6 +37,7 @@ import { mySaves, setSaved } from "@/lib/social/saves";
 import { createClient } from "@/lib/supabase/client";
 import { useFieldColors } from "@/lib/fieldColors";
 import type { PaperOrigin } from "@/lib/documents/types";
+import Waiting from "@/components/Waiting";
 
 // The reading page. Written like the paper's own LaTeX: a \paper[field] header with the field's bar,
 // the title and author, the abstract between \begin{abstract} and \end{abstract}, the same actions as on
@@ -143,9 +143,8 @@ export default function ReadingPage({ slug, initial }: { slug: string; initial?:
       <SiteHeader active="paper" />
 
       {publication === undefined && (
-        <section className="mx-auto flex max-w-[1180px] items-center gap-4 px-6 py-24 lg:px-12">
-          <LocusMark size={28} className="animate-[spin_5s_linear_infinite] text-accent" />
-          <p className={NOTE}>% opening the paper…</p>
+        <section className="mx-auto max-w-[1180px] px-6 py-24 lg:px-12">
+          <Waiting>% opening the paper…</Waiting>
         </section>
       )}
 

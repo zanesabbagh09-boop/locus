@@ -7,6 +7,7 @@ import MathText from "@/components/MathText";
 import { BUTTON, ERROR, HINT, PRIMARY, SMALL } from "@/components/panelUi";
 import { fileReport, listReports, replyToReport, withdrawReport, REPORT_LIMITS, VERDICTS, type RefereeReport, type Verdict } from "@/lib/social/referee";
 import { hueVar } from "@/lib/locus/dayColor";
+import Rose from "@/components/Rose";
 
 // \referee: formal reviews of the paper, under it. Each is a signed letter: what the paper claims, what
 // worries the referee, a verdict stamped on it. One per referee; never by the author, who can reply under each.
@@ -80,6 +81,7 @@ function Report({ report, n, me, paperAuthorId, onChange, onGone }: { report: Re
                 })
               }
             >
+              {busy && <Rose label={null} />}
               reply
             </button>
             <button type="button" onClick={() => setReplying(null)} className={SMALL}>
@@ -196,7 +198,7 @@ export default function RefereeReports({ paperId, paperAuthorId, me, onCount }: 
           </div>
           <div className="mt-4 flex flex-wrap items-center gap-3">
             <button type="button" onClick={file} disabled={busy || summary.trim().length < REPORT_LIMITS.summaryMin} className={PRIMARY}>
-              {busy ? "filing…" : "file the report"}
+              {busy ? <><Rose label={null} /> filing</> : "file the report"}
             </button>
             <button type="button" onClick={() => setWriting(false)} className={SMALL}>
               cancel

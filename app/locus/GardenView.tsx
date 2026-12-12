@@ -3,7 +3,6 @@
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import SiteHeader from "@/components/SiteHeader";
-import LocusMark from "@/components/LocusMark";
 import MathText from "@/components/MathText";
 import LocusMap, { type LocusPose } from "@/components/LocusMap";
 import { colorize, KINDS } from "@/lib/locus/build";
@@ -13,6 +12,7 @@ import { useRouter } from "next/navigation";
 import LoadError from "@/components/LoadError";
 import ViewSwitch from "./ViewSwitch";
 import { useFieldColors } from "@/lib/fieldColors";
+import Waiting from "@/components/Waiting";
 
 // \locus, the garden view (/locus?view=garden; /garden redirects here): everyone who has made something here, each with a plant of their own, planted in rows in a
 // raised bed (lib/locus/garden.ts: so many to a row, and a new row whenever one fills). The same view as the map of everything draws it. Pick a plant (or a name in the
@@ -105,10 +105,7 @@ export default function GardenView({ snapshot }: { snapshot: LocusData | null })
             ) : loaded && !garden ? (
               <p className="font-mono text-[13px] text-soft">% nothing has been planted yet.</p>
             ) : (
-              <>
-                <LocusMark size={22} className="animate-[spin_5s_linear_infinite] text-accent" />
-                <p role="status" className="font-mono text-[12px] text-muted">% walking the rows…</p>
-              </>
+              <Waiting>% walking the rows…</Waiting>
             )}
           </div>
         )}

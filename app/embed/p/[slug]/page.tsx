@@ -7,6 +7,7 @@ import { getPaper } from "@/lib/publications/server";
 import { fieldColor } from "@/lib/fields";
 import { plainSummary } from "@/lib/tex/plain";
 import { SITE_URL } from "@/lib/site";
+import Rose from "@/components/Rose";
 
 // A paper, for other sites: its title, who wrote it and how it opens, to sit inside an <iframe>.
 export const metadata: Metadata = { robots: { index: false } };
@@ -14,7 +15,7 @@ type Params = { params: Promise<{ slug: string }> };
 
 export default function Page({ params }: Params) {
   return (
-    <Suspense fallback={null}>
+    <Suspense fallback={<Rose size="page" className="text-paper" />}>
       <Embed params={params} />
     </Suspense>
   );

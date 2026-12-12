@@ -7,7 +7,6 @@ import SiteHeader from "@/components/SiteHeader";
 import PostMenu from "@/components/PostMenu";
 import Avatar from "@/components/Avatar";
 import SearchBox from "@/components/SearchBox";
-import { FeedSkeleton } from "@/components/FeedCards";
 import BuildOnBox from "@/components/BuildOnBox";
 import Feed, { type FeedHandle, type FeedPost } from "@/components/Feed";
 import { markSeen } from "@/lib/locus/seen";
@@ -25,6 +24,7 @@ import { mySaves, setSaved } from "@/lib/social/saves";
 import { listProblems, type ProblemStatus } from "@/lib/social/problems";
 import { controversy, endorsementsFor, postKey, setVote, type EndorseState, type PostKind, type Vote } from "@/lib/social/endorse";
 import { FEATURES } from "@/lib/features";
+import Rose from "@/components/Rose";
 
 // One feed, two kinds of item.
 type FeedItem =
@@ -481,12 +481,7 @@ export default function Home() {
         </div>
       )}
 
-      {feed === null && (
-        <div className="mt-6">
-          <p className="sr-only">loading…</p>
-          <FeedSkeleton />
-        </div>
-      )}
+      {feed === null && <Rose size="page" className="mt-6" />}
 
       {searching && feed !== null && feed.length === 0 && (
         <div className="py-16">
@@ -567,7 +562,7 @@ export default function Home() {
               searching ? null : older.papers || older.ideas ? (
                 <div className="flex flex-col items-center gap-2 pt-4">
                   <button type="button" onClick={loadOlder} disabled={loadingOlder} className="border border-rule-strong px-4 py-2 font-mono text-[13px] lowercase text-soft transition-colors hover:border-accent hover:text-accent disabled:opacity-50">
-                    {loadingOlder ? "loading…" : "load older posts"}
+                    {loadingOlder ? <><Rose label={null} /> loading</> : "load older posts"}
                   </button>
                   <p className="font-mono text-[11.5px] text-muted">% {posts.length} so far</p>
                 </div>

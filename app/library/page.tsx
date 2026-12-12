@@ -21,6 +21,7 @@ import StatusMark, { type Status } from "@/components/StatusMark";
 import { getIdeasByIds, type Idea } from "@/lib/ideas";
 import { listSaved, setSaved } from "@/lib/social/saves";
 import { fieldColor } from "@/lib/fields";
+import Rose from "@/components/Rose";
 
 // Your library: the title and whose it is, how much you've written, the document you were last in, and then every
 // document, one line each, newest edit first: drafts, published papers, and published papers whose draft has moved
@@ -484,12 +485,12 @@ export default function LibraryPage() {
             <p className="mt-6 max-w-xl text-[17px] leading-8 text-soft">Everything you&apos;re writing, kept private until you choose to publish it.</p>
             <dl className="mt-8 flex flex-wrap gap-x-10 gap-y-4">
               {[
-                [documents === null ? "…" : count, count === 1 ? "document" : "documents"],
-                [documents === null ? "…" : live ? published : "?", "published"],
-                [documents === null ? "…" : live ? drafts : "?", drafts === 1 ? "draft" : "drafts"],
-                [documents === null ? "…" : words.toLocaleString(), "words"],
+                [documents === null ? <Rose key="r" /> : count, count === 1 ? "document" : "documents"],
+                [documents === null ? <Rose key="r" /> : live ? published : "?", "published"],
+                [documents === null ? <Rose key="r" /> : live ? drafts : "?", drafts === 1 ? "draft" : "drafts"],
+                [documents === null ? <Rose key="r" /> : words.toLocaleString(), "words"],
               ].map(([n, label]) => (
-                <div key={label}>
+                <div key={String(label)}>
                   <dd className="text-[26px] leading-none text-paper">{n}</dd>
                   <dt className="mt-1.5 font-mono text-[12px] text-muted">{label}</dt>
                 </div>
@@ -503,7 +504,7 @@ export default function LibraryPage() {
                 from a template
               </Link>
               <button type="button" className={BUTTON} disabled={importing} onClick={() => fileInput.current?.click()}>
-                {importing ? "importing…" : "import .tex"}
+                {importing ? <><Rose label={null} /> importing</> : "import .tex"}
               </button>
               <input
                 ref={fileInput}
@@ -528,7 +529,7 @@ export default function LibraryPage() {
             >
               <input value={arxiv} onChange={(e) => setArxiv(e.target.value)} aria-label="An arXiv link or number" placeholder="or paste an arXiv link: arxiv.org/abs/2301.01234" className={`${INPUT} min-w-0 flex-1 font-mono !text-[13px]`} />
               <button type="submit" className={BUTTON} disabled={importing || !arxiv.trim()}>
-                {importing && arxiv.trim() ? "fetching…" : "import from arXiv"}
+                {importing && arxiv.trim() ? <><Rose label={null} /> fetching</> : "import from arXiv"}
               </button>
             </form>
             <p className={`mt-3 max-w-xl ${importNote ? (importNote.error ? ERROR : "font-mono text-[12px] leading-5 text-muted") : HINT}`} role={importNote ? "status" : undefined}>
@@ -564,7 +565,7 @@ export default function LibraryPage() {
               {browserOnlyCount} {browserOnlyCount === 1 ? "document is" : "documents are"} saved only in this browser.
             </p>
             <button type="button" onClick={moveIntoAccount} disabled={moving} className={PRIMARY}>
-              {moving ? "moving…" : "move into your account"}
+              {moving ? <><Rose label={null} /> moving</> : "move into your account"}
             </button>
             {moveError && <p className={`w-full ${ERROR}`}>{moveError}</p>}
           </div>
@@ -606,7 +607,7 @@ export default function LibraryPage() {
                   <button key={t} type="button" aria-pressed={show === t} onClick={() => setShow(t)} className="locus-control shrink-0">
                     {t === "saved" ? "read later" : t}{" "}
                     <span className="tabular-nums">
-                      {documents === null ? "…" : t === "all" ? count : t === "published" ? (live ? published : "?") : t === "saved" ? savedPosts.length : live ? drafts : "?"}
+                      {documents === null ? <Rose key="r" /> : t === "all" ? count : t === "published" ? (live ? published : "?") : t === "saved" ? savedPosts.length : live ? drafts : "?"}
                     </span>
                   </button>
                 ))}

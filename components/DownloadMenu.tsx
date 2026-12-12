@@ -3,6 +3,7 @@
 // everything in one .zip. In the editor's top bar (a dropdown) and in its phone menu (the same list, inline).
 import { useState } from "react";
 import { zip } from "@/lib/documents/exportZip";
+import Rose from "@/components/Rose";
 
 type Entry = { name: string; data: Uint8Array };
 
@@ -140,7 +141,7 @@ export default function DownloadMenu({
   if (drafting)
     return (
       <span className={`${inline ? ITEM : BAR} pointer-events-none flex items-center gap-2 !text-muted`} aria-disabled="true" title="The graphs are being finished">
-        {"\\download"} <span className="text-[11px]">finishing graphs…</span>
+        {"\\download"} <Rose label={null} /> <span className="text-[11px]">finishing graphs…</span>
       </span>
     );
 
@@ -160,7 +161,7 @@ export default function DownloadMenu({
         </button>
       ) : (
         <button type="button" aria-haspopup="menu" aria-expanded={open} disabled={!!busy} onClick={() => setOpen((o) => !o)} className={`${inline ? ITEM : BAR} disabled:text-muted`}>
-          {busy ? busy : "\\download"}
+          {busy ? <><Rose label={null} /> {busy === "…" ? "\\download" : busy.replace(/…$/, "")}</> : "\\download"}
         </button>
       )}
       {open && list}

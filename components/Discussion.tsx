@@ -9,6 +9,8 @@ import ReportLink from "@/components/ReportLink";
 import { getMyName, profilesFor, type PublicProfile } from "@/lib/profile/avatar";
 import { MAX_COMMENT, addComment, deleteComment, listComments, type Comment } from "@/lib/social/comments";
 import type { PostKind } from "@/lib/social/endorse";
+import Waiting from "@/components/Waiting";
+import Rose from "@/components/Rose";
 
 // "now", "5m ago", "3h ago", "2d ago", then a date.
 function ago(ms: number) {
@@ -125,7 +127,7 @@ export default function Discussion({ kind, targetId, me, postAuthorId, onCount }
   const threads = (comments ?? []).filter((c) => c.replyTo === null);
   return (
     <div className="mt-5 flex flex-col gap-5 border-l border-rule pl-5">
-      {comments === null && <p className="font-mono text-[12px] text-muted">% loading the discussion…</p>}
+      {comments === null && <Waiting>% loading the discussion…</Waiting>}
       {comments?.length === 0 && <p className="font-mono text-[12px] text-muted">% no discussion yet. start it.</p>}
       {threads.map((t) => {
         const replies = (comments ?? []).filter((c) => c.replyTo === t.id);
@@ -171,7 +173,7 @@ export default function Discussion({ kind, targetId, me, postAuthorId, onCount }
               className="min-h-10 flex-1 border border-rule bg-transparent px-3 py-2 text-[15px] leading-6 text-paper outline-none transition-colors placeholder:text-muted focus:border-accent"
             />
             <IconButton label={busy ? "Posting…" : "Post (⌘↵)"} disabled={busy || !body.trim()} onClick={post}>
-              <Icon.send />
+              {busy ? <Rose label={null} /> : <Icon.send />}
             </IconButton>
           </div>
           <p className="flex justify-between font-mono text-[11px] text-muted">

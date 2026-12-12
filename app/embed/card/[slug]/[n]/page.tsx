@@ -4,6 +4,7 @@ import { Suspense } from "react";
 import TheoremCard from "@/components/TheoremCard";
 import { loadCard } from "@/app/p/[slug]/card/[n]/load";
 import { SITE_URL } from "@/lib/site";
+import Rose from "@/components/Rose";
 
 // A theorem's card, for other sites: just the card, to sit inside an <iframe> (the card's page hands out the snippet).
 export const metadata: Metadata = { robots: { index: false } };
@@ -11,7 +12,7 @@ type Params = { params: Promise<{ slug: string; n: string }> };
 
 export default function Page({ params }: Params) {
   return (
-    <Suspense fallback={null}>
+    <Suspense fallback={<Rose size="page" className="text-paper" />}>
       <Embed params={params} />
     </Suspense>
   );

@@ -15,6 +15,7 @@ import { createClient } from "@/lib/supabase/client";
 import { fieldColor } from "@/lib/fields";
 import { getPublicationsByIds, listPublicationsBy, type PublicationSummary } from "@/lib/publications";
 import { decideSubmission, getJournal, listJournalPapers, removeFromJournal, submitToJournal, updateJournal, volumeOf, JOURNAL_LIMITS, type Journal, type JournalPaper } from "@/lib/social/journals";
+import Rose from "@/components/Rose";
 
 // A journal: its masthead (name, crest, editor, what it's for), its issues with the papers in each, a box to
 // submit one of your published papers, and, for the editor, the desk: what's waiting, accept or decline,
@@ -190,6 +191,7 @@ function Content() {
                 })
               }
             >
+              {busy && <Rose label={null} />}
               save
             </button>
             <button type="button" onClick={() => setEditing(null)} className="locus-control">
@@ -269,6 +271,7 @@ function Content() {
                   })
                 }
               >
+                {busy && <Rose label={null} />}
                 submit it
               </button>
             </>
@@ -353,7 +356,7 @@ export default function JournalPage() {
   return (
     <main className="flex-1 bg-ink text-paper">
       <SiteHeader active="journals" />
-      <Suspense fallback={null}>
+      <Suspense fallback={<Rose size="page" className="mt-16" />}>
         <Content />
       </Suspense>
     </main>

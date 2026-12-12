@@ -186,25 +186,6 @@ export function DeskStrip({ blocks, className = "" }: { blocks: ReactNode[]; cla
   return <div className={`flex flex-wrap items-start gap-[18px] pb-1 ${className}`}>{blocks}</div>;
 }
 
-// While the feed loads: the shape of a day of entries, empty.
-export function FeedSkeleton() {
-  return (
-    <div aria-hidden="true" className="mt-8">
-      <div className="h-4 w-40 bg-panel" />
-      {[0, 1, 2].map((i) => (
-        <div key={i} className="border-t border-rule py-8 motion-safe:animate-pulse" style={{ animationDelay: `${i * 120}ms` }}>
-          <div className="h-3.5 w-72 bg-panel" />
-          <div className="mt-3 h-7 w-[min(560px,90%)] bg-panel" />
-          <div className="mt-2.5 h-4 w-32 bg-panel" />
-          <div className="mt-5 flex gap-[18px]">
-            <div className="h-[120px] w-[320px] max-w-[45%] border border-rule" />
-            <div className="mt-4 h-[100px] w-[230px] max-w-[40%] border border-rule" />
-          </div>
-        </div>
-      ))}
-    </div>
-  );
-}
 
 // ---------- ideas ----------
 

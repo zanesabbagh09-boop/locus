@@ -27,6 +27,8 @@ import { postKey } from "@/lib/social/endorse";
 import { listFollowers, listFollowing } from "@/lib/social/follow";
 import { createClient } from "@/lib/supabase/client";
 import { FEATURES } from "@/lib/features";
+import Rose from "@/components/Rose";
+import Waiting from "@/components/Waiting";
 
 // Someone's page. Who they are (photo, name, bio, where they work, where they are, their site and ORCID),
 // what they've done here in numbers, the fields they work in (pick one to see just that field), then their
@@ -72,7 +74,7 @@ function People({ ids }: { ids: string[] | null }) {
       cancelled = true;
     };
   }, [ids]);
-  if (!ids || !people) return <p className={`py-6 ${HINT}`}>% loading…</p>;
+  if (!ids || !people) return <Rose size="page" />;
   if (ids.length === 0) return <p className={`py-6 ${HINT}`}>% no one yet</p>;
   return (
     <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
@@ -272,7 +274,7 @@ function ProfileContent({ person }: { person: PersonSnapshot | null | "failed" |
     <main className="flex-1 bg-ink text-paper">
       <SiteHeader active={mine ? "profile" : undefined} />
       <section className="mx-auto max-w-[1180px] px-6 pb-24 pt-12 lg:px-12 lg:pt-16">
-        {data === undefined && !failed && <p className={HINT}>% loading the profile…</p>}
+        {data === undefined && !failed && <Waiting>% loading the profile…</Waiting>}
         {failed && <LoadError what="this profile" onRetry={() => router.refresh()} />}
 
         {data === null && (
@@ -348,10 +350,10 @@ function ProfileContent({ person }: { person: PersonSnapshot | null | "failed" |
                 [data.ideas.length, data.ideas.length === 1 ? "idea" : "ideas"],
                 [sum(data.upvotes), "upvotes"],
                 [sum(data.talk), "comments received"],
-                [followers?.length ?? "…", "followers"],
-                [following?.length ?? "…", "following"],
+                [followers?.length ?? <Rose key="r" />, "followers"],
+                [following?.length ?? <Rose key="r" />, "following"],
               ].map(([n, label]) => (
-                <div key={label}>
+                <div key={String(label)}>
                   <dd className="text-[28px] leading-none text-paper">{n}</dd>
                   <dt className="mt-1.5 font-mono text-[12px] text-muted">{label}</dt>
                 </div>
@@ -476,7 +478,7 @@ function ProfileContent({ person }: { person: PersonSnapshot | null | "failed" |
 // The id is only known when someone visits, so the profile waits inside Suspense (required with cacheComponents).
 export default function ProfilePage({ person }: { person: PersonSnapshot | null | "failed" | undefined }) {
   return (
-    <Suspense fallback={<main className="flex-1 bg-ink" />}>
+    <Suspense fallback={<main className="flex-1 bg-ink text-paper"><Rose size="page" className="mt-24" /></main>}>
       <ProfileContent person={person} />
     </Suspense>
   );

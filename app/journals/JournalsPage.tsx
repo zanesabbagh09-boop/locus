@@ -11,6 +11,7 @@ import { ERROR, HINT, PRIMARY, SMALL } from "@/components/panelUi";
 import { createClient } from "@/lib/supabase/client";
 import { FIELDS, fieldColor } from "@/lib/fields";
 import { acceptedCounts, foundJournal, listJournals, journalSlug, JOURNAL_LIMITS, type Journal } from "@/lib/social/journals";
+import Rose from "@/components/Rose";
 
 // \journals: every journal founded here. A journal is a name, an editor and a run of numbered issues;
 // anyone can found one (three at most), and its editor decides what goes in.
@@ -75,7 +76,7 @@ function Found({ onFounded }: { onFounded: (j: Journal) => void }) {
           </select>
         </label>
         <button type="button" onClick={found} disabled={busy || name.trim().length < 3} className={`ml-auto ${PRIMARY}`}>
-          {busy ? "founding…" : "found it"}
+          {busy ? <><Rose label={null} /> founding</> : "found it"}
         </button>
         <button type="button" onClick={() => setOpen(false)} className={SMALL}>
           cancel

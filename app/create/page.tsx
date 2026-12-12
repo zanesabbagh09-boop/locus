@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import SiteHeader from "@/components/SiteHeader";
 import { DEFAULT_METADATA, documentStore, newDocument, STARTER_SOURCE, type TheoremDocument } from "@/lib/documents";
 import { warmEngine } from "@/lib/compiler";
+import Waiting from "@/components/Waiting";
 
 // A draft nobody has written in yet: the starter, untouched. /create opens that one again rather than making
 // another, so following \create (or an old /publish/article link) twice doesn't leave empty drafts in the library.
@@ -41,7 +42,7 @@ export default function CreatePage() {
     <main className="min-h-screen bg-ink text-paper">
       <SiteHeader active="write" />
       <section className="mx-auto max-w-[1500px] px-6 py-20 lg:px-12 lg:py-28">
-        <p role="status" className="font-mono text-[12px] text-muted">% opening a fresh page…</p>
+        <Waiting>% opening a fresh page…</Waiting>
       </section>
     </main>
   );

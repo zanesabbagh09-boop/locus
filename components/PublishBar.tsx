@@ -18,6 +18,7 @@ import { fieldColor } from "@/lib/fields";
 import { referencedImages } from "@/lib/images/figure";
 import { loadImage } from "@/lib/images/store";
 import { captionFor, MAX_PHOTOS } from "@/lib/publications/photos";
+import Rose from "@/components/Rose";
 
 type PublishBarProps = {
   getDocument: () => TheoremDocument; // the draft exactly as it is right now
@@ -165,7 +166,7 @@ export default function PublishBar({ getDocument, getPdf, getSync, onClose }: Pu
         </>
       ) : publication === undefined ? (
         <>
-          <span className="text-muted">% checking…</span>
+          <span className="text-muted"><Rose label={null} /> % checking…</span>
           <span className="ml-auto">{close}</span>
         </>
       ) : publication ? (
@@ -188,7 +189,7 @@ export default function PublishBar({ getDocument, getPdf, getSync, onClose }: Pu
               className="w-[270px] max-w-full border border-rule bg-transparent px-2.5 py-1.5 text-[12.5px] text-paper outline-none transition-colors placeholder:text-muted focus:border-accent"
             />
             <button type="button" onClick={publish} disabled={busy} className={PRIMARY} title="Replace the public copy with your draft as it is now">
-              {busy ? "updating…" : "update publication"}
+              {busy ? <><Rose label={null} /> updating</> : "update publication"}
             </button>
             {confirmingUnpublish ? (
               <>
@@ -221,7 +222,7 @@ export default function PublishBar({ getDocument, getPdf, getSync, onClose }: Pu
           <span className="ml-auto flex items-center gap-4">
             {missing && <span className="text-muted">next: {missing}</span>}
             <button type="button" onClick={publish} disabled={busy || missing !== null} className={PRIMARY}>
-              {busy ? "publishing…" : "publish now"}
+              {busy ? <><Rose label={null} /> publishing</> : "publish now"}
             </button>
             <button type="button" onClick={onClose} className={SMALL}>
               cancel

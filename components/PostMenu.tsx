@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { reportItem, type ReportKind } from "@/lib/reports";
 import { limitMessage } from "@/lib/rateLimit";
+import Rose from "@/components/Rose";
 
 // The ⋯ at the top right of a paper or an idea: what you'd rarely do to a post. Report it (someone else's), or
 // delete it (your own idea). Opens a small list under the ⋯; Escape or a click elsewhere puts it away.
@@ -101,7 +102,7 @@ export default function PostMenu({
               />
               <span className="flex gap-3 font-mono text-[12.5px]">
                 <button type="submit" disabled={step === "sending"} className="text-accent underline-offset-4 hover:underline disabled:opacity-60">
-                  {step === "sending" ? "sending…" : "send"}
+                  {step === "sending" ? <><Rose label={null} /> sending</> : "send"}
                 </button>
                 <button type="button" onClick={() => setStep("menu")} className="text-muted hover:text-paper">
                   cancel

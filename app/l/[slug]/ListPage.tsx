@@ -15,6 +15,7 @@ import { markSeen, seenSet } from "@/lib/locus/seen";
 import { getPaperPage, getPublicationsByIds, type PublicationSummary } from "@/lib/publications";
 import { LIST_LIMITS, addToList, deleteReadingList, getReadingList, noteOnList, removeFromList, reorderList, updateReadingList, type ReadingList } from "@/lib/social/lists";
 import { slugFromLink } from "@/lib/social/problems";
+import Rose from "@/components/Rose";
 
 // A reading list (/l/<slug>): its papers in the order they should be read, each with the list-maker's line
 // on why it's there, and a tick on the ones you've already opened. Its maker can add papers by link, move
@@ -156,6 +157,7 @@ function Content() {
                 <textarea className={`${INPUT} mt-3 min-h-24`} value={editing.about} maxLength={LIST_LIMITS.about} onChange={(e) => setEditing({ ...editing, about: e.target.value })} aria-label="What the list is for" placeholder="who it's for, and what they'll know by the end" />
                 <p className="mt-3 flex items-center gap-3">
                   <button type="button" disabled={busy} onClick={saveHead} className={PRIMARY}>
+                    {busy && <Rose label={null} />}
                     save
                   </button>
                   <button type="button" onClick={() => setEditing(null)} className="locus-control">
@@ -219,7 +221,7 @@ function Content() {
                             </p>
                           </>
                         ) : (
-                          <p className="text-[18px] text-muted">{Object.keys(papers).length || list.paperIds.length === 0 ? "a paper that's no longer here" : "…"}</p>
+                          <p className="text-[18px] text-muted">{Object.keys(papers).length || list.paperIds.length === 0 ? "a paper that's no longer here" : <Rose />}</p>
                         )}
                         {noting?.id === id ? (
                           <form
@@ -231,6 +233,7 @@ function Content() {
                           >
                             <input className={INPUT} autoFocus value={noting.text} maxLength={LIST_LIMITS.note} onChange={(e) => setNoting({ id, text: e.target.value })} placeholder="why it's on the list, what to look for" aria-label="A note on this paper" />
                             <button type="submit" disabled={busy} className={BUTTON}>
+                              {busy && <Rose label={null} />}
                               save
                             </button>
                           </form>
@@ -283,6 +286,7 @@ function Content() {
                 >
                   <input className={INPUT} value={link} onChange={(e) => setLink(e.target.value)} placeholder="paste a paper's link to add it" aria-label="A paper's link" />
                   <button type="submit" disabled={busy || !link.trim()} className={BUTTON}>
+                    {busy && <Rose label={null} />}
                     add
                   </button>
                 </form>
@@ -326,7 +330,7 @@ function Content() {
 
 export default function ListPage() {
   return (
-    <Suspense fallback={<main className="flex-1 bg-ink" />}>
+    <Suspense fallback={<main className="flex-1 bg-ink text-paper"><Rose size="page" className="mt-24" /></main>}>
       <Content />
     </Suspense>
   );

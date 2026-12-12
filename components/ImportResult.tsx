@@ -7,6 +7,7 @@ import { listPublications, type PublicationSummary } from "@/lib/publications";
 import { bibtex, citeKey } from "@/lib/social/cite";
 import { lastName, UPRIGHT } from "@/lib/publications/book";
 import { SITE_URL } from "@/lib/site";
+import Rose from "@/components/Rose";
 
 // In the \references tab: take a result from another paper on locus and state it in yours, attributed.
 // It writes the statement where your cursor is (as a quotation, so it needs no packages), with a \cite to
@@ -48,7 +49,7 @@ export default function ImportResult({ onImport }: { onImport: (r: Imported) => 
         </p>
         {results === null && (
           <button type="button" onClick={load} disabled={loading} className={SMALL}>
-            {loading ? "opening…" : "browse the results on locus"}
+            {loading ? <><Rose label={null} /> opening</> : "browse the results on locus"}
           </button>
         )}
       </div>

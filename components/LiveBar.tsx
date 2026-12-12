@@ -7,6 +7,7 @@ import StatusMark from "@/components/StatusMark";
 import type { TheoremDocument } from "@/lib/documents";
 import { getPublicationForDocument, publishDocument, type SyncLine } from "@/lib/publications";
 import { getLiveCopy, hasUnpublishedChanges, type LiveCopy } from "@/lib/publications/status";
+import Rose from "@/components/Rose";
 
 type LiveBarProps = {
   documentId: string;
@@ -101,7 +102,7 @@ export default function LiveBar({ documentId, getDocument, getPdf, getSync, stam
           view live version
         </Link>
         <button type="button" onClick={() => update(false)} disabled={!!busy || !changes} className={changes || busy ? PRIMARY : BUTTON} title={changes ? "Replace the public copy with your draft as it is now" : "The live version already matches your draft"}>
-          {busy === "waiting" ? "waiting for the preview…" : busy === "updating" ? "updating…" : "update publication"}
+          {busy === "waiting" ? <><Rose label={null} /> waiting for the preview</> : busy === "updating" ? <><Rose label={null} /> updating</> : "update publication"}
         </button>
       </span>
       {message && (

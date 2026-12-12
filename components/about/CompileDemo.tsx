@@ -3,6 +3,7 @@
 import { useRef, type ReactNode } from "react";
 import LocusMark from "@/components/LocusMark";
 import { Demo, usePlayer, useToday, type Beat } from "@/components/about/Player";
+import Rose from "@/components/Rose";
 
 // The about page's first demo: the editor and its pdf, side by side, playing a short script.
 // Someone types; a second after they stop, the page is typeset. A typo leaves the last good pdf up,
@@ -371,8 +372,8 @@ function Pdf({ s, math }: { s: State; math: CompileMath }) {
         <span className="flex items-center gap-2 text-[11.5px] text-muted">
           {s.compiling ? (
             <>
-              <span className="h-1.5 w-1.5 rounded-full bg-accent" />
-              compiling…
+              <Rose label={null} />
+              compiling
             </>
           ) : s.lastGood ? (
             `1 page, compiled in ${secs(s.lastGood)}s`
@@ -404,7 +405,7 @@ function Pdf({ s, math }: { s: State; math: CompileMath }) {
       <div className="locus-desk locus-desk-dots relative min-h-0 flex-1 overflow-hidden px-4 pt-5 sm:px-6">
         {s.level === 0 ? (
           <div className="mx-auto flex aspect-[8.5/11] w-full max-w-[19rem] flex-col items-center justify-center gap-4 border border-dashed border-rule-strong px-8 text-center">
-            <LocusMark size={30} className={`text-accent ${s.compiling ? "animate-[spin_5s_linear_infinite]" : "opacity-60"}`} />
+            {s.compiling ? <Rose size="page" pad={false} label={null} className="text-accent" /> : <LocusMark size={30} className="text-accent opacity-60" />}
             <p className="font-mono text-[12.5px] text-soft">{s.compiling ? "\\compiling" : "\\pdf"}</p>
             <p className="font-mono text-[11.5px] leading-5 text-muted">your pdf shows up here as you write.</p>
           </div>

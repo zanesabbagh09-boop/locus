@@ -12,6 +12,8 @@ import { CONFIRM_DELETE, deleteMyAccount } from "@/lib/account/delete";
 import { cleanDetails, getMyProfile, removeMyAvatar, setMyAvatar, setMyBio, setMyDetails, setMyName, type MyProfile, type ProfileDetails } from "@/lib/profile/avatar";
 import { setEditorPrefs, useEditorPrefs, type EditorPrefs } from "@/lib/editorPrefs";
 import { followSystem, setTheme, useChosenTheme, useTheme, type Theme } from "@/lib/useTheme";
+import Rose from "@/components/Rose";
+import Waiting from "@/components/Waiting";
 
 // Settings: your profile, how locus looks, the editor's tabs, your account. Under the title, what your profile
 // still lacks (photo, name, bio, affiliation, location, website, ORCID), updated as you type.
@@ -47,7 +49,7 @@ function ExportWork() {
   return (
     <span className="flex flex-wrap items-center gap-x-4 gap-y-1">
       <button type="button" className={BUTTON} disabled={state === "busy"} onClick={download}>
-        {state === "busy" ? `packing ${step || "…"}…` : "export my work (.zip)"}
+        {state === "busy" ? <><Rose label={null} /> packing {step}</> : "export my work (.zip)"}
       </button>
       {state === "empty" && <span className={HINT}>% nothing to export yet.</span>}
       {state === "failed" && <span className={ERROR}>couldn&apos;t gather it all. try again.</span>}
@@ -102,7 +104,7 @@ function DeleteAccount() {
             }
           }}
         >
-          {busy ? "deleting…" : "delete everything, for good"}
+          {busy ? <><Rose label={null} /> deleting</> : "delete everything, for good"}
         </button>
         <button
           type="button"
@@ -378,7 +380,7 @@ export default function SettingsPage() {
           {/* \profile */}
           {me === undefined && (
             <Card id="profile" cmd="\profile" note="how you appear on locus">
-              <p className={HINT}>% loading your profile…</p>
+              <Waiting>% loading your profile…</Waiting>
             </Card>
           )}
           {me === null && (
@@ -414,6 +416,7 @@ export default function SettingsPage() {
 
               <div className="flex flex-wrap items-center gap-4">
                 <button type="button" className={BUTTON} disabled={busy} onClick={() => fileInput.current?.click()}>
+                  {busy && <Rose label={null} />}
                   {me.avatarUrl ? "change photo" : "choose a photo"}
                 </button>
                 {me.avatarUrl && (
@@ -468,7 +471,7 @@ export default function SettingsPage() {
 
               <div className="flex flex-wrap items-center gap-x-5 gap-y-2 border-t border-rule pt-5">
                 <button type="button" className={PRIMARY} disabled={busy || !changed || !!problem} onClick={save}>
-                  {busy ? "saving…" : "save"}
+                  {busy ? <><Rose label={null} /> saving</> : "save"}
                 </button>
                 {changed && !busy && (
                   <button type="button" className="locus-control" onClick={discard}>
@@ -502,10 +505,10 @@ export default function SettingsPage() {
                 <dl className="grid gap-x-8 gap-y-4 sm:grid-cols-3">
                   {[
                     ["email", me.email],
-                    ["signs in with", account?.how ?? "…"],
-                    ["member since", account?.since || "…"],
+                    ["signs in with", account?.how ?? <Rose key="r" />],
+                    ["member since", account?.since || <Rose key="r" />],
                   ].map(([k, v]) => (
-                    <div key={k} className="min-w-0">
+                    <div key={String(k)} className="min-w-0">
                       <dt className={LABEL}>{k}</dt>
                       <dd className="break-words text-[16px] text-soft">{v}</dd>
                     </div>
@@ -531,7 +534,7 @@ export default function SettingsPage() {
               </>
             ) : (
               <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
-                <p className="text-[16px] leading-7 text-soft">{me === undefined ? "…" : "You're not signed in. Your documents live in this browser."}</p>
+                <p className="text-[16px] leading-7 text-soft">{me === undefined ? <Rose /> : "You're not signed in. Your documents live in this browser."}</p>
                 {me === null && (
                   <span className="flex flex-wrap items-center gap-x-5 gap-y-2">
                     <ExportWork />

@@ -10,6 +10,7 @@ import { documentStore, newDocument } from "@/lib/documents";
 import { bibtex, citeKey } from "@/lib/social/cite";
 import { SITE_URL } from "@/lib/site";
 import { texToPlain } from "@/lib/tex/plain";
+import Rose from "@/components/Rose";
 
 // "Build on" a paper: an idea in the paper's field, linked to it (shown on Discover as a quote card).
 export default function BuildOnBox({ paper, signedIn, onPosted }: { paper: PublicationSummary; signedIn: boolean; onPosted: (idea: Idea) => void }) {
@@ -40,7 +41,7 @@ export default function BuildOnBox({ paper, signedIn, onPosted }: { paper: Publi
   }
   const writeIt = (
     <button type="button" onClick={write} disabled={starting} className="locus-control w-fit whitespace-normal py-2 text-left leading-snug">
-      {starting ? "opening the editor…" : "or write a paper that builds on it: it opens already cited"}
+      {starting ? <><Rose label={null} /> opening the editor</> : "or write a paper that builds on it: it opens already cited"}
     </button>
   );
 
@@ -88,7 +89,7 @@ export default function BuildOnBox({ paper, signedIn, onPosted }: { paper: Publi
           className="flex-1 border border-rule bg-transparent px-3 py-2 text-[15px] leading-6 text-paper outline-none transition-colors placeholder:text-muted focus:border-accent"
         />
         <IconButton label={busy ? "Posting…" : "Post idea (⌘↵)"} disabled={busy || !body.trim()} onClick={post}>
-          <Icon.send />
+          {busy ? <Rose label={null} /> : <Icon.send />}
         </IconButton>
       </div>
       <p className="flex justify-between font-mono text-[11px] text-muted">

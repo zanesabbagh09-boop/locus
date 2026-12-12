@@ -6,6 +6,8 @@ import { findGraphInSource } from "@/lib/graphs/paper"; // finds any figure by i
 import { DEFAULT_IMAGE_SETTINGS, MAX_IMAGES, imageId, imageToLatex, settingsFromFigure, type ImageSettings } from "@/lib/images/figure";
 import { deleteImage, listImages, loadImage, uploadImage, type StoredImage } from "@/lib/images/store";
 import { ERROR, HINT, Heading, LABEL, PRIMARY, SLIDER, SMALL } from "@/components/panelUi";
+import Rose from "@/components/Rose";
+import Waiting from "@/components/Waiting";
 
 const messageOf = (e: unknown) => (e instanceof Error ? e.message : "Something went wrong");
 
@@ -43,7 +45,7 @@ function ImageCard({
           // eslint-disable-next-line @next/next/no-img-element -- a local blob: preview, not a page image
           <img src={url} alt={settings.caption || image.name} className="max-h-full max-w-full object-contain" />
         ) : (
-          <span className={HINT}>loading…</span>
+          <Rose />
         )}
       </div>
       <figcaption className="flex items-baseline gap-3 border-t border-rule px-3 pt-2.5">
@@ -257,7 +259,7 @@ export default function ImagesPanel({
         )}
 
         {images === null ? (
-          <p className={HINT}>% loading images…</p>
+          <Waiting>% loading images…</Waiting>
         ) : images.length > 0 ? (
           <div className="grid gap-4 @xl:grid-cols-2">
             {images.map((img) => (

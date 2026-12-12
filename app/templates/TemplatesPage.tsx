@@ -9,6 +9,7 @@ import { ERROR, HINT } from "@/components/panelUi";
 import { documentStore } from "@/lib/documents";
 import { getMyProfile } from "@/lib/profile/avatar";
 import { TEMPLATES, TEMPLATE_KINDS, documentFromTemplate, kindOf, type Template, type TemplateKind } from "@/lib/templates";
+import Rose from "@/components/Rose";
 
 // Templates: whole papers to start from. Each box shows the first page as it's really typeset; "use this"
 // makes a new document from it in your library and opens it in the editor, where it compiles as it stands.
@@ -44,7 +45,7 @@ function TemplateBox({ t, busy, onUse }: { t: Template; busy: string | null; onU
         <p className={`mt-2 ${HINT}`}>% for {t.goodFor}</p>
         <div className="mt-auto pt-4">
           <button type="button" onClick={onUse} disabled={busy !== null} className="locus-control">
-            {busy === t.id ? "opening…" : "use this"}
+            {busy === t.id ? <><Rose label={null} /> opening</> : "use this"}
           </button>
         </div>
       </div>

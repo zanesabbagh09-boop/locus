@@ -1,11 +1,12 @@
-import LocusMark from "@/components/LocusMark";
+import Rose from "@/components/Rose";
 
-// Something is being read: the locus mark turns, beside a % line saying what's coming.
+// A page or section is being read: the rose drawing itself (components/Rose.tsx, 48px), centered, with a % line
+// under it saying what's coming. The line waits 300ms like the rose, so a quick read doesn't flash it.
 export default function Waiting({ children, className = "" }: { children: string; className?: string }) {
   return (
-    <p role="status" className={`flex items-center gap-3 font-mono text-[12px] text-muted ${className}`}>
-      <LocusMark size={16} className="shrink-0 text-accent opacity-70 motion-safe:animate-[spin_5s_linear_infinite]" />
-      {children}
-    </p>
+    <div role="status" className={`flex flex-col items-center gap-4 py-10 ${className}`}>
+      <Rose size="page" label={null} pad={false} className="text-accent" />
+      <p className="locus-rose-delay font-mono text-[12px] text-muted">{children}</p>
+    </div>
   );
 }

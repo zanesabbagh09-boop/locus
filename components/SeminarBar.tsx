@@ -6,6 +6,7 @@ import type { PresentStop } from "@/components/PaperPresent";
 import { BUTTON, ERROR, HINT, INPUT, LABEL, PRIMARY, SMALL } from "@/components/panelUi";
 import { createClient } from "@/lib/supabase/client";
 import { cancelSeminar, isLive, isOver, listSeminars, scheduleSeminar, seminarCalendar, type Seminar } from "@/lib/social/seminar";
+import Rose from "@/components/Rose";
 
 // A paper's seminars, on its page: the next ones (with a way in when they're on, and a calendar entry until
 // then), and a form to announce one. A link ending in ?seminar=<id> walks straight into the room.
@@ -150,7 +151,7 @@ export default function SeminarBar({ paper, stops, me, className = "" }: { paper
           {error && <p className={`mt-2 ${ERROR}`}>{error}</p>}
           <div className="mt-4 flex items-center gap-3">
             <button type="submit" disabled={busy || !form.at} className={PRIMARY}>
-              {busy ? "announcing…" : "announce it"}
+              {busy ? <><Rose label={null} /> announcing</> : "announce it"}
             </button>
             <button type="button" onClick={() => setForm(null)} className={SMALL}>
               never mind

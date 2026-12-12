@@ -60,6 +60,7 @@ import { useTheme } from "@/lib/useTheme";
 import { useEditorPrefs } from "@/lib/editorPrefs";
 import { useFieldColors } from "@/lib/fieldColors";
 import type { PaperOrigin } from "@/lib/documents/types";
+import Rose from "@/components/Rose";
 
 
 
@@ -951,7 +952,7 @@ useEffect(() => {
   }, []);
 
   const saving = saveStatus !== "Saved";
-  const saveLabel = saveStatus === "Saved" ? "saved" : saveStatus.startsWith("Saving") ? "saving…" : "loading…";
+  const saveLabel = saveStatus === "Saved" ? "saved" : saveStatus.startsWith("Saving") ? "saving" : "loading";
 
   if (notFound) {
     return (
@@ -987,7 +988,7 @@ useEffect(() => {
 
         <div className="flex shrink-0 items-center gap-2">
           <span className="mr-1 flex items-center gap-2 font-mono text-xs text-muted md:mr-2" aria-live="polite" title={saveLabel}>
-            <span className={`h-1.5 w-1.5 rounded-full ${saving ? "bg-accent" : "bg-hue-green"}`} />
+            {saving ? <Rose label={null} /> : <span className="h-1.5 w-1.5 rounded-full bg-hue-green" />}
             <span className="hidden md:inline">{saveLabel}</span>
           </span>
           <button
@@ -996,7 +997,7 @@ useEffect(() => {
             title="Compile now (⌘↵)"
             className="flex items-center gap-2 border border-accent bg-accent px-3 py-1.5 font-mono text-[13px] text-ink transition-colors hover:bg-transparent hover:text-accent disabled:opacity-70"
           >
-            {isCompiling ? "\\compiling…" : "\\compile"}
+            {isCompiling ? <><Rose label={null} /> {"\\compiling"}</> : "\\compile"}
             <kbd className="hidden font-mono text-[11px] opacity-60 md:inline">⌘↵</kbd>
           </button>
           <div className="hidden items-center gap-2 md:flex">
@@ -1448,8 +1449,8 @@ useEffect(() => {
             <span className="flex items-center gap-2 text-[12px] text-muted">
               {isCompiling ? (
                 <>
-                  <span className="h-1.5 w-1.5 rounded-full bg-accent" />
-                  compiling…
+                  <Rose label={null} />
+                  compiling
                 </>
               ) : pdfUrl ? (
                 `${pages ?? "?"} ${pages === 1 ? "page" : "pages"}${compileMs ? `, compiled in ${(compileMs / 1000).toFixed(1)}s` : ""}`
@@ -1493,10 +1494,10 @@ useEffect(() => {
             ) : !problem ? (
               <div className="absolute inset-0 flex items-center justify-center p-8">
                 <div className="flex aspect-[8.5/11] w-full max-w-[340px] flex-col items-center justify-center gap-4 border border-dashed border-rule-strong px-8 text-center">
-                  <LocusMark size={34} className="text-accent opacity-60" />
+                  {engine.phase !== "failed" && (isCompiling || !draftLoaded) ? <Rose size="page" pad={false} label={null} className="text-accent" /> : <LocusMark size={34} className="text-accent opacity-60" />}
                   <p className="font-mono text-[13px] text-soft">{engine.phase !== "failed" && (isCompiling || !draftLoaded) ? "\\compiling" : "\\pdf"}</p>
                   <p className="font-mono text-[12px] leading-5 text-muted">
-                    {engineWords(engine, isCompiling) ? <EngineLine compiling={isCompiling} onRetry={retryEngine} /> : "your pdf shows up here as you write."}
+                    {engineWords(engine, isCompiling) ? <EngineLine compiling={isCompiling} onRetry={retryEngine} rose={false} /> : "your pdf shows up here as you write."}
                   </p>
                 </div>
               </div>
@@ -1523,7 +1524,7 @@ useEffect(() => {
 // so the production pre-build needs a Suspense boundary to "wait" at.
 export default function DocumentPage() {
   return (
-    <Suspense fallback={<main className="min-h-screen bg-ink" />}>
+    <Suspense fallback={<main className="min-h-screen bg-ink text-paper"><Rose size="page" className="mt-24" /></main>}>
       <ArticlePage />
     </Suspense>
   );

@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { HINT } from "@/components/panelUi";
 import { diffLines, listVersions, versionSources, type DiffLine, type PaperVersion } from "@/lib/publications/versions";
+import Rose from "@/components/Rose";
 
 // A paper's history: every version it's had, what its author said changed, each version's own PDF, and
 // what changed in the source between any version and the one before it. Shown once a paper has a second version.
@@ -81,7 +82,7 @@ export default function PaperHistory({ paperId, updatedAt }: { paperId: string; 
                 </a>
                 {kept.has(v.version - 1) && (
                   <button type="button" onClick={() => compare(v.version)} disabled={busy !== null} aria-expanded={diff?.version === v.version} className="underline-offset-4 hover:text-accent hover:underline">
-                    {busy === v.version ? "comparing…" : diff?.version === v.version ? "hide what changed" : `what changed since v${v.version - 1}`}
+                    {busy === v.version ? <><Rose label={null} /> comparing</> : diff?.version === v.version ? "hide what changed" : `what changed since v${v.version - 1}`}
                   </button>
                 )}
               </p>

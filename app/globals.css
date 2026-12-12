@@ -201,6 +201,9 @@
 .locus-control.locus-primary:hover { background-color: transparent; color: var(--color-accent); }
 /* A square one, for an icon (the post row). */
 .locus-control.locus-icon { min-width: 2.5rem; padding: 0 0.625rem; }
+/* Busy, not unavailable: a control that holds the loader keeps its full color while it works. */
+.locus-control:disabled:has(.locus-rose) { opacity: 1; cursor: progress; }
+.locus-control:disabled:has(.locus-rose):hover { border-color: var(--control-edge); background-color: transparent; }
 /* On touch, 44px. */
 @media (pointer: coarse) {
   .locus-control { min-height: 2.75rem; }
@@ -419,3 +422,36 @@ body {
   body:has([data-bell]) .locus-bell-clear { padding-right: 3.5rem; }
   body:has([data-bell]) .locus-bell-below { top: 4.5rem; }
 }
+
+/* The loader (components/Rose.tsx): the mark drawing itself. The line (pathLength 1, one dash as long as the path)
+   draws in over 1.2s and erases from its start over the next 1.2s, ease-in-out each way; the pen rides the moving
+   end along the same path, on the same clock (its jump at half time is from the path's end to its start, which
+   are the same point). The whole thing fades in only after 300ms, so a quick load never flashes it. */
+.locus-rose { animation: locus-rose-in 150ms ease-out 300ms both; }
+.locus-rose-ink { stroke-dasharray: 1 1; animation: locus-rose-draw 2.4s ease-in-out infinite; }
+.locus-rose-pen {
+  offset-anchor: 0 0;
+  offset-rotate: 0deg;
+  animation: locus-rose-pen 2.4s ease-in-out infinite;
+}
+@keyframes locus-rose-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes locus-rose-draw {
+  0% { stroke-dashoffset: 1; }
+  50% { stroke-dashoffset: 0; }
+  100% { stroke-dashoffset: -1; }
+}
+@keyframes locus-rose-pen {
+  0% { offset-distance: 0%; }
+  50% { offset-distance: 100%; }
+  50.01% { offset-distance: 0%; }
+  100% { offset-distance: 100%; }
+}
+/* Reduced motion: the still logo, slowly pulsing. */
+@keyframes locus-rose-pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.4; } }
+@media (prefers-reduced-motion: reduce) {
+  .locus-rose-ink { animation: none; stroke-dasharray: none; stroke-dashoffset: 0; }
+  .locus-rose-pen { display: none; }
+  .locus-rose-mark { animation: locus-rose-pulse 3s ease-in-out infinite; }
+}
+/* Words that go with a loader wait with it. */
+.locus-rose-delay { animation: locus-rose-in 150ms ease-out 300ms both; }

@@ -2,6 +2,8 @@
 
 import { memo, useEffect, useMemo, useRef, useState } from "react";
 import { getPublicationBySlug, syncUrlFor, type SyncLine } from "@/lib/publications";
+import Rose from "@/components/Rose";
+import Waiting from "@/components/Waiting";
 
 // \replay: a paper, performing itself. The source types itself on the left; on the right the real PDF is
 // uncovered as the lines that set it arrive, so the page is typeset before your eyes. Where each line landed
@@ -280,7 +282,7 @@ export default function PaperReplay({ slug, title, pdfUrl, onClose }: { slug: st
               {!done && <span className="locus-caret ml-px inline-block h-4 w-[2px] translate-y-0.5 bg-accent" />}
             </>
           ) : (
-            <span className="text-muted">{failed ? "% this paper couldn't be loaded." : "% finding the source…"}</span>
+            <span className="text-muted">{failed ? "% this paper couldn't be loaded." : <><Rose label={null} /> % finding the source…</>}</span>
           )}
         </pre>
 
@@ -306,12 +308,12 @@ export default function PaperReplay({ slug, title, pdfUrl, onClose }: { slug: st
               </div>
             );
           })}
-          {!pages && !failed && <p className="p-6 font-mono text-[13px] text-muted">% setting the pages out…</p>}
+          {!pages && !failed && <Waiting className="p-6">% setting the pages out…</Waiting>}
         </div>
       </div>
 
       <footer className="flex shrink-0 items-center justify-between gap-4 border-t border-rule px-4 py-2 font-mono text-[12px] text-muted">
-        <span>{plan ? (done ? "∎ the paper, as published" : `line ${line + 1} of ${plan.lines.length}`) : "…"}</span>
+        <span>{plan ? (done ? "∎ the paper, as published" : `line ${line + 1} of ${plan.lines.length}`) : <Rose />}</span>
         <span className="hidden sm:inline">{plan && !plan.exact ? "% an older paper: the page keeps pace with the source, roughly" : "space pauses, esc closes"}</span>
       </footer>
     </div>

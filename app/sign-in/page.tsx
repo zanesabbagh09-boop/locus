@@ -6,6 +6,7 @@ import SiteHeader from "@/components/SiteHeader";
 import { BUTTON, ERROR, HINT, LABEL, PRIMARY, SMALL } from "@/components/panelUi";
 import { createClient } from "@/lib/supabase/client";
 import { carryNextThroughGoogle, nextAfterSignIn } from "@/lib/auth/next";
+import Rose from "@/components/Rose";
 
 // Signing in: with Google, or with a 6-digit code sent to your email (no passwords).
 // A line beside the form says how it's going (opening Google, sending the code, how many digits are in); the
@@ -143,6 +144,7 @@ export default function SignInPage() {
   }
 
   const opened = done ? DIGITS : codeSent ? code.length : 0;
+  const waiting = done || working || emailWorking; // something is on its way: the rose goes by the caption
   const caption = done
     ? goingBack
       ? "% you're in. taking you back…"
@@ -187,7 +189,7 @@ export default function SignInPage() {
 
             <div className="flex flex-col gap-3">
               <button type="button" onClick={signInWithGoogle} disabled={working || done || !agreed} className={`${PRIMARY} py-3 text-[13.5px]`}>
-                {working ? "opening google…" : "continue with google"}
+                {working ? <><Rose label={null} /> opening google</> : "continue with google"}
               </button>
               {failed && <p className={ERROR}>sign-in didn&apos;t finish. try again, or use an email code below.</p>}
             </div>
@@ -206,7 +208,7 @@ export default function SignInPage() {
                 </label>
                 <div>
                   <button type="submit" disabled={emailWorking || !agreed} className={BUTTON}>
-                    {emailWorking ? "sending…" : "send me a code"}
+                    {emailWorking ? <><Rose label={null} /> sending</> : "send me a code"}
                   </button>
                 </div>
                 <p className={HINT}>% no password: we email you a 6-digit code each time.</p>
@@ -220,7 +222,10 @@ export default function SignInPage() {
                 className="flex flex-col gap-4"
               >
                 {/* small screens: how it's going sits here, above the code, where you're looking */}
-                <p className={`lg:hidden ${HINT}`}>{caption}</p>
+                <p className={`lg:hidden ${HINT}`}>
+                  {waiting && <Rose label={null} className="mr-2" />}
+                  {caption}
+                </p>
                 <p className="text-[15.5px] leading-7 text-soft">
                   We sent a 6-digit code to <span className="text-paper [overflow-wrap:anywhere]">{email.trim()}</span>. Check spam if you don&apos;t see it.
                 </p>
@@ -260,7 +265,7 @@ export default function SignInPage() {
                 </label>
                 <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
                   <button type="submit" disabled={emailWorking || done || code.length !== DIGITS} className={PRIMARY}>
-                    {emailWorking || done ? "signing in…" : "sign in"}
+                    {emailWorking || done ? <><Rose label={null} /> signing in</> : "sign in"}
                   </button>
                   <button type="button" onClick={sendAgain} disabled={wait > 0 || emailWorking || done} className={SMALL}>
                     {wait > 0 ? `new code in ${wait}s` : "send a new code"}
@@ -291,6 +296,7 @@ export default function SignInPage() {
 
         <aside className="flex flex-col items-center lg:items-stretch">
           <p aria-live="polite" className={`hidden lg:block ${HINT}`}>
+            {waiting && <Rose label={null} className="mr-2" />}
             {caption}
           </p>
           <div className="w-full max-w-md border-t border-rule pt-5 lg:mt-8">

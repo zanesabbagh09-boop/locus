@@ -5,6 +5,7 @@ import PdfPicture from "@/components/PdfPicture";
 import { previewCircuit } from "@/lib/tex/preview";
 import { CIRCUIT_GALLERY, circuitProblem, circuitToLatex, findCircuitsInSource, type Circuit, type FoundCircuit } from "@/lib/physics/circuit";
 import { CODE, ERROR, Figure, Fold, HINT, Heading, InPaper, InPaperList, LABEL, NOTICE, PRIMARY, Problem, SMALL, Sheet, chip } from "@/components/panelUi";
+import Waiting from "@/components/Waiting";
 
 const CHEAT_SHEET: [string, string][] = [
   ["to[R, l=$R$]", "resistor, with a label"],
@@ -135,7 +136,7 @@ export default function CircuitsSection({
               <PdfPicture url={preview.url} maxWidth={520} maxHeight={300} onDark />
             </div>
           ) : codeProblem || (current && preview?.error) ? null : (
-            <p className={HINT}>% drawing…</p>
+            <Waiting>% drawing…</Waiting>
           )}
           {code && current && preview?.error && <p className={ERROR}>circuitikz can&apos;t draw this yet: {preview.error}</p>}
         </Figure>

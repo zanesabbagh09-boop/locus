@@ -16,6 +16,7 @@ import Waiting from "@/components/Waiting";
 import { PROBLEM_COLORS } from "@/lib/social/problems";
 import { gazetteMail, subscribeToGazette, unsubscribeFromGazette, type GazetteMail } from "@/lib/social/gazetteMail";
 import { hueVar } from "@/lib/locus/dayColor";
+import Rose from "@/components/Rose";
 
 // \gazette: one week on locus as an issue of a paper, set like the front matter of an old journal: a masthead
 // with its volume and number, a lead paragraph (written from the week's counts), then what was published,
@@ -322,7 +323,7 @@ function Content() {
                   <>
                     {mail === "yes" ? "% it's emailed to you every monday. " : "% want it in your inbox every monday? "}
                     <button type="button" onClick={toggleMail} disabled={mailBusy} className="locus-control">
-                      {mailBusy ? "…" : mail === "yes" ? "stop sending it" : "email it to me"}
+                      {mailBusy ? <Rose /> : mail === "yes" ? "stop sending it" : "email it to me"}
                     </button>
                   </>
                 )}
@@ -364,7 +365,7 @@ function Content() {
 
 export default function GazettePage() {
   return (
-    <Suspense fallback={<main className="flex-1 bg-ink" />}>
+    <Suspense fallback={<main className="flex-1 bg-ink text-paper"><Rose size="page" className="mt-24" /></main>}>
       <Content />
     </Suspense>
   );

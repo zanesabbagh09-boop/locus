@@ -12,6 +12,7 @@ import { ERROR, HINT, INPUT, LABEL, PRIMARY } from "@/components/panelUi";
 import { createClient } from "@/lib/supabase/client";
 import { getPublicationsByIds, type PublicationSummary } from "@/lib/publications";
 import { LIST_LIMITS, listReadingLists, startReadingList, type ReadingList } from "@/lib/social/lists";
+import Rose from "@/components/Rose";
 
 // \lists: every reading list. A list is a syllabus: papers on locus in the order they should be read, each
 // with a line on why it's there. Anyone signed in can make one. On the map of everything, a list is a vine.
@@ -91,7 +92,7 @@ export default function ListsPage() {
             </label>
             {error && <p className={`mt-2 ${ERROR}`}>{error}</p>}
             <button type="submit" disabled={busy || title.trim().length < 3} className={`mt-4 ${PRIMARY}`}>
-              {busy ? "starting…" : "start the list"}
+              {busy ? <><Rose label={null} /> starting</> : "start the list"}
             </button>
             <p className={`mt-3 ${HINT}`}>% then add papers from their pages (&quot;+ reading list&quot;), or by link on the list itself.</p>
           </form>
@@ -122,7 +123,7 @@ export default function ListsPage() {
                     <ol className="mt-3 flex flex-col gap-0.5 font-mono text-[12px] text-muted">
                       {list.paperIds.slice(0, 3).map((id, i) => (
                         <li key={id} className="truncate">
-                          {i + 1}. {papers[id] ? <MathText inline text={papers[id].title || "Untitled"} /> : "…"}
+                          {i + 1}. {papers[id] ? <MathText inline text={papers[id].title || "Untitled"} /> : <Rose />}
                         </li>
                       ))}
                       {list.paperIds.length > 3 && <li className="text-muted">and {list.paperIds.length - 3} more</li>}

@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import type { PDFDocumentProxy } from "pdfjs-dist";
+import Rose from "@/components/Rose";
 
 // \present: a paper as a talk. One page fills the screen at a time, close up (half a page per step, big enough
 // to read from the back of a room) or whole. → and space step forward, ← back, ↓ and ↑ jump between sections.
@@ -295,7 +296,7 @@ export default function PaperPresent({
           {mmss(elapsed)}
         </span>
         <span className="tabular-nums">
-          {page} / {count || "…"}
+          {page} / {count || <Rose />}
         </span>
         {following ? (
           <span className="text-[#839496]">following the host</span>

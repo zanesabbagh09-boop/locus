@@ -21,6 +21,7 @@ import { FIELDS, fieldColor } from "@/lib/fields";
 import { listCredences, median, setCredence, type Credence } from "@/lib/social/credence";
 import { listProblems, poseProblem, settleProblem, slugFromLink, withdrawProblem, PROBLEM_COLORS, type Problem, type ProblemStatus } from "@/lib/social/problems";
 import { hueVar } from "@/lib/locus/dayColor";
+import Rose from "@/components/Rose";
 
 // \problems: the wall of open problems. A problem is an idea its author has posed as one: it has a number
 // (given once), a status stamped on it, and, once someone settles it, the paper that did and who wrote it.
@@ -230,7 +231,7 @@ function ProblemBox({
               />
               <div className="flex flex-wrap items-center gap-3">
                 <button type="button" onClick={settle} disabled={busy || !link.trim()} className={PRIMARY}>
-                  {busy ? "checking…" : "settle it ∎"}
+                  {busy ? <><Rose label={null} /> checking</> : "settle it ∎"}
                 </button>
                 <button type="button" onClick={() => setSettling(false)} className="locus-control">
                   cancel
@@ -359,7 +360,7 @@ function Composer({ onPosed }: { onPosed: (p: Problem, idea: Idea) => void }) {
           {clipped ? `% cut at ${IDEA_MAX_LENGTH} characters` : `${left} left`}
         </span>
         <button type="button" onClick={pose} disabled={busy || !body.trim()} className={`ml-auto ${PRIMARY}`}>
-          {busy ? "posing…" : "pose it"}
+          {busy ? <><Rose label={null} /> posing</> : "pose it"}
         </button>
         <button type="button" onClick={() => setOpen(false)} className="locus-control">
           cancel

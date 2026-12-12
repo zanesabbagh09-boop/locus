@@ -4,7 +4,6 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import SiteHeader from "@/components/SiteHeader";
-import LocusMark from "@/components/LocusMark";
 import MathText from "@/components/MathText";
 import LoadError from "@/components/LoadError";
 import { FIELDS, fieldColor, fieldHex } from "@/lib/fields";
@@ -12,6 +11,7 @@ import { useFieldColors } from "@/lib/fieldColors";
 import { useTheme } from "@/lib/useTheme";
 import { builtOn, familyOf, loadRiver, riverFromLocus, type River } from "@/lib/locus/river";
 import ViewSwitch from "./ViewSwitch";
+import Waiting from "@/components/Waiting";
 
 // \locus, the river view (/locus?view=river): every paper on locus along time (months, left to right) and across the
 // fields (a band each). A line runs from each paper to every paper it built on, in the newer one's field color, and a
@@ -289,12 +289,7 @@ export default function RiverView() {
 
         {failed && <LoadError what="the river" onRetry={() => (setFailed(false), setAttempt((n) => n + 1))} className="mt-10 max-w-md" />}
         {!failed && !river && (
-          <div className="mt-16 flex items-center gap-3">
-            <LocusMark size={22} className="animate-[spin_5s_linear_infinite] text-accent" />
-            <p role="status" className="font-mono text-[12px] text-muted">
-              % following the river…
-            </p>
-          </div>
+          <Waiting className="mt-16">% following the river…</Waiting>
         )}
 
         {river && (

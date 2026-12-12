@@ -6,6 +6,7 @@ import { openForPreview } from "@/lib/pdf/preview";
 import PageMargin, { type MarginActions } from "@/components/MarginNotes";
 import OneTimeHint from "@/components/OneTimeHint";
 import { addMarginNote, deleteMarginNote, listMarginNotes, type MarginNote } from "@/lib/social/margin";
+import Rose from "@/components/Rose";
 
 // The paper, as part of the page. Its pages flow down the reading page like any other content: scrolling
 // the page scrolls the paper, with no box to scroll inside. A bar follows you down it (which page you're on,
@@ -403,7 +404,7 @@ export default function PaperPages({
               }}
               className="h-7 w-10 border border-rule bg-transparent text-center text-[12.5px] text-paper outline-none focus:border-accent"
             />
-            <span className="text-muted">/ {count || "…"}</span>
+            <span className="text-muted">/ {count || <Rose />}</span>
           </label>
           <span aria-hidden="true" className="mx-1 h-5 w-px shrink-0 bg-rule" />
           <button type="button" className={TOOL} disabled={zi <= 0} onClick={() => setZoom(ZOOMS[zi - 1])} aria-label="Zoom out" title="Zoom out">
@@ -461,7 +462,9 @@ export default function PaperPages({
               </a>
             </p>
           ) : !doc || fit === 0 ? (
-            <div aria-hidden="true" className="mx-auto mb-6 aspect-[8.5/11] w-full max-w-[820px] animate-pulse bg-panel" />
+            <div className="mx-auto mb-6 flex aspect-[8.5/11] w-full max-w-[820px] items-center justify-center bg-panel text-paper">
+              <Rose size="page" pad={false} label="loading the paper" />
+            </div>
           ) : (
             sizes.map((size, i) => <PageView key={i} doc={doc} n={i + 1} size={size} width={width} onSize={fixSize} notes={notesByPage.get(i + 1) ?? NO_NOTES} margin={marginActions} />)
           )}

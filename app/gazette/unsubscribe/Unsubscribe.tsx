@@ -6,6 +6,7 @@ import { useSearchParams } from "next/navigation";
 import SiteHeader from "@/components/SiteHeader";
 import { ERROR, HINT, PRIMARY } from "@/components/panelUi";
 import { unsubscribeByToken } from "@/lib/social/gazetteMail";
+import Rose from "@/components/Rose";
 
 // It asks before it does it: mail programs open links by themselves to check them, and that shouldn't
 // take anyone off the list.
@@ -27,7 +28,7 @@ function Content() {
         <>
           <p className="mt-5 text-[19px] leading-8 text-soft">The Locus Gazette won&apos;t be emailed to you any more. It&apos;s still on the site every week.</p>
           <button type="button" className={`mt-6 ${PRIMARY}`} disabled={state === "busy" || !token} onClick={stop}>
-            {state === "busy" ? "stopping…" : "stop sending it"}
+            {state === "busy" ? <><Rose label={null} /> stopping</> : "stop sending it"}
           </button>
           {state === "failed" && <p className={`mt-3 ${ERROR}`}>That didn&apos;t work. Try again in a moment.</p>}
           {!token && <p className={`mt-3 ${HINT}`}>% this link is missing its key. use the one at the bottom of a gazette email.</p>}
@@ -48,7 +49,7 @@ export default function Unsubscribe() {
   return (
     <main className="flex-1 bg-ink text-paper">
       <SiteHeader />
-      <Suspense fallback={null}>
+      <Suspense fallback={<Rose size="page" className="mt-16" />}>
         <Content />
       </Suspense>
     </main>

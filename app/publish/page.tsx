@@ -11,6 +11,7 @@ import { postIdea, IDEA_MAX_LENGTH, type Idea } from "@/lib/ideas";
 import { documentStore, type TheoremDocument } from "@/lib/documents";
 import { getPublishedSlugsByDocument } from "@/lib/publications";
 import { FIELDS, fieldColor } from "@/lib/fields";
+import Rose from "@/components/Rose";
 
 // Publishing: an idea, written right here, or a paper, written in the editor.
 // Two boxes say which is which. Under them the idea is written with
@@ -246,7 +247,7 @@ export default function PublishPage() {
                     </Link>
                   ) : (
                     <button type="button" onClick={share} disabled={posting || next !== null || !signedIn} className={PRIMARY}>
-                      {posting ? "sharing…" : "share idea"}
+                      {posting ? <><Rose label={null} /> sharing</> : "share idea"}
                     </button>
                   )}
                   {next ? <span className={HINT}>next: {next}</span> : signedIn === false ? <span className={HINT}>% it&apos;s kept in this browser while you sign in</span> : <span className={`${HINT} max-md:hidden`}>⌘↵ shares it</span>}

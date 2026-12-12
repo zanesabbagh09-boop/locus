@@ -7,6 +7,7 @@ import { NEW_COVER, type Cover, type CoverLayout } from "@/lib/cover/cover";
 import { FRAGMENT_FONTS } from "@/lib/latex/fragmentFonts";
 import { uploadImage } from "@/lib/images/store";
 import { TEXT_SWATCHES } from "@/lib/design/options";
+import Rose from "@/components/Rose";
 
 const LAYOUTS: { value: CoverLayout; label: string }[] = [
   { value: "classic", label: "classic" },
@@ -111,7 +112,7 @@ function Picture({ label, name, documentId, round = false, onPick }: { label: st
       <span className={LABEL}>{label}</span>
       <div className="flex flex-wrap items-center gap-3">
         <button type="button" disabled={busy} onClick={() => input.current?.click()} className="border border-rule px-3 py-1.5 font-mono text-[12.5px] lowercase text-soft transition-colors hover:border-accent hover:text-accent disabled:opacity-40">
-          {busy ? "uploading…" : name ? "replace" : "upload"}
+          {busy ? <><Rose label={null} /> uploading</> : name ? "replace" : "upload"}
         </button>
         {name && (
           <>

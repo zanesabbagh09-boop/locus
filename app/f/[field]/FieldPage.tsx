@@ -14,6 +14,7 @@ import Waiting from "@/components/Waiting";
 import { PROBLEM_COLORS } from "@/lib/social/problems";
 import { hueVar } from "@/lib/locus/dayColor";
 import { FEATURES } from "@/lib/features";
+import Rose from "@/components/Rose";
 
 // A field's own page (/f/mathematics): what's been published in
 // it (the most upvoted, the newest); its open problems; its journals and who edits them; who writes in it.
@@ -238,7 +239,7 @@ function Content({ data }: { data: LocusData | null | undefined }) {
 
 export default function FieldPage({ data }: { data: LocusData | null | undefined }) {
   return (
-    <Suspense fallback={<main className="flex-1 bg-ink" />}>
+    <Suspense fallback={<main className="flex-1 bg-ink text-paper"><Rose size="page" className="mt-24" /></main>}>
       <Content data={data} />
     </Suspense>
   );

@@ -2,6 +2,7 @@
 
 import { useSyncExternalStore } from "react";
 import { downloadLine, getEngineStatus, subscribeEngineStatus, type EngineStatus } from "@/lib/compiler/engineStatus";
+import Rose from "@/components/Rose";
 
 const IDLE: EngineStatus = { phase: "idle" };
 
@@ -19,13 +20,15 @@ export function engineWords(status: EngineStatus, compiling: boolean): string | 
   return compiling ? "typesetting" : null;
 }
 
-// The same line, and when the download failed, a way to try again.
-export default function EngineLine({ compiling, onRetry, className = "" }: { compiling: boolean; onRetry: () => void; className?: string }) {
+// The same line, the rose beside it while it works (rose={false} where a big one is already showing), and when
+// the download failed, a way to try again.
+export default function EngineLine({ compiling, onRetry, className = "", rose = true }: { compiling: boolean; onRetry: () => void; className?: string; rose?: boolean }) {
   const status = useEngineStatus();
   const words = engineWords(status, compiling);
   if (!words) return null;
   return (
     <span role="status" className={`tabular-nums ${status.phase === "failed" ? "text-error" : ""} ${className}`}>
+      {rose && status.phase !== "failed" && <Rose label={null} className="mr-2" />}
       {words}
       {status.phase === "failed" && (
         <>
