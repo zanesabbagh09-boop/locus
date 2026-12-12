@@ -1,4 +1,6 @@
 import type { Metadata } from "next";
+import { Suspense } from "react";
+import { familySnapshot } from "@/lib/locus/server";
 import TreePage from "./TreePage";
 import DynamicMarker from "@/components/DynamicMarker";
 import { getPaper } from "@/lib/publications/server";
@@ -12,11 +14,19 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   return { title: `family tree, ${title}`, description: `What ${title} stands on, and what has grown from it, on locus.`, alternates: { canonical: `/p/${slug}/tree` } };
 }
 
-export default function Page() {
+// The paper and its relatives are read on the server (lib/locus/server.ts), a query or two per generation. Until
+// they're in, the page says they're coming.
+export default function Page({ params }: { params: Promise<{ slug: string }> }) {
   return (
     <>
-      <TreePage />
+      <Suspense fallback={<TreePage data={undefined} />}>
+        <Family params={params} />
+      </Suspense>
       <DynamicMarker />
     </>
   );
+}
+
+async function Family({ params }: { params: Promise<{ slug: string }> }) {
+  return <TreePage data={await familySnapshot((await params).slug)} />;
 }

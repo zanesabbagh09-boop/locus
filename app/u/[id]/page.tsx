@@ -1,4 +1,6 @@
 import type { Metadata } from "next";
+import { Suspense } from "react";
+import { personSnapshot } from "@/lib/locus/server";
 import ProfilePage from "./ProfilePage";
 import DynamicMarker from "@/components/DynamicMarker";
 import { getAuthor } from "@/lib/publications/server";
@@ -30,11 +32,21 @@ export async function generateMetadata({ params }: PageProps<"/u/[id]">): Promis
   };
 }
 
-export default function Page() {
+// Who they are and what they've made is read on the server (lib/locus/server.ts), just theirs; until it's in,
+// the page says it's coming. (Their followers, journals and writing sittings, and whether it's you, are read in the browser.)
+export default function Page({ params }: PageProps<"/u/[id]">) {
   return (
     <>
-      <ProfilePage />
+      <Suspense fallback={<ProfilePage person={undefined} />}>
+        <Person params={params} />
+      </Suspense>
       <DynamicMarker />
     </>
   );
+}
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+async function Person({ params }: Pick<PageProps<"/u/[id]">, "params">) {
+  const { id } = await params;
+  return <ProfilePage person={UUID.test(id) ? await personSnapshot(id) : null} />;
 }

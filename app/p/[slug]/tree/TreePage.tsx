@@ -1,13 +1,13 @@
 "use client";
 
-import { Suspense, useEffect, useMemo, useState } from "react";
+import { Suspense, useMemo } from "react";
 import Link from "next/link";
-import { useParams } from "next/navigation";
+import { useParams, useRouter } from "next/navigation";
 import SiteHeader from "@/components/SiteHeader";
 import SiteFooter from "@/components/SiteFooter";
 import MathText from "@/components/MathText";
 import { HINT } from "@/components/panelUi";
-import { loadLocus, type LocusData } from "@/lib/locus/data";
+import type { LocusData } from "@/lib/locus/data";
 import LoadError from "@/components/LoadError";
 import Waiting from "@/components/Waiting";
 import { familyTree, type Kin } from "@/lib/locus/lineage";
@@ -37,23 +37,11 @@ function Card({ kin, x, y, self }: { kin: Kin; x: number; y: number; self?: bool
   );
 }
 
-function Content() {
+// data: this paper and its relatives, read on the server (lib/locus/server.ts). undefined: on its way. null: couldn't be read.
+function Content({ data }: { data: LocusData | null | undefined }) {
   const { slug } = useParams<{ slug: string }>();
-  const [data, setData] = useState<LocusData | null | undefined>(undefined); // undefined: loading. null: couldn't be read
-  const [attempt, setAttempt] = useState(0);
-  useEffect(() => {
-    let cancelled = false;
-    loadLocus(attempt > 0)
-      .then((d) => !cancelled && setData(d))
-      .catch(() => !cancelled && setData(null));
-    return () => {
-      cancelled = true;
-    };
-  }, [attempt]);
-  const retry = () => {
-    setData(undefined);
-    setAttempt((n) => n + 1);
-  };
+  const router = useRouter();
+  const retry = () => router.refresh();
   const tree = useMemo(() => (data ? familyTree(data, slug) : null), [data, slug]);
   // Where every card goes: the oldest ancestors on the top row, the paper in the middle, its youngest descendants at the bottom.
   const plan = useMemo(() => {
@@ -98,7 +86,7 @@ function Content() {
               <Link href={tree.self.href} className="text-accent underline-offset-4 hover:underline">
                 ← the paper
               </Link>
-              <Link href={`/locus?at=${encodeURIComponent(tree.self.key)}&stars=1`} className="text-accent underline-offset-4 hover:underline">
+              <Link prefetch={false} href={`/locus?at=${encodeURIComponent(tree.self.key)}&stars=1`} className="text-accent underline-offset-4 hover:underline">
                 its constellation on \locus
               </Link>
             </p>
@@ -129,10 +117,10 @@ function Content() {
   );
 }
 
-export default function TreePage() {
+export default function TreePage({ data }: { data: LocusData | null | undefined }) {
   return (
     <Suspense fallback={<main className="min-h-screen bg-ink" />}>
-      <Content />
+      <Content data={data} />
     </Suspense>
   );
 }

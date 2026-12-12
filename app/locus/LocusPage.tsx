@@ -13,7 +13,7 @@ import { FIELDS, fieldColor, fieldFromSlug, fieldHex, fieldSlug } from "@/lib/fi
 import { dayInk } from "@/lib/locus/dayColor";
 import { useTheme } from "@/lib/useTheme";
 import { crestOf } from "@/lib/profile/crest";
-import { loadLocus, type LocusData } from "@/lib/locus/data";
+import type { LocusData } from "@/lib/locus/data";
 import LoadError from "@/components/LoadError";
 import { buildLocus, colorize, COLOR_BY, FORM, KINDS, SHOWN_KINDS, LAYOUTS, PLACES, THREAD, type ColorBy, type Entity, type Kind, type Layout } from "@/lib/locus/build";
 import { constellationName, constellationOf, pathBetween } from "@/lib/locus/graph";
@@ -23,7 +23,7 @@ import { FEATURES } from "@/lib/features";
 import { onPulse, type Pulse } from "@/lib/social/pulse";
 import { texToPlain } from "@/lib/tex/plain";
 import { useFieldColors } from "@/lib/fieldColors";
-import { useSearchParams } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import ViewSwitch from "./ViewSwitch";
 import GardenView from "./GardenView";
 import RiverView from "./RiverView";
@@ -66,7 +66,8 @@ function pulseLine(p: Pulse, e: Entity | undefined): string {
 }
 
 // \locus, the plant view (the default). The page below picks it or the garden (GardenView) from ?view.
-function PlantView() {
+function PlantView({ snapshot }: { snapshot: LocusData | null }) {
+  const router = useRouter();
   const day = useTheme() === "white";
   const dot = (color: string) => (day ? dayInk(color) : color); // the legend's dots, as the map draws them
   const [loaded, setLoaded] = useState<{ data: LocusData; at: number; detail: number; demo?: number; started?: number } | null>(null); // demo: made-up, in development (?demo=<papers>)
@@ -97,7 +98,6 @@ function PlantView() {
   const [copied, setCopied] = useState(false);
   const map = useRef<LocusHandle>(null);
 
-  const [attempt, setAttempt] = useState(0);
   useEffect(() => {
     let cancelled = false;
     createClient()
@@ -124,13 +124,19 @@ function PlantView() {
         cancelled = true;
       };
     }
-    loadLocus(attempt > 0)
-      .then((data) => !cancelled && setLoaded({ data, at: clock(), detail }))
-      .catch(() => !cancelled && setFailed(true));
+    // The map as the server keeps it (lib/locus/server.ts): it came with the page, so it's drawn at once. A fresh
+    // one (router.refresh(), after something new is published) replaces it.
+    const frame = requestAnimationFrame(() => {
+      if (cancelled) return;
+      if (!snapshot) return setFailed(true);
+      setFailed(false);
+      setLoaded((was) => ({ data: snapshot, at: clock(), detail: was?.detail ?? detail }));
+    });
     return () => {
       cancelled = true;
+      cancelAnimationFrame(frame);
     };
-  }, [attempt]);
+  }, [snapshot]);
   const hues = useFieldColors(); // someone's own field colors: the plant is built again in them
   const model = useMemo(() => (loaded ? buildLocus(loaded.data, loaded.at, { detail: loaded.detail }) : null), [loaded, hues]); // eslint-disable-line react-hooks/exhaustive-deps
   const colors = useMemo(() => (model ? colorize(model, colorBy) : new Float32Array(0)), [model, colorBy]);
@@ -198,7 +204,7 @@ function PlantView() {
     if (!born || !model) return;
     if (bornI === undefined) {
       if (bornTries.current++ >= 3) return;
-      const again = window.setTimeout(() => loadLocus(true).then((data) => setLoaded((was) => (was ? { ...was, data, at: clock() } : was)), () => {}), 1500);
+      const again = window.setTimeout(() => router.refresh(), 1500); // (the server's copy was dropped when it was published: this reads the new one)
       return () => window.clearTimeout(again);
     }
     const first = requestAnimationFrame(() => {
@@ -210,7 +216,7 @@ function PlantView() {
       cancelAnimationFrame(first);
       sparks.forEach((t) => window.clearTimeout(t));
     };
-  }, [born, model, bornI, bornColor]);
+  }, [born, model, bornI, bornColor, router]);
   const readingPaper = reading && loaded ? loaded.data.papers.find((p) => `paper:${p.id}` === reading) : undefined;
 
   // What the search finds.
@@ -337,13 +343,10 @@ function PlantView() {
       if (e || !id || pulse.kind === "candle" || clock() - lastRead.current < 20_000) return show(pulse, e);
       lastRead.current = clock();
       waiting.current.push(pulse);
-      window.setTimeout(
-        () =>
-          loadLocus(true)
-            .then((data) => setLoaded({ data, at: clock(), detail: loaded.detail }))
-            .catch(() => waiting.current.splice(0).forEach((p) => show(p, undefined))),
-        1500, // (give the new thing a moment to be readable)
-      );
+      // the server's copy was dropped when the new thing was made (app/actions/site.ts): read the fresh one, which
+      // every open map shares. (If it hasn't come in a few seconds, say what happened anyway.)
+      window.setTimeout(() => router.refresh(), 1500);
+      window.setTimeout(() => waiting.current.splice(0).forEach((p) => show(p, undefined)), 8000);
     };
   });
   useEffect(() => {
@@ -437,7 +440,7 @@ function PlantView() {
                 what="the map"
                 onRetry={() => {
                   setFailed(false);
-                  setAttempt((n) => n + 1);
+                  router.refresh();
                 }}
                 className="mx-6 max-w-md"
               />
@@ -863,7 +866,7 @@ function PlantView() {
 
 // /locus shows the plant; /locus?view=garden the garden and /locus?view=river the river. (Read from the address, so
 // links between them, and Back, just work.)
-export default function LocusPage() {
+export default function LocusPage({ snapshot }: { snapshot: LocusData | null }) {
   const view = useSearchParams().get("view");
-  return view === "garden" ? <GardenView /> : view === "river" ? <RiverView /> : <PlantView />;
+  return view === "garden" ? <GardenView snapshot={snapshot} /> : view === "river" ? <RiverView /> : <PlantView snapshot={snapshot} />;
 }

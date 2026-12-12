@@ -46,7 +46,7 @@ export default function Ceremony({ no, status, statement, poser, solver, paper, 
           % both names are in the book now, and its bulb on the map has opened.
         </p>
         <p className="locus-fade mt-8 flex flex-wrap items-center justify-center gap-3 font-mono text-[13px]" style={late(3.8)}>
-          <Link href={`/locus?at=problem:${no}`} className="border border-[#ffc53d] bg-[#ffc53d] px-4 py-2 lowercase text-black transition-colors hover:bg-transparent hover:text-[#ffc53d]">
+          <Link prefetch={false} href={`/locus?at=problem:${no}`} className="border border-[#ffc53d] bg-[#ffc53d] px-4 py-2 lowercase text-black transition-colors hover:bg-transparent hover:text-[#ffc53d]">
             find it on \locus
           </Link>
           <Link href="/book#settled" className="border border-[#586e75] px-4 py-2 lowercase text-[#eee8d5] transition-colors hover:border-[#ffc53d] hover:text-[#ffc53d]">

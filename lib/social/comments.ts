@@ -1,5 +1,6 @@
 // Discussion under papers and ideas. One level of replies (reply_to), like Substack.
 import { createClient } from "@/lib/supabase/client";
+import { knownMissing, noFunction, rememberMissing } from "@/lib/supabase/missing";
 import { sendPulse } from "@/lib/social/pulse";
 import { postKey, type PostKind } from "@/lib/social/endorse";
 
@@ -22,6 +23,17 @@ export async function commentCountsFor(posts: { kind: PostKind; id: string }[]):
   const out: Record<string, number> = {};
   const ids = [...new Set(posts.map((p) => p.id))].slice(0, 500);
   if (ids.length === 0) return out;
+  // Counted in the database (supabase/migrations/…_page_reads.sql), one row per post.
+  if (!knownMissing("comment_counts")) {
+    const totals = await createClient().rpc("comment_counts", { ids });
+    if (!totals.error) {
+      for (const r of (totals.data ?? []) as { kind: string; target_id: string; n: number }[]) out[postKey(r.kind as PostKind, r.target_id)] = r.n;
+      return out;
+    }
+    if (!noFunction(totals.error)) throw new Error(totals.error.message);
+    rememberMissing("comment_counts");
+  }
+  // The old way (before the migration): every comment row, counted here.
   const { data, error } = await createClient().from("comments").select("kind, target_id").in("target_id", ids).limit(20000);
   if (error) throw new Error(error.message);
   for (const r of data ?? []) {

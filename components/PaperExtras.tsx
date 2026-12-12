@@ -82,7 +82,7 @@ export default function PaperExtras({ paper, me, className = "" }: { paper: { id
       <Link href={`/p/${paper.slug}/tree`} className={LINK} title="What this paper stands on, and what has grown from it">
         {"\\lineage"}: its family tree
       </Link>
-      <Link href={`/locus?on=${isoDay(paper.publishedAt)}&at=paper:${paper.id}`} className={LINK} title="The map of everything as it was the day this was published">
+      <Link prefetch={false} href={`/locus?on=${isoDay(paper.publishedAt)}&at=paper:${paper.id}`} className={LINK} title="The map of everything as it was the day this was published">
         the locus that day
       </Link>
       {on.length > 0 && (

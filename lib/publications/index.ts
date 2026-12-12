@@ -8,6 +8,7 @@ import type { PaperOrigin } from "@/lib/documents/types";
 import { sanitizeFragments, type Fragment } from "./fragments";
 import { SITE_URL } from "@/lib/site";
 import { knownMissing, rememberMissing } from "@/lib/supabase/missing";
+import { markStale } from "@/lib/locus/stale";
 import { recordVersion } from "./versions";
 import { MAX_PHOTOS, PHOTO_BUCKET, captionFor, sanitizePhotos, type Photo, type StoredPhoto } from "./photos";
 import { referencedImages } from "@/lib/images/figure";
@@ -225,8 +226,37 @@ export async function listPublications(field?: string, before?: number): Promise
 }
 
 // One author's papers, newest first.
-export async function listPublicationsBy(authorId: string): Promise<PublicationSummary[]> {
-  const { data, error } = await createClient().from("publications").select(SUMMARY_COLUMNS).eq("author_id", authorId).order("published_at", { ascending: false }).limit(100);
+export async function listPublicationsBy(authorId: string, limit = 100): Promise<PublicationSummary[]> {
+  const ask = () => createClient().from("publications").select(withOptional(SUMMARY_COLUMNS)).eq("author_id", authorId).order("published_at", { ascending: false }).limit(limit);
+  let { data, error } = await ask();
+  while (dropMissing(error)) ({ data, error } = await ask());
+  if (error) throw error;
+  return ((data ?? []) as Row[]).map(toSummary);
+}
+
+// One field's papers, newest first, a page at a time (before: published before this moment). "Other" is
+// every paper whose field isn't one of the named ones, as the field pages have always counted it.
+export async function listPublicationsInField(field: string, named: readonly string[], before?: number): Promise<PublicationSummary[]> {
+  const ask = () => {
+    let query = createClient().from("publications").select(withOptional(SUMMARY_COLUMNS)).order("published_at", { ascending: false }).limit(PUBLICATIONS_PAGE);
+    // (no field at all counts as Other too: "not in" alone would leave those out)
+    query = field === "Other" ? query.or(`field.is.null,field.not.in.(${named.filter((f) => f !== "Other").map((f) => `"${f}"`).join(",")})`) : query.eq("field", field);
+    if (before) query = query.lt("published_at", new Date(before).toISOString());
+    return query;
+  };
+  let { data, error } = await ask();
+  while (dropMissing(error)) ({ data, error } = await ask());
+  if (error) throw error;
+  return ((data ?? []) as Row[]).map(toSummary);
+}
+
+// Papers by slug (a paper's family: what it cites). Ones that are gone are simply missing.
+export async function listPublicationsBySlugs(slugs: string[]): Promise<PublicationSummary[]> {
+  const unique = [...new Set(slugs)].slice(0, 200);
+  if (unique.length === 0) return [];
+  const ask = () => createClient().from("publications").select(withOptional(SUMMARY_COLUMNS)).in("slug", unique);
+  let { data, error } = await ask();
+  while (dropMissing(error)) ({ data, error } = await ask());
   if (error) throw error;
   return ((data ?? []) as Row[]).map(toSummary);
 }
@@ -355,6 +385,32 @@ export async function listCitations(): Promise<Record<string, string[]>> {
     return {};
   }
   return Object.fromEntries(((data ?? []) as { slug: string; cites: string[] | null }[]).map((r) => [r.slug, r.cites ?? []]));
+}
+// What each of these papers cites: { slug: [the slugs it cites] }.
+export async function citesOf(slugs: string[]): Promise<Record<string, string[]>> {
+  const unique = [...new Set(slugs)].slice(0, 200);
+  if (!citesColumn || knownMissing("cites") || unique.length === 0) return {};
+  const { data, error } = await createClient().from("publications").select("slug, cites").in("slug", unique);
+  if (error) {
+    citesColumn = false;
+    rememberMissing("cites");
+    return {};
+  }
+  return Object.fromEntries(((data ?? []) as { slug: string; cites: string[] | null }[]).map((r) => [r.slug, r.cites ?? []]));
+}
+// The papers that cite any of these, each with everything it cites (newest first, at most `limit`).
+export async function listPublicationsCiting(slugs: string[], limit = 200): Promise<{ paper: PublicationSummary; cites: string[] }[]> {
+  const unique = [...new Set(slugs)].slice(0, 200);
+  if (!citesColumn || knownMissing("cites") || unique.length === 0) return [];
+  const ask = () => createClient().from("publications").select(`${withOptional(SUMMARY_COLUMNS)}, cites`).overlaps("cites", unique).order("published_at", { ascending: false }).limit(limit);
+  let { data, error } = await ask();
+  while (dropMissing(error)) ({ data, error } = await ask());
+  if (error) {
+    citesColumn = false;
+    rememberMissing("cites");
+    return [];
+  }
+  return ((data ?? []) as Row[]).map((row) => ({ paper: toSummary(row), cites: (row.cites as string[] | null) ?? [] }));
 }
 // How many papers cite each of these: { slug: count }.
 export async function citationCounts(slugs: string[]): Promise<Record<string, number>> {
@@ -495,6 +551,7 @@ export async function unpublish(publication: Publication): Promise<void> {
   }
   const { error } = await supabase.from("publications").delete().eq("id", publication.id);
   if (error) throw error;
+  markStale(); // (it's gone from \locus, its field and its author's page)
 }
 // Which of my drafts are published? One query for the whole library: documentId → slug.
 export async function getPublishedSlugsByDocument(): Promise<Map<string, string>> {

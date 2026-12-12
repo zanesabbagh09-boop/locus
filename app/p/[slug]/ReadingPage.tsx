@@ -497,7 +497,7 @@ function Paper({
         >
           {embedCopied ? "snippet copied ✓" : "embed </>"}
         </button>
-        <Link href={`/locus?at=paper:${p.id}`} title="Where this paper sits on the map of everything" className="font-mono text-[12px] text-muted underline-offset-4 transition-colors hover:text-paper hover:underline">
+        <Link prefetch={false} href={`/locus?at=paper:${p.id}`} title="Where this paper sits on the map of everything" className="font-mono text-[12px] text-muted underline-offset-4 transition-colors hover:text-paper hover:underline">
           find it on {"\\locus"}
         </Link>
       </div>

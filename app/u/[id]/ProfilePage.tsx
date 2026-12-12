@@ -1,8 +1,10 @@
 "use client";
 
-import { Suspense, useEffect, useState, type CSSProperties, type ReactNode } from "react";
+import { Suspense, useEffect, useMemo, useState, type CSSProperties, type ReactNode } from "react";
 import Link from "next/link";
-import { useParams } from "next/navigation";
+import { useParams, useRouter } from "next/navigation";
+import LoadError from "@/components/LoadError";
+import type { PersonSnapshot } from "@/lib/locus/server";
 import SiteHeader from "@/components/SiteHeader";
 import SiteFooter from "@/components/SiteFooter";
 import Avatar from "@/components/Avatar";
@@ -18,11 +20,10 @@ import { journalsEditedBy, type Journal } from "@/lib/social/journals";
 import { listSessions, localSessions, type WritingSession } from "@/lib/social/sessions";
 import { BUTTON, HINT } from "@/components/panelUi";
 import { FIELDS, fieldColor } from "@/lib/fields";
-import { citationCounts, listPublications, type PublicationSummary } from "@/lib/publications";
-import { listIdeas, type Idea } from "@/lib/ideas";
-import { getPublicProfile, profilesFor, type ProfileDetails, type PublicProfile } from "@/lib/profile/avatar";
-import { commentCountsFor } from "@/lib/social/comments";
-import { endorsementsFor, postKey } from "@/lib/social/endorse";
+import { citationCounts, type PublicationSummary } from "@/lib/publications";
+import type { Idea } from "@/lib/ideas";
+import { profilesFor, type ProfileDetails, type PublicProfile } from "@/lib/profile/avatar";
+import { postKey } from "@/lib/social/endorse";
 import { listFollowers, listFollowing } from "@/lib/social/follow";
 import { createClient } from "@/lib/supabase/client";
 import { FEATURES } from "@/lib/features";
@@ -86,12 +87,25 @@ function People({ ids }: { ids: string[] | null }) {
   );
 }
 
-function ProfileContent() {
+// person: who they are and what they've made, read on the server (lib/locus/server.ts). undefined: on its way.
+// null: no one here. "failed": the database didn't answer.
+function ProfileContent({ person }: { person: PersonSnapshot | null | "failed" | undefined }) {
   const { id } = useParams<{ id: string }>();
-  const [loaded, setData] = useState<Loaded | null | undefined>(undefined); // undefined = loading, null = no one here
+  const router = useRouter();
+  const loaded = useMemo<Loaded | null | undefined | "failed">(() => {
+    if (person === undefined || person === null || person === "failed") return person;
+    const { profile, papers, ideas, builtOn, votes, talk } = person;
+    const name = profile.name || papers[0]?.authorName || ideas[0]?.authorName || "";
+    return { name: name || "Anonymous", bio: profile.bio, avatarUrl: profile.avatarUrl, details: profile, papers, ideas, titles: new Map([...builtOn, ...papers].map((p) => [p.id, p])), votes, talk };
+  }, [person]);
   const valid = UUID.test(id);
-  const data = valid ? loaded : null; // not a real id: no one here (and the database isn't even asked)
-  const [tab, setTab] = useState<Tab>("papers");
+  const failed = valid && loaded === "failed";
+  const data = valid && loaded !== "failed" ? loaded : failed ? undefined : null; // not a real id: no one here (and the database isn't even asked)
+  const [picked, setTab] = useState<Tab | null>(null);
+  const tab: Tab = picked ?? (data && data.papers.length === 0 && data.ideas.length > 0 ? "ideas" : "papers"); // (someone with only ideas opens on those)
+  useEffect(() => {
+    if (data) markSeen(`person:${id}`);
+  }, [data, id]);
   const [field, setField] = useState<string | null>(null); // the field picked to filter by
     const [sort, setSort] = useState<"newest" | "endorsed">("newest");
   const [me, setMe] = useState<string | null>(null);
@@ -108,23 +122,6 @@ function ProfileContent() {
   useEffect(() => {
     if (!valid) return;
     let cancelled = false;
-    (async () => {
-      const [profile, pubs, allIdeas] = await Promise.all([getPublicProfile(id), listPublications(), listIdeas()]);
-      const papers = pubs.filter((p) => p.authorId === id);
-      const ideas = allIdeas.filter((i) => i.authorId === id);
-      const name = profile.name || papers[0]?.authorName || ideas[0]?.authorName || "";
-      if (!name && !profile.avatarUrl && papers.length === 0 && ideas.length === 0) {
-        if (!cancelled) setData(null);
-        return;
-      }
-      const posts = [...papers.map((p) => ({ kind: "paper" as const, id: p.id })), ...ideas.map((i) => ({ kind: "idea" as const, id: i.id }))];
-      const [states, talk] = await Promise.all([endorsementsFor(posts, null).catch(() => ({})), commentCountsFor(posts).catch(() => ({}))]);
-      const votes = Object.fromEntries(Object.entries(states).map(([k, s]) => [k, s.count]));
-      if (cancelled) return;
-      markSeen(`person:${id}`);
-      setData({ name: name || "Anonymous", bio: profile.bio, avatarUrl: profile.avatarUrl, details: profile, papers, ideas, titles: new Map(pubs.map((p) => [p.id, p])), votes, talk });
-      if (papers.length === 0 && ideas.length > 0) setTab("ideas");
-    })().catch(() => !cancelled && setData(null));
     listFollowers(id)
       .then((l) => !cancelled && setFollowers(l))
       .catch(() => !cancelled && setFollowers([]));
@@ -272,7 +269,8 @@ function ProfileContent() {
     <main className="min-h-screen bg-ink text-paper">
       <SiteHeader active={mine ? "profile" : undefined} />
       <section className="mx-auto max-w-[1180px] px-6 pb-24 pt-12 lg:px-12 lg:pt-16">
-        {data === undefined && <p className={HINT}>% loading the profile…</p>}
+        {data === undefined && !failed && <p className={HINT}>% loading the profile…</p>}
+        {failed && <LoadError what="this profile" onRetry={() => router.refresh()} />}
 
         {data === null && (
           <div>
@@ -312,7 +310,7 @@ function ProfileContent() {
                   <button type="button" onClick={share} className={BUTTON} title="Copy a link to this profile">
                     {copied ? "copied ✓" : "\\share"}
                   </button>
-                  <Link href={`/locus?who=${id}`} className={BUTTON} title="Everything of theirs, lit on the map of everything">
+                  <Link prefetch={false} href={`/locus?who=${id}`} className={BUTTON} title="Everything of theirs, lit on the map of everything">
                     {"\\locus"}
                   </Link>
                   {data.papers.length > 0 && (
@@ -470,10 +468,10 @@ function ProfileContent() {
 }
 
 // The id is only known when someone visits, so the profile waits inside Suspense (required with cacheComponents).
-export default function ProfilePage() {
+export default function ProfilePage({ person }: { person: PersonSnapshot | null | "failed" | undefined }) {
   return (
     <Suspense fallback={<main className="min-h-screen bg-ink" />}>
-      <ProfileContent />
+      <ProfileContent person={person} />
     </Suspense>
   );
 }

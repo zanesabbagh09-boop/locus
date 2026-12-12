@@ -1,15 +1,15 @@
 "use client";
 
-import { Suspense, useEffect, useMemo, useState } from "react";
+import { Suspense, useMemo } from "react";
 import Link from "next/link";
-import { useParams } from "next/navigation";
+import { useParams, useRouter } from "next/navigation";
 import SiteHeader from "@/components/SiteHeader";
 import SiteFooter from "@/components/SiteFooter";
 import CrestMark from "@/components/Crest";
 import MathText from "@/components/MathText";
 import { HINT } from "@/components/panelUi";
 import { FIELDS, fieldColor, fieldFromSlug, fieldSlug } from "@/lib/fields";
-import { loadLocus, type LocusData } from "@/lib/locus/data";
+import type { LocusData } from "@/lib/locus/data";
 import LoadError from "@/components/LoadError";
 import Waiting from "@/components/Waiting";
 import { PROBLEM_COLORS } from "@/lib/social/problems";
@@ -22,24 +22,12 @@ import { FEATURES } from "@/lib/features";
 const day = (ms: number) => new Date(ms).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" }).toLowerCase();
 const H2 = "font-mono text-[13px] text-muted";
 
-function Content() {
+// data: this field's share of the site, read on the server (lib/locus/server.ts). undefined: on its way. null: couldn't be read.
+function Content({ data }: { data: LocusData | null | undefined }) {
   const { field: slug } = useParams<{ field: string }>();
   const field = fieldFromSlug(slug);
-  const [data, setData] = useState<LocusData | null | undefined>(undefined); // undefined: loading. null: couldn't be read
-  const [attempt, setAttempt] = useState(0);
-  useEffect(() => {
-    let cancelled = false;
-    loadLocus(attempt > 0)
-      .then((d) => !cancelled && setData(d))
-      .catch(() => !cancelled && setData(null));
-    return () => {
-      cancelled = true;
-    };
-  }, [attempt]);
-  const retry = () => {
-    setData(undefined);
-    setAttempt((n) => n + 1);
-  };
+  const router = useRouter();
+  const retry = () => router.refresh();
   const view = useMemo(() => {
     if (!data || !field) return null;
     const known = FIELDS as readonly string[];
@@ -94,7 +82,7 @@ function Content() {
           <h1 className="text-5xl leading-none md:text-7xl" style={{ color: fieldColor(field) }}>
             {field}.
           </h1>
-          <Link href={`/locus?field=${slug}`} className="font-mono text-[13px] text-accent underline-offset-4 hover:underline">
+          <Link prefetch={false} href={`/locus?field=${slug}`} className="font-mono text-[13px] text-accent underline-offset-4 hover:underline">
             its petal on \locus
           </Link>
         </div>
@@ -249,10 +237,10 @@ function Content() {
   );
 }
 
-export default function FieldPage() {
+export default function FieldPage({ data }: { data: LocusData | null | undefined }) {
   return (
     <Suspense fallback={<main className="min-h-screen bg-ink" />}>
-      <Content />
+      <Content data={data} />
     </Suspense>
   );
 }

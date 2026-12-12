@@ -1,4 +1,6 @@
+import { revalidateTag } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
+import { SITE_TAG } from "@/lib/locus/tag";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { CONFIRM_DELETE as CONFIRM } from "@/lib/account/delete";
 
@@ -61,5 +63,8 @@ export async function POST(request: Request) {
   const { error: gone } = await admin.auth.admin.deleteUser(user.id);
   if (gone) return say(500, "Your work and files were deleted, but the sign-in itself wasn't. Press delete again to finish.");
   await supabase.auth.signOut().catch(() => {});
+  // Their papers, ideas and page are gone: the readings the server keeps of the site (lib/locus/server.ts) go too.
+  revalidateTag(SITE_TAG, { expire: 0 });
+  revalidateTag(`person:${user.id}`, { expire: 0 });
   return say(200);
 }

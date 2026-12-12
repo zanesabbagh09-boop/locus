@@ -1,4 +1,6 @@
 import type { Metadata } from "next";
+import { Suspense } from "react";
+import { fieldSnapshot } from "@/lib/locus/server";
 import FieldPage from "./FieldPage";
 import DynamicMarker from "@/components/DynamicMarker";
 import { FIELDS, fieldFromSlug, fieldSlug } from "@/lib/fields";
@@ -16,11 +18,20 @@ export function generateStaticParams() {
   return FIELDS.map((f) => ({ field: fieldSlug(f) }));
 }
 
-export default function Page() {
+// The field's papers and ideas are read on the server and kept (lib/locus/server.ts): read again when something
+// is published, changed or deleted, or at the latest an hour on. Until they're in, the page says they're coming.
+export default function Page({ params }: PageProps<"/f/[field]">) {
   return (
     <>
-      <FieldPage />
+      <Suspense fallback={<FieldPage data={undefined} />}>
+        <Field params={params} />
+      </Suspense>
       <DynamicMarker />
     </>
   );
+}
+
+async function Field({ params }: Pick<PageProps<"/f/[field]">, "params">) {
+  const field = fieldFromSlug((await params).field);
+  return <FieldPage data={field ? await fieldSnapshot(field) : null} />;
 }

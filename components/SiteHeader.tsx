@@ -57,7 +57,8 @@ function NavLinks({ active }: { active?: NavKey }) {
           const on = pillar.key === active || pillar.rooms.some((r) => r.key === active) || !!pillar.also?.includes(active as NavKey);
           return (
             <div key={pillar.key}>
-              <Link href={pillar.href} aria-current={!on ? undefined : pillar.rooms.some((r) => r.key === active) ? undefined : pillar.key === active || pillar.rooms.length === 0 ? "page" : "true"} className={`${LINK} ${on ? "text-paper" : "text-muted hover:text-paper"}`}>
+              {/* (\locus isn't fetched ahead: its page carries the whole map, and every page shows this link) */}
+              <Link href={pillar.href} prefetch={pillar.key === "locus" ? false : undefined} aria-current={!on ? undefined : pillar.rooms.some((r) => r.key === active) ? undefined : pillar.key === active || pillar.rooms.length === 0 ? "page" : "true"} className={`${LINK} ${on ? "text-paper" : "text-muted hover:text-paper"}`}>
                 {pillar.label}
               </Link>
               {on && pillar.rooms.length > 0 && (

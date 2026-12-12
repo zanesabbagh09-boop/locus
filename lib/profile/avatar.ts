@@ -2,6 +2,7 @@
 // The path lives in profiles.avatar_path (anyone can read it; only the owner can change it).
 import { createClient } from "@/lib/supabase/client";
 import { safeHttpUrl } from "@/lib/safeUrl";
+import { markStale } from "@/lib/locus/stale";
 
 const BUCKET = "avatars";
 const SIZE = 256;
@@ -65,6 +66,7 @@ export async function setMyAvatar(file: File): Promise<string> {
     throw new Error(error.message);
   }
   if (old?.avatar_path) await supabase.storage.from(BUCKET).remove([old.avatar_path]); // best effort
+  markStale(); // (their page, and wherever their picture shows, is read again)
   return avatarUrl(path);
 }
 
@@ -74,6 +76,7 @@ export async function removeMyAvatar() {
   const { data: old } = await supabase.from("profiles").select("avatar_path").eq("id", id).maybeSingle();
   const { error } = await supabase.from("profiles").upsert({ id, avatar_path: null, updated_at: new Date().toISOString() });
   if (error) throw new Error(error.message);
+  markStale();
   if (old?.avatar_path) await supabase.storage.from(BUCKET).remove([old.avatar_path]);
 }
 
@@ -103,6 +106,7 @@ export async function setMyName(name: string) {
   const clean = name.trim().slice(0, 60);
   const { error } = await createClient().from("profiles").upsert({ id, display_name: clean || null, updated_at: new Date().toISOString() });
   if (error) throw new Error(error.message);
+  markStale();
 }
 
 // Names and photos for many people in one query (comment threads). id → profile.
@@ -153,6 +157,7 @@ export async function setMyDetails(details: ProfileDetails) {
     .from("profiles")
     .upsert({ id, affiliation: d.affiliation || null, location: d.location || null, website: d.website || null, orcid: d.orcid || null, updated_at: new Date().toISOString() });
   if (error) throw new Error(/column|schema/i.test(error.message) ? "The database doesn't have these profile fields yet (see lib/profile/avatar.ts for the one line of SQL)." : error.message);
+  markStale();
 }
 
 export type MyProfile = { id: string; email: string; name: string; bio: string; avatarUrl: string | null; details: ProfileDetails };
@@ -178,6 +183,7 @@ export async function setMyBio(bio: string) {
   const clean = bio.trim().slice(0, 280);
   const { error } = await createClient().from("profiles").upsert({ id, bio: clean || null, updated_at: new Date().toISOString() });
   if (error) throw new Error(error.message);
+  markStale();
 }
 
 // Anyone's public profile (for /u/<id>).

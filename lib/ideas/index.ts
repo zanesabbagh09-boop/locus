@@ -1,5 +1,6 @@
 import { createClient } from "@/lib/supabase/client";
 import { sendPulse } from "@/lib/social/pulse";
+import { markStale } from "@/lib/locus/stale";
 
 export type Idea = {
   id: string;
@@ -40,6 +41,22 @@ export async function listIdeas(field?: string, before?: number): Promise<Idea[]
   if (field) query = query.eq("field", field);
   if (before) query = query.lt("created_at", new Date(before).toISOString());
   const { data, error } = await query;
+  if (error) throw error;
+  return (data ?? []).map(toIdea);
+}
+
+// One person's ideas, newest first.
+export async function listIdeasBy(authorId: string, limit = 200): Promise<Idea[]> {
+  const { data, error } = await createClient().from("ideas").select("id, author_id, author_name, field, body, created_at, builds_on").eq("author_id", authorId).order("created_at", { ascending: false }).limit(limit);
+  if (error) throw error;
+  return (data ?? []).map(toIdea);
+}
+
+// The ideas that build on any of these papers, newest first.
+export async function listIdeasBuildingOn(paperIds: string[], limit = 200): Promise<Idea[]> {
+  const unique = [...new Set(paperIds)].slice(0, 200);
+  if (unique.length === 0) return [];
+  const { data, error } = await createClient().from("ideas").select("id, author_id, author_name, field, body, created_at, builds_on").in("builds_on", unique).order("created_at", { ascending: false }).limit(limit);
   if (error) throw error;
   return (data ?? []).map(toIdea);
 }
@@ -104,4 +121,5 @@ export async function postIdea(body: string, field: string, buildsOn: string | n
 export async function deleteIdea(id: string): Promise<void> {
   const { error } = await createClient().from("ideas").delete().eq("id", id);
   if (error) throw error;
+  markStale();
 }

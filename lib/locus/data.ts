@@ -34,7 +34,7 @@ export type LocusData = {
 };
 
 const PAGES = 6; // how far back it reads (Discover reads one page)
-async function pages<T>(read: (before?: number) => Promise<T[]>, size: number, when: (item: T) => number): Promise<T[]> {
+export async function pages<T>(read: (before?: number) => Promise<T[]>, size: number, when: (item: T) => number): Promise<T[]> {
   const all: T[] = [];
   for (let page = 0; page < PAGES; page++) {
     const batch = await read(all.length ? when(all[all.length - 1]) : undefined);
@@ -43,7 +43,7 @@ async function pages<T>(read: (before?: number) => Promise<T[]>, size: number, w
   }
   return all;
 }
-const or = <T>(work: Promise<T>, fallback: T) => work.catch(() => fallback);
+export const or = <T>(work: Promise<T>, fallback: T) => work.catch(() => fallback);
 
 // Everything, read once and kept for a few minutes: the map, the small plants in the sidebar and on profiles,
 // and the pages built from the same data all ask for it, often one after another.

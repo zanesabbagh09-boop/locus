@@ -8,7 +8,8 @@ import MathText from "@/components/MathText";
 import LocusMap, { type LocusPose } from "@/components/LocusMap";
 import { colorize, KINDS } from "@/lib/locus/build";
 import { BED, buildGarden, GARDEN, type Plot } from "@/lib/locus/garden";
-import { loadLocus, type LocusData } from "@/lib/locus/data";
+import type { LocusData } from "@/lib/locus/data";
+import { useRouter } from "next/navigation";
 import LoadError from "@/components/LoadError";
 import ViewSwitch from "./ViewSwitch";
 import { useFieldColors } from "@/lib/fieldColors";
@@ -22,27 +23,22 @@ const PANEL = "border border-rule bg-ink";
 const QUIET = "text-soft underline-offset-4 hover:text-paper hover:underline";
 const GOLD = "text-accent underline-offset-4 hover:underline";
 
-export default function GardenView() {
+export default function GardenView({ snapshot }: { snapshot: LocusData | null }) {
+  const router = useRouter();
   const [loaded, setLoaded] = useState<{ data: LocusData; at: number } | null>(null);
   const [failed, setFailed] = useState(false);
   const [chosen, setChosen] = useState<number | null>(null); // a plant, by its place in garden.plots
   const [picked, setPicked] = useState<number | null>(null); // a thing on it
   const [query, setQuery] = useState("");
   const [view, setView] = useState(0); // counts up each time the view is sent somewhere
-  const [attempt, setAttempt] = useState(0);
+  // The site as the server keeps it (lib/locus/server.ts), sent with the page.
   useEffect(() => {
-    let cancelled = false;
-    loadLocus(attempt > 0).then(
-      (data) => !cancelled && setLoaded({ data, at: clock() }),
-      () => !cancelled && setFailed(true),
-    );
-    return () => {
-      cancelled = true;
-    };
-  }, [attempt]);
+    const frame = requestAnimationFrame(() => (snapshot ? setLoaded({ data: snapshot, at: clock() }) : setFailed(true)));
+    return () => cancelAnimationFrame(frame);
+  }, [snapshot]);
   const retry = () => {
     setFailed(false);
-    setAttempt((n) => n + 1);
+    router.refresh();
   };
   const hues = useFieldColors(); // someone's own field colors: the garden is planted again in them
   const garden = useMemo(() => (loaded ? buildGarden(loaded.data, loaded.at) : null), [loaded, hues]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -167,7 +163,7 @@ export default function GardenView() {
               <Link href={`/u/${plot.id}`} className={GOLD}>
                 their page
               </Link>
-              <Link href={`/locus?who=${plot.id}`} className={QUIET}>
+              <Link prefetch={false} href={`/locus?who=${plot.id}`} className={QUIET}>
                 find them on \locus
               </Link>
             </p>

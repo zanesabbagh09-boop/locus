@@ -185,7 +185,7 @@ function Content() {
                 </Link>
               )}
               {list.paperIds.length > 0 && (
-                <Link href={`/locus?at=${encodeURIComponent(`list:${list.id}`)}&stars=1`} className={BUTTON} title="This list as a vine on the map of everything">
+                <Link prefetch={false} href={`/locus?at=${encodeURIComponent(`list:${list.id}`)}&stars=1`} className={BUTTON} title="This list as a vine on the map of everything">
                   see its vine on \locus
                 </Link>
               )}

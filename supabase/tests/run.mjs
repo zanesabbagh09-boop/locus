@@ -126,6 +126,8 @@ const paper = (id, extra = "") =>
   await refused("comments: B can't comment as A", tryAs(db, B, `insert into comments (kind, target_id, author_id, body) values ('paper', '${PAPER}', '${A}', 'fake')`));
   await refused("comments: signed out can't comment", tryAs(db, "anon", `insert into comments (kind, target_id, body) values ('paper', '${PAPER}', 'x')`));
   await allowed("comments: A comments on B's paper", tryAs(db, A, `insert into comments (kind, target_id, body) values ('paper', '${PAPER_B}', 'hm')`));
+  const perPost = await tryAs(db, "anon", `select * from comment_counts(array['${PAPER}', '${PAPER_B}']::uuid[]) order by target_id`);
+  check("comments: counted in the database, one row per post (signed out can ask)", perPost.ok && perPost.rows.length === 2 && perPost.rows.every((r) => r.n === 1 && r.kind === "paper"), JSON.stringify(perPost.rows ?? perPost.error));
   await touches("comments: B, the paper's author, removes A's comment on it", tryAs(db, B, `delete from comments where target_id = '${PAPER_B}'`), 1);
   await touches("comments: A (the paper's author) removes B's comment on it", tryAs(db, A, `delete from comments where id = '${c.rows?.[0]?.id}'`), 1);
 
