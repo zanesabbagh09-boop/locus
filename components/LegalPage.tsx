@@ -1,7 +1,6 @@
 import type { ReactNode } from "react";
 import Link from "next/link";
 import SiteHeader from "@/components/SiteHeader";
-import SiteFooter from "@/components/SiteFooter";
 
 // The house style for the site's rules (privacy, terms, copyright): a title, a \tableofcontents, then numbered
 // sections, each a LaTeX description list: the term in the left column, plain words beside it, a rule between.
@@ -26,7 +25,7 @@ export function A({ href, children }: { href: string; children: ReactNode }) {
 
 export default function LegalPage({ title, lede, updated, sections }: { title: string; lede: ReactNode; updated: string; sections: LegalSection[] }) {
   return (
-    <main className="min-h-screen bg-ink text-paper">
+    <main className="flex-1 bg-ink text-paper">
       <SiteHeader />
 
       <header className="mx-auto max-w-[1100px] px-6 pb-10 pt-20 lg:px-12 lg:pt-28">
@@ -73,7 +72,6 @@ export default function LegalPage({ title, lede, updated, sections }: { title: s
         ))}
       </div>
 
-      <SiteFooter />
     </main>
   );
 }

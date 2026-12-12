@@ -3,7 +3,6 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import SiteHeader from "@/components/SiteHeader";
-import SiteFooter from "@/components/SiteFooter";
 import { plainSummary, texToPlain } from "@/lib/tex/plain";
 import { SITE_NAME } from "@/lib/site";
 import CardActions from "./CardActions";
@@ -38,7 +37,7 @@ export default function Page({ params }: Params) {
   return (
     <Suspense
       fallback={
-        <main className="min-h-screen bg-ink text-paper">
+        <main className="flex-1 bg-ink text-paper">
           <SiteHeader />
         </main>
       }
@@ -54,7 +53,7 @@ async function Card({ params }: Params) {
   if (!card) notFound();
   const { paper, fragment } = card;
   return (
-    <main className="min-h-screen bg-ink text-paper">
+    <main className="flex-1 bg-ink text-paper">
       <SiteHeader />
       <section className="mx-auto max-w-[980px] px-6 pb-24 pt-10 lg:px-12 lg:pt-14">
         <p className="font-mono text-[13px] text-muted">
@@ -95,7 +94,6 @@ async function Card({ params }: Params) {
         )}
         <p className="sr-only">{texToPlain(fragment.tex)}</p>
       </section>
-      <SiteFooter />
     </main>
   );
 }

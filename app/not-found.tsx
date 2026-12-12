@@ -1,11 +1,10 @@
 import Link from "next/link";
 import SiteHeader from "@/components/SiteHeader";
-import SiteFooter from "@/components/SiteFooter";
 
 // Any address with no page behind it: stated as a theorem, and proved by contradiction.
 export default function NotFound() {
   return (
-    <main className="min-h-screen bg-ink text-paper">
+    <main className="flex-1 bg-ink text-paper">
       <SiteHeader />
       <section className="mx-auto max-w-[1180px] px-6 pb-24 pt-16 lg:px-12 lg:pt-24">
         <h1 className="text-5xl leading-none md:text-7xl">nothing here.</h1>
@@ -34,7 +33,6 @@ export default function NotFound() {
           </Link>
         </div>
       </section>
-      <SiteFooter />
     </main>
   );
 }

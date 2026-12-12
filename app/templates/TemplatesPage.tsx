@@ -4,7 +4,6 @@ import { useEffect, useState, type CSSProperties } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import SiteHeader from "@/components/SiteHeader";
-import SiteFooter from "@/components/SiteFooter";
 import KindMark, { KIND_COLOR } from "@/components/KindMark";
 import { ERROR, HINT } from "@/components/panelUi";
 import { documentStore } from "@/lib/documents";
@@ -84,7 +83,7 @@ export default function TemplatesPage() {
   const shown = kind ? TEMPLATES.filter((t) => kindOf(t) === kind) : TEMPLATES;
 
   return (
-    <main className="min-h-screen bg-ink text-paper">
+    <main className="flex-1 bg-ink text-paper">
       <SiteHeader active="templates" />
       <section className="mx-auto max-w-[1180px] px-6 pb-24 pt-12 lg:px-12 lg:pt-16">
         {/* the title */}
@@ -134,7 +133,6 @@ export default function TemplatesPage() {
           <br />% fonts, spacing, margins and paper come from \design: each template sets the ones it&apos;s meant to be read in.
         </p>
       </section>
-      <SiteFooter />
     </main>
   );
 }

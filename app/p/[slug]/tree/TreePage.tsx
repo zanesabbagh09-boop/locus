@@ -4,7 +4,6 @@ import { Suspense, useMemo } from "react";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import SiteHeader from "@/components/SiteHeader";
-import SiteFooter from "@/components/SiteFooter";
 import MathText from "@/components/MathText";
 import { HINT } from "@/components/panelUi";
 import type { LocusData } from "@/lib/locus/data";
@@ -59,7 +58,7 @@ function Content({ data }: { data: LocusData | null | undefined }) {
   const [ancestors, descendants] = [tree?.up.flat().length ?? 0, tree?.down.flat().length ?? 0];
 
   return (
-    <main className="min-h-screen bg-ink text-paper">
+    <main className="flex-1 bg-ink text-paper">
       <SiteHeader active="paper" />
       <section className="mx-auto max-w-[1180px] px-6 pb-24 pt-12 lg:px-12 lg:pt-16">
         <p className="font-mono text-[13px] text-muted">{"\\lineage"}</p>
@@ -112,14 +111,13 @@ function Content({ data }: { data: LocusData | null | undefined }) {
           </>
         )}
       </section>
-      <SiteFooter />
     </main>
   );
 }
 
 export default function TreePage({ data }: { data: LocusData | null | undefined }) {
   return (
-    <Suspense fallback={<main className="min-h-screen bg-ink" />}>
+    <Suspense fallback={<main className="flex-1 bg-ink" />}>
       <Content data={data} />
     </Suspense>
   );

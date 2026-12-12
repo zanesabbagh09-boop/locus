@@ -4,7 +4,6 @@ import { useEffect, useState, type CSSProperties } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import SiteHeader from "@/components/SiteHeader";
-import SiteFooter from "@/components/SiteFooter";
 import LoadError from "@/components/LoadError";
 import Waiting from "@/components/Waiting";
 import CrestMark from "@/components/Crest";
@@ -120,7 +119,7 @@ export default function JournalsPage() {
   const mine = (journals ?? []).filter((j) => j.editorId === me).length;
 
   return (
-    <main className="min-h-screen bg-ink text-paper">
+    <main className="flex-1 bg-ink text-paper">
       <SiteHeader active="journals" />
       <section className="mx-auto max-w-[1080px] px-6 pb-24 pt-12 lg:px-12 lg:pt-16">
         <h1 className="text-6xl leading-none md:text-8xl">Journals.</h1>
@@ -170,7 +169,6 @@ export default function JournalsPage() {
           ))}
         </ul>
       </section>
-      <SiteFooter />
     </main>
   );
 }

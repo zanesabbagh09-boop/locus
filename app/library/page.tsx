@@ -4,7 +4,6 @@ import { useEffect, useRef, useState, type CSSProperties, type DragEvent } from 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import SiteHeader from "@/components/SiteHeader";
-import SiteFooter from "@/components/SiteFooter";
 import MathText from "@/components/MathText";
 import CrestMark from "@/components/Crest";
 import { BUTTON, ERROR, HINT, INPUT, PRIMARY, SMALL } from "@/components/panelUi";
@@ -460,7 +459,7 @@ export default function LibraryPage() {
   const savedListed = savedPosts.filter((x) => !needle || (x.kind === "paper" ? `${x.p.title} ${x.p.authorName} ${x.p.field} ${x.p.abstract}` : `${x.idea.body} ${x.idea.authorName} ${x.idea.field}`).toLowerCase().includes(needle));
 
   return (
-    <main className="min-h-screen bg-ink text-paper">
+    <main className="flex-1 bg-ink text-paper">
       <SiteHeader active="library" />
 
       <section
@@ -668,7 +667,6 @@ export default function LibraryPage() {
         )}
       </section>
 
-      <SiteFooter />
     </main>
   );
 }

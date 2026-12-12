@@ -5,7 +5,6 @@ import { markSeen } from "@/lib/locus/seen";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import SiteHeader from "@/components/SiteHeader";
-import SiteFooter from "@/components/SiteFooter";
 import LoadError from "@/components/LoadError";
 import Waiting from "@/components/Waiting";
 import CrestMark from "@/components/Crest";
@@ -352,12 +351,11 @@ function Content() {
 
 export default function JournalPage() {
   return (
-    <main className="min-h-screen bg-ink text-paper">
+    <main className="flex-1 bg-ink text-paper">
       <SiteHeader active="journals" />
       <Suspense fallback={null}>
         <Content />
       </Suspense>
-      <SiteFooter />
     </main>
   );
 }

@@ -7,7 +7,6 @@ import { FEATURES } from "@/lib/features";
 import { markSeen } from "@/lib/locus/seen";
 import Link from "next/link";
 import SiteHeader from "@/components/SiteHeader";
-import SiteFooter from "@/components/SiteFooter";
 import MathText from "@/components/MathText";
 import LoadError from "@/components/LoadError";
 import Waiting from "@/components/Waiting";
@@ -456,7 +455,7 @@ export default function ProblemsPage() {
   }, []);
 
   return (
-    <main className="min-h-screen bg-ink text-paper">
+    <main className="flex-1 bg-ink text-paper">
       <SiteHeader active="problems" />
       <section className="mx-auto max-w-[1080px] px-6 pb-24 pt-12 lg:px-12 lg:pt-16">
         <div>
@@ -524,7 +523,6 @@ export default function ProblemsPage() {
           onClose={() => setCeremony(null)}
         />
       )}
-      <SiteFooter />
     </main>
   );
 }

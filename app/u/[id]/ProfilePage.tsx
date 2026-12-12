@@ -6,7 +6,6 @@ import { useParams, useRouter } from "next/navigation";
 import LoadError from "@/components/LoadError";
 import type { PersonSnapshot } from "@/lib/locus/server";
 import SiteHeader from "@/components/SiteHeader";
-import SiteFooter from "@/components/SiteFooter";
 import Avatar from "@/components/Avatar";
 import FollowBar from "@/components/FollowBar";
 import MathText from "@/components/MathText";
@@ -266,7 +265,7 @@ function ProfileContent({ person }: { person: PersonSnapshot | null | "failed" |
   ];
 
   return (
-    <main className="min-h-screen bg-ink text-paper">
+    <main className="flex-1 bg-ink text-paper">
       <SiteHeader active={mine ? "profile" : undefined} />
       <section className="mx-auto max-w-[1180px] px-6 pb-24 pt-12 lg:px-12 lg:pt-16">
         {data === undefined && !failed && <p className={HINT}>% loading the profile…</p>}
@@ -462,7 +461,6 @@ function ProfileContent({ person }: { person: PersonSnapshot | null | "failed" |
           </>
         )}
       </section>
-      <SiteFooter />
     </main>
   );
 }
@@ -470,7 +468,7 @@ function ProfileContent({ person }: { person: PersonSnapshot | null | "failed" |
 // The id is only known when someone visits, so the profile waits inside Suspense (required with cacheComponents).
 export default function ProfilePage({ person }: { person: PersonSnapshot | null | "failed" | undefined }) {
   return (
-    <Suspense fallback={<main className="min-h-screen bg-ink" />}>
+    <Suspense fallback={<main className="flex-1 bg-ink" />}>
       <ProfileContent person={person} />
     </Suspense>
   );

@@ -3,7 +3,6 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import SiteHeader from "@/components/SiteHeader";
-import SiteFooter from "@/components/SiteFooter";
 import CrestMark from "@/components/Crest";
 import MathText from "@/components/MathText";
 import LoadError from "@/components/LoadError";
@@ -82,7 +81,7 @@ export default function SeminarsPage() {
   const held = (list ?? []).filter((s) => isOver(s, now)).reverse();
 
   return (
-    <main className="min-h-screen bg-ink text-paper">
+    <main className="flex-1 bg-ink text-paper">
       <SiteHeader />
       <section className="mx-auto max-w-[1000px] px-6 pb-24 pt-12 lg:px-12 lg:pt-16">
         <h1 className="text-6xl leading-none md:text-8xl">Seminars.</h1>
@@ -104,7 +103,6 @@ export default function SeminarsPage() {
           </>
         )}
       </section>
-      <SiteFooter />
     </main>
   );
 }

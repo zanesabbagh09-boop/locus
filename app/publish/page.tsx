@@ -3,7 +3,6 @@
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import Link from "next/link";
 import SiteHeader from "@/components/SiteHeader";
-import SiteFooter from "@/components/SiteFooter";
 import Feed, { type FeedPost } from "@/components/Feed";
 import MathText from "@/components/MathText";
 import { BUTTON, ERROR, HINT, LABEL, PRIMARY, SMALL, chip } from "@/components/panelUi";
@@ -137,7 +136,7 @@ export default function PublishPage() {
     : null;
 
   return (
-    <main className="min-h-screen bg-ink text-paper">
+    <main className="flex-1 bg-ink text-paper">
       <SiteHeader active="paper" />
 
       <section className="mx-auto max-w-[1080px] px-6 pb-24 pt-12 lg:px-12 lg:pt-16">
@@ -330,7 +329,6 @@ export default function PublishPage() {
         </div>
       </section>
 
-      <SiteFooter />
     </main>
   );
 }

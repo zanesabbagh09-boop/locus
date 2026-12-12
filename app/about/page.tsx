@@ -4,7 +4,6 @@ import Link from "next/link";
 import katex from "katex";
 import "katex/dist/katex.min.css";
 import SiteHeader from "@/components/SiteHeader";
-import SiteFooter from "@/components/SiteFooter";
 import CompileDemo from "@/components/about/CompileDemo";
 import DesignDemo from "@/components/about/DesignDemo";
 import GraphDemo from "@/components/about/GraphDemo";
@@ -164,7 +163,7 @@ function Section({ id, children, demo }: { id: string; children: ReactNode; demo
 
 export default function AboutPage() {
   return (
-    <main className={`min-h-screen bg-ink text-paper ${ebGaramond.variable} ${firaSans.variable}`}>
+    <main className={`flex-1 bg-ink text-paper ${ebGaramond.variable} ${firaSans.variable}`}>
       <SiteHeader active="about" />
 
       <div className="mx-auto max-w-[1400px] px-6 lg:px-12 xl:px-16">
@@ -328,7 +327,6 @@ export default function AboutPage() {
         </section>
       </div>
 
-      <SiteFooter />
     </main>
   );
 }

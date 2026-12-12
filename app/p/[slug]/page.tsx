@@ -90,7 +90,7 @@ export default function Page({ params }: PageProps<"/p/[slug]">) {
   return (
     <Suspense
       fallback={
-        <main className="min-h-screen bg-ink text-paper">
+        <main className="flex-1 bg-ink text-paper">
           <SiteHeader active="paper" />
         </main>
       }

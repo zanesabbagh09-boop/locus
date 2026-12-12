@@ -4,7 +4,6 @@ import { Suspense, useEffect, useMemo, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import SiteHeader from "@/components/SiteHeader";
-import SiteFooter from "@/components/SiteFooter";
 import LocusMark from "@/components/LocusMark";
 import MathText from "@/components/MathText";
 import CrestMark from "@/components/Crest";
@@ -125,7 +124,7 @@ function Content() {
   };
 
   return (
-    <main className="min-h-screen bg-ink text-paper">
+    <main className="flex-1 bg-ink text-paper">
       <SiteHeader active="gazette" />
       <section className="mx-auto max-w-[980px] px-6 pb-24 pt-12 lg:px-12 lg:pt-16">
         <p className="font-mono text-[13px] text-muted">{"\\gazette"}</p>
@@ -359,14 +358,13 @@ function Content() {
           </article>
         )}
       </section>
-      <SiteFooter />
     </main>
   );
 }
 
 export default function GazettePage() {
   return (
-    <Suspense fallback={<main className="min-h-screen bg-ink" />}>
+    <Suspense fallback={<main className="flex-1 bg-ink" />}>
       <Content />
     </Suspense>
   );

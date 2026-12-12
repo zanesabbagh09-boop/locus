@@ -4,7 +4,6 @@ import { useDeferredValue, useEffect, useEffectEvent, useMemo, useRef, useState,
 import { flushSync } from "react-dom";
 import Link from "next/link";
 import SiteHeader from "@/components/SiteHeader";
-import SiteFooter from "@/components/SiteFooter";
 import PostMenu from "@/components/PostMenu";
 import Avatar from "@/components/Avatar";
 import SearchBox from "@/components/SearchBox";
@@ -557,7 +556,7 @@ export default function Home() {
   });
 
   return (
-    <main className="min-h-screen bg-ink text-paper">
+    <main className="flex-1 bg-ink text-paper">
       <SiteHeader active="discover" />
 
       <section id="feed" className="locus-feed mx-auto max-w-[1180px] overflow-x-clip px-6 pb-24">
@@ -587,7 +586,6 @@ export default function Home() {
         )}
       </section>
 
-      <SiteFooter />
     </main>
   );
 }

@@ -3,7 +3,6 @@
 import { useEffect, useMemo, useState, type CSSProperties } from "react";
 import Link from "next/link";
 import SiteHeader from "@/components/SiteHeader";
-import SiteFooter from "@/components/SiteFooter";
 import MathText from "@/components/MathText";
 import LoadError from "@/components/LoadError";
 import Waiting from "@/components/Waiting";
@@ -141,7 +140,7 @@ export default function BookPage() {
   const named = inside.filter((e) => isNamed(e.builds)).length;
 
   return (
-    <main className="min-h-screen bg-ink text-paper">
+    <main className="flex-1 bg-ink text-paper">
       <SiteHeader active="book" />
       <section className="mx-auto max-w-[1080px] px-6 pb-24 pt-12 lg:px-12 lg:pt-16">
         {/* the title page */}
@@ -247,7 +246,6 @@ export default function BookPage() {
         {/* the problems that have been settled: both names on each */}
         {FEATURES.problems && entries && field === null && <SettledLedger className="mt-16" />}
       </section>
-      <SiteFooter />
     </main>
   );
 }

@@ -3,7 +3,6 @@
 import { useEffect, useState, useSyncExternalStore, type FormEvent } from "react";
 import Link from "next/link";
 import SiteHeader from "@/components/SiteHeader";
-import SiteFooter from "@/components/SiteFooter";
 import { BUTTON, ERROR, HINT, LABEL, PRIMARY, SMALL } from "@/components/panelUi";
 import { createClient } from "@/lib/supabase/client";
 import { carryNextThroughGoogle, nextAfterSignIn } from "@/lib/auth/next";
@@ -159,7 +158,7 @@ export default function SignInPage() {
           : "";
 
   return (
-    <main className="min-h-screen bg-ink text-paper">
+    <main className="flex-1 bg-ink text-paper">
       <SiteHeader />
 
       <section className="mx-auto grid max-w-[1080px] items-center gap-x-14 gap-y-10 px-6 pb-24 pt-14 lg:grid-cols-[minmax(0,1fr)_320px] lg:px-12 lg:pt-20">
@@ -310,7 +309,6 @@ export default function SignInPage() {
         </aside>
       </section>
 
-      <SiteFooter />
     </main>
   );
 }

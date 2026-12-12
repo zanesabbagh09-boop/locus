@@ -7,6 +7,8 @@ import { SITE_DESCRIPTION, SITE_NAME, SITE_URL } from "@/lib/site";
 import CommandLine from "@/components/CommandLine";
 import RememberPage from "@/components/RememberPage";
 import FieldColorsSync from "@/components/FieldColorsSync";
+import PageFooter from "@/components/PageFooter";
+import SiteFooter from "@/components/SiteFooter";
 
 // The site's own voice: Fira Sans for everything you read and press, IBM Plex Mono for \commands, % hints and counts.
 const fira = Fira_Sans({
@@ -74,8 +76,16 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       <head>
         <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT + FIELD_COLORS_SCRIPT }} />
       </head>
-      <body className="min-h-full flex flex-col">
-        {children}
+      {/* One column beside the sidebar, at least the window's height: the page takes the free space and the footer
+          follows it, so on a short page the footer rests at the bottom of the window, and on a long one after the
+          content. (The footer reads the address, so on a page whose address isn't known ahead it streams in.) */}
+      <body className="flex min-h-dvh flex-col">
+        <div className="flex flex-1 flex-col">{children}</div>
+        <Suspense fallback={null}>
+          <PageFooter>
+            <SiteFooter />
+          </PageFooter>
+        </Suspense>
         {/* reads the address, so it streams in rather than holding up prerendering */}
         <Suspense fallback={null}>
           <RememberPage />

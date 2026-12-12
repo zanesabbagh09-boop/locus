@@ -3,7 +3,6 @@
 import { useEffect, useMemo, useState, useSyncExternalStore, type CSSProperties } from "react";
 import Link from "next/link";
 import SiteHeader from "@/components/SiteHeader";
-import SiteFooter from "@/components/SiteFooter";
 import PaperPages from "@/components/PaperPages";
 import PostMenu from "@/components/PostMenu";
 import Avatar from "@/components/Avatar";
@@ -140,7 +139,7 @@ export default function ReadingPage({ slug, initial }: { slug: string; initial?:
   }
 
   return (
-    <main className="min-h-screen bg-ink text-paper">
+    <main className="flex-1 bg-ink text-paper">
       <SiteHeader active="paper" />
 
       {publication === undefined && (
@@ -181,7 +180,6 @@ export default function ReadingPage({ slug, initial }: { slug: string; initial?:
         />
       )}
 
-      <SiteFooter />
     </main>
   );
 }

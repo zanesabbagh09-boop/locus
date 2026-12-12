@@ -4,7 +4,6 @@ import { Suspense, useMemo } from "react";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import SiteHeader from "@/components/SiteHeader";
-import SiteFooter from "@/components/SiteFooter";
 import CrestMark from "@/components/Crest";
 import MathText from "@/components/MathText";
 import { HINT } from "@/components/panelUi";
@@ -56,7 +55,7 @@ function Content({ data }: { data: LocusData | null | undefined }) {
   }, [data, field]);
   if (!field)
     return (
-      <main className="min-h-screen bg-ink text-paper">
+      <main className="flex-1 bg-ink text-paper">
         <SiteHeader active="paper" />
         <section className="mx-auto max-w-[1080px] px-6 pb-24 pt-12 lg:px-12 lg:pt-16">
           <h1 className="text-5xl leading-none">no such field.</h1>
@@ -68,13 +67,12 @@ function Content({ data }: { data: LocusData | null | undefined }) {
             ))}
           </p>
         </section>
-        <SiteFooter />
       </main>
     );
   const color = fieldColor(field);
   const open = view?.problems.filter((p) => p.status === "open") ?? [];
   return (
-    <main className="min-h-screen bg-ink text-paper">
+    <main className="flex-1 bg-ink text-paper">
       <SiteHeader active="paper" />
       {/* the field's name, and where it is on the map of everything */}
       <div className="border-b border-rule">
@@ -232,14 +230,13 @@ function Content({ data }: { data: LocusData | null | undefined }) {
           ))}
         </nav>
       </section>
-      <SiteFooter />
     </main>
   );
 }
 
 export default function FieldPage({ data }: { data: LocusData | null | undefined }) {
   return (
-    <Suspense fallback={<main className="min-h-screen bg-ink" />}>
+    <Suspense fallback={<main className="flex-1 bg-ink" />}>
       <Content data={data} />
     </Suspense>
   );

@@ -4,7 +4,6 @@ import { Suspense, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import SiteHeader from "@/components/SiteHeader";
-import SiteFooter from "@/components/SiteFooter";
 import { ERROR, HINT, PRIMARY } from "@/components/panelUi";
 import { unsubscribeByToken } from "@/lib/social/gazetteMail";
 
@@ -47,12 +46,11 @@ function Content() {
 
 export default function Unsubscribe() {
   return (
-    <main className="min-h-screen bg-ink text-paper">
+    <main className="flex-1 bg-ink text-paper">
       <SiteHeader />
       <Suspense fallback={null}>
         <Content />
       </Suspense>
-      <SiteFooter />
     </main>
   );
 }

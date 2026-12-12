@@ -3,7 +3,6 @@
 import { useEffect, useState, type CSSProperties, type ReactNode } from "react";
 import Link from "next/link";
 import SiteHeader from "@/components/SiteHeader";
-import SiteFooter from "@/components/SiteFooter";
 import Avatar from "@/components/Avatar";
 import LoadError from "@/components/LoadError";
 import Waiting from "@/components/Waiting";
@@ -88,7 +87,7 @@ export default function NotificationsPage() {
   ];
 
   return (
-    <main className="min-h-screen bg-ink text-paper">
+    <main className="flex-1 bg-ink text-paper">
       <SiteHeader active="notifications" />
       <section className="mx-auto max-w-[1080px] px-6 pb-24 pt-12 lg:px-12 lg:pt-16">
         {/* the title, and what happened in numbers */}
@@ -153,7 +152,6 @@ export default function NotificationsPage() {
           </>
         )}
       </section>
-      <SiteFooter />
     </main>
   );
 }
