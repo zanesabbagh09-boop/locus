@@ -156,7 +156,7 @@ function RowMenu({ title, actions }: { title: string; actions: Action[] }) {
               <p className="font-mono text-[12.5px] leading-5 text-soft">{asking.confirm!.question}</p>
               <div className="mt-2.5 flex items-center gap-2">
                 <button type="button" role="menuitem" disabled={busy} onClick={() => act(asking)} className={`border px-2.5 py-1.5 font-mono text-[12.5px] lowercase transition-colors disabled:opacity-50 ${FOCUS} ${asking.danger ? "border-error text-error hover:bg-error hover:text-ink" : "border-accent text-accent hover:bg-accent hover:text-ink"}`}>
-                  {busy ? "one moment…" : asking.confirm!.yes}
+                  {busy ? <Rose label="one moment" /> : asking.confirm!.yes}
                 </button>
                 <button type="button" role="menuitem" disabled={busy} onClick={() => setAsking(null)} className={`border border-rule px-2.5 py-1.5 font-mono text-[12.5px] lowercase text-soft transition-colors hover:border-accent hover:text-accent ${FOCUS}`}>
                   keep it

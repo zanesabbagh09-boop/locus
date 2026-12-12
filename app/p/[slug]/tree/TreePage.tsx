@@ -1,5 +1,6 @@
 "use client";
 
+import Rose from "@/components/Rose";
 import { Suspense, useMemo } from "react";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
@@ -117,7 +118,13 @@ function Content({ data }: { data: LocusData | null | undefined }) {
 
 export default function TreePage({ data }: { data: LocusData | null | undefined }) {
   return (
-    <Suspense fallback={<main className="flex-1 bg-ink" />}>
+    <Suspense
+      fallback={
+        <main className="flex-1 bg-ink">
+          <Rose size="page" className="mt-24" />
+        </main>
+      }
+    >
       <Content data={data} />
     </Suspense>
   );

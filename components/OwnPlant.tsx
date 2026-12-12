@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import LocusMap, { type LocusHandle, type LocusPose } from "@/components/LocusMap";
+import Rose from "@/components/Rose";
 import { colorize } from "@/lib/locus/build";
 import { loadLocus, type LocusData } from "@/lib/locus/data";
 import { buildGrove, DEMO_ID, demoPerson } from "@/lib/locus/grove";
@@ -140,6 +141,7 @@ export default function OwnPlant({ who, name, mine, calendar, demo = 0, mood = n
   if (failed) return null;
   return (
     <figure className={`relative w-full overflow-hidden border border-rule bg-ink ${big ? "h-full" : "h-[420px] sm:h-[480px]"}`} aria-label={grove ? `${name}'s plant: ${grove.standing.rung.name}, level ${grove.standing.rung.level}` : "a plant, growing"}>
+      {!grove && <Rose size="page" label="growing the plant" pad={false} className="absolute inset-0 m-auto h-12 w-12 text-accent" />}
       {grove && <LocusMap key={grove.model.count} ref={map} model={grove.model} layout="plant" colors={colors} state={state} now={1} turning speed={0.7} labels={false} selected={null} focus={null} onPick={() => {}} pose={pose} mode="embed" />}
       {grove && flaring === "done" && (
         <figcaption className="absolute inset-x-0 bottom-4 flex flex-wrap items-center justify-center gap-x-4 gap-y-2 px-4 font-mono text-[14px] text-paper">
@@ -147,7 +149,7 @@ export default function OwnPlant({ who, name, mine, calendar, demo = 0, mood = n
             {grove.standing.rung.name} · lv {grove.standing.rung.level}
           </span>
           <button type="button" onClick={share} disabled={sharing} className="locus-control">
-            {sharing ? "…" : "\\share"}
+            {sharing ? <Rose label="making the picture" /> : "\\share"}
           </button>
         </figcaption>
       )}
