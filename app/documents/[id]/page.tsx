@@ -13,6 +13,9 @@ import ReferencesPanel from "@/components/ReferencesPanel";
 import { readTexLog } from "@/lib/compiler/texErrors";
 import LocusMark from "@/components/LocusMark";
 import GraphsPanel from "@/components/GraphsPanel";
+import CoverPanel from "@/components/CoverPanel";
+import { coverFromSource, withCover, type Cover } from "@/lib/cover/cover";
+import { ensurePackage, syncFragmentFonts } from "@/lib/latex/fragmentFonts";
 import ChemistryPanel from "@/components/ChemistryPanel";
 import ImagesPanel from "@/components/ImagesPanel";
 import StructuresSection from "@/components/StructuresSection";
@@ -106,6 +109,11 @@ function outlineOf(source: string) {
 }
 
 // A safe file name from the title: "On Biofilms!" → "on-biofilms".
+// width / height of the page, for a cover picture to fill it without stretching
+const pageAspectOf = (paper: string, orientation: string) => {
+  const r = paper === "a4paper" ? 210 / 297 : 8.5 / 11;
+  return orientation === "landscape" ? 1 / r : r;
+};
 const fileName = (title: string) => title.trim().toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "article";
 
 // One of \maketitle's fields in the side panel, labelled like the LaTeX it fills in.
@@ -125,6 +133,7 @@ const MENU_ITEM = "px-3 py-2 text-left font-mono text-[13px] text-soft transitio
 const EDITOR_TABS = [
   ["latex", "\\latex"],
   ["graphs", "\\graphs"],
+  ["cover", "\\cover"],
   ["chemistry", "\\chemistry"],
   ["physics", "\\physics"],
   ["images", "\\images"],
@@ -157,7 +166,7 @@ const [author, setAuthor] = useState("Your Name");
 const [abstract, setAbstract] = useState("");
 const [field, setField] = useState("");
 const [references, setReferences] = useState(""); // the paper's sources, as BibTeX (the \references tab)
-const [activeEditorTab, setActiveEditorTab] = useState<"latex" | "design" | "graphs" | "chemistry" | "physics" | "images" | "references">("latex");
+const [activeEditorTab, setActiveEditorTab] = useState<"latex" | "design" | "graphs" | "cover" | "chemistry" | "physics" | "images" | "references">("latex");
 // The layout: how wide the PDF is, whether the project panel is out, and focus mode (just the source).
 const [pdfWidth, setPdfWidth] = useState(PDF_WIDTH);
 const [projectOpen, setProjectOpen] = useState(true);
@@ -700,6 +709,28 @@ useEffect(() => {
   title,
   author,
 ]);
+  // \cover: the cover's block in the source, written again from the panel's settings (lib/cover/cover.ts), with
+  // the packages it needs added once (graphicx for its pictures, a font's package in the fonts block).
+  const cover = useMemo(() => coverFromSource(code), [code]);
+  const coverMeta = () => ({ title, author, abstract, pageAspect: pageAspectOf(paperSize, pageOrientation) });
+  function writeCover(source: string, next: Cover | null) {
+    let out = withCover(source, next, coverMeta());
+    if (next && (next.smallImage || next.background)) out = ensurePackage(out, GRAPHICX_PREAMBLE, HAS_GRAPHICX);
+    return syncFragmentFonts(out);
+  }
+  function setCover(next: Cover | null) {
+    changeSource((current) => writeCover(current, next));
+  }
+  // The paper's title, author or abstract (or its page shape) changed: a cover that uses them follows.
+  useEffect(() => {
+    if (!draftLoaded) return;
+    changeSource((current) => {
+      const c = coverFromSource(current);
+      return c ? writeCover(current, c) : current;
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- only when those change
+  }, [title, author, abstract, paperSize, pageOrientation, draftLoaded]);
+
   // \download → everything: the paper's LaTeX (as <title>.tex), a main.tex that loads the design file and reads it
   // (so the folder compiles as it is: pdflatex main.tex), the design file, every image the paper uses and its
   // bibliography. The graphs stay in the LaTeX, as drawn; the compiled graph pages the editor uses aren't included.
@@ -1117,6 +1148,8 @@ useEffect(() => {
         onInsert={(latex, inline) => insertSnippet(latex, CHEMFIG, inline)}
       />
     </ChemistryPanel>
+  ) : editorTab === "cover" ? (
+    <CoverPanel cover={cover} defaults={{ title, author, abstract }} documentId={documentId} fieldColor={fieldHex(field || "Mathematics", theme === "white")} onChange={setCover} />
   ) : editorTab === "graphs" ? (
     <GraphsPanel
       graphs={graphs}

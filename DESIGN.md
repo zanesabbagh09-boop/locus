@@ -378,6 +378,12 @@ A graph is drawn the way the plant is: thousands of small points instead of soli
 - **Spectrum** (a series' color running through the Solarized accents, left to right across the plot: `SPECTRUM` in `lib/graphs/colors.ts`) is the same in the PDF: the figure defines the stops as its own colormap, everything is colored by its x (`point meta=x`, stretched over the window; log x evenly), a line is a `mesh`, its fill a two-row `surf` shaded across, dots and points `scatter` marks with no rim. Core pgfplots only, no libraries.
 - **The panel**, under the graph and what's plotted: `\axes`, `\style`, `\notes`, folded, names only. `\style` holds how the graph is drawn (points or lines, the PDF as figure or picture, plain or blueprint, glow), then each plotted thing with its own color, spectrum, line, fill and dots.
 
+### The Cover (`\cover`)
+A tab after `\graphs`. Off or on; on, it becomes page 1 of the PDF, before the title and abstract. Three layouts: **classic** (a small notice line in the accent color, a rule, the author in small caps, a 40pt title, subtitle, date, a rule, abstract and keywords, then DOI and links in typewriter at the foot, with an optional small round picture at the right), **full-bleed** (an uploaded picture fills the page edge to edge, cut, never stretched; title, subtitle, a short rule and "author, date" sit on a near-black band at the bottom, white unless another color is chosen) and **minimal** (title, author and date, centered, a lot of space).
+- **Fields** in three folds: *words* (open), *pictures* and *look*. Title, author and abstract show the paper's own as their placeholder and follow it when left empty; an empty date is `\today`. Colors are "paper's" (the \design text color) or a swatch, the field's color, or any color. The font list is \design's.
+- **It's LaTeX in the source.** The panel writes a `titlepage` between `% cover: generated, edit in the \cover panel` and `% cover: end`, right after `\begin{document}`, with its settings as one JSON comment line. A change rewrites only that block; turning it off takes the block out and leaves the source as it was. Pictures go behind the page with `\AddToHookNext{shipout/background}`: one compile, no tikz. The small picture is cut round in the browser.
+- **Fonts for a part of the paper** (the cover, a selection) load in one preamble block, `% fonts for the cover and selections`, worked out from the `\fontfamily` codes the paper uses; the paper's own fonts are saved and put back around it, so the body never changes face.
+
 ## Do's and Don'ts
 
 ### Do:
