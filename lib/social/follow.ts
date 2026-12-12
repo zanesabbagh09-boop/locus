@@ -5,8 +5,9 @@ import { inOrder } from "@/lib/social/inOrder";
 export async function followCounts(id: string): Promise<{ followers: number; following: number }> {
   const supabase = createClient();
   const [a, b] = await Promise.all([
-    supabase.from("follows").select("*", { count: "exact", head: true }).eq("followee_id", id), // just the count, no rows
-    supabase.from("follows").select("*", { count: "exact", head: true }).eq("follower_id", id),
+    // just the count, no rows. (A named column, not "*": where a follow came from isn't readable, so "*" is refused.)
+    supabase.from("follows").select("follower_id", { count: "exact", head: true }).eq("followee_id", id),
+    supabase.from("follows").select("follower_id", { count: "exact", head: true }).eq("follower_id", id),
   ]);
   return { followers: a.count ?? 0, following: b.count ?? 0 };
 }

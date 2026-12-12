@@ -3,7 +3,7 @@ import { Suspense } from "react";
 import { personSnapshot } from "@/lib/locus/server";
 import ProfilePage from "./ProfilePage";
 import DynamicMarker from "@/components/DynamicMarker";
-import { getAuthor } from "@/lib/publications/server";
+import { authorIndexable, getAuthor, resolveAuthor } from "@/lib/publications/server";
 import { plainSummary } from "@/lib/tex/plain";
 import { SITE_NAME } from "@/lib/site";
 
@@ -13,22 +13,27 @@ import { SITE_NAME } from "@/lib/site";
 const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`;
 
 export async function generateMetadata({ params }: PageProps<"/u/[id]">): Promise<Metadata> {
-  const { id } = await params;
+  const { id: param } = await params;
   let author: Awaited<ReturnType<typeof getAuthor>>;
+  let indexable = true;
+  const id = await resolveAuthor(param); // (/u/<id> or /u/<username>)
   try {
-    author = await getAuthor(id);
+    author = id ? await getAuthor(id) : null;
+    if (id) indexable = await authorIndexable(id);
   } catch {
     return {}; // the database didn't answer: the site's own title
   }
   if (!author) return { title: "no one here", robots: { index: false } };
   const description = author.bio ? plainSummary(author.bio, 200) : `${plural(author.papers, "paper")} and ${plural(author.ideas, "idea")} on locus.`;
-  const path = `/u/${id}`;
+  const path = `/u/${param}`;
   return {
     title: author.name,
     description,
     alternates: { canonical: path },
     openGraph: { type: "profile", url: path, siteName: SITE_NAME, title: author.name, description },
     twitter: { card: "summary_large_image", title: author.name, description },
+    // (they asked search engines not to: \settings → \privacy)
+    ...(indexable ? {} : { robots: { index: false, follow: false } }),
   };
 }
 
@@ -37,7 +42,7 @@ export async function generateMetadata({ params }: PageProps<"/u/[id]">): Promis
 export default function Page({ params }: PageProps<"/u/[id]">) {
   return (
     <>
-      <Suspense fallback={<ProfilePage person={undefined} />}>
+      <Suspense fallback={<ProfilePage id={null} person={undefined} />}>
         <Person params={params} />
       </Suspense>
       <DynamicMarker />
@@ -45,8 +50,8 @@ export default function Page({ params }: PageProps<"/u/[id]">) {
   );
 }
 
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 async function Person({ params }: Pick<PageProps<"/u/[id]">, "params">) {
-  const { id } = await params;
-  return <ProfilePage person={UUID.test(id) ? await personSnapshot(id) : null} />;
+  const { id: param } = await params;
+  const id = await resolveAuthor(param); // an id, or a username looked up
+  return <ProfilePage id={id ?? param} person={id ? await personSnapshot(id) : null} />;
 }

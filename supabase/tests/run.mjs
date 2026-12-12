@@ -292,6 +292,111 @@ const paper = (id, extra = "") =>
   await db.close();
 }
 
+// 4. Settings, mutes, blocks, soft deletion, and the dashboard's numbers (…_settings.sql, …_paper_stats.sql). ---
+{
+  const db = await build();
+  await as(db, A, paper(PAPER));
+  await as(db, B, paper(PAPER_B));
+  const IDEA = "00000000-0000-4000-8000-0000000000e9";
+  await as(db, A, `insert into ideas (id, author_name, field, body) values ('${IDEA}', 'A', 'physics', 'mine')`);
+
+  // Settings: your own only, with defaults; others see just the public few
+  await allowed("settings: A saves theirs", tryAs(db, A, `insert into user_settings (who_can_comment, show_upvotes) values ('following', true)`));
+  await touches("settings: B can't read A's", tryAs(db, B, `select * from user_settings`), 0);
+  await touches("settings: B can't change A's", tryAs(db, B, `update user_settings set discoverable = false where user_id = '${A}'`), 0);
+  await refused("settings: A can't move the digest's mark", tryAs(db, A, `update user_settings set emailed_until = now()`));
+  await refused("settings: signed out reads nothing", tryAs(db, "anon", `select * from user_settings`));
+  await allowed("settings: saving again is an upsert, without naming yourself", tryAs(db, A, `insert into user_settings (editor_wrap) values (false) on conflict (user_id) do update set editor_wrap = excluded.editor_wrap`));
+  await refused("settings: nobody can hand their row to someone else", tryAs(db, A, `update user_settings set user_id = '${B}'`));
+  const pub = await tryAs(db, "anon", `select * from public_prefs(array['${A}', '${B}']::uuid[]) order by user_id`);
+  check("settings: anyone gets only the public ones, defaults for someone with none",
+    pub.ok && pub.rows.length === 2 && pub.rows[0].who_can_comment === "following" && pub.rows[0].show_upvotes === true && pub.rows[1].who_can_comment === "everyone" && pub.rows[1].show_upvotes === false && !("default_author" in pub.rows[0]),
+    JSON.stringify(pub.rows ?? pub.error));
+
+  // Who can comment: A allows only people A follows
+  await refused("comments: B can't comment on A's paper (A allows only people A follows)", tryAs(db, B, `insert into comments (kind, target_id, body) values ('paper', '${PAPER}', 'hi')`));
+  await allowed("comments: A comments on their own paper", tryAs(db, A, `insert into comments (kind, target_id, body) values ('paper', '${PAPER}', 'note')`));
+  await as(db, A, `insert into follows (followee_id) values ('${B}')`);
+  await allowed("comments: once A follows B, B can", tryAs(db, B, `insert into comments (kind, target_id, body) values ('paper', '${PAPER}', 'hi')`));
+  await as(db, A, `update user_settings set who_can_comment = 'nobody'`);
+  await refused("comments: A turns comments off: B can't", tryAs(db, B, `insert into comments (kind, target_id, body) values ('idea', '${IDEA}', 'hi')`));
+  await as(db, A, `update user_settings set who_can_comment = 'everyone'`);
+  await allowed("comments: open again", tryAs(db, B, `insert into comments (kind, target_id, body) values ('idea', '${IDEA}', 'hi')`));
+
+  // Blocks: private, and enforced on comments, replies, votes, follows and building on
+  const mine = await as(db, A, `insert into comments (kind, target_id, body) values ('paper', '${PAPER_B}', 'A on B') returning id`);
+  await allowed("blocks: A blocks B", tryAs(db, A, `insert into blocks (blocked_id) values ('${B}')`));
+  await touches("blocks: B can't see who blocked them", tryAs(db, B, `select * from blocks`), 0);
+  await refused("blocks: B can't block as A", tryAs(db, B, `insert into blocks (blocker_id, blocked_id) values ('${A}', '${B}')`));
+  await refused("blocks: B can't comment on A's paper", tryAs(db, B, `insert into comments (kind, target_id, body) values ('paper', '${PAPER}', 'x')`));
+  await refused("blocks: B can't reply under A's comment, even on B's own paper", tryAs(db, B, `insert into comments (kind, target_id, reply_to, body) values ('paper', '${PAPER_B}', '${mine.rows[0].id}', 'x')`));
+  await refused("blocks: B can't vote on A's paper", tryAs(db, B, `insert into endorsements (user_id, kind, target_id, value) values ('${B}', 'paper', '${PAPER}', -1)`));
+  await refused("blocks: B can't follow A", tryAs(db, B, `insert into follows (followee_id) values ('${A}')`));
+  await refused("blocks: B can't build on A's paper", tryAs(db, B, `insert into ideas (author_name, field, body, builds_on) values ('B', 'physics', 'x', '${PAPER}')`));
+  await allowed("blocks: B can still post on their own", tryAs(db, B, `insert into ideas (author_name, field, body) values ('B', 'physics', 'fine')`));
+  await allowed("blocks: A can still vote on B's paper", tryAs(db, A, `insert into endorsements (user_id, kind, target_id, value) values ('${A}', 'paper', '${PAPER_B}', 1)`));
+  await touches("blocks: A unblocks B", tryAs(db, A, `delete from blocks where blocked_id = '${B}'`), 1);
+  await allowed("blocks: then B can follow A", tryAs(db, B, `insert into follows (followee_id, source_paper) values ('${A}', '${PAPER}')`));
+
+  // Building on: the author can say no
+  await as(db, A, `update user_settings set allow_build_on = false`);
+  await refused("build on: A turned it off: B can't", tryAs(db, B, `insert into ideas (author_name, field, body, builds_on) values ('B', 'physics', 'x', '${PAPER}')`));
+  await allowed("build on: A can on their own", tryAs(db, A, `insert into ideas (author_name, field, body, builds_on) values ('A', 'physics', 'x', '${PAPER}')`));
+
+  // Mutes: private
+  await allowed("mutes: A mutes a word", tryAs(db, A, `insert into mutes (word) values ('Blockchain')`));
+  await refused("mutes: the same word twice is one", tryAs(db, A, `insert into mutes (word) values ('blockchain')`), /duplicate|unique/i);
+  await refused("mutes: a word and an account at once is refused", tryAs(db, A, `insert into mutes (word, account_id) values ('x', '${B}')`), /check/i);
+  await touches("mutes: B sees none of A's", tryAs(db, B, `select * from mutes`), 0);
+
+  // Upvotes on a profile: only if chosen
+  await as(db, B, `insert into endorsements (user_id, kind, target_id, value) values ('${B}', 'paper', '${PAPER}', 1)`);
+  await touches("upvotes on a profile: B didn't choose to show them", tryAs(db, "anon", `select * from shown_upvotes('${B}')`), 0);
+  await touches("upvotes on a profile: A did (A's vote on B's paper shows)", tryAs(db, "anon", `select * from shown_upvotes('${A}')`), 1);
+
+  // Follows: where one came from is never readable, and can only name the followee's paper
+  await refused("follows: nobody reads where a follow came from", tryAs(db, A, `select source_paper from follows`));
+  await touches("follows: the rest stays public", tryAs(db, "anon", `select follower_id, followee_id from follows`), 2);
+  await refused("follows: a follow can't claim a paper by someone else", tryAs(db, A, `delete from follows where follower_id = '${A}'; `).then(() => tryAs(db, A, `insert into follows (followee_id, source_paper) values ('${B}', '${PAPER}')`)), /row-level security/i);
+
+  // The dashboard: events only by the site, numbers only for your own papers
+  await refused("events: B can't write one", tryAs(db, B, `insert into paper_events (paper_id, kind) values ('${PAPER}', 'opened')`));
+  await refused("events: signed out can't either", tryAs(db, "anon", `insert into paper_events (paper_id, kind) values ('${PAPER}', 'opened')`));
+  const key = (n) => n.toString(16).padStart(64, "0");
+  await allowed("events: the site writes them", tryAs(db, "service", `insert into paper_events (paper_id, kind, source, session_key) values
+    ('${PAPER}', 'shown', null, '${key(1)}'), ('${PAPER}', 'shown', null, '${key(2)}'), ('${PAPER}', 'opened', 'discover', '${key(1)}'),
+    ('${PAPER}', 'read', null, '${key(1)}'), ('${PAPER}', 'download', null, null), ('${PAPER}', 'download', null, null)`));
+  await refused("events: one open per tab per paper", tryAs(db, "service", `insert into paper_events (paper_id, kind, session_key) values ('${PAPER}', 'opened', '${key(1)}')`), /duplicate|unique/i);
+  await refused("events: nobody reads them directly", tryAs(db, A, `select * from paper_events`));
+  const st = await tryAs(db, A, `select * from paper_stats()`);
+  const r = st.rows?.[0] ?? {};
+  check("stats: A gets their paper's funnel and counts",
+    st.ok && st.rows.length === 1 && r.shown === 2 && r.opened === 1 && r.read === 1 && r.downloads === 2 && r.followed === 1 && r.up === 1 && r.comments === 2 && r.builds === 1,
+    JSON.stringify(st.rows ?? st.error));
+  await touches("stats: B gets only B's paper, none of A's", tryAs(db, B, `select * from paper_stats() where paper_id = '${PAPER}'`), 0);
+  await touches("stats: B can't see where A's readers came from", tryAs(db, B, `select * from paper_sources('${PAPER}')`), 0);
+  await touches("stats: A can", tryAs(db, A, `select * from paper_sources('${PAPER}')`), 1);
+  await refused("stats: signed out can't ask", tryAs(db, "anon", `select * from paper_stats()`));
+
+  // Soft deletion: hidden at once from everyone, nothing deleted
+  await allowed("delete (soft): the site marks A", tryAs(db, "service", `insert into account_deletions (user_id) values ('${A}')`));
+  await refused("delete (soft): nobody else can mark someone", tryAs(db, B, `insert into account_deletions (user_id) values ('${B}')`));
+  await touches("delete (soft): A's paper is hidden from everyone", tryAs(db, "anon", `select id from publications where author_id = '${A}'`), 0);
+  await touches("delete (soft): A's ideas are hidden", tryAs(db, B, `select id from ideas where author_id = '${A}'`), 0);
+  await touches("delete (soft): A's comments are hidden", tryAs(db, B, `select id from comments where author_id = '${A}'`), 0);
+  await touches("delete (soft): B's paper still shows", tryAs(db, "anon", `select id from publications where author_id = '${B}'`), 1);
+  check("delete (soft): A's rows are all still there", (await db.query(`select count(*)::int n from publications where author_id = '${A}'`)).rows[0].n === 1);
+  const hidden = await tryAs(db, "anon", `select * from hidden_authors()`);
+  check("delete (soft): discover and the map leave A out", hidden.ok && hidden.rows.length === 1, JSON.stringify(hidden.rows ?? hidden.error));
+
+  // Unpublishing without deleting
+  await touches("unpublish: B takes their paper down", tryAs(db, B, `update publications set unpublished_at = now() where id = '${PAPER_B}'`), 1);
+  await touches("unpublish: hidden from everyone else", tryAs(db, "anon", `select id from publications where id = '${PAPER_B}'`), 0);
+  await touches("unpublish: B still sees it", tryAs(db, B, `select id from publications where id = '${PAPER_B}'`), 1);
+  await touches("unpublish: B publishes it again", tryAs(db, B, `update publications set unpublished_at = null where id = '${PAPER_B}'`), 1);
+  await touches("unpublish: back for everyone", tryAs(db, "anon", `select id from publications where id = '${PAPER_B}'`), 1);  await db.close();
+}
+
 console.log(`database checks: ${passed} passed, ${failed.length} failed`);
 for (const f of failed) console.log(`  ✗ ${f}`);
 process.exit(failed.length ? 1 : 0);

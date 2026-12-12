@@ -1,3 +1,4 @@
+import { forgetUnpublished, upOnly } from "./unpublished";
 import { createClient } from "@/lib/supabase/client";
 import { knownMissing, rememberMissing } from "@/lib/supabase/missing";
 import { documentStore, type TheoremDocument } from "@/lib/documents";
@@ -127,18 +128,20 @@ async function ask(filter: { documentId?: string }): Promise<LiveRow[]> {
   if (!userData.user) return [];
   if (filter.documentId && !UUID.test(filter.documentId)) return [];
   const run = (columns: string) => {
-    let q = supabase.from("publications").select(columns).eq("author_id", userData.user.id);
+    let q = upOnly(supabase.from("publications").select(columns).eq("author_id", userData.user.id)); // (unpublished ones read as drafts)
     // the draft's publication, or one with no draft recorded that goes by its own id
     if (filter.documentId) q = q.or(`document_id.eq.${filter.documentId},and(document_id.is.null,id.eq.${filter.documentId})`);
     return q;
   };
   if (!printColumnKnownMissing()) {
-    const { data, error } = await run(`${BASE}, draft_print`);
+    let { data, error } = await run(`${BASE}, draft_print`);
+    if (forgetUnpublished(error)) ({ data, error } = await run(`${BASE}, draft_print`));
     if (!error) return (data ?? []) as unknown as LiveRow[];
     if (!noPrintColumn(error)) throw error;
     rememberNoPrintColumn();
   }
-  const { data, error } = await run(BASE);
+  let { data, error } = await run(BASE);
+  if (forgetUnpublished(error)) ({ data, error } = await run(BASE));
   if (error) throw error;
   return (data ?? []) as unknown as LiveRow[];
 }

@@ -2,69 +2,47 @@ import { revalidateTag } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { SITE_TAG } from "@/lib/locus/tag";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { CONFIRM_DELETE as CONFIRM } from "@/lib/account/delete";
+import { CONFIRM_DELETE } from "@/lib/account/delete";
 
-// Delete the signed-in person's account, for good: their rows (delete_account, in
-// supabase/migrations/20261211000400_delete_account.sql: published papers included), their files in storage, then
-// the sign-in itself. Asked for from \settings, which makes them confirm first. Every step can be run again, so if
-// one fails partway, asking again finishes the job.
+// Delete the signed-in person's account, softly: it's recorded in account_deletions, which hides their profile,
+// papers, ideas and comments from everyone at once (restrictive policies in supabase/migrations/
+// 20261213000000_settings.sql); their sign-in is banned so they can't come back in; and every session they have is
+// signed out. Nothing is erased here: that's the purge job, to be set up later (lib/account/purge.ts).
+// Asked for from \settings, which makes them type their username (or, with none, the words) first.
 //
 // Only a same-site POST with the confirming JSON gets through: a form on another site can't send JSON, and the
 // sign-in cookie isn't sent with cross-site POSTs anyway.
-const BUCKETS = ["publications", "covers", "avatars", "figures"] as const;
 const say = (status: number, error?: string) => Response.json(error ? { error } : { ok: true }, { status, headers: { "cache-control": "no-store" } });
-
-type Admin = NonNullable<ReturnType<typeof createAdminClient>>;
-
-// Every file under a folder, folders inside it included (storage lists one level at a time).
-async function filesUnder(admin: Admin, bucket: string, folder: string, depth = 0): Promise<string[]> {
-  const found: string[] = [];
-  for (let offset = 0; ; offset += 1000) {
-    const { data, error } = await admin.storage.from(bucket).list(folder, { limit: 1000, offset });
-    if (error) throw new Error(`${bucket}: ${error.message}`);
-    for (const item of data ?? []) {
-      const path = `${folder}/${item.name}`;
-      if (item.id === null && depth < 4) found.push(...(await filesUnder(admin, bucket, path, depth + 1))); // a folder
-      else if (item.id !== null) found.push(path);
-    }
-    if (!data || data.length < 1000) return found;
-  }
-}
+const FOREVER = "876000h"; // a hundred years: banned until the purge removes the sign-in
 
 export async function POST(request: Request) {
   const origin = request.headers.get("origin");
   if (origin && new URL(origin).host !== new URL(request.url).host) return say(403, "That request came from another site.");
   const body = (await request.json().catch(() => null)) as { confirm?: unknown } | null;
-  if (body?.confirm !== CONFIRM) return say(400, `Type "${CONFIRM}" to confirm.`);
 
   const supabase = await createClient();
   const { data } = await supabase.auth.getUser();
   const user = data.user;
   if (!user) return say(401, "Sign in first.");
 
+  // What they had to type: their username, or the words when they have none.
+  const { data: profile } = await supabase.from("profiles").select("username").eq("id", user.id).maybeSingle();
+  const word = ((profile as { username?: string | null } | null)?.username || CONFIRM_DELETE).toLowerCase();
+  if (typeof body?.confirm !== "string" || body.confirm.trim().toLowerCase() !== word) return say(400, `Type "${word}" to confirm.`);
+
   const admin = createAdminClient();
-  if (!admin) return say(503, "Deleting accounts isn't set up on this server yet (it needs SUPABASE_SERVICE_ROLE_KEY). Write to us and we'll do it by hand.");
+  if (!admin) return say(503, "Deleting accounts isn't set up on this server yet (it needs SUPABASE_SERVICE_ROLE_KEY).");
 
-  const { error: rows } = await admin.rpc("delete_account", { uid: user.id });
-  if (rows) return say(500, "Your account couldn't be deleted just now. Nothing was removed; try again in a moment.");
+  const { error: marked } = await admin.from("account_deletions").upsert({ user_id: user.id }, { onConflict: "user_id", ignoreDuplicates: true });
+  if (marked) return say(500, /account_deletions/.test(marked.message) ? "Deleting accounts isn't set up on this server yet." : "Your account couldn't be deleted just now. Nothing changed; try again.");
 
-  try {
-    for (const bucket of BUCKETS) {
-      const files = await filesUnder(admin, bucket, user.id);
-      for (let i = 0; i < files.length; i += 100) {
-        const { error } = await admin.storage.from(bucket).remove(files.slice(i, i + 100));
-        if (error) throw new Error(`${bucket}: ${error.message}`);
-      }
-    }
-  } catch {
-    return say(500, "Your work was deleted, but some files are still being removed. Press delete again to finish.");
-  }
-
-  const { error: gone } = await admin.auth.admin.deleteUser(user.id);
-  if (gone) return say(500, "Your work and files were deleted, but the sign-in itself wasn't. Press delete again to finish.");
-  await supabase.auth.signOut().catch(() => {});
-  // Their papers, ideas and page are gone: the readings the server keeps of the site (lib/locus/server.ts) go too.
+  // Can't sign back in. (If this fails, they're still hidden and signed out; asking again finishes it.)
+  const { error: banned } = await admin.auth.admin.updateUserById(user.id, { ban_duration: FOREVER });
+  // Every device signed out: their refresh tokens are revoked.
+  await supabase.auth.signOut({ scope: "global" }).catch(() => {});
+  // Their papers, ideas and page are hidden: the readings the server keeps of the site go too.
   revalidateTag(SITE_TAG, { expire: 0 });
   revalidateTag(`person:${user.id}`, { expire: 0 });
+  if (banned) return say(500, "Your account is hidden and signed out, but locking it didn't finish. Write to us, or try again.");
   return say(200);
 }

@@ -25,6 +25,9 @@ import { listProblems, type ProblemStatus } from "@/lib/social/problems";
 import { controversy, endorsementsFor, postKey, setVote, type EndorseState, type PostKind, type Vote } from "@/lib/social/endorse";
 import { FEATURES } from "@/lib/features";
 import Rose from "@/components/Rose";
+import { useSettings } from "@/lib/settings/useSettings";
+import { useHidden } from "@/lib/settings/useMuted";
+import { hiddenAuthors } from "@/lib/settings/hidden";
 
 // One feed, two kinds of item.
 type FeedItem =
@@ -58,7 +61,17 @@ function onAddressChange(change: () => void) {
 const queryInAddress = () => new URLSearchParams(window.location.search).get("q") ?? "";
 
 export default function Home() {
-  const [activeField, setActiveField] = useState<string>("ALL");
+  // The field picked; null: yours (\settings → \feed) when you've chosen some, else all of them.
+  const [pickedField, setActiveField] = useState<string | null>(null);
+  const { settings } = useSettings();
+  const yourFields = settings.feedFields;
+  const activeField = pickedField ?? (yourFields.length ? "YOURS" : "ALL");
+  // Left out: people who asked not to be on Discover, and whoever and whatever you muted or blocked.
+  const hidden = useHidden();
+  const [offDiscover, setOffDiscover] = useState<Set<string>>(new Set());
+  useEffect(() => {
+    hiddenAuthors().then(setOffDiscover).catch(() => {});
+  }, []);
   const [all, setAll] = useState<FeedItem[] | null>(null); // everything, newest first; null = loading
   const [failed, setFailed] = useState(false);
   const [myUserId, setMyUserId] = useState<string | null>(null); // to show Delete on your own ideas
@@ -338,7 +351,15 @@ export default function Home() {
   const scoreOf = (item: FeedItem) => (endorsements[keyOf(item)]?.count ?? 0) * 3 + (commentCounts[keyOf(item)] ?? 0) * 2;
   // Controversial rank C = n^b (lib/social/endorse.ts); null = doesn't qualify.
   const rankOf = (item: FeedItem) => controversy(endorsements[postKey(item.kind === "article" ? "paper" : "idea", item.id)] ?? NO_ENDORSE);
-  const source = searching ? everything : all;
+  const shownAtAll = (item: FeedItem) => {
+    const author = authorOf(item);
+    if (offDiscover.has(author) || hidden.person(author)) return false;
+    if (!hidden.any) return true;
+    const text = item.kind === "article" ? `${item.publication.title}\n${item.publication.abstract}\n${item.publication.excerpt}` : item.idea.body;
+    return !hidden.words(text);
+  };
+  const unfiltered = searching ? everything : all;
+  const source = unfiltered === null ? null : unfiltered.filter(shownAtAll);
   const pool =
     source === null
       ? null
@@ -349,7 +370,14 @@ export default function Home() {
           : feedMode === "top"
             ? [...source].sort((a, b) => scoreOf(b) - scoreOf(a) || b.date - a.date) // best received first, then newest
             : source;
-  const inField = pool === null ? null : activeField === "ALL" ? pool : pool.filter((item) => fieldOf(item) === activeField);
+  const inField =
+    pool === null
+      ? null
+      : activeField === "ALL"
+        ? pool
+        : activeField === "YOURS"
+          ? pool.filter((item) => yourFields.includes(fieldOf(item)))
+          : pool.filter((item) => fieldOf(item) === activeField);
   // Searching: only the posts that match, best first (then newest).
   const feed =
     inField === null || !searching
@@ -360,7 +388,7 @@ export default function Home() {
           .sort((a, b) => b.score - a.score || b.item.date - a.item.date)
           .map((m) => m.item);
   // "in biology · following": what else the results are narrowed to.
-  const scope = [activeField !== "ALL" ? `in ${activeField.toLowerCase()}` : "", feedMode !== "all" ? feedMode : ""].filter(Boolean).join(", ");
+  const scope = [activeField === "YOURS" ? "in your fields" : activeField !== "ALL" ? `in ${activeField.toLowerCase()}` : "", feedMode !== "all" ? feedMode : ""].filter(Boolean).join(", ");
 
 
   async function removeIdea(id: string) {
@@ -453,10 +481,10 @@ export default function Home() {
           {"\\field"}
         </span>
         <div role="group" aria-labelledby="field-filter" className="locus-tabs">
-          {["ALL", ...FIELDS].map((field) => (
-            <button key={field} type="button" aria-pressed={activeField === field} onClick={() => setActiveField(field)} className="locus-control">
-              {field !== "ALL" && <span aria-hidden="true" className="h-2 w-2 shrink-0 rounded-full" style={{ background: fieldColor(field) }} />}
-              {field === "ALL" ? "all" : field.toLowerCase()}
+          {[...(yourFields.length ? ["YOURS"] : []), "ALL", ...FIELDS].map((field) => (
+            <button key={field} type="button" aria-pressed={activeField === field} onClick={() => setActiveField(field)} className="locus-control" title={field === "YOURS" ? "the fields you picked in \\settings" : undefined}>
+              {field !== "ALL" && field !== "YOURS" && <span aria-hidden="true" className="h-2 w-2 shrink-0 rounded-full" style={{ background: fieldColor(field) }} />}
+              {field === "ALL" ? "all" : field === "YOURS" ? "yours" : field.toLowerCase()}
             </button>
           ))}
         </div>
@@ -519,7 +547,9 @@ export default function Home() {
                   ? "nothing controversial yet."
                   : activeField === "ALL"
                     ? "nothing shared yet."
-                    : `nothing shared in ${activeField.toLowerCase()} yet.`}
+                    : activeField === "YOURS"
+                      ? "nothing in your fields yet."
+                      : `nothing shared in ${activeField.toLowerCase()} yet.`}
           </p>
           {!failed && (
             <Link href="/publish" className="mt-4 inline-block text-sm font-medium text-accent underline underline-offset-4 hover:opacity-80">

@@ -64,6 +64,10 @@ const SECTIONS: LegalSection[] = [
       ["\\follows", <>Public: anyone can see who follows whom.</>],
       ["\\readlater", <>Private to you.</>],
       [
+        "\\settings",
+        <>Your settings, the words and accounts you mute and the accounts you block are private to you. Others see only what a setting changes: whether they can comment, whether your upvotes or calendar show.</>,
+      ],
+      [
         "\\reports",
         <>When you report something, we keep what you reported, your reason if you gave one, and that it was you. Only the people who moderate locus read reports.</>,
       ],
@@ -140,14 +144,15 @@ const SECTIONS: LegalSection[] = [
       [
         "\\export",
         <>
-          <A href="/settings#account">export my work</A>, in \settings, downloads a zip of everything you&apos;ve written: every draft, with its images and references, and every paper you&apos;ve published, with its PDF.
+          <A href="/settings#data">export</A>, in \settings, downloads a zip of everything you&apos;ve written: every draft, with its images and references, and every paper you&apos;ve published, with its PDF and its details.
         </>,
       ],
       [
         "\\delete",
         <>
-          <A href="/settings#account">delete my account</A>, in \settings, deletes your account and everything in it, published papers included. Your papers, their PDFs and versions, your ideas, comments, margin notes, votes, follows, lists,
-          profile and drafts all go, along with comments others left on your papers and ideas. It can&apos;t be undone, so export first. Copies can stay in our hosts&apos; backups for a short time, until those expire.
+          <A href="/settings#danger">delete your account</A>, in \settings, hides your account at once: your page, papers, ideas and comments disappear for everyone, you&apos;re signed out everywhere and can&apos;t sign back in. Then
+          the account and everything in it is erased for good: papers with their PDFs and versions, ideas, comments, margin notes, votes, follows, lists, profile and drafts, along with comments others left on your work. Export first.
+          Copies can stay in our hosts&apos; backups for a short time, until those expire.
         </>,
       ],
       ["\\remove", <>You can unpublish a paper or delete an idea, a comment or a draft yourself at any time, without deleting your account.</>],

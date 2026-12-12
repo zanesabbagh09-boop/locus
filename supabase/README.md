@@ -15,6 +15,13 @@ Every table, policy, function and storage bucket locus uses is in `migrations/`,
 | `20261211000100_storage.sql` | the four storage buckets and who may touch which files |
 | `20261211000200_votes.sql` | one vote / bookmark / follow / report per person, and vote totals counted in the database |
 | `20261211000300_rate_limits.sql` | rate limits on publishing, comments, ideas, votes, reports, follows, bookmarks, margin notes |
+| `20261211000400_delete_account.sql` | `delete_account(uid)`: the real erasing of an account (now only the purge job's; see `lib/account/purge.ts`) |
+| `20261211000500_paper_origin.sql` | where an imported paper came from, and its license |
+| `20261211000600_draft_print.sql` | what a draft was when last published, for "unpublished changes" |
+| `20261211000700_page_reads.sql` | indexes for the pages the server reads (map, fields, profiles, family trees) |
+| `20261213000000_settings.sql` | settings, muted words and accounts, blocks (checked on comments, votes, follows, build-ons), usernames, a license on papers, soft account deletion |
+| `20261213000100_paper_stats.sql` | the dashboard: paper events written by the server, where a follow came from, aggregates for authors |
+| `20261213000200_unpublish.sql` | unpublishing without deleting (`unpublished_at`) |
 
 ## Checking it without a Supabase project
 

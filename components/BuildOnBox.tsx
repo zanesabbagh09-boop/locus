@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { Icon, IconButton } from "@/components/PostActions";
@@ -12,6 +12,7 @@ import { SITE_URL } from "@/lib/site";
 import { texToPlain } from "@/lib/tex/plain";
 import Rose from "@/components/Rose";
 import CharCount, { nearLimit } from "@/components/CharCount";
+import { publicPrefs } from "@/lib/settings/people";
 
 // "Build on" a paper: an idea in the paper's field, linked to it (shown on Discover as a quote card).
 export default function BuildOnBox({ paper, signedIn, onPosted }: { paper: PublicationSummary; signedIn: boolean; onPosted: (idea: Idea) => void }) {
@@ -20,6 +21,15 @@ export default function BuildOnBox({ paper, signedIn, onPosted }: { paper: Publi
   const [error, setError] = useState("");
   const router = useRouter();
   const [starting, setStarting] = useState(false);
+  // Whether the paper's author takes ideas built on it (\settings → \privacy; the database holds to it too).
+  const [allowed, setAllowed] = useState(true);
+  useEffect(() => {
+    let cancelled = false;
+    publicPrefs(paper.authorId).then((p) => !cancelled && setAllowed(p.allowBuildOn));
+    return () => {
+      cancelled = true;
+    };
+  }, [paper.authorId]);
 
   // The longer way to build on a paper: write one. A new document opens in the editor with this paper
   // already in its references and cited in its first line.
@@ -54,10 +64,20 @@ export default function BuildOnBox({ paper, signedIn, onPosted }: { paper: Publi
       onPosted(await postIdea(body, paper.field, paper.id));
       setBody("");
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Couldn't post that");
+      const message = e instanceof Error ? e.message : "Couldn't post that";
+      setError(/row-level security|violates/i.test(message) ? "You can't build on this paper." : message);
     } finally {
       setBusy(false);
     }
+  }
+
+  if (!allowed) {
+    return (
+      <div className="mt-5 flex flex-col gap-2 border-l border-rule pl-5">
+        <p className="font-mono text-[12px] text-muted">% its author doesn&apos;t take ideas built on it. you can still cite it.</p>
+        {writeIt}
+      </div>
+    );
   }
 
   if (!signedIn) {

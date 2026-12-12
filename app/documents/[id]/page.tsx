@@ -27,6 +27,7 @@ import PhysicsPanel from "@/components/PhysicsPanel";
 import CircuitsSection from "@/components/CircuitsSection";
 import EditorToolbar from "@/components/EditorToolbar";
 import DesignPanel from "@/components/DesignPanel";
+import { useSettings } from "@/lib/settings/useSettings";
 import { graphImageName, graphToLatex } from "@/lib/graphs/pgf";
 import { graphImage } from "@/lib/graphs/image";
 import { isPoints } from "@/lib/graphs/points";
@@ -218,6 +219,9 @@ const [pageNumberPosition, setPageNumberPosition] = useState("center");
 const [startingPageNumber, setStartingPageNumber] = useState("1");
 const [graphInk, setGraphInk] = useState<"black" | "field">("black"); // points graphs in the PDF
 const [fontSize, setFontSize] = useState("12pt");
+// the editor's text size and wrapping, from \settings (its own 14.5px, wrapped, until you've saved settings)
+const yours = useSettings();
+const editorLook = yours.row ? { size: yours.settings.editorFontSize, wrap: yours.settings.editorWrap } : { size: 14.5, wrap: true };
 // ---------- Which document is open (from the URL /documents/[id]) ----------
 const params = useParams<{ id: string }>();
 const documentId = params.id;
@@ -1360,13 +1364,14 @@ useEffect(() => {
       }}
       options={{
         minimap: { enabled: false },
-        fontSize: 14.5,
-        lineHeight: 24,
+        // text size and wrapping: \settings → \writing (until you've saved settings, the editor's own 14.5px)
+        fontSize: editorLook.size,
+        lineHeight: Math.round(editorLook.size * 1.65),
         lineNumbers: "on",
         lineNumbersMinChars: 3,
         lineDecorationsWidth: 14,
         glyphMargin: false,
-        wordWrap: "on",
+        wordWrap: editorLook.wrap ? "on" : "off",
         automaticLayout: true,
         scrollBeyondLastLine: false,
         padding: { top: 20, bottom: 20 },

@@ -20,7 +20,9 @@ import { journalsEditedBy, type Journal } from "@/lib/social/journals";
 import { listSessions, localSessions, type WritingSession } from "@/lib/social/sessions";
 import { BUTTON, HINT } from "@/components/panelUi";
 import { FIELDS, fieldColor } from "@/lib/fields";
-import { citationCounts, type PublicationSummary } from "@/lib/publications";
+import { citationCounts, getPublicationsByIds, type PublicationSummary } from "@/lib/publications";
+import { OPEN_PREFS, muteAccount, publicPrefs, setBlocked, type PublicPrefs } from "@/lib/settings/people";
+import { useMuted } from "@/lib/settings/useMuted";
 import type { Idea } from "@/lib/ideas";
 import { profilesFor, type ProfileDetails, type PublicProfile } from "@/lib/profile/avatar";
 import { postKey } from "@/lib/social/endorse";
@@ -59,7 +61,7 @@ type Loaded = {
   downvotes: Record<string, number>; // post → downvotes, shown beside them
   talk: Record<string, number>; // post → comments
 };
-type Tab = "papers" | "ideas" | "followers" | "following";
+type Tab = "papers" | "ideas" | "upvoted" | "followers" | "following";
 
 // The people behind a list of ids, as rows.
 function People({ ids }: { ids: string[] | null }) {
@@ -92,8 +94,9 @@ function People({ ids }: { ids: string[] | null }) {
 
 // person: who they are and what they've made, read on the server (lib/locus/server.ts). undefined: on its way.
 // null: no one here. "failed": the database didn't answer.
-function ProfileContent({ person }: { person: PersonSnapshot | null | "failed" | undefined }) {
-  const { id } = useParams<{ id: string }>();
+function ProfileContent({ person, id: resolved }: { person: PersonSnapshot | null | "failed" | undefined; id: string | null }) {
+  const params = useParams<{ id: string }>();
+  const id = resolved ?? params.id; // (the account's id: the address may say their username)
   const router = useRouter();
   const loaded = useMemo<Loaded | null | undefined | "failed">(() => {
     if (person === undefined || person === null || person === "failed") return person;
@@ -103,7 +106,8 @@ function ProfileContent({ person }: { person: PersonSnapshot | null | "failed" |
   }, [person]);
   const valid = UUID.test(id);
   const failed = valid && loaded === "failed";
-  const data = valid && loaded !== "failed" ? loaded : failed ? undefined : null; // not a real id: no one here (and the database isn't even asked)
+  // not a real id: no one here (and the database isn't even asked). Still on its way: wait, whatever the address says.
+  const data = loaded === undefined ? undefined : valid && loaded !== "failed" ? loaded : failed ? undefined : null;
   const [picked, setTab] = useState<Tab | null>(null);
   const tab: Tab = picked ?? (data && data.papers.length === 0 && data.ideas.length > 0 ? "ideas" : "papers"); // (someone with only ideas opens on those)
   useEffect(() => {
@@ -137,6 +141,36 @@ function ProfileContent({ person }: { person: PersonSnapshot | null | "failed" |
   }, [id, valid]);
 
   const mine = me !== null && me === id;
+
+  // What they chose to show (\settings → \privacy): their upvotes, their calendar.
+  const [prefs, setPrefs] = useState<PublicPrefs>(OPEN_PREFS);
+  const [upvoted, setUpvoted] = useState<PublicationSummary[] | null>(null);
+  useEffect(() => {
+    if (!valid) return;
+    let cancelled = false;
+    publicPrefs(id).then(async (p) => {
+      if (cancelled) return;
+      setPrefs(p);
+      if (!p.showUpvotes) return;
+      const { data: rows } = await createClient().rpc("shown_upvotes", { uid: id });
+      const order = ((rows ?? []) as { paper_id: string }[]).map((r) => r.paper_id);
+      const papers = order.length ? await getPublicationsByIds(order).catch(() => []) : [];
+      const byId = new Map(papers.map((p) => [p.id, p]));
+      if (!cancelled) setUpvoted(order.flatMap((pid) => (byId.has(pid) ? [byId.get(pid)!] : [])));
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [id, valid]);
+  // Muting and blocking them (yours, private: \settings → \feed, \blocked).
+  const { muted } = useMuted();
+  const isMuted = muted.accounts.some((a) => a.accountId === id);
+  const isBlocked = muted.blocked.includes(id);
+  const [safety, setSafety] = useState("");
+  const toggle = (job: () => Promise<void>) => {
+    setSafety("");
+    job().catch((e) => setSafety(e instanceof Error ? e.message : "That didn't save."));
+  };
 
   // The journals they edit.
   const [edits, setEdits] = useState<Journal[]>([]);
@@ -266,6 +300,7 @@ function ProfileContent({ person }: { person: PersonSnapshot | null | "failed" |
   const tabs: [Tab, number | null][] = [
     ["papers", data?.papers.length ?? 0],
     ["ideas", data?.ideas.length ?? 0],
+    ...((prefs.showUpvotes ? [["upvoted", upvoted?.length ?? null]] : []) as [Tab, number | null][]),
     ["followers", followers?.length ?? null],
     ["following", following?.length ?? null],
   ];
@@ -328,7 +363,24 @@ function ProfileContent({ person }: { person: PersonSnapshot | null | "failed" |
                       edit profile
                     </Link>
                   )}
+                  {me && !mine && (
+                    <>
+                      <button type="button" className={BUTTON} aria-pressed={isMuted} title="Hide their posts from you. They aren't told." onClick={() => toggle(() => muteAccount(id, !isMuted))}>
+                        {isMuted ? "muted" : "mute"}
+                      </button>
+                      <button
+                        type="button"
+                        className={BUTTON}
+                        aria-pressed={isBlocked}
+                        title="They can't comment, reply, vote, follow you or build on your papers, and you don't see them."
+                        onClick={() => toggle(() => setBlocked(id, !isBlocked))}
+                      >
+                        {isBlocked ? "blocked" : "block"}
+                      </button>
+                    </>
+                  )}
                 </div>
+                {safety && <p className="mt-3 font-mono text-[12px] text-error">{safety}</p>}
                 {missing.length > 0 && (
                   <p className={`mt-3 ${HINT}`}>
                     % no {missing.join(", ")} yet.{" "}
@@ -361,7 +413,7 @@ function ProfileContent({ person }: { person: PersonSnapshot | null | "failed" |
             </dl>
 
             {/* what they did, day by day, this past year */}
-            <WritingCalendar userId={id} own={mine} className="mt-12" />
+            {(mine || prefs.showCalendar) && <WritingCalendar userId={id} own={mine} className="mt-12" />}
 
             {/* what they've earned here */}
             <Honors userId={id} name={data.name} papers={data.papers} votes={data.votes} rings={rings?.length ?? 0} citations={citations} mine={mine} />
@@ -465,6 +517,26 @@ function ProfileContent({ person }: { person: PersonSnapshot | null | "failed" |
                   <p className={`py-6 ${HINT}`}>% no ideas{field ? ` in ${field.toLowerCase()}` : ""} yet</p>
                 ))}
 
+              {tab === "upvoted" &&
+                (upvoted === null ? (
+                  <Rose size="page" />
+                ) : upvoted.length === 0 ? (
+                  <p className={`py-6 ${HINT}`}>% no upvotes yet</p>
+                ) : (
+                  <ul className="flex flex-col">
+                    {upvoted.map((p) => (
+                      <li key={p.id} className="border-b border-rule py-4">
+                        <Link href={`/p/${p.slug}`} className="text-[20px] leading-tight text-paper underline-offset-4 hover:underline">
+                          <MathText inline text={p.title} />
+                        </Link>
+                        <p className="mt-1.5 flex items-center gap-2 font-mono text-[12.5px] text-muted">
+                          <span aria-hidden="true" className="h-2 w-2 rounded-full" style={{ background: fieldColor(p.field) }} />
+                          {p.authorName}
+                        </p>
+                      </li>
+                    ))}
+                  </ul>
+                ))}
               {tab === "followers" && <People ids={followers} />}
               {tab === "following" && <People ids={following} />}
             </div>
@@ -476,10 +548,10 @@ function ProfileContent({ person }: { person: PersonSnapshot | null | "failed" |
 }
 
 // The id is only known when someone visits, so the profile waits inside Suspense (required with cacheComponents).
-export default function ProfilePage({ person }: { person: PersonSnapshot | null | "failed" | undefined }) {
+export default function ProfilePage({ person, id }: { person: PersonSnapshot | null | "failed" | undefined; id: string | null }) {
   return (
     <Suspense fallback={<main className="flex-1 bg-ink text-paper"><Rose size="page" className="mt-24" /></main>}>
-      <ProfileContent person={person} />
+      <ProfileContent person={person} id={id} />
     </Suspense>
   );
 }

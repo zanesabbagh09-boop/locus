@@ -10,21 +10,25 @@ import { Icon } from "@/components/PostActions";
 import { HINT, PRIMARY } from "@/components/panelUi";
 import { loadNotifications, markSeen, seenAt, type Note, type Person } from "@/lib/social/notifications";
 import { useTones } from "@/lib/useTheme";
+import { loadSettings } from "@/lib/settings";
+import { loadMuted } from "@/lib/settings/people";
 
 // Your notifications: what happened to your work. Opening the page marks them read.
 // Under the title, how much is new; then a tab for each kind of thing (comments, replies, upvotes, build-ons,
 // followers) to see only that kind, and the list, by when it happened: new since you last looked, today, this week, earlier.
 
-type Kind = "comments" | "replies" | "endorsements" | "buildons" | "followers";
+type Kind = "comments" | "replies" | "endorsements" | "buildons" | "followers" | "referees" | "cites";
 const KINDS: { key: Kind; label: string; color: string; icon: () => ReactNode }[] = [
   { key: "comments", label: "comments", color: "#ffc53d", icon: Icon.comment },
   { key: "replies", label: "replies", color: "#f4d58d", icon: Icon.comment },
   { key: "endorsements", label: "upvotes", color: "#fdf6e3", icon: Icon.upvote },
   { key: "buildons", label: "build-ons", color: "#c9a227", icon: Icon.buildOn },
   { key: "followers", label: "followers", color: "#93a1a1", icon: Icon.userPlus },
+  { key: "referees", label: "referee reports", color: "#e8c872", icon: Icon.comment },
+  { key: "cites", label: "cites", color: "#b8a77a", icon: Icon.cite },
 ];
-const kindOf = (note: Note): Kind =>
-  note.kind === "comment" ? "comments" : note.kind === "reply" ? "replies" : note.kind === "upvotes" ? "endorsements" : note.kind === "buildon" ? "buildons" : "followers";
+const KIND_OF: Record<Note["kind"], Kind> = { comment: "comments", reply: "replies", upvotes: "endorsements", buildon: "buildons", follow: "followers", referee: "referees", cite: "cites" };
+const kindOf = (note: Note): Kind => KIND_OF[note.kind];
 
 const MIN = 60_000;
 const DAY = 24 * 60 * MIN;
@@ -58,7 +62,10 @@ export default function NotificationsPage() {
         if (!cancelled) setState("signed-out");
         return;
       }
-      const notes = await loadNotifications(seen.me, { seen: seen.at });
+      // only the kinds you asked for (\settings → \notifications), and no one you've muted or blocked
+      const [{ settings }, { muted }] = await Promise.all([loadSettings(), loadMuted()]);
+      const hidden = new Set([...muted.accounts.map((a) => a.accountId), ...muted.blocked]);
+      const notes = await loadNotifications(seen.me, { seen: seen.at, kinds: settings.notify, hidden });
       if (cancelled) return;
       setState({ notes, seen: seen.at, now: Date.now() });
       markSeen().catch(() => {}); // you've seen them now
@@ -227,6 +234,24 @@ function Row({ note, now, isNew }: { note: Note; now: number; isNew: boolean }) 
         </>
       );
       quote = note.text;
+      break;
+    case "referee":
+      href = `${note.paper.href}#referee`;
+      who = note.who;
+      line = (
+        <>
+          <Name>{note.who.name}</Name> refereed <Title>{note.paper.title}</Title> <span className="text-muted">({note.verdict === "minor" ? "minor revision" : note.verdict === "major" ? "major revision" : note.verdict})</span>
+        </>
+      );
+      break;
+    case "cite":
+      href = note.by.href;
+      who = note.who;
+      line = (
+        <>
+          <Name>{note.who.name}</Name> cited <Title>{note.paper.title}</Title> in <Title>{note.by.title}</Title>
+        </>
+      );
       break;
     case "follow":
       href = `/u/${note.who.id}`;

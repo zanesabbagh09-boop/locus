@@ -14,6 +14,7 @@ import { MAX_PHOTOS, PHOTO_BUCKET, captionFor, sanitizePhotos, type Photo, type 
 import { referencedImages } from "@/lib/images/figure";
 import { draftPrint, noPrintColumn, printColumnKnownMissing, rememberNoPrintColumn } from "./status";
 import { isPlaceholderAuthor, withAuthorNames } from "./authorName";
+import { forgetUnpublished, hasUnpublished, upOnly } from "./unpublished";
 
 // ---------- Shapes ----------
 
@@ -244,10 +245,15 @@ export async function listPublications(field?: string, before?: number): Promise
 }
 
 // One author's papers, newest first.
-export async function listPublicationsBy(authorId: string, limit = 100): Promise<PublicationSummary[]> {
-  const ask = () => createClient().from("publications").select(withOptional(SUMMARY_COLUMNS)).eq("author_id", authorId).order("published_at", { ascending: false }).limit(limit);
+export async function listPublicationsBy(authorId: string, limit = 100, includeUnpublished = false): Promise<PublicationSummary[]> {
+  // (their own unpublished papers come back to the author: they're left out, as they are for everyone else,
+  // except for the export, which takes everything)
+  const ask = () => {
+    const q = createClient().from("publications").select(withOptional(SUMMARY_COLUMNS)).eq("author_id", authorId);
+    return (includeUnpublished ? q : upOnly(q)).order("published_at", { ascending: false }).limit(limit);
+  };
   let { data, error } = await ask();
-  while (dropMissing(error)) ({ data, error } = await ask());
+  while (forgetUnpublished(error) || dropMissing(error)) ({ data, error } = await ask());
   if (error) throw error;
   return withNames(((data ?? []) as Row[]).map(toSummary));
 }
@@ -357,6 +363,27 @@ export async function getPublicationForDocument(documentId: string): Promise<Pub
 }
 
 // ---------- Writing ----------
+
+// The license a paper goes out under: the writer's default (\settings → \writing), read when publishing. Null when
+// the settings table isn't there yet. (publications.license: supabase/migrations/20261213000000_settings.sql.)
+let licenseColumn = true;
+async function myLicense(): Promise<string | null> {
+  const { data: auth } = await createClient().auth.getUser();
+  if (!auth.user) return null;
+  const { data, error } = await createClient().from("user_settings").select("default_license").eq("user_id", auth.user.id).maybeSingle();
+  if (error) return null;
+  return (data?.default_license as string | undefined) ?? "cc-by-4.0";
+}
+// A paper's license, for its page. Null for papers from before licenses (or before the column exists).
+export async function getPaperLicense(id: string): Promise<string | null> {
+  if (!licenseColumn) return null;
+  const { data, error } = await createClient().from("publications").select("license").eq("id", id).maybeSingle();
+  if (error) {
+    if (/license/.test(error.message ?? "")) licenseColumn = false;
+    return null;
+  }
+  return (data?.license as string | null) ?? null;
+}
 
 // First publish, or update an existing publication of the same draft.
 // Where each line of a paper's source landed in its PDF: [page, points down from the top of that page], or
@@ -527,14 +554,32 @@ export async function publishDocument(doc: TheoremDocument, pdf: Blob, sync?: Sy
   if (photosColumn) extra.photos = photos;
   // what the draft was when it went out, so the library and the editor can tell when it has moved on (status.ts)
   if (!printColumnKnownMissing()) extra.draft_print = draftPrint(doc);
+  if (hasUnpublished()) extra.unpublished_at = null; // publishing again brings back a paper taken down
+  if (licenseColumn) extra.license = (await myLicense()) ?? undefined;
+  if (extra.license === undefined) delete extra.license;
   let { data, error } = await save({ ...record, ...extra });
   if (error && record.origin && /origin/.test(error.message ?? ""))
     throw new Error("This paper came from arXiv, and its page has to show its license: the database needs supabase/migrations/20261211000500_paper_origin.sql first.");
   for (let tries = 0; error && tries < 4; tries++) {
     // (draft_print first: a missing column's code would otherwise be taken for fragments')
-    const missing = noPrintColumn(error) ? "draft_print" : /cites/.test(error.message ?? "") ? "cites" : isMissingPhotos(error) ? "photos" : isMissingFragments(error) ? "fragments" : null;
+    const missing = noPrintColumn(error)
+      ? "draft_print"
+      : forgetUnpublished(error)
+        ? "unpublished_at"
+        : /license/.test(error.message ?? "")
+          ? "license"
+          : /cites/.test(error.message ?? "")
+            ? "cites"
+            : isMissingPhotos(error)
+              ? "photos"
+              : isMissingFragments(error)
+                ? "fragments"
+                : null;
     if (!missing || !(missing in extra)) break;
     if (missing === "draft_print") rememberNoPrintColumn();
+    else if (missing === "unpublished_at") {
+      // (forgotten above)
+    } else if (missing === "license") licenseColumn = false;
     else if (missing === "cites") citesColumn = false;
     else if (missing === "photos") photosColumn = false;
     else fragmentsColumn = false;
@@ -578,11 +623,9 @@ export async function getPublishedSlugsByDocument(): Promise<Map<string, string>
   const supabase = createClient();
   const { data: userData } = await supabase.auth.getUser();
   if (!userData.user) return new Map();
-  const { data, error } = await supabase
-    .from("publications")
-    .select("document_id, slug")
-    .eq("author_id", userData.user.id)
-    .not("document_id", "is", null);
+  const ask = () => upOnly(supabase.from("publications").select("document_id, slug").eq("author_id", userData.user.id).not("document_id", "is", null));
+  let { data, error } = await ask();
+  if (forgetUnpublished(error)) ({ data, error } = await ask());
   if (error) throw error;
   return new Map((data ?? []).map((row) => [row.document_id as string, row.slug as string]));
 }

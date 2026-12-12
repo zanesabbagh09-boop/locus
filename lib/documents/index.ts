@@ -1,3 +1,4 @@
+import type { DesignSettings } from "@/lib/design/buildCompileInput";
 import { createClient } from "@/lib/supabase/client";
 import { indexedDbStore } from "./indexedDbStore";
 import { supabaseStore } from "./supabaseStore";
@@ -22,15 +23,16 @@ export const documentStore: DocumentStore = {
 
 // A brand-new document, not saved yet: call documentStore.save(doc) to keep it. `author`: the account's name,
 // when someone is signed in (else the starter's placeholder, which publishing asks them to replace).
-export function newDocument(author?: string): TheoremDocument {
+// `start`: the writer's defaults from \settings (a design to start from, a field), when they have them.
+export function newDocument(author?: string, start: { design?: Partial<DesignSettings>; field?: string } = {}): TheoremDocument {
   const now = Date.now();
   return {
     id: crypto.randomUUID(),
     createdAt: now,
     updatedAt: now,
     source: STARTER_SOURCE,
-    metadata: { ...DEFAULT_METADATA, ...(author?.trim() ? { author: author.trim() } : {}) },
-    design: { ...DEFAULT_DESIGN },
+    metadata: { ...DEFAULT_METADATA, ...(author?.trim() ? { author: author.trim() } : {}), ...(start.field ? { field: start.field } : {}) },
+    design: { ...DEFAULT_DESIGN, ...(start.design ?? {}) },
   };
 }
 

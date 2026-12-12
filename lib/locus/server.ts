@@ -14,6 +14,7 @@ import { listJournals } from "@/lib/social/journals";
 import { endorsementsFor, postKey } from "@/lib/social/endorse";
 import { commentCountsFor } from "@/lib/social/comments";
 import { getPublicProfile } from "@/lib/profile/avatar";
+import { hiddenAuthors } from "@/lib/settings/hidden";
 
 import { SITE_TAG } from "./tag";
 const empty = (): LocusData => ({ papers: [], ideas: [], problems: [], credences: [], journals: [], accepted: [], reports: [], notes: [], sittings: [], cites: {}, votes: {}, talk: {}, lists: [] });
@@ -50,7 +51,7 @@ export async function fieldSnapshot(field: string): Promise<LocusData | null> {
   "use cache";
   cacheTag(SITE_TAG);
   try {
-    const [papers, ideas, problems, journals] = await Promise.all([
+    const [allPapers, allIdeas, problems, journals, hidden] = await Promise.all([
       pages((before) => listPublicationsInField(field, FIELDS, before), PUBLICATIONS_PAGE, (p) => p.publishedAt),
       or(
         pages((before) => listIdeas(field, before), IDEAS_PAGE, (i) => i.createdAt),
@@ -58,7 +59,11 @@ export async function fieldSnapshot(field: string): Promise<LocusData | null> {
       ),
       FEATURES.problems ? or(listProblems(), null) : null,
       FEATURES.journals ? or(listJournals(), null) : null,
+      or(hiddenAuthors(), new Set<string>()),
     ]);
+    // (people who asked not to be on Discover and the map: \settings → \privacy)
+    const papers = allPapers.filter((p) => !hidden.has(p.authorId));
+    const ideas = allIdeas.filter((i) => !hidden.has(i.authorId));
     const { votes, upvotes } = await countsFor(papers, []);
     cacheLife("hours");
     return { ...empty(), papers, ideas, problems: problems ?? [], journals: journals ?? [], votes, upvotes };

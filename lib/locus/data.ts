@@ -2,6 +2,7 @@
 // inside them, ideas, open problems, journals and what they've accepted, referee reports, notes in margins,
 // sittings in the scriptorium, citations, upvotes and comments. Each part that isn't set up yet (or
 // fails) is simply empty: the map draws what there is.
+import { hiddenAuthors } from "@/lib/settings/hidden";
 import { listIdeas, IDEAS_PAGE, type Idea } from "@/lib/ideas";
 import { listCitations, listPublications, PUBLICATIONS_PAGE, type PublicationSummary } from "@/lib/publications";
 import { commentCountsFor } from "@/lib/social/comments";
@@ -103,7 +104,7 @@ async function fetchLocus(fresh: boolean): Promise<LocusData> {
 
 // The reading itself: on the server for /api/locus and the gazette's email, and in the browser only as a fallback.
 export async function readLocus(): Promise<LocusData> {
-  const [papers, ideas, problems, credences, journals, accepted, reports, notes, sittings, cites, lists] = await Promise.all([
+  const [allPapers, allIdeas, problems, credences, journals, accepted, reports, notes, sittings, cites, lists, hidden] = await Promise.all([
     pages((before) => listPublications(undefined, before), PUBLICATIONS_PAGE, (p) => p.publishedAt),
     or(
       pages((before) => listIdeas(undefined, before), IDEAS_PAGE, (i) => i.createdAt),
@@ -119,7 +120,11 @@ export async function readLocus(): Promise<LocusData> {
     or(listAllSessions(), []),
     or(listCitations(), {}),
     or(listReadingLists(), null),
+    or(hiddenAuthors(), new Set<string>()),
   ]);
+  // (people who asked not to be on Discover and the map: \settings → \privacy)
+  const papers = allPapers.filter((p) => !hidden.has(p.authorId));
+  const ideas = allIdeas.filter((i) => !hidden.has(i.authorId));
   const posts = [...papers.map((p) => ({ kind: "paper" as const, id: p.id })), ...ideas.map((i) => ({ kind: "idea" as const, id: i.id }))];
   const [states, talk] = await Promise.all([or(endorsementsFor(posts, null), {}), or(commentCountsFor(posts), {})]);
   const votes: Record<string, number> = {};

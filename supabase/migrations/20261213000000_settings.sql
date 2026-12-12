@@ -1,0 +1,277 @@
+-- Settings that change what the site does: one row of typed settings per person, muted words and accounts, blocked
+-- accounts, usernames, a license on papers, and deleting an account softly (hidden at once, purged later).
+--
+--   user_settings      owner-only. The few settings other people's actions depend on (who may comment, whether
+--                      upvotes and the calendar show, whether you're on discover and the map, whether others may
+--                      build on your papers, whether search engines index your profile) are read through
+--                      public_prefs(), which hands back only those, never the rest of the row.
+--   mutes, blocks      owner-only. Blocks are also checked by the database on every comment, reply, vote, follow
+--                      and idea that builds on a paper (restrictive policies, so they hold whatever else is there).
+--   account_deletions  written only by the site's server. While someone is in it, their profile, papers, ideas
+--                      and comments are hidden from everyone (restrictive policies again). Nothing is deleted:
+--                      the real purge is delete_account(uid), run later by a job.
+--
+-- Safe to re-run: every create is "if not exists" or "or replace", and every policy is dropped first.
+
+-- Settings --------------------------------------------------------------------------------------------------------
+create table if not exists user_settings (
+  user_id uuid primary key default auth.uid() references auth.users (id) on delete cascade,
+  -- writing
+  default_author text check (char_length(default_author) <= 200),
+  default_design jsonb,                                         -- a DesignSettings object (lib/design); null: the site's
+  default_field text check (char_length(default_field) <= 60),
+  default_license text not null default 'cc-by-4.0' check (default_license in ('cc-by-4.0', 'cc-by-nc-4.0', 'all-rights-reserved')),
+  editor_font_size smallint not null default 14 check (editor_font_size between 10 and 24),
+  editor_wrap boolean not null default true,
+  -- the bell: which kinds of notification show
+  notify_upvotes boolean not null default true,
+  notify_comments boolean not null default true,
+  notify_replies boolean not null default true,
+  notify_referee boolean not null default true,
+  notify_follows boolean not null default true,
+  notify_buildon boolean not null default true,
+  notify_cites boolean not null default true,
+  -- the same, by email (a daily digest; off unless turned on)
+  email_upvotes boolean not null default false,
+  email_comments boolean not null default false,
+  email_replies boolean not null default false,
+  email_referee boolean not null default false,
+  email_follows boolean not null default false,
+  email_buildon boolean not null default false,
+  email_cites boolean not null default false,
+  emailed_until timestamptz,                                    -- the digest's high-water mark (server only)
+  -- feed
+  feed_fields text[] not null default '{}',                      -- empty: every field
+  -- privacy
+  who_can_comment text not null default 'everyone' check (who_can_comment in ('everyone', 'following', 'nobody')),
+  show_upvotes boolean not null default false,
+  show_calendar boolean not null default true,
+  discoverable boolean not null default true,
+  allow_build_on boolean not null default true,
+  indexable boolean not null default true,
+  updated_at timestamptz not null default now()
+);
+alter table user_settings enable row level security;
+drop policy if exists "settings: read your own" on user_settings;
+drop policy if exists "settings: make your own" on user_settings;
+drop policy if exists "settings: change your own" on user_settings;
+create policy "settings: read your own" on user_settings for select to authenticated using (user_id = auth.uid());
+create policy "settings: make your own" on user_settings for insert to authenticated with check (user_id = auth.uid());
+create policy "settings: change your own" on user_settings for update to authenticated using (user_id = auth.uid()) with check (user_id = auth.uid());
+revoke all on user_settings from anon, authenticated;
+grant select, insert on user_settings to authenticated;
+-- Everything but the digest's mark, which only the server moves.
+grant update (default_author, default_design, default_field, default_license, editor_font_size, editor_wrap,
+  notify_upvotes, notify_comments, notify_replies, notify_referee, notify_follows, notify_buildon, notify_cites,
+  email_upvotes, email_comments, email_replies, email_referee, email_follows, email_buildon, email_cites,
+  feed_fields, who_can_comment, show_upvotes, show_calendar, discoverable, allow_build_on, indexable, updated_at)
+  on user_settings to authenticated;
+
+-- The settings other people's pages and actions depend on, for up to 500 people. Someone with no row gets the
+-- defaults. Only these columns, never the rest of the row.
+create or replace function public_prefs(ids uuid[])
+returns table (user_id uuid, who_can_comment text, show_upvotes boolean, show_calendar boolean, discoverable boolean, allow_build_on boolean, indexable boolean)
+language sql stable security definer set search_path = public as $$
+  select i.id,
+         coalesce(s.who_can_comment, 'everyone'), coalesce(s.show_upvotes, false), coalesce(s.show_calendar, true),
+         coalesce(s.discoverable, true), coalesce(s.allow_build_on, true), coalesce(s.indexable, true)
+  from unnest(ids[1:500]) as i(id)
+  left join user_settings s on s.user_id = i.id
+$$;
+revoke all on function public_prefs(uuid[]) from public, anon, authenticated;
+grant execute on function public_prefs(uuid[]) to anon, authenticated;
+
+-- Muted words and accounts ------------------------------------------------------------------------------------------
+create table if not exists mutes (
+  id uuid primary key default gen_random_uuid(),
+  owner_id uuid not null default auth.uid() references auth.users (id) on delete cascade,
+  word text check (char_length(word) between 1 and 80),
+  account_id uuid references auth.users (id) on delete cascade,
+  created_at timestamptz not null default now(),
+  check ((word is null) <> (account_id is null))                -- one or the other
+);
+create unique index if not exists mutes_one_word on mutes (owner_id, lower(word)) where word is not null;
+create unique index if not exists mutes_one_account on mutes (owner_id, account_id) where account_id is not null;
+alter table mutes enable row level security;
+drop policy if exists "mutes: read your own" on mutes;
+drop policy if exists "mutes: add your own" on mutes;
+drop policy if exists "mutes: remove your own" on mutes;
+create policy "mutes: read your own" on mutes for select to authenticated using (owner_id = auth.uid());
+create policy "mutes: add your own" on mutes for insert to authenticated with check (owner_id = auth.uid());
+create policy "mutes: remove your own" on mutes for delete to authenticated using (owner_id = auth.uid());
+revoke all on mutes from anon, authenticated;
+grant select, insert, delete on mutes to authenticated;
+
+-- Blocked accounts --------------------------------------------------------------------------------------------------
+create table if not exists blocks (
+  blocker_id uuid not null default auth.uid() references auth.users (id) on delete cascade,
+  blocked_id uuid not null references auth.users (id) on delete cascade,
+  created_at timestamptz not null default now(),
+  primary key (blocker_id, blocked_id),
+  check (blocker_id <> blocked_id)
+);
+create index if not exists blocks_by_blocked on blocks (blocked_id);
+alter table blocks enable row level security;
+drop policy if exists "blocks: read your own" on blocks;
+drop policy if exists "blocks: block as yourself" on blocks;
+drop policy if exists "blocks: unblock as yourself" on blocks;
+create policy "blocks: read your own" on blocks for select to authenticated using (blocker_id = auth.uid());
+create policy "blocks: block as yourself" on blocks for insert to authenticated with check (blocker_id = auth.uid());
+create policy "blocks: unblock as yourself" on blocks for delete to authenticated using (blocker_id = auth.uid());
+revoke all on blocks from anon, authenticated;
+grant select, insert, delete on blocks to authenticated;
+
+-- Has `owner` blocked the signed-in person? (Runs as the table's owner: blocks are private rows.)
+create or replace function blocked_by(owner uuid)
+returns boolean
+language sql stable security definer set search_path = public as $$
+  select exists (select 1 from blocks where blocker_id = owner and blocked_id = auth.uid())
+$$;
+revoke all on function blocked_by(uuid) from public, anon, authenticated;
+grant execute on function blocked_by(uuid) to authenticated;
+
+-- Whose post is this? (papers and ideas; null when there's no such post)
+create or replace function post_author(post_kind text, post_id uuid)
+returns uuid
+language sql stable security definer set search_path = public as $$
+  select case post_kind
+    when 'paper' then (select author_id from publications where id = post_id)
+    when 'idea' then (select author_id from ideas where id = post_id)
+  end
+$$;
+revoke all on function post_author(text, uuid) from public, anon, authenticated;
+grant execute on function post_author(text, uuid) to authenticated;
+
+-- May the signed-in person comment on this post (and reply under it)? Not if its author blocked them; and as the
+-- author chose: everyone, only people the author follows, or nobody. The author can always comment on their own.
+create or replace function may_comment(post_kind text, post_id uuid, parent uuid)
+returns boolean
+language plpgsql stable security definer set search_path = public as $$
+declare
+  author uuid := post_author(post_kind, post_id);
+  rule text;
+begin
+  -- a reply: not under a comment whose writer blocked you (even on your own post)
+  if parent is not null and exists (
+    select 1 from comments c join blocks b on b.blocker_id = c.author_id and b.blocked_id = auth.uid() where c.id = parent
+  ) then return false; end if;
+  if author is null then return true; end if;                  -- no such post: the other rules decide
+  if author = auth.uid() then return true; end if;
+  if exists (select 1 from blocks where blocker_id = author and blocked_id = auth.uid()) then return false; end if;
+  select who_can_comment into rule from user_settings where user_id = author;
+  return case coalesce(rule, 'everyone')
+    when 'everyone' then true
+    when 'following' then exists (select 1 from follows where follower_id = author and followee_id = auth.uid())
+    else false
+  end;
+end $$;
+revoke all on function may_comment(text, uuid, uuid) from public, anon, authenticated;
+grant execute on function may_comment(text, uuid, uuid) to authenticated;
+
+-- The checks, as restrictive policies: they're ANDed with whatever permissive policies the tables have, so they
+-- hold even if the live tables carry policies nobody wrote down.
+drop policy if exists "comments: as the post's author allows" on comments;
+create policy "comments: as the post's author allows" on comments as restrictive for insert to authenticated
+  with check (may_comment(kind, target_id, reply_to));
+
+drop policy if exists "votes: not if blocked" on endorsements;
+create policy "votes: not if blocked" on endorsements as restrictive for insert to authenticated
+  with check (not blocked_by(post_author(kind, target_id::uuid)));
+drop policy if exists "votes: not if blocked (switching)" on endorsements;
+create policy "votes: not if blocked (switching)" on endorsements as restrictive for update to authenticated
+  using (true) with check (not blocked_by(post_author(kind, target_id::uuid)));
+
+drop policy if exists "follows: not if blocked" on follows;
+create policy "follows: not if blocked" on follows as restrictive for insert to authenticated
+  with check (not blocked_by(followee_id));
+
+-- An idea that builds on a paper: only if the paper's author allows it and hasn't blocked you.
+create or replace function may_build_on(paper uuid)
+returns boolean
+language sql stable security definer set search_path = public as $$
+  select paper is null or not exists (
+    select 1 from publications p
+    left join user_settings s on s.user_id = p.author_id
+    where p.id = paper and p.author_id <> auth.uid()
+      and (coalesce(s.allow_build_on, true) = false
+           or exists (select 1 from blocks b where b.blocker_id = p.author_id and b.blocked_id = auth.uid()))
+  )
+$$;
+revoke all on function may_build_on(uuid) from public, anon, authenticated;
+grant execute on function may_build_on(uuid) to authenticated;
+drop policy if exists "ideas: build on only where allowed" on ideas;
+create policy "ideas: build on only where allowed" on ideas as restrictive for insert to authenticated
+  with check (may_build_on(builds_on));
+
+-- Upvotes someone chose to show on their profile (papers only, newest first); nothing if they didn't.
+create or replace function shown_upvotes(uid uuid)
+returns table (paper_id uuid, at timestamptz)
+language sql stable security definer set search_path = public as $$
+  select e.target_id::uuid, e.created_at
+  from endorsements e
+  join user_settings s on s.user_id = uid and s.show_upvotes
+  where e.user_id = uid and e.kind = 'paper' and e.value = 1
+  order by e.created_at desc
+  limit 200
+$$;
+revoke all on function shown_upvotes(uuid) from public, anon, authenticated;
+grant execute on function shown_upvotes(uuid) to anon, authenticated;
+
+-- Usernames ---------------------------------------------------------------------------------------------------------
+-- /u/<username> as well as /u/<id>. Lowercase letters, digits and _, 3 to 30; one per name.
+alter table profiles add column if not exists username text;
+do $$ begin
+  if not exists (select 1 from pg_constraint where conrelid = 'public.profiles'::regclass and conname = 'profiles_username_shape') then
+    alter table profiles add constraint profiles_username_shape check (username ~ '^[a-z0-9_]{3,30}$');
+  end if;
+end $$;
+create unique index if not exists profiles_username_unique on profiles (username) where username is not null;
+
+-- A license on papers -----------------------------------------------------------------------------------------------
+-- Shown on the paper's page. Null for papers published before this (they show none).
+alter table publications add column if not exists license text;
+do $$ begin
+  if not exists (select 1 from pg_constraint where conrelid = 'public.publications'::regclass and conname = 'publications_license_known') then
+    alter table publications add constraint publications_license_known check (license is null or license in ('cc-by-4.0', 'cc-by-nc-4.0', 'all-rights-reserved'));
+  end if;
+end $$;
+
+-- Deleting an account, softly ---------------------------------------------------------------------------------------
+create table if not exists account_deletions (
+  user_id uuid primary key references auth.users (id) on delete cascade,
+  requested_at timestamptz not null default now()
+);
+alter table account_deletions enable row level security;    -- no policies: only the server (service role) touches it
+revoke all on account_deletions from anon, authenticated;
+
+-- Is this account being deleted?
+create or replace function is_deleted(uid uuid)
+returns boolean
+language sql stable security definer set search_path = public as $$
+  select exists (select 1 from account_deletions where user_id = uid)
+$$;
+revoke all on function is_deleted(uuid) from public, anon, authenticated;
+grant execute on function is_deleted(uuid) to anon, authenticated;
+
+-- Hidden from everyone at once (the person included: they're signed out and can't sign back in).
+drop policy if exists "profiles: not while being deleted" on profiles;
+create policy "profiles: not while being deleted" on profiles as restrictive for select using (not is_deleted(id));
+drop policy if exists "papers: not while being deleted" on publications;
+create policy "papers: not while being deleted" on publications as restrictive for select using (not is_deleted(author_id));
+drop policy if exists "ideas: not while being deleted" on ideas;
+create policy "ideas: not while being deleted" on ideas as restrictive for select using (not is_deleted(author_id));
+drop policy if exists "comments: not while being deleted" on comments;
+create policy "comments: not while being deleted" on comments as restrictive for select using (not is_deleted(author_id));
+
+-- Who discover and the map leave out: people who turned "show me on discover and the map" off, and accounts
+-- being deleted. (Their papers still open from a link, unless the account is being deleted: see above.)
+create or replace function hidden_authors()
+returns setof uuid
+language sql stable security definer set search_path = public as $$
+  select user_id from user_settings where discoverable = false
+  union
+  select user_id from account_deletions
+$$;
+
+revoke all on function hidden_authors() from public, anon, authenticated;
+grant execute on function hidden_authors() to anon, authenticated;

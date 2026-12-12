@@ -29,7 +29,24 @@ export async function updateSession(request: NextRequest) {
   );
 
   // Checking the user is what triggers the session refresh. Don't remove it.
-  await supabase.auth.getClaims();
+  const { data } = await supabase.auth.getClaims();
+
+  // Two-factor (\settings → \security): someone signed in with only the first step, on an account that has an
+  // authenticator app, is sent to give the code before any page. (Read from the session's own token and user: no
+  // request to Supabase.) Pages only: API routes, the sign-in pages and files go through.
+  const path = request.nextUrl.pathname;
+  const page = request.method === "GET" && (request.headers.get("accept") ?? "").includes("text/html");
+  if (data?.claims && data.claims.aal === "aal1" && page && !path.startsWith("/sign-in") && !path.startsWith("/auth/") && !path.startsWith("/api/")) {
+    const { data: level } = await supabase.auth.mfa.getAuthenticatorAssuranceLevel();
+    if (level?.nextLevel === "aal2" && level.currentLevel !== "aal2") {
+      const to = request.nextUrl.clone();
+      to.pathname = "/sign-in/two-factor";
+      to.search = `?next=${encodeURIComponent(path + request.nextUrl.search)}`;
+      const redirect = NextResponse.redirect(to);
+      supabaseResponse.cookies.getAll().forEach((cookie) => redirect.cookies.set(cookie)); // keep a refreshed session
+      return redirect;
+    }
+  }
 
   // Must return this exact response, or the refreshed cookies get lost.
   return supabaseResponse;

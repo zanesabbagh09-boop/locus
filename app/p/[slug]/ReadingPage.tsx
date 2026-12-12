@@ -26,7 +26,8 @@ import { paperNumber } from "@/lib/publications/number";
 import { markSeen } from "@/lib/locus/seen";
 import { IdeaPost } from "@/components/FeedCards";
 import { fieldColor, fieldHex } from "@/lib/fields";
-import { getPaperPage, getPaperSource, listCitedBy, listPublications, type PaperPage, type PublicationSummary, getPaperOrigin } from "@/lib/publications";
+import { getPaperPage, getPaperSource, listCitedBy, listPublications, type PaperPage, type PublicationSummary, getPaperOrigin, getPaperLicense } from "@/lib/publications";
+import { licenseOf } from "@/lib/settings";
 import { texToPlain } from "@/lib/tex/plain";
 import { listIdeas, type Idea } from "@/lib/ideas";
 import { avatarsFor } from "@/lib/profile/avatar";
@@ -223,15 +224,20 @@ function Paper({
   const [others, setOthers] = useState<PublicationSummary[]>([]); // other papers, for "more to read"
   const [number, setNumber] = useState<number | null>(null); // "locus, no. 143"
   const [origin, setOrigin] = useState<PaperOrigin | null>(null); // imported from arXiv: its license, and the original
+  const [license, setLicense] = useState<string | null>(null); // the license its author published it under (\settings → \writing)
   useEffect(() => {
     let cancelled = false;
     getPaperOrigin(p.id)
       .then((o) => !cancelled && setOrigin(o))
       .catch(() => {});
+    getPaperLicense(p.id)
+      .then((l) => !cancelled && setLicense(l))
+      .catch(() => {});
     return () => {
       cancelled = true;
     };
   }, [p.id]);
+  const shownLicense = origin ? null : licenseOf(license); // (an imported paper shows arXiv's license instead)
   useEffect(() => {
     let cancelled = false;
     paperNumber(p)
@@ -367,6 +373,18 @@ function Paper({
               </a>
             ) : (
               <span className="text-soft">{origin.license}</span>
+            )}
+          </p>
+        )}
+        {shownLicense && (
+          <p className="mt-3 font-mono text-[12.5px] leading-6 text-muted">
+            %{" "}
+            {shownLicense.url ? (
+              <a href={shownLicense.url} target="_blank" rel="noopener noreferrer license" className="text-soft underline underline-offset-4 hover:text-paper">
+                {shownLicense.label}
+              </a>
+            ) : (
+              <span className="text-soft">© {new Date(p.publishedAt).getFullYear()} {p.authorName}, {shownLicense.label}</span>
             )}
           </p>
         )}

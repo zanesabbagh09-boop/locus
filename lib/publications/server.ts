@@ -145,3 +145,34 @@ export async function getAuthor(id: string): Promise<{ name: string; bio: string
   if (!name && papers.length === 0 && ideas.length === 0) return null;
   return { name: name || "Anonymous", bio: profiles[0]?.bio?.trim() || null, papers: papers.length, ideas: ideas.length };
 }
+
+// /u/<x>: the account it names. An id as it is; a username (profiles.username) looked up. Null: no one.
+const USERNAME = /^[a-z0-9_]{3,30}$/;
+export async function resolveAuthor(param: string): Promise<string | null> {
+  "use cache";
+  cacheLife("minutes");
+  const x = decodeURIComponent(param).toLowerCase();
+  if (UUID.test(x)) return x;
+  if (!USERNAME.test(x)) return null;
+  try {
+    const rows = await rest<{ id: string }[]>(`profiles?select=id&username=eq.${x}&limit=1`);
+    return rows[0]?.id ?? null;
+  } catch {
+    return null; // (before usernames exist, the column isn't there)
+  }
+}
+
+// Whether someone lets search engines index their page (\settings → \privacy). Yes unless they said no.
+export async function authorIndexable(id: string): Promise<boolean> {
+  "use cache";
+  cacheLife("minutes");
+  if (!UUID.test(id)) return true;
+  try {
+    const res = await fetch(`${BASE}/rest/v1/rpc/public_prefs`, { method: "POST", headers: { apikey: KEY, "content-type": "application/json" }, body: JSON.stringify({ ids: [id] }) });
+    if (!res.ok) return true;
+    const rows = (await res.json()) as { indexable?: boolean }[];
+    return rows[0]?.indexable !== false;
+  } catch {
+    return true;
+  }
+}

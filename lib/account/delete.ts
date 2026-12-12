@@ -1,5 +1,5 @@
-// Deleting your account, from \settings: the words you type to confirm, and the call to the server
-// (app/api/account/delete), which does the deleting.
+// Deleting your account, from \settings: the words you type to confirm when you have no username (with one, you
+// type that), and the call to the server (app/api/account/delete), which hides the account and signs it out.
 export const CONFIRM_DELETE = "delete my account";
 
 export async function deleteMyAccount(confirm: string): Promise<void> {

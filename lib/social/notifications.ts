@@ -1,8 +1,13 @@
 // Notifications: what happened to your work. Comments on your posts, replies to your comments, upvotes
-// (counted, never named: votes on locus are anonymous), ideas built on your papers, new followers.
+// (counted, never named: votes on locus are anonymous), ideas built on your papers, new followers, referee reports
+// on your papers and papers citing yours. Which kinds show is yours to choose (\settings → \notifications), and
+// people you've muted or blocked never show.
 // Worked out from the activity itself, so there's no notifications table to keep in step. When you last
 // looked is kept on your account (auth user metadata), so it follows you from device to device.
 import { createClient } from "@/lib/supabase/client";
+import type { SupabaseClient } from "@supabase/supabase-js";
+import { loadSettings, type NoteKind } from "@/lib/settings";
+import { loadMuted } from "@/lib/settings/people";
 import { profilesFor } from "@/lib/profile/avatar";
 import { texToPlain } from "@/lib/tex/plain";
 import { noFunction } from "@/lib/supabase/missing";
@@ -14,14 +19,21 @@ export type Note =
   | { kind: "comment" | "reply"; key: string; at: number; who: Person; post: PostRef; text: string }
   | { kind: "upvotes"; key: string; at: number; count: number; fresh: number; post: PostRef }
   | { kind: "buildon"; key: string; at: number; who: Person; paper: PostRef; text: string; href: string }
-  | { kind: "follow"; key: string; at: number; who: Person };
+  | { kind: "follow"; key: string; at: number; who: Person }
+  | { kind: "referee"; key: string; at: number; who: Person; paper: PostRef; verdict: string }
+  | { kind: "cite"; key: string; at: number; who: Person; paper: PostRef; by: PostRef };
+
+// Which setting each kind of note answers to.
+export const SETTING_OF: Record<Note["kind"], NoteKind> = { comment: "comments", reply: "replies", upvotes: "upvotes", buildon: "buildon", follow: "follows", referee: "referee", cite: "cites" };
 
 // Before names are looked up (and, for replies, before the post they're under is).
 type Raw =
   | { kind: "comment" | "reply"; key: string; at: number; whoId: string; postKind: string; postId: string; text: string }
   | { kind: "upvotes"; key: string; at: number; count: number; fresh: number; post: PostRef }
   | { kind: "buildon"; key: string; at: number; whoId: string; whoName: string; paper: PostRef; text: string; href: string }
-  | { kind: "follow"; key: string; at: number; whoId: string };
+  | { kind: "follow"; key: string; at: number; whoId: string }
+  | { kind: "referee"; key: string; at: number; whoId: string; whoName: string; paper: PostRef; verdict: string }
+  | { kind: "cite"; key: string; at: number; whoId: string; whoName: string; paper: PostRef; by: PostRef };
 
 const SEEN = "notifications_seen_at";
 
@@ -55,13 +67,19 @@ export async function markSeen(at = Date.now()) {
 
 // What happened to your work, newest first (at most `limit`). With `since`: only what came after it.
 // `seen` (when you last looked) decides which upvotes count as new; it defaults to `since`.
-export async function loadNotifications(me: string, { since, seen = since, limit = 60 }: { since?: number; seen?: number; limit?: number } = {}): Promise<Note[]> {
-  const supabase = createClient();
+// `kinds`: which kinds to look for (all, when not given). `hidden`: people to leave out (muted, blocked).
+// `client`: the server's own (the daily email), instead of this browser's.
+export async function loadNotifications(
+  me: string,
+  { since, seen = since, limit = 60, kinds, hidden, client }: { since?: number; seen?: number; limit?: number; kinds?: Partial<Record<NoteKind, boolean>>; hidden?: Set<string>; client?: SupabaseClient } = {},
+): Promise<Note[]> {
+  const supabase = client ?? createClient();
+  const want = (k: NoteKind) => kinds?.[k] !== false;
   const after = since ? new Date(since).toISOString() : null;
 
   // 1) What's yours: papers, ideas, comments.
   const [papers, ideas, mine] = await Promise.all([
-    supabase.from("publications").select("id, slug, title").eq("author_id", me).limit(500),
+    supabase.from("publications").select("id, slug, title, published_at").eq("author_id", me).limit(500),
     supabase.from("ideas").select("id, body").eq("author_id", me).limit(500),
     supabase.from("comments").select("id").eq("author_id", me).order("created_at", { ascending: false }).limit(500),
   ]);
@@ -87,8 +105,9 @@ export async function loadNotifications(me: string, { since, seen = since, limit
   // Upvotes on your posts: when and on what, never by whom (my_upvotes, in the votes migration). Before that
   // migration has run, the rows are read directly.
   const upvotes = async () => {
-    const counted = await supabase.rpc("my_upvotes");
-    if (!counted.error || !noFunction(counted.error)) return counted as { data: { target_id: string; created_at: string }[] | null };
+    const counted = client ? { error: { code: "PGRST202" } } : await supabase.rpc("my_upvotes"); // (the server reads the rows: it isn't signed in as you)
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any -- the rpc's rows, or the fallback below
+    if (!counted.error || !noFunction(counted.error)) return counted as any as { data: { target_id: string; created_at: string }[] | null };
     return supabase.from("endorsements").select("target_id, created_at").in("target_id", postIds).neq("user_id", me).eq("value", 1).order("created_at", { ascending: false }).limit(1000);
   };
   const buildOns = () => {
@@ -101,23 +120,41 @@ export async function loadNotifications(me: string, { since, seen = since, limit
     if (after) q = q.gt("created_at", after);
     return q.order("created_at", { ascending: false }).limit(100);
   };
-  const [onPosts, replies, votes, builds, follows] = await Promise.all([
-    postIds.length ? commentsOnPosts() : null,
-    commentIds.length ? repliesToMe() : null,
-    postIds.length ? upvotes() : null,
-    paperIds.length ? buildOns() : null,
-    followers(),
+  // Referee reports on your papers (signed: a report names its referee).
+  const reports = () => {
+    let q = supabase.from("referee_reports").select("id, publication_id, referee_id, referee_name, verdict, created_at").in("publication_id", paperIds).neq("referee_id", me);
+    if (after) q = q.gt("created_at", after);
+    return q.order("created_at", { ascending: false }).limit(100);
+  };
+  // Papers citing yours (a paper's cites are the locus papers it links to).
+  const mySlugs = (papers.data ?? []).map((p) => p.slug as string);
+  const citing = () => {
+    let q = supabase.from("publications").select("id, slug, title, author_id, author_name, published_at, cites").overlaps("cites", mySlugs).neq("author_id", me);
+    if (after) q = q.gt("published_at", after);
+    return q.order("published_at", { ascending: false }).limit(100);
+  };
+  const quiet = <T,>(p: PromiseLike<T>) => Promise.resolve(p).catch(() => null); // (a table not made yet: nothing of that kind)
+  const [onPosts, replies, votes, builds, follows, refs, cited] = await Promise.all([
+    postIds.length && want("comments") ? commentsOnPosts() : null,
+    commentIds.length && want("replies") ? repliesToMe() : null,
+    postIds.length && want("upvotes") ? upvotes() : null,
+    paperIds.length && want("buildon") ? buildOns() : null,
+    want("follows") ? followers() : null,
+    paperIds.length && want("referee") ? quiet(reports()) : null,
+    mySlugs.length && want("cites") ? quiet(citing()) : null,
   ]);
+  const gone = (id: string | null | undefined) => !!id && !!hidden?.has(id);
 
   const raw: Raw[] = [];
   // A reply to you that's also on your post counts once, as a reply.
   const counted = new Set<string>();
   for (const c of replies?.data ?? []) {
+    if (gone(c.author_id)) continue;
     counted.add(c.id);
     raw.push({ kind: "reply", key: `c:${c.id}`, at: Date.parse(c.created_at), whoId: c.author_id, postKind: c.kind, postId: c.target_id, text: shorten(c.body, 140) });
   }
   for (const c of onPosts?.data ?? []) {
-    if (counted.has(c.id)) continue;
+    if (counted.has(c.id) || gone(c.author_id)) continue;
     raw.push({ kind: "comment", key: `c:${c.id}`, at: Date.parse(c.created_at), whoId: c.author_id, postKind: c.kind, postId: c.target_id, text: shorten(c.body, 140) });
   }
   // Upvotes: one line per post, with how many in all and how many are new.
@@ -135,10 +172,21 @@ export async function loadNotifications(me: string, { since, seen = since, limit
     if (post && (!since || t.fresh > 0)) raw.push({ kind: "upvotes", key: `v:${id}`, at: t.at, count: t.count, fresh: t.fresh, post });
   }
   for (const i of builds?.data ?? []) {
+    if (gone(i.author_id)) continue;
     const paper = posts.get(i.builds_on);
     if (paper) raw.push({ kind: "buildon", key: `b:${i.id}`, at: Date.parse(i.created_at), whoId: i.author_id, whoName: i.author_name, paper, text: shorten(i.body, 140), href: `/#post-${i.id}` });
   }
-  for (const f of follows.data ?? []) raw.push({ kind: "follow", key: `f:${f.follower_id}`, at: Date.parse(f.created_at), whoId: f.follower_id });
+  for (const f of follows?.data ?? []) if (!gone(f.follower_id)) raw.push({ kind: "follow", key: `f:${f.follower_id}`, at: Date.parse(f.created_at), whoId: f.follower_id });
+  for (const r of (refs?.data ?? []) as { id: string; publication_id: string; referee_id: string; referee_name: string; verdict: string; created_at: string }[]) {
+    const paper = posts.get(r.publication_id);
+    if (paper && !gone(r.referee_id)) raw.push({ kind: "referee", key: `r:${r.id}`, at: Date.parse(r.created_at), whoId: r.referee_id, whoName: r.referee_name, paper, verdict: r.verdict });
+  }
+  const bySlug = new Map((papers.data ?? []).map((p) => [p.slug as string, posts.get(p.id)!]));
+  for (const c of (cited?.data ?? []) as { id: string; slug: string; title: string; author_id: string; author_name: string; published_at: string; cites: string[] }[]) {
+    if (gone(c.author_id)) continue;
+    const paper = (c.cites ?? []).map((slug) => bySlug.get(slug)).find(Boolean);
+    if (paper) raw.push({ kind: "cite", key: `x:${c.id}:${paper.id}`, at: Date.parse(c.published_at), whoId: c.author_id, whoName: c.author_name, paper, by: paperRef(c) });
+  }
 
   raw.sort((a, b) => b.at - a.at);
   const kept = raw.slice(0, limit);
@@ -151,7 +199,7 @@ export async function loadNotifications(me: string, { since, seen = since, limit
   const [morePapers, moreIdeas, people] = await Promise.all([
     otherPapers.length ? supabase.from("publications").select("id, slug, title").in("id", otherPapers) : null,
     otherIdeas.length ? supabase.from("ideas").select("id, body").in("id", otherIdeas) : null,
-    profilesFor(whoIds).catch(() => ({}) as Awaited<ReturnType<typeof profilesFor>>),
+    (client ? namesWith(client, whoIds) : profilesFor(whoIds)).catch(() => ({}) as Awaited<ReturnType<typeof profilesFor>>),
   ]);
   for (const p of morePapers?.data ?? []) posts.set(p.id, paperRef(p));
   for (const i of moreIdeas?.data ?? []) posts.set(i.id, ideaRef(i));
@@ -170,6 +218,10 @@ export async function loadNotifications(me: string, { since, seen = since, limit
         return [{ kind: "buildon", key: r.key, at: r.at, who: person(r.whoId, r.whoName), paper: r.paper, text: r.text, href: r.href }];
       case "follow":
         return [{ kind: "follow", key: r.key, at: r.at, who: person(r.whoId) }];
+      case "referee":
+        return [{ kind: "referee", key: r.key, at: r.at, who: person(r.whoId, r.whoName), paper: r.paper, verdict: r.verdict }];
+      case "cite":
+        return [{ kind: "cite", key: r.key, at: r.at, who: person(r.whoId, r.whoName), paper: r.paper, by: r.by }];
     }
   });
 }
@@ -186,7 +238,9 @@ export function unreadCount(): Promise<number | null> {
     const seen = await seenAt();
     if (!seen) return null; // signed out
     if (cached && cached.me === seen.me && Date.now() - cached.at < 60_000) return cached.count;
-    const notes = await loadNotifications(seen.me, { since: seen.at, limit: 100 });
+    const [{ settings }, { muted }] = await Promise.all([loadSettings(), loadMuted()]);
+    const hidden = new Set([...muted.accounts.map((a) => a.accountId), ...muted.blocked]);
+    const notes = await loadNotifications(seen.me, { since: seen.at, limit: 100, kinds: settings.notify, hidden });
     cached = { me: seen.me, count: notes.length, at: Date.now() };
     return notes.length;
   })().finally(() => {
@@ -244,4 +298,12 @@ export function watchUnread(listener: Listener): () => void {
     document.removeEventListener("visibilitychange", onVisible);
     window.removeEventListener("locus:notifications", onRead);
   };
+}
+
+// Names and photos, read with the server's client (the daily email).
+async function namesWith(client: SupabaseClient, ids: string[]) {
+  const unique = [...new Set(ids)].filter(Boolean).slice(0, 200);
+  if (unique.length === 0) return {};
+  const { data } = await client.from("profiles").select("id, display_name").in("id", unique);
+  return Object.fromEntries((data ?? []).map((r) => [r.id as string, { name: (r.display_name as string | null) ?? null, avatarUrl: null }]));
 }

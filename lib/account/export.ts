@@ -4,6 +4,7 @@
 //   drafts/<title>/images/…         the images you added to it
 //   published/<slug>/<slug>.tex     each paper you've published, as published
 //   published/<slug>/<slug>.pdf     and its PDF
+//   published/<slug>/metadata.json  its title, author, field, dates, license and link
 //   published/<slug>/versions/…     every earlier version on record (PDF and source)
 //   account.json                    your account and profile, your ideas and your comments
 //   README.txt                      what's what
@@ -12,7 +13,8 @@ import { createClient } from "@/lib/supabase/client";
 import { documentStore } from "@/lib/documents";
 import { fileName, texOf, zip } from "@/lib/documents/exportZip";
 import { listImages, loadImage } from "@/lib/images/store";
-import { getPaperSource, listPublicationsBy } from "@/lib/publications";
+import { getPaperLicense, getPaperSource, listPublicationsBy } from "@/lib/publications";
+import { SITE_URL } from "@/lib/site";
 import { listVersions, versionSources } from "@/lib/publications/versions";
 
 type Entry = { name: string; data: Uint8Array };
@@ -63,7 +65,7 @@ export async function exportMyWork(onStep: (what: string) => void = () => {}): P
   if (user) {
     // Published papers, with their PDFs and every version on record
     onStep("published papers");
-    const papers = await listPublicationsBy(user.id);
+    const papers = await listPublicationsBy(user.id, 500, true);
     for (const p of papers) {
       const dir = `published/${p.slug}`;
       const source = await getPaperSource(p.slug).catch(() => null);
@@ -72,6 +74,22 @@ export async function exportMyWork(onStep: (what: string) => void = () => {}): P
       if (pdf) entries.push({ name: `${dir}/${p.slug}.pdf`, data: pdf });
       else missed.push(`${dir}/${p.slug}.pdf`);
       const versions = await listVersions(p.id);
+      // what the paper is, beside it (the license as shown on its page; null for papers from before licenses)
+      const meta = {
+        id: p.id,
+        slug: p.slug,
+        url: `${SITE_URL}/p/${p.slug}`,
+        title: p.title,
+        author: p.authorName,
+        abstract: p.abstract,
+        field: p.field,
+        sections: p.sections,
+        published_at: new Date(p.publishedAt).toISOString(),
+        updated_at: new Date(p.updatedAt).toISOString(),
+        license: await getPaperLicense(p.id).catch(() => null),
+        versions: versions.length,
+      };
+      entries.push(text(`${dir}/metadata.json`, JSON.stringify(meta, null, 2)));
       if (versions.length) {
         const sources = await versionSources(p.id, versions.map((v) => v.version)).catch(() => ({}) as Record<number, string>);
         for (const v of versions) {
@@ -108,7 +126,7 @@ export async function exportMyWork(onStep: (what: string) => void = () => {}): P
         "Your work on locus, exported " + new Date().toISOString().slice(0, 10) + ".",
         "",
         `drafts/      ${docs.length} draft${docs.length === 1 ? "" : "s"}: the LaTeX, references (.bib) and images of each.`,
-        user ? `published/   ${published} published paper${published === 1 ? "" : "s"}: as published, with the PDF and every earlier version on record.` : "published/   (sign in to include the papers you've published)",
+        user ? `published/   ${published} published paper${published === 1 ? "" : "s"}: as published, with the PDF, metadata.json and every earlier version on record.` : "published/   (sign in to include the papers you've published)",
         user ? "account.json your account, your profile, your ideas and your comments." : "",
         ...(missed.length ? ["", "These couldn't be fetched just now (try the export again):", ...missed.map((m) => "  " + m)] : []),
       ]

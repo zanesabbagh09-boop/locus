@@ -12,6 +12,9 @@ import type { PostKind } from "@/lib/social/endorse";
 import Waiting from "@/components/Waiting";
 import Rose from "@/components/Rose";
 import CharCount, { nearLimit } from "@/components/CharCount";
+import { publicPrefs } from "@/lib/settings/people";
+import { useHidden } from "@/lib/settings/useMuted";
+import { isFollowing } from "@/lib/social/follow";
 
 // "now", "5m ago", "3h ago", "2d ago", then a date.
 function ago(ms: number) {
@@ -32,6 +35,26 @@ export default function Discussion({ kind, targetId, me, postAuthorId, onCount }
   const [confirming, setConfirming] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+
+  // Who the post's author lets comment (\settings → \privacy; the database holds to it too). null: still asking.
+  const [open, setOpen] = useState<"yes" | "following" | "nobody" | null>(null);
+  useEffect(() => {
+    let cancelled = false;
+    (async () => {
+      if (!me || me === postAuthorId) return "yes" as const;
+      const prefs = await publicPrefs(postAuthorId);
+      if (prefs.whoCanComment === "everyone") return "yes" as const;
+      if (prefs.whoCanComment === "nobody") return "nobody" as const;
+      return (await isFollowing(postAuthorId, me).catch(() => false)) ? ("yes" as const) : ("following" as const);
+    })()
+      .then((o) => !cancelled && setOpen(o))
+      .catch(() => !cancelled && setOpen("yes"));
+    return () => {
+      cancelled = true;
+    };
+  }, [me, postAuthorId]);
+  // People you muted or blocked: their comments (and the replies under them) aren't shown to you.
+  const hidden = useHidden();
 
   useEffect(() => {
     let cancelled = false;
@@ -67,7 +90,8 @@ export default function Discussion({ kind, targetId, me, postAuthorId, onCount }
       setBody("");
       setReplyTo(null);
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Couldn't post that");
+      const message = e instanceof Error ? e.message : "Couldn't post that";
+      setError(/row-level security|violates/i.test(message) ? "You can't comment on this post." : message);
     } finally {
       setBusy(false);
     }
@@ -125,12 +149,13 @@ export default function Discussion({ kind, targetId, me, postAuthorId, onCount }
     </div>
   );
 
-  const threads = (comments ?? []).filter((c) => c.replyTo === null);
+  const shown = (comments ?? []).filter((c) => !hidden.person(c.authorId));
+  const threads = shown.filter((c) => c.replyTo === null);
   return (
     <div className="mt-5 flex flex-col gap-5 border-l border-rule pl-5">
       {comments === null && <Waiting>% loading the discussion…</Waiting>}
       {threads.map((t) => {
-        const replies = (comments ?? []).filter((c) => c.replyTo === t.id);
+        const replies = shown.filter((c) => c.replyTo === t.id);
         return (
           <div key={t.id} className="flex flex-col gap-4">
             {row(t, t)}
@@ -147,7 +172,11 @@ export default function Discussion({ kind, targetId, me, postAuthorId, onCount }
         <Link href="/settings" className="w-fit font-mono text-[12.5px] text-accent underline-offset-4 hover:underline">
           set your public name in {"\\settings"} first
         </Link>
-      ) : myName === undefined ? null : (
+      ) : myName === undefined || open === null ? null : open === "nobody" ? (
+        <p className="font-mono text-[12.5px] text-muted">% comments are off on this post.</p>
+      ) : open === "following" ? (
+        <p className="font-mono text-[12.5px] text-muted">% only people the author follows can comment.</p>
+      ) : (
         <div className="flex flex-col gap-2">
           {replyTo && (
             <p className="flex items-center gap-2 font-mono text-[12px] text-muted">
