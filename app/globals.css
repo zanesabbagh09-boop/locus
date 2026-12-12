@@ -33,9 +33,12 @@
   --color-badge: #e0261b;
 }
 
-/* Controls (night; day below): an edge at least 3:1 on the page, so it reads as something to press. */
+/* Votes and controls (night; day below). Every value at least 4.5:1 on the page and on a hover fill (--vote-*), or
+   3:1 for an edge (--control-edge), and kept apart from the error red and the template kinds' green. */
 :root {
-  --control-edge: #767676;  /* 4.6:1 on black */
+  --vote-up: #3fcf74;       /* an upvote's triangle and count: 10.4:1 on black */
+  --vote-down: #ff6378;     /* a downvote's: 7.3:1 */
+  --control-edge: #767676;  /* a control's outline at rest: 4.6:1, so it reads as something to press */
 }
 
 /* The field colors. Each field has a night color (tuned for black) and a day color (darker, more saturated, for
@@ -140,6 +143,8 @@
   --color-hue-red: #b3261e;
   --color-kind-papers: #167a3e;      /* 5.4:1 on white */
   --color-kind-coursework: #8f2a9e;  /* 7.0:1 on white */
+  --vote-up: #11703a;       /* 6.2:1 on white */
+  --vote-down: #c0263a;     /* 5.9:1 */
   --control-edge: #858585;  /* 3.7:1 */
   --background: #ffffff;
   --foreground: #000000;
@@ -205,6 +210,15 @@
 .locus-tabs { display: flex; flex-wrap: wrap; padding: 0 1px 1px 0; }
 .locus-tabs > .locus-control { margin: 0 -1px -1px 0; }
 .locus-tabs > .locus-control:hover { position: relative; }
+/* The votes: always in their own color, never gray (--vote-up, --vote-down above); their edge takes the color on
+   hover, and their triangle fills once you've voted. They don't invert when on: the fill is the sign. */
+.locus-vote-up { --vote: var(--vote-up); }
+.locus-vote-down { --vote: var(--vote-down); }
+.locus-control.locus-vote { color: var(--vote); }
+.locus-control.locus-vote:hover { border-color: var(--vote); }
+.locus-control.locus-vote[aria-pressed="true"] { border-color: var(--vote); background-color: transparent; color: var(--vote); }
+.locus-control.locus-vote:disabled { opacity: 1; cursor: default; }
+.locus-control.locus-vote:disabled:hover { background-color: transparent; }
 /* A keyboard key, as a hint ("/" jumps to search): not a button. */
 .locus-kbd {
   display: inline-block;

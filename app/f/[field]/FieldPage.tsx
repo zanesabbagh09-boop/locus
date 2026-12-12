@@ -31,13 +31,15 @@ function Content({ data }: { data: LocusData | null | undefined }) {
     if (!data || !field) return null;
     const known = FIELDS as readonly string[];
     const papers = data.papers.filter((p) => (known.includes(p.field) ? p.field === field : field === "Other"));
-    const votes = (id: string) => data.votes[`paper:${id}`] ?? 0;
+    const votes = (id: string) => data.votes[`paper:${id}`] ?? 0; // the score: orders \mostupvoted
+    const upvotes = (id: string) => data.upvotes?.[`paper:${id}`] ?? 0; // what's shown
     const ideaOf = new Map(data.ideas.map((i) => [i.id, i]));
     const by = new Map<string, { name: string; papers: number }>();
     for (const p of papers) by.set(p.authorId, { name: p.authorName, papers: (by.get(p.authorId)?.papers ?? 0) + 1 });
     return {
       papers,
       votes,
+      upvotes,
       top: [...papers]
         .filter((p) => votes(p.id) > 0)
         .sort((a, b) => votes(b.id) - votes(a.id) || b.publishedAt - a.publishedAt)
@@ -136,7 +138,7 @@ function Content({ data }: { data: LocusData | null | undefined }) {
                               {p.authorName}
                             </Link>
                             , {day(p.publishedAt)}
-                            {view.votes(p.id) > 0 && `, ${view.votes(p.id)} ${view.votes(p.id) === 1 ? "upvote" : "upvotes"}`}
+                            {view.upvotes(p.id) > 0 && `, ${view.upvotes(p.id)} ${view.upvotes(p.id) === 1 ? "upvote" : "upvotes"}`}
                           </p>
                         </li>
                       ))}

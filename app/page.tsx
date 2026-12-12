@@ -422,7 +422,7 @@ export default function Home() {
       const recent = feed.filter((item) => loadedAt - item.date <= days * DAY && scoreOf(item) > 0);
       if (recent.length === 0) continue;
       const best = recent.reduce((a, b) => (scoreOf(b) > scoreOf(a) ? b : a)); // a tie goes to the newer one
-      const n = endorsements[keyOf(best)]?.count ?? 0;
+      const n = endorsements[keyOf(best)]?.up ?? 0; // upvotes alone: the score only picks the lead
       lead = { item: best, badge: `best of the ${label}${n > 0 ? `, ${n} upvote${n === 1 ? "" : "s"}` : ""}` };
       break;
     }

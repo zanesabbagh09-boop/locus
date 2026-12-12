@@ -22,9 +22,13 @@ const empty = (): LocusData => ({ papers: [], ideas: [], problems: [], credences
 async function countsFor(papers: PublicationSummary[], ideas: Idea[]) {
   const posts = [...papers.map((p) => ({ kind: "paper" as const, id: p.id })), ...ideas.map((i) => ({ kind: "idea" as const, id: i.id }))];
   const [states, talk] = await Promise.all([or(endorsementsFor(posts, null), {}), or(commentCountsFor(posts), {})]);
-  const votes: Record<string, number> = {};
+  const votes: Record<string, number> = {}; // the score, for ordering
+  const upvotes: Record<string, number> = {}; // what's shown
+  const downvotes: Record<string, number> = {};
   for (const post of posts) votes[postKey(post.kind, post.id)] = (states as Record<string, { count: number }>)[postKey(post.kind, post.id)]?.count ?? 0;
-  return { votes, talk };
+  for (const post of posts) upvotes[postKey(post.kind, post.id)] = (states as Record<string, { up: number }>)[postKey(post.kind, post.id)]?.up ?? 0;
+  for (const post of posts) downvotes[postKey(post.kind, post.id)] = (states as Record<string, { down: number }>)[postKey(post.kind, post.id)]?.down ?? 0;
+  return { votes, upvotes, downvotes, talk };
 }
 
 // \locus: everything. (A reading that fails isn't kept: the page asks again on the next visit.)
@@ -55,9 +59,9 @@ export async function fieldSnapshot(field: string): Promise<LocusData | null> {
       FEATURES.problems ? or(listProblems(), null) : null,
       FEATURES.journals ? or(listJournals(), null) : null,
     ]);
-    const { votes } = await countsFor(papers, []);
+    const { votes, upvotes } = await countsFor(papers, []);
     cacheLife("hours");
-    return { ...empty(), papers, ideas, problems: problems ?? [], journals: journals ?? [], votes };
+    return { ...empty(), papers, ideas, problems: problems ?? [], journals: journals ?? [], votes, upvotes };
   } catch {
     cacheLife("seconds");
     return null;
@@ -71,7 +75,9 @@ export type PersonSnapshot = {
   papers: PublicationSummary[];
   ideas: Idea[];
   builtOn: PublicationSummary[]; // the papers their ideas build on (for the ideas' "on <paper>" line)
-  votes: Record<string, number>;
+  votes: Record<string, number>; // the score, for ordering
+  upvotes?: Record<string, number>; // upvotes alone, for showing
+  downvotes?: Record<string, number>; // downvotes alone, for showing
   talk: Record<string, number>;
 };
 export async function personSnapshot(id: string): Promise<PersonSnapshot | null | "failed"> {

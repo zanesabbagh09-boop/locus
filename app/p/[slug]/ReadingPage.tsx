@@ -423,6 +423,7 @@ function Paper({
           cite={number !== null ? { ...p, number } : p}
           save={{ on: saved, onToggle: toggleSave }}
           field={p.field}
+          citedBy={citedBy.length}
         />
         <div className="flex items-center gap-2">
           {mine && p.documentId && (

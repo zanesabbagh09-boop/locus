@@ -2,6 +2,7 @@
 
 import { Suspense, useEffect, useMemo, useState, type CSSProperties, type ReactNode } from "react";
 import Link from "next/link";
+import { VoteTally } from "@/components/PostActions";
 import { useParams, useRouter } from "next/navigation";
 import LoadError from "@/components/LoadError";
 import type { PersonSnapshot } from "@/lib/locus/server";
@@ -51,7 +52,9 @@ type Loaded = {
   papers: PublicationSummary[];
   ideas: Idea[];
   titles: Map<string, PublicationSummary>; // any paper by id, for "builds on"
-  votes: Record<string, number>; // post → endorsements
+  votes: Record<string, number>; // post → score (ups − downs): orders "most upvoted", never shown
+  upvotes: Record<string, number>; // post → upvotes: what the page shows
+  downvotes: Record<string, number>; // post → downvotes, shown beside them
   talk: Record<string, number>; // post → comments
 };
 type Tab = "papers" | "ideas" | "followers" | "following";
@@ -92,9 +95,9 @@ function ProfileContent({ person }: { person: PersonSnapshot | null | "failed" |
   const router = useRouter();
   const loaded = useMemo<Loaded | null | undefined | "failed">(() => {
     if (person === undefined || person === null || person === "failed") return person;
-    const { profile, papers, ideas, builtOn, votes, talk } = person;
+    const { profile, papers, ideas, builtOn, votes, upvotes, downvotes, talk } = person;
     const name = profile.name || papers[0]?.authorName || ideas[0]?.authorName || "";
-    return { name: name || "Anonymous", bio: profile.bio, avatarUrl: profile.avatarUrl, details: profile, papers, ideas, titles: new Map([...builtOn, ...papers].map((p) => [p.id, p])), votes, talk };
+    return { name: name || "Anonymous", bio: profile.bio, avatarUrl: profile.avatarUrl, details: profile, papers, ideas, titles: new Map([...builtOn, ...papers].map((p) => [p.id, p])), votes, upvotes: upvotes ?? {}, downvotes: downvotes ?? {}, talk };
   }, [person]);
   const valid = UUID.test(id);
   const failed = valid && loaded === "failed";
@@ -202,7 +205,9 @@ function ProfileContent({ person }: { person: PersonSnapshot | null | "failed" |
   const first = all.length ? Math.min(...all.map((x) => x.date)) : null;
   const latest = all.length ? Math.max(...all.map((x) => x.date)) : null;
   const sum = (m: Record<string, number>) => Object.values(m).reduce((a, b) => a + b, 0);
-  const voteOf = (kind: "paper" | "idea", pid: string) => data?.votes[postKey(kind, pid)] ?? 0;
+  const voteOf = (kind: "paper" | "idea", pid: string) => data?.votes[postKey(kind, pid)] ?? 0; // for ordering
+  const upvotesOf = (kind: "paper" | "idea", pid: string) => data?.upvotes[postKey(kind, pid)] ?? 0; // for showing
+  const downvotesOf = (kind: "paper" | "idea", pid: string) => data?.downvotes[postKey(kind, pid)] ?? 0;
   const talkOf = (kind: "paper" | "idea", pid: string) => data?.talk[postKey(kind, pid)] ?? 0;
   const papers = (data?.papers ?? []).filter((p) => !field || p.field === field).sort((a, b) => (sort === "endorsed" ? voteOf("paper", b.id) - voteOf("paper", a.id) || b.publishedAt - a.publishedAt : b.publishedAt - a.publishedAt));
   const ideas = (data?.ideas ?? []).filter((i) => !field || i.field === field).sort((a, b) => (sort === "endorsed" ? voteOf("idea", b.id) - voteOf("idea", a.id) || b.createdAt - a.createdAt : b.createdAt - a.createdAt));
@@ -341,7 +346,7 @@ function ProfileContent({ person }: { person: PersonSnapshot | null | "failed" |
               {[
                 [data.papers.length, data.papers.length === 1 ? "paper" : "papers"],
                 [data.ideas.length, data.ideas.length === 1 ? "idea" : "ideas"],
-                [sum(data.votes), "upvotes"],
+                [sum(data.upvotes), "upvotes"],
                 [sum(data.talk), "comments received"],
                 [followers?.length ?? "…", "followers"],
                 [following?.length ?? "…", "following"],
@@ -404,7 +409,7 @@ function ProfileContent({ person }: { person: PersonSnapshot | null | "failed" |
                         </h2>
                         {(p.abstract || p.excerpt) && <MathText inline text={p.abstract || p.excerpt} className="mt-2 line-clamp-3 text-[15.5px] leading-7 text-soft" />}
                         <p className="mt-auto flex flex-wrap items-center gap-x-5 pt-3.5 font-mono text-[12.5px] text-muted">
-                          <span>{voteOf("paper", p.id)} upvotes</span>
+                          <VoteTally up={upvotesOf("paper", p.id)} down={downvotesOf("paper", p.id)} />
                           <span>{talkOf("paper", p.id)} comments</span>
                           <Link href={`/p/${p.slug}`} className="locus-control ml-auto">
                             read
@@ -444,7 +449,7 @@ function ProfileContent({ person }: { person: PersonSnapshot | null | "failed" |
                             </p>
                           )}
                           <p className="mt-auto flex flex-wrap items-center gap-x-5 pt-3.5 font-mono text-[12.5px] text-muted">
-                            <span>{voteOf("idea", i.id)} upvotes</span>
+                            <VoteTally up={upvotesOf("idea", i.id)} down={downvotesOf("idea", i.id)} />
                             <span>{talkOf("idea", i.id)} comments</span>
                             <Link href={`/#post-${i.id}`} className="locus-control ml-auto">
                               see it in the feed

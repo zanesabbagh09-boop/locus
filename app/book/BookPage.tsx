@@ -23,7 +23,7 @@ import { FEATURES } from "@/lib/features";
 
 const ROMAN = ["I", "II", "III", "IV", "V", "VI", "VII", "VIII"];
 
-type Entry = { key: string; n: number; paper: PublicationSummary; env: string; title: string; tex: string; score: number; builds: number }; // n: which of the paper's statements (its card: /p/<slug>/card/<n>)
+type Entry = { key: string; n: number; paper: PublicationSummary; env: string; title: string; tex: string; score: number; up: number; builds: number }; // score orders the book (ups − downs), up is what it shows; n: which of the paper's statements (its card: /p/<slug>/card/<n>)
 
 function shortDate(ms: number) {
   return new Date(ms).toLocaleDateString("en-US", { month: "short", year: "numeric" }).toLowerCase();
@@ -75,7 +75,7 @@ function EntryBox({ e, number }: { e: Entry; number: string }) {
       </p>
       <p className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 font-mono text-[12.5px] text-muted">
         <span>
-          {e.score} {e.score === 1 ? "upvote" : "upvotes"}
+          {e.up} {e.up === 1 ? "upvote" : "upvotes"}
         </span>
         <span>
           {e.builds} built on it{!named && e.builds > 0 ? `, ${NAMED_AFTER - e.builds} more and it's ${name}` : ""}
@@ -118,7 +118,7 @@ export default function BookPage() {
       setEntries(
         withTheorems.flatMap((paper) =>
           paper.fragments.flatMap((f, k): Entry[] =>
-            f.kind === "theorem" ? [{ key: `${paper.id}:${k}`, n: k + 1, paper, env: f.env, title: f.title, tex: f.tex, score: votes[postKey("paper", paper.id)]?.count ?? 0, builds: builds[paper.id] ?? 0 }] : [],
+            f.kind === "theorem" ? [{ key: `${paper.id}:${k}`, n: k + 1, paper, env: f.env, title: f.title, tex: f.tex, score: votes[postKey("paper", paper.id)]?.count ?? 0, up: votes[postKey("paper", paper.id)]?.up ?? 0, builds: builds[paper.id] ?? 0 }] : [],
           ),
         ),
       );

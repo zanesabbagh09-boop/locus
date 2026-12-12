@@ -28,7 +28,9 @@ export type LocusData = {
   notes: { paperId: string; authorId: string; createdAt: number }[];
   sittings: { userId: string; minutes: number; words: number; endedAt: number }[];
   cites: Record<string, string[]>; // slug → the slugs it cites
-  votes: Record<string, number>; // "paper:<id>" / "idea:<id>" → endorsements
+  votes: Record<string, number>; // "paper:<id>" / "idea:<id>" → score (ups − downs): for ordering, never shown
+  upvotes?: Record<string, number>; // the same keys → upvotes alone: what a page shows
+  downvotes?: Record<string, number>; // …and downvotes alone
   talk: Record<string, number>; // the same keys → comments
   lists?: ReadingList[]; // reading lists, each with its papers in order
 };
@@ -80,6 +82,8 @@ export function shareOf(data: LocusData, who: string): LocusData {
     sittings: data.sittings.filter((s) => s.userId === who),
     cites: Object.fromEntries(Object.entries(data.cites).filter(([slug]) => slugs.has(slug))),
     votes: data.votes,
+    upvotes: data.upvotes,
+    downvotes: data.downvotes,
     talk: data.talk,
     lists: (data.lists ?? []).filter((l) => l.ownerId === who),
   };
@@ -119,6 +123,10 @@ export async function readLocus(): Promise<LocusData> {
   const posts = [...papers.map((p) => ({ kind: "paper" as const, id: p.id })), ...ideas.map((i) => ({ kind: "idea" as const, id: i.id }))];
   const [states, talk] = await Promise.all([or(endorsementsFor(posts, null), {}), or(commentCountsFor(posts), {})]);
   const votes: Record<string, number> = {};
+  const upvotes: Record<string, number> = {};
+  const downvotes: Record<string, number> = {};
   for (const post of posts) votes[postKey(post.kind, post.id)] = (states as Record<string, { count: number }>)[postKey(post.kind, post.id)]?.count ?? 0;
-  return { papers, ideas, problems: problems ?? [], credences: credences ?? [], journals: journals ?? [], accepted, reports, notes, sittings, cites, votes, talk, lists: lists ?? [] };
+  for (const post of posts) upvotes[postKey(post.kind, post.id)] = (states as Record<string, { up: number }>)[postKey(post.kind, post.id)]?.up ?? 0;
+  for (const post of posts) downvotes[postKey(post.kind, post.id)] = (states as Record<string, { down: number }>)[postKey(post.kind, post.id)]?.down ?? 0;
+  return { papers, ideas, problems: problems ?? [], credences: credences ?? [], journals: journals ?? [], accepted, reports, notes, sittings, cites, votes, upvotes, downvotes, talk, lists: lists ?? [] };
 }

@@ -37,6 +37,7 @@ export default function DiscoverSidebar({
 }) {
   const [now] = useState(Date.now); // (when the page opened: "this week" needn't move while you read)
   const score = (p: SidebarPost) => endorsements[postKey(p.kind, p.id)]?.count ?? 0;
+  const up = (p: SidebarPost) => endorsements[postKey(p.kind, p.id)]?.up ?? 0; // shown: upvotes alone (score only orders)
   const talk = (p: SidebarPost) => comments[postKey(p.kind, p.id)] ?? 0;
 
   // Trending: this week's posts by upvotes, then comments. A quiet week shows the newest.
@@ -44,11 +45,12 @@ export default function DiscoverSidebar({
   const trending = (recent.some((p) => score(p) + talk(p) > 0) ? [...recent].sort((a, b) => score(b) - score(a) || talk(b) - talk(a)) : [...posts]).slice(0, 5);
 
   // Authors to follow: people you don't follow yet, by upvotes their work has received.
-  const byAuthor = new Map<string, { id: string; name: string; field: string; endorsed: number }>();
+  const byAuthor = new Map<string, { id: string; name: string; field: string; endorsed: number; up: number }>();
   for (const p of posts) {
     if (p.authorId === me || followees.has(p.authorId)) continue;
-    const a = byAuthor.get(p.authorId) ?? { id: p.authorId, name: p.authorName, field: p.field, endorsed: 0 };
+    const a = byAuthor.get(p.authorId) ?? { id: p.authorId, name: p.authorName, field: p.field, endorsed: 0, up: 0 };
     a.endorsed += score(p);
+    a.up += up(p);
     byAuthor.set(p.authorId, a);
   }
   const suggested = [...byAuthor.values()].sort((a, b) => b.endorsed - a.endorsed).slice(0, 4);
@@ -84,7 +86,7 @@ export default function DiscoverSidebar({
         {trending.length > 0 && (
           <div className={BOX}>
             <h2 className={HEADING}>Trending this week</h2>
-            {trending.map((p) => postLink(p, `${p.authorName}, ✓ ${score(p)}, 💬 ${talk(p)}`))}
+            {trending.map((p) => postLink(p, `${p.authorName}, ▲ ${up(p)}, 💬 ${talk(p)}`))}
           </div>
         )}
 
@@ -98,7 +100,7 @@ export default function DiscoverSidebar({
                   <span className="min-w-0">
                     <span className="block truncate text-sm text-paper">{a.name}</span>
                     <span className="block text-[11px] lowercase" style={{ color: fieldColor(a.field) }}>
-                      {a.field}, ✓ {a.endorsed}
+                      {a.field}, ▲ {a.up}
                     </span>
                   </span>
                 </Link>

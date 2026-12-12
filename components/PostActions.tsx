@@ -1,10 +1,9 @@
 "use client";
 
-import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { apa, bibtex, type Citable } from "@/lib/social/cite";
 import type { EndorseState, Vote } from "@/lib/social/endorse";
-import { fieldColor } from "@/lib/fields";
 
 // Line drawings in the current color (24 box: the icons outside the post row).
 const svg = (d: ReactNode) => (
@@ -24,7 +23,7 @@ export const Icon = {
   upvote: ({ on }: { on?: boolean } = {}) => line(<path fill={solid(on)} d="M9 3.2L15.3 14H2.7Z" />), // a triangle pointing up
   downvote: ({ on }: { on?: boolean } = {}) => line(<path fill={solid(on)} d="M9 14.8L2.7 4H15.3Z" />), // …and down
   comment: () => line(<path d="M3.4 3.6h11.2a1.2 1.2 0 0 1 1.2 1.2v6.6a1.2 1.2 0 0 1-1.2 1.2H8.2L5 15.2v-2.6H3.4a1.2 1.2 0 0 1-1.2-1.2V4.8a1.2 1.2 0 0 1 1.2-1.2Z" />), // a speech bubble
-  cite: () => line(<path d="M7.6 4.6H3.6v4h3.6v.6c0 1.9-1 3.1-3 3.9M15.2 4.6h-4v4h3.6v.6c0 1.9-1 3.1-3 3.9" />), // quotation marks
+  cite: () => line(<><path d="M4.2 2.4h6.4l3.2 3.2v10H4.2Z" /><path d="M10.6 2.4v3.2h3.2M6.6 9h4.8M6.6 12h3" /></>), // a page with a folded corner and lines: a reference (quotation marks read as "55" in the mono face)
   readLater: ({ on }: { on?: boolean } = {}) => line(<path fill={solid(on)} d="M4.6 2.6h8.8a.6.6 0 0 1 .6.6v12.2L9 12.2l-5 3.2V3.2a.6.6 0 0 1 .6-.6Z" />), // a bookmark
   buildOn: () => line(<><circle cx="4.8" cy="3.8" r="1.6" /><circle cx="13.2" cy="3.8" r="1.6" /><circle cx="9" cy="14.2" r="1.6" /><path d="M4.8 5.4v1.2c0 1.7 1.1 2.8 2.8 2.8h2.8c1.7 0 2.8-1.1 2.8-2.8V5.4M9 9.4v3.2" /></>), // a fork: two branches joining
   trash: () => svg(<path d="M4 7h16M9 7V4.5h6V7M6.5 7l1 12.5h9l1-12.5M10 11v5M14 11v5" />),
@@ -78,19 +77,39 @@ export function IconButton({
   );
 }
 
+// Votes where they can't be cast (a profile's cards): ▲ and its count in green, ▼ and its count in red. Never a net score.
+export function VoteTally({ up, down }: { up: number; down: number }) {
+  return (
+    <span className="inline-flex items-center gap-3 font-mono text-[13px] leading-none tabular-nums">
+      <span className="inline-flex items-center gap-1 text-[var(--vote-up)]">
+        <Icon.upvote />
+        {up}
+        <span className="sr-only">{up === 1 ? " upvote" : " upvotes"}</span>
+      </span>
+      <span className="inline-flex items-center gap-1 text-[var(--vote-down)]">
+        <Icon.downvote />
+        {down}
+        <span className="sr-only">{down === 1 ? " downvote" : " downvotes"}</span>
+      </span>
+    </span>
+  );
+}
+
 // The name of an action, above it, while it's pointed at or focused from the keyboard (see .locus-tip in globals.css).
 const Tip = ({ children }: { children: ReactNode }) => (
-  <span role="tooltip" className="locus-tip pointer-events-none absolute bottom-full left-1/2 z-20 mb-1 -translate-x-1/2 whitespace-nowrap bg-paper px-1.5 py-0.5 font-mono text-[11px] lowercase leading-4 text-ink">
+  <span role="tooltip" className="locus-tip pointer-events-none absolute bottom-full left-1/2 z-20 mb-2 -translate-x-1/2 whitespace-nowrap bg-paper px-1.5 py-0.5 font-mono text-[11px] lowercase leading-4 text-ink">
     {children}
   </span>
 );
 
-// One action in the post row: its icon, then its count (if it has one). The upvote is the paper's field color while
-// it's on; everything else is the text color.
+// One action in the post row: a bordered icon button (.locus-control in globals.css), its count inside it beside the
+// icon. The votes are always in their own color (.locus-vote: --vote-up green, --vote-down red), their triangle
+// filled once you've voted; every other action fills (inverted) while it's open.
 function Action({
   name,
+  label,
   on,
-  tone,
+  vote,
   disabled,
   href,
   onClick,
@@ -98,35 +117,41 @@ function Action({
   children,
 }: {
   name: string;
+  label?: string; // what a screen reader hears, if more than the name ("upvote, 12")
   on?: boolean;
-  tone?: boolean; // on = the field's color (upvote)
-  disabled?: boolean;
+  vote?: "up" | "down";
+  disabled?: boolean; // your own post: the counts show, the buttons don't press
   href?: string;
   onClick?: () => void;
   count?: number | null; // null: none shown
   children: ReactNode;
 }) {
-  const color = disabled ? "text-muted opacity-50" : on ? (tone ? "text-[var(--tone,var(--color-paper))]" : "text-paper") : "text-muted hover:text-paper focus-visible:text-paper";
-  const square = `flex h-11 min-w-11 items-center justify-center transition-colors sm:h-8 sm:min-w-8 ${color}`;
+  const cls = `locus-control locus-icon${vote ? ` locus-vote locus-vote-${vote}` : ""}`;
+  const inside = (
+    <>
+      {children}
+      {count !== undefined && count !== null && <span className="font-mono text-[13px] leading-none tabular-nums">{count}</span>}
+    </>
+  );
   return (
-    <span className="group relative inline-flex items-center">
+    <span className="group relative inline-flex">
       {href ? (
-        <Link href={href} aria-label={name} className={square}>
-          {children}
+        <Link href={href} aria-label={`sign in to ${name}`} className={cls}>
+          {inside}
         </Link>
       ) : (
-        <button type="button" aria-label={name} aria-pressed={on} disabled={disabled} onClick={onClick} className={square}>
-          {children}
+        <button type="button" aria-label={label ?? name} aria-pressed={on} disabled={disabled} onClick={onClick} className={cls}>
+          {inside}
         </button>
       )}
-      {count !== undefined && count !== null && <span className="-ml-2.5 min-w-[1ch] pr-2 font-mono text-[13px] tabular-nums text-muted sm:-ml-0.5 sm:pr-1.5">{count}</span>}
-      <Tip>{name}</Tip>
+      <Tip>{disabled && vote ? "not on your own work" : href ? `sign in to ${name}` : name}</Tip>
     </span>
   );
 }
 
-// The row under every post, left to right: upvote and the score, downvote, comment and how many, cite (papers),
-// read later, build on (papers). Icons only: each one's name is in its tooltip and its aria-label.
+// The row under every post, left to right: upvote and how many, downvote and how many (never a net score), comment,
+// cite (papers), read later, build on (papers). Comment, cite and build show a count once there is one; read later
+// none. Icons only: each one's name is in its tooltip and its aria-label.
 // Report and delete aren't here: they're in the post's ⋯ menu (components/PostMenu.tsx).
 export default function PostActions({
   endorse,
@@ -137,7 +162,7 @@ export default function PostActions({
   discuss,
   buildOn,
   save,
-  field,
+  citedBy,
 }: {
   endorse: EndorseState;
   signedIn: boolean;
@@ -147,7 +172,8 @@ export default function PostActions({
   discuss?: { count: number; open: boolean; onToggle: () => void };
   buildOn?: { count: number; open: boolean; onToggle: () => void }; // papers only
   save?: { on: boolean; onToggle: () => void }; // read later: kept in your library (private)
-  field?: string; // the post's field: an upvote that's on takes its color
+  field?: string; // the post's field (kept for callers; the votes have their own colors now)
+  citedBy?: number; // papers here that cite it, where the page knows
 }) {
   const [citing, setCiting] = useState(false);
   const [copied, setCopied] = useState("");
@@ -175,11 +201,11 @@ export default function PostActions({
   const vote = (v: Vote, on: boolean) => (isMine ? { disabled: true } : signedIn ? { on, onClick: () => onVote(v) } : { href: "/sign-in" });
 
   return (
-    <div className="-ml-3 flex flex-wrap items-center sm:-ml-2" style={field ? ({ "--tone": fieldColor(field) } as CSSProperties) : undefined}>
-      <Action name="upvote" tone count={endorse.count} {...vote(1, endorse.vote === 1)}>
+    <div className="flex flex-wrap items-center gap-1.5">
+      <Action name="upvote" label={`upvote, ${endorse.up}`} vote="up" count={endorse.up} {...vote(1, endorse.vote === 1)}>
         <Icon.upvote on={endorse.vote === 1} />
       </Action>
-      <Action name="downvote" {...vote(-1, endorse.vote === -1)}>
+      <Action name="downvote" label={`downvote, ${endorse.down}`} vote="down" count={endorse.down} {...vote(-1, endorse.vote === -1)}>
         <Icon.downvote on={endorse.vote === -1} />
       </Action>
       {discuss && (
@@ -189,7 +215,7 @@ export default function PostActions({
       )}
       {cite && (
         <span ref={citeBox} className="relative inline-flex">
-          <Action name="cite" on={citing} onClick={() => setCiting((c) => !c)}>
+          <Action name="cite" on={citing} onClick={() => setCiting((c) => !c)} count={citedBy ? citedBy : null}>
             <Icon.cite />
           </Action>
           {citing && (
