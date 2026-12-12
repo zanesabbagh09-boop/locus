@@ -831,6 +831,7 @@ useEffect(() => {
     const b = ed.getScrolledVisiblePosition(sel.getEndPosition());
     if (!a || !b) return null;
     const box = node.getBoundingClientRect();
+    if (!box.width || !box.height) return null; // the editor is hidden (a phone showing the PDF)
     const top = box.top + a.top;
     const bottom = box.top + b.top + b.height;
     if (bottom < box.top + 4 || top > box.bottom - 4) return null;
@@ -900,12 +901,13 @@ useEffect(() => {
   const closeSelTool = useCallback(() => setSelTool(null), []);
   const pickTextInPdf = useCallback((picked: { page: number; x: number; y: number; text: string; box: Anchor }) => latestFormatRef.current.pdf(picked), []);
   type PdfPicked = { page: number; x: number; y: number; text: string; box: Anchor };
-  const latestFormatRef = useRef<{ read: () => void; key: (kind: FormatKind) => void; pdf: (picked: PdfPicked) => void; edited: () => void }>({ read() {}, key() {}, pdf() {}, edited() {} });
+  const latestFormatRef = useRef<{ read: () => void; key: (kind: FormatKind) => void; pdf: (picked: PdfPicked) => void; edited: () => void; fromEditor: () => boolean }>({ read() {}, key() {}, pdf() {}, edited() {}, fromEditor: () => false });
   useEffect(() => {
     latestFormatRef.current = {
       read: readEditorSelection,
       key: formatKey,
       pdf: readPdfSelection,
+      fromEditor: () => selTool?.from === "editor",
       edited: () => {
         if (!formattingRef.current) setSelTool(null);
       },
@@ -1338,7 +1340,9 @@ useEffect(() => {
           if (e.selection.isEmpty()) readSoon(0);
           else if (!dragging) readSoon(250);
         });
-        editor.onDidScrollChange(() => readSoon(60));
+        editor.onDidScrollChange(() => {
+          if (latestFormatRef.current.fromEditor()) readSoon(60); // follow the text; a toolbar by the PDF stays put
+        });
         editor.onDidChangeModelContent(() => latestFormatRef.current.edited());
         editor.addCommand(monaco.KeyMod.CtrlCmd | monaco.KeyCode.KeyB, () => latestFormatRef.current.key("bold"));
         editor.addCommand(monaco.KeyMod.CtrlCmd | monaco.KeyCode.KeyI, () => latestFormatRef.current.key("italic"));
