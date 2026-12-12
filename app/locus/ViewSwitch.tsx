@@ -2,10 +2,10 @@
 
 import Link from "next/link";
 
-// \locus shows one of three things: the plant (everything on locus as one plant), the garden (everyone's own plant,
-// planted in rows) or the river (every paper along time, joined to what it built on). Three words, the one you're on
-// in full color; the address says which (/locus?view=garden, /locus?view=river).
-export type LocusView = "plant" | "garden" | "river";
+// \locus shows one of four things: the plant (everything on locus as one plant), the garden (everyone's own plant,
+// planted in rows), the river (every paper along time, joined to what it built on) or yours (your own plant, at your
+// level). Four words, the one you're on in full color; the address says which (/locus?view=garden, river, yours).
+export type LocusView = "plant" | "garden" | "river" | "yours";
 
 const WORD = "underline-offset-4 transition-colors hover:underline";
 
@@ -20,6 +20,9 @@ export default function ViewSwitch({ view, className = "" }: { view: LocusView; 
       </Link>
       <Link href="/locus?view=river" aria-current={view === "river" ? "page" : undefined} className={`${WORD} ${view === "river" ? "text-paper" : "text-muted hover:text-paper"}`}>
         the river
+      </Link>
+      <Link href="/locus?view=yours" aria-current={view === "yours" ? "page" : undefined} className={`${WORD} ${view === "yours" ? "text-paper" : "text-muted hover:text-paper"}`}>
+        yours
       </Link>
     </nav>
   );

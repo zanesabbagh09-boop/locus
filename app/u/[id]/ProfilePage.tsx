@@ -3,7 +3,9 @@
 import { Suspense, useCallback, useEffect, useMemo, useState, type CSSProperties, type ReactNode } from "react";
 import Link from "next/link";
 import { VoteTally } from "@/components/PostActions";
-import { useParams, useRouter } from "next/navigation";
+import { useParams, useRouter, useSearchParams } from "next/navigation";
+import dynamic from "next/dynamic";
+import LevelLine from "@/components/LevelLine";
 import LoadError from "@/components/LoadError";
 import type { PersonSnapshot } from "@/lib/locus/server";
 import SiteHeader from "@/components/SiteHeader";
@@ -33,6 +35,9 @@ import { createClient } from "@/lib/supabase/client";
 import { FEATURES } from "@/lib/features";
 import Rose from "@/components/Rose";
 import Waiting from "@/components/Waiting";
+
+// Their own plant, at their level: loaded only here and on \locus (it brings the map and the plant builder).
+const OwnPlant = dynamic(() => import("@/components/OwnPlant"), { ssr: false });
 
 // Someone's page. Who they are (photo, name, bio, where they work, where they are, their site and ORCID),
 // what they've done here in numbers, the fields they work in (pick one to see just that field), then their
@@ -100,6 +105,11 @@ function ProfileContent({ person, id: resolved }: { person: PersonSnapshot | nul
   const params = useParams<{ id: string }>();
   const id = resolved ?? params.id; // (the account's id: the address may say their username)
   const router = useRouter();
+  // In development: ?demo=<papers> shows a made-up person's plant and level; ?mood= one mood (components/OwnPlant.tsx).
+  const query = useSearchParams();
+  const dev = process.env.NODE_ENV !== "production";
+  const demo = dev ? Math.max(0, Math.min(400, Number(query.get("demo")) || 0)) : 0;
+  const mood = dev ? query.get("mood") : null;
   const loaded = useMemo<Loaded | null | undefined | "failed">(() => {
     if (person === undefined || person === null || person === "failed") return person;
     const { profile, papers, ideas, builtOn, votes, upvotes, downvotes, talk } = person;
@@ -336,6 +346,7 @@ function ProfileContent({ person, id: resolved }: { person: PersonSnapshot | nul
                   <Avatar url={data.avatarUrl ?? undefined} name={data.name} size={104} seed={id} />
                   <div className="min-w-0 flex-1">
                     <h1 className="text-4xl leading-none md:text-6xl">{data.name}</h1>
+                    <LevelLine papers={demo || data.papers.length} fields={demo ? [] : data.papers.map((p) => p.field)} className="mt-3" />
                     {d.affiliation && <p className="mt-3 text-[18px] text-soft">{d.affiliation}</p>}
                     <FollowBar userId={id} me={me} />
                   </div>
@@ -416,6 +427,13 @@ function ProfileContent({ person, id: resolved }: { person: PersonSnapshot | nul
                 </div>
               ))}
             </dl>
+
+            {/* their plant, at their level */}
+            {(data.papers.length > 0 || demo > 0) && (
+              <div className="mt-12">
+                <OwnPlant who={id} name={data.name} mine={mine} calendar={mine || prefs.showCalendar} demo={demo} mood={mood} />
+              </div>
+            )}
 
             {/* what they did, day by day, this past year */}
             {(mine || prefs.showCalendar) && <WritingCalendar userId={id} own={mine} className="mt-12" />}

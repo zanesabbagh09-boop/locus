@@ -28,16 +28,47 @@ const VERTEX = `
 attribute vec3 aFrom, aTo, aColor;
 attribute vec2 aLook; // size, alpha
 attribute float aBorn, aState, aSpin, aOnly;
+attribute vec4 aMove; // a person's plant (lib/locus/levels.ts): how a point moves; xyz a direction (or a centre), w kind + phase
 uniform vec2 uYaw, uPitch;
 uniform vec3 uTarget;
-uniform float uDist, uAspect, uFocal, uPoint, uMix, uNow, uSpinFrom, uSpinTo, uPlantFrom, uPlantTo, uGain, uDay;
+uniform float uDist, uAspect, uFocal, uPoint, uMix, uNow, uSpinFrom, uSpinTo, uPlantFrom, uPlantTo, uGain, uDay, uTime, uFlare, uBurst;
 varying vec3 vColor;
 varying float vAlpha;
 vec3 round(vec3 p, float a) { float c = cos(a), s = sin(a); return vec3(c * p.x + s * p.z, p.y, c * p.z - s * p.x); }
+// Where a moving point is now, and how bright (all of it from uTime: no work in JavaScript per frame).
+// 1 rises and fades (the aura, sparks): longer and brighter in a flare; 2 a firefly drifting and blinking;
+// 3 a burst that only shows in a flare; 4 a ring widening from the centre it carries, in a flare;
+// 5 a ripple going out and fading; 6 a slow fall to the soil.
+vec4 moved(vec3 at) {
+  float kind = floor(aMove.w + 0.0005);
+  float phase = aMove.w - kind;
+  vec3 d = aMove.xyz;
+  if (kind < 0.5) return vec4(at, 1.0);
+  if (kind < 1.5) {
+    float t = fract(uTime * 0.32 + phase);
+    return vec4(at + d * t * (1.0 + 1.4 * uFlare), smoothstep(0.0, 0.12, t) * (1.0 - t) * (1.0 + 1.5 * uFlare));
+  }
+  if (kind < 2.5) {
+    float a = uTime * 0.35 + phase * 6.2832;
+    vec3 drift = d * vec3(sin(a), sin(a * 0.77 + phase * 9.0), cos(a * 1.13));
+    float blink = 0.4 + 0.6 * pow(max(0.0, sin(uTime * 1.6 + phase * 40.0)), 4.0);
+    return vec4(at + drift, blink);
+  }
+  if (kind < 3.5) return vec4(at + d * (1.0 - (1.0 - uBurst) * (1.0 - uBurst)), (1.0 - uBurst) * smoothstep(0.0, 0.04, uBurst) * (0.5 + 0.5 * phase));
+  if (kind < 4.5) return vec4(d + (at - d) * (1.0 + 0.7 * uFlare), 1.0 + 1.5 * uFlare);
+  if (kind < 5.5) {
+    float t = fract(uTime * 0.45 + phase);
+    return vec4(at + d * t, (1.0 - t) * smoothstep(0.0, 0.08, t));
+  }
+  float t = fract(uTime * 0.05 + phase);
+  return vec4(at + d * vec3(t, t * t, t), 1.0 - smoothstep(0.85, 1.0, t));
+}
 void main() {
   float seed = fract(sin(dot(aFrom.xy + aTo.zx, vec2(12.9898, 78.233))) * 43758.5453);
   float m = smoothstep(0.0, 1.0, clamp(uMix * 1.5 - seed * 0.5, 0.0, 1.0));
-  vec3 p = mix(round(aFrom, aSpin * uSpinFrom), round(aTo, aSpin * uSpinTo), m) - uTarget;
+  vec4 go = moved(aTo);
+  vec4 gone = moved(aFrom);
+  vec3 p = mix(round(gone.xyz, aSpin * uSpinFrom), round(go.xyz, aSpin * uSpinTo), m) - uTarget;
   vec3 q = vec3(uYaw.y * p.x + uYaw.x * p.z, p.y, uYaw.y * p.z - uYaw.x * p.x);
   vec3 r = vec3(q.x, uPitch.y * q.y - uPitch.x * q.z, uPitch.x * q.y + uPitch.y * q.z);
   float z = r.z + uDist;
@@ -48,7 +79,7 @@ void main() {
   float here = mix(max(uPlantFrom, 1.0 - aOnly), max(uPlantTo, 1.0 - aOnly), m);
   gl_Position = here * alive * aState < 0.004 ? vec4(2.0, 2.0, 2.0, 1.0) : vec4(r.x * s / uAspect, r.y * s, 0.0, 1.0);
   gl_PointSize = max(1.0, aLook.x * uPoint * s * (1.0 + 1.6 * fresh) * mix(1.0, 1.2, uDay)); // day: a little bigger
-  vAlpha = uGain * aLook.y * aState * alive * here * mix(1.0, 0.45, smoothstep(uDist - 1.0, uDist + 3.5, z)) * (1.0 + 1.2 * fresh);
+  vAlpha = uGain * aLook.y * aState * alive * here * mix(1.0, 0.45, smoothstep(uDist - 1.0, uDist + 3.5, z)) * (1.0 + 1.2 * fresh) * go.w;
   vAlpha = mix(vAlpha, min(1.0, vAlpha * 1.6), uDay); // …and more opaque: on white nothing adds up to bright
   // Day: ink on paper, not light. Each color deepened and capped in lightness (lib/locus/dayColor.ts does the same
   // sums), so the light stem, roots and dust come out dark and the field hues keep their color.
@@ -80,6 +111,7 @@ export type LocusHandle = {
   reset: () => void;
   spark: (to: number | V3, color?: string) => void; // a point of light that climbs the stem and goes to a thing
   poster: (width: number, height: number) => { canvas: HTMLCanvasElement; az: number; el: number } | null; // the view, drawn large
+  flare?: () => void; // a person's plant levelling up: the aura flares, then settles (not with reduced motion)
 };
 
 export default function LocusMap({
@@ -137,7 +169,7 @@ export default function LocusMap({
   const shape = useRef({ wide: 1.3, settled: false }); // the frame's width over its height; whether the first view has been set
   const homeOf = (which: Layout) => ({ ...CAMERA[which], dist: Math.min(FAR - 2, Math.max(CAMERA[which].dist, (WIDE[which] * FOCAL) / shape.current.wide)) });
   const lit = useRef<Float32Array>(new Float32Array(0)); // how lit each thing is (0: filtered out)
-  const tools = useRef<Pick<LocusHandle, "spark" | "poster"> | null>(null); // made by the loop below
+  const tools = useRef<Pick<LocusHandle, "spark" | "poster" | "flare"> | null>(null); // made by the loop below
   useImperativeHandle(ref, () => ({
     reset: () => {
       const home = homeOf(live.current.layout);
@@ -145,6 +177,7 @@ export default function LocusMap({
     },
     spark: (to, color) => tools.current?.spark(to, color),
     poster: (width, height) => tools.current?.poster(width, height) ?? null,
+    flare: () => tools.current?.flare?.(),
   }));
 
   // Set up: the program, the points, the loop.
@@ -203,9 +236,10 @@ export default function LocusMap({
     set("born", model.born);
     set("spin", model.spin);
     set("state", new Float32Array(model.count).fill(1));
+    set("move", model.move ?? new Float32Array(model.count * 4)); // (the locus of everything: nothing moves)
     gl.current = { context, buffers, set };
     const uniform = (name: string) => context.getUniformLocation(program, name);
-    const U = Object.fromEntries(["uYaw", "uPitch", "uTarget", "uDist", "uAspect", "uFocal", "uPoint", "uMix", "uNow", "uSpinFrom", "uSpinTo", "uPlantFrom", "uPlantTo", "uGain", "uDay"].map((n) => [n, uniform(n)]));
+    const U = Object.fromEntries(["uYaw", "uPitch", "uTarget", "uDist", "uAspect", "uFocal", "uPoint", "uMix", "uNow", "uSpinFrom", "uSpinTo", "uPlantFrom", "uPlantTo", "uGain", "uDay", "uTime", "uFlare", "uBurst"].map((n) => [n, uniform(n)]));
     context.disable(context.DEPTH_TEST);
     context.enable(context.BLEND);
     // Night: light adds up (ONE, ONE). Day: ink lies over ink (premultiplied "over"). Set on every paint (paint()).
@@ -248,6 +282,10 @@ export default function LocusMap({
     };
     let clock = 0;
     const ease = (t: number) => t * t * (3 - 2 * t);
+    const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    // a flare: full for a moment, then settling over about three seconds
+    let flareAt = -1;
+    const flareOf = (t: number) => (t > 3.6 ? 0 : t < 0.5 ? ease(t / 0.5) : 1 - ease(Math.min(1, (t - 0.5) / 3.1)));
     const place = (i: number): V3 => {
       const e = model.entities[i];
       const m = morph.current;
@@ -385,6 +423,10 @@ export default function LocusMap({
       context.uniform1f(U.uSpinTo, m.to === "plant" ? clock : 0);
       context.uniform1f(U.uPlantFrom, m.from === "plant" ? 1 : 0);
       context.uniform1f(U.uPlantTo, m.to === "plant" ? 1 : 0);
+      // what moves on a person's plant: held still with reduced motion (at a moment where the streaks show)
+      context.uniform1f(U.uTime, still ? 1.7 : clock % 4000);
+      context.uniform1f(U.uFlare, flareAt < 0 ? 0 : flareOf(clock - flareAt));
+      context.uniform1f(U.uBurst, flareAt < 0 ? 1 : Math.min(1, (clock - flareAt) / 2.2)); // the sparks: out, and gone
       for (const [name, attribute, width] of [
         ["from", "aFrom", 3],
         ["to", "aTo", 3],
@@ -394,6 +436,7 @@ export default function LocusMap({
         ["state", "aState", 1],
         ["spin", "aSpin", 1],
         ["only", "aOnly", 1],
+        ["move", "aMove", 4],
       ] as [string, string, number][])
         point(name, attribute, width);
       context.drawArrays(context.POINTS, 0, model.count);
@@ -403,6 +446,9 @@ export default function LocusMap({
     type Spark = { route: (t: number) => V3; t: number; color: string; trail: [number, number][] };
     const sparks: Spark[] = [];
     tools.current = {
+      flare: () => {
+        if (!still) flareAt = clock;
+      },
       spark: (to, color = "#ffc53d") => {
         if (sparks.length > 24) return;
         const end = typeof to === "number" ? (model.entities[to] ? place(to) : null) : to;
@@ -459,7 +505,6 @@ export default function LocusMap({
     let before = performance.now();
     let ticks = 0;
     let inked = false; // is anything on the flat canvas?
-    const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     const draw = (time: number) => {
       raf = requestAnimationFrame(draw);
       if (small && ticks++ % 2 === 1 && fingers.size === 0) return; // a small map draws every other frame
@@ -713,6 +758,9 @@ export default function LocusMap({
   useEffect(() => {
     if (colors.length === model.count * 3) gl.current?.set("color", colors);
   }, [model, colors, generation]);
+  useEffect(() => {
+    gl.current?.set("move", model.move ?? new Float32Array(model.count * 4));
+  }, [model, generation]);
   // A new arrangement: every point sets off for its new place, and the view goes to that arrangement's.
   useEffect(() => {
     const m = morph.current;

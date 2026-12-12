@@ -17,8 +17,12 @@ import { FEATURES } from "@/lib/features";
 import { VERDICTS } from "@/lib/social/referee";
 import type { Credence } from "@/lib/social/credence";
 import type { LocusData } from "./data";
+import type { Growth } from "./levels";
 
 export type V3 = [number, number, number];
+// How a point moves (a person's plant): [dx, dy, dz, kind + phase] (components/LocusMap.tsx: aMove).
+export type V4 = [number, number, number, number];
+const STILL: V4 = [0, 0, 0, 0];
 export type Layout = "plant" | "fields" | "time" | "people";
 export const LAYOUTS: { key: Layout; label: string; what: string }[] = [
   { key: "plant", label: "the plant", what: "everything as one flower: petals, heart, stem, roots" },
@@ -83,6 +87,7 @@ export type LocusModel = {
   labels: Record<Layout, LocusLabel[]>;
   counts: Record<Kind, number>;
   season: Season;
+  move?: Float32Array; // a person's plant (buildLocus's `grow`): 4 per point, how it moves (components/LocusMap.tsx, aMove)
 };
 
 // The plant's season, from how much has been made lately.
@@ -99,7 +104,7 @@ export function seasonOf(dates: number[], now: number): Season {
 const TAU = Math.PI * 2;
 const GOLDEN = Math.PI * (3 - Math.sqrt(5));
 const Y0 = -0.72; // the soil
-const Y1 = 1.38; // the top of the stem
+const TOP = 1.38; // the top of the stem (a person's plant, grown: its own, Growth.stemTop)
 function rng(seed: number) {
   let a = seed >>> 0;
   return () => {
@@ -129,35 +134,43 @@ const bezier = (a: V3, b: V3, c: V3, d: V3, t: number): V3 => {
 };
 // The stem leans a little as it climbs.
 const axis = (y: number): V3 => [0.09 * Math.sin(1.9 * (y - Y0)), y, 0.06 * Math.sin(1.3 * (y - Y0) + 1)];
-const HEART: V3 = add(axis(Y1), [0, 0.17, 0]); // where the petals meet
+const HEART0: V3 = add(axis(TOP), [0, 0.17, 0]); // where the petals meet
 const CUPPED = 0.42; // how far a petal with no papers yet stands open
 const CROWD = 400; // things on the map before each is drawn with fewer points (buildLocus: crowding)
 const CROWN: V3 = axis(Y0); // where the roots start
 // A point on a petal: u along it (0 at the heart, 1 at the tip), v across it (-1…1). `open`: 0 a shut bud, 1 fully open.
-// `droop`: how far its tip hangs (a plant nobody has tended for a while).
-function petalAt(phi: number, u: number, v: number, open: number, droop: number): V3 {
+// `droop`: how far its tip hangs (a plant nobody has tended for a while). A person's plant (Growth) also says where
+// its heart is, how long and wide its petals are (×), and whether their tips are sharp.
+function petalAt(phi: number, u: number, v: number, open: number, droop: number, heart: V3 = HEART0, long = 1, wide = 1, sharp = false): V3 {
+  const HEART = heart;
   const b0 = lerp(1.45, 1.0, open);
   const b1 = lerp(1.2, -0.12, open) - droop;
-  const length = lerp(0.95, 1.78, open);
+  const length = lerp(0.95, 1.78, open) * long;
   const g = b0 - b1;
   const beta = b0 - g * u;
   const r = 0.12 + (length * (Math.sin(b0) - Math.sin(beta))) / g;
   const y = (length * (Math.cos(beta) - Math.cos(b0))) / g;
-  const w = lerp(0.22, 0.66, open) * Math.sin(Math.PI * Math.pow(clamp(u, 0, 1), 0.72)) * (1 - 0.18 * u);
+  const w = lerp(0.22, 0.66, open) * Math.sin(Math.PI * Math.pow(clamp(u, 0, 1), 0.72)) * (1 - 0.18 * u) * wide * (sharp ? Math.pow(1 - clamp(u, 0, 1), 0.3) * 1.25 : 1);
   return [HEART[0] + Math.cos(phi) * r - Math.sin(phi) * v * w, HEART[1] + y + lerp(0.3, 0.14, open) * v * v * w, HEART[2] + Math.sin(phi) * r + Math.cos(phi) * v * w];
 }
 
 // Places on the plant, for whoever draws on it (a spark climbing the stem, the "you are here" ring).
-export const PLACES = { heart: HEART, crown: CROWN, soil: Y0, top: Y1, stem: axis };
+export const PLACES = { heart: HEART0, crown: CROWN, soil: Y0, top: TOP, stem: axis };
 // The way sap goes: up the stem, then out to a place.
 export function sapRoute(to: V3): (t: number) => V3 {
-  return (t) => (t < 0.5 ? axis(lerp(Y0, Y1, t / 0.5)) : bezier(axis(Y1), HEART, mix3(HEART, to, 0.5), to, (t - 0.5) / 0.5));
+  return (t) => (t < 0.5 ? axis(lerp(Y0, TOP, t / 0.5)) : bezier(axis(TOP), HEART0, mix3(HEART0, to, 0.5), to, (t - 0.5) / 0.5));
 }
 
 // `detail`: how finely the plant's own shape is drawn (1 on a big screen, less on a small one).
-export type BuildOptions = { detail?: number };
+// `grow`: a person's own plant, at their level (lib/locus/levels.ts): the same plant with more of it. Without it (the
+// locus of everything, the garden) nothing here changes. `seed`: what a person's plant's own randomness starts from.
+export type BuildOptions = { detail?: number; grow?: Growth | null; seed?: number };
 export function buildLocus(data: LocusData, now: number, options: BuildOptions = {}): LocusModel {
   const detail = options.detail ?? 1;
+  const grow = options.grow ?? null;
+  const Y1 = grow ? grow.stemTop : TOP;
+  const HEART: V3 = grow ? add(axis(Y1), [0, 0.17 * grow.heart, 0]) : HEART0;
+  const W0 = grow?.whorls[0];
   const P: Record<Layout, number[]> = { plant: [], fields: [], time: [], people: [] };
   const size: number[] = [];
   const alpha: number[] = [];
@@ -168,6 +181,7 @@ export function buildLocus(data: LocusData, now: number, options: BuildOptions =
   const owner2: number[] = [];
   const kindOf: number[] = [];
   const base: number[] = [];
+  const move: number[] = []; // (a person's plant only)
   const entities: Entity[] = [];
   const byId = new Map<string, Entity>();
 
@@ -176,9 +190,10 @@ export function buildLocus(data: LocusData, now: number, options: BuildOptions =
   const dates = [...data.papers.map((p) => p.publishedAt), ...data.ideas.map((i) => i.createdAt), ...data.journals.map((j) => j.createdAt), ...data.sittings.map((s) => s.endedAt), ...lists.map((l) => l.createdAt)].filter((d) => Number.isFinite(d));
   // The season: in bloom, growing, resting or dormant. A plant left alone droops, greys, and drops some of its petals.
   const season = seasonOf([...dates, ...data.problems.map((p) => p.posedAt), ...data.reports.map((r) => r.createdAt), ...data.notes.map((n) => n.createdAt)], now);
-  const droop = season.key === "dormant" ? 0.75 : season.key === "resting" ? 0.22 : 0;
-  const petal = (phi: number, u: number, v: number, o: number) => petalAt(phi, u, v, o, droop);
-  const fade = season.key === "dormant" ? 0.8 : season.key === "resting" ? 0.3 : 0; // how far its colors have gone grey (the plant's own shape most, what's on it less)
+  const droop = grow ? (grow.moods.dormant ? 0.3 : 0) : season.key === "dormant" ? 0.75 : season.key === "resting" ? 0.22 : 0;
+  const petal = (phi: number, u: number, v: number, o: number) => (grow ? petalAt(phi, u, v, o, droop, HEART, W0?.length, grow.petalWidth, grow.sharp) : petalAt(phi, u, v, o, droop));
+  const fade = grow ? (grow.moods.dormant ? 0.7 : 0) : season.key === "dormant" ? 0.8 : season.key === "resting" ? 0.3 : 0; // how far its colors have gone grey (the plant's own shape most, what's on it less)
+  const sleepy = grow?.moods.dormant ? 0.5 : 1; // a dormant person's plant: everything at half brightness
   const grey = (c: V3, by: number): V3 => {
     const light = 0.3 * c[0] + 0.5 * c[1] + 0.2 * c[2];
     return mix3(c, [light * 0.92, light * 0.88, light * 0.8], by);
@@ -243,17 +258,18 @@ export function buildLocus(data: LocusData, now: number, options: BuildOptions =
     if (!a.links.includes(b.i)) a.links.push(b.i);
     if (!b.links.includes(a.i)) b.links.push(a.i);
   };
-  const put = (pos: Record<Layout, V3>, o: { size: number; alpha: number; born: number; owner: number; owner2?: number; kind: number; color: V3; spin?: number; only?: boolean }) => {
+  const put = (pos: Record<Layout, V3>, o: { size: number; alpha: number; born: number; owner: number; owner2?: number; kind: number; color: V3; spin?: number; only?: boolean; move?: V4 }) => {
     for (const layout of ["plant", "fields", "time", "people"] as const) P[layout].push(pos[layout][0], pos[layout][1], pos[layout][2]);
     size.push(o.size);
-    alpha.push(o.kind === FORM ? o.alpha : o.alpha * dim);
+    alpha.push((o.kind === FORM ? o.alpha : o.alpha * dim) * sleepy);
+    if (grow) move.push(...(o.move ?? STILL));
     born.push(o.born);
     spin.push(o.spin ?? 0);
     only.push(o.only ? 1 : 0);
     owner.push(o.owner);
     owner2.push(o.owner2 ?? -1);
     kindOf.push(o.kind);
-    const color = fade ? grey(o.color, o.kind === FORM ? fade : fade * 0.55) : o.color;
+    const color = fade ? grey(o.color, grow ? fade : o.kind === FORM ? fade : fade * 0.55) : o.color;
     base.push(color[0], color[1], color[2]);
   };
   // One of a thing's points: exactly placed on the plant; a loose cluster round the thing everywhere else.
@@ -262,14 +278,15 @@ export function buildLocus(data: LocusData, now: number, options: BuildOptions =
     const s = o.spread ?? 0.06;
     put({ plant, fields: add(e.at.fields, mul(local, s)), time: add(e.at.time, [local[0] * s, local[1] * s * 0.1, local[2] * s]), people: add(e.at.people, mul(local, s * 0.8)) }, { size: o.size, alpha: o.alpha, born: when(e.date), owner: e.i, kind: K[e.kind], color: o.color, spin: e.spin });
   };
-  const core = (e: Entity, color: V3, big: number) => put({ plant: e.at.plant, fields: e.at.fields, time: e.at.time, people: e.at.people }, { size: big * lerp(0.45, 1, dim), alpha: 1, born: when(e.date), owner: e.i, kind: K[e.kind], color, spin: e.spin });
+  const cores = new Set<number>(); // (a person's plant: the points that stand for things, never thinned)
+  const core = (e: Entity, color: V3, big: number) => (cores.add(size.length), put({ plant: e.at.plant, fields: e.at.fields, time: e.at.time, people: e.at.people }, { size: big * lerp(0.45, 1, dim), alpha: 1, born: when(e.date), owner: e.i, kind: K[e.kind], color, spin: e.spin }));
 
   // ---- papers: clusters on the petal of their field ----------------------------------------------------
   const papers = [...data.papers].sort((a, b) => a.publishedAt - b.publishedAt);
   const few = lerp(2.6, 1, clamp(papers.length / 40, 0, 1)); // while there are few papers, each one is drawn with more light
   const inField = FIELDS.map((f) => papers.filter((p) => (FIELDS as readonly string[]).includes(p.field) ? p.field === f : f === "Other"));
   // A field with nothing in it yet is a cupped, dim petal; its first paper opens it, and more open it further.
-  const open = inField.map((list) => (list.length ? clamp(0.55 + 0.15 * Math.sqrt(list.length), 0, 1) : CUPPED));
+  const open = inField.map((list) => (W0 ? W0.open : list.length ? clamp(0.55 + 0.15 * Math.sqrt(list.length), 0, 1) : CUPPED));
   const phiOf = (k: number) => (k / FIELDS.length) * TAU - Math.PI / 2;
   const centre = (k: number): V3 => [2.3 * Math.cos(phiOf(k)), 0.22 * Math.sin(2 * phiOf(k)), 2.3 * Math.sin(phiOf(k))];
   const fieldIndex = (field: string | null) => Math.max(0, (FIELDS as readonly string[]).indexOf(field ?? "Other") === -1 ? FIELDS.length - 1 : (FIELDS as readonly string[]).indexOf(field ?? "Other"));
@@ -304,12 +321,12 @@ export function buildLocus(data: LocusData, now: number, options: BuildOptions =
       const su = 0.03 + 0.0035 * Math.sqrt(points);
       for (let i = 0; i < points; i++) {
         const at = petal(phiOf(k), clamp(u + gauss(r) * su, 0.04, 1), clamp(v + gauss(r) * su * 2.4, -0.96, 0.96), open[k]);
-        dot(e, [at[0], at[1] + gauss(r) * 0.012, at[2]], r, { size: r() < 0.1 ? 2.5 : 1.45, alpha: 0.72, color, spread: Math.min(0.2, 0.05 + 0.012 * Math.sqrt(points)) });
+        dot(e, [at[0], at[1] + gauss(r) * 0.012, at[2]], r, { size: r() < 0.1 ? 2.5 : 1.45, alpha: grow?.moods.fresh === p.id ? 1 : 0.72, color: grow?.moods.fresh === p.id ? mix3(color, [1, 1, 1], 0.25) : color, spread: Math.min(0.2, 0.05 + 0.012 * Math.sqrt(points)) });
       }
       // upvotes float above it like pollen; comments hang about it
       for (let i = 0; i < thin(Math.min(30, votes)); i++) dot(e, add(petal(phiOf(k), clamp(u + gauss(r) * su, 0.05, 1), v + gauss(r) * 0.25, open[k]), [0, 0.05 + 0.13 * r(), 0]), r, { size: 2, alpha: 0.95, color: [1, 0.82, 0.3], spread: 0.11 });
       for (let i = 0; i < thin(Math.min(20, talk)); i++) dot(e, add(petal(phiOf(k), clamp(u + gauss(r) * su * 1.6, 0.05, 1), v + gauss(r) * 0.3, open[k]), [0, 0.03 * r(), 0]), r, { size: 1.6, alpha: 0.8, color: [0.62, 0.78, 0.86], spread: 0.13 });
-      core(e, mix3(color, [1, 1, 1], 0.35), 6.5 + Math.min(4, votes * 0.5) + (few - 1));
+      core(e, mix3(color, [1, 1, 1], 0.35), 6.5 + Math.min(4, votes * 0.5) + (few - 1) + (grow?.moods.fresh === p.id ? 3 : 0));
 
       // the statements inside it: stamens at the heart
       p.fragments.forEach((f, n2) => {
@@ -684,9 +701,9 @@ export function buildLocus(data: LocusData, now: number, options: BuildOptions =
     return onDial(lerp(0.5, 2.74, form()), m < months.length ? months[m].t : 1);
   };
   // `stay`: it keeps a place in the other arrangements (a shell, a ring, far dust). The rest is the plant's alone.
-  const dust = (plant: V3, o: { color: V3; alpha: number; size?: number; born?: number; fields?: V3; time?: V3; stay?: boolean }) => {
+  const dust = (plant: V3, o: { color: V3; alpha: number; size?: number; born?: number; fields?: V3; time?: V3; stay?: boolean; move?: V4 }) => {
     const away = far();
-    put({ plant, fields: o.fields ?? away, time: o.time ?? away, people: away }, { size: o.size ?? 1, alpha: Math.min(1, o.alpha * gain), born: o.born ?? 0, owner: -1, kind: FORM, color: o.color, only: !o.stay });
+    put({ plant, fields: o.fields ?? away, time: o.time ?? away, people: away }, { size: o.size ?? 1, alpha: Math.min(1, o.alpha * gain), born: o.born ?? 0, owner: -1, kind: FORM, color: o.color, only: !o.stay, move: o.move });
   };
   FIELDS.forEach((field, k) => {
     const color = hex(fieldHex(field));
@@ -705,25 +722,35 @@ export function buildLocus(data: LocusData, now: number, options: BuildOptions =
       for (let i = 0, veins = some(alive ? 120 : 70); i < veins; i++) dust(petal(phiOf(k), form(), vein * 0.27 + gauss(form) * 0.014, open[k]), { color: pale, alpha: alive ? 0.34 : 0.19, born: since });
     }
     for (let i = 0, rib = some(alive ? 240 : 140); i < rib; i++) dust(petal(phiOf(k), form(), gauss(form) * 0.016, open[k]), { color: pale, alpha: alive ? 0.46 : 0.26, born: since });
-    for (let i = 0, edge = some(alive ? 520 : 320); i < edge; i++) dust(petal(phiOf(k), Math.pow(form(), 0.6), (form() > 0.5 ? 1 : -1) * (0.985 + gauss(form) * 0.006), open[k]), { color: pale, alpha: alive ? 0.46 : 0.28, born: since });
+    for (let i = 0, edge = some(alive ? 520 : 320); i < edge; i++) dust(petal(phiOf(k), Math.pow(form(), 0.6), (form() > 0.5 ? 1 : -1) * (0.985 + gauss(form) * 0.006), open[k]), { color: grow?.brightEdges ? mix3(pale, [1, 1, 1], 0.75) : pale, alpha: grow?.brightEdges ? 0.8 : alive ? 0.46 : 0.28, born: since });
+    // a person's plant: the whorls inside the first, each turned and lifted, smaller, and made of fewer points
+    for (const w of grow?.whorls.slice(1) ?? []) {
+      const lifted = add(HEART, [0, w.lift, 0]);
+      const inner = (u: number, v: number) => petalAt(phiOf(k) + w.turn, u, v, w.open, droop, lifted, w.length, grow?.petalWidth, grow?.sharp);
+      for (let i = 0, n = some(1300 * w.length); i < n; i++) dust(inner(Math.pow(form(), 0.7), form() * 2 - 1), { color: mix3(color, [1, 1, 1], 0.12), alpha: alive ? 0.27 : 0.2 });
+      for (let i = 0, rib = some(140); i < rib; i++) dust(inner(form(), gauss(form) * 0.016), { color: pale, alpha: 0.42 });
+      for (let i = 0, edge = some(320); i < edge; i++) dust(inner(Math.pow(form(), 0.6), (form() > 0.5 ? 1 : -1) * (0.985 + gauss(form) * 0.006)), { color: grow?.brightEdges ? mix3(pale, [1, 1, 1], 0.75) : pale, alpha: grow?.brightEdges ? 0.75 : 0.42 });
+    }
   });
-  for (let i = 0, dome = some(1400); i < dome; i++) dust(add(HEART, mul(fib(i, dome * 2), 0.13 + 0.09 * form())), { color: [1, 0.78, 0.25], alpha: 0.32, ...(i % 3 === 0 ? { stay: true, time: onDial(1.95) } : {}) });
+  for (let i = 0, dome = some(1400); i < dome; i++) dust(add(HEART, mul(fib(i, dome * 2), (0.13 + 0.09 * form()) * (grow?.heart ?? 1))), { color: [1, 0.78, 0.25], alpha: 0.32, ...(i % 3 === 0 ? { stay: true, time: onDial(1.95) } : {}) });
   for (let i = 0, sepals = some(600); i < sepals; i++) {
     const [a, s] = [form() * TAU, form()];
     dust([HEART[0] + Math.cos(a) * (0.05 + 0.16 * s), HEART[1] - 0.16 + 0.2 * s * s, HEART[2] + Math.sin(a) * (0.05 + 0.16 * s)], { color: [0.45, 0.58, 0.2], alpha: 0.24 });
   }
-  for (let i = 0, stem = some(5000); i < stem; i++) {
+  // (a person's plant: as many more points as its stem is longer and wider, and none of them thinned away)
+  for (let i = 0, stem = some(grow ? 5000 * Math.sqrt(grow.stemWidth * ((Y1 - Y0) / (TOP - Y0))) : 5000); i < stem; i++) {
+    if (grow) cores.add(size.length);
     const [y, a] = [lerp(Y0, Y1 + 0.02, form()), form() * TAU];
-    const wide = 0.05 * (1 + 0.35 * (1 - (y - Y0) / (Y1 - Y0)));
+    const wide = 0.05 * (1 + 0.35 * (1 - (y - Y0) / (Y1 - Y0))) * (grow?.stemWidth ?? 1);
     const vessel = i % 5 === 0; // a few bright lines run the length of it
     const pith = i % 5 === 1; // and a brighter thread runs down the middle
     const at = vessel ? ((i % 4) / 4) * TAU + 0.6 * Math.sin(3 * y) : a;
     const out = pith ? wide * 0.22 * form() : wide;
-    dust(add(axis(y), [out * Math.cos(at), 0, out * Math.sin(at)]), { color: vessel || pith ? [0.62, 0.76, 0.36] : [0.42, 0.56, 0.24], alpha: vessel ? 0.6 : pith ? 0.5 : 0.3, size: 1.25, ...(i % 4 === 0 ? { stay: true, time: onDial([0.6, 0.86, 1.0, 1.16, 1.34][(i / 4) % 5]) } : {}) });
+    dust(add(axis(y), [out * Math.cos(at), 0, out * Math.sin(at)]), { color: vessel && grow?.goldVessels ? [1, 0.78, 0.28] : vessel || pith ? [0.62, 0.76, 0.36] : [0.42, 0.56, 0.24], alpha: vessel ? 0.6 : pith ? 0.5 : 0.3, size: 1.25, ...(i % 4 === 0 ? { stay: true, time: onDial([0.6, 0.86, 1.0, 1.16, 1.34][(i / 4) % 5]) } : {}) });
   }
   const ROOT: V3 = [0.6, 0.53, 0.42];
   // one taproot straight down from the crown, with short side roots
-  const tap = (s: number): V3 => [CROWN[0] + 0.07 * Math.sin(4.2 * s + 1) * s, Y0 - 0.02 - 2.0 * s, CROWN[2] + 0.07 * Math.cos(3.1 * s) * s];
+  const tap = (s: number): V3 => [CROWN[0] + 0.07 * Math.sin(4.2 * s + 1) * s, Y0 - 0.02 - 2.0 * s * (grow?.depth ?? 1), CROWN[2] + 0.07 * Math.cos(3.1 * s) * s];
   for (let i = 0, n = some(1000); i < n; i++) {
     const s = Math.pow(form(), 0.85);
     dust(add(tap(s), haze(0.016 * (1 - 0.8 * s))), { color: mix3([0.55, 0.66, 0.34], ROOT, clamp(s * 3, 0, 1)), alpha: 0.42 * (1 - 0.55 * s), ...(i % 3 === 0 ? { stay: true, time: onSpoke() } : {}) });
@@ -736,10 +763,22 @@ export function buildLocus(data: LocusData, now: number, options: BuildOptions =
       dust(add([start[0] + Math.cos(a) * reach * s, start[1] - reach * (0.35 * s + 0.75 * s * s), start[2] + Math.sin(a) * reach * s], haze(0.004)), { color: ROOT, alpha: 0.24 * (1 - 0.5 * s) });
     }
   }
-  // nine more spread from the crown, each with side roots, each side root with hairs
-  for (let m = 0; m < 9; m++) {
-    const [a0, reach, depth, phase] = [(m / 9) * TAU + form() * 0.5, 0.95 + 1.0 * form(), 1.1 + 0.8 * form(), form() * TAU];
+  // nine more spread from the crown, each with side roots, each side root with hairs (a person's plant: as many as
+  // its level and their ideas give it, reaching further; \circuit's step down in right-angled stairs)
+  const ROOTS = grow ? grow.roots : 9;
+  const SIDES = grow ? grow.sideRoots : 6;
+  const stairs = grow?.evolution === "circuit";
+  for (let m = 0; m < ROOTS; m++) {
+    const [a0, reach0, depth0, phase] = [(m / ROOTS) * TAU + form() * 0.5, 0.95 + 1.0 * form(), 1.1 + 0.8 * form(), form() * TAU];
+    const [reach, depth] = [reach0 * (grow?.reach ?? 1), depth0 * (grow?.depth ?? 1)];
     const root = (s: number, turnBy = 0, shrink = 1): V3 => {
+      if (stairs) {
+        const steps = 4;
+        const [k, f] = [Math.min(steps - 1, Math.floor(s * steps)), s * steps - Math.min(steps - 1, Math.floor(s * steps))];
+        const rho = reach * shrink * ((k + Math.min(1, f * 2)) / steps);
+        const az = a0 + turnBy;
+        return [CROWN[0] + rho * Math.cos(az), Y0 - 0.02 - depth * shrink * ((k + Math.max(0, f * 2 - 1)) / steps), CROWN[2] + rho * Math.sin(az)];
+      }
       const az = a0 + turnBy + 0.3 * Math.sin(s * 5 + phase) * s;
       const rho = reach * shrink * (1 - Math.pow(1 - s, 1.6));
       return [CROWN[0] + rho * Math.cos(az), Y0 - 0.02 - depth * shrink * Math.pow(s, 1.2), CROWN[2] + rho * Math.sin(az)];
@@ -748,7 +787,7 @@ export function buildLocus(data: LocusData, now: number, options: BuildOptions =
       const s = form();
       dust(add(root(s), haze(0.014 * (1 - 0.7 * s))), { color: ROOT, alpha: 0.34 * (1 - 0.35 * s), ...(i % 5 === 0 ? { stay: true, time: onDial(1.52 + 0.035 * ((i / 5) % 8)) } : {}) });
     }
-    for (let b = 0; b < 6; b++) {
+    for (let b = 0; b < SIDES; b++) {
       const [from, turnBy, shrink] = [0.2 + 0.55 * form(), (form() - 0.5) * 1.7, 0.45 + 0.35 * form()];
       const start = root(from);
       const end = root(1, turnBy, shrink + 0.5);
@@ -775,6 +814,181 @@ export function buildLocus(data: LocusData, now: number, options: BuildOptions =
   for (let i = 0, soil = some(1300); i < soil; i++) {
     const [a, rho] = [form() * TAU, 0.12 + 2.3 * Math.sqrt(form())];
     dust([rho * Math.cos(a), Y0 + gauss(form) * 0.006, rho * Math.sin(a)], { color: [0.36, 0.44, 0.46], alpha: 0.085 * (1.25 - rho / 2.6), ...(i % 2 === 0 ? { stay: true, time: onDial(2.95) } : {}) });
+  }
+
+  if (grow) {
+    const from = size.length;
+    grown(grow);
+    for (let i = from; i < size.length; i++) cores.add(i); // (what a level adds is never thinned away)
+  }
+  // A person's plant, grown to their level (lib/locus/levels.ts, Growth): leaves, branches with their flowers, thorns,
+  // the aura, the power circle and the rings, the evolutions, the moods. All of it dots, like the rest; what moves
+  // is moved by the shader (components/LocusMap.tsx: aMove), never by JavaScript each frame.
+  function grown(g: Growth) {
+    const r = rng(options.seed ?? 20261212);
+    const go = (kind: number, phase: number, d: V3): V4 => [d[0], d[1], d[2], kind + (((phase % 1) + 1) % 1) * 0.999];
+    const stemWide = (y: number) => 0.05 * (1 + 0.35 * (1 - (y - Y0) / (Y1 - Y0))) * g.stemWidth;
+    const LEAF: V3 = [0.45, 0.62, 0.25];
+    // leaves near the base
+    for (let m = 0; m < g.leaves; m++) {
+      const y = Y0 + 0.16 + ((Y1 - Y0) * 0.32 * (m + 0.5)) / Math.max(1, g.leaves);
+      const a = GOLDEN * m * 2.1 + 0.4;
+      const long = 0.42 + 0.14 * r();
+      const rib = (t: number): V3 => add(axis(y), [Math.cos(a) * (stemWide(y) + long * t), 0.2 * Math.sin(Math.PI * t * 0.9) - 0.18 * t * t, Math.sin(a) * (stemWide(y) + long * t)]);
+      for (let i = 0, n = some(300); i < n; i++) {
+        const [t, v] = [r(), r() * 2 - 1];
+        const mid = rib(t);
+        const w = 0.12 * Math.sin(Math.PI * Math.pow(t, 0.8));
+        dust([mid[0] - Math.sin(a) * v * w, mid[1] + 0.02 * v * v, mid[2] + Math.cos(a) * v * w], { color: LEAF, alpha: 0.3 });
+      }
+      for (let i = 0, n = some(50); i < n; i++) dust(rib(i / n), { color: mix3(LEAF, [1, 1, 1], 0.25), alpha: 0.5 });
+    }
+    // branches: one for each build of their work, ending in a small five-petalled rose (r = cos 5θ, the logo's) in
+    // that work's field; before any, bare branches with closed buds. \circuit's go straight out, then straight up.
+    g.branches.forEach((field, b) => {
+      const y = Y0 + (Y1 - Y0) * (0.38 + (0.42 * (b + 0.5)) / g.branches.length);
+      const a = GOLDEN * b * 2.6 + 1.1;
+      const out = 0.55 + 0.25 * r();
+      const start = add(axis(y), [Math.cos(a) * stemWide(y), 0, Math.sin(a) * stemWide(y)]);
+      const elbow: V3 = add(start, [Math.cos(a) * out, 0, Math.sin(a) * out]);
+      const end: V3 = g.evolution === "circuit" ? add(elbow, [0, 0.38, 0]) : add(start, [Math.cos(a) * out, 0.36, Math.sin(a) * out]);
+      const path = (t: number): V3 => (g.evolution === "circuit" ? (t < 0.6 ? mix3(start, elbow, t / 0.6) : mix3(elbow, end, (t - 0.6) / 0.4)) : bezier(start, add(start, [Math.cos(a) * out * 0.45, 0.02, Math.sin(a) * out * 0.45]), add(end, [-Math.cos(a) * 0.12, -0.16, -Math.sin(a) * 0.12]), end, t));
+      for (let i = 0, n = some(150); i < n; i++) {
+        const t = i / n;
+        dust(add(path(t), haze(0.006 * (1 - t))), { color: [0.5, 0.62, 0.3], alpha: 0.5 });
+      }
+      if (field) {
+        const color = hex(fieldHex(field));
+        for (let i = 0, n = some(220); i < n; i++) {
+          const th = (i / n) * Math.PI;
+          const rr = 0.14 * Math.cos(5 * th);
+          dust(add(end, [rr * Math.cos(th + a), 0.035 * Math.abs(rr) / 0.14, rr * Math.sin(th + a)]), { color: mix3(color, [1, 1, 1], 0.15), alpha: 0.75, size: 1.3 });
+        }
+        for (let i = 0; i < 18; i++) dust(add(end, haze(0.012)), { color: [1, 0.86, 0.4], alpha: 0.85, size: 1.4 });
+      } else for (let i = 0, n = some(60); i < n; i++) dust(add(end, [gauss(r) * 0.025, 0.02 + Math.abs(gauss(r)) * 0.04, gauss(r) * 0.025]), { color: [0.62, 0.74, 0.4], alpha: 0.6 });
+    });
+    // thorns: one for each referee report they wrote (at most 12), orange-red
+    for (let n = 0; n < g.thorns; n++) {
+      const y = Y0 + 0.25 + ((Y1 - Y0 - 0.5) * (n + 0.5)) / g.thorns;
+      const a = GOLDEN * n * 3 + 0.3;
+      const from = add(axis(y), [Math.cos(a) * stemWide(y), 0, Math.sin(a) * stemWide(y)]);
+      const to = add(from, [Math.cos(a) * 0.15, 0.05, Math.sin(a) * 0.15]);
+      for (let i = 0; i < 14; i++) dust(mix3(from, to, i / 13), { color: [1, 0.42, 0.16], alpha: 0.9, size: lerp(1.7, 1, i / 13) });
+    }
+    // the aura (from \branch on): streaks of dots rising off the petal edges and the stem, fading as they go
+    const AURA: Record<NonNullable<Growth["aura"]>, () => V3> = {
+      white: () => [0.95, 0.96, 1],
+      gold: () => [1, 0.78, 0.3],
+      blue: () => [0.36, 0.62, 1],
+      fields: () => hex(fieldHex(FIELDS[Math.floor(r() * FIELDS.length)])),
+    };
+    if (g.aura) {
+      const picks = some({ 4: 110, 5: 150, 6: 190 }[g.level] ?? 110);
+      for (let n = 0; n < picks; n++) {
+        const k = Math.floor(r() * FIELDS.length);
+        const from = r() < 0.65 ? petal(phiOf(k), 0.3 + 0.7 * r(), r() > 0.5 ? 0.98 : -0.98, open[k]) : add(axis(lerp(Y0 + 0.1, Y1, r())), [gauss(r) * 0.06, 0, gauss(r) * 0.06]);
+        const flat = Math.hypot(from[0], from[2]) || 1;
+        const [rise, drift, phase] = [0.45 + 0.5 * r(), 0.1 + 0.12 * r(), r()];
+        const out: V3 = [(from[0] / flat) * drift, rise, (from[2] / flat) * drift];
+        const color = g.aura === "fields" ? hex(fieldHex(FIELDS[k])) : AURA[g.aura]();
+        for (let j = 0, m = 40 + Math.floor(r() * 50); j < m; j++) dust(from, { color, alpha: 0.5, size: 1.2, move: go(1, phase + j / m, out) });
+      }
+    }
+    // the power circle (from \crown on): two rings of dots on the soil, which widen when the level goes up
+    if (g.powerCircle) {
+      const foot: V3 = [CROWN[0], Y0, CROWN[2]];
+      for (const radius of [g.powerCircle, g.powerCircle + 0.14])
+        for (let i = 0, n = some(560); i < n; i++) {
+          const a = (i / n) * TAU;
+          dust([CROWN[0] + radius * Math.cos(a), Y0 + 0.012, CROWN[2] + radius * Math.sin(a)], { color: [1, 0.8, 0.36], alpha: 0.55, size: 1.2, move: go(4, 0, foot) });
+        }
+    }
+    // rings in orbit (\ascended): two tilted rings round the flower, each with a few bright dots
+    const ring = (center: V3, radius: number, tilt: number, turn: number, n: number, color: V3, alpha: number, bright: number) => {
+      const at = (t: number): V3 => {
+        const [x, z] = [radius * Math.cos(t), radius * Math.sin(t)];
+        const [y2, z2] = [-z * Math.sin(tilt), z * Math.cos(tilt)];
+        return add(center, [x * Math.cos(turn) - z2 * Math.sin(turn), y2, x * Math.sin(turn) + z2 * Math.cos(turn)]);
+      };
+      for (let i = 0; i < n; i++) dust(at((i / n) * TAU + gauss(r) * 0.002), { color, alpha, size: 1.1 });
+      for (let i = 0; i < bright; i++) {
+        const t = r() * TAU;
+        for (let j = 0; j < 8; j++) dust(add(at(t), haze(0.012)), { color: [1, 1, 1], alpha: 0.95, size: 2.6 });
+      }
+    };
+    if (g.orbitRings) {
+      ring(HEART, 2.1, 0.35, 0.3, some(900), [0.9, 0.92, 1], 0.4, 4);
+      ring(HEART, 2.35, -0.35, -0.5, some(1000), [0.9, 0.92, 1], 0.35, 4);
+    }
+    // evolutions
+    if (g.evolution === "proof") {
+      // a gold rose, r = 0.6 cos 5θ, floating flat above the heart
+      for (let i = 0, n = some(1100); i < n; i++) {
+        const th = (i / n) * Math.PI;
+        const rr = 0.6 * Math.cos(5 * th);
+        dust(add(HEART, [rr * Math.cos(th), 0.34 + gauss(r) * 0.004, rr * Math.sin(th)]), { color: [1, 0.78, 0.26], alpha: 0.7, size: 1.2 });
+      }
+    }
+    if (g.evolution === "canopy")
+      for (let vine = 0; vine < 2; vine++) {
+        const at = (t: number): V3 => {
+          const y = Y0 + 0.08 + t * (Y1 - Y0 - 0.25);
+          const a = t * 6 * Math.PI + vine * Math.PI;
+          return add(axis(y), [Math.cos(a) * (stemWide(y) + 0.035), 0, Math.sin(a) * (stemWide(y) + 0.035)]);
+        };
+        for (let i = 0, n = some(520); i < n; i++) dust(at(i / n), { color: [0.5, 0.78, 0.36], alpha: 0.6, size: 1.1 });
+        for (let l = 1; l < 9; l++) {
+          const c = at(l / 9);
+          const a = r() * TAU;
+          for (let i = 0; i < 30; i++) {
+            const t = r();
+            dust(add(c, [Math.cos(a) * 0.09 * t, 0.03 * Math.sin(Math.PI * t), Math.sin(a) * 0.09 * t + gauss(r) * 0.01]), { color: [0.55, 0.8, 0.38], alpha: 0.55 });
+          }
+        }
+      }
+    if (g.evolution === "orbit")
+      [0.48, 0.64, 0.8].forEach((radius, n) => ring(HEART, radius, 0.5 + 0.6 * n, n * 1.1, some(520), [0.55, 0.75, 1], 0.45, 2));
+    // moods
+    if (g.moods.dormant)
+      // a few petal dots slowly fall
+      for (let i = 0, n = some(180); i < n; i++) {
+        const k = Math.floor(r() * FIELDS.length);
+        const from = petal(phiOf(k), 0.4 + 0.6 * r(), r() * 2 - 1, open[k]);
+        dust(from, { color: mix3(hex(fieldHex(FIELDS[k])), [0.6, 0.6, 0.6], 0.6), alpha: 0.5, size: 1.3, move: go(6, r(), [gauss(r) * 0.2, Y0 - from[1] + 0.02, gauss(r) * 0.2]) });
+      }
+    if (g.moods.fresh) {
+      // the new paper: three rings ripple out across its petal
+      const spot = paperSpot.get(g.moods.fresh);
+      const k = spot?.k ?? 0;
+      const centre = petal(phiOf(k), spot?.u ?? 0.56, spot?.v ?? 0, open[k]);
+      const color = mix3(hex(fieldHex(FIELDS[k])), [1, 1, 1], 0.4);
+      for (let ringNo = 0; ringNo < 3; ringNo++)
+        for (let i = 0, n = 110; i < n; i++) {
+          const a = (i / n) * TAU;
+          dust(centre, { color, alpha: 0.9, size: 1.9, move: go(5, ringNo / 3, [Math.cos(a) * 0.42, 0.02, Math.sin(a) * 0.42]) });
+        }
+    }
+    if (g.moods.streak)
+      // fireflies drift and blink round the plant
+      for (let i = 0; i < 45; i++) {
+        const a = r() * TAU;
+        const at: V3 = add(HEART, [Math.cos(a) * (0.9 + 1.4 * r()), (r() - 0.6) * 1.8, Math.sin(a) * (0.9 + 1.4 * r())]);
+        dust(at, { color: [0.86, 1, 0.48], alpha: 1, size: 6, move: go(2, r(), [0.16, 0.1, 0.16]) });
+      }
+    if (g.moods.trending)
+      // a plume of sparks rising above the flower
+      for (let i = 0, n = some(700); i < n; i++)
+        dust(add(HEART, [gauss(r) * 0.12, 0.2, gauss(r) * 0.12]), { color: r() < 0.3 ? [1, 1, 1] : [1, 0.8, 0.34], alpha: 0.95, size: 2.4, move: go(1, r(), [gauss(r) * 0.3, 1 + 2.5 * r(), gauss(r) * 0.3]) });
+    // a full plant with no next one yet: its seed falls, and rests on the soil beside it
+    if (g.seed) {
+      const from = add(HEART, [0.5, -0.1, 0.35]);
+      const rest: V3 = [1.05, Y0 + 0.03, 0.7];
+      for (let i = 0; i < 70; i++) dust(add(from, haze(0.025)), { color: [0.86, 0.66, 0.3], alpha: 0.9, size: 1.5, move: go(6, i / 70 / 8, [rest[0] - from[0], rest[1] - from[1], rest[2] - from[2]]) });
+      for (let i = 0; i < 60; i++) dust(add(rest, haze(0.03)), { color: [0.86, 0.66, 0.3], alpha: 0.85, size: 1.5 });
+    }
+    // the level-up burst: sparks that only show while the flare is on
+    if (g.burst)
+      for (let i = 0, n = some(600); i < n; i++) dust(HEART, { color: r() < 0.5 ? [1, 1, 1] : [1, 0.8, 0.34], alpha: 1, size: 1.8, move: go(3, r(), mul(fib(i, n), 1.4 + 1.6 * r())) });
   }
 
   // in bloom, pollen drifts round the flower
@@ -823,9 +1037,36 @@ export function buildLocus(data: LocusData, now: number, options: BuildOptions =
       .slice(0, 14)
       .map((id): LocusLabel => ({ text: people.get(id)?.name ?? "someone", at: add(personAt.get(id) as V3, [0, 0.86, 0]), color: crestOf(id).outer })),
   };
+  // A person's plant has a ceiling on its points (Growth.cap: about 60,000, half on a phone). Past it, points are
+  // thinned evenly: the plant's still dust first, then the extra dots round each thing; what moves, and the bright
+  // point each thing has, are all kept.
+  if (grow && size.length > grow.cap) {
+    const thinRng = rng((options.seed ?? 1) ^ 0x5eed);
+    const classOf = (i: number) => (move[i * 4 + 3] >= 1 || cores.has(i) ? 0 : kindOf[i] === FORM ? 1 : 2);
+    const tally = [0, 0, 0];
+    for (let i = 0; i < size.length; i++) tally[classOf(i)]++;
+    const room = Math.max(0, grow.cap - tally[0]);
+    const things = Math.min(tally[2], Math.max(room * 0.45, room - tally[1]));
+    const chance = [1, tally[1] ? Math.max(0, room - things) / tally[1] : 1, tally[2] ? things / tally[2] : 1];
+    const keep: number[] = [];
+    for (let i = 0; i < size.length; i++) if (thinRng() < chance[classOf(i)]) keep.push(i);
+    const pick = (arr: number[], width: number) => {
+      const out: number[] = new Array(keep.length * width);
+      keep.forEach((i, j) => {
+        for (let w = 0; w < width; w++) out[j * width + w] = arr[i * width + w];
+      });
+      arr.length = 0;
+      for (const v of out) arr.push(v);
+    };
+    for (const layout of ["plant", "fields", "time", "people"] as const) pick(P[layout], 3);
+    [size, alpha, born, spin, only, owner, owner2, kindOf].forEach((arr) => pick(arr, 1));
+    pick(base, 3);
+    pick(move, 4);
+  }
   return {
     entities,
     count: size.length,
+    ...(grow ? { move: new Float32Array(move) } : {}),
     pos: { plant: new Float32Array(P.plant), fields: new Float32Array(P.fields), time: new Float32Array(P.time), people: new Float32Array(P.people) },
     size: new Float32Array(size),
     alpha: new Float32Array(alpha),
