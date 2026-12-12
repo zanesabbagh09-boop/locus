@@ -26,6 +26,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import ViewSwitch from "./ViewSwitch";
 import GardenView from "./GardenView";
 import RiverView from "./RiverView";
+import YoursView from "./YoursView";
 import Rose from "@/components/Rose";
 import Waiting from "@/components/Waiting";
 
@@ -866,5 +867,5 @@ function PlantView({ snapshot }: { snapshot: LocusData | null }) {
 // links between them, and Back, just work.)
 export default function LocusPage({ snapshot }: { snapshot: LocusData | null }) {
   const view = useSearchParams().get("view");
-  return view === "garden" ? <GardenView snapshot={snapshot} /> : view === "river" ? <RiverView /> : <PlantView snapshot={snapshot} />;
+  return view === "garden" ? <GardenView snapshot={snapshot} /> : view === "river" ? <RiverView /> : view === "yours" ? <YoursView /> : <PlantView snapshot={snapshot} />;
 }

@@ -1,3 +1,87 @@
+# locus-levels: report
+
+Branch `locus-levels`, off `main`. Before branching, I merged the earlier branches into main locally:
+- main fast-forwarded to settings-dashboard;
+- discover-tweaks merged on top (merge commit `2954f61`; the only conflict was this file).
+
+Nothing is pushed.
+
+**No database changes.** No migration and no new column. The only database contact was read-only: the site data through `/api/locus` (to see the vote data), and the profile's ordinary reads. The screenshots ran on a production build of a copy of the code, partly against a fake Supabase.
+
+**Checks**
+- Typecheck clean.
+- Lint: 0 errors.
+- Production build passes.
+- `npm run test:levels`: 7 tests, all pass (level thresholds, rebirth counting, evolution picking, moods, streaks, caps).
+- **The site's plant is unchanged.** Old and new `buildLocus` produce byte-identical models (every position, size, color and label) for 1, 40 and 600 papers, at two levels of detail.
+
+## What's built
+- **Levels** (`lib/locus/levels.ts`, no imports):
+  - Rungs, as you specified: \sprout 1, \bloom 5, \double 10, \branch 25, \crown 50, \ascended 100.
+  - Rebirth: a plant holds 100 papers, and paper 101 starts plant 2 at \sprout. Two plants = lv7 \grove; from paper 201, lv8 \forest.
+  - Each rung's whorls, stem, roots, side roots, leaves, aura, power circle and rings follow your table.
+  - **Groves** (`lib/locus/grove.ts`) build each plant with the same builder and set them side by side: older plants smaller, roots overlapping.
+- **Growth from the existing plant** (`lib/locus/build.ts`): no second plant system.
+  - `buildLocus` takes an optional `grow`. Without it, the site's plant and the garden are built exactly as before.
+  - `petalAt` takes the heart, length, width and sharp tips as parameters.
+  - Heart, stem and roots read their sizes from the level.
+  - Added inside the same builder: leaves, branches with r = cos 5θ roses, thorns, aura, power circle, orbit rings, evolutions, moods, the seed, the level-up burst.
+- **Motion on the GPU** (`components/LocusMap.tsx`):
+  - One new attribute, `aMove` (a direction, plus a kind and phase), and three uniforms (`uTime`, `uFlare`, `uBurst`).
+  - Six kinds of motion: streaks that rise and fade, fireflies, the burst, the widening circle, ripples, falling dots.
+  - Still one draw call, with no JavaScript per point per frame.
+  - With reduced motion, time is held still and nothing flares.
+  - The site's map has no `aMove` buffer, so all its points are kind 0 and draw as before.
+- **What grows what:**
+  - **Petals:** papers, as before.
+  - **Branches** (lv4+): ideas by others that build on their papers; at most 4, 6 or 8. Without any: 2 bare branches with buds.
+  - **Roots:** their ideas plus builds add more roots, and longer ones.
+  - **Stem:** the writing streak, counted from the same days as their writing calendar. It's only counted when the calendar is theirs or public.
+  - **Thorns:** referee reports they wrote, at most 12.
+- **Evolutions:** \proof, \canopy, \circuit and \orbit. Each needs 10 or more papers, at least 40% of them in one field. Other fields keep the default shape.
+- **Moods:**
+  - \dormant, \new, \streak and \trending, as specified.
+  - `?mood=` previews one, in development only.
+  - Publishing wakes a dormant plant: a paper in the last 48 hours cancels dormant.
+- **Level-up:**
+  - The first time someone sees their own plant at a new level (stored per user in localStorage), it flares and settles over about 3 seconds.
+  - Then one line, `\crown · lv 5`, and `\share`. Share makes a 1080×1920 PNG (checked: plant, level, name, locus.pub). It uses the phone's share sheet where there is one, otherwise a download.
+  - With reduced motion there is no flare; the line still appears.
+- **Profile:**
+  - `\crown · lv 5` under the name, with a hairline bar ("37 / 50 to \crown").
+  - Pressing the level opens the what-grows-what panel.
+  - The plant sits in a panel after the numbers.
+- **/locus?view=yours:** the same plant, full screen (also `?who=<id>`). "yours" is added to the view switch.
+- **`?demo=N`:** works on `/locus?view=yours` and on profiles, in development only. Checked at 1, 5, 10, 25, 50, 100, 150 and 250.
+- **Performance and safety:**
+  - About 60k points desktop and 30k on phones, including groves (measured: 60.1k and 30.0k at lv8).
+  - The cap thins the plant's still dust first, then extra dots. It never thins moving points, each thing's bright point, the stem, or anything a level adds.
+  - Seeded from the user id.
+  - The level code loads only on profiles and /locus, through `next/dynamic`. Discover doesn't import it.
+
+## What's skipped, and why
+- **Butterfly:** there's no "featured" concept on locus, only a featured photo inside a paper. Nothing to show it for.
+- **Bridge between coauthors:** a paper has a single `author_id`, so there's no coauthorship to draw.
+- **The about-page timelapse through the levels:** `components/about/Grow.tsx` is the site plant's timelapse ("the locus of everything"). You said that must stay exactly as it is, so I left it alone.
+
+## Trending threshold
+A paper from the last 14 days with 5 or more upvotes.
+- I read the live vote data: 7 papers, and none has a single upvote yet, so there's no distribution to take a percentile from.
+- 5 is a floor that a lone friend can't reach. Today no plant trends.
+- Votes aren't stored with their dates where the map reads them, so "lately" means the paper's own age.
+- It's one constant (`TRENDING` in `lib/locus/levels.ts`), easy to raise once there are votes.
+
+## Notes
+- The flare fires on the first visit after the feature ships, for anyone who already has a level: "seen" starts at 0.
+- On a profile, `?demo` changes only the level line and the plant. The numbers stay real.
+- Screenshots: `/private/tmp/claude-501/-Users-zanesabbagh-Developer-theorem/d23d7b6c-f467-4a03-b51f-f70a68b495d5/scratchpad/lv/`
+  - `lv-<N>-{desk,phone}-{black,white}.png`
+  - `mood-<mood>-…`
+  - `flare-{move,still}-<ms>.png`
+  - `profile-…`
+  - `share.png`
+  - `sheet-*.png` (contact sheets)
+
 # discover-tweaks: report
 
 Branch `discover-tweaks`, off `main` (polish-buttons was already merged into it). No database changes. The only database contact was read-only: one GET to see what the broken excerpt stores, plus the screenshots, which were taken signed out against live data. Typecheck clean; lint 0 errors (4 warnings, all in code this branch didn't touch); production build passes.
