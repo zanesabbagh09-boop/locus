@@ -264,8 +264,8 @@ export default function Feed({ posts, leadId, badge, byDay = true, footer, ref }
             const tally = [day.papers && plural(day.papers, "paper"), day.ideas && plural(day.ideas, "idea")].filter(Boolean).join(", ");
             return (
               <section key={day.key} aria-label={day.label}>
-                <h3 className="pb-1 font-mono text-[14px] font-medium text-soft [section+section>&]:pt-1">
-                  {day.label} <span className="font-normal text-muted">({tally})</span>
+                <h3 className="pb-1 font-mono text-[clamp(1.25rem,1rem+0.8vw,1.375rem)] font-normal leading-tight text-soft [section+section>&]:pt-1">
+                  {day.label} <span className="text-[14px] font-normal text-muted">({tally})</span>
                 </h3>
                 {drawn.map((post) => entry(post, ++n))}
               </section>

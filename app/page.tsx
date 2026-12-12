@@ -435,7 +435,7 @@ export default function Home() {
     <div className="pt-12">
       <header className="locus-bell-clear flex flex-wrap items-end justify-between gap-x-8 gap-y-4">
         <div>
-          <h2 className="text-[34px] font-semibold leading-[1.1] text-paper sm:text-[40px]">{searching ? "search" : feedMode === "all" ? "new papers" : MODE_NAME[feedMode]}</h2>
+          <h2 className="text-[clamp(2.5rem,1.75rem+4vw,4rem)] font-semibold leading-[1.05] text-paper">{searching ? "search" : feedMode === "all" ? "new papers" : MODE_NAME[feedMode]}</h2>
         </div>
         <div className="flex w-full flex-col gap-2.5 sm:w-auto sm:items-end">
           <div role="group" aria-label="Order the feed" className="locus-tabs">
