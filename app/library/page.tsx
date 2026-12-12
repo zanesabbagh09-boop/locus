@@ -14,6 +14,7 @@ import { documentFromTex, importTexFiles } from "@/lib/documents/importTex";
 import { createClient } from "@/lib/supabase/client";
 import { getPublicationForDocument, getPublicationsByIds, unpublish, type PublicationSummary } from "@/lib/publications";
 import { getLiveCopies, hasUnpublishedChanges, shortDate, type LiveCopy } from "@/lib/publications/status";
+import { libraryCounts, libraryEntries } from "@/lib/documents/library";
 import { kindOfDocument, type TemplateKind } from "@/lib/templates";
 import KindMark from "@/components/KindMark";
 import StatusMark, { type Status } from "@/components/StatusMark";
@@ -60,7 +61,7 @@ async function duplicateDocument(doc: TheoremDocument) {
   await documentStore.save({ ...doc, id: crypto.randomUUID(), createdAt: now, updatedAt: now, metadata: { ...doc.metadata, title: `${doc.metadata.title} (copy)` }, design: { ...doc.design } });
 }
 
-type Row = { doc: TheoremDocument; live: LiveCopy | undefined; status: Status; words: number; title: string; kind: TemplateKind };
+type Row = { doc: TheoremDocument; live: LiveCopy | undefined; status: Status; words: number; title: string; kind: TemplateKind; rebuilt: boolean }; // rebuilt: no draft, listed from the published copy
 
 function statusWords(row: Row) {
   if (row.status === "unknown") return "status unknown";
@@ -427,6 +428,9 @@ export default function LibraryPage() {
     const open = `/documents/${row.doc.id}`;
     const copy: Action = { label: "duplicate", run: () => duplicate(row.doc) };
     if (row.status === "unknown") return [{ label: "open", href: open }, copy]; // (not knowing, nothing that could take a paper down)
+    // A published paper with no draft: opening it makes the draft again from the published copy. Nothing to
+    // delete, and no unpublishing a paper whose only copy is the published one.
+    if (row.rebuilt && row.live) return [{ label: "open draft", href: open }, { label: "view live version", href: `/p/${row.live.slug}` }];
     if (!row.live)
       return [
         { label: "open", href: open },
@@ -442,15 +446,10 @@ export default function LibraryPage() {
     ];
   }
 
-  const rows: Row[] = (documents ?? [])
-    .map((doc) => {
-      const copy = live?.get(doc.id);
-      const status: Status = !live ? "unknown" : !copy ? "draft" : hasUnpublishedChanges(doc, copy) ? "changed" : "published";
-      return { doc, live: copy, status, words: countWords(doc.source), title: doc.metadata.title.trim() || "Untitled", kind: kindOfDocument(doc) };
-    })
-    .sort((a, b) => b.doc.updatedAt - a.doc.updatedAt);
-  const published = rows.filter((r) => r.live).length;
-  const drafts = rows.filter((r) => r.status === "draft").length;
+  // Every document, and every published paper (one whose draft is missing too): the list and its counts, together.
+  const entries = documents ? libraryEntries(documents, live ? [...live.values()] : null, hasUnpublishedChanges) : [];
+  const rows: Row[] = entries.map((e) => ({ ...e, words: countWords(e.doc.source), title: e.doc.metadata.title.trim() || "Untitled", kind: kindOfDocument(e.doc) }));
+  const { published, drafts } = libraryCounts(entries);
   const words = rows.reduce((sum, r) => sum + r.words, 0);
   const last = rows[0]; // the store lists the most recently edited first
   const needle = query.trim().toLowerCase();

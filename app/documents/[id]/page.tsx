@@ -35,6 +35,7 @@ import { USES_CHEMFIG, loadTexHelper } from "@/lib/tex/helpers";
 import type { CompileInput } from "@/lib/compiler";
 import { findGraphInSource, replaceGraphInSource, removeGraphFromSource } from "@/lib/graphs/paper";
 import { finishGraphs, prepareGraphs, type Prepared } from "@/lib/compiler/figures";
+import { rebuildFromPublished } from "@/lib/publications/status";
 import { fieldColor, fieldHex } from "@/lib/fields";
 import Wordmark from "@/components/Wordmark";
 import { compiler, warmEngine } from "@/lib/compiler";
@@ -215,7 +216,8 @@ const lastSavedRef = useRef(""); // last saved content, so just opening a docume
 useEffect(() => {
   let cancelled = false;
   (async () => {
-    const doc = await documentStore.get(documentId);
+    // A paper you published whose draft is missing: the draft is made again from the published copy.
+    const doc = (await documentStore.get(documentId)) ?? (await rebuildFromPublished(documentId).catch(() => undefined));
     if (cancelled) return;
     if (!doc) {
       setNotFound(true);

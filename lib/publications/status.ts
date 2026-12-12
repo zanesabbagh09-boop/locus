@@ -1,6 +1,7 @@
 import { createClient } from "@/lib/supabase/client";
 import { knownMissing, rememberMissing } from "@/lib/supabase/missing";
-import type { TheoremDocument } from "@/lib/documents";
+import { documentStore, type TheoremDocument } from "@/lib/documents";
+import { draftFromPublished } from "@/lib/documents/library";
 import { EMPTY_GRAPHS } from "@/lib/graphs/types";
 
 // Is a draft published, and does the live copy still match it? Both answers come from the database: the
@@ -63,7 +64,8 @@ export function draftPrint(doc: Pick<TheoremDocument, "source" | "metadata" | "d
 export type LiveCopy = {
   id: string;
   slug: string;
-  documentId: string;
+  documentId: string; // the draft it came from (its own id if none was recorded: see rebuildFromPublished)
+  linked: boolean; // the publication records its draft
   publishedAt: number; // first published (ms)
   updatedAt: number; // last updated
   print: string | null; // the draft's fingerprint when it was last published (null: published before it was kept)
@@ -79,7 +81,7 @@ export type LiveCopy = {
 type LiveRow = {
   id: string;
   slug: string;
-  document_id: string;
+  document_id: string | null;
   published_at: string;
   updated_at: string;
   draft_print?: string | null;
@@ -102,7 +104,8 @@ function toLive(row: LiveRow): LiveCopy {
   return {
     id: row.id,
     slug: row.slug,
-    documentId: row.document_id,
+    documentId: row.document_id ?? row.id,
+    linked: !!row.document_id,
     publishedAt: Date.parse(row.published_at),
     updatedAt: Date.parse(row.updated_at),
     print: row.draft_print ?? null,
@@ -115,14 +118,18 @@ function toLive(row: LiveRow): LiveCopy {
   };
 }
 
-// The signed-in writer's publications, by the draft each came from (one query). Signed out: none.
+// The signed-in writer's publications, every one (one query): a paper whose draft wasn't recorded is still
+// yours, and still listed. Signed out: none.
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 async function ask(filter: { documentId?: string }): Promise<LiveRow[]> {
   const supabase = createClient();
   const { data: userData } = await supabase.auth.getUser();
   if (!userData.user) return [];
+  if (filter.documentId && !UUID.test(filter.documentId)) return [];
   const run = (columns: string) => {
-    let q = supabase.from("publications").select(columns).eq("author_id", userData.user.id).not("document_id", "is", null);
-    if (filter.documentId) q = q.eq("document_id", filter.documentId);
+    let q = supabase.from("publications").select(columns).eq("author_id", userData.user.id);
+    // the draft's publication, or one with no draft recorded that goes by its own id
+    if (filter.documentId) q = q.or(`document_id.eq.${filter.documentId},and(document_id.is.null,id.eq.${filter.documentId})`);
     return q;
   };
   if (!printColumnKnownMissing()) {
@@ -136,8 +143,20 @@ async function ask(filter: { documentId?: string }): Promise<LiveRow[]> {
   return (data ?? []) as unknown as LiveRow[];
 }
 
+// Your publications, each by the draft it came from.
 export async function getLiveCopies(): Promise<Map<string, LiveCopy>> {
-  return new Map((await ask({})).map((row) => [row.document_id, toLive(row)]));
+  return new Map((await ask({})).map((row) => [row.document_id ?? row.id, toLive(row)]));
+}
+
+// A published paper whose draft is missing: make the draft again from the published copy, save it as yours,
+// and (if the paper didn't record its draft) record it. Undefined when there's no such paper of yours.
+export async function rebuildFromPublished(documentId: string): Promise<TheoremDocument | undefined> {
+  const live = await getLiveCopy(documentId);
+  if (!live) return undefined;
+  const doc = draftFromPublished(live);
+  await documentStore.save(doc);
+  if (!live.linked) await createClient().from("publications").update({ document_id: doc.id }).eq("id", live.id);
+  return doc;
 }
 
 export async function getLiveCopy(documentId: string): Promise<LiveCopy | null> {
