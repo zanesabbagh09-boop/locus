@@ -115,8 +115,18 @@ export type GraphSpec = {
   image?: boolean; // in the PDF: a 300 dpi picture instead of pgfplots (for very heavy graphs: compiles at once, but blurs when zoomed)
   look?: "blueprint"; // drawn as chalk on blue (lib/graphs/blueprint.ts), on screen and in the PDF; missing = the usual look
   scale?: "equal" | "free"; // equal: one unit as long on x as on y; free: each axis fills the space; missing = automatic
+  axes?: Axes; // what's drawn of the axes, on screen and in the PDF; missing = full (graphs made before the choice)
   series: Series[];
 };
+
+// full: axes, ticks, numbers and labels. minimal: just the axis lines through the origin (x and y; 3D adds z), no
+// ticks, numbers or box. off: nothing but what's plotted. Only what's drawn changes: never the window, the scale or
+// the room the graph takes, so switching never makes it jump.
+export type Axes = "full" | "minimal" | "off";
+export const axesOf = (g: Pick<GraphSpec, "axes">): Axes => (g.axes === "minimal" || g.axes === "off" ? g.axes : "full");
+// Where an axis line through the origin goes: at 0, or at the nearer edge when 0 is outside the window (a log
+// axis has no 0: its low edge).
+export const originIn = (min: number, max: number, log = false) => (log ? min : Math.min(max, Math.max(min, 0)));
 
 // Keeps graphs small enough to store and draw quickly.
 export const GRAPH_LIMITS = { graphs: 12, series: 6, points: 500, labelLength: 80, values: 5000, groups: 12, pieces: 8, notes: 10 };

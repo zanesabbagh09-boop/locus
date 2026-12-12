@@ -1,4 +1,4 @@
-import type { GraphSpec } from "./types";
+import { axesOf, originIn, type GraphSpec } from "./types";
 import { parse, toPgf, withParam } from "./expr";
 import { restParam, settled } from "./motion";
 import { prepareGraph } from "./range";
@@ -53,6 +53,30 @@ function imageFigure(g: GraphSpec): string {
   if (g.title.trim()) lines.push(`  \\caption{${escapeText(g.title)}}`);
   lines.push(`  \\label{fig:${g.id}}`, "\\end{figure}");
   return lines.join("\n");
+}
+
+// Minimal and off axes. pgfplots sizes a figure around its numbers and labels: "axis lines=none" or "hide axis"
+// drop them, and the plot grows and changes shape. So here the axis lines and ticks are drawn at zero opacity and
+// every number and label is a \phantom: nothing shows, each keeps its room, and the figure keeps its exact size
+// and its plot the exact same place (checked: the same box to the hundredth of a point, 2D and 3D).
+const PHANTOM = (text: string) => `\\phantom{${text}}`;
+function quietAxes(dims: { name: "x" | "y" | "z"; log?: boolean; listed?: boolean }[]): string[] {
+  return [
+    "      axis line style={draw opacity=0}, tick style={draw opacity=0},",
+    `      ${dims
+      .filter((d) => !d.listed) // (box plots' group names are written as phantoms in their own list)
+      .map((d) => `${d.name}ticklabel={${PHANTOM(d.log ? "\\axisdefaultticklabellog" : "\\axisdefaultticklabel")}}`)
+      .join(", ")},`,
+  ];
+}
+
+// Minimal axes: each line's ends are marked inside the axis (in its own coordinates) and the line drawn just after
+// it, outside the plot's clip, so a line that falls on the edge (0 outside the window) is drawn whole, not halved.
+function axisEnds(ends: [string, string][]) {
+  return {
+    marks: ends.flatMap(([a, b], i) => [`      \\coordinate (locusaxis${i}a) at (axis cs:${a});`, `      \\coordinate (locusaxis${i}b) at (axis cs:${b});`]),
+    lines: (ink: string) => ends.map((_, i) => `    \\draw[${ink}, line width=0.4pt] (locusaxis${i}a) -- (locusaxis${i}b);`),
+  };
 }
 
 function graph2DToLatex(g: GraphSpec): string {
@@ -228,6 +252,15 @@ function graph2DToLatex(g: GraphSpec): string {
   });
 
   const cats = eg.categories;
+  // the axis lines through the origin (or the nearer edge), and nothing else of the axes
+  const axes = axesOf(g);
+  const full = axes === "full";
+  const [ox, oy] = [originIn(eg.xMin, eg.xMax, g.xLog), originIn(P.yMin, P.yMax, g.yLog)];
+  const axisInk = bp ? "white" : "black";
+  const minimal2D = axisEnds([
+    [`${lim(eg.xMin)},${lim(oy)}`, `${lim(eg.xMax)},${lim(oy)}`],
+    [`${lim(ox)},${lim(P.yMin)}`, `${lim(ox)},${lim(P.yMax)}`],
+  ]);
   const lines = [
     "\\begin{figure}[!htbp]",
     "  \\centering",
@@ -238,21 +271,24 @@ function graph2DToLatex(g: GraphSpec): string {
     "      width=0.8\\linewidth, height=6cm,",
     "      label style={font=\\large}, tick label style={font=\\normalsize},", // bigger axis text, in the paper's own font
     ...(yLabelUpright(g) ? ["      ylabel style={rotate=-90},"] : []), // short y labels stand upright, halfway up, left of the numbers
-    `      xlabel={${escapeText(g.xLabel)}}, ylabel={${escapeText(g.yLabel)}},`,
+    full ? `      xlabel={${escapeText(g.xLabel)}}, ylabel={${escapeText(g.yLabel)}},` : `      xlabel={${PHANTOM(escapeText(g.xLabel))}}, ylabel={${PHANTOM(escapeText(g.yLabel))}},`,
+    ...(full ? [] : quietAxes([{ name: "x", log: g.xLog, listed: !!cats }, { name: "y", log: g.yLog }])),
     `      xmin=${lim(eg.xMin)}, xmax=${lim(eg.xMax)},`,
     ...(g.xLog ? ["      xmode=log, log basis x=10,"] : []),
     ...(g.yLog ? ["      ymode=log, log basis y=10, log origin=infty,"] : []), // bars grow from the bottom edge
-    ...(cats ? [`      xtick={${cats.map((_, j) => j + 1).join(",")}}, xticklabels={${cats.map((n) => `{${escapeText(n)}}`).join(",")}},`] : []), // box plots: group names
+    ...(cats ? [`      xtick={${cats.map((_, j) => j + 1).join(",")}}, xticklabels={${cats.map((n) => `{${full ? escapeText(n) : PHANTOM(escapeText(n))}}`).join(",")}},`] : []), // box plots: group names
     `      ymin=${lim(P.yMin)}, ymax=${lim(P.yMax)},`, // the same window as on screen (blank ends were fitted there)
     ...(P.equal ? ["      axis equal image,"] : []), // one unit as long across as up: circles stay round
     ...(hasLegend ? ["      legend pos=outer north east,"] : []),
     ...(hasLegend && dots ? ["      legend image post style={mark size=1.5pt, mark options={fill opacity=1}},"] : []), // (a 0.3pt point is too small to see in a legend)
-    ...(bp ? [`      axis background/.style={fill=${sheet}}, grid=major, grid style={white, opacity=0.22}, axis line style={draw=${edge}},`] : []),
+    ...(bp ? [full ? `      axis background/.style={fill=${sheet}}, grid=major, grid style={white, opacity=0.22}, axis line style={draw=${edge}},` : `      axis background/.style={fill=${sheet}},`] : []),
     ...(bp && hasLegend ? [`      legend style={fill=${sheet}, text=white, draw=white},`] : []),
     "    ]",
     ...plots,
     ...notes,
+    ...(axes === "minimal" ? minimal2D.marks : []),
     "    \\end{axis}",
+    ...(axes === "minimal" ? minimal2D.lines(axisInk) : []),
     "  \\end{tikzpicture}",
   ];
   if (g.title.trim()) lines.push(`  \\caption{${escapeText(g.title)}}`);
@@ -349,6 +385,17 @@ function graph3DToLatex(g: GraphSpec): string {
     plots.push(`      \\addplot3[${opts.join(", ")}] coordinates {${pts.map(([x, y, z]) => `(${num(x)},${num(y)},${num(z)})`).join(" ")}};`);
     entry(s.label);
   }
+  // minimal: the three axis lines through the origin (or the nearest side), over the plot
+  const axes = axesOf(g);
+  const full = axes === "full";
+  const [ox, oy, oz] = [originIn(P.x[0], P.x[1]), originIn(P.y[0], P.y[1]), originIn(P.z[0], P.z[1])].map(lim);
+  const [x0, x1, y0, y1, z0, z1] = [P.x[0], P.x[1], P.y[0], P.y[1], P.z[0], P.z[1]].map(lim);
+  const axisInk = bp ? "white" : "black";
+  const minimal3D = axisEnds([
+    [`${x0},${oy},${oz}`, `${x1},${oy},${oz}`],
+    [`${ox},${y0},${oz}`, `${ox},${y1},${oz}`],
+    [`${ox},${oy},${z0}`, `${ox},${oy},${z1}`],
+  ]);
   const rgb = (h: string) => `rgb255=(${parseInt(h.slice(1, 3), 16)},${parseInt(h.slice(3, 5), 16)},${parseInt(h.slice(5, 7), 16)})`;
   const lines = [
     "\\begin{figure}[!htbp]",
@@ -361,15 +408,20 @@ function graph3DToLatex(g: GraphSpec): string {
     `      view={${num(view.az)}}{${num(view.el)}},`, // the angle you left it at on screen
     `      colormap={locusheight}{${HEIGHT_COLORS.map(rgb).join(" ")}},`,
     "      label style={font=\\large}, tick label style={font=\\normalsize},",
-    `      xlabel={${escapeText(g.xLabel)}}, ylabel={${escapeText(g.yLabel)}}, zlabel={${escapeText(g.zLabel ?? "$z$")}},`,
+    full
+      ? `      xlabel={${escapeText(g.xLabel)}}, ylabel={${escapeText(g.yLabel)}}, zlabel={${escapeText(g.zLabel ?? "$z$")}},`
+      : `      xlabel={${PHANTOM(escapeText(g.xLabel))}}, ylabel={${PHANTOM(escapeText(g.yLabel))}}, zlabel={${PHANTOM(escapeText(g.zLabel ?? "$z$"))}},`,
+    ...(full ? [] : quietAxes([{ name: "x" }, { name: "y" }, { name: "z" }])), // (minimal and off: no box, no grid)
     `      xmin=${lim(P.x[0])}, xmax=${lim(P.x[1])}, ymin=${lim(P.y[0])}, ymax=${lim(P.y[1])}, zmin=${lim(P.z[0])}, zmax=${lim(P.z[1])},`,
     `      restrict z to domain*=${lim(P.z[0])}:${lim(P.z[1])},`, // taller than the window: cut off flat, as on screen
-    bp ? `      grid=major, grid style={white, opacity=0.25}, axis background/.style={fill=${sheet}},` : "      grid=major, grid style={black!15},",
+    ...(full ? [bp ? `      grid=major, grid style={white, opacity=0.25}, axis background/.style={fill=${sheet}},` : "      grid=major, grid style={black!15},"] : bp ? [`      axis background/.style={fill=${sheet}},`] : []),
     ...(named ? ["      legend pos=outer north east,"] : []),
     ...(bp && named ? [`      legend style={fill=${sheet}, text=white, draw=white},`] : []),
     "    ]",
     ...plots,
+    ...(axes === "minimal" ? minimal3D.marks : []),
     "    \\end{axis}",
+    ...(axes === "minimal" ? minimal3D.lines(axisInk) : []),
     "  \\end{tikzpicture}",
   ];
   if (g.title.trim()) lines.push(`  \\caption{${escapeText(g.title)}}`);

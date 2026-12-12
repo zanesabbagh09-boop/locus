@@ -1,4 +1,4 @@
-import type { GraphSpec } from "./types";
+import { axesOf, originIn, type GraphSpec } from "./types";
 import { withParam } from "./expr";
 import { restParam, settled } from "./motion";
 import { prepareGraph } from "./range";
@@ -94,10 +94,21 @@ function draw2D(ctx: CanvasRenderingContext2D, g: GraphSpec, o: ImageInk, font: 
   });
   if (bars.length) paintErrorDots(ctx, bars, (0.6 * PT) / 1.2, 3 * PT, 1, false);
 
-  // the frame, ticks pointing in, numbers outside
+  // the frame, ticks pointing in, numbers outside (minimal: the two axis lines through the origin; off: nothing)
   ctx.strokeStyle = o.text;
   ctx.fillStyle = o.text;
   ctx.lineWidth = 0.4 * PT;
+  const axes = axesOf(g);
+  if (axes === "minimal") {
+    const [ox, oy] = [sx(originIn(P.xMin, P.xMax, P.xLog)), sy(originIn(P.yMin, P.yMax, P.yLog))];
+    ctx.beginPath();
+    ctx.moveTo(padL, oy);
+    ctx.lineTo(padL + plotW, oy);
+    ctx.moveTo(ox, padT);
+    ctx.lineTo(ox, padT + plotH);
+    ctx.stroke();
+  }
+  if (axes !== "full") return;
   ctx.strokeRect(padL, padT, plotW, plotH);
   ctx.font = font(9);
   ctx.textAlign = "center";
@@ -168,10 +179,20 @@ function draw3D(ctx: CanvasRenderingContext2D, g: GraphSpec, o: ImageInk, font: 
   const yt = niceTicks(P.y[0], P.y[1], 5);
   const zt = niceTicks(P.z[0], P.z[1], 4);
 
-  // the far sides' grid, faint, then their outlines
+  // the far sides' grid, faint, then their outlines (minimal: the three axis lines through the origin; off: nothing)
   ctx.strokeStyle = o.text;
   ctx.lineWidth = 0.3 * PT;
   ctx.globalAlpha = 0.18;
+  const axes = axesOf(g);
+  if (axes === "minimal") {
+    const [ox, oy, oz] = [B.X(originIn(P.x[0], P.x[1])), B.Y(originIn(P.y[0], P.y[1])), B.Z(originIn(P.z[0], P.z[1]))];
+    ctx.globalAlpha = 0.7;
+    ctx.lineWidth = 0.4 * PT;
+    line(-1, oy, oz, 1, oy, oz);
+    line(ox, -1, oz, ox, 1, oz);
+    line(ox, oy, -ZS, ox, oy, ZS);
+  }
+  if (axes === "full") {
   for (const t of xt) {
     line(B.X(t), -1, zF, B.X(t), 1, zF);
     line(B.X(t), -yN, -ZS, B.X(t), -yN, ZS);
@@ -193,6 +214,7 @@ function draw3D(ctx: CanvasRenderingContext2D, g: GraphSpec, o: ImageInk, font: 
   line(-xN, -yN, -ZS, -xN, -yN, ZS);
   line(-xN, yN, -ZS, -xN, yN, ZS);
   line(xN, -yN, -ZS, xN, -yN, ZS);
+  }
 
   // the points: far ones first and fainter, like the screen by day
   const parts = [...P.surfaces, ...P.curves];
@@ -218,6 +240,7 @@ function draw3D(ctx: CanvasRenderingContext2D, g: GraphSpec, o: ImageInk, font: 
   }
 
   // the near edges, numbers and axis names
+  if (axes !== "full") return;
   ctx.globalAlpha = 0.7;
   line(xN, -1, -zF, xN, 1, -zF);
   line(-1, yN, -zF, 1, yN, -zF);

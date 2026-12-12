@@ -145,6 +145,7 @@ export function sanitizeGraph(raw: unknown): GraphSpec | null {
     style: g.style === "points" || g.style === "lines" ? g.style : undefined,
     image: g.image === true ? true : undefined,
     scale: g.scale === "equal" || g.scale === "free" ? g.scale : undefined,
+    axes: g.axes === "full" || g.axes === "minimal" || g.axes === "off" ? g.axes : undefined,
     series,
   };
 }

@@ -29,6 +29,7 @@ import {
   type PolarSeries,
   type Series,
   type VectorFieldSeries,
+  axesOf,
 } from "@/lib/graphs/types";
 
 // The editor's look: typewriter labels, thin borders that light up gold, one filled button for the main action.
@@ -1190,7 +1191,7 @@ function GraphEditor({
     set({ series: graph.series.filter((_, j) => j !== i) });
     setVersion((v) => v + 1);
   };
-  const axisSummary = `x ${num(graph.xMin)} to ${num(graph.xMax)}, y ${graph.yMin === undefined ? "auto" : num(graph.yMin)} to ${graph.yMax === undefined ? "auto" : num(graph.yMax)}${
+  const axisSummary = `${axesOf(graph) === "minimal" ? "minimal, " : axesOf(graph) === "off" ? "hidden, " : ""}x ${num(graph.xMin)} to ${num(graph.xMax)}, y ${graph.yMin === undefined ? "auto" : num(graph.yMin)} to ${graph.yMax === undefined ? "auto" : num(graph.yMax)}${
     graph.xLog || graph.yLog ? `, log ${[graph.xLog && "x", graph.yLog && "y"].filter(Boolean).join(" + ")}` : ""
   }, labels ${graph.xLabel || "–"}, ${graph.yLabel || "–"}`;
 
@@ -1313,6 +1314,14 @@ function GraphEditor({
       {/* Everything else, folded away until you need it. */}
       <div className="mt-8">
         <Section name="\axes" summary={axisSummary} alert={axisAlert}>
+          <div>
+            <span className={LABEL}>show (minimal: just the lines through the origin; off: only what&apos;s plotted, at the same size)</span>
+            <Choice
+              options={[{ value: "full", label: "full" }, { value: "minimal", label: "minimal" }, { value: "off", label: "off" }]}
+              value={axesOf(graph)}
+              onPick={(v) => set({ axes: v === "minimal" || v === "off" ? v : "full" })}
+            />
+          </div>
           <div className="grid gap-3 sm:grid-cols-2">
             <label className="block">
               <span className={LABEL}>x label</span>

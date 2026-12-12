@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from "react";
-import type { GraphSpec } from "@/lib/graphs/types";
+import { axesOf, originIn, type GraphSpec } from "@/lib/graphs/types";
 import { prepareGraph, type PreparedSeries } from "@/lib/graphs/range";
 import { isHexColor, seriesColor } from "@/lib/graphs/colors";
 import { dayInk } from "@/lib/locus/dayColor";
@@ -173,6 +173,8 @@ function Graph2D({ graph, color: given = "#268bd2", width = 480, height = 300, c
   const categories = P.eg.categories; // box plots: one tick per group
   const ok = (x: number, y: number) => (!xLog || x > 0) && (!yLog || y > 0);
   const blue = graph.look === "blueprint"; // chalk on blue: white first, then pale tints
+  const axes = axesOf(graph); // what's drawn of the axes (the layout below is the same for all three)
+  const full = axes === "full";
   const prepared: Prepared[] = P.series.map((p) => ({ ...p, color: blue ? seriesColor(p.s, p.s.slot, BLUEPRINT.chalk, BLUEPRINT.extras) : seriesColor(p.s, p.s.slot, color) })); // pieces of one series (trend, shading, box parts) share its color
 
   // Series names: one per series the author named (helper pieces like shading stay out).
@@ -327,23 +329,34 @@ function Graph2D({ graph, color: given = "#268bd2", width = 480, height = 300, c
       </defs>
 
       {/* blueprint: the sheet is ruled, a thin line at every tick */}
-      {blue && (
+      {blue && full && (
         <g style={{ stroke: C.faint }} strokeWidth={0.6} opacity={0.42}>
           {xTicks.filter(inX).map((v) => <line key={`rx${v}`} x1={sx(v)} x2={sx(v)} y1={padT} y2={bottom} />)}
           {yTicks.filter(inY).map((v) => <line key={`ry${v}`} x1={padL} x2={padL + plotW} y1={sy(v)} y2={sy(v)} />)}
         </g>
       )}
-      {/* No frame, no grid lines: a faint dot where each pair of ticks cross, faint zero lines, one baseline. */}
-      <g style={{ fill: C.faint }} opacity={0.6}>
-        {xTicks.filter(inX).flatMap((xv) =>
-          yTicks.filter(inY).map((yv) => <circle key={`g${xv}:${yv}`} cx={sx(xv)} cy={sy(yv)} r={compact ? 0.8 : 1.1} />),
-        )}
-      </g>
-      {!yLog && yMin < 0 && yMax > 0 && <line x1={padL} x2={padL + plotW} y1={sy(0)} y2={sy(0)} style={{ stroke: C.faint }} opacity={0.55} />}
-      {!xLog && xMin < 0 && xMax > 0 && <line x1={sx(0)} x2={sx(0)} y1={padT} y2={bottom} style={{ stroke: C.faint }} opacity={0.55} />}
-      <line x1={padL} x2={padL + plotW} y1={bottom + 0.5} y2={bottom + 0.5} style={{ stroke: C.faint }} />
-      {!compact && <line x1={padL - 0.5} x2={padL - 0.5} y1={padT} y2={bottom} style={{ stroke: C.faint }} />}
-      {!compact && xTicks.filter(inX).map((v) => <line key={`kx${v}`} x1={sx(v)} x2={sx(v)} y1={bottom} y2={bottom + 5} style={{ stroke: C.faint }} />)}
+      {/* Full axes. No frame, no grid lines: a faint dot where each pair of ticks cross, faint zero lines, one baseline. */}
+      {full && (
+        <>
+          <g style={{ fill: C.faint }} opacity={0.6}>
+            {xTicks.filter(inX).flatMap((xv) =>
+              yTicks.filter(inY).map((yv) => <circle key={`g${xv}:${yv}`} cx={sx(xv)} cy={sy(yv)} r={compact ? 0.8 : 1.1} />),
+            )}
+          </g>
+          {!yLog && yMin < 0 && yMax > 0 && <line x1={padL} x2={padL + plotW} y1={sy(0)} y2={sy(0)} style={{ stroke: C.faint }} opacity={0.55} />}
+          {!xLog && xMin < 0 && xMax > 0 && <line x1={sx(0)} x2={sx(0)} y1={padT} y2={bottom} style={{ stroke: C.faint }} opacity={0.55} />}
+          <line x1={padL} x2={padL + plotW} y1={bottom + 0.5} y2={bottom + 0.5} style={{ stroke: C.faint }} />
+          {!compact && <line x1={padL - 0.5} x2={padL - 0.5} y1={padT} y2={bottom} style={{ stroke: C.faint }} />}
+          {!compact && xTicks.filter(inX).map((v) => <line key={`kx${v}`} x1={sx(v)} x2={sx(v)} y1={bottom} y2={bottom + 5} style={{ stroke: C.faint }} />)}
+        </>
+      )}
+      {/* Minimal axes: the two axis lines through the origin (or the nearer edge), nothing else. */}
+      {axes === "minimal" && (
+        <g style={{ stroke: C.faint }}>
+          <line x1={padL} x2={padL + plotW} y1={sy(originIn(yMin, yMax, yLog))} y2={sy(originIn(yMin, yMax, yLog))} />
+          <line x1={sx(originIn(xMin, xMax, xLog))} x2={sx(originIn(xMin, xMax, xLog))} y1={padT} y2={bottom} />
+        </g>
+      )}
 
       {!dots && <g clipPath={`url(#${clipId})`}>
         {/* soft color under formula curves (unless turned off) */}
@@ -493,19 +506,22 @@ function Graph2D({ graph, color: given = "#268bd2", width = 480, height = 300, c
 
       {!compact && (
         <g style={MONO}>
-          {xTicks.filter(inX).map((v) => (
+          {full && xTicks.filter(inX).map((v) => (
             <text key={`tx${v}`} x={sx(v)} y={bottom + 20} textAnchor="middle" fontSize="12" style={{ fill: C.muted }}>
               {categories ? plain(categories[v - 1] ?? "") : tickText(v)}
             </text>
           ))}
-          {yTicks.filter(inY).map((v) => (
+          {full && yTicks.filter(inY).map((v) => (
             <text key={`ty${v}`} x={padL - 12} y={sy(v) + 4} textAnchor="end" fontSize="12" style={{ fill: C.muted }}>
               {tickText(v)}
             </text>
           ))}
+          {full && (
           <text x={padL + plotW / 2} y={bottom + 42} textAnchor="middle" fontSize="12.5" letterSpacing="0.08em" style={{ fill: C.soft }}>
             {plain(graph.xLabel)}
           </text>
+          )}
+          {full && (
           <text
             {...(upright
               ? { x: padL - 22 - tickTextW, y: padT + plotH / 2 + 4, textAnchor: "end" }
@@ -516,6 +532,7 @@ function Graph2D({ graph, color: given = "#268bd2", width = 480, height = 300, c
           >
             {plain(graph.yLabel)}
           </text>
+          )}
           {showLegend &&
             legendItems.map((l) => (
               <g key={l.label}>

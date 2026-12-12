@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import type { GraphSpec } from "@/lib/graphs/types";
+import { axesOf, originIn, type GraphSpec } from "@/lib/graphs/types";
 import { DEFAULT_VIEW, heightColor, niceTicks, prepare3D, viewOf, type View } from "@/lib/graphs/three";
 import { boxOf, CLOUD, isPoints, points3D, spins, ZS } from "@/lib/graphs/points";
 import { glPoints, type GLPoints, type PointData } from "@/lib/graphs/glPoints";
@@ -42,6 +42,7 @@ export default function Graph3D({ graph, color: given = "#268bd2", width = 480, 
   const saved = viewOf(graph);
   // Points: the same seeded cloud as the PDF's, laid out for the graphics card (box coordinates, a color each).
   const blueLook = graph.look === "blueprint";
+  const axesNow = axesOf(graph); // what's drawn of the box and axes (never where the cloud sits)
   const cloud = useMemo((): PointData | null => {
     if (!dots) return null;
     const clouds = withParam(at, () => points3D(P, graph.id, compact ? 1500 : CLOUD));
@@ -63,7 +64,7 @@ export default function Graph3D({ graph, color: given = "#268bd2", width = 480, 
     }
     return d;
   }, [dots, at, P, graph.id, compact, color, blueLook]);
-  const live = useRef({ az: saved.az, el: saved.el, dragging: false, P, color, compact, start: 0, drawn: false, blue: blueLook, day, cloud, fresh: true });
+  const live = useRef({ az: saved.az, el: saved.el, dragging: false, P, color, compact, start: 0, drawn: false, blue: blueLook, day, cloud, fresh: true, axes: axesNow });
   const [turned, setTurned] = useState(false);
   const paintRef = useRef<() => void>(() => {});
 
@@ -75,9 +76,10 @@ export default function Graph3D({ graph, color: given = "#268bd2", width = 480, 
     live.current.compact = compact;
     live.current.day = day;
     live.current.cloud = cloud;
+    live.current.axes = axesNow;
     live.current.fresh = true; // (new points for the graphics card)
     paintRef.current();
-  }, [P, color, compact, graph.look, day, cloud]);
+  }, [P, color, compact, graph.look, day, cloud, axesNow]);
   // (the view is only taken when it changes, not with every new set of numbers: a moving graph gets new
   // numbers thirty times a second, and that mustn't undo the turn you've given it)
   useEffect(() => {
@@ -110,6 +112,7 @@ export default function Graph3D({ graph, color: given = "#268bd2", width = 480, 
       const drift = 1 - (1 - t) ** 3;
       const css = getComputedStyle(canvas); // (from the canvas, not the page: a blueprint sheet around it sets its own colors)
       const blue = live.current.blue;
+      const axes = live.current.axes;
       const colorOf = (s: { color?: string }, slot: number) => (blue ? seriesColor(s, slot, BLUEPRINT.chalk, BLUEPRINT.extras) : seriesColor(s, slot, live.current.color));
       const v = (name: string, fallback: string) => css.getPropertyValue(name).trim() || fallback;
       const FAINT = v("--color-faint", "#616161");
@@ -162,6 +165,17 @@ export default function Graph3D({ graph, color: given = "#268bd2", width = 480, 
       ctx.lineWidth = 1;
       ctx.strokeStyle = FAINT;
       ctx.globalAlpha = 0.28;
+      if (axes === "minimal") {
+        // just the three axis lines through the origin (or the nearest side, when 0 is outside the window)
+        const ox = nx(originIn(P.x[0], P.x[1]));
+        const oy = ny(originIn(P.y[0], P.y[1]));
+        const oz = nz(originIn(P.z[0], P.z[1]));
+        ctx.globalAlpha = 0.75;
+        line(-1, oy, oz, 1, oy, oz);
+        line(ox, -1, oz, ox, 1, oz);
+        line(ox, oy, -ZS, ox, oy, ZS);
+      }
+      if (axes === "full") {
       for (const t of xt) {
         line(nx(t), -1, zF, nx(t), 1, zF);
         line(nx(t), -yN, -ZS, nx(t), -yN, ZS);
@@ -185,6 +199,7 @@ export default function Graph3D({ graph, color: given = "#268bd2", width = 480, 
       line(xN, -yN, -ZS, xN, -yN, ZS);
       line(-xN, -1, -zF, -xN, 1, -zF);
       line(-1, -yN, -zF, 1, -yN, -zF);
+      }
 
       // Everything drawn inside the box, far to near.
       type Item = { d: number; draw: () => void };
@@ -320,11 +335,13 @@ export default function Graph3D({ graph, color: given = "#268bd2", width = 480, 
       g.globalAlpha = 0.35;
       g.strokeStyle = FAINT;
       g.lineWidth = 1;
-      line(xN, -1, -zF, xN, 1, -zF);
-      line(-1, yN, -zF, 1, yN, -zF);
-      line(xN, yN, -ZS, xN, yN, ZS);
+      if (axes === "full") {
+        line(xN, -1, -zF, xN, 1, -zF);
+        line(-1, yN, -zF, 1, yN, -zF);
+        line(xN, yN, -ZS, xN, yN, ZS);
+      }
 
-      if (!compact) {
+      if (!compact && axes === "full") {
         // Numbers along the near bottom edges, pushed outward; z's up the left-hand upright.
         g.font = `12px ${mono}`;
         g.textBaseline = "middle";
@@ -357,8 +374,12 @@ export default function Graph3D({ graph, color: given = "#268bd2", width = 480, 
         g.fillText(plain(graph.yLabel) || "y", yl[0], yl[1]);
         g.textAlign = "right";
         g.fillText(plain(graph.zLabel ?? "") || "z", px(leftCorner[0], leftCorner[1]) - 9, py(leftCorner[0], leftCorner[1], ZS) - 20);
-
-        // Names of the things plotted, along the bottom.
+      }
+      if (!compact) {
+        // Names of the things plotted, along the bottom (whatever the axes).
+        g.font = `12px ${mono}`;
+        g.textBaseline = "middle";
+        g.globalAlpha = 1;
         const named = [...P.surfaces, ...P.curves].filter((x) => plain(x.s.label ?? "").trim() !== "");
         let lx = 6;
         g.textAlign = "left";
