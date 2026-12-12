@@ -1,3 +1,66 @@
+# settings-dashboard: report
+
+Branch `settings-dashboard`, off `main`. Three commits: settings (4cb022b), tracking (c6014f1), dashboard (b9b580b). Not pushed. Nothing was written to the live database: the only contact was read-only probes to see which tables exist. The schema checks run in memory (`npm run test:db`, PGlite: 138 passed). The screenshots were taken on a production build pointed at a local stand-in for Supabase on 127.0.0.1, with a made-up signed-in person and made-up numbers. Those numbers exist only in the screenshots; the pages show only what the database returns.
+
+Checks: typecheck clean; lint 0 errors (2 warnings, both in code this branch didn't touch); production build passes.
+
+Screenshots (1440 and 390, day and night): `/private/tmp/claude-501/-Users-zanesabbagh-Developer-theorem/d23d7b6c-f467-4a03-b51f-f70a68b495d5/scratchpad/dash/shots/`: dashboard-*, paper-* (one paper's stats), settings-*, chart-hover-*.
+
+## What's real
+
+**Settings** (`/settings`). Every row changes what the site does:
+- **account:** photo, display name; username (`/u/<username>`, checked free as you type, warns that old links break); email change through Supabase's confirmation link; the author name new papers start with.
+- **writing:** default design, field and license. The license is written on each paper when it's published and shown on its page. Also editor text size and line wrap (the Monaco editor reads them).
+- **notifications:** each kind on or off, in the bell and by email. Kinds: upvotes, comments, replies, referee reports, followers, build-ons, cites. Email is a daily digest through Resend (`app/api/notifications/digest`, a cron in vercel.json); every kind is off by default.
+- **feed:** muted words (title or abstract) and accounts; "fields you care about" adds a YOURS tab to Discover and makes it the default.
+- **privacy:** who can comment (enforced by RLS), build-on (RLS), upvotes on your page (default off), the calendar, Discover and the map, search-engine indexing (noindex).
+- **blocked:** a blocked person can't comment, reply, vote, follow or build on your work (restrictive RLS policies). You don't see them on Discover, in comments or in notifications.
+- **security:** sign-in methods; sign out everywhere (`signOut({scope: "global"})`); two-factor with TOTP. Enrolling shows a QR code, then a code to verify, and two-factor can be turned off. Once it's on, sign-in asks for a code (`/sign-in/two-factor`, enforced in `lib/supabase/proxy.ts`).
+- **your data:** the export .zip now has each paper's .tex, PDF and metadata.json.
+- **danger zone:**
+  - unpublish all marks papers hidden and never deletes (needs migration 3, below);
+  - delete account is a soft delete: you type your username, then the account is hidden at once, banned and signed out everywhere. The purge is `lib/account/purge.ts`, which nothing calls yet.
+
+**Tracking** (`lib/track/client.ts` → `app/api/track`):
+- What's counted: shown (a row on screen at least 1s in Discover, a profile or search), opened, read ("% the end" on screen, or 75% scrolled with 20s active), read depth, PDF downloads, and where readers came from (discover / profile / search / another site's domain / direct).
+- How it's sent: events are batched and sent with sendBeacon when the page is idle or hidden.
+- What identifies a reader: nothing. A random id lives in sessionStorage, not a cookie. The server stores only sha-256(id + paper), which dedupes opens and reads per tab per paper.
+- What's dropped or limited: robots (by user agent), the author's own visits, and floods (rate-limited in memory by address; the address is never stored).
+- Follows: a follow from a paper page, or one within 30 minutes of opening one of the author's papers in the same tab, stores `source_paper`. Nobody can select that column; it's only counted.
+- The privacy policy has a new `\reading` section, and `\analytics` is corrected.
+
+**Dashboard:**
+- Pages: `/dashboard` (`\dashboard` under your name in the sidebar) and `/dashboard/<slug>` ("stats" in a published paper's ⋯ menu in the library).
+- Ranges: 7 days, 30 days, all time.
+- Overview: totals, one points-style chart of opened and read by day (with a table view), and a sortable table of papers.
+- Paper page: the funnel, sources, the chart and the totals.
+- Upvotes and downvotes are shown separately.
+- "readers counted since <date>" marks the tracked counts. Votes and the rest are full history.
+- The chart never draws days before counting began.
+- Data is read only through security-definer functions that check `author_id = auth.uid()`.
+
+## Skipped, and why
+- **@mentions:** locus has no mentions, so there's no toggle. The notifications section says so.
+- **Two-factor at the database level:** the site asks for the code, but RLS doesn't require `aal2`. Someone holding only the password session could still call the API directly. Requiring aal2 in every policy is a larger change and should be decided separately.
+- **Unpublishing one paper still deletes it**, as before. Only "unpublish all" uses the new mark. Moving the single-paper case onto the mark is a small follow-up.
+- **"Fields you care about"** filters (a YOURS tab, made the default). It doesn't weight the ranking.
+- **Chart colors:** the dataviz validator fails "lightness band" and "chroma floor" for two pure grays; that is by design, since locus keeps hue for the eight fields. It passes separation for color-blind and normal vision and contrast. The series also differ by shape (filled and ringed dots), and there's a legend and a table.
+- **Open rate** is opened ÷ shown, so it can pass 100%, because readers also arrive directly. The label's tooltip says so.
+
+## What you need to do
+1. Apply `supabase/migrations/20261213000000_settings.sql`.
+2. Deploy this branch. `lib/social/follow.ts` must be live before step 3: it stops selecting `*` from follows.
+3. Apply `supabase/migrations/20261213000100_paper_stats.sql`. Counting starts then; until then the dashboard says it isn't set up.
+4. Apply `supabase/migrations/20261213000200_unpublish.sql` (below), after you say go. Until then "unpublish all" says it isn't set up.
+5. Supabase dashboard → Authentication → Multi-factor: make sure TOTP is enabled (I didn't change project settings).
+6. Environment on the host:
+   - `SUPABASE_SERVICE_ROLE_KEY`: needed for the track route, the soft delete and the digest;
+   - `CRON_SECRET` and `RESEND_API_KEY`: for the digest;
+   - `NOTIFY_FROM`: optional; otherwise it uses `GAZETTE_FROM`, then `notifications@locus.pub`.
+7. The purge job: when you're ready, run `purgeAccount` (`lib/account/purge.ts`) on rows in `account_deletions` older than your grace period.
+
+---
+
 # concise-about: report
 
 Branch `concise-about`, off `main` after `rose-loader` was merged into it (a local fast-forward; nothing pushed). No database writes: the only database contact is read-only (looking up public profile names), and the screenshots were taken signed out against a production build of a copy of the tree.
