@@ -11,11 +11,13 @@ import type { LocusData } from "@/lib/locus/data";
 import type { LocusSample } from "@/lib/locus/demo";
 import { useRouter } from "next/navigation";
 import LoadError from "@/components/LoadError";
-import ViewSwitch from "./ViewSwitch";
 import { useFieldColors } from "@/lib/fieldColors";
 import Waiting from "@/components/Waiting";
 
-// \locus, the garden view (/locus?view=garden; /garden redirects here): everyone who has made something here, each with a plant of their own, planted in rows in a
+// The rows of plants that "the garden" used to be: nothing shows it now. \locus has two tabs since the forms came
+// (app/locus/LocusPage.tsx): "the garden" there is everyone's work in any of twelve forms, and this was left in
+// place, unused, rather than deleted.
+// Everyone who has made something here, each with a plant of their own, planted in rows in a
 // raised bed (lib/locus/garden.ts: so many to a row, and a new row whenever one fills). The same view as the map of everything draws it. Pick a plant (or a name in the
 // list) and the view flies to it and the others dim; pick a point of light on it and it says what it is.
 // With `sample` (the about page, components/about/Grow.tsx) it draws a made-up locus instead, inside its box: no header,
@@ -124,7 +126,6 @@ export default function GardenView({ snapshot = null, sample }: { snapshot?: Loc
             % everyone who has made something here, each with a plant of their own. {GARDEN.perRow} to a row; a new row is dug whenever one fills.
             {garden && garden.left > 0 && <> the {garden.plots.length} busiest are shown; {garden.left} more are still seedlings.</>}
           </p>
-          <ViewSwitch view="garden" className="pointer-events-auto mt-3" />
         </div>}
 
         {/* the gardeners */}

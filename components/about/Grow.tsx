@@ -6,31 +6,24 @@ import Rose from "@/components/Rose";
 import { useCalm } from "@/components/about/Player";
 import type { LocusData } from "@/lib/locus/data";
 import type { LocusSample } from "@/lib/locus/demo";
+import { FORMS, type Form } from "@/lib/locus/forms";
 import { rungOf } from "@/lib/locus/levels";
 
 // The about page's locus, growing: a made-up locus of 100 papers (lib/locus/demo.ts: sampleLocus, the same every
-// visit, made in the browser; nothing is read from the database), shown in every view \locus has, by the views
-// themselves. Its papers come in date order, each in its field's color, and the timelapse holds its place as you
+// visit, made in the browser; nothing is read from the database), shown in every form \locus has (lib/locus/forms.ts),
+// by the map itself, and as one person's own plant. Its papers come in date order, each in its field's color, and the timelapse holds its place as you
 // switch views. It plays once, about ten seconds, the first time it's on screen; anyone who prefers less motion gets
 // the whole 100 at once, and the scrubber still works.
 //
-// This file is all the page loads up front. The sample and each view's code (the map, the garden, the river) load when
-// the viewer is near the screen, and a view only when it's chosen.
+// This file is all the page loads up front. The sample and the map's code load when the viewer is near the screen,
+// and a form's (or the one person's plant) only when it's chosen.
 
 const PAPERS = 100;
 const AT = Date.UTC(2026, 10, 30, 12); // the sample's "now": fixed, so it's the same plant every visit
 const PLAY_FOR = 10_000; // ms, from no papers to all of them
 
-type View = "plant" | "fields" | "time" | "people" | "garden" | "river" | "person";
-const VIEWS: { key: View; label: string }[] = [
-  { key: "plant", label: "the plant" },
-  { key: "fields", label: "by field" },
-  { key: "time", label: "by time" },
-  { key: "people", label: "by person" },
-  { key: "garden", label: "the garden" },
-  { key: "river", label: "the river" },
-  { key: "person", label: "one person" },
-];
+type View = Form | "person";
+const VIEWS: { key: View; label: string }[] = [...FORMS.map((f) => ({ key: f.key as View, label: f.label })), { key: "person", label: "one person" }];
 
 function Loading() {
   return (
@@ -40,9 +33,7 @@ function Loading() {
   );
 }
 const GrowMap = dynamic(() => import("./GrowMap"), { ssr: false, loading: Loading });
-const GardenView = dynamic(() => import("@/app/locus/GardenView"), { ssr: false, loading: Loading });
-const RiverView = dynamic(() => import("@/app/locus/RiverView"), { ssr: false, loading: Loading });
-// one made-up person's own plant (\locus?view=yours), at the level the timelapse has reached
+// one made-up person's own plant (as on a profile, and \locus → my locus), at the level the timelapse has reached
 const OwnPlant = dynamic(() => import("@/components/OwnPlant"), { ssr: false, loading: Loading });
 
 // The moment the first `n` papers had been published (n can fall between two: the time moves on between them).
@@ -150,15 +141,11 @@ export default function Grow() {
       <figure aria-label={`a locus at ${PAPERS} papers (sample)`} className="mt-3 border border-rule">
         <div className="relative h-[420px] overflow-hidden bg-ink sm:h-[520px] xl:h-[600px]">
           {sample && near ? (
-            view === "garden" ? (
-              <GardenView sample={sample} />
-            ) : view === "river" ? (
-              <RiverView sample={sample} />
-            ) : view === "person" ? (
+            view === "person" ? (
               // rebuilt only when the count reaches a new level (\sprout at 1, \bloom at 5 …), so it passes through them
               rungAt ? <OwnPlant key={rungAt} who="" name="a sample" mine={false} calendar={false} demo={rungAt} sample /> : <p className="absolute inset-0 flex items-center justify-center font-mono text-[13px] text-muted">% no papers yet</p>
             ) : (
-              <GrowMap sample={sample} layout={view} />
+              <GrowMap sample={sample} form={view} />
             )
           ) : (
             near && <Loading />

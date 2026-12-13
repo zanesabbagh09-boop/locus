@@ -1,7 +1,8 @@
 "use client";
 
-import { useEffect, useImperativeHandle, useRef, useState, type Ref } from "react";
-import { sapRoute, type Layout, type LocusModel, type V3 } from "@/lib/locus/build";
+import { useEffect, useImperativeHandle, useMemo, useRef, useState, type Ref } from "react";
+import { FORM, sapRoute, type Layout, type LocusModel, type V3 } from "@/lib/locus/build";
+import { isLayout, type Form, type FormShape, type NewForm } from "@/lib/locus/forms";
 import { dayInk, dayText } from "@/lib/locus/dayColor";
 import { isDay, useTheme } from "@/lib/useTheme";
 
@@ -13,9 +14,13 @@ import { isDay, useTheme } from "@/lib/useTheme";
 // path), sparks that travel up the stem, and the "you are here" ring are drawn on a second, flat canvas.
 // The same map is used small (`mode`): "embed" turns when dragged but leaves the page's scrolling alone (it zooms
 // only to a pinch, or a scroll with ctrl or ⌘ held, which is what a trackpad's pinch sends), "still" just turns by itself.
+// Besides the four arrangements the model is built with, it takes any other form (lib/locus/forms.ts): a FormShape
+// says where each point goes, how it looks and moves there, and what color the dust is; the points travel to it the
+// same way. Each point carries where it's coming from and going to (place, look, motion, color), mixed in the shader.
 
 const FOCAL = 2.4;
-const CAMERA: Record<Layout, { target: V3; dist: number; pitch: number }> = {
+type Camera = { target: V3; dist: number; pitch: number };
+const CAMERA: Record<Layout, Camera> = {
   plant: { target: [0, -0.05, 0], dist: 8.7, pitch: 0.16 },
   fields: { target: [0, 0.2, 0], dist: 9.6, pitch: 0.42 },
   time: { target: [0, 0, 0], dist: 10.2, pitch: 1.32 },
@@ -25,10 +30,11 @@ const CAMERA: Record<Layout, { target: V3; dist: number; pitch: number }> = {
 const WIDE: Record<Layout, number> = { plant: 2.25, fields: 3.3, time: 3.2, people: 3.0 };
 const FAR = 24; // as far back as the view goes
 const VERTEX = `
-attribute vec3 aFrom, aTo, aColor;
-attribute vec2 aLook; // size, alpha
-attribute float aBorn, aState, aSpin, aOnly;
-attribute vec4 aMove; // a person's plant (lib/locus/levels.ts): how a point moves; xyz a direction (or a centre), w kind + phase
+attribute vec3 aFrom, aTo, aColorFrom, aColorTo;
+attribute vec3 aLookFrom, aLookTo; // size, alpha, born (in the arrangement it's leaving, and the one it's going to)
+attribute float aState;
+attribute vec2 aAux; // spin, only
+attribute vec4 aMoveFrom, aMoveTo; // how a point moves there (a person's plant: lib/locus/levels.ts; a form: lib/locus/forms/kit.ts); xyz a direction (or a centre), w kind + phase
 uniform vec2 uYaw, uPitch;
 uniform vec3 uTarget;
 uniform float uDist, uAspect, uFocal, uPoint, uMix, uNow, uSpinFrom, uSpinTo, uPlantFrom, uPlantTo, uGain, uDay, uTime, uFlare, uBurst;
@@ -38,11 +44,15 @@ vec3 round(vec3 p, float a) { float c = cos(a), s = sin(a); return vec3(c * p.x 
 // Where a moving point is now, and how bright (all of it from uTime: no work in JavaScript per frame).
 // 1 rises and fades (the aura, sparks): longer and brighter in a flare; 2 a firefly drifting and blinking;
 // 3 a burst that only shows in a flare; 4 a ring widening from the centre it carries, in a flare;
-// 5 a ripple going out and fading; 6 a slow fall to the soil.
-vec4 moved(vec3 at) {
-  float kind = floor(aMove.w + 0.0005);
-  float phase = aMove.w - kind;
-  vec3 d = aMove.xyz;
+// 5 a ripple going out and fading; 6 a slow fall to the soil; 7 a pulse of light passing along a thread (d.x: how
+// far along it this point is, d.y: how fast); 8 carried off on the wind, fading in and out; 9 swaying; 10 a slow
+// ring going out and fading. swell: how much bigger it's drawn just now.
+float swell;
+vec4 moved(vec3 at, vec4 mv) {
+  float kind = floor(mv.w + 0.0005);
+  float phase = mv.w - kind;
+  vec3 d = mv.xyz;
+  swell = 1.0;
   if (kind < 0.5) return vec4(at, 1.0);
   if (kind < 1.5) {
     float t = fract(uTime * 0.32 + phase);
@@ -60,33 +70,53 @@ vec4 moved(vec3 at) {
     float t = fract(uTime * 0.45 + phase);
     return vec4(at + d * t, (1.0 - t) * smoothstep(0.0, 0.08, t));
   }
-  float t = fract(uTime * 0.05 + phase);
-  return vec4(at + d * vec3(t, t * t, t), 1.0 - smoothstep(0.85, 1.0, t));
+  if (kind < 6.5) {
+    float t = fract(uTime * 0.05 + phase);
+    return vec4(at + d * vec3(t, t * t, t), 1.0 - smoothstep(0.85, 1.0, t));
+  }
+  if (kind < 7.5) {
+    float gap = fract(uTime * 0.16 * d.y + phase) * 1.5 - 0.25 - d.x;
+    float lit = exp(-gap * gap * 260.0);
+    swell = 1.0 + 1.3 * lit;
+    return vec4(at, 1.0 + 3.2 * lit);
+  }
+  if (kind < 8.5) {
+    float t = fract(uTime * 0.035 + phase);
+    float e = t * t * (3.0 - 2.0 * t);
+    return vec4(at + d * e + vec3(0.0, 0.05 * sin(t * 25.0 + phase * 40.0), 0.0), smoothstep(0.0, 0.08, t) * (1.0 - smoothstep(0.7, 1.0, t)));
+  }
+  if (kind < 9.5) return vec4(at + d * sin(uTime * 0.9 + phase * 6.2832), 1.0);
+  float t = fract(uTime * 0.14 + phase);
+  return vec4(at + d * t, (1.0 - t) * smoothstep(0.0, 0.06, t));
 }
 void main() {
   float seed = fract(sin(dot(aFrom.xy + aTo.zx, vec2(12.9898, 78.233))) * 43758.5453);
   float m = smoothstep(0.0, 1.0, clamp(uMix * 1.5 - seed * 0.5, 0.0, 1.0));
-  vec4 go = moved(aTo);
-  vec4 gone = moved(aFrom);
-  vec3 p = mix(round(gone.xyz, aSpin * uSpinFrom), round(go.xyz, aSpin * uSpinTo), m) - uTarget;
+  vec4 go = moved(aTo, aMoveTo);
+  float swellTo = swell;
+  vec4 gone = moved(aFrom, aMoveFrom);
+  vec3 look = mix(aLookFrom, aLookTo, m);
+  float lit = mix(gone.w, go.w, m);
+  vec3 p = mix(round(gone.xyz, aAux.x * uSpinFrom), round(go.xyz, aAux.x * uSpinTo), m) - uTarget;
   vec3 q = vec3(uYaw.y * p.x + uYaw.x * p.z, p.y, uYaw.y * p.z - uYaw.x * p.x);
   vec3 r = vec3(q.x, uPitch.y * q.y - uPitch.x * q.z, uPitch.x * q.y + uPitch.y * q.z);
   float z = r.z + uDist;
   float s = uFocal / max(z, 0.05);
-  float alive = step(aBorn, uNow) * step(0.2, z);
-  float fresh = uNow < 0.9995 ? smoothstep(0.05, 0.0, uNow - aBorn) : 0.0;
+  float alive = step(look.z, uNow) * step(0.2, z);
+  float fresh = uNow < 0.9995 ? smoothstep(0.05, 0.0, uNow - look.z) : 0.0;
   // dust that is only the plant's shape is there in the plant, and nowhere else
-  float here = mix(max(uPlantFrom, 1.0 - aOnly), max(uPlantTo, 1.0 - aOnly), m);
-  gl_Position = here * alive * aState < 0.004 ? vec4(2.0, 2.0, 2.0, 1.0) : vec4(r.x * s / uAspect, r.y * s, 0.0, 1.0);
-  gl_PointSize = max(1.0, aLook.x * uPoint * s * (1.0 + 1.6 * fresh) * mix(1.0, 1.2, uDay)); // day: a little bigger
-  vAlpha = uGain * aLook.y * aState * alive * here * mix(1.0, 0.45, smoothstep(uDist - 1.0, uDist + 3.5, z)) * (1.0 + 1.2 * fresh) * go.w;
+  float here = mix(max(uPlantFrom, 1.0 - aAux.y), max(uPlantTo, 1.0 - aAux.y), m);
+  gl_Position = here * alive * aState < 0.004 || look.y < 0.002 ? vec4(2.0, 2.0, 2.0, 1.0) : vec4(r.x * s / uAspect, r.y * s, 0.0, 1.0);
+  gl_PointSize = max(1.0, look.x * mix(swell, swellTo, m) * uPoint * s * (1.0 + 1.6 * fresh) * mix(1.0, 1.2, uDay)); // day: a little bigger
+  vAlpha = uGain * look.y * aState * alive * here * mix(1.0, 0.45, smoothstep(uDist - 1.0, uDist + 3.5, z)) * (1.0 + 1.2 * fresh) * lit;
   vAlpha = mix(vAlpha, min(1.0, vAlpha * 1.6), uDay); // …and more opaque: on white nothing adds up to bright
   // Day: ink on paper, not light. Each color deepened and capped in lightness (lib/locus/dayColor.ts does the same
   // sums), so the light stem, roots and dust come out dark and the field hues keep their color.
-  vec3 ink = pow(aColor, vec3(1.4)) * 0.95;
+  vec3 color = mix(aColorFrom, aColorTo, m);
+  vec3 ink = pow(color, vec3(1.4)) * 0.95;
   float light = dot(ink, vec3(0.2126, 0.7152, 0.0722));
   ink *= light > 0.3 ? 0.3 / light : 1.0;
-  vColor = mix(mix(aColor, vec3(1.0), 0.5 * fresh), mix(ink, vec3(0.0), 0.5 * fresh), uDay);
+  vColor = mix(mix(color, vec3(1.0), 0.5 * fresh), mix(ink, vec3(0.0), 0.5 * fresh), uDay);
 }`;
 const FRAGMENT = `
 precision mediump float;
@@ -117,6 +147,8 @@ export type LocusHandle = {
 export default function LocusMap({
   model,
   layout,
+  shapes = null,
+  home = null,
   colors,
   state,
   now,
@@ -132,7 +164,9 @@ export default function LocusMap({
   ref,
 }: {
   model: LocusModel;
-  layout: Layout;
+  layout: Form;
+  shapes?: Partial<Record<NewForm, FormShape>> | null; // the forms beyond the model's own four, as far as they're worked out (a form with no shape yet isn't gone to)
+  home?: Camera | null; // where the plant is seen from, when it isn't the site's (a person's own, which may be a sprout or a grove)
   colors: Float32Array;
   state: Float32Array; // each point's brightness right now (0: hidden, 1: as built), from the filters and what's picked
   now: number; // 0…1: show what existed by then
@@ -158,16 +192,70 @@ export default function LocusMap({
   const [failed, setFailed] = useState(false);
   const [generation, setGeneration] = useState(0); // goes up when the drawing has to be set up again, on a fresh canvas
   const tries = useRef(0);
-  const live = useRef({ layout, now, turning, speed, labels, selected, onPick, overlay });
+  const live = useRef({ layout, now, turning, speed, labels, selected, onPick, overlay, shapes, home, colors });
   useEffect(() => {
-    live.current = { layout, now, turning, speed, labels, selected, onPick, overlay };
+    live.current = { layout, now, turning, speed, labels, selected, onPick, overlay, shapes, home, colors };
   });
+  // A form's shape, if it has one that fits this model (a built-in arrangement has none: the model holds it).
+  const fit = (form: Form, from: typeof shapes): FormShape | null => {
+    const shape = isLayout(form) ? null : (from?.[form] ?? null);
+    return shape && shape.pos.length === model.count * 3 && shape.at.length === model.entities.length * 3 ? shape : null;
+  };
+  const shapeFor = (form: Form) => fit(form, live.current.shapes); // (as the drawing loop and the effects ask: whatever was last given)
+  const known = (form: Form): Form => (isLayout(form) || shapeFor(form) ? form : "plant");
+  // Each point's size, alpha and birth, as the model has them; and nothing moving.
+  const plain = useMemo(() => {
+    const look = new Float32Array(model.count * 3);
+    const aux = new Float32Array(model.count * 2);
+    for (let i = 0; i < model.count; i++) {
+      look[3 * i] = model.size[i];
+      look[3 * i + 1] = model.alpha[i];
+      look[3 * i + 2] = model.born[i];
+      aux[2 * i] = model.spin[i];
+      aux[2 * i + 1] = model.only[i];
+    }
+    return { look, aux, still: new Float32Array(model.count * 4) };
+  }, [model]);
+  const tinted = useRef<{ colors: Float32Array; tint: Float32Array; out: Float32Array } | null>(null);
+  // What the buffers are given for an arrangement.
+  const partsOf = (form: Form) => {
+    const shape = shapeFor(form);
+    const base = plain;
+    const colorsNow = live.current.colors.length === model.count * 3 ? live.current.colors : model.base;
+    let color = colorsNow;
+    if (shape?.tint) {
+      // the form's own dust colors over the colors asked for
+      const had = tinted.current;
+      if (had && had.colors === colorsNow && had.tint === shape.tint) color = had.out;
+      else {
+        color = new Float32Array(colorsNow);
+        for (let i = 0; i < model.count; i++) if (model.kindOf[i] === FORM) color.set(shape.tint.subarray(i * 3, i * 3 + 3), i * 3);
+        tinted.current = { colors: colorsNow, tint: shape.tint, out: color };
+      }
+    }
+    return {
+      pos: shape ? shape.pos : model.pos[isLayout(form) ? form : "plant"],
+      look: shape ? shape.look : base.look,
+      move: shape ? (shape.move ?? base.still) : form === "plant" && model.move ? model.move : base.still,
+      color,
+    };
+  };
+  const cameraOf = (form: Form): Camera => shapeFor(form)?.camera ?? CAMERA[isLayout(form) ? form : "plant"];
+  const wideOf = (form: Form) => shapeFor(form)?.wide ?? WIDE[isLayout(form) ? form : "plant"];
+  const labelsOf = (form: Form, from: typeof shapes) => fit(form, from)?.labels ?? model.labels[isLayout(form) ? form : "plant"];
   // What the drawing loop shares with the effects below.
   const gl = useRef<{ context: WebGLRenderingContext; buffers: Record<string, WebGLBuffer>; set: (name: string, data: Float32Array) => void } | null>(null);
   const cam = useRef({ yaw: 0.6, pitch: CAMERA.plant.pitch, dist: CAMERA.plant.dist, target: [...CAMERA.plant.target] as V3, pitchTo: CAMERA.plant.pitch, distTo: CAMERA.plant.dist, targetTo: [...CAMERA.plant.target] as V3, follow: -1 });
-  const morph = useRef({ from: layout, to: layout, mix: 1 });
+  const morph = useRef<{ from: Form; to: Form; mix: number }>({ from: isLayout(layout) ? layout : "plant", to: isLayout(layout) ? layout : "plant", mix: 1 }); // (it opens on a built-in arrangement as it is; a form is travelled to from the plant, once its shape is here)
   const shape = useRef({ wide: 1.3, settled: false }); // the frame's width over its height; whether the first view has been set
-  const homeOf = (which: Layout) => ({ ...CAMERA[which], dist: Math.min(FAR - 2, Math.max(CAMERA[which].dist, (WIDE[which] * FOCAL) / shape.current.wide)) });
+  // Where an arrangement is seen from: far enough back that all of it fits this frame. (A person's own plant: the
+  // view it asks for, stood back by as much as the site's plant would be.)
+  const homeOf = (which: Form): Camera => {
+    const camera = cameraOf(which);
+    const back = Math.max(1, (wideOf(which) * FOCAL) / shape.current.wide / camera.dist);
+    const own = which === "plant" ? live.current.home : null;
+    return own ? { ...own, dist: Math.min(FAR - 2, own.dist * back) } : { ...camera, dist: Math.min(FAR - 2, camera.dist * back) };
+  };
   const lit = useRef<Float32Array>(new Float32Array(0)); // how lit each thing is (0: filtered out)
   const tools = useRef<Pick<LocusHandle, "spark" | "poster" | "flare"> | null>(null); // made by the loop below
   useImperativeHandle(ref, () => ({
@@ -223,20 +311,18 @@ export default function LocusMap({
       context.enableVertexAttribArray(at);
       context.vertexAttribPointer(at, width, context.FLOAT, false, 0, 0);
     };
-    set("from", model.pos[morph.current.from]);
-    set("to", model.pos[morph.current.to]);
-    set("color", model.base);
-    const look = new Float32Array(model.count * 2);
-    for (let i = 0; i < model.count; i++) {
-      look[2 * i] = model.size[i];
-      look[2 * i + 1] = model.alpha[i];
+    // (a form whose shape isn't here for this model: the plant, until it is)
+    morph.current.from = known(morph.current.from);
+    morph.current.to = known(morph.current.to);
+    for (const end of ["from", "to"] as const) {
+      const parts = partsOf(morph.current[end]);
+      set(end, parts.pos);
+      set(`${end}Look`, parts.look);
+      set(`${end}Move`, parts.move);
+      set(`${end}Color`, parts.color);
     }
-    set("look", look);
-    set("only", model.only);
-    set("born", model.born);
-    set("spin", model.spin);
+    set("aux", plain.aux);
     set("state", new Float32Array(model.count).fill(1));
-    set("move", model.move ?? new Float32Array(model.count * 4)); // (the locus of everything: nothing moves)
     gl.current = { context, buffers, set };
     const uniform = (name: string) => context.getUniformLocation(program, name);
     const U = Object.fromEntries(["uYaw", "uPitch", "uTarget", "uDist", "uAspect", "uFocal", "uPoint", "uMix", "uNow", "uSpinFrom", "uSpinTo", "uPlantFrom", "uPlantTo", "uGain", "uDay", "uTime", "uFlare", "uBurst"].map((n) => [n, uniform(n)]));
@@ -286,15 +372,30 @@ export default function LocusMap({
     // a flare: full for a moment, then settling over about three seconds
     let flareAt = -1;
     const flareOf = (t: number) => (t > 3.6 ? 0 : t < 0.5 ? ease(t / 0.5) : 1 - ease(Math.min(1, (t - 0.5) / 3.1)));
+    // Where each thing is in an arrangement, three numbers a thing (the model's own four are gathered once).
+    const gathered = new Map<Layout, Float32Array>();
+    const spots = (form: Form): Float32Array => {
+      const made = shapeFor(form);
+      if (made) return made.at;
+      const which = isLayout(form) ? form : "plant";
+      let flat = gathered.get(which);
+      if (!flat) {
+        flat = new Float32Array(model.entities.length * 3);
+        for (const e of model.entities) flat.set(e.at[which], e.i * 3);
+        gathered.set(which, flat);
+      }
+      return flat;
+    };
     const place = (i: number): V3 => {
       const e = model.entities[i];
       const m = morph.current;
-      const turn = (p: V3, on: boolean): V3 => {
+      const turn = (from: Float32Array, on: boolean): V3 => {
+        const p: V3 = [from[i * 3], from[i * 3 + 1], from[i * 3 + 2]];
         if (!on || !e.spin) return p;
         const [co, si] = [Math.cos(e.spin * clock), Math.sin(e.spin * clock)];
         return [co * p[0] + si * p[2], p[1], co * p[2] - si * p[0]];
       };
-      const [a, b, t] = [turn(e.at[m.from], m.from === "plant"), turn(e.at[m.to], m.to === "plant"), ease(m.mix)];
+      const [a, b, t] = [turn(spots(m.from), m.from === "plant"), turn(spots(m.to), m.to === "plant"), ease(m.mix)];
       return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
     };
 
@@ -318,17 +419,18 @@ export default function LocusMap({
       const t = ease(m.mix);
       const [sy, cy, sp, cp] = [Math.sin(c.yaw), Math.cos(c.yaw), Math.sin(c.pitch), Math.cos(c.pitch)];
       const [half, span0, spanW] = [size.h / 2, model.span[0], model.span[1] - model.span[0]];
+      const [A, B] = [spots(m.from), spots(m.to)];
       for (const e of model.entities) {
         if (lit.current[e.i] < 0.5 || (e.date - span0) / spanW > shown + 1e-6) continue;
-        const [A, B] = [e.at[m.from], e.at[m.to]];
-        let [ax, az, bx, bz] = [A[0], A[2], B[0], B[2]];
+        const o = e.i * 3;
+        let [ax, az, bx, bz] = [A[o], A[o + 2], B[o], B[o + 2]];
         if (e.spin) {
           const [co, si] = [Math.cos(e.spin * clock), Math.sin(e.spin * clock)];
           if (m.from === "plant") [ax, az] = [co * ax + si * az, co * az - si * ax];
           if (m.to === "plant") [bx, bz] = [co * bx + si * bz, co * bz - si * bx];
         }
         const x = ax + (bx - ax) * t - c.target[0];
-        const y = A[1] + (B[1] - A[1]) * t - c.target[1];
+        const y = A[o + 1] + (B[o + 1] - A[o + 1]) * t - c.target[1];
         const z = az + (bz - az) * t - c.target[2];
         const qz = cy * z - sy * x;
         const depth = sp * y + cp * qz + c.dist;
@@ -421,8 +523,9 @@ export default function LocusMap({
       context.uniform1f(U.uNow, shown >= 1 ? 2 : shown);
       context.uniform1f(U.uSpinFrom, m.from === "plant" ? clock : 0);
       context.uniform1f(U.uSpinTo, m.to === "plant" ? clock : 0);
-      context.uniform1f(U.uPlantFrom, m.from === "plant" ? 1 : 0);
-      context.uniform1f(U.uPlantTo, m.to === "plant" ? 1 : 0);
+      // (the dust that is the plant's own shape: there in the plant, and in a form, which gives all of it a place)
+      context.uniform1f(U.uPlantFrom, m.from === "plant" || !isLayout(m.from) ? 1 : 0);
+      context.uniform1f(U.uPlantTo, m.to === "plant" || !isLayout(m.to) ? 1 : 0);
       // what moves on a person's plant: held still with reduced motion (at a moment where the streaks show)
       context.uniform1f(U.uTime, still ? 1.7 : clock % 4000);
       context.uniform1f(U.uFlare, flareAt < 0 ? 0 : flareOf(clock - flareAt));
@@ -430,13 +533,14 @@ export default function LocusMap({
       for (const [name, attribute, width] of [
         ["from", "aFrom", 3],
         ["to", "aTo", 3],
-        ["color", "aColor", 3],
-        ["look", "aLook", 2],
-        ["born", "aBorn", 1],
+        ["fromColor", "aColorFrom", 3],
+        ["toColor", "aColorTo", 3],
+        ["fromLook", "aLookFrom", 3],
+        ["toLook", "aLookTo", 3],
+        ["fromMove", "aMoveFrom", 4],
+        ["toMove", "aMoveTo", 4],
         ["state", "aState", 1],
-        ["spin", "aSpin", 1],
-        ["only", "aOnly", 1],
-        ["move", "aMove", 4],
+        ["aux", "aAux", 2],
       ] as [string, string, number][])
         point(name, attribute, width);
       context.drawArrays(context.POINTS, 0, model.count);
@@ -474,7 +578,7 @@ export default function LocusMap({
           context.viewport(0, 0, w, h);
           const keep = c.dist;
           // as close as on the screen, counted from where this arrangement fits a picture of this shape
-          c.dist = keep * (Math.max(CAMERA[morph.current.to].dist, (WIDE[morph.current.to] * FOCAL) / (w / h)) / homeOf(morph.current.to).dist);
+          c.dist = keep * (Math.max(cameraOf(morph.current.to).dist, (wideOf(morph.current.to) * FOCAL) / (w / h)) / homeOf(morph.current.to).dist);
           paint(h, w / h);
           c.dist = keep;
           const raw = new Uint8Array(w * h * 4);
@@ -651,7 +755,7 @@ export default function LocusMap({
 
       // the words, the ring round what's picked, the name under the pointer
       const spans = words.current?.children;
-      const shownLabels = model.labels[m.mix > 0.5 ? m.to : m.from];
+      const shownLabels = labelsOf(m.mix > 0.5 ? m.to : m.from, live.current.shapes);
       if (spans) {
         const placing: { span: HTMLElement; x: number; y: number; depth: number; w: number; small: boolean }[] = [];
         for (let i = 0; i < spans.length; i++) {
@@ -733,7 +837,7 @@ export default function LocusMap({
       for (const buffer of Object.values(buffers)) context.deleteBuffer(buffer);
       context.deleteProgram(program);
     };
-  }, [model, generation, mode]);
+  }, [model, generation, mode]); // eslint-disable-line react-hooks/exhaustive-deps -- (the helpers above read only the model and what's kept in refs)
   // When the map is put away (its page left, or kept in the background), give the picture back at once: a
   // browser only keeps so many. Coming back starts on a fresh canvas. (A new model keeps the same one.)
   useEffect(() => {
@@ -756,23 +860,37 @@ export default function LocusMap({
     gl.current?.set("state", state.length === model.count ? state : new Float32Array(model.count).fill(1));
   }, [model, state, generation]);
   useEffect(() => {
-    if (colors.length === model.count * 3) gl.current?.set("color", colors);
-  }, [model, colors, generation]);
-  useEffect(() => {
-    gl.current?.set("move", model.move ?? new Float32Array(model.count * 4));
-  }, [model, generation]);
-  // A new arrangement: every point sets off for its new place, and the view goes to that arrangement's.
+    if (colors.length !== model.count * 3) return;
+    gl.current?.set("fromColor", partsOf(morph.current.from).color);
+    gl.current?.set("toColor", partsOf(morph.current.to).color);
+  }, [model, colors, generation]); // eslint-disable-line react-hooks/exhaustive-deps
+  // A new arrangement: every point sets off for its new place, and the view goes to that arrangement's. (A form
+  // whose shape hasn't come yet waits for it. With reduced motion nothing travels: it's simply there.)
   useEffect(() => {
     const m = morph.current;
-    if (m.to === layout) return;
+    if (m.to === layout || known(layout) !== layout) return;
     m.from = m.to;
     m.to = layout;
-    m.mix = 0;
-    gl.current?.set("from", model.pos[m.from]);
-    gl.current?.set("to", model.pos[m.to]);
-    const home = homeOf(layout);
-    Object.assign(cam.current, { pitchTo: home.pitch, distTo: home.dist, targetTo: [...home.target], follow: -1 });
-  }, [model, layout]);
+    m.mix = window.matchMedia("(prefers-reduced-motion: reduce)").matches ? 1 : 0;
+    for (const end of ["from", "to"] as const) {
+      const parts = partsOf(m[end]);
+      gl.current?.set(end, parts.pos);
+      gl.current?.set(`${end}Look`, parts.look);
+      gl.current?.set(`${end}Move`, parts.move);
+      gl.current?.set(`${end}Color`, parts.color);
+    }
+    const view = homeOf(layout);
+    Object.assign(cam.current, { pitchTo: view.pitch, distTo: view.dist, targetTo: [...view.target], follow: -1 });
+  }, [model, layout, shapes]); // eslint-disable-line react-hooks/exhaustive-deps
+  // A person's own plant says where it's seen from (and says again when it has grown): go there. The first time, be there.
+  const framed = useRef(false);
+  useEffect(() => {
+    if (!home || morph.current.to !== "plant") return;
+    const view = homeOf("plant");
+    Object.assign(cam.current, { pitchTo: view.pitch, distTo: view.dist, targetTo: [...view.target], follow: -1 });
+    if (!framed.current) Object.assign(cam.current, { pitch: view.pitch, dist: view.dist, target: [...view.target] });
+    framed.current = true;
+  }, [home]); // eslint-disable-line react-hooks/exhaustive-deps
   // Fly to a thing.
   useEffect(() => {
     if (!focus || !model.entities[focus.i]) return;
@@ -782,7 +900,7 @@ export default function LocusMap({
   useEffect(() => {
     if (!pose) return;
     const c = cam.current;
-    const wider = homeOf(morph.current.to).dist / CAMERA[morph.current.to].dist; // a narrow screen stands further back
+    const wider = Math.max(1, (wideOf(morph.current.to) * FOCAL) / shape.current.wide / cameraOf(morph.current.to).dist); // a narrow screen stands further back
     if (pose.entity !== undefined && model.entities[pose.entity]) c.follow = pose.entity;
     else {
       c.follow = -1;
@@ -790,7 +908,7 @@ export default function LocusMap({
     }
     if (pose.dist !== undefined) c.distTo = Math.min(FAR, pose.dist * wider);
     if (pose.pitch !== undefined) c.pitchTo = pose.pitch;
-  }, [model, pose]);
+  }, [model, pose]); // eslint-disable-line react-hooks/exhaustive-deps -- (as above)
 
   return (
     <div ref={frame} className={`absolute inset-0 overflow-hidden bg-ink ${mode === "full" ? "touch-none" : mode === "embed" ? "touch-pan-y" : "pointer-events-none"}`}>
@@ -798,8 +916,8 @@ export default function LocusMap({
       <canvas ref={flat} aria-hidden="true" className="pointer-events-none absolute inset-0 h-full w-full" />
       {failed && mode === "full" && <p className="absolute inset-0 flex items-center justify-center px-6 text-center font-mono text-[13px] text-soft">this browser can&apos;t draw the map (it needs WebGL). the list on the left still has everything.</p>}
       <div ref={words} aria-hidden="true" className="pointer-events-none absolute left-0 top-0">
-        {Array.from({ length: Math.max(...Object.values(model.labels).map((l) => l.length), 0) }, (_, i) => {
-          const label = model.labels[layout][i];
+        {Array.from({ length: Math.max(...Object.values(model.labels).map((l) => l.length), ...Object.values(shapes ?? {}).map((s) => s?.labels.length ?? 0), 0) }, (_, i) => {
+          const label = labelsOf(layout, shapes)[i];
           return (
             <span key={i} className={`absolute left-0 top-0 whitespace-nowrap rounded-sm bg-ink/60 px-1 font-mono opacity-0 transition-opacity duration-300 ${label?.small ? "text-[10.5px]" : "text-[12px]"}`} style={{ color: label?.color ? (day ? dayText(label.color) : label.color) : "var(--color-soft)", textShadow: "0 0 3px var(--color-ink), 0 0 6px var(--color-ink)" }}>
               {label?.text}

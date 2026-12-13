@@ -1,4 +1,6 @@
 // \tour: a walk round the map of everything, from the roots to the petals, stopping at what stands out.
+// `whose`: on one person's own locus, whose it is ("you", or their name): the first and last stops say so, and the
+// stop for whoever has made the most is left out.
 import { texToPlain } from "@/lib/tex/plain";
 import { PLACES, type LocusModel, type V3 } from "./build";
 
@@ -15,14 +17,16 @@ const plain = (s: string, most = 70) => {
 };
 const when = (ms: number) => new Date(ms).toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" });
 
-export function tourOf(model: LocusModel): TourStop[] {
+export function tourOf(model: LocusModel, whose: string | null = null): TourStop[] {
   const of = (kind: string) => model.entities.filter((e) => e.kind === kind);
   const most = <T>(list: T[], score: (item: T) => number): T | undefined => list.slice().sort((a, b) => score(b) - score(a))[0];
   const [papers, ideas, problems, theorems, journals, people] = [of("paper"), of("idea"), of("problem"), of("theorem"), of("journal"), of("person")];
   const things = model.entities.length - people.length;
   const whole = { target: [0, -0.05, 0] as V3, dist: 8.7, pitch: 0.16 };
   const stops: TourStop[] = [
-    { caption: `This is everything on locus: ${things.toLocaleString()} ${things === 1 ? "thing" : "things"}, by ${people.length} ${people.length === 1 ? "person" : "people"}.`, sub: "one plant. every point of light is something someone made here.", pose: whole },
+    whose
+      ? { caption: `This is everything ${whose === "you" ? "you've" : `${whose} has`} made on locus: ${things.toLocaleString()} ${things === 1 ? "thing" : "things"}.`, sub: `one plant. every point of light is something ${whose === "you" ? "you" : "they"} made here.`, pose: whole }
+      : { caption: `This is everything on locus: ${things.toLocaleString()} ${things === 1 ? "thing" : "things"}, by ${people.length} ${people.length === 1 ? "person" : "people"}.`, sub: "one plant. every point of light is something someone made here.", pose: whole },
     {
       caption: ideas.length ? `It starts underground. Every idea is a root: ${ideas.length} so far.` : "It starts underground. Every idea shared here becomes a root.",
       sub: "a question's root turns up at its tip.",
@@ -57,7 +61,7 @@ export function tourOf(model: LocusModel): TourStop[] {
   );
   if (joined && joined.links.length > 1) stops.push({ caption: `The most joined-up: ${plain(joined.title, 60)}`, sub: `${joined.links.length} threads lead to it or from it.`, pose: { entity: joined.i, dist: 2.8, pitch: 0.3 }, pick: joined.i });
   const busiest = most(people, (p) => p.links.length);
-  if (busiest) stops.push({ caption: `${busiest.title} has made ${busiest.links.length} ${busiest.links.length === 1 ? "thing" : "things"} here.`, sub: "everyone circles the plant as a lantern, with as many ribs as their crest has petals.", pose: { entity: busiest.i, dist: 3.2, pitch: 0.2 }, pick: busiest.i });
-  stops.push({ caption: "That's the locus of everything.", sub: "drag to turn it. press any light to see what it is and what it's joined to.", pose: { ...whole, pitch: 0.42, dist: 9.4 } });
+  if (busiest && !whose) stops.push({ caption: `${busiest.title} has made ${busiest.links.length} ${busiest.links.length === 1 ? "thing" : "things"} here.`, sub: "everyone circles the plant as a lantern, with as many ribs as their crest has petals.", pose: { entity: busiest.i, dist: 3.2, pitch: 0.2 }, pick: busiest.i });
+  stops.push({ caption: whose === "you" ? "That's your locus." : whose ? `That's ${whose}'s locus.` : "That's the locus of everything.", sub: "drag to turn it. press any light to see what it is and what it's joined to.", pose: { ...whole, pitch: 0.42, dist: 9.4 } });
   return stops;
 }

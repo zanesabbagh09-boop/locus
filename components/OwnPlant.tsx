@@ -9,10 +9,11 @@ import { buildGrove, DEMO_ID, demoPerson } from "@/lib/locus/grove";
 import { MOODS, standingOf, streakOf, type Mood } from "@/lib/locus/levels";
 import { loadActivity, dayKey, contributions } from "@/lib/profile/activity";
 import { useFieldColors } from "@/lib/fieldColors";
+import { sharePicture } from "@/lib/locus/sharePicture";
 
 // Someone's own plant, at their level (lib/locus/levels.ts; DESIGN.md, Levels): built by the site's plant builder
-// from what they've made, drawn by the map of everything. Loaded only where it's shown (a profile, /locus?view=yours),
-// never on Discover: ProfilePage and LocusPage import it with next/dynamic.
+// from what they've made, drawn by the map of everything. Loaded only where it's shown (a profile, the about page; \locus draws someone's own with its own page, app/locus/LocusPage.tsx),
+// never on Discover: ProfilePage and the about page import it with next/dynamic.
 // The first time someone sees their own plant after it has gone up a level, its aura flares and settles, and a line
 // says the level, with a picture to share. Which level they've seen is kept in this browser (localStorage).
 // In development, ?demo=<papers> shows a made-up person's plant and ?mood=dormant|new|streak|trending one mood.
@@ -107,38 +108,8 @@ export default function OwnPlant({ who, name, mine, calendar, demo = 0, mood = n
     const shot = map.current?.poster(1080, 1920);
     if (!shot || !grove) return;
     setSharing(true);
-    const out = document.createElement("canvas");
-    [out.width, out.height] = [1080, 1920];
-    const pen = out.getContext("2d");
-    if (!pen) return setSharing(false);
-    pen.fillStyle = "#000";
-    pen.fillRect(0, 0, 1080, 1920);
-    pen.drawImage(shot.canvas, 0, 0, 1080, 1920);
-    const root = getComputedStyle(document.body);
-    const mono = "ui-monospace, SFMono-Regular, Menlo, monospace";
-    pen.textAlign = "center";
-    pen.fillStyle = "#fff";
-    pen.font = `500 92px ${mono}`;
-    pen.fillText(`${grove.standing.rung.name} · lv ${grove.standing.rung.level}`, 540, 1600);
-    pen.font = `64px ${root.fontFamily}`;
-    pen.fillStyle = "rgba(255,255,255,0.86)";
-    pen.fillText(name, 540, 1700);
-    pen.font = `40px ${mono}`;
-    pen.fillStyle = "rgba(255,255,255,0.6)";
-    pen.fillText("locus.pub", 540, 1840);
-    out.toBlob((blob) => {
-      setSharing(false);
-      if (!blob) return;
-      const file = new File([blob], `locus-${grove.standing.rung.key}.png`, { type: "image/png" });
-      if (navigator.canShare?.({ files: [file] })) navigator.share({ files: [file], title: `${grove.standing.rung.name} on locus` }).catch(() => {});
-      else {
-        const a = document.createElement("a");
-        a.href = URL.createObjectURL(blob);
-        a.download = file.name;
-        a.click();
-        window.setTimeout(() => URL.revokeObjectURL(a.href), 4000);
-      }
-    }, "image/png");
+    await sharePicture(shot.canvas, { level: `${grove.standing.rung.name} · lv ${grove.standing.rung.level}`, name, file: `locus-${grove.standing.rung.key}.png`, title: `${grove.standing.rung.name} on locus` });
+    setSharing(false);
   };
 
   if (failed) return null;

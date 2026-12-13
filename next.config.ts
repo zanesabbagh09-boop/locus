@@ -19,9 +19,12 @@ const nextConfig: NextConfig = {
       { source: "/((?!embed/).*)", headers: [{ key: "X-Frame-Options", value: "SAMEORIGIN" }] },
     ];
   },
-  // The garden is a view of \locus now, not a page of its own.
+  // \locus has two tabs: the garden (/locus) and my locus (/locus?view=mine). Links to what it had before go to the
+  // tab that took its place, keeping whatever else was in the address (app/locus/LocusPage.tsx does the same in the
+  // browser, for a link followed inside the site).
   async redirects() {
-    return [{ source: "/garden", destination: "/locus?view=garden", permanent: false }];
+    const old = (view: string, to: string) => ({ source: "/locus", has: [{ type: "query" as const, key: "view", value: view }], destination: `/locus?view=${to}`, permanent: false });
+    return [{ source: "/garden", destination: "/locus", permanent: false }, old("yours", "mine"), old("plant", "garden"), old("river", "garden")];
   },
   partialPrefetching: true,
   // Crawlers that read a page's <head> as it arrives get the metadata there, not streamed in after it:

@@ -12,9 +12,16 @@ import { FIELDS, fieldColor, fieldFromSlug, fieldHex, fieldSlug } from "@/lib/fi
 import { dayInk } from "@/lib/locus/dayColor";
 import { useTheme } from "@/lib/useTheme";
 import { crestOf } from "@/lib/profile/crest";
-import type { LocusData } from "@/lib/locus/data";
+import { shareOf, type LocusData } from "@/lib/locus/data";
 import LoadError from "@/components/LoadError";
-import { buildLocus, colorize, COLOR_BY, FORM, KINDS, SHOWN_KINDS, LAYOUTS, PLACES, THREAD, type ColorBy, type Entity, type Kind, type Layout } from "@/lib/locus/build";
+import LevelLine from "@/components/LevelLine";
+import { buildLocus, colorize, COLOR_BY, FORM, KINDS, SHOWN_KINDS, PLACES, THREAD, type ColorBy, type Entity, type Kind } from "@/lib/locus/build";
+import { FORMS, isForm, type Form, type FormContext } from "@/lib/locus/forms";
+import { useForms } from "@/lib/locus/useForms";
+import { buildGrove, DEMO_ID, demoPerson } from "@/lib/locus/grove";
+import { MOODS, standingOf, streakOf, type Mood } from "@/lib/locus/levels";
+import { sharePicture } from "@/lib/locus/sharePicture";
+import { contributions, dayKey, loadActivity } from "@/lib/profile/activity";
 import { constellationName, constellationOf, pathBetween } from "@/lib/locus/graph";
 import { tourOf, type TourStop } from "@/lib/locus/tour";
 import { composePoster, saveCanvas } from "@/lib/locus/poster";
@@ -23,19 +30,18 @@ import { onPulse, type Pulse } from "@/lib/social/pulse";
 import { texToPlain } from "@/lib/tex/plain";
 import { useFieldColors } from "@/lib/fieldColors";
 import { useRouter, useSearchParams } from "next/navigation";
-import ViewSwitch from "./ViewSwitch";
-import GardenView from "./GardenView";
-import RiverView from "./RiverView";
-import YoursView from "./YoursView";
+import ViewSwitch, { type LocusTab } from "./ViewSwitch";
 import Rose from "@/components/Rose";
 import Waiting from "@/components/Waiting";
 
 // \locus: the locus of everything. One map with every public thing on the site in it, as points of light.
 // By default it's a single plant (lib/locus/build.ts says what each part is); the panel rearranges the same
-// points by field, by time or by person, recolors them, hides kinds of thing, and the strip along the bottom
-// plays the whole history back. Press any point to see what it is and what it's joined to. From there: its
-// constellation (everything it's joined to, lit and lined), or the shortest path to another thing. \tour
+// points into any of twelve forms (lib/locus/forms.ts), recolors them, hides kinds of thing, and the strip along
+// the bottom plays the whole history back. Press any point to see what it is and what it's joined to. From there:
+// its constellation (everything it's joined to, lit and lined), or the shortest path to another thing. \tour
 // walks round it; \print saves the view as a poster.
+// Two tabs, one view (LocusView): "the garden" is everyone's work, "my locus" (?view=mine) only yours (or, with
+// ?who=<id>, someone else's), whose plant is the one their level has grown (lib/locus/grove.ts).
 
 const clock = () => Date.now();
 const PANEL = "border border-rule bg-ink"; // (the map sits on the theme's background: black at night, white by day)
@@ -67,17 +73,25 @@ function pulseLine(p: Pulse, e: Entity | undefined): string {
   return e ? `a seminar is live, ${title}` : "a seminar is live";
 }
 
-// \locus, the plant view (the default). The page below picks it or the garden (GardenView) from ?view.
-function PlantView({ snapshot }: { snapshot: LocusData | null }) {
+// Both tabs. In development ?demo=<papers> fills it with made-up work (the garden: a made-up site; my locus: a
+// made-up person at that many papers, and ?mood=dormant|new|streak|trending one mood).
+function LocusView({ tab, snapshot }: { tab: LocusTab; snapshot: LocusData | null }) {
   const router = useRouter();
+  const address = useSearchParams();
+  const mineTab = tab === "mine";
+  const asked = mineTab ? address.get("who") : null; // my locus: someone else's
+  const moodAsked = process.env.NODE_ENV !== "production" && mineTab ? address.get("mood") : null;
   const day = useTheme() === "white";
   const dot = (color: string) => (day ? dayInk(color) : color); // the legend's dots, as the map draws them
   const [loaded, setLoaded] = useState<{ data: LocusData; at: number; detail: number; demo?: number; started?: number } | null>(null); // demo: made-up, in development (?demo=<papers>)
   const [born, setBorn] = useState<{ id: string; doc: string } | null>(null); // you've just published this (the editor sent you here: ?born=<the draft>)
   const [reading, setReading] = useState<string | null>(null); // a paper open in the panel at the side, by its id on the map
   const [failed, setFailed] = useState(false);
-  const [me, setMe] = useState<string | null>(null);
-  const [layout, setLayout] = useState<Layout>("plant");
+  const [me, setMe] = useState<string | null | undefined>(undefined); // (undefined: not known yet)
+  const [form, setForm] = useState<Form>("plant"); // the form asked for (the one shown: `layout`, below)
+  const [streak, setStreak] = useState(0); // my locus: days in a row they've written
+  const [settled, setSettled] = useState(false); // my locus: the flare of a new level is over
+  const [sharing, setSharing] = useState<"busy" | "done" | null>(null);
   const [colorBy, setColorBy] = useState<ColorBy>("field");
   const [hidden, setHidden] = useState<Set<string>>(new Set()); // kinds (and "thread", "form") switched off
   const [isolate, setIsolate] = useState<string | null>(null); // one field, picked in the legend
@@ -105,21 +119,22 @@ function PlantView({ snapshot }: { snapshot: LocusData | null }) {
     createClient()
       .auth.getSession()
       .then(({ data }) => !cancelled && setMe(data.session?.user.id ?? null))
-      .catch(() => {});
+      .catch(() => !cancelled && setMe(null));
     const detail = window.innerWidth < 720 ? 0.55 : 1; // a phone draws the plant's own shape with fewer points
     // /locus?demo=2000, in development only: the map filled with that many made-up papers (lib/locus/demo.ts), made
     // in memory, never read from or written to the database. In a production build NODE_ENV is fixed at
-    // "production", so this branch and the demo's code are left out of it altogether.
-    const asked = process.env.NODE_ENV !== "production" ? Number(new URLSearchParams(window.location.search).get("demo")) : 0;
-    if (process.env.NODE_ENV !== "production" && asked > 0) {
+    // "production", so this branch and the demo's code are left out of it altogether. (My locus: a made-up person
+    // with that many papers on a made-up site, lib/locus/grove.ts.)
+    const wanted = process.env.NODE_ENV !== "production" ? Number(new URLSearchParams(window.location.search).get("demo")) : 0;
+    if (process.env.NODE_ENV !== "production" && wanted > 0) {
       const started = performance.now();
       import("@/lib/locus/demo")
         .then(({ demoLocus }) => {
           if (cancelled) return;
           const at = clock();
-          const data = demoLocus(asked, at);
+          const data = mineTab ? demoPerson(wanted, at) : demoLocus(wanted, at);
           console.info(`[locus demo] made ${data.papers.length} papers, ${data.ideas.length} ideas in ${Math.round(performance.now() - started)} ms`);
-          setLoaded({ data, at, detail, demo: data.papers.length, started });
+          setLoaded({ data, at, detail, demo: mineTab ? Math.max(1, Math.min(400, Math.round(wanted))) : data.papers.length, started });
         })
         .catch(() => !cancelled && setFailed(true));
       return () => {
@@ -138,16 +153,112 @@ function PlantView({ snapshot }: { snapshot: LocusData | null }) {
       cancelled = true;
       cancelAnimationFrame(frame);
     };
-  }, [snapshot]);
+  }, [snapshot, mineTab]);
   const hues = useFieldColors(); // someone's own field colors: the plant is built again in them
-  const model = useMemo(() => (loaded ? buildLocus(loaded.data, loaded.at, { detail: loaded.detail }) : null), [loaded, hues]); // eslint-disable-line react-hooks/exhaustive-deps
-  const colors = useMemo(() => (model ? colorize(model, colorBy) : new Float32Array(0)), [model, colorBy]);
   const demo = process.env.NODE_ENV !== "production" ? (loaded?.demo ?? null) : null; // (a production build: always null, and the demo's code below is dropped)
+
+  // My locus: whose it is, their papers, and the plant their level has grown (lib/locus/grove.ts). The first time
+  // someone sees their own after it has gone up a level (the level they've seen is kept in this browser, under the
+  // same key their profile's plant uses), it flares, and a line offers a picture to share.
+  const person = !mineTab ? null : demo ? DEMO_ID : (asked ?? me ?? null);
+  const own = mineTab && (demo ? true : !!person && person === me);
+  const theirs = mineTab && !!person && !own;
+  const papersMine = useMemo(() => (mineTab && loaded && person ? loaded.data.papers.filter((p) => p.authorId === person) : []), [mineTab, loaded, person]);
+  const name = papersMine[0]?.authorName ?? "";
+  useEffect(() => {
+    if (!mineTab || !person || person !== me || demo) return;
+    let cancelled = false;
+    loadActivity(person, true, clock())
+      .then((a) => !cancelled && setStreak(streakOf(new Set([...a.days].filter(([, d]) => contributions(d) > 0 || d.drafting).map(([k]) => k)), clock(), dayKey)))
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [mineTab, person, me, demo]);
+  const levelOf = papersMine.length ? standingOf(papersMine.length).rung.level : 0;
+  const seenKey = `locus-level-seen:${person ?? ""}${demo ? `:${demo}` : ""}`;
+  const levelUp = useMemo(() => {
+    if (!levelOf || !own) return false;
+    try {
+      return levelOf > Number(localStorage.getItem(seenKey) ?? 0);
+    } catch {
+      return false;
+    }
+  }, [levelOf, own, seenKey]);
+  const flaring = !levelUp ? null : settled ? "done" : "pending";
+  const mood: Mood | "none" | null = MOODS.includes(moodAsked as Mood) ? (moodAsked as Mood) : demo ? "none" : null;
+  const grove = useMemo(
+    () => (mineTab && loaded && person ? buildGrove({ data: loaded.data, who: person, now: loaded.at, streak: demo ? (mood === "streak" ? 9 : 0) : streak, mood, phone: loaded.detail < 1, burst: levelUp }) : null),
+    [mineTab, loaded, person, demo, streak, mood, levelUp, hues], // eslint-disable-line react-hooks/exhaustive-deps
+  );
+  const model = useMemo(() => (mineTab ? (grove?.model ?? null) : loaded ? buildLocus(loaded.data, loaded.at, { detail: loaded.detail }) : null), [mineTab, grove, loaded, hues]); // eslint-disable-line react-hooks/exhaustive-deps
+  const colors = useMemo(() => (model ? colorize(model, colorBy) : new Float32Array(0)), [model, colorBy]);
+  useEffect(() => {
+    if (flaring !== "pending" || !grove) return;
+    try {
+      localStorage.setItem(seenKey, String(levelOf));
+    } catch {}
+    const go = window.setTimeout(() => map.current?.flare?.(), 700);
+    const after = window.setTimeout(() => setSettled(true), 3400);
+    return () => {
+      window.clearTimeout(go);
+      window.clearTimeout(after);
+    };
+  }, [flaring, grove, seenKey, levelOf]);
+  // Where their plant is seen from: from how high and deep it goes (a sprout is small, a plant with rings round it
+  // wide), leaving out the few points furthest off.
+  const home = useMemo(() => {
+    if (!grove) return null;
+    const { pos, count } = grove.model;
+    const ys: number[] = [];
+    for (let i = 0; i < count; i += 3) ys.push(pos.plant[i * 3 + 1]);
+    ys.sort((a, b) => a - b);
+    const low = ys[Math.floor(ys.length * 0.02)] ?? -1;
+    const high = (ys[ys.length - 1 - Math.floor(ys.length * 0.0005)] ?? 1) + (grove.moods.trending ? 1.6 : 0); // (room for the plume)
+    const lower = loaded && loaded.detail < 1 ? (high - low) * 0.12 : 0; // (on a narrow screen the words above take the top)
+    return { target: [0, (low + high) / 2 + 0.1 + lower, 0] as [number, number, number], dist: Math.max(4, (2.4 * (high - low)) / 2 / 0.66), pitch: 0.14 };
+  }, [grove, loaded]);
+
+  // The form: the one asked for, loaded if it's one of the eight that are (lib/locus/forms.ts). Each tab remembers
+  // the last one looked at, in this browser; a link that needs the plant gets the plant (a new paper's sparks climb
+  // its stem, the tour walks round it), and so does a level's flare.
+  const ctx = useMemo<FormContext | null>(() => (!loaded ? null : !mineTab ? { data: loaded.data, site: null, mine: false } : person ? { data: shareOf(loaded.data, person), site: loaded.data, mine: true } : null), [loaded, mineTab, person]);
+  const { layout, shapes, pending } = useForms(model, ctx, flaring === "pending" ? "plant" : form);
+  useEffect(() => {
+    const link = new URLSearchParams(window.location.search);
+    if (link.get("born") || link.get("tour")) return;
+    let kept: string | null = null;
+    try {
+      kept = localStorage.getItem(`locus-form:${tab}`);
+    } catch {}
+    if (!isForm(kept) || kept === "plant") return;
+    const frame = requestAnimationFrame(() => setForm(kept));
+    return () => cancelAnimationFrame(frame);
+  }, [tab]);
+  const choose = (key: Form) => {
+    setForm(key);
+    try {
+      localStorage.setItem(`locus-form:${tab}`, key);
+    } catch {}
+  };
+  const here = mineTab ? `/locus?view=mine${asked ? `&who=${encodeURIComponent(asked)}` : ""}&` : "/locus?"; // this tab's address, ready for more
   useEffect(() => {
     if (process.env.NODE_ENV === "production" || !model || !loaded?.started) return;
     const shown = requestAnimationFrame(() => console.info(`[locus demo] ${model.entities.length} things, ${model.count} points, on screen ${Math.round(performance.now() - (loaded.started ?? 0))} ms after asking`));
     return () => cancelAnimationFrame(shown);
   }, [model, loaded]);
+
+  const heading = !mineTab ? "the locus of everything." : theirs ? (name ? `${name}'s locus.` : "their locus.") : "my locus.";
+  const whose = !mineTab ? null : theirs ? name || "they" : "you"; // (the tour's words)
+  // the tab's name in the browser's own tab too (the page's metadata is the garden's: which tab this is is only known here)
+  useEffect(() => {
+    if (!mineTab) return;
+    const was = document.title;
+    document.title = `${heading.replace(/\.$/, "")} | locus`;
+    return () => {
+      document.title = was;
+    };
+  }, [mineTab, heading]);
 
   const pick = (i: number | null, fly = false) => {
     if (tour) return;
@@ -168,7 +279,7 @@ function PlantView({ snapshot }: { snapshot: LocusData | null }) {
     if (!model || opened.current) return; // (once: a map that's read again doesn't open the link again)
     const asked = new URLSearchParams(window.location.search);
     const find = (id: string | null) => (id ? model.entities.find((e) => e.id === id) : undefined);
-    const found = find(asked.get("at") ?? (asked.get("who") ? `person:${asked.get("who")}` : null));
+    const found = find(asked.get("at") ?? (!mineTab && asked.get("who") ? `person:${asked.get("who")}` : null));
     const [from, to] = [find(asked.get("from")), find(asked.get("to"))];
     const day = Date.parse(`${asked.get("on") ?? ""}T23:59:59`);
     const frame = requestAnimationFrame(() => {
@@ -182,12 +293,12 @@ function PlantView({ snapshot }: { snapshot: LocusData | null }) {
         setSelected(found.i);
         setFocus({ i: found.i, n: 1 });
         if (asked.get("stars")) setStarsOn(true);
-      } else if (asked.get("tour")) setTour({ stops: tourOf(model), at: 0 });
+      } else if (asked.get("tour")) setTour({ stops: tourOf(model, whose), at: 0 });
       const lit = fieldFromSlug(asked.get("field") ?? "");
       if (lit) setIsolate(lit); // ?field=mathematics: only that field's light
     });
     return () => cancelAnimationFrame(frame);
-  }, [model]);
+  }, [model]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Just published (the editor sends you here with ?at=paper:<id>&born=<draft>): pick the new paper out, and
   // send a few sparks up the stem to it. If the map was read a moment too soon to have it, read it again.
@@ -289,7 +400,7 @@ function PlantView({ snapshot }: { snapshot: LocusData | null }) {
   const endTour = useCallback(() => {
     setTour(null);
     map.current?.reset();
-  }, []);
+  }, [setTour]);
   useEffect(() => {
     if (!tour) return;
     const next = window.setTimeout(() => (tour.at + 1 < tour.stops.length ? setTour({ ...tour, at: tour.at + 1 }) : endTour()), STOP_FOR);
@@ -297,7 +408,7 @@ function PlantView({ snapshot }: { snapshot: LocusData | null }) {
   }, [tour, endTour]);
   const startTour = () => {
     if (!model) return;
-    setLayout("plant");
+    setForm("plant");
     setNow(1);
     setPlaying(false);
     setCapsule(false);
@@ -306,7 +417,7 @@ function PlantView({ snapshot }: { snapshot: LocusData | null }) {
     setSelected(null);
     setQuery("");
     setIsolate(null);
-    setTour({ stops: tourOf(model), at: 0 });
+    setTour({ stops: tourOf(model, whose), at: 0 });
   };
   useEffect(() => {
     const key = (e: KeyboardEvent) => {
@@ -335,7 +446,7 @@ function PlantView({ snapshot }: { snapshot: LocusData | null }) {
       setTicker((lines) => [...lines.slice(-3), line]);
       window.setTimeout(() => setTicker((lines) => lines.filter((l) => l.key !== line.key)), 9000);
     },
-    [],
+    [setTicker],
   );
   useEffect(() => {
     hear.current = (pulse) => {
@@ -358,7 +469,7 @@ function PlantView({ snapshot }: { snapshot: LocusData | null }) {
     return () => window.clearTimeout(later);
   }, [model, show]);
   const live = !!model;
-  useEffect(() => (live && FEATURES.pulses && !demo ? onPulse((pulse) => hear.current(pulse)) : undefined), [live, demo]); // (not in a demo: a pulse reads the real map again)
+  useEffect(() => (live && FEATURES.pulses && !demo && !mineTab ? onPulse((pulse) => hear.current(pulse)) : undefined), [live, demo, mineTab]); // (the garden only, and not in a demo: a pulse reads the real map again)
   // /locus?pulse=demo: what it looks like when people are making things, without waiting for anyone to.
   useEffect(() => {
     if (!model || !new URLSearchParams(window.location.search).get("pulse")) return;
@@ -398,7 +509,7 @@ function PlantView({ snapshot }: { snapshot: LocusData | null }) {
   const span: [number, number] = model ? model.span : [0, 1];
   const dayShown = span[0] + (span[1] - span[0]) * now;
   const copyDay = () => {
-    const link = `${window.location.origin}/locus?on=${isoDay(dayShown)}${picked ? `&at=${encodeURIComponent(picked.id)}` : ""}`;
+    const link = `${window.location.origin}${here}on=${isoDay(dayShown)}${picked ? `&at=${encodeURIComponent(picked.id)}` : ""}`;
     navigator.clipboard
       ?.writeText(link)
       .then(() => {
@@ -417,15 +528,22 @@ function PlantView({ snapshot }: { snapshot: LocusData | null }) {
       const people = model.counts.person;
       const made = model.entities.length - people;
       const poster = composePoster(shot.canvas, {
-        title: "the locus of everything.",
-        line: `${now >= 1 ? longDate(model.span[1]) : `as it was on ${longDate(dayShown)}`}, seen from az ${shot.az.toFixed(0)}°, el ${shot.el.toFixed(0)}°, ${LAYOUTS.find((l) => l.key === layout)?.label}`,
+        title: heading,
+        line: `${now >= 1 ? longDate(model.span[1]) : `as it was on ${longDate(dayShown)}`}, seen from az ${shot.az.toFixed(0)}°, el ${shot.el.toFixed(0)}°, ${FORMS.find((l) => l.key === layout)?.label}`,
         fields: FIELDS.map((f) => ({ name: f.toLowerCase(), color: fieldHex(f), count: fieldCounts[f] })),
         kinds: SHOWN_KINDS.filter((k) => model.counts[k.key] > 0 || k.key === "paper").map((k) => ({ label: k.label, color: k.color, count: model.counts[k.key] })),
-        foot: `${made.toLocaleString()} ${made === 1 ? "thing" : "things"} by ${people} ${people === 1 ? "person" : "people"}`,
+        foot: `${made.toLocaleString()} ${made === 1 ? "thing" : "things"}${mineTab ? (name ? ` by ${name}` : "") : ` by ${people} ${people === 1 ? "person" : "people"}`}`,
       });
       await saveCanvas(poster, `locus-${isoDay(now >= 1 ? model.span[1] : dayShown)}.png`);
     }
     setPrinting(false);
+  };
+  const share = async () => {
+    const shot = map.current?.poster(1080, 1920);
+    if (!shot || !grove || sharing) return;
+    setSharing("busy");
+    await sharePicture(shot.canvas, { level: `${grove.standing.rung.name} · lv ${grove.standing.rung.level}`, name, file: `locus-${grove.standing.rung.key}.png`, title: `${grove.standing.rung.name} on locus` });
+    setSharing(null);
   };
   const stop = tour ? tour.stops[tour.at] : null;
   const ends = model && chain ? { from: model.entities[chain.from], to: chain.to !== null ? model.entities[chain.to] : null } : null;
@@ -433,11 +551,21 @@ function PlantView({ snapshot }: { snapshot: LocusData | null }) {
   return (
     <main className="bg-ink text-paper">
       <SiteHeader active="locus" />
-      <section aria-label="The locus of everything" className="relative h-[calc(100dvh-4.1rem)] min-h-[520px] overflow-hidden lg:h-[100dvh]">
-        {model && <LocusMap ref={map} model={model} layout={layout} colors={colors} state={state} now={now} turning={turning} speed={speed} labels={words && !tour} selected={shown} focus={focus} onPick={(i) => pick(i)} overlay={overlay} pose={pose} />}
+      <section aria-label={mineTab ? "My locus" : "The locus of everything"} className="relative h-[calc(100dvh-4.1rem)] min-h-[520px] overflow-hidden lg:h-[100dvh]">
+        {model && <LocusMap ref={map} model={model} layout={layout} shapes={shapes} home={home} colors={colors} state={state} now={now} turning={turning} speed={speed} labels={words && !tour} selected={shown} focus={focus} onPick={(i) => pick(i)} overlay={overlay} pose={pose} />}
         {!model && (
-          <div className="absolute inset-0 flex items-center justify-center gap-3">
-            {failed ? (
+          <div className="absolute inset-0 flex items-center justify-center gap-3 px-6 text-center">
+            {mineTab && !failed && loaded && me === null && !person ? (
+              <p className="font-mono text-[13px] text-soft">
+                % sign in to see your locus.{" "}
+                <Link href="/locus" className="text-accent underline-offset-4 hover:underline">
+                  the garden
+                </Link>{" "}
+                has everyone&apos;s.
+              </p>
+            ) : mineTab && !failed && loaded && person ? (
+              <p className="font-mono text-[13px] text-soft">% nothing published yet: {theirs ? "their" : "your"} first paper plants the seed.</p>
+            ) : failed ? (
               <LoadError
                 what="the map"
                 onRetry={() => {
@@ -454,12 +582,17 @@ function PlantView({ snapshot }: { snapshot: LocusData | null }) {
 
         {/* what this is, and the search */}
         <div className={`pointer-events-none absolute left-4 top-4 max-w-[min(300px,calc(100%-2rem))] transition-opacity duration-500 sm:left-6 sm:top-5 ${tour ? "opacity-0" : ""}`}>
-          <h1 className="text-[24px] leading-[1.05] text-accent sm:text-[30px]">the locus of everything.</h1>
-          <p className="mt-2 hidden font-mono text-[11px] leading-5 text-muted xl:block">
-            % <i>locus</i>, n. the set of all points that satisfy a condition.
-            <br />% here: every point of light is something someone made on this site.
-          </p>
-          <ViewSwitch view="plant" className={`mt-3 ${tour ? "" : "pointer-events-auto"}`} />
+          <h1 className="text-[24px] leading-[1.05] text-accent sm:text-[30px]">{heading}</h1>
+          {mineTab ? (
+            <p className="mt-2 hidden font-mono text-[11px] leading-5 text-muted xl:block">% every point of light is something {theirs ? "they" : "you"} made.</p>
+          ) : (
+            <p className="mt-2 hidden font-mono text-[11px] leading-5 text-muted xl:block">
+              % <i>locus</i>, n. the set of all points that satisfy a condition.
+              <br />% here: every point of light is something someone made on this site.
+            </p>
+          )}
+          {mineTab && papersMine.length > 0 && <LevelLine papers={papersMine.length} fields={demo ? [] : papersMine.map((p) => p.field)} className={`mt-3 ${tour ? "" : "pointer-events-auto"}`} />}
+          <ViewSwitch tab={tab} className={`mt-3 ${tour ? "" : "pointer-events-auto"}`} />
           {process.env.NODE_ENV !== "production" && demo !== null && (
             <p className="mt-2 font-mono text-[11px] leading-5 text-hue-yellow">
               % demo: {demo.toLocaleString()} made-up papers, kept in memory and never saved.
@@ -497,7 +630,7 @@ function PlantView({ snapshot }: { snapshot: LocusData | null }) {
               </p>
             </div>
           )}
-          {model && things === 0 && <p className="mt-3 font-mono text-[12px] text-soft">% nothing has been made here yet. this is the form it will fill.</p>}
+          {model && things === 0 && !mineTab && <p className="mt-3 font-mono text-[12px] text-soft">% nothing has been made here yet. this is the form it will fill.</p>}
         </div>
 
         {/* a day in the past, opened from a link */}
@@ -524,6 +657,20 @@ function PlantView({ snapshot }: { snapshot: LocusData | null }) {
               back to the editor
             </Link>
             <button type="button" onClick={() => setBorn(null)} aria-label="Dismiss" className="px-1 text-muted hover:text-paper">
+              ✕
+            </button>
+          </p>
+        )}
+        {/* my locus: a new level, once its flare has settled */}
+        {mineTab && grove && flaring === "done" && sharing !== "done" && !tour && !capsule && (
+          <p className={`${PANEL} locus-pop absolute bottom-[6.6rem] left-1/2 flex max-w-[calc(100%-1.5rem)] -translate-x-1/2 items-center gap-x-4 whitespace-nowrap px-4 py-2 font-mono text-[12.5px] text-soft sm:bottom-auto sm:top-5`}>
+            <span className="text-accent">
+              {grove.standing.rung.name} · lv {grove.standing.rung.level}
+            </span>
+            <button type="button" onClick={share} disabled={sharing === "busy"} className="text-accent underline-offset-4 hover:underline">
+              {sharing === "busy" ? <Rose label="making the picture" /> : "\\share"}
+            </button>
+            <button type="button" onClick={() => setSharing("done")} aria-label="Dismiss" className="px-1 text-muted hover:text-paper">
               ✕
             </button>
           </p>
@@ -559,10 +706,11 @@ function PlantView({ snapshot }: { snapshot: LocusData | null }) {
                   </button>
                 </p>
                 <p className={`mt-3 ${HEAD}`}>form</p>
-                <div className="mt-1.5 flex flex-wrap gap-1.5">
-                  {LAYOUTS.map((l) => (
-                    <button key={l.key} type="button" title={l.what} aria-pressed={layout === l.key} onClick={() => setLayout(l.key)} className={chip(layout === l.key)}>
-                      {l.label}
+                <div className="mt-1.5 grid grid-cols-2 gap-1.5">
+                  {FORMS.map((f) => (
+                    <button key={f.key} type="button" title={f.what} aria-pressed={form === f.key} aria-busy={pending && form === f.key} onClick={() => choose(f.key)} className={`${chip(form === f.key)} truncate text-left`}>
+                      {f.label}
+                      {pending && form === f.key && <span className="ml-1 text-muted">…</span>}
                     </button>
                   ))}
                 </div>
@@ -595,7 +743,7 @@ function PlantView({ snapshot }: { snapshot: LocusData | null }) {
                   <button type="button" aria-pressed={words} onClick={() => setWords(!words)} className={chip(words)}>
                     words
                   </button>
-                  {me && (
+                  {me && !mineTab && (
                     <button type="button" aria-pressed={mine} onClick={() => (setMine(!mine), setSelected(null))} title="Light only what's yours" className={chip(mine)}>
                       mine
                     </button>
@@ -669,7 +817,7 @@ function PlantView({ snapshot }: { snapshot: LocusData | null }) {
                     setNow(Math.max(0, (new Date(picked.date).setHours(23, 59, 59) - span[0]) / (span[1] - span[0])));
                     setCapsule(true);
                     setPlaying(false);
-                    window.history.replaceState(null, "", `/locus?on=${isoDay(picked.date)}&at=${encodeURIComponent(picked.id)}`);
+                    window.history.replaceState(null, "", `${here}on=${isoDay(picked.date)}&at=${encodeURIComponent(picked.id)}`);
                   }}
                   className={QUIET}
                   title="The whole map as it was the day this was made"
@@ -732,7 +880,7 @@ function PlantView({ snapshot }: { snapshot: LocusData | null }) {
                     type="button"
                     onClick={() =>
                       navigator.clipboard
-                        ?.writeText(`${window.location.origin}/locus?from=${encodeURIComponent(ends.from.id)}&to=${encodeURIComponent(ends.to?.id ?? "")}`)
+                        ?.writeText(`${window.location.origin}${here}from=${encodeURIComponent(ends.from.id)}&to=${encodeURIComponent(ends.to?.id ?? "")}`)
                         .then(() => (setCopied(true), window.setTimeout(() => setCopied(false), 1800)))
                         .catch(() => {})
                     }
@@ -863,9 +1011,20 @@ function PlantView({ snapshot }: { snapshot: LocusData | null }) {
   );
 }
 
-// /locus shows the plant; /locus?view=garden the garden and /locus?view=river the river. (Read from the address, so
-// links between them, and Back, just work.)
+// /locus is the garden (everyone's work); /locus?view=mine is my locus. (Read from the address, so links between
+// them, and Back, just work.) Addresses from before there were two tabs go to the one that took their place:
+// ?view=yours to my locus, ?view=plant and ?view=river to the garden (next.config.ts sends them on before the page
+// is made; this catches one that got here anyway).
 export default function LocusPage({ snapshot }: { snapshot: LocusData | null }) {
   const view = useSearchParams().get("view");
-  return view === "garden" ? <GardenView snapshot={snapshot} /> : view === "river" ? <RiverView /> : view === "yours" ? <YoursView /> : <PlantView snapshot={snapshot} />;
+  const router = useRouter();
+  const tab: LocusTab = view === "mine" || view === "yours" ? "mine" : "garden";
+  useEffect(() => {
+    if (view !== "yours" && view !== "plant" && view !== "river") return;
+    const rest = new URLSearchParams(window.location.search);
+    if (view === "yours") rest.set("view", "mine");
+    else rest.delete("view");
+    router.replace(`/locus${rest.size ? `?${rest}` : ""}`);
+  }, [view, router]);
+  return <LocusView key={tab} tab={tab} snapshot={snapshot} />;
 }

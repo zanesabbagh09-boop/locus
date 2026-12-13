@@ -152,7 +152,7 @@ function plantTogether(models: LocusModel[]): LocusModel {
   return { ...models[n - 1], entities, count, pos: same(pos), size, alpha, born, spin, only, owner, owner2, kindOf, base, move, span, labels: { ...same([]), plant: labels }, counts };
 }
 
-// ?demo=<papers> (development only, on a profile and on /locus?view=yours): a made-up person with that many papers
+// ?demo=<papers> (development only, on a profile and on /locus?view=mine): a made-up person with that many papers
 // on a made-up site, so every level can be looked at. Nothing is read from or written to the database.
 export const DEMO_ID = "00000000-0000-4000-8000-00000000d3e0";
 export function demoPerson(papers: number, now: number): LocusData {

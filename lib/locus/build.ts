@@ -5,7 +5,8 @@
 // Threads join what's joined: an idea to the paper it builds on, a journal to what it accepted, a paper to
 // the papers it cites; a reading list is a vine from paper to paper. A settled problem's bulb opens into a small
 // flower. The plant has seasons: it's in bloom in a busy week, and droops and greys when nothing has been made
-// for a long while. The same points have three other arrangements (by field, by time, by person).
+// for a long while. The same points have three other arrangements (by field, by time, by person), and eight more
+// forms that load when they're picked (lib/locus/forms.ts).
 // Everything here is worked out from ids and dates, so the map is the same on every visit until something new
 // is made. The faint dust is the plant's form; every brighter point belongs to something someone made.
 import { FIELDS, fieldHex } from "@/lib/fields";
@@ -24,12 +25,7 @@ export type V3 = [number, number, number];
 export type V4 = [number, number, number, number];
 const STILL: V4 = [0, 0, 0, 0];
 export type Layout = "plant" | "fields" | "time" | "people";
-export const LAYOUTS: { key: Layout; label: string; what: string }[] = [
-  { key: "plant", label: "the plant", what: "everything as one flower: petals, heart, stem, roots" },
-  { key: "fields", label: "by field", what: "eight spheres, one for each field" },
-  { key: "time", label: "by time", what: "a dial: around it is time, each ring a kind of thing" },
-  { key: "people", label: "by person", what: "each person, with their work around them" },
-];
+// (Their names, and the eight forms that aren't built here: lib/locus/forms.ts.)
 export type Kind = "paper" | "theorem" | "idea" | "problem" | "journal" | "person" | "report" | "note" | "sitting" | "list";
 // Kinds are told apart by where they sit on the plant (petals, roots, thorns…) and by a step of gold or gray.
 // The eight Solarized hues are kept for fields only (DESIGN.md, the Field Hue Rule), so "color by kind" never

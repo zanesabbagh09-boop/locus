@@ -2,13 +2,16 @@
 
 import { useMemo, useState } from "react";
 import LocusMap from "@/components/LocusMap";
-import { buildLocus, colorize, FORM, THREAD, type Layout } from "@/lib/locus/build";
+import { buildLocus, colorize, FORM, THREAD } from "@/lib/locus/build";
+import type { Form, FormContext } from "@/lib/locus/forms";
+import { useForms } from "@/lib/locus/useForms";
 import type { LocusSample } from "@/lib/locus/demo";
 import { useFieldColors } from "@/lib/fieldColors";
 import { fieldColor } from "@/lib/fields";
 
 // The about page's sample, drawn by the map of everything itself (components/LocusMap.tsx, built by lib/locus/build.ts
-// as on \locus): the plant, or the same points by field, by time or by person. Only what had been made by
+// as on \locus), in whichever form is asked for (lib/locus/forms.ts: the model's own four at once, the other eight
+// loaded when they're first picked, the points travelling from one to the next). Only what had been made by
 // `sample.until` is lit. Embedded, so a plain scroll still scrolls the page; drag turns it, a pinch zooms, and pressing
 // a point names it here, lit with what it's joined to, as on \locus.
 // The words on the map (fields with their counts, the parts of the plant) are the whole sample's, so they show once
@@ -16,12 +19,14 @@ import { fieldColor } from "@/lib/fields";
 
 const date = (ms: number) => new Date(ms).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" }).toLowerCase();
 
-export default function GrowMap({ sample, layout }: { sample: LocusSample; layout: Layout }) {
+export default function GrowMap({ sample, form }: { sample: LocusSample; form: Form }) {
   const hues = useFieldColors(); // someone's own field colors: built again in them
   const [detail] = useState(() => (typeof window !== "undefined" && window.innerWidth < 720 ? 0.55 : 1)); // (a phone draws the plant's shape with fewer points, as on \locus)
   const { data, at, until } = sample;
   const model = useMemo(() => buildLocus(data, at, { detail }), [data, at, detail, hues]); // eslint-disable-line react-hooks/exhaustive-deps
   const colors = useMemo(() => colorize(model, "field"), [model]);
+  const ctx = useMemo<FormContext>(() => ({ data, site: null, mine: false }), [data]);
+  const { layout, shapes } = useForms(model, ctx, form);
   const [picked, setPicked] = useState<number | null>(null);
   const now = Math.min(1, Math.max(0, (until - model.span[0]) / Math.max(1, model.span[1] - model.span[0])));
   const thing = picked !== null && model.entities[picked] && model.entities[picked].date <= until ? model.entities[picked] : null; // (scrubbed back to before it: let go)
@@ -43,7 +48,7 @@ export default function GrowMap({ sample, layout }: { sample: LocusSample; layou
 
   return (
     <>
-      <LocusMap model={model} layout={layout} colors={colors} state={state} now={now} turning speed={1} labels={now >= 1} selected={shown} focus={null} onPick={setPicked} mode="embed" />
+      <LocusMap model={model} layout={layout} shapes={shapes} colors={colors} state={state} now={now} turning speed={1} labels={now >= 1} selected={shown} focus={null} onPick={setPicked} mode="embed" />
       {thing && (
         <aside aria-label="What's picked" className="absolute left-3 right-3 top-3 border border-rule bg-ink px-4 py-3 sm:left-auto sm:w-[300px]">
           <p className="flex items-center justify-between gap-3 font-mono text-[11px] text-muted">
