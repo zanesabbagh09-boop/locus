@@ -4,6 +4,7 @@ import { setTheme, THEME_NAME, useTheme } from "@/lib/useTheme";
 
 // Switches the site between night (black) and day (white), and remembers the choice. Until it's pressed, the
 // visitor's system setting decides. The icon is where it takes you: the sun to day, the moon to night.
+// A solid square, like the bell beside it in the top bar.
 export default function ThemeToggle() {
   const theme = useTheme();
   const next = theme === "white" ? "black" : "white";
@@ -13,7 +14,7 @@ export default function ThemeToggle() {
       onClick={() => setTheme(next)}
       title={`switch to ${THEME_NAME[next]}`}
       aria-label={`theme: ${THEME_NAME[theme]}. switch to ${THEME_NAME[next]}`}
-      className="flex h-10 w-10 items-center justify-center border border-rule text-accent transition-colors hover:border-accent"
+      className="locus-square"
     >
       {next === "white" ? (
         // Sun: to day

@@ -2,7 +2,7 @@
 
 import { useEffect, useImperativeHandle, useMemo, useRef, useState, type Ref } from "react";
 import { FORM, sapRoute, type Layout, type LocusModel, type V3 } from "@/lib/locus/build";
-import { isLayout, type Form, type FormShape, type NewForm } from "@/lib/locus/forms";
+import { isLayout, type FieldForm, type Form, type FormShape, type NewForm } from "@/lib/locus/forms";
 import { dayInk, dayText } from "@/lib/locus/dayColor";
 import { isDay, useTheme } from "@/lib/useTheme";
 
@@ -17,6 +17,12 @@ import { isDay, useTheme } from "@/lib/useTheme";
 // Besides the four arrangements the model is built with, it takes any other form (lib/locus/forms.ts): a FormShape
 // says where each point goes, how it looks and moves there, and what color the dust is; the points travel to it the
 // same way. Each point carries where it's coming from and going to (place, look, motion, color), mixed in the shader.
+// "field" is the dot kit's cloud (components/dots/Field.tsx): seen flat from the front, it doesn't turn or zoom and
+// leaves the page's scrolling alone; it leans a little toward the pointer, the dust near the pointer stirs, and a
+// few points (and the one pointed at) are named at the end of a thin leader line.
+type Shown = Form | FieldForm; // what the map can be asked to show
+export type LocusCallout = { i: number; text: string }; // a point named at the end of a leader line
+const CALLOUTS = 8; // at most this many, besides the one pointed at
 
 const FOCAL = 2.4;
 type Camera = { target: V3; dist: number; pitch: number };
@@ -38,6 +44,7 @@ attribute vec4 aMoveFrom, aMoveTo; // how a point moves there (a person's plant:
 uniform vec2 uYaw, uPitch;
 uniform vec3 uTarget;
 uniform float uDist, uAspect, uFocal, uPoint, uMix, uNow, uSpinFrom, uSpinTo, uPlantFrom, uPlantTo, uGain, uDay, uTime, uFlare, uBurst;
+uniform vec3 uCursor; // the pointer, where the picture is drawn (-1…1), and how much it stirs the points near it (0: not at all)
 varying vec3 vColor;
 varying float vAlpha;
 vec3 round(vec3 p, float a) { float c = cos(a), s = sin(a); return vec3(c * p.x + s * p.z, p.y, c * p.z - s * p.x); }
@@ -106,9 +113,14 @@ void main() {
   float fresh = uNow < 0.9995 ? smoothstep(0.05, 0.0, uNow - look.z) : 0.0;
   // dust that is only the plant's shape is there in the plant, and nowhere else
   float here = mix(max(uPlantFrom, 1.0 - aAux.y), max(uPlantTo, 1.0 - aAux.y), m);
-  gl_Position = here * alive * aState < 0.004 || look.y < 0.002 ? vec4(2.0, 2.0, 2.0, 1.0) : vec4(r.x * s / uAspect, r.y * s, 0.0, 1.0);
-  gl_PointSize = max(1.0, look.x * mix(swell, swellTo, m) * uPoint * s * (1.0 + 1.6 * fresh) * mix(1.0, 1.2, uDay)); // day: a little bigger
-  vAlpha = uGain * look.y * aState * alive * here * mix(1.0, 0.45, smoothstep(uDist - 1.0, uDist + 3.5, z)) * (1.0 + 1.2 * fresh) * lit;
+  // Near the pointer (a field): the drifting dust is pushed a little away from it, and everything there swells and brightens.
+  vec2 clip = vec2(r.x * s / uAspect, r.y * s);
+  vec2 away = (clip - uCursor.xy) * vec2(uAspect, 1.0);
+  float near = uCursor.z * exp(-dot(away, away) * 22.0);
+  clip += normalize(away + vec2(1e-5)) * near * 0.04 * step(8.5, aMoveTo.w) / vec2(uAspect, 1.0);
+  gl_Position = here * alive * aState < 0.004 || look.y < 0.002 ? vec4(2.0, 2.0, 2.0, 1.0) : vec4(clip, 0.0, 1.0);
+  gl_PointSize = max(1.0, look.x * mix(swell, swellTo, m) * uPoint * s * (1.0 + 1.6 * fresh) * mix(1.0, 1.2, uDay) * (1.0 + 0.7 * near)); // day: a little bigger
+  vAlpha = uGain * look.y * aState * alive * here * mix(1.0, 0.45, smoothstep(uDist - 1.0, uDist + 3.5, z)) * (1.0 + 1.2 * fresh) * lit * (1.0 + 1.1 * near);
   vAlpha = mix(vAlpha, min(1.0, vAlpha * 1.6), uDay); // …and more opaque: on white nothing adds up to bright
   // Day: ink on paper, not light. Each color deepened and capped in lightness (lib/locus/dayColor.ts does the same
   // sums), so the light stem, roots and dust come out dark and the field hues keep their color.
@@ -161,11 +173,16 @@ export default function LocusMap({
   overlay,
   pose,
   mode = "full",
+  callouts = null,
+  hot = null,
+  onHover,
+  keepOut = null,
+  label,
   ref,
 }: {
   model: LocusModel;
-  layout: Form;
-  shapes?: Partial<Record<NewForm, FormShape>> | null; // the forms beyond the model's own four, as far as they're worked out (a form with no shape yet isn't gone to)
+  layout: Shown;
+  shapes?: Partial<Record<NewForm | FieldForm, FormShape>> | null; // the forms beyond the model's own four, as far as they're worked out (a form with no shape yet isn't gone to)
   home?: Camera | null; // where the plant is seen from, when it isn't the site's (a person's own, which may be a sprout or a grove)
   colors: Float32Array;
   state: Float32Array; // each point's brightness right now (0: hidden, 1: as built), from the filters and what's picked
@@ -178,7 +195,12 @@ export default function LocusMap({
   onPick: (i: number | null) => void;
   overlay?: LocusOverlay | null;
   pose?: LocusPose | null;
-  mode?: "full" | "embed" | "still";
+  mode?: "full" | "embed" | "still" | "field";
+  callouts?: LocusCallout[] | null; // a field: points named at the end of a leader line
+  hot?: number | null; // a field: the thing lit from outside (its row in a list is pointed at)
+  onHover?: (i: number | null) => void; // a field: the thing under the pointer, as it changes
+  keepOut?: [number, number, number, number] | null; // a field: where no name may be put (x0, y0, x1, y1 as parts of the frame: a headline lies there)
+  label?: string; // what the picture is, for a screen reader (the map of everything, unless said)
   ref?: Ref<LocusHandle>;
 }) {
   const day = useTheme() === "white"; // (the words on the map; the canvases ask isDay() as they draw)
@@ -187,22 +209,23 @@ export default function LocusMap({
   const flat = useRef<HTMLCanvasElement>(null);
   const words = useRef<HTMLDivElement>(null);
   const tip = useRef<HTMLDivElement>(null);
+  const calls = useRef<HTMLDivElement>(null);
   const ring = useRef<HTMLSpanElement>(null);
   const readout = useRef<HTMLSpanElement>(null);
   const [failed, setFailed] = useState(false);
   const [generation, setGeneration] = useState(0); // goes up when the drawing has to be set up again, on a fresh canvas
   const tries = useRef(0);
-  const live = useRef({ layout, now, turning, speed, labels, selected, onPick, overlay, shapes, home, colors });
+  const live = useRef({ layout, now, turning, speed, labels, selected, onPick, overlay, shapes, home, colors, callouts, hot, onHover, keepOut });
   useEffect(() => {
-    live.current = { layout, now, turning, speed, labels, selected, onPick, overlay, shapes, home, colors };
+    live.current = { layout, now, turning, speed, labels, selected, onPick, overlay, shapes, home, colors, callouts, hot, onHover, keepOut };
   });
   // A form's shape, if it has one that fits this model (a built-in arrangement has none: the model holds it).
-  const fit = (form: Form, from: typeof shapes): FormShape | null => {
+  const fit = (form: Shown, from: typeof shapes): FormShape | null => {
     const shape = isLayout(form) ? null : (from?.[form] ?? null);
     return shape && shape.pos.length === model.count * 3 && shape.at.length === model.entities.length * 3 ? shape : null;
   };
-  const shapeFor = (form: Form) => fit(form, live.current.shapes); // (as the drawing loop and the effects ask: whatever was last given)
-  const known = (form: Form): Form => (isLayout(form) || shapeFor(form) ? form : "plant");
+  const shapeFor = (form: Shown) => fit(form, live.current.shapes); // (as the drawing loop and the effects ask: whatever was last given)
+  const known = (form: Shown): Shown => (isLayout(form) || shapeFor(form) ? form : "plant");
   // Each point's size, alpha and birth, as the model has them; and nothing moving.
   const plain = useMemo(() => {
     const look = new Float32Array(model.count * 3);
@@ -218,7 +241,7 @@ export default function LocusMap({
   }, [model]);
   const tinted = useRef<{ colors: Float32Array; tint: Float32Array; out: Float32Array } | null>(null);
   // What the buffers are given for an arrangement.
-  const partsOf = (form: Form) => {
+  const partsOf = (form: Shown) => {
     const shape = shapeFor(form);
     const base = plain;
     const colorsNow = live.current.colors.length === model.count * 3 ? live.current.colors : model.base;
@@ -240,17 +263,17 @@ export default function LocusMap({
       color,
     };
   };
-  const cameraOf = (form: Form): Camera => shapeFor(form)?.camera ?? CAMERA[isLayout(form) ? form : "plant"];
-  const wideOf = (form: Form) => shapeFor(form)?.wide ?? WIDE[isLayout(form) ? form : "plant"];
-  const labelsOf = (form: Form, from: typeof shapes) => fit(form, from)?.labels ?? model.labels[isLayout(form) ? form : "plant"];
+  const cameraOf = (form: Shown): Camera => shapeFor(form)?.camera ?? CAMERA[isLayout(form) ? form : "plant"];
+  const wideOf = (form: Shown) => shapeFor(form)?.wide ?? WIDE[isLayout(form) ? form : "plant"];
+  const labelsOf = (form: Shown, from: typeof shapes) => fit(form, from)?.labels ?? model.labels[isLayout(form) ? form : "plant"];
   // What the drawing loop shares with the effects below.
   const gl = useRef<{ context: WebGLRenderingContext; buffers: Record<string, WebGLBuffer>; set: (name: string, data: Float32Array) => void } | null>(null);
-  const cam = useRef({ yaw: 0.6, pitch: CAMERA.plant.pitch, dist: CAMERA.plant.dist, target: [...CAMERA.plant.target] as V3, pitchTo: CAMERA.plant.pitch, distTo: CAMERA.plant.dist, targetTo: [...CAMERA.plant.target] as V3, follow: -1 });
-  const morph = useRef<{ from: Form; to: Form; mix: number }>({ from: isLayout(layout) ? layout : "plant", to: isLayout(layout) ? layout : "plant", mix: 1 }); // (it opens on a built-in arrangement as it is; a form is travelled to from the plant, once its shape is here)
+  const cam = useRef({ yaw: mode === "field" ? 0 : 0.6, pitch: CAMERA.plant.pitch, dist: CAMERA.plant.dist, target: [...CAMERA.plant.target] as V3, pitchTo: CAMERA.plant.pitch, distTo: CAMERA.plant.dist, targetTo: [...CAMERA.plant.target] as V3, follow: -1 });
+  const morph = useRef<{ from: Shown; to: Shown; mix: number }>({ from: isLayout(layout) ? layout : "plant", to: isLayout(layout) ? layout : "plant", mix: 1 }); // (it opens on a built-in arrangement as it is; a form is travelled to from the plant, once its shape is here)
   const shape = useRef({ wide: 1.3, settled: false }); // the frame's width over its height; whether the first view has been set
   // Where an arrangement is seen from: far enough back that all of it fits this frame. (A person's own plant: the
   // view it asks for, stood back by as much as the site's plant would be.)
-  const homeOf = (which: Form): Camera => {
+  const homeOf = (which: Shown): Camera => {
     const camera = cameraOf(which);
     const back = Math.max(1, (wideOf(which) * FOCAL) / shape.current.wide / camera.dist);
     const own = which === "plant" ? live.current.home : null;
@@ -325,17 +348,18 @@ export default function LocusMap({
     set("state", new Float32Array(model.count).fill(1));
     gl.current = { context, buffers, set };
     const uniform = (name: string) => context.getUniformLocation(program, name);
-    const U = Object.fromEntries(["uYaw", "uPitch", "uTarget", "uDist", "uAspect", "uFocal", "uPoint", "uMix", "uNow", "uSpinFrom", "uSpinTo", "uPlantFrom", "uPlantTo", "uGain", "uDay", "uTime", "uFlare", "uBurst"].map((n) => [n, uniform(n)]));
+    const U = Object.fromEntries(["uYaw", "uPitch", "uTarget", "uDist", "uAspect", "uFocal", "uPoint", "uMix", "uNow", "uSpinFrom", "uSpinTo", "uPlantFrom", "uPlantTo", "uGain", "uDay", "uTime", "uFlare", "uBurst", "uCursor"].map((n) => [n, uniform(n)]));
     context.disable(context.DEPTH_TEST);
     context.enable(context.BLEND);
     // Night: light adds up (ONE, ONE). Day: ink lies over ink (premultiplied "over"). Set on every paint (paint()).
     context.clearColor(0, 0, 0, 0);
 
-    const small = mode !== "full";
+    const small = mode === "embed" || mode === "still"; // a small map: every other frame
+    const field = mode === "field";
     let size = { w: 1, h: 1, dpr: 1 };
     const pen = flat.current?.getContext("2d") ?? null;
     const fit = () => {
-      const dpr = Math.min(small ? 1.5 : 2, window.devicePixelRatio || 1);
+      const dpr = Math.min(mode === "full" ? 2 : 1.5, window.devicePixelRatio || 1);
       size = { w: Math.max(1, box.clientWidth), h: Math.max(1, box.clientHeight), dpr };
       el.width = Math.round(size.w * dpr);
       el.height = Math.round(size.h * dpr);
@@ -374,7 +398,7 @@ export default function LocusMap({
     const flareOf = (t: number) => (t > 3.6 ? 0 : t < 0.5 ? ease(t / 0.5) : 1 - ease(Math.min(1, (t - 0.5) / 3.1)));
     // Where each thing is in an arrangement, three numbers a thing (the model's own four are gathered once).
     const gathered = new Map<Layout, Float32Array>();
-    const spots = (form: Form): Float32Array => {
+    const spots = (form: Shown): Float32Array => {
       const made = shapeFor(form);
       if (made) return made.at;
       const which = isLayout(form) ? form : "plant";
@@ -447,7 +471,7 @@ export default function LocusMap({
       return best;
     };
     const down = (e: PointerEvent) => {
-      el.setPointerCapture(e.pointerId);
+      if (!field) el.setPointerCapture(e.pointerId); // (a field is never dragged: a finger on it scrolls the page)
       fingers.set(e.pointerId, local(e));
       moved = 0;
       pinch = 0;
@@ -455,7 +479,11 @@ export default function LocusMap({
     const move = (e: PointerEvent) => {
       const at = local(e);
       const was = fingers.get(e.pointerId);
-      if (!was) return void (over = at);
+      if (!was || field) {
+        if (was) moved += Math.abs(at.x - was.x) + Math.abs(at.y - was.y);
+        if (was) fingers.set(e.pointerId, at);
+        return void (over = e.pointerType === "touch" ? null : at);
+      }
       fingers.set(e.pointerId, at);
       if (fingers.size === 2) {
         const [a, b] = [...fingers.values()];
@@ -484,14 +512,19 @@ export default function LocusMap({
       c.distTo = Math.min(FAR, Math.max(1.3, c.distTo * Math.exp(e.deltaY * 0.0012)));
     };
     const leave = () => (over = null);
+    // (a press the browser took over, to scroll: let go of it without picking anything)
+    const cancel = (e: PointerEvent) => {
+      if (!field) return up(e);
+      fingers.delete(e.pointerId);
+    };
     if (mode !== "still") {
       el.addEventListener("pointerdown", down);
       el.addEventListener("pointermove", move);
       el.addEventListener("pointerup", up);
-      el.addEventListener("pointercancel", up);
+      el.addEventListener("pointercancel", cancel);
       el.addEventListener("pointerleave", leave);
     }
-    if (mode !== "still") el.addEventListener("wheel", wheel, { passive: false });
+    if (mode !== "still" && !field) el.addEventListener("wheel", wheel, { passive: false });
     // If the graphics card drops the picture, start again on a fresh canvas.
     let dropped = 0;
     const lost = (e: Event) => {
@@ -500,6 +533,8 @@ export default function LocusMap({
     };
     el.addEventListener("webglcontextlost", lost);
 
+    // The pointer over a field: where it is in the picture, and how strongly the points there answer (eased in and out).
+    const stir = { x: 0, y: 0, k: 0 };
     // One picture of the points: on the screen, or (for a poster) into a picture of another size.
     const paint = (height: number, aspect: number) => {
       const m = morph.current;
@@ -515,10 +550,12 @@ export default function LocusMap({
       context.uniform1f(U.uDist, c.dist);
       context.uniform1f(U.uAspect, aspect);
       context.uniform1f(U.uFocal, FOCAL);
-      context.uniform1f(U.uPoint, height * 0.0034);
+      // (a field is often a wide, low band: its points are sized by its width too, so they don't shrink with it)
+      context.uniform1f(U.uPoint, (field ? Math.max(height, height * aspect * 0.42) : height) * 0.0034);
+      context.uniform3f(U.uCursor, stir.x, stir.y, field ? stir.k : 0);
       // a small picture crowds the same points into less room: each gives less light, so it doesn't wash out white
       // (on white nothing washes out, so day doesn't need to give less)
-      context.uniform1f(U.uGain, day ? 1 : Math.min(1, Math.max(0.22, height / size.dpr / 640)));
+      context.uniform1f(U.uGain, day || field ? 1 : Math.min(1, Math.max(0.22, height / size.dpr / 640)));
       context.uniform1f(U.uMix, m.mix);
       context.uniform1f(U.uNow, shown >= 1 ? 2 : shown);
       context.uniform1f(U.uSpinFrom, m.from === "plant" ? clock : 0);
@@ -620,8 +657,20 @@ export default function LocusMap({
       const m = morph.current;
       if (m.mix < 1) m.mix = Math.min(1, m.mix + dt / 1.7);
       if (now2.turning && !still && fingers.size === 0) c.yaw += dt * 0.11 * now2.speed;
+      if (field) {
+        // it leans a little toward the pointer, and the points near the pointer stir
+        const lean = over && !still ? { x: over.x / size.w - 0.5, y: over.y / size.h - 0.5 } : { x: 0, y: 0 };
+        const slow = 1 - Math.exp(-dt * 2.2);
+        c.yaw += (lean.x * 0.14 - c.yaw) * slow;
+        c.pitchTo = lean.y * 0.07;
+        if (over) {
+          stir.x = (over.x / size.w) * 2 - 1;
+          stir.y = 1 - (over.y / size.h) * 2;
+        }
+        stir.k += ((over && !still ? 1 : 0) - stir.k) * (1 - Math.exp(-dt * 5)); // (reduced motion: the pointer names a dot, but stirs nothing)
+      }
       if (c.follow >= 0 && model.entities[c.follow]) c.targetTo = place(c.follow);
-      const k = 1 - Math.exp(-dt * 4.5);
+      const k = still && field ? 1 : 1 - Math.exp(-dt * 4.5); // (a field with reduced motion: the view is simply at its new place)
       c.pitch += (c.pitchTo - c.pitch) * k;
       c.dist += (c.distTo - c.dist) * k;
       for (let i = 0; i < 3; i++) c.target[i] += (c.targetTo[i] - c.target[i]) * k;
@@ -632,7 +681,7 @@ export default function LocusMap({
       // the flat canvas: lines between things, numbered stops, "you are here", sparks
       const o = now2.overlay;
       const busy = !!(o?.lines?.length || o?.stops?.length || (o?.here ?? null) !== null || o?.hereAt || sparks.length);
-      if (pen && (busy || inked)) {
+      if (pen && (busy || inked || field)) {
         pen.setTransform(size.dpr, 0, 0, size.dpr, 0, 0);
         pen.clearRect(0, 0, size.w, size.h);
         inked = busy;
@@ -780,7 +829,7 @@ export default function LocusMap({
         const placed: typeof placing = [];
         for (const word of placing) {
           const clear = placed.every((other) => Math.abs(word.x - other.x) > (word.w + other.w) / 2 || Math.abs(word.y - other.y) > 15);
-          word.span.style.opacity = clear ? String(Math.min(1, Math.max(word.small ? 0.3 : isDay() ? 0.85 : 0.6, 1.5 - word.depth / (c.dist + 2)))) : "0"; // (day: a faded hue on white stops reading)
+          word.span.style.opacity = !clear ? "0" : field ? "1" : String(Math.min(1, Math.max(word.small ? 0.3 : isDay() ? 0.85 : 0.6, 1.5 - word.depth / (c.dist + 2)))); // (day: a faded hue on white stops reading)
           if (clear) placed.push(word);
         }
       }
@@ -794,8 +843,72 @@ export default function LocusMap({
         }
       }
       if (mode === "still") return;
+      const pointed = hovered;
       if (over && fingers.size === 0 && ticks % 3 === 0) hovered = nearest(over);
       if (!over) hovered = -1;
+      if (field) {
+        if (hovered !== pointed) now2.onHover?.(hovered < 0 ? null : hovered);
+        // The names: a thin line from a point to its name. The one pointed at (here, or from its row in the list)
+        // first, then the others wherever there's room: not on each other, not on the headline, not off the edge.
+        const spans = calls.current?.children;
+        if (pen && spans) {
+          const ink = isDay() ? "0,0,0" : "255,255,255";
+          const out = now2.keepOut;
+          const taken: number[][] = [];
+          const name = (slot: number, i: number, text: string, strong: boolean) => {
+            const span = spans[slot] as HTMLElement | undefined;
+            if (!span) return;
+            const hide = () => void (span.style.opacity = "0");
+            if (i < 0 || !model.entities[i] || (!strong && (lit.current[i] < 0.5 || m.mix < 0.9))) return hide();
+            const [x, y, depth] = project(place(i));
+            if (depth < 0.3) return hide();
+            const side = x > size.w * 0.68 ? -1 : 1;
+            const reach = strong ? 30 : 20 + ((i * 7) % 4) * 11;
+            const [ex, ey] = [x + side * reach, y - reach * 0.62];
+            const w = Math.min(300, text.length * 6.75) + 6;
+            const lx = side > 0 ? ex + 8 : ex - 8 - w;
+            const box = [lx - 4, ey - 11, lx + w + 4, ey + 11];
+            if (!strong) {
+              const hits = (o: number[]) => box[0] < o[2] && box[2] > o[0] && box[1] < o[3] && box[3] > o[1];
+              if (box[0] < 8 || box[2] > size.w - 8 || box[1] < 72 || box[3] > size.h - 24) return hide();
+              if (out && hits([out[0] * size.w, out[1] * size.h, out[2] * size.w, out[3] * size.h])) return hide();
+              if (taken.some(hits)) return hide();
+            }
+            taken.push(box);
+            pen.globalAlpha = 1;
+            pen.strokeStyle = `rgba(${ink},${strong ? 0.95 : 0.5})`;
+            pen.lineWidth = 1;
+            pen.beginPath();
+            pen.moveTo(Math.round(x) + 0.5, Math.round(y) + 0.5);
+            pen.lineTo(Math.round(ex) + 0.5, Math.round(ey) + 0.5);
+            pen.lineTo(Math.round(ex + side * 5) + 0.5, Math.round(ey) + 0.5);
+            pen.stroke();
+            if (strong) {
+              pen.beginPath();
+              pen.arc(x, y, 8, 0, Math.PI * 2);
+              pen.stroke();
+            }
+            if (span.dataset.text !== text) {
+              span.dataset.text = text;
+              span.textContent = text;
+            }
+            span.style.opacity = strong ? "1" : "0.82";
+            span.style.transform = `translate3d(${Math.round(lx)}px, ${Math.round(ey - 8)}px, 0)`;
+          };
+          const lit2 = hovered >= 0 ? hovered : (now2.hot ?? -1);
+          const title = (i: number) => {
+            const t = (model.entities[i]?.title ?? "").replace(/\$+/g, "");
+            return t.length > 44 ? `${t.slice(0, 43)}…` : t;
+          };
+          name(CALLOUTS, lit2, lit2 >= 0 ? title(lit2) : "", true);
+          const named = now2.callouts ?? [];
+          for (let n = 0; n < CALLOUTS; n++) {
+            const call = named[n];
+            name(n, call && call.i !== lit2 ? call.i : -1, call?.text ?? "", false);
+          }
+        }
+        el.style.cursor = hovered >= 0 ? "pointer" : "default";
+      }
       if (tip.current) {
         const e = model.entities[hovered];
         if (!e) tip.current.style.opacity = "0";
@@ -808,7 +921,7 @@ export default function LocusMap({
             tip.current.textContent = `${e.kind}, ${e.title.replace(/\$+/g, "").slice(0, 70)}${e.title.length > 70 ? "…" : ""}`;
           }
         }
-        el.style.cursor = e ? "pointer" : fingers.size ? "grabbing" : "grab";
+        if (!field) el.style.cursor = e ? "pointer" : fingers.size ? "grabbing" : "grab";
       }
       if (!small) ticks++;
       if (readout.current && ticks % 8 === 0) {
@@ -828,7 +941,7 @@ export default function LocusMap({
       el.removeEventListener("pointerdown", down);
       el.removeEventListener("pointermove", move);
       el.removeEventListener("pointerup", up);
-      el.removeEventListener("pointercancel", up);
+      el.removeEventListener("pointercancel", cancel);
       el.removeEventListener("pointerleave", leave);
       el.removeEventListener("wheel", wheel);
       el.removeEventListener("webglcontextlost", lost);
@@ -911,22 +1024,29 @@ export default function LocusMap({
   }, [model, pose]); // eslint-disable-line react-hooks/exhaustive-deps -- (as above)
 
   return (
-    <div ref={frame} className={`absolute inset-0 overflow-hidden bg-ink ${mode === "full" ? "touch-none" : mode === "embed" ? "touch-pan-y" : "pointer-events-none"}`}>
-      <canvas key={generation} ref={canvas} aria-label="The locus of everything: a map of every paper, idea, problem and person on locus, as points of light" role="img" className={`h-full w-full ${mode === "still" ? "" : "cursor-grab"} ${failed ? "hidden" : "block"}`} />
+    <div ref={frame} className={`absolute inset-0 overflow-hidden bg-ink ${mode === "full" ? "touch-none" : mode === "embed" || mode === "field" ? "touch-pan-y" : "pointer-events-none"}`}>
+      <canvas key={generation} ref={canvas} aria-label={label ?? "The locus of everything: a map of every paper, idea, problem and person on locus, as points of light"} role="img" className={`h-full w-full ${mode === "still" || mode === "field" ? "" : "cursor-grab"} ${mode === "field" ? "locus-field-canvas" : ""} ${failed ? "hidden" : "block"}`} />
       <canvas ref={flat} aria-hidden="true" className="pointer-events-none absolute inset-0 h-full w-full" />
       {failed && mode === "full" && <p className="absolute inset-0 flex items-center justify-center px-6 text-center font-mono text-[13px] text-soft">this browser can&apos;t draw the map (it needs WebGL). the list on the left still has everything.</p>}
       <div ref={words} aria-hidden="true" className="pointer-events-none absolute left-0 top-0">
         {Array.from({ length: Math.max(...Object.values(model.labels).map((l) => l.length), ...Object.values(shapes ?? {}).map((s) => s?.labels.length ?? 0), 0) }, (_, i) => {
           const label = labelsOf(layout, shapes)[i];
           return (
-            <span key={i} className={`absolute left-0 top-0 whitespace-nowrap rounded-sm bg-ink/60 px-1 font-mono opacity-0 transition-opacity duration-300 ${label?.small ? "text-[10.5px]" : "text-[12px]"}`} style={{ color: label?.color ? (day ? dayText(label.color) : label.color) : "var(--color-soft)", textShadow: "0 0 3px var(--color-ink), 0 0 6px var(--color-ink)" }}>
+            <span key={i} className={`absolute left-0 top-0 whitespace-nowrap px-1 font-mono opacity-0 transition-opacity duration-300 motion-reduce:transition-none ${mode === "field" ? "bg-ink" : "bg-ink/60"} ${label?.small ? "text-[10.5px]" : "text-[12px]"}`} style={{ color: label?.color ? (mode === "field" ? label.color : day ? dayText(label.color) : label.color) : "var(--color-soft)", textShadow: mode === "field" ? undefined : "0 0 3px var(--color-ink), 0 0 6px var(--color-ink)" }}>
               {label?.text}
             </span>
           );
         })}
       </div>
       <span ref={ring} aria-hidden="true" className="pointer-events-none absolute left-0 top-0 h-7 w-7 rounded-full border border-accent opacity-0" />
-      {mode !== "still" && <div ref={tip} aria-hidden="true" className="pointer-events-none absolute left-0 top-0 max-w-[320px] truncate border border-rule-strong bg-ink/85 px-2 py-1 font-mono text-[11.5px] text-paper opacity-0" />}
+      {mode === "field" && (
+        <div ref={calls} aria-hidden="true" className="pointer-events-none absolute left-0 top-0">
+          {Array.from({ length: CALLOUTS + 1 }, (_, i) => (
+            <span key={i} className={`absolute left-0 top-0 -ml-1 whitespace-nowrap bg-ink px-1 font-mono text-[11px] leading-4 opacity-0 transition-opacity duration-200 motion-reduce:transition-none ${i === CALLOUTS ? "text-paper" : "text-soft"}`} />
+          ))}
+        </div>
+      )}
+      {mode !== "still" && mode !== "field" && <div ref={tip} aria-hidden="true" className="pointer-events-none absolute left-0 top-0 max-w-[320px] truncate border border-rule-strong bg-ink/85 px-2 py-1 font-mono text-[11.5px] text-paper opacity-0" />}
       {mode === "full" && <span ref={readout} aria-hidden="true" className="pointer-events-none absolute bottom-2 left-1/2 hidden -translate-x-1/2 whitespace-pre font-mono text-[11px] text-muted sm:block" />}
     </div>
   );

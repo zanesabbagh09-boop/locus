@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import localFont from "next/font/local";
-import { Fira_Sans, IBM_Plex_Mono } from "next/font/google";
+import { Fira_Sans, IBM_Plex_Mono, Inter_Tight } from "next/font/google";
 import "./globals.css";
 import { SITE_DESCRIPTION, SITE_NAME, SITE_URL } from "@/lib/site";
 import CommandLine from "@/components/CommandLine";
@@ -11,13 +11,22 @@ import FieldColorsSync from "@/components/FieldColorsSync";
 import PageFooter from "@/components/PageFooter";
 import SiteFooter from "@/components/SiteFooter";
 
-// The site's own voice: Fira Sans for everything you read and press, IBM Plex Mono for \commands, % hints and counts.
+// The interface face is a neo-grotesk: Helvetica Neue where the system has it, then Inter Tight, self-hosted here
+// (one variable file, so 400, 500 and 700 are all real), then Arial. The stack is one token, --font-ui in
+// globals.css. IBM Plex Mono is for \commands, eyebrows, meta lines, numbers and captions.
+const interTight = Inter_Tight({
+  variable: "--font-inter-tight",
+  subsets: ["latin", "latin-ext"],
+  display: "swap",
+});
+// Fira Sans, the face before this one: kept declared (not preloaded, so it costs nothing until used) so that
+// --font-ui can be pointed back at it in one line.
 const fira = Fira_Sans({
   variable: "--font-fira",
   subsets: ["latin", "latin-ext"],
   weight: ["400", "600", "700"],
-  style: ["normal", "italic"],
   display: "swap",
+  preload: false,
 });
 const plex = IBM_Plex_Mono({
   variable: "--font-plex",
@@ -63,7 +72,9 @@ export const metadata: Metadata = {
 // Runs before the page paints, so the wrong theme never flashes: night (black) or day (white). A choice made with the
 // toggle is saved ("black" or "white"; older saves of "day" meant night); with none saved, the visitor's system
 // setting decides, and keeps deciding if it changes while the page is open.
-const THEME_SCRIPT = `try{var d=document.documentElement,m=matchMedia("(prefers-color-scheme: light)"),pick=function(){var t=localStorage.getItem("locus-theme");d.dataset.theme=t==="white"?"white":t==="black"||t==="day"?"black":m.matches?"white":"black"};pick();m.addEventListener("change",pick)}catch(e){}`;
+const THEME_SCRIPT = `try{var d=document.documentElement,m=matchMedia("(prefers-color-scheme: light)"),pick=function(){var t=localStorage.getItem("locus-theme");d.dataset.theme=t==="white"?"white":t==="black"||t==="day"?"black":m.matches?"white":"black"};pick();m.addEventListener("change",pick);d.dataset.signed=/(^|; )sb-[^=;]*-auth-token/.test(document.cookie)?"in":"out"}catch(e){}`;
+// It also notes whether this browser is signed in (the session's cookie is there), so a page that's laid out
+// differently for someone signed in (Discover's hero is shorter) is right from the first paint: data-signed on <html>.
 // …and your own field colors, if you chose any in \settings (lib/fieldColors.ts keeps them: [pick, night, day] per field).
 const FIELD_COLORS_SCRIPT = `try{var r=document.documentElement,fc=JSON.parse(localStorage.getItem("locus-field-colors")||"{}"),h=/^#[0-9a-fA-F]{6}$/;for(var k in fc){var v=fc[k];if(/^[a-z-]+$/.test(k)&&v&&h.test(v[1])&&h.test(v[2])){r.style.setProperty("--user-field-"+k+"-night",v[1]);r.style.setProperty("--user-field-"+k+"-day",v[2])}}}catch(e){}`;
 
@@ -71,13 +82,13 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
       lang="en"
-      className={`${fira.variable} ${plex.variable} ${cmSerif.variable} ${cmMono.variable} h-full`}
+      className={`${interTight.variable} ${fira.variable} ${plex.variable} ${cmSerif.variable} ${cmMono.variable} h-full`}
       suppressHydrationWarning
     >
       <head>
         <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT + FIELD_COLORS_SCRIPT }} />
       </head>
-      {/* One column beside the sidebar, at least the window's height: the page takes the free space and the footer
+      {/* One column under the top bar, at least the window's height: the page takes the free space and the footer
           follows it, so on a short page the footer rests at the bottom of the window, and on a long one after the
           content. (The footer reads the address, so on a page whose address isn't known ahead it streams in.) */}
       <body className="flex min-h-dvh flex-col">

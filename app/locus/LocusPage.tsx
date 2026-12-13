@@ -551,7 +551,7 @@ function LocusView({ tab, snapshot }: { tab: LocusTab; snapshot: LocusData | nul
   return (
     <main className="bg-ink text-paper">
       <SiteHeader active="locus" />
-      <section aria-label={mineTab ? "My locus" : "The locus of everything"} className="relative h-[calc(100dvh-4.1rem)] min-h-[520px] overflow-hidden lg:h-[100dvh]">
+      <section aria-label={mineTab ? "My locus" : "The locus of everything"} className="relative h-[calc(100dvh-var(--bar-h))] min-h-[520px] overflow-hidden">
         {model && <LocusMap ref={map} model={model} layout={layout} shapes={shapes} home={home} colors={colors} state={state} now={now} turning={turning} speed={speed} labels={words && !tour} selected={shown} focus={focus} onPick={(i) => pick(i)} overlay={overlay} pose={pose} />}
         {!model && (
           <div className="absolute inset-0 flex items-center justify-center gap-3 px-6 text-center">

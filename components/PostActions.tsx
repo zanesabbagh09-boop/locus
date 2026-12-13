@@ -138,7 +138,7 @@ function Action({
   return (
     <span className="group relative inline-flex">
       {href ? (
-        <Link href={href} aria-label={`sign in to ${name}`} className={cls}>
+        <Link href={href} aria-label={count != null ? `${name}, ${count}. sign in to ${name}` : `sign in to ${name}`} className={cls}>
           {inside}
         </Link>
       ) : (
@@ -223,17 +223,17 @@ export default function PostActions({
             <Icon.cite />
           </Action>
           {citing && (
-            <span className="absolute left-0 top-full z-30 mt-1 flex min-w-[170px] flex-col border border-rule-strong bg-ink py-1 font-mono text-[12.5px] shadow-[0_8px_24px_rgb(0_0_0/0.25)]">
+            <span className="absolute left-0 top-full z-30 mt-1 flex min-w-[170px] flex-col border border-rule-strong bg-ink py-1 font-mono text-[12.5px]">
               {copied ? (
-                <span role="status" className="px-3 py-2 text-paper">
+                <span role="status" className="flex min-h-10 items-center px-3 py-2 text-paper">
                   {copied}
                 </span>
               ) : (
                 <>
-                  <button type="button" onClick={() => copy("bibtex", bibtex(cite, window.location.origin))} className="px-3 py-2 text-left text-soft transition-colors hover:bg-panel hover:text-paper">
+                  <button type="button" onClick={() => copy("bibtex", bibtex(cite, window.location.origin))} className="flex min-h-10 items-center px-3 py-2 text-left text-soft transition-colors hover:bg-panel hover:text-paper">
                     copy bibtex
                   </button>
-                  <button type="button" onClick={() => copy("apa", apa(cite, window.location.origin))} className="px-3 py-2 text-left text-soft transition-colors hover:bg-panel hover:text-paper">
+                  <button type="button" onClick={() => copy("apa", apa(cite, window.location.origin))} className="flex min-h-10 items-center px-3 py-2 text-left text-soft transition-colors hover:bg-panel hover:text-paper">
                     copy apa
                   </button>
                 </>

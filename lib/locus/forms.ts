@@ -8,6 +8,9 @@ import type { LocusData } from "./data";
 
 export type NewForm = "rings" | "tree" | "meadow" | "mycelium" | "fern" | "dandelion" | "pond" | "canopy";
 export type Form = Layout | NewForm;
+// One more arrangement, which only the dot kit's <Field> uses (components/dots/Field.tsx): its points by how well
+// they were received, in a cluster for each field. Not one of the locus's twelve.
+export type FieldForm = "ranked";
 export const FORMS: { key: Form; label: string; what: string }[] = [
   { key: "plant", label: "the plant", what: "everything as one flower: petals, heart, stem, roots" },
   { key: "fields", label: "by field", what: "eight spheres, one for each field" },

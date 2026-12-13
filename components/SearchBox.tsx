@@ -45,7 +45,7 @@ export default function SearchBox({ value, onChange }: { value: string; onChange
                 input.current?.focus();
               }}
               aria-label="Clear the search"
-              className="locus-control locus-icon ml-2 shrink-0"
+              className="locus-control locus-icon locus-bare ml-2 shrink-0"
             >
               ×
             </button>

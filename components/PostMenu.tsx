@@ -46,7 +46,7 @@ export default function PostMenu({
     setFailed(false);
   }
 
-  const ITEM = "block w-full px-3 py-2 text-left font-mono text-[12.5px] lowercase text-soft transition-colors hover:bg-panel hover:text-paper focus-visible:bg-panel focus-visible:text-paper";
+  const ITEM = "flex min-h-10 w-full items-center px-3 py-2 text-left font-mono text-[12.5px] lowercase text-soft transition-colors hover:bg-panel hover:text-paper focus-visible:bg-panel focus-visible:text-paper";
 
   return (
     <div ref={box} className={`relative ${className}`}>
@@ -56,12 +56,12 @@ export default function PostMenu({
         aria-haspopup="menu"
         aria-expanded={open}
         onClick={() => (open ? close() : setOpen(true))}
-        className="flex h-11 w-11 items-center justify-center font-mono text-[17px] leading-none text-muted transition-colors hover:text-paper focus-visible:text-paper sm:h-8 sm:w-8"
+        className="flex h-11 w-11 items-center justify-center font-mono text-[17px] leading-none text-muted transition-colors hover:text-paper focus-visible:text-paper sm:h-10 sm:w-10"
       >
         ⋯
       </button>
       {open && (
-        <div role="menu" className="absolute right-0 top-full z-30 mt-1 min-w-[180px] border border-rule-strong bg-ink py-1 shadow-[0_8px_24px_rgb(0_0_0/0.25)]">
+        <div role="menu" className="absolute right-0 top-full z-30 mt-1 min-w-[180px] border border-rule-strong bg-ink py-1">
           {report && step === "sent" && <p className="px-3 py-2 font-mono text-[12.5px] text-soft">reported. thank you.</p>}
           {report && step === "menu" &&
             (signedIn ? (

@@ -105,7 +105,7 @@ export default function GardenView({ snapshot = null, sample }: { snapshot?: Loc
   return (
     <Frame className="bg-ink text-paper">
       {!sample && <SiteHeader active="locus" />}
-      <section aria-label="The garden" className={sample ? "absolute inset-0 overflow-hidden" : "relative h-[calc(100dvh-4.1rem)] min-h-[520px] overflow-hidden lg:h-[100dvh]"}>
+      <section aria-label="The garden" className={sample ? "absolute inset-0 overflow-hidden" : "relative h-[calc(100dvh-var(--bar-h))] min-h-[520px] overflow-hidden"}>
         {model && <LocusMap model={model} layout="plant" colors={colors} state={state} now={now} turning speed={0.45} labels={now >= 1} selected={picked} focus={null} onPick={pick} pose={pose} mode={sample ? "embed" : "full"} />}
         {!model && (
           <div className="absolute inset-0 flex items-center justify-center gap-3">
