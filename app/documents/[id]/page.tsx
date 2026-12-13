@@ -19,6 +19,8 @@ import { analyze, applyFormat, type Analysis, type Format, type FormatKind } fro
 import { sourceRangeFor } from "@/lib/editor/pdfSelection";
 import { createPortal } from "react-dom";
 import { coverFromSource, withCover, type Cover } from "@/lib/cover/cover";
+import { isPoster } from "@/lib/cover/poster";
+import { usePosterPage } from "@/lib/cover/usePosterPage";
 import { ensurePackage, syncFragmentFonts } from "@/lib/latex/fragmentFonts";
 import ChemistryPanel from "@/components/ChemistryPanel";
 import ImagesPanel from "@/components/ImagesPanel";
@@ -724,12 +726,26 @@ useEffect(() => {
   const coverMeta = () => ({ title, author, abstract, pageAspect: pageAspectOf(paperSize, pageOrientation) });
   function writeCover(source: string, next: Cover | null) {
     let out = withCover(source, next, coverMeta());
-    if (next && (next.smallImage || next.background)) out = ensurePackage(out, GRAPHICX_PREAMBLE, HAS_GRAPHICX);
+    if (next && (isPoster(next.layout) ? next.page : next.smallImage || next.background)) out = ensurePackage(out, GRAPHICX_PREAMBLE, HAS_GRAPHICX);
     return syncFragmentFonts(out);
   }
   function setCover(next: Cover | null) {
     changeSource((current) => writeCover(current, next));
   }
+  // A poster cover's page 1: drawn here and stored with the paper's images whenever the poster changes.
+  const posterPage = usePosterPage({
+    cover,
+    title,
+    author,
+    pageAspect: pageAspectOf(paperSize, pageOrientation),
+    documentId,
+    ready: draftLoaded,
+    onPage: (page, pageOf) =>
+      changeSource((current) => {
+        const c = coverFromSource(current);
+        return c && isPoster(c.layout) ? writeCover(current, { ...c, page, pageOf }) : current;
+      }),
+  });
   // The paper's title, author or abstract (or its page shape) changed: a cover that uses them follows.
   useEffect(() => {
     if (!draftLoaded) return;
@@ -1259,7 +1275,7 @@ useEffect(() => {
       />
     </ChemistryPanel>
   ) : editorTab === "cover" ? (
-    <CoverPanel cover={cover} defaults={{ title, author, abstract }} documentId={documentId} fieldColor={fieldHex(field || "Mathematics", theme === "white")} onChange={setCover} />
+    <CoverPanel cover={cover} defaults={{ title, author, abstract }} documentId={documentId} fieldColor={fieldHex(field || "Mathematics", theme === "white")} pageAspect={pageAspectOf(paperSize, pageOrientation)} page={posterPage} onChange={setCover} />
   ) : editorTab === "graphs" ? (
     <GraphsPanel
       graphs={graphs}

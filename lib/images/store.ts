@@ -114,3 +114,18 @@ export async function deleteAllImages(docId: string) {
   const { error } = await createClient().storage.from(BUCKET).remove(list.map((i) => `${dir}/${i.name}`));
   if (error) throw new Error(error.message);
 }
+
+// A picture the app drew itself (a poster cover's page), stored as it is. `replacing`: it takes the place of one
+// the paper already counts (the caller deletes that one once this one is in use), so the limit isn't checked.
+export async function addDrawnImage(docId: string, blob: Blob, ext: "png" | "jpg", replacing: boolean): Promise<StoredImage> {
+  if (blob.size > MAX_IMAGE_BYTES) throw new Error("That picture is over 5 MB.");
+  const dir = await folder(docId);
+  if (!replacing && (await listImages(docId)).length >= MAX_IMAGES) throw new Error(`A paper can have up to ${MAX_IMAGES} images.`);
+  const name = newImageName(ext);
+  const { error } = await createClient()
+    .storage.from(BUCKET)
+    .upload(`${dir}/${name}`, blob, { contentType: ext === "png" ? "image/png" : "image/jpeg", upsert: false });
+  if (error) throw new Error(error.message);
+  cache.set(`${docId}/${name}`, remember(blob));
+  return { name, size: blob.size };
+}
