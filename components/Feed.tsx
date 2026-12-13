@@ -1,29 +1,34 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useImperativeHandle, useRef, useState, type ReactNode, type Ref } from "react";
+import { Fragment, useCallback, useEffect, useImperativeHandle, useMemo, useRef, useState, type ReactNode, type Ref } from "react";
 import { flushSync } from "react-dom";
 import MathText from "@/components/MathText";
-import { DeskStrip, deskBlocks } from "@/components/FeedCards";
-import { fieldColor } from "@/lib/fields";
+import GraphView from "@/components/GraphView";
+import DotFrame from "@/components/dots/DotFrame";
+import DotGlyph, { GlyphKey } from "@/components/dots/DotGlyph";
+import { glyphOfSummary, type Glyph } from "@/lib/dots/glyph";
+import { fieldColor, fieldHex, fieldMark } from "@/lib/fields";
+import { MARK_NAME, tally as countMarks, type Mark } from "@/lib/dots/glyph";
+import { useFieldColors } from "@/lib/fieldColors";
 import type { PublicationSummary } from "@/lib/publications";
 import type { Idea } from "@/lib/ideas";
 import { PROBLEM_COLORS, type ProblemStatus } from "@/lib/social/problems";
 import { hueVar } from "@/lib/locus/dayColor";
 
-// Discover's feed: the desk. Entries set like an arXiv listing, newest first and grouped by day:
-//   [1]  \paper  ● mathematics  dec 10
-//   On the spectral gap of random lifts          (Fira Sans, 600, 40px)
-//   ★ best of the week                           (only the lead entry)
-//   Ada Lin
-//   3 ideas build on it →
-//   the action icons (their counts are the paper's counts)
-// and beside each paper (under it, on a phone), its desk (FeedCards: DeskStrip): a featured photo, a statement,
-// its figure, the newest idea, other photos. Laid out like Are.na: the words on the left (two fifths), the
-// blocks on the right.
+// Discover's feed: rows between hairlines, newest first and grouped by day. A day is a large headline with its
+// count beside it. A paper's row, on a 12-column grid:
+//   columns 1–7   [1] \paper ● mathematics · dec 12      (mono, in the field's color)
+//                 On the spectral gap of random lifts    (the row title: heavy, tight, 28–44px)
+//                 Ada Lin                                (in the field's color)
+//                 its abstract, two lines, math typeset
+//                 the action icons
+//   columns 9–12  a thin frame: its figure, drawn in points, or else its glyph (components/dots/DotGlyph.tsx)
+// On a phone the frame goes under the abstract at full width. No boxes round rows, no pdf or source buttons.
 // Ideas that build on a paper here sit under it (opened from "N ideas build on it"); an idea that builds on nothing
-// here is an entry of its own. Every entry carries id="post-…" and data-post, so a link to /#post-… can find it.
-// Only the first few entries are drawn; more are added as you scroll near the end. `footer` shows once all are out.
+// here is a row of its own. Every row carries id="post-…" and data-post, so a link to /#post-… can find it.
+// Pointing at a row tells the page (`onHot`), which lights its dot in the cloud; a dot pointed at in the cloud
+// lights its row's hairline (`hot`). Only the first few rows are drawn; more are added as you scroll near the end.
 
 type Common = {
   id: string;
@@ -43,97 +48,149 @@ export type FeedPost = PaperPost | IdeaPost;
 // (a paper's row also says which paper, for its author's dashboard: "shown", lib/track/useImpressions.ts)
 const ident = (post: FeedPost) => ({ id: `post-${post.id}`, "data-post": post.id, ...(post.kind === "paper" ? { "data-shown-paper": post.id, "data-shown-author": post.authorId } : {}) });
 const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
+const ROW = "locus-row scroll-mt-24 border-t border-rule py-12 transition-[border-color] duration-150 data-[hot]:border-paper";
 
-// [1]  \paper  ● mathematics  dec 10
-function Meta({ n, post, kind, links }: { n: number; post: FeedPost; kind: string; links?: ReactNode }) {
+// [1] \paper ● mathematics · dec 12, all of it in the field's color (its text version: 4.5:1 in both themes).
+function Meta({ n, post, kind }: { n: number; post: FeedPost; kind: string }) {
   return (
     <div className="flex items-start justify-between gap-3">
-      <MetaLine n={n} post={post} kind={kind} links={links} />
-      {post.menu && <div className="-mr-3 -mt-2.5 shrink-0 sm:-mr-2 sm:-mt-1">{post.menu}</div>}
-    </div>
-  );
-}
-function MetaLine({ n, post, kind, links }: { n: number; post: FeedPost; kind: string; links?: ReactNode }) {
-  return (
-    <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-      <p className="font-mono text-[13.5px] leading-6 text-muted">
-        [{n}]&nbsp; <span className="text-soft">{"\\" + kind}</span>
-        {/* the dot, the field and the date in the field's color (fieldColor: the text version, 4.5:1 in both themes,
-            custom colors included) */}
-        <span aria-hidden="true" className="ml-4 mr-1.5 inline-block h-2 w-2 rounded-full align-[0.05em]" style={{ background: fieldColor(post.field) }} />
-        <span style={{ color: fieldColor(post.field) }}>
-          {post.field.toLowerCase()}
-          <span className="ml-4 whitespace-nowrap">{post.date}</span>
-        </span>
+      <p className="locus-meta" style={{ color: fieldColor(post.field) }}>
+        [{n}] {"\\" + kind}
+        <span aria-hidden="true" className="mx-2 inline-block h-[7px] w-[7px] rounded-full align-[0.08em]" style={{ background: fieldMark(post.field) }} />
+        {post.field.toLowerCase()} · <span className="whitespace-nowrap">{post.date}</span>
       </p>
-      {links && <div className="flex flex-wrap gap-1.5">{links}</div>}
+      {post.menu && <div className="-mr-3 -mt-2.5 shrink-0 sm:-mr-2 sm:-mt-2">{post.menu}</div>}
     </div>
   );
 }
 
 function Author({ post }: { post: FeedPost }) {
   return (
-    <p className="mt-2.5 text-[16.5px]">
-      {/* in the field's color, like the meta line; the underline says it's a link, and firms up on hover */}
-      <Link href={`/u/${post.authorId}`} style={{ color: fieldColor(post.field) }} className="underline decoration-current/40 underline-offset-4 transition-[text-decoration-color] hover:decoration-current">
+    <p className="mt-1 text-[16px]">
+      <Link href={`/u/${post.authorId}`} style={{ color: fieldColor(post.field) }} className="inline-flex min-h-10 items-center underline decoration-current/40 underline-offset-4 transition-[text-decoration-color] hover:decoration-current">
         {post.author}
       </Link>
     </p>
   );
 }
 
-// "★ best of the week · 41 upvotes": the lead entry's badge, on a line of its own under its title.
-const Badge = ({ badge }: { badge: string | null }) => (badge ? <p className="mt-2 font-mono text-[13px] text-accent">★ {badge}</p> : null);
+// "★ best of the week, 41 upvotes": the lead row's line, under its title.
+const Badge = ({ badge }: { badge: string | null }) => (badge ? <p className="locus-eyebrow mt-3 text-paper">★ {badge}</p> : null);
 
-// "3 ideas build on it →": opens them under the paper. (Upvotes and comments are counted on the icons.)
-function IdeasToggle({ ideas, open, onIdeas }: { ideas: number; open: boolean; onIdeas: () => void }) {
-  if (ideas === 0) return null;
+// A paper's glyph, read from its LaTeX on the server (/api/glyph/<id>) once its row comes near the window, and kept.
+// Until it's here (or if it can't be had): what the feed already knows, its sections and the statements taken from it.
+const glyphs = new Map<string, Glyph>();
+function useGlyph(p: PublicationSummary, given: Glyph | undefined, near: boolean) {
+  const key = `${p.id}:${p.updatedAt}`;
+  const [, setTick] = useState(0);
+  useEffect(() => {
+    if (given || !near || glyphs.has(key) || !/^[0-9a-f-]{36}$/i.test(p.id)) return;
+    let cancelled = false;
+    fetch(`/api/glyph/${p.id}?v=${p.updatedAt}`)
+      .then((res) => (res.ok ? (res.json() as Promise<Glyph>) : null))
+      .then((glyph) => {
+        if (!glyph?.rows) return;
+        glyphs.set(key, glyph);
+        if (!cancelled) setTick((n) => n + 1);
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [given, near, key, p.id, p.updatedAt]);
+  return given ?? glyphs.get(key) ?? null;
+}
+
+// What stands beside a paper: its figure, drawn in points like everything else here, or its glyph.
+function PaperFrame({ p, glyph: given, legend, onMarked }: { p: PublicationSummary; glyph?: Glyph; legend: boolean; onMarked: (id: string) => void }) {
+  useFieldColors(); // (redraw in someone's own field colors when they change them)
+  const box = useRef<HTMLAnchorElement>(null);
+  const [near, setNear] = useState(false);
+  useEffect(() => {
+    const el = box.current;
+    if (!el) return;
+    const watcher = new IntersectionObserver((entries) => entries.some((e) => e.isIntersecting) && (setNear(true), watcher.disconnect()), { rootMargin: "600px 0px" });
+    watcher.observe(el);
+    return () => watcher.disconnect();
+  }, []);
+  // (the figure is redrawn in points, in the field's color and greys of it: on this page the only color is a field's)
+  const hex = fieldHex(p.field);
+  const figure = useMemo(() => (p.featuredGraph ? { ...p.featuredGraph, style: "points" as const, look: undefined, series: p.featuredGraph.series.map((s, i) => ({ ...s, color: i === 0 ? hex : toward(hex, i) })) } : null), [p.featuredGraph, hex]);
+  const read = useGlyph(p, given, near && !figure);
+  const glyph = read ?? glyphOfSummary(p.sections ?? [], p.fragments ?? []);
+  const color = fieldColor(p.field);
+  const counts = countMarks(glyph);
+  const marked = !figure && glyph.rows.some((row) => row.marks.length > 0);
+  useEffect(() => {
+    if (marked) onMarked(p.id);
+  }, [marked, onMarked, p.id]);
+  const said = [glyph.pages !== null && plural(glyph.pages, "page"), plural(glyph.rows.length, "section"), ...(Object.keys(counts) as Mark[]).filter((mark) => counts[mark] > 0).map((mark) => plural(counts[mark], MARK_NAME[mark]))].filter(Boolean).join(", ");
   return (
-    <p className="mt-3">
-      <button type="button" aria-expanded={open} onClick={onIdeas} className="locus-control">
-        {plural(ideas, "idea builds", "ideas build")} on it
-      </button>
-    </p>
+    <>
+    {!figure && <p className="sr-only">{said}</p>}
+    <Link ref={box} href={`/p/${p.slug}`} tabIndex={-1} aria-hidden="true" className="block">
+      {figure ? (
+        <DotFrame caption={figure.title ? `figure 1 · ${figure.title}` : "figure 1"}>{near && <GraphView graph={figure} color={fieldHex(p.field)} width={320} height={170} compact />}</DotFrame>
+      ) : (
+        <DotFrame caption={[glyph.pages !== null ? `${glyph.pages} pp` : null, plural(glyph.rows.length, "section")].filter(Boolean).join(" · ")}>
+          <DotGlyph glyph={glyph} color={color} label="" />
+          {legend && <GlyphKey all glyph={{ ...glyph, pages: null }} color={color} className="mt-3 [&>span:first-child]:hidden" />}
+        </DotFrame>
+      )}
+    </Link>
+    </>
   );
 }
 
-const Bar = ({ post, className = "" }: { post: FeedPost; className?: string }) => <div className={`mt-2 ${className}`}>{post.bar}</div>;
-const Thread = ({ post }: { post: FeedPost }) => (post.thread ? <div className="pb-2">{post.thread}</div> : null);
-const Foot = ({ post }: { post: FeedPost }) => (
-  <>
-    <Bar post={post} />
-    <Thread post={post} />
-  </>
-);
+// A step from a field's color toward grey: a figure's second and later series, told apart by tone.
+function toward(hex: string, step: number) {
+  const n = parseInt(hex.replace("#", ""), 16);
+  const t = Math.min(1, 0.55 + 0.25 * (step - 1));
+  const mix = (v: number) => Math.round(v + (138 - v) * t);
+  return `#${[(n >> 16) & 255, (n >> 8) & 255, n & 255].map((v) => mix(v).toString(16).padStart(2, "0")).join("")}`;
+}
 
-function Paper({ n, post, badge, ideas }: { n: number; post: PaperPost; badge: string | null; ideas: IdeaPost[] }) {
+const Thread = ({ post }: { post: FeedPost }) => (post.thread ? <div className="pb-2 pt-2">{post.thread}</div> : null);
+type Hot = { hot: string | null; onHot?: (id: string | null) => void };
+const pointing = (post: FeedPost, { hot, onHot }: Hot) => ({
+  "data-hot": hot === post.id ? "" : undefined,
+  onPointerEnter: (e: React.PointerEvent) => e.pointerType !== "touch" && onHot?.(post.id),
+  onPointerLeave: () => onHot?.(null),
+});
+
+function Paper({ n, post, badge, ideas, glyph, legend, onMarked, ...hot }: { n: number; post: PaperPost; badge: string | null; ideas: IdeaPost[]; glyph?: Glyph; legend: boolean; onMarked: (id: string) => void } & Hot) {
   const p = post.p;
   const [open, setOpen] = useState(false);
-  const newest = ideas[0];
-  const blocks = deskBlocks(p, newest ? { id: newest.id, body: newest.idea.body, author: newest.author, date: newest.date } : null, () => setOpen(true));
-  // Wide: two columns, the words (meta, title, author, then the icons) on the left, the desk on the right.
-  // Phone: one column, the desk between the words and the icons.
+  const opening = (p.abstract || p.excerpt).replace(/\\([%&#_])/g, "$1"); // (\% in an abstract is a percent sign)
   return (
-    <article {...ident(post)} className="scroll-mt-24 border-t border-rule pb-7 pt-6">
-      <div className="lg:grid lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] lg:grid-rows-[auto_1fr] lg:gap-x-10">
-        <div className="lg:col-start-1 lg:row-start-1">
+    <article {...ident(post)} {...pointing(post, hot)} className={ROW}>
+      <div className="locus-grid gap-y-6 lg:grid-rows-[auto_1fr]">
+        <div className="col-span-12 lg:col-span-7 lg:row-start-1">
           <Meta n={n} post={post} kind="paper" />
-          <h2 className="mt-2.5 max-w-[900px] text-[28px] font-semibold leading-[1.12] tracking-[-0.005em] text-paper sm:text-[34px] lg:text-[40px]">
-            <Link href={`/p/${p.slug}`} className="decoration-1 underline-offset-[7px] hover:underline">
+          <h3 className="locus-title mt-3 line-clamp-4">
+            <Link href={`/p/${p.slug}`} className="decoration-2 underline-offset-[6px] hover:underline">
               <MathText inline text={p.title} />
             </Link>
-          </h2>
+          </h3>
           <Badge badge={badge} />
           <Author post={post} />
-          <IdeasToggle ideas={ideas.length} open={open} onIdeas={() => setOpen((o) => !o)} />
+          {opening && <MathText inline text={opening} className="locus-copy mt-4 line-clamp-2 [&_.katex]:text-[1em]" />}
+          {ideas.length > 0 && (
+            <p className="mt-4">
+              <button type="button" aria-expanded={open} onClick={() => setOpen((o) => !o)} className="locus-arrow locus-meta text-soft hover:text-paper">
+                {plural(ideas.length, "idea builds", "ideas build")} on it <span className={`locus-arr ${open ? "rotate-90" : ""}`}>→</span>
+              </button>
+            </p>
+          )}
         </div>
-        <DeskStrip blocks={blocks} className="mt-5 lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:mt-1" />
-        <Bar post={post} className="lg:col-start-1 lg:row-start-2 lg:self-start" />
+        <div className="col-span-12 lg:col-span-4 lg:col-start-9 lg:row-span-2 lg:row-start-1">
+          <PaperFrame p={p} glyph={glyph} legend={legend} onMarked={onMarked} />
+        </div>
+        <div className="col-span-12 -ml-2.5 lg:col-span-7 lg:row-start-2 lg:self-start">{post.bar}</div>
       </div>
       <Thread post={post} />
       {open && ideas.length > 0 && (
-        <div className="mt-2 border-l border-rule-strong pl-5">
-          <p className="font-mono text-[12px] text-muted">% {plural(ideas.length, "idea builds", "ideas build")} on this</p>
+        <div className="mt-4 border-l border-rule-strong pl-5">
           {ideas.map((idea) => (
             <Reply key={idea.id} post={idea} />
           ))}
@@ -148,58 +205,90 @@ function Reply({ post }: { post: IdeaPost }) {
   return (
     <article {...ident(post)} className="scroll-mt-24 border-t border-rule pb-1 pt-4 first-of-type:border-t-0">
       <div className="flex items-start justify-between gap-3">
-        <p className="font-mono text-[12.5px] text-muted">
+        <p className="locus-meta text-muted">
           <Link href={`/u/${post.authorId}`} className="text-soft underline-offset-4 hover:underline">
             {post.author}
-          </Link>
-          , {post.date}
+          </Link>{" "}
+          · {post.date}
         </p>
         {post.menu && <div className="-mr-3 -mt-3 shrink-0 sm:-mr-2 sm:-mt-1.5">{post.menu}</div>}
       </div>
-      <MathText text={post.idea.body} className="mt-1.5 max-w-[760px] text-[16px] leading-[1.55] text-paper" />
-      <Foot post={post} />
+      <MathText text={post.idea.body} className="mt-1.5 max-w-[60ch] text-[16px] leading-[1.45] text-paper [overflow-wrap:anywhere]" />
+      <div className="-ml-2.5 mt-1">{post.bar}</div>
+      <Thread post={post} />
     </article>
   );
 }
 
 // An idea standing on its own. One that ends in "?" is an open \question.
-function IdeaEntry({ n, post, badge }: { n: number; post: IdeaPost; badge: string | null }) {
+function IdeaEntry({ n, post, badge, ...hot }: { n: number; post: IdeaPost; badge: string | null } & Hot) {
   const question = post.idea.body.trim().endsWith("?");
   return (
-    <article {...ident(post)} className="scroll-mt-24 border-t border-rule pb-7 pt-6">
-      <Meta n={n} post={post} kind={question ? "question" : "idea"} />
-      <MathText text={post.idea.body} className="mt-2.5 max-w-[820px] text-[19px] leading-[1.5] text-paper" />
-      <Badge badge={badge} />
-      <Author post={post} />
-      {post.problem && (
-        <p className="mt-1 font-mono text-[13px]">
-          <Link href={`/problems#problem-${post.problem.no}`} title="This is an open problem: see it on the wall" className="underline-offset-4 hover:underline" style={{ color: hueVar(PROBLEM_COLORS[post.problem.status]) }}>
-            problem {post.problem.no}, {post.problem.status}
-          </Link>
-        </p>
-      )}
-      {post.parent && (
-        <p className="mt-1 truncate font-mono text-[13px] text-muted">
-          ↳ builds on{" "}
-          <Link href={`/p/${post.parent.slug}`} className="font-sans text-[14.5px] italic text-soft underline-offset-4 hover:underline">
-            <MathText inline text={post.parent.title} />
-          </Link>
-        </p>
-      )}
-      <Foot post={post} />
+    <article {...ident(post)} {...pointing(post, hot)} className={ROW}>
+      <div className="locus-grid">
+        <div className="col-span-12 lg:col-span-9">
+          <Meta n={n} post={post} kind={question ? "question" : "idea"} />
+          <MathText text={post.idea.body} className="mt-3 max-w-[34ch] text-[clamp(20px,1rem+0.8vw,27px)] font-medium leading-[1.18] tracking-[-0.02em] text-paper locus-idea [overflow-wrap:anywhere]" />
+          <Badge badge={badge} />
+          <Author post={post} />
+          {post.problem && (
+            <p className="locus-meta mt-2">
+              <Link href={`/problems#problem-${post.problem.no}`} title="This is an open problem: see it on the wall" className="underline-offset-4 hover:underline" style={{ color: hueVar(PROBLEM_COLORS[post.problem.status]) }}>
+                problem {post.problem.no}, {post.problem.status}
+              </Link>
+            </p>
+          )}
+          {post.parent && (
+            <p className="mt-2 min-w-0">
+              <Link href={`/p/${post.parent.slug}`} className="locus-arrow locus-meta max-w-full text-soft hover:text-paper">
+                <span className="shrink-0">builds on</span>
+                <span className="truncate font-sans text-[15px] font-bold tracking-[-0.02em] text-paper">
+                  <MathText inline text={post.parent.title} />
+                </span>
+                <span className="locus-arr">→</span>
+              </Link>
+            </p>
+          )}
+          <div className="-ml-2.5 mt-3">{post.bar}</div>
+        </div>
+      </div>
+      <Thread post={post} />
     </article>
   );
 }
 
-// "thu, dec 10" for a day heading.
+// "sat, dec 12" for a day heading.
 const dayKey = (ms: number) => new Date(ms).toDateString();
 const dayLabel = (ms: number) => new Date(ms).toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" }).toLowerCase();
 
-const STEP = 10; // entries drawn at first, and added each time you near the end
-export type FeedHandle = { showAll: () => void }; // draw every entry now (to scroll to one that isn't out yet)
+const STEP = 10; // rows drawn at first, and added each time you near the end
+export type FeedHandle = { showAll: () => void }; // draw every row now (to scroll to one that isn't out yet)
 
 // byDay: newest first, under day headings. Off (top, controversial, a search): one numbered list, in the given order.
-export default function Feed({ posts, leadId, badge, byDay = true, footer, ref }: { posts: FeedPost[]; leadId: string | null; badge: string | null; byDay?: boolean; footer?: ReactNode; ref?: Ref<FeedHandle> }) {
+// `between`: what goes after the first day's rows (the fortnight's timeline). `glyphs`: glyphs already at hand (the demo's).
+export default function Feed({
+  posts,
+  leadId,
+  badge,
+  byDay = true,
+  footer,
+  between,
+  glyphs: given,
+  hot = null,
+  onHot,
+  ref,
+}: {
+  posts: FeedPost[];
+  leadId: string | null;
+  badge: string | null;
+  byDay?: boolean;
+  footer?: ReactNode;
+  between?: ReactNode;
+  glyphs?: Record<string, Glyph>;
+  hot?: string | null;
+  onHot?: (id: string | null) => void;
+  ref?: Ref<FeedHandle>;
+}) {
   const [count, setCount] = useState(STEP);
   const end = useRef<HTMLDivElement>(null);
   useImperativeHandle(ref, () => ({ showAll: () => flushSync(() => setCount(Number.MAX_SAFE_INTEGER)) }), []);
@@ -224,11 +313,16 @@ export default function Feed({ posts, leadId, badge, byDay = true, footer, ref }
     return () => watcher.disconnect();
   }, [more, count]);
 
+  // The key to a glyph's marks is printed once: on the first paper drawn whose frame holds marks (not a figure, not a
+  // bare list of sections). Which those are is known as their glyphs are read, so each says so when it is.
+  const [marked, setMarked] = useState<ReadonlySet<string>>(new Set());
+  const onMarked = useCallback((id: string) => setMarked((was) => (was.has(id) ? was : new Set(was).add(id))), []);
+  const keyed = shown.find((post) => post.kind === "paper" && marked.has(post.id))?.id;
   const entry = (post: FeedPost, n: number) =>
     post.kind === "paper" ? (
-      <Paper key={post.id} n={n} post={post} badge={post.id === leadId ? badge : null} ideas={replies.get(post.id) ?? []} />
+      <Paper key={post.id} n={n} post={post} legend={post.id === keyed} onMarked={onMarked} badge={post.id === leadId ? badge : null} ideas={replies.get(post.id) ?? []} glyph={given?.[post.id]} hot={hot} onHot={onHot} />
     ) : (
-      <IdeaEntry key={post.id} n={n} post={post} badge={post.id === leadId ? badge : null} />
+      <IdeaEntry key={post.id} n={n} post={post} badge={post.id === leadId ? badge : null} hot={hot} onHot={onHot} />
     );
 
   // Day groups, in order. (Counted from everything loaded, not only what's drawn so far.)
@@ -244,23 +338,31 @@ export default function Feed({ posts, leadId, badge, byDay = true, footer, ref }
     }
 
   let n = 0;
+  let first = true;
   return (
-    <div className="mt-6">
+    <div>
       {byDay
         ? days.map((day) => {
             const drawn = day.posts.filter((post) => shown.includes(post));
             if (drawn.length === 0) return null;
-            const tally = [day.papers && plural(day.papers, "paper"), day.ideas && plural(day.ideas, "idea")].filter(Boolean).join(", ");
+            const tally = [day.papers && plural(day.papers, "paper"), day.ideas && plural(day.ideas, "idea")].filter(Boolean).join(" · ");
+            const after = first ? between : null;
+            first = false;
             return (
-              <section key={day.key} aria-label={day.label}>
-                <h3 className="pb-1 font-mono text-[clamp(1.25rem,1rem+0.8vw,1.375rem)] font-normal leading-tight text-soft [section+section>&]:pt-1">
-                  {day.label} <span className="text-[14px] font-normal text-muted">({tally})</span>
-                </h3>
+              <Fragment key={day.key}>
+              <section aria-label={day.label}>
+                <header className="flex flex-wrap items-baseline gap-x-5 gap-y-1 pb-6 pt-16">
+                  <h2 className="locus-head">{day.label}</h2>
+                  <span className="locus-eyebrow">{tally}</span>
+                </header>
                 {drawn.map((post) => entry(post, ++n))}
               </section>
+              {after}
+              </Fragment>
             );
           })
         : shown.map((post) => entry(post, ++n))}
+      <div className="border-t border-rule" />
       {more ? <div ref={end} aria-hidden="true" className="h-px" /> : footer}
     </div>
   );

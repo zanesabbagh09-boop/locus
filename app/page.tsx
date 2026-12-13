@@ -1,8 +1,17 @@
 "use client";
 
-import { useCallback, useDeferredValue, useEffect, useEffectEvent, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { Suspense, memo, useCallback, useDeferredValue, useEffect, useEffectEvent, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { flushSync } from "react-dom";
+import dynamic from "next/dynamic";
 import Link from "next/link";
+import { useRouter, useSearchParams } from "next/navigation";
+import Statement from "@/components/Statement";
+import ContentsIndex from "@/components/ContentsIndex";
+import DotFrame from "@/components/dots/DotFrame";
+import DotTimeline from "@/components/dots/DotTimeline";
+import type { FieldPoint } from "@/components/dots/Field";
+import type { Glyph } from "@/lib/dots/glyph";
+import type { Room } from "@/lib/dots/fieldModel";
 import SiteHeader from "@/components/SiteHeader";
 import PostMenu from "@/components/PostMenu";
 import Avatar from "@/components/Avatar";
@@ -14,7 +23,7 @@ import { listPublications, searchPublications, PUBLICATIONS_PAGE, type Publicati
 import { listIdeas, deleteIdea, searchIdeas, IDEAS_PAGE, type Idea } from "@/lib/ideas";
 import { fold, searchable, searchScore, searchTerms, serverTerm } from "@/lib/search";
 import { createClient } from "@/lib/supabase/client";
-import { FIELDS, fieldColor } from "@/lib/fields";
+import { FIELDS, fieldColor, fieldMark } from "@/lib/fields";
 import { avatarsFor } from "@/lib/profile/avatar";
 import PostActions from "@/components/PostActions";
 import Discussion from "@/components/Discussion";
@@ -50,23 +59,108 @@ function shortDate(ms: number) {
 
 type FeedMode = "all" | "top" | "following" | "controversial";
 const NO_ENDORSE: EndorseState = { count: 0, mine: false, up: 0, down: 0, vote: 0 };
-// The feed's filters: mono words in a line, the chosen one in gold (like the design's "newest · best this week").
 const MODE_NAME: Record<FeedMode, string> = { all: "newest", top: "top", following: "following", controversial: "controversial" };
 const DAY = 24 * 60 * 60 * 1000;
 
-// A search lives in the address (?q=…), so it can be shared and Back comes back to it.
-function onAddressChange(change: () => void) {
-  window.addEventListener("popstate", change);
-  return () => window.removeEventListener("popstate", change);
+// The headline over the cloud says what the feed is showing, in three short lines: "new / papers / today",
+// "top / in / physics". (The plain feed's third line waits for the feed: it depends on how new the newest thing is.)
+function headline(mode: FeedMode, field: string, query: string, view: { newest: number | null; now: number | null; count: number | null; failed?: boolean }): [string, string, string] {
+  const { newest, now, count, failed } = view;
+  if (failed) return ["couldn't", "load", "the feed"];
+  if (query) return query.length <= 12 ? ["results", "for", query] : ["search", "results", count === null ? "\u00a0" : `${count} found`];
+  const where = field === "ALL" ? null : field === "YOURS" ? "your fields" : field.toLowerCase();
+  if (where && count === 0) return ["nothing", "in", where];
+  if (count === 0 && mode === "controversial") return ["nothing", "controversial", "yet"];
+  if (count === 0 && mode === "following") return ["nothing", "followed", "yet"];
+  if (mode === "top") return where ? ["top", "in", where] : ["top", "papers", "all time"];
+  if (mode === "following") return where ? ["followed", "in", where] : ["from", "people", "you follow"];
+  if (mode === "controversial") return where ? ["controversial", "in", where] : ["most", "controversial", "papers"];
+  if (where) return ["new", "in", where];
+  if (now === null) return ["new", "papers", "\u00a0"];
+  return ["new", "papers", newest === null ? "lately" : new Date(newest).toDateString() === new Date(now).toDateString() ? "today" : now - newest < 7 * DAY ? "this week" : "lately"];
 }
+
+// The cloud over the feed (components/dots/Field.tsx): every post in the feed one bright dot, in its field's color.
+// It's loaded after the page, and drawn again only when what it shows changes (`sig`), not each time the page does.
+const Field = dynamic(() => import("@/components/dots/Field"), { ssr: false });
+const ROOM: Room = [0.47, 0.12, 0.955, 0.8]; // the headline has the bottom left: the clusters of "top" keep right of it
+const ROOM_NARROW: Room = [0.04, 0.14, 0.96, 0.5]; // …and above it, on a phone
+type CloudPoint = FieldPoint & { href: string };
+type CloudProps = { sig: string; things: CloudPoint[]; lit: string[] | null; arrange: "time" | "ranked"; focus: string | null; hot: string | null; onHot: (id: string | null) => void };
+const Cloud = memo(
+  function Cloud({ things, lit, arrange, focus, hot, onHot }: CloudProps) {
+    const router = useRouter();
+    const shown = useMemo(() => (lit ? new Set(lit) : null), [lit]);
+    const papers = things.filter((t) => !t.small).length;
+    return (
+      <Field
+        points={things}
+        arrange={arrange}
+        lit={shown}
+        focus={focus}
+        hot={hot}
+        onHot={onHot}
+        onOpen={(id) => {
+          const href = things.find((t) => t.id === id)?.href;
+          if (!href) return;
+          if (href.startsWith("#")) window.location.hash = href; // an idea: its row, further down this page
+          else router.push(href);
+        }}
+        keepOut={[0, 0.3, 0.54, 1]}
+        room={ROOM}
+        roomNarrow={ROOM_NARROW}
+        label={`A cloud of the ${papers} ${papers === 1 ? "paper" : "papers"} and ${things.length - papers} ideas in the feed below, each one a dot in its field's color. Everything in it is also in the list.`}
+        className="h-full"
+      />
+    );
+  },
+  (a, b) => a.sig === b.sig && a.arrange === b.arrange && a.focus === b.focus && a.hot === b.hot,
+);
+
+// A search lives in the address (?q=…), so it can be shared and Back comes back to it.
+const addressReaders = new Set<() => void>(); // told too when the router changes the address (AddressWatch): that fires no event
+function onAddressChange(change: () => void) {
+  addressReaders.add(change);
+  window.addEventListener("popstate", change);
+  return () => {
+    addressReaders.delete(change);
+    window.removeEventListener("popstate", change);
+  };
+}
+const SKIP_FEED = [{ href: "#feed", label: "skip to the feed" }];
+const SKIPS = [...SKIP_FEED, { href: "#contents", label: "skip past the feed" }];
 const queryInAddress = () => new URLSearchParams(window.location.search).get("q") ?? "";
+// So do the order and the field (?sort=top&field=physics): a view can be linked to, and a reload keeps it.
+const sortInAddress = () => new URLSearchParams(window.location.search).get("sort") ?? "";
+const fieldInAddress = () => new URLSearchParams(window.location.search).get("field") ?? "";
+// Tells when the address's query changes by the router's doing (the wordmark's link home, Back, a link to a view).
+function AddressWatch({ onChange }: { onChange: () => void }) {
+  const query = useSearchParams().toString();
+  useEffect(() => {
+    addressReaders.forEach((read) => read());
+    onChange();
+  }, [query, onChange]);
+  return null;
+}
+function keepInAddress(key: "sort" | "field", value: string | null) {
+  const url = new URL(window.location.href);
+  if (value) url.searchParams.set(key, value);
+  else url.searchParams.delete(key);
+  window.history.replaceState(null, "", url);
+}
 
 export default function Home() {
   // The field picked; null: yours (\settings → \feed) when you've chosen some, else all of them.
-  const [pickedField, setActiveField] = useState<string | null>(null);
+  const [pickedField, setPickedField] = useState<string | null>(null);
   const { settings } = useSettings();
   const yourFields = settings.feedFields;
-  const activeField = pickedField ?? (yourFields.length ? "YOURS" : "ALL");
+  const linkedField = useSyncExternalStore(onAddressChange, fieldInAddress, () => "");
+  const fieldLinked = linkedField === "all" ? "ALL" : (FIELDS.find((f) => f.toLowerCase().replace(/ /g, "-") === linkedField) ?? null);
+  const activeField = pickedField ?? fieldLinked ?? (yourFields.length ? "YOURS" : "ALL");
+  function setActiveField(field: string) {
+    setPickedField(field);
+    keepInAddress("field", field === "YOURS" ? null : field === "ALL" ? (yourFields.length ? "all" : null) : field.toLowerCase().replace(/ /g, "-"));
+  }
   // Left out: people who asked not to be on Discover, and whoever and whatever you muted or blocked.
   const hidden = useHidden();
   const [offDiscover, setOffDiscover] = useState<Set<string>>(new Set());
@@ -76,6 +170,12 @@ export default function Home() {
   const [all, setAll] = useState<FeedItem[] | null>(null); // everything, newest first; null = loading
   const [failed, setFailed] = useState(false);
   const [myUserId, setMyUserId] = useState<string | null>(null); // to show Delete on your own ideas
+  const [sessionRead, setSessionRead] = useState(false); // whether we know yet if anyone is signed in
+  // ?demo=<papers>, in development only: the feed filled with made-up papers (lib/dots/demoFeed.ts). Nothing is read
+  // from or written to the database while it's on: votes and saves change on screen only, discussions don't open.
+  const [demo, setDemo] = useState<{ n: number; glyphs: Record<string, Glyph> } | null>(null);
+  const [rowHot, setRowHot] = useState<string | null>(null); // the row pointed at: its dot lights in the cloud
+  const [dotHot, setDotHot] = useState<string | null>(null); // the dot pointed at: its row's hairline lights
   const [avatars, setAvatars] = useState<Record<string, string>>({}); // author id → photo link
   const [loadedAt, setLoadedAt] = useState<number | null>(null); // when the feed arrived: "this week" counts back from here
 
@@ -104,15 +204,26 @@ export default function Home() {
 
   // Once the feed is in: every author's photo, in one query.
   useEffect(() => {
-    if (!everything) return;
+    if (!everything || demo) return;
     const ids = everything.map((item) => ("publication" in item ? item.publication.authorId : item.idea.authorId));
     avatarsFor(ids).then(setAvatars).catch(() => {});
-  }, [everything]);
+  }, [everything, demo]);
 
   const [endorsements, setEndorsements] = useState<Record<string, EndorseState>>({});
   const [commentCounts, setCommentCounts] = useState<Record<string, number>>({});
   const [openThread, setOpenThread] = useState<string | null>(null); // one discussion open at a time
-  const [feedMode, setFeedMode] = useState<FeedMode>("all");
+  const [pickedMode, setPickedMode] = useState<FeedMode | null>(null);
+  const linkedSort = useSyncExternalStore(onAddressChange, sortInAddress, () => "");
+  const feedMode: FeedMode = pickedMode ?? (linkedSort === "top" || linkedSort === "following" || linkedSort === "controversial" ? linkedSort : "all");
+  function setFeedMode(mode: FeedMode) {
+    setPickedMode(mode);
+    keepInAddress("sort", mode === "all" ? null : mode);
+  }
+  // (a pick shows at once; once the address has it, or has moved on, the address is what's believed)
+  const addressMoved = useCallback(() => {
+    setPickedMode(null);
+    setPickedField(null);
+  }, []);
   const [older, setOlder] = useState({ papers: false, ideas: false }); // whether the server may have posts older than the ones loaded
   const [loadingOlder, setLoadingOlder] = useState(false);
   const feedRef = useRef<FeedHandle>(null);
@@ -141,6 +252,7 @@ export default function Home() {
         return next;
       });
     flip(on);
+    if (demo) return;
     try {
       await setSaved(kind, id, on);
     } catch (e) {
@@ -150,17 +262,17 @@ export default function Home() {
   }
   // Every upvote count on the feed (and which are yours), in one query. Runs again once we know who you are.
   useEffect(() => {
-    if (!everything) return;
+    if (!everything || demo) return;
     const posts = everything.map((item) => ({ kind: item.kind === "article" ? ("paper" as const) : ("idea" as const), id: item.id }));
     endorsementsFor(posts, myUserId).then(setEndorsements).catch(() => {});
     commentCountsFor(posts).then(setCommentCounts).catch(() => {});
-  }, [everything, myUserId]);
+  }, [everything, myUserId, demo]);
 
   // Discover loads the newest posts (one page of each). When there may be older ones, a search asks the server too.
   const capped = older.papers || older.ideas;
   const term = serverTerm(terms);
   useEffect(() => {
-    if (!capped || term.length < 2) return;
+    if (!capped || term.length < 2 || demo) return;
     let cancelled = false;
     const timer = window.setTimeout(() => {
       Promise.all([searchPublications(term), searchIdeas(term)])
@@ -182,7 +294,7 @@ export default function Home() {
       cancelled = true;
       window.clearTimeout(timer);
     };
-  }, [capped, term]);
+  }, [capped, term, demo]);
 
   // Each post's words, ready to search (titles, abstracts, contents, pieces, ideas, names).
   const index = useMemo(
@@ -224,6 +336,7 @@ export default function Home() {
     const down = before.down - (before.vote === -1 ? 1 : 0) + (vote === -1 ? 1 : 0);
     const after: EndorseState = { up, down, count: up - down, vote, mine: vote === 1 };
     setEndorsements((e) => ({ ...e, [key]: after }));
+    if (demo) return;
     try {
       await setVote(kind, id, vote);
     } catch {
@@ -231,6 +344,7 @@ export default function Home() {
     }
   }
   const toggleThread = (key: string) => {
+    if (demo) return; // (made-up posts have no discussion to read)
     if (key.startsWith("idea:")) markSeen(key); // (an idea whose discussion you've opened is one you've explored, on \locus)
     setOpenThread((k) => (k === key ? null : key));
   };
@@ -256,14 +370,7 @@ export default function Home() {
     const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     el.scrollIntoView({ behavior: still ? "auto" : "smooth", block: "center" }); // center: the sticky filters would cover a tile scrolled to the top
     if (!still) {
-      const c = getComputedStyle(el).getPropertyValue("--field").trim() || "currentColor";
-      el.animate(
-        [
-          { boxShadow: `0 0 0 2px ${c}` },
-          { boxShadow: "0 0 0 2px transparent" },
-        ],
-        { duration: 1800, delay: 250, easing: "ease-out" },
-      );
+      el.animate([{ outline: "1px solid currentColor", outlineOffset: "12px" }, { outline: "1px solid transparent", outlineOffset: "12px" }], { duration: 1800, delay: 250, easing: "ease-out" });
     }
     return true;
   }
@@ -271,6 +378,14 @@ export default function Home() {
   // A link to one post (/#post-<id>, from your notifications): once the feed is in, bring it into view and light it up.
   // (Also when you come back to Discover by such a link: the page stays loaded in the background.)
   const showLinkedPost = useEffectEvent(() => {
+    // ("skip past the feed": draw all of it first, or rows drawn as the end comes near push the end away again)
+    if (window.location.hash === "#contents") {
+      feedRef.current?.showAll();
+      const end = document.getElementById("contents");
+      end?.scrollIntoView();
+      end?.focus({ preventScroll: true });
+      return;
+    }
     const id = /^#post-(.+)$/.exec(window.location.hash)?.[1];
     if (id) requestAnimationFrame(() => pickPost(decodeURIComponent(id)));
   });
@@ -295,12 +410,33 @@ export default function Home() {
       .auth.getSession()
       .then(({ data }) => {
         setMyUserId(data.session?.user.id ?? null);
+        setSessionRead(true);
       });
   }, []);
 
   // Load everything once (the point cloud needs it all); the field filter then works instantly.
   useEffect(() => {
     let cancelled = false;
+    const wanted = process.env.NODE_ENV !== "production" ? Number(new URLSearchParams(window.location.search).get("demo")) : 0;
+    if (process.env.NODE_ENV !== "production" && wanted > 0) {
+      import("@/lib/dots/demoFeed").then(({ demoFeed }) => {
+        if (cancelled) return;
+        const now = Date.now();
+        const made = demoFeed(wanted, now);
+        const items: FeedItem[] = [
+          ...made.publications.map((p) => ({ kind: "article" as const, id: p.id, date: p.publishedAt, publication: p })),
+          ...made.ideas.map((i) => ({ kind: "idea" as const, id: i.id, date: i.createdAt, idea: i })),
+        ];
+        setDemo({ n: made.publications.length, glyphs: made.glyphs });
+        setEndorsements(Object.fromEntries(Object.keys(made.up).map((key) => [key, { up: made.up[key], down: made.down[key] ?? 0, count: made.up[key] - (made.down[key] ?? 0), vote: 0 as const, mine: false }])));
+        setCommentCounts(made.talk);
+        setAll(items.sort((a, b) => b.date - a.date));
+        setLoadedAt(now);
+      });
+      return () => {
+        cancelled = true;
+      };
+    }
     Promise.all([listPublications(), listIdeas()])
       .then(([publications, ideas]) => {
         if (cancelled) return;
@@ -316,6 +452,7 @@ export default function Home() {
         if (!cancelled) {
           setFailed(true);
           setAll([]);
+          setLoadedAt(Date.now());
         }
       });
     return () => {
@@ -325,7 +462,7 @@ export default function Home() {
 
   // The next page of each kind, going back in time from the oldest one loaded.
   async function loadOlder() {
-    if (!all || loadingOlder) return;
+    if (!all || loadingOlder || demo) return;
     setLoadingOlder(true);
     const oldest = (kind: FeedItem["kind"]) => Math.min(...all.filter((item) => item.kind === kind).map((item) => item.date));
     try {
@@ -393,6 +530,7 @@ export default function Home() {
 
 
   async function removeIdea(id: string) {
+    if (demo) return;
     await deleteIdea(id);
     setAll((items) => items?.filter((item) => item.id !== id) ?? null);
   }
@@ -463,51 +601,110 @@ export default function Home() {
   const feedSection = useImpressions(searching ? "search" : "discover", notMine);
   // ---------- the pieces of the page ----------
 
-  // The feed's head: "new papers", how to order it and search; then the fields, on a line that wraps.
-  const modes = (myUserId ? ["all", "top", "following", "controversial"] : ["all", "top", "controversial"]) as FeedMode[];
-  const bar = (
-    <div className="pt-12">
-      <header className="locus-bell-clear flex flex-wrap items-end justify-between gap-x-8 gap-y-4">
-        <div>
-          <h2 className="text-[clamp(2.5rem,1.75rem+4vw,4rem)] font-semibold leading-[1.05] text-paper">{searching ? "search" : feedMode === "all" ? "new papers" : MODE_NAME[feedMode]}</h2>
-        </div>
-        <div className="flex w-full flex-col gap-2.5 sm:w-auto sm:items-end">
-          <div role="group" aria-label="Order the feed" className="locus-tabs">
-            {modes.map((m) => (
-              <button key={m} type="button" aria-pressed={feedMode === m} onClick={() => setFeedMode(m)} className="locus-control">
-                {m === "following" ? `following (${followees.size})` : MODE_NAME[m]}
-              </button>
-            ))}
+  // The cloud: everything the feed could show, each a dot; what the filters leave out is dimmed. A paper's weight is
+  // its upvotes ("top" draws the best received bigger and brighter).
+  const things: CloudPoint[] = (source ?? []).map((item) =>
+    item.kind === "article"
+      ? { id: item.id, title: item.publication.title, field: item.publication.field, when: item.date, weight: endorsements[keyOf(item)]?.up ?? 0, href: `/p/${item.publication.slug}` }
+      : { id: item.id, title: item.idea.body.length > 60 ? `${item.idea.body.slice(0, 59)}…` : item.idea.body, field: item.idea.field, when: item.date, weight: endorsements[keyOf(item)]?.up ?? 0, small: true, kind: "idea" as const, href: `#post-${item.id}` },
+  );
+  const lit = feed && source && feed.length < source.length ? feed.map((item) => item.id) : null;
+  const sig = `${things.map((t) => `${t.id}:${t.weight}`).join("|")}/${lit ? lit.join("|") : "*"}`;
+  const oneField = activeField !== "ALL" && activeField !== "YOURS" ? activeField : null;
+  // (the newest row of its own: an idea tucked under the paper it builds on doesn't make the feed "today")
+  const ownRow = (item: FeedItem) => !(item.kind === "idea" && item.idea.buildsOn && papersById.has(item.idea.buildsOn));
+  const lines = headline(feedMode, activeField, searching ? deferredQuery.trim() : "", { newest: feed?.find(ownRow)?.date ?? null, now: feed === null ? null : loadedAt, count: feed?.length ?? null, failed });
+  const longest = Math.max(...lines.flatMap((line) => line.split(" ").map((word) => word.length)));
+  const tally = feed === null || feed.length === 0 ? null : { papers: feed.filter((item) => item.kind === "article").length, ideas: feed.filter((item) => item.kind === "idea").length };
+  const count = (n: number, one: string) => `${n} ${n === 1 ? one : `${one}s`}`;
+
+  const hero = (
+    <section className="locus-cloud" data-short="">
+      <div className="locus-cloud-field">
+        {source === null ? (
+          <div className="flex h-full items-center justify-center">
+            <Rose size="page" pad={false} />
           </div>
-          <SearchBox value={query} onChange={search} />
+        ) : (
+          <Cloud sig={sig} things={things} lit={lit} arrange={feedMode === "top" ? "ranked" : "time"} focus={oneField} hot={rowHot} onHot={setDotHot} />
+        )}
+      </div>
+      <div className="pointer-events-none absolute inset-x-0 bottom-0">
+        <div className="locus-wrap pb-5 lg:pb-7">
+          <p role="status" className="mb-3 min-h-[1.5em]">
+            {tally && (
+              <span className="locus-eyebrow -ml-1 bg-ink px-1 text-soft">
+                {demo && "(sample) "}
+                {[tally.papers && count(tally.papers, "paper"), tally.ideas && count(tally.ideas, "idea")].filter(Boolean).join(" · ")}
+              </span>
+            )}
+          </p>
+          <h1 className="locus-hero" style={{ "--word": longest } as React.CSSProperties}>
+            {lines.map((line, i) => (
+              <span key={i} className="block">
+                {line}{" "}
+              </span>
+            ))}
+          </h1>
         </div>
-      </header>
-      <div className="mt-5 flex flex-wrap items-center gap-x-3 gap-y-2 border-b border-rule pb-4">
-        <span id="field-filter" className="font-mono text-[13px] text-muted">
-          {"\\field"}
-        </span>
-        <div role="group" aria-labelledby="field-filter" className="locus-tabs">
-          {[...(yourFields.length ? ["YOURS"] : []), "ALL", ...FIELDS].map((field) => (
-            <button key={field} type="button" aria-pressed={activeField === field} onClick={() => setActiveField(field)} className="locus-control" title={field === "YOURS" ? "the fields you picked in \\settings" : undefined}>
-              {field !== "ALL" && field !== "YOURS" && <span aria-hidden="true" className="h-2 w-2 shrink-0 rounded-full" style={{ background: fieldColor(field) }} />}
-              {field === "ALL" ? "all" : field === "YOURS" ? "yours" : field.toLowerCase()}
+      </div>
+    </section>
+  );
+
+  // Under the hero, on hairlines: how the feed is ordered and \search; then the fields. Each line scrolls sideways
+  // on a narrow screen rather than wrapping.
+  const modes = (myUserId ? ["all", "top", "following", "controversial"] : ["all", "top", "controversial"]) as FeedMode[];
+  const flush = feed !== null && feed.length > 0 && !searching && feedMode !== "all" && feedMode !== "following"; // one numbered list straight under the filters: its first row's rule is the filters' rule
+  const bar = (
+    <div>
+      <div className="flex flex-col-reverse border-y border-rule sm:flex-row sm:items-center sm:justify-between sm:gap-x-8">
+        <div role="group" aria-label="Order the feed" className="locus-filter min-w-0">
+          {modes.map((m) => (
+            <button key={m} type="button" aria-pressed={feedMode === m} onClick={() => setFeedMode(m)}>
+              {m === "following" ? `following (${followees.size})` : MODE_NAME[m]}
             </button>
           ))}
         </div>
+        <div className="shrink-0 max-sm:grid max-sm:min-h-[45px] max-sm:items-center max-sm:border-b max-sm:border-rule">
+          <SearchBox value={query} onChange={search} />
+        </div>
+      </div>
+      <div className={flush ? "" : "border-b border-rule"}>
+      <div role="group" aria-label="Field" className="locus-filter">
+        {[...(yourFields.length ? ["YOURS"] : []), "ALL", ...FIELDS].map((field) => (
+          <button key={field} type="button" aria-pressed={activeField === field} onClick={() => setActiveField(field)} title={field === "YOURS" ? "the fields you picked in \\settings" : undefined}>
+            {field !== "ALL" && field !== "YOURS" && <span aria-hidden="true" className="h-[7px] w-[7px] shrink-0 rounded-full" style={{ background: fieldMark(field) }} />}
+            {field === "ALL" ? "all" : field === "YOURS" ? "yours" : field.toLowerCase()}
+          </button>
+        ))}
+      </div>
       </div>
     </div>
   );
 
-  // What a search found, the loading shape, and the empty states.
+  // What a search found, the loading shape, and the empty states: one line each.
+  const nothing = failed
+    ? "discover couldn't load"
+    : searching
+      ? `nothing matches “${deferredQuery.trim()}”${scope && ` ${scope}`}`
+      : feedMode === "following"
+        ? "nothing from people you follow yet"
+        : feedMode === "controversial"
+          ? "nothing controversial yet"
+          : activeField === "ALL"
+            ? "nothing shared yet"
+            : activeField === "YOURS"
+              ? "nothing in your fields yet"
+              : `nothing in ${activeField.toLowerCase()} yet`;
   const notices = (
     <>
       {searching && feed !== null && feed.length > 0 && (
-        <div className="mt-5 flex flex-wrap items-center gap-x-5 gap-y-2 font-mono text-[12.5px]">
-          <span className="text-muted">
+        <div className="flex flex-wrap items-center gap-x-5 gap-y-2 pb-4 pt-6">
+          <span className="locus-meta text-muted">
             % {feed.length} {feed.length === 1 ? "result" : "results"} for “{deferredQuery.trim()}”{scope && ` ${scope}`}
           </span>
           {people.map(([id, name]) => (
-            <Link key={id} href={`/u/${id}`} className="inline-flex items-center gap-1.5 text-soft transition-colors hover:text-paper">
+            <Link key={id} href={`/u/${id}`} className="inline-flex min-h-10 items-center gap-1.5 text-soft transition-colors hover:text-paper">
               <Avatar url={avatars[id]} name={name} size={18} seed={id} />
               <span className="text-[15px]">{name}</span>
             </Link>
@@ -515,51 +712,38 @@ export default function Home() {
         </div>
       )}
 
-      {feed === null && <Rose size="page" className="mt-6" />}
-
-      {searching && feed !== null && feed.length === 0 && (
-        <div className="py-16">
-          <p className="text-base leading-7 text-paper">
-            nothing matches “{deferredQuery.trim()}”{scope && ` ${scope}`}.
-          </p>
-          <div className="mt-4 flex flex-wrap gap-2">
-            {scope && (
-              <button
-                type="button"
-                onClick={() => {
-                  setFeedMode("all");
-                  setActiveField("ALL");
-                }}
-                className="locus-control"
-              >
-                search everything
-              </button>
-            )}
-            <button type="button" onClick={() => search("")} className="locus-control">
-              clear the search
-            </button>
-          </div>
+      {/* loading: the rose draws in the hero; here, only the hairlines the rows will sit between */}
+      {feed === null && (
+        <div aria-hidden="true" className="pt-16">
+          {[0, 1, 2, 3].map((i) => (
+            <div key={i} className="h-44 border-t border-rule" />
+          ))}
         </div>
       )}
 
-      {!searching && feed !== null && feed.length === 0 && (
-        <div className="py-16">
-          <p className="text-base leading-7 text-paper">
-            {failed
-              ? "discover couldn't load. try again."
-              : feedMode === "following"
-                ? "nothing from people you follow yet."
-                : feedMode === "controversial"
-                  ? "nothing controversial yet."
-                  : activeField === "ALL"
-                    ? "nothing shared yet."
-                    : activeField === "YOURS"
-                      ? "nothing in your fields yet."
-                      : `nothing shared in ${activeField.toLowerCase()} yet.`}
-          </p>
-          {!failed && (
-            <Link href="/publish" className="mt-4 inline-block text-sm font-medium text-accent underline underline-offset-4 hover:opacity-80">
-              share the first one
+      {feed !== null && feed.length === 0 && (
+        <div className="flex flex-wrap items-center justify-between gap-x-8 gap-y-2 border-b border-rule py-10">
+          <p role="status" className="locus-meta text-soft">% {nothing}</p>
+          {failed ? (
+            <button type="button" onClick={() => window.location.reload()} className="locus-arrow locus-meta">
+              try again <span className="locus-arr">→</span>
+            </button>
+          ) : searching ? (
+            <button
+              type="button"
+              onClick={() => {
+                if (scope) {
+                  setFeedMode("all");
+                  setActiveField("ALL");
+                } else search("");
+              }}
+              className="locus-arrow locus-meta"
+            >
+              {scope ? "search everything" : "clear the search"} <span className="locus-arr">→</span>
+            </button>
+          ) : (
+            <Link href="/create" className="locus-arrow locus-meta">
+              {"\\create"} <span className="locus-arr">→</span>
             </Link>
           )}
         </div>
@@ -567,22 +751,60 @@ export default function Home() {
     </>
   );
 
+  // Between the first day and the next, when there's enough to draw: the last fourteen days, a row for each field
+  // and a dot for each paper.
+  let week: React.ReactNode = null;
+  if (feed && loadedAt !== null) {
+    const end = new Date(loadedAt);
+    end.setHours(24, 0, 0, 0);
+    const [from, to] = [end.getTime() - 14 * DAY, end.getTime()];
+    const recent = feed.filter((item) => item.kind === "article" && item.date >= from);
+    const tick = (at: number) => new Date(at).toLocaleDateString("en-US", { month: "short", day: "numeric" }).toLowerCase();
+    if (recent.length >= 5)
+      week = (
+        <div className="locus-grid border-t border-rule py-14">
+          <DotFrame className="col-span-12 lg:col-span-8" caption={`papers by field · the last 14 days${demo ? " (sample)" : ""}`} word="week" line={`${count(recent.length, "paper")}, this week and last.`}>
+            <DotTimeline
+              rows={FIELDS.map((f) => ({ key: f, label: f.toLowerCase(), color: fieldMark(f), text: fieldColor(f) }))}
+              items={recent.flatMap((item) => (item.kind === "article" ? [{ id: item.id, row: item.publication.field, at: item.date, title: item.publication.title, href: `/p/${item.publication.slug}` }] : []))}
+              from={from}
+              to={to}
+              ticks={[
+                { at: from + DAY / 2, label: tick(from) },
+                { at: from + 7.5 * DAY, label: tick(from + 7 * DAY) },
+                { at: to - DAY / 2, label: "today" },
+              ]}
+              label={`Papers in the last fourteen days, by field: ${recent.length}`}
+            />
+          </DotFrame>
+        </div>
+      );
+  }
+
   // The posts as plain records, for the feed (components/Feed.tsx).
   const posts: FeedPost[] = (feed ?? []).map((item) => {
     if (item.kind === "article") {
       const p = item.publication;
       const menu = myUserId !== p.authorId ? <PostMenu signedIn={myUserId !== null} report={{ kind: "publication", targetId: item.id }} /> : null;
-      return { kind: "paper", id: item.id, when: item.date, date: shortDate(item.date), field: p.field, author: p.authorName, authorId: p.authorId, p, bar: paperBar(p), menu, thread: paperThread(p) };
+      return { kind: "paper", id: item.id, when: item.date, date: shortDate(item.date), field: p.field, author: p.authorName, authorId: p.authorId, p, bar: paperBar(p), menu: demo ? null : menu, thread: paperThread(p) };
     }
     const idea = item.idea;
-    return { kind: "idea", id: item.id, when: item.date, date: shortDate(item.date), field: idea.field, author: idea.authorName, authorId: idea.authorId, idea, parent: (idea.buildsOn && papersById.get(idea.buildsOn)) || null, problem: problems[idea.id] ?? null, bar: ideaActions(idea), menu: ideaMenu(idea), thread: ideaThread(idea) };
+    return { kind: "idea", id: item.id, when: item.date, date: shortDate(item.date), field: idea.field, author: idea.authorName, authorId: idea.authorId, idea, parent: (idea.buildsOn && papersById.get(idea.buildsOn)) || null, problem: problems[idea.id] ?? null, bar: ideaActions(idea), menu: demo ? null : ideaMenu(idea), thread: ideaThread(idea) };
   });
 
   return (
     <main className="flex-1 bg-ink text-paper">
-      <SiteHeader active="discover" />
+      <SiteHeader
+        active="discover"
+        over
+        skips={feed === null ? SKIP_FEED : SKIPS}
+      />
+      <Suspense fallback={null}>
+        <AddressWatch onChange={addressMoved} />
+      </Suspense>
+      {hero}
 
-      <section ref={feedSection} id="feed" className="locus-feed mx-auto max-w-[1180px] overflow-x-clip px-6 pb-24">
+      <section ref={feedSection} id="feed" tabIndex={-1} className="locus-feed locus-wrap overflow-x-clip pb-10 outline-none">
         {bar}
         {notices}
         {posts.length > 0 && (
@@ -593,22 +815,48 @@ export default function Home() {
             leadId={lead?.item.id ?? null}
             badge={lead?.badge ?? null}
             byDay={!searching && (feedMode === "all" || feedMode === "following")}
+            between={week}
+            glyphs={demo?.glyphs}
+            hot={dotHot}
+            onHot={setRowHot}
             footer={
-              searching ? null : older.papers || older.ideas ? (
-                <div className="flex flex-col items-center gap-2 pt-4">
-                  <button type="button" onClick={loadOlder} disabled={loadingOlder} className="border border-rule-strong px-4 py-2 font-mono text-[13px] lowercase text-soft transition-colors hover:border-accent hover:text-accent disabled:opacity-50">
-                    {loadingOlder ? <><Rose label={null} /> loading</> : "load older posts"}
+              searching || demo ? null : older.papers || older.ideas ? (
+                <div className="flex items-center justify-between gap-6 border-b border-rule py-4">
+                  <span className="locus-eyebrow">{posts.length} so far</span>
+                  <button type="button" onClick={loadOlder} disabled={loadingOlder} className="locus-arrow locus-title disabled:opacity-60">
+                    {loadingOlder ? (
+                      <>
+                        <Rose label={null} /> loading
+                      </>
+                    ) : (
+                      <>
+                        older <span className="locus-arr">→</span>
+                      </>
+                    )}
                   </button>
-                  <p className="font-mono text-[11.5px] text-muted">% {posts.length} so far</p>
                 </div>
-              ) : posts.length > 10 ? (
-                <p className="pt-4 text-center font-mono text-[11.5px] text-muted">% that&apos;s everything: {posts.length} {posts.length === 1 ? "post" : "posts"}.</p>
               ) : null
             }
           />
         )}
       </section>
 
+      {/* the end of the feed: a statement for someone new, then where else to go */}
+      {feed !== null && sessionRead && myUserId === null && (
+        <Statement label="start here" href="/create" action={"\\create"}>
+          every idea starts as a <span className="locus-gradient">point.</span>
+        </Statement>
+      )}
+      {feed !== null && (
+        <ContentsIndex
+          items={[
+            { title: "the garden", line: "everyone's work, growing as one plant.", href: "/locus" },
+            { title: "my locus", line: "your own papers and ideas, as a plant.", href: "/locus?view=mine" },
+            { title: "\\write", line: "latex in the browser, compiled as you type.", href: "/library" },
+            { title: "\\about", line: "what locus is and how it works.", href: "/about" },
+          ]}
+        />
+      )}
     </main>
   );
 }
