@@ -19,6 +19,8 @@ import { referencedImages } from "@/lib/images/figure";
 import { loadImage } from "@/lib/images/store";
 import { captionFor, MAX_PHOTOS } from "@/lib/publications/photos";
 import Rose from "@/components/Rose";
+import { coverFromSource } from "@/lib/cover/cover";
+import { isPoster } from "@/lib/cover/poster";
 
 type PublishBarProps = {
   getDocument: () => TheoremDocument; // the draft exactly as it is right now
@@ -52,6 +54,9 @@ export default function PublishBar({ getDocument, getPdf, getSync, onClose }: Pu
       setSignedIn(!!data.session);
       if (!data.session) return;
       const doc = getDocument();
+      // a poster cover is what Discover shows large, unless the author ticks another photo
+      const cover = coverFromSource(doc.source);
+      if (cover && isPoster(cover.layout) && cover.page) setFeatured(cover.page);
       // the paper's photos, as pictures to choose from (each loads on its own; one that won't is just a name)
       for (const name of referencedImages(doc.source).slice(0, MAX_PHOTOS))
         loadImage(doc.id, name)

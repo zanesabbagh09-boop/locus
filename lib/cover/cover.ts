@@ -6,9 +6,14 @@
 // When a setting changes, only that block is written again.
 //
 // Full-page pictures go behind the page with \AddToHookNext{shipout/background}: one compile, no tikz.
+//
+// The poster layouts (stack, plate, banner, split: lib/cover/poster.ts) are drawn in the browser and placed as one
+// picture filling page 1, so the PDF shows exactly what the panel shows, in fonts LaTeX doesn't have. Until that
+// picture exists (nobody signed in to keep it, or it's still being drawn) the minimal cover stands in.
 import { fontByName, fontSwitch } from "@/lib/latex/fragmentFonts";
+import { isPoster, type PosterFont, type PosterLayout, type PosterSpec, type Treatment } from "./poster";
 
-export type CoverLayout = "classic" | "image" | "minimal";
+export type CoverLayout = "classic" | "image" | "minimal" | PosterLayout;
 
 export type Cover = {
   layout: CoverLayout;
@@ -27,6 +32,22 @@ export type Cover = {
   textColor: string | null; // "#RRGGBB"; null = the paper's text color
   accentColor: string | null; // rules and the notice line; null = the text color
   font: string; // a \design font name; "" = the paper's own
+  // --- the poster layouts ---
+  picture: string | null; // the picture on the poster (an uploaded image)
+  page: string | null; // the poster as drawn, filling page 1 (an uploaded image, made by usePosterPage)
+  pageOf: string; // what that drawing was made from: when it no longer matches, the page is drawn again
+  tagline: string;
+  handle: string;
+  byline: boolean; // show the author and the date
+  pageColor: string | null; // "#RRGGBB"; null = the layout's own
+  posterFont: PosterFont | ""; // "" = the layout's own
+  size: number; // the title: 1 = as large as fits
+  perLine: number; // words per title line; 0 = balanced automatically
+  rules: boolean;
+  treatment: Treatment;
+  pictureX: number; // the picture moved inside its place: -1 … 1
+  pictureY: number;
+  pictureZoom: number; // 1 … 3
 };
 
 export const NEW_COVER: Cover = {
@@ -46,7 +67,49 @@ export const NEW_COVER: Cover = {
   textColor: null,
   accentColor: null,
   font: "",
+  picture: null,
+  page: null,
+  pageOf: "",
+  tagline: "",
+  handle: "",
+  byline: true,
+  pageColor: null,
+  posterFont: "",
+  size: 1,
+  perLine: 0,
+  rules: true,
+  treatment: "original",
+  pictureX: 0,
+  pictureY: 0,
+  pictureZoom: 1,
 };
+
+// A poster cover as the drawing needs it: the paper's own title and author where the cover leaves them empty.
+const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+export function posterSpec(c: Cover, meta: { title: string; author: string }, today = new Date()): PosterSpec | null {
+  if (!isPoster(c.layout)) return null;
+  return {
+    layout: c.layout,
+    title: c.title.trim() || meta.title || "Untitled",
+    subtitle: c.subtitle,
+    author: c.author.trim() || meta.author,
+    date: c.date.trim() || `${MONTHS[today.getMonth()]} ${today.getFullYear()}`,
+    tagline: c.tagline,
+    handle: c.handle,
+    byline: c.byline,
+    bg: c.pageColor,
+    ink: c.textColor,
+    dots: c.accentColor,
+    font: c.posterFont,
+    size: c.size,
+    perLine: c.perLine,
+    rules: c.rules,
+    treatment: c.treatment,
+    x: c.pictureX,
+    y: c.pictureY,
+    zoom: c.pictureZoom,
+  };
+}
 
 export type CoverMeta = { title: string; author: string; abstract: string; pageAspect: number }; // pageAspect: paper width / height
 
@@ -98,17 +161,28 @@ export function coverToLatex(c: Cover, meta: CoverMeta): string {
   const abstract = text(c.abstract || meta.abstract);
   const date = c.date.trim() ? text(c.date) : "\\today";
   const subtitle = text(c.subtitle);
-  const font = fontByName(c.font);
+  const poster = isPoster(c.layout); // (its colors and font belong to the drawing: the stand-in page uses the paper's)
+  const font = poster ? undefined : fontByName(c.font);
   const lines: string[] = [];
   // (on the full-bleed cover the words sit on a dark band: white unless chosen)
-  const textColor = c.textColor ?? (c.layout === "image" ? "#FFFFFF" : null);
+  const textColor = poster ? null : (c.textColor ?? (c.layout === "image" ? "#FFFFFF" : null));
   const colors = [
     textColor ? `\\definecolor{covertext}{HTML}{${hex(textColor)}}` : "\\colorlet{covertext}{.}",
-    c.accentColor ? `\\definecolor{coveraccent}{HTML}{${hex(c.accentColor)}}` : "\\colorlet{coveraccent}{covertext}",
+    c.accentColor && !poster ? `\\definecolor{coveraccent}{HTML}{${hex(c.accentColor)}}` : "\\colorlet{coveraccent}{covertext}",
   ];
   const start = [...colors, "\\color{covertext}", ...(font ? [fontSwitch(font)] : [])].join("\n");
 
-  if (c.layout === "classic") {
+  if (poster && c.page) {
+    // The poster, drawn in the browser, filling the page edge to edge. Nothing else is set on this page.
+    lines.push(
+      "\\begin{titlepage}",
+      "\\AddToHookNext{shipout/background}{%",
+      `  \\put(0.5\\paperwidth,-0.5\\paperheight){\\makebox(0,0){\\includegraphics[width=\\paperwidth,height=\\paperheight]{${c.page}}}}%`,
+      "}",
+      "\\null",
+      "\\end{titlepage}",
+    );
+  } else if (c.layout === "classic") {
     const links = c.links.split("\n").map((l) => l.trim()).filter(Boolean);
     const foot = [...(c.doi.trim() ? [`DOI\\enspace ${verbatim(c.doi)}`] : []), ...links.map(verbatim)];
     lines.push(
@@ -200,4 +274,4 @@ export function withCover(source: string, c: Cover | null, meta: CoverMeta): str
 }
 
 // The images a cover uses (so their files go to the compiler: see referencedImages).
-export const coverImages = (c: Cover) => [c.smallImage, c.background].filter((x): x is string => !!x);
+export const coverImages = (c: Cover) => (isPoster(c.layout) ? [c.page] : [c.smallImage, c.background]).filter((x): x is string => !!x);
