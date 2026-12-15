@@ -8,7 +8,11 @@ import CrestMark from "@/components/Crest";
 import MathText from "@/components/MathText";
 import LoadError from "@/components/LoadError";
 import Waiting from "@/components/Waiting";
-import { ERROR, HINT, INPUT, LABEL, PRIMARY } from "@/components/panelUi";
+import { ERROR, INPUT, LABEL, PRIMARY } from "@/components/panelUi";
+import DotPath from "@/components/dots/DotPath";
+import { useDemo } from "@/lib/dots/useDemo";
+import type { SampleLists } from "@/lib/dots/demo";
+import { fieldMark } from "@/lib/fields";
 import { createClient } from "@/lib/supabase/client";
 import { getPublicationsByIds, type PublicationSummary } from "@/lib/publications";
 import { LIST_LIMITS, listReadingLists, startReadingList, type ReadingList } from "@/lib/social/lists";
@@ -16,6 +20,13 @@ import Rose from "@/components/Rose";
 
 // \lists: every reading list. A list is a syllabus: papers on locus in the order they should be read, each
 // with a line on why it's there. Anyone signed in can make one. On the map of everything, a list is a vine.
+// Here each list is drawn as its path: a dot a paper, in reading order, in the paper's field color.
+//
+// Scale: the newest 300 lists are read; the page shows PAGE of them at a time and looks up only the papers of the
+// lists on screen (their first STEPS). ?demo=N (development) is N made-up lists: the count, and a page of them.
+
+const PAGE = 12; // lists shown, and how many more a press adds
+const STEPS = 14; // dots of a path drawn (the rest is "+n")
 
 export default function ListsPage() {
   const router = useRouter();
@@ -28,6 +39,13 @@ export default function ListsPage() {
   const [error, setError] = useState<string | null>(null);
   const [failed, setFailed] = useState(false); // the lists couldn't be read (not the same as not set up)
   const [attempt, setAttempt] = useState(0); // bumped by \retry to read them again
+  const [shown, setShown] = useState(PAGE);
+  const asked = useDemo(); // ?demo=N: N made-up lists (null: the real ones)
+  const [made, setMade] = useState<SampleLists | null>(null);
+  useEffect(() => {
+    // (the NODE_ENV test is written out here so a production build drops the made-up data altogether)
+    if (process.env.NODE_ENV !== "production" && asked !== null) import("@/lib/dots/demo").then((m) => setMade(m.sampleLists(asked, Date.now(), PAGE))).catch(() => {});
+  }, [asked]);
   const retry = () => {
     setFailed(false);
     setLists(undefined);
@@ -42,15 +60,25 @@ export default function ListsPage() {
       const all = await listReadingLists();
       if (cancelled) return;
       setLists(all);
-      // the first few papers of each, for a taste of it
-      const ids = [...new Set((all ?? []).flatMap((l) => l.paperIds.slice(0, 3)))].slice(0, 150);
-      const found = ids.length ? await getPublicationsByIds(ids).catch(() => []) : [];
-      if (!cancelled) setPapers(Object.fromEntries(found.map((p) => [p.id, p])));
     })().catch(() => !cancelled && setFailed(true));
     return () => {
       cancelled = true;
     };
   }, [attempt]);
+  // The papers of the lists on screen (the first few of each: what its path is drawn from), looked up a page at a time.
+  useEffect(() => {
+    if (!lists) return;
+    const ids = [...new Set(lists.slice(0, shown).flatMap((l) => l.paperIds.slice(0, STEPS)))].filter((id) => !papers[id]).slice(0, 200);
+    if (ids.length === 0) return;
+    let cancelled = false;
+    getPublicationsByIds(ids)
+      .then((found) => !cancelled && setPapers((was) => ({ ...was, ...Object.fromEntries(found.map((p) => [p.id, p])) })))
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- (asked again when more lists are shown, not each time a paper arrives)
+  }, [lists, shown]);
   const start = async () => {
     setBusy(true);
     setError(null);
@@ -63,77 +91,116 @@ export default function ListsPage() {
     }
   };
 
+  const sample = made !== null;
+  const all = made ? made.lists : lists;
+  const known = made ? made.papers : papers;
+  const count = made ? made.count : (lists?.length ?? 0);
+
   return (
-    <main className="flex-1 bg-ink text-paper">
+    <>
       <SiteHeader active="lists" />
-      <section className="mx-auto max-w-[1080px] px-6 pb-24 pt-12 lg:px-12 lg:pt-16">
-        <h1 className="text-6xl leading-none md:text-8xl">Reading lists.</h1>
-        <p className="mt-6 max-w-xl text-[19px] leading-8 text-soft">A syllabus anyone can make.</p>
-        {lists === undefined && !failed && <Waiting className="mt-10">% fetching the lists…</Waiting>}
-        {failed && <LoadError what="the reading lists" onRetry={retry} className="mt-10" />}
-        {lists === null && !failed && <p className={`mt-8 ${HINT}`}>% not open yet.</p>}
-
-        {lists && me && (
-          <form
-            className="mt-9 max-w-xl border border-rule px-5 py-5"
-            onSubmit={(e) => {
-              e.preventDefault();
-              void start();
-            }}
-          >
-            <p className="font-mono text-[13px] text-muted">{"\\newlist"}</p>
-            <label className="mt-3 block">
-              <span className={LABEL}>its title</span>
-              <input className={INPUT} value={title} maxLength={LIST_LIMITS.title} onChange={(e) => setTitle(e.target.value)} placeholder="e.g. Where to start with fixed points" />
-            </label>
-            <label className="mt-3 block">
-              <span className={LABEL}>who it&apos;s for, and what they&apos;ll know by the end (optional)</span>
-              <textarea className={`${INPUT} min-h-20`} value={about} maxLength={LIST_LIMITS.about} onChange={(e) => setAbout(e.target.value)} />
-            </label>
-            {error && <p className={`mt-2 ${ERROR}`}>{error}</p>}
-            <button type="submit" disabled={busy || title.trim().length < 3} className={`mt-4 ${PRIMARY}`}>
-              {busy ? <><Rose label={null} /> starting</> : "start the list"}
-            </button>
-          </form>
-        )}
-        {lists && !me && (
-          <p className={`mt-8 ${HINT}`}>
-            %{" "}
-            <Link href="/sign-in" className="text-accent underline-offset-4 hover:underline">
-              sign in
-            </Link>{" "}
-            to make one.
+      <main className="flex-1 bg-ink text-paper">
+        <section className="locus-wrap pb-[72px] pt-8 lg:pb-[136px] lg:pt-12">
+          <p className="locus-eyebrow">
+            <span className="normal-case tracking-normal">{"\\lists"}</span>
+            {all && ` · ${count.toLocaleString()}${!sample && count >= 300 ? "+" : ""} ${count === 1 ? "list" : "lists"}`}
+            {sample && " (sample)"}
           </p>
-        )}
+          <h1 className="locus-head mt-4">reading lists.</h1>
+          <p className="locus-copy mt-4">a syllabus anyone can make: papers in the order to read them.</p>
+          {lists === undefined && !failed && !sample && <Waiting className="mt-10">% fetching the lists…</Waiting>}
+          {failed && !sample && <LoadError what="the reading lists" onRetry={retry} className="mt-10" />}
+          {lists === null && !failed && !sample && <p className="locus-meta mt-8 text-muted">% not open yet.</p>}
 
-        {lists && lists.length === 0 && <p className="mt-12 text-[19px] text-soft">No lists yet.</p>}
-        {lists && lists.length > 0 && (
-          <ul className="mt-12 grid gap-px border border-rule bg-rule md:grid-cols-2">
-            {lists.map((list) => (
-              <li key={list.id} className="bg-ink">
-                <Link href={`/l/${list.slug}`} className="group flex h-full flex-col px-5 py-5 transition-colors hover:bg-[color-mix(in_oklab,var(--color-accent)_5%,transparent)]">
-                  <span className="text-[25px] leading-tight text-paper underline-offset-4 group-hover:underline">{list.title}</span>
-                  <span className="mt-2 flex items-center gap-2 font-mono text-[12px] text-muted">
-                    <CrestMark seed={list.ownerId} size={18} />
-                    {list.ownerName}, {list.paperIds.length} {list.paperIds.length === 1 ? "paper" : "papers"}
-                  </span>
-                  {list.about && <span className="mt-3 line-clamp-2 text-[16px] leading-7 text-soft">{list.about}</span>}
-                  {list.paperIds.length > 0 && (
-                    <ol className="mt-3 flex flex-col gap-0.5 font-mono text-[12px] text-muted">
-                      {list.paperIds.slice(0, 3).map((id, i) => (
-                        <li key={id} className="truncate">
-                          {i + 1}. {papers[id] ? <MathText inline text={papers[id].title || "Untitled"} /> : <Rose />}
-                        </li>
-                      ))}
-                      {list.paperIds.length > 3 && <li className="text-muted">and {list.paperIds.length - 3} more</li>}
-                    </ol>
+          {all && all.length === 0 && <p className="locus-meta mt-[72px] border-t border-rule pt-6 text-muted">% no lists yet.</p>}
+          {all && all.length > 0 && (
+            <>
+              <ul className="mt-[72px] border-b border-rule">
+                {all.slice(0, shown).map((list) => {
+                  const steps = list.paperIds.slice(0, STEPS).map((id) => ({ id, color: known[id] ? fieldMark(known[id].field) : null }));
+                  const inside = (
+                    <>
+                      <span className="flex flex-wrap items-center justify-between gap-x-8 gap-y-3">
+                        <span className="locus-title min-w-0 underline-offset-[5px] group-hover:underline">{list.title}</span>
+                        <DotPath steps={steps} total={list.paperIds.length} label={`${list.paperIds.length} ${list.paperIds.length === 1 ? "paper" : "papers"}, in reading order`} />
+                      </span>
+                      <span className="locus-meta mt-3 flex items-center gap-2 text-muted">
+                        <CrestMark seed={list.ownerId} size={18} />
+                        {list.ownerName} · {list.paperIds.length} {list.paperIds.length === 1 ? "paper" : "papers"}
+                      </span>
+                      {list.about && <span className="mt-2 line-clamp-2 block max-w-[72ch] text-[16px] leading-[1.5] text-soft">{list.about}</span>}
+                      {list.paperIds.length > 0 && (
+                        <span className="locus-meta mt-2 block max-w-[72ch] truncate text-muted">
+                          starts with {known[list.paperIds[0]] ? <MathText inline text={known[list.paperIds[0]].title || "Untitled"} /> : <Rose />}
+                        </span>
+                      )}
+                    </>
+                  );
+                  return (
+                    <li key={list.id} className="border-t border-rule">
+                      {sample ? (
+                        <div className="block py-6">{inside}</div>
+                      ) : (
+                        <Link href={`/l/${list.slug}`} className="group block py-6">
+                          {inside}
+                        </Link>
+                      )}
+                    </li>
+                  );
+                })}
+              </ul>
+              {Math.min(shown, all.length) < count && (
+                <p className="locus-meta mt-1 flex min-h-10 flex-wrap items-center gap-x-6 text-muted">
+                  {shown < all.length && (
+                    <button type="button" onClick={() => setShown(shown + PAGE)} className="locus-arrow">
+                      {Math.min(PAGE, all.length - shown)} more <span aria-hidden="true">↓</span>
+                    </button>
                   )}
-                </Link>
-              </li>
-            ))}
-          </ul>
-        )}
-      </section>
-    </main>
+                  <span>
+                    % {Math.min(shown, all.length).toLocaleString()} of {count.toLocaleString()}
+                    {all.length < count && shown >= all.length && ": the newest"}
+                  </span>
+                </p>
+              )}
+            </>
+          )}
+
+          {/* start one */}
+          {lists && me && !sample && (
+            <form
+              className="mt-[72px] max-w-xl border-t border-rule pt-8"
+              onSubmit={(e) => {
+                e.preventDefault();
+                void start();
+              }}
+            >
+              <p className="locus-eyebrow">
+                <span className="normal-case tracking-normal">{"\\newlist"}</span>
+              </p>
+              <label className="mt-4 block">
+                <span className={LABEL}>its title</span>
+                <input className={INPUT} value={title} maxLength={LIST_LIMITS.title} onChange={(e) => setTitle(e.target.value)} placeholder="e.g. Where to start with fixed points" />
+              </label>
+              <label className="mt-3 block">
+                <span className={LABEL}>who it&apos;s for, and what they&apos;ll know by the end (optional)</span>
+                <textarea className={`${INPUT} min-h-20`} value={about} maxLength={LIST_LIMITS.about} onChange={(e) => setAbout(e.target.value)} />
+              </label>
+              {error && <p className={`mt-2 ${ERROR}`}>{error}</p>}
+              <button type="submit" disabled={busy || title.trim().length < 3} className={`mt-4 ${PRIMARY}`}>
+                {busy ? <><Rose label={null} /> starting</> : "start the list"}
+              </button>
+            </form>
+          )}
+          {lists && !me && !sample && (
+            <p className="locus-meta mt-12 flex flex-wrap items-center gap-x-5 gap-y-2 text-muted">
+              % sign in to make one.
+              <Link href="/sign-in" className="locus-arrow text-paper">
+                sign in <span className="locus-arr">→</span>
+              </Link>
+            </p>
+          )}
+        </section>
+      </main>
+    </>
   );
 }

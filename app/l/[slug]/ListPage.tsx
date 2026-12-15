@@ -10,7 +10,8 @@ import CrestMark from "@/components/Crest";
 import MathText from "@/components/MathText";
 import { BUTTON, ERROR, HINT, INPUT, PRIMARY } from "@/components/panelUi";
 import { createClient } from "@/lib/supabase/client";
-import { fieldColor } from "@/lib/fields";
+import { fieldMark } from "@/lib/fields";
+import DotPath from "@/components/dots/DotPath";
 import { markSeen, seenSet } from "@/lib/locus/seen";
 import { getPaperPage, getPublicationsByIds, type PublicationSummary } from "@/lib/publications";
 import { LIST_LIMITS, addToList, deleteReadingList, getReadingList, noteOnList, removeFromList, reorderList, updateReadingList, type ReadingList } from "@/lib/social/lists";
@@ -132,11 +133,12 @@ function Content() {
   const next = known.find((id) => !read.has(`paper:${id}`)) ?? known[0];
 
   return (
+    <>
+    <SiteHeader active="lists" />
     <main className="flex-1 bg-ink text-paper">
-      <SiteHeader active="lists" />
-      <section className="mx-auto max-w-[900px] px-6 pb-24 pt-12 lg:px-12 lg:pt-16">
-        <p className="font-mono text-[13px] text-muted">
-          <Link href="/lists" className="underline-offset-4 hover:text-paper hover:underline">
+      <section className="locus-wrap max-w-[960px]! pb-[72px] pt-8 lg:pb-[136px] lg:pt-12">
+        <p className="locus-eyebrow">
+          <Link href="/lists" className="normal-case tracking-normal underline decoration-current/40 underline-offset-4 hover:text-paper">
             {"\\lists"}
           </Link>{" "}
           / a reading list
@@ -145,8 +147,8 @@ function Content() {
         {failed && <LoadError what="the list" onRetry={retry} className="mt-10" />}
         {list === null && !failed && (
           <>
-            <h1 className="mt-5 text-5xl leading-none">no such list.</h1>
-            <p className={`mt-4 ${HINT}`}>% it may have been taken down.</p>
+            <h1 className="locus-head mt-4">no such list.</h1>
+            <p className="locus-meta mt-4 text-muted">% it may have been taken down.</p>
           </>
         )}
         {list && !failed && (
@@ -167,8 +169,17 @@ function Content() {
               </div>
             ) : (
               <>
-                <h1 className="mt-5 text-4xl leading-[1.06] md:text-6xl">{list.title}</h1>
-                <p className="mt-4 flex flex-wrap items-center gap-x-2 gap-y-1 font-mono text-[13px] text-muted">
+                <h1 className="locus-head mt-4">{list.title}</h1>
+                {/* the list as a path: a dot a paper, in reading order, in its field's color */}
+                {list.paperIds.length > 0 && (
+                  <DotPath
+                    className="mt-6"
+                    steps={list.paperIds.slice(0, 40).map((id) => ({ id, color: papers[id] ? fieldMark(papers[id].field) : null }))}
+                    total={list.paperIds.length}
+                    label={`${list.paperIds.length} ${list.paperIds.length === 1 ? "paper" : "papers"}, in reading order, each a dot in its field's color`}
+                  />
+                )}
+                <p className="locus-meta mt-4 flex flex-wrap items-center gap-x-2 gap-y-1 text-muted">
                   <CrestMark seed={list.ownerId} size={22} />
                   <Link href={`/u/${list.ownerId}`} className="text-soft underline-offset-4 hover:text-paper hover:underline">
                     {list.ownerName}
@@ -176,7 +187,7 @@ function Content() {
                   , {day(list.createdAt)}, {list.paperIds.length} {list.paperIds.length === 1 ? "paper" : "papers"}
                   {known.length > 0 && done > 0 && `, you've opened ${done} of ${known.length}`}
                 </p>
-                {list.about && <p className="mt-5 max-w-2xl whitespace-pre-wrap text-[19px] leading-8 text-soft">{list.about}</p>}
+                {list.about && <p className="locus-copy mt-5 whitespace-pre-wrap">{list.about}</p>}
               </>
             )}
             <p className="mt-6 flex flex-wrap items-center gap-3">
@@ -198,30 +209,33 @@ function Content() {
             </p>
 
             {list.paperIds.length === 0 ? (
-              <p className="mt-10 text-[18px] text-soft">Nothing on it yet.</p>
+              <p className="locus-meta mt-10 border-t border-rule pt-6 text-muted">% nothing on it yet.</p>
             ) : (
-              <ol className="mt-10 border-y border-rule">
+              <ol className="mt-12 border-b border-rule">
                 {list.paperIds.map((id, index) => {
                   const p = papers[id];
                   const seen = read.has(`paper:${id}`);
                   return (
-                    <li key={id} className="flex gap-4 border-b border-rule py-4 last:border-b-0">
-                      <span className={`w-8 shrink-0 pt-0.5 text-right font-mono text-[15px] tabular-nums ${seen ? "text-accent" : "text-muted"}`} title={seen ? "You've opened this one" : undefined}>
-                        {seen ? "✓" : `${index + 1}.`}
+                    <li key={id} className="relative flex gap-4 border-t border-rule py-5">
+                      {/* the path down the page: a dot a step, full once you've opened it, a ring until then */}
+                      <span className="relative flex w-8 shrink-0 justify-center" title={seen ? "You've opened this one" : undefined}>
+                        {index < list.paperIds.length - 1 && <span aria-hidden="true" className="absolute -bottom-5 top-[22px] w-px bg-rule-strong" />}
+                        <svg width="14" height="14" viewBox="0 0 14 14" role="img" aria-label={seen ? `${index + 1}, opened` : `${index + 1}`} className="relative mt-[7px]">
+                          {seen ? <circle cx="7" cy="7" r="5" fill={p ? fieldMark(p.field) : "var(--color-paper)"} /> : <circle cx="7" cy="7" r="4.4" fill="var(--color-ink)" stroke={p ? fieldMark(p.field) : "var(--color-muted)"} strokeWidth="1.4" />}
+                        </svg>
                       </span>
                       <div className="min-w-0 flex-1">
                         {p ? (
                           <>
-                            <Link href={`/p/${p.slug}`} className="text-[21px] leading-snug text-paper underline-offset-4 hover:underline">
+                            <Link href={`/p/${p.slug}`} className="locus-title block w-fit max-w-full underline-offset-[5px] hover:underline">
                               <MathText inline text={p.title || "Untitled"} />
                             </Link>
-                            <p className="mt-1 flex flex-wrap items-center gap-x-2 font-mono text-[12px] text-muted">
-                              <span className="h-2 w-2 rounded-full" style={{ background: fieldColor(p.field) }} />
-                              {p.authorName}, {p.field.toLowerCase()}, {day(p.publishedAt)}
+                            <p className="locus-meta mt-2 text-muted">
+                              {index + 1} · {p.authorName} · {p.field.toLowerCase()} · <span className="whitespace-nowrap">{day(p.publishedAt)}</span>
                             </p>
                           </>
                         ) : (
-                          <p className="text-[18px] text-muted">{Object.keys(papers).length || list.paperIds.length === 0 ? "a paper that's no longer here" : <Rose />}</p>
+                          <p className="locus-meta text-muted">{Object.keys(papers).length || list.paperIds.length === 0 ? "a paper that's no longer here" : <Rose />}</p>
                         )}
                         {noting?.id === id ? (
                           <form
@@ -238,7 +252,7 @@ function Content() {
                             </button>
                           </form>
                         ) : (
-                          list.notes[id] && <p className="mt-2 max-w-2xl text-[16.5px] italic leading-7 text-soft">{list.notes[id]}</p>
+                          list.notes[id] && <p className="mt-2 max-w-[60ch] text-[16.5px] italic leading-[1.5] text-soft">{list.notes[id]}</p>
                         )}
                         {mine && noting?.id !== id && dropping === id && (
                           <p className={`mt-2 ${HINT}`}>
@@ -325,12 +339,22 @@ function Content() {
         )}
       </section>
     </main>
+    </>
   );
 }
 
 export default function ListPage() {
   return (
-    <Suspense fallback={<main className="flex-1 bg-ink text-paper"><Rose size="page" className="mt-24" /></main>}>
+    <Suspense
+      fallback={
+        <>
+          <SiteHeader active="lists" />
+          <main className="flex-1 bg-ink text-paper">
+            <Rose size="page" className="mt-24" />
+          </main>
+        </>
+      }
+    >
       <Content />
     </Suspense>
   );

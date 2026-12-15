@@ -246,3 +246,22 @@ export function sampleField(field: string, n: number, now: number) {
   return { papers: list, ideas, upvotes, citedBy, papersCount: n, ideasCount, peopleCount: Math.max(new Set(list.map((p) => p.authorId)).size, Math.round(Math.sqrt(n) * 9)) };
 }
 export type SampleField = ReturnType<typeof sampleField>;
+
+// ---------- reading lists ----------
+
+// `n` made-up reading lists: the count, and only the first page of them (`shown`), each with a few papers.
+export function sampleLists(n: number, now: number, shown: number) {
+  guard();
+  const r = rng(131);
+  const found: Record<string, PublicationSummary> = {};
+  const lists = Array.from({ length: Math.min(n, shown) }, (_, k) => {
+    const who = person(40 + k);
+    const length = 2 + Math.floor(r() * 26);
+    const field = pick(r, FIELDS);
+    const made = Array.from({ length }, (_, i) => paper(9000 + k * 64 + i, now - (k * 9 + i) * DAY, r() < 0.7 ? { field } : {}));
+    for (const p of made) found[p.id] = p;
+    return { id: `demo-list-${k}`, slug: `demo-list-${k}`, title: `${pick(r, ["Where to start with", "A first course in", "The road to", "Ten papers on", "Reading group:"])} ${pick(r, TOPIC[field] ?? TOPIC.Other)}`, about: k % 3 === 0 ? "" : "For a first-year graduate student. By the end: the main theorem, and why the obvious proof fails.", ownerId: who.id, ownerName: who.name, createdAt: now - k * 5 * DAY, paperIds: made.map((p) => p.id), notes: {} as Record<string, string> };
+  });
+  return { count: n, lists, papers: found };
+}
+export type SampleLists = ReturnType<typeof sampleLists>;

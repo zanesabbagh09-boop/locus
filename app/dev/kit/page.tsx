@@ -11,6 +11,7 @@ import DotGlyph, { GlyphKey } from "@/components/dots/DotGlyph";
 import ArcList from "@/components/dots/ArcList";
 import DotRose from "@/components/dots/DotRose";
 import DotShelf from "@/components/dots/DotShelf";
+import DotPath from "@/components/dots/DotPath";
 import { glyphOf } from "@/lib/dots/glyph";
 import { FIELDS, fieldColor, fieldMark } from "@/lib/fields";
 import KitField from "./KitField";
@@ -159,6 +160,14 @@ export default function Kit() {
               )}
             />
           </DotFrame>
+        </Part>
+
+        <Part name="dot path: a reading order, a dot a step (\\lists)">
+          <div className="grid gap-6">
+            <DotPath label="A list of five papers" steps={FIELDS.slice(0, 5).map((f) => ({ id: f, color: fieldMark(f) }))} />
+            <DotPath label="A list of forty papers, fourteen drawn" total={40} steps={Array.from({ length: 14 }, (_, i) => ({ id: String(i), color: i % 5 === 4 ? null : fieldMark(FIELDS[(i * 3) % FIELDS.length]) }))} />
+            <DotPath label="An empty list" steps={[]} />
+          </div>
         </Part>
 
         <Part name="dot count and dot spark">
