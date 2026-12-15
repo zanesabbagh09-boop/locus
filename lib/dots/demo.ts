@@ -10,6 +10,7 @@
 import { FIELDS } from "@/lib/fields";
 import type { PublicationSummary } from "@/lib/publications";
 import { isNamed } from "@/lib/publications/book";
+import { texToPlain } from "@/lib/tex/plain";
 import type { Idea } from "@/lib/ideas";
 import type { PaperLinks, PaperNext } from "@/lib/publications/links";
 import type { PaperVersion } from "@/lib/publications/versions";
@@ -299,3 +300,39 @@ export function sampleBook(n: number, now: number, each: number) {
   return { count: n, counts, inside, waiting, waitingCount: Math.round(n * 0.4), named: Math.max(Math.round(n * 0.03), inside.filter((e) => isNamed(e.builds)).length) };
 }
 export type SampleBook = ReturnType<typeof sampleBook>;
+
+// ---------- notifications ----------
+
+// `n` made-up things that happened to your work: the counts (new, a day at a time for four weeks, by kind), and
+// only the newest `shown` of them as rows.
+export function sampleNotifications(n: number, now: number, shown: number) {
+  guard();
+  // (a quote is in characters, as the real ones are: lib/social/notifications.ts shortens them the same way)
+  const r = rng(149);
+  const fresh = n ? Math.max(1, Math.round(n * 0.3)) : 0;
+  const gap = Math.min(9 * 3_600_000, (28 * DAY) / Math.max(1, n)); // between one thing and the next
+  const KINDS = ["comment", "upvotes", "buildon", "follow", "reply", "cite"] as const;
+  const notes = Array.from({ length: Math.min(n, shown) }, (_, k) => {
+    const who = { ...person(60 + k), avatarUrl: null };
+    const mine = paper(18000 + (k % 5), now - 90 * DAY);
+    const post = { kind: "paper" as const, id: mine.id, title: mine.title, href: "" };
+    const kind = KINDS[Math.floor(r() * KINDS.length)];
+    const base = { key: `demo-note-${k}`, at: Math.round(now - gap * (k + 0.5)) };
+    if (kind === "comment" || kind === "reply") return { ...base, kind, who, post, text: texToPlain(pick(r, NOTES)) };
+    if (kind === "upvotes") return { ...base, kind, count: 3 + Math.floor(r() * 40), fresh: 1 + Math.floor(r() * 3), post };
+    if (kind === "buildon") return { ...base, kind, who, paper: post, text: texToPlain(pick(r, NOTES)), href: "" };
+    if (kind === "cite") return { ...base, kind, who, paper: post, by: { ...post, title: paper(19000 + k, now).title } };
+    return { ...base, kind, who };
+  });
+  // a day at a time, oldest first: how many things, and how many of them are new (the newest ones)
+  const perDay = n <= shown ? Array.from({ length: 28 }, (_, d) => notes.filter((x) => Math.floor((now - x.at) / DAY) === 27 - d).length) : spread(n, 28, 151, 1.6);
+  let left = fresh;
+  const days = perDay.map((count) => ({ n: count, fresh: 0 }));
+  for (let d = 27; d >= 0 && left > 0; d--) {
+    days[d].fresh = Math.min(days[d].n, left);
+    left -= days[d].fresh;
+  }
+  const byKind = n <= shown ? KINDS.map((k) => notes.filter((x) => x.kind === k).length) : spread(n, KINDS.length, 153);
+  return { count: n, fresh, seen: now - gap * fresh, week: perDay.slice(21).reduce((a, b) => a + b, 0), notes, days, kinds: Object.fromEntries(KINDS.map((k, i) => [k, byKind[i]])) as Record<(typeof KINDS)[number], number> };
+}
+export type SampleNotifications = ReturnType<typeof sampleNotifications>;
