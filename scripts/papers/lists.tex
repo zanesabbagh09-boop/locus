@@ -1,0 +1,113 @@
+\documentclass{article}
+
+\usepackage{amsmath, amssymb, amsthm}
+
+% A test paper: bulleted lists. It has to compile as it stands, in every \design font (scripts/test-papers.ts).
+% LaTeX takes each level's label, and the marks \thanks puts on the authors, from its text symbol fonts:
+% lib/tex/textSymbols.ts says where those come from.
+
+\author{One Author\thanks{The first author's note, marked with an asterisk.} \and Another Author\thanks{The second's, marked with a dagger.}}
+
+\begin{document}
+
+\maketitle
+
+\section{A plain list}
+
+\begin{itemize}
+  \item one
+  \item two
+\end{itemize}
+
+\section{Nested}
+
+Four levels, each with its own label: a bullet, a dash, an asterisk and a centered dot.
+
+\begin{itemize}
+  \item first level
+  \begin{itemize}
+    \item second level
+    \begin{itemize}
+      \item third level
+      \begin{itemize}
+        \item fourth level
+      \end{itemize}
+      \item third level again
+    \end{itemize}
+    \item second level again
+  \end{itemize}
+  \item first level again
+\end{itemize}
+
+\section{Mixed}
+
+\begin{enumerate}
+  \item a numbered item
+  \begin{itemize}
+    \item a bullet inside it
+    \begin{enumerate}
+      \item a letter inside that
+      \begin{itemize}
+        \item and a dash at the bottom
+      \end{itemize}
+    \end{enumerate}
+  \end{itemize}
+  \item another numbered item
+\end{enumerate}
+
+\begin{description}
+  \item[A description] with a list in it:
+  \begin{itemize}
+    \item one
+    \item two
+  \end{itemize}
+\end{description}
+
+\section{In other sizes and places}
+
+{\footnotesize
+\begin{itemize}
+  \item a small list
+  \begin{itemize}
+    \item and its second level
+  \end{itemize}
+\end{itemize}
+}
+
+{\Large
+\begin{itemize}
+  \item a large list
+  \begin{itemize}
+    \item and its second level
+  \end{itemize}
+\end{itemize}
+}
+
+\begin{quote}
+  \begin{itemize}
+    \item a list in a quote
+  \end{itemize}
+\end{quote}
+
+\begin{center}
+  \begin{tabular}{p{0.4\linewidth}p{0.4\linewidth}}
+    \begin{itemize}
+      \item a list in a table cell
+    \end{itemize}
+    &
+    \begin{itemize}
+      \item and in the next
+    \end{itemize}
+  \end{tabular}
+\end{center}
+
+A sentence with a footnote that holds a list.\footnote{%
+  \begin{itemize}
+    \item a list in a footnote
+  \end{itemize}}
+
+\section{Bullets as text}
+
+In a sentence \textbullet{} like this, \textbf{in bold \textbullet}, \textit{in italics \textbullet} and \textbf{\textit{in both \textbullet}}.
+
+\end{document}

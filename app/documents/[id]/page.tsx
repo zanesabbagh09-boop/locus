@@ -596,7 +596,7 @@ async function handleCompile() {
   const started = performance.now();
 
   try {
-    // Build the 3-file project: wrapper + untouched source + generated design file.
+    // Build the project: wrapper + untouched source + the two generated files the wrapper loads (symbols, design).
     const prepared = prepareGraphs(code, graphs.list, designSettings, compileMeta());
     const input = await buildInput(prepared);
 
@@ -773,7 +773,7 @@ useEffect(() => {
 
 
   // What went wrong in the last compile, in plain words (null when it worked).
-  // The paper's text helps point at culprits TeX can't place (a } missing at the very end, a pasted symbol).
+  // The paper's text helps point at a culprit TeX can't place (a } missing at the very end).
   const problem = useMemo(() => (compileError ? readTexLog(compileError.split("\n")[0], compileError, code) : null), [compileError, code]);
   const outline = useMemo(() => outlineOf(code), [code]);
   const words = useMemo(() => countWords(code), [code]);

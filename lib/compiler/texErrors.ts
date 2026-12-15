@@ -3,6 +3,8 @@
 // "! message", and TeX often adds a generic "Emergency stop" after the real one: the first real error is
 // the one that matters. An "l.<line> <text>" line shows the source up to the exact spot TeX gave up.
 
+import { TEXT_SYMBOLS_FILE } from "@/lib/tex/textSymbols";
+
 export type TexProblem = {
   file: string; // "source.tex" = the editor's text; anything else is generated (design settings, helpers)
   line: number | null; // line in that file, if known
@@ -170,6 +172,15 @@ function unicodeChar(ch: string, code: string): string {
     : `The character ${ch} (U+${code}) can't be printed as typed. Retype it, or use its LaTeX command.`;
 }
 
+// A font LaTeX takes list bullets and text symbols from (the "TS1" encoding) isn't among the compiler's files.
+// That's the compiler's shortfall, not a mistake in the paper, so the message names the font and says so.
+// tc…: Computer Modern's own, which the compiler has no shapes for. lib/tex/textSymbols.ts routes every compile
+// around them; this is for when something undoes that. Latin Modern, which a paper can load itself, has them.
+function missingSymbolFont(font: string): string {
+  const cause = `The compiler is missing the font ${font}, which LaTeX uses for list bullets and text symbols (•, †, §, °, €). Nothing in your text is wrong.`;
+  return /^tc/.test(font) ? `${cause} Add \\usepackage{lmodern} before \\begin{document} to use a font it has.` : cause;
+}
+
 // TeX's message → plain words. First match wins.
 const PLAIN: [RegExp, (m: RegExpMatchArray, near: string) => string][] = [
   [/Undefined control sequence/, (_, near) => unknownCommand(near)],
@@ -206,7 +217,8 @@ const PLAIN: [RegExp, (m: RegExpMatchArray, near: string) => string][] = [
   [/Missing number, treated as zero/, () => "A command expected a number here."],
   [/Illegal unit of measure/, () => "A length needs a unit, like 2cm or 10pt."],
   [/You can't use [`'‘]\\?(.+?)['’] in (?:vertical|horizontal|math) mode/, (m) => `\\${m[1].replace(/^\\/, "")} can't be used here (it belongs in a different place: math, a table, or a paragraph).`],
-  [/Font (tc[a-z]+\d*)\S* at \d+ not found/, () => "A symbol in your text (like °, µ, € or →) can't be printed in this font. Write it as a LaTeX command: ° is $^\\circ$, → is $\\rightarrow$, µ is $\\mu$."],
+  [/Font (tc[a-z]+\d+|ts1-[a-z]+\d+) at \d+ not found/, (m) => missingSymbolFont(m[1])], // no shapes for it
+  [/Font TS1\/[^=\s]*=([^=\s]+) at \S+ not loadable/, (m) => missingSymbolFont(m[1])], // no measurements either
   [/Font (ec[a-z]+\d*)\S* at \d+ not found/, () => "\\usepackage[T1]{fontenc} needs fonts this compiler doesn't have. Add \\usepackage{lmodern} right after it."],
   [/File ended while scanning use of (\\[a-zA-Z@]+)/, (m) => `${m[1]}{…} is never closed: a } is missing.`],
   [/File ended while scanning|no legal \\end found|Emergency stop/, () => "The document ended too early. Is a } or \\end{document} missing?"],
@@ -244,13 +256,6 @@ function findUnclosed(source: string, cmd: string): number | null {
     if (!closed) return m.index ?? null;
   }
   return null;
-}
-
-// The first pasted symbol pdfLaTeX can't print (→, °, €…): letters, even accented ones, are fine.
-function findSymbol(source: string): number | null {
-  const start = Math.max(0, source.indexOf("\\begin{document}"));
-  const m = source.slice(start).match(/[^\p{L}\p{M}\s\x00-\x7F]/u);
-  return m && m.index !== undefined ? start + m.index : null;
 }
 
 export function readTexLog(error: string, log: string, source?: string): TexProblem | null {
@@ -291,20 +296,16 @@ export function readTexLog(error: string, log: string, source?: string): TexProb
   if (source) {
     const lineAt = (index: number) => source.slice(0, index).split("\n").length;
     const unclosed = message.match(/File ended while scanning use of (\\[a-zA-Z@]+)/);
-    const at = unclosed ? findUnclosed(source, unclosed[1]) : /Font tc[a-z]+\d*\S* at \d+ not found/.test(message) ? findSymbol(source) : null;
+    const at = unclosed ? findUnclosed(source, unclosed[1]) : null;
     if (at !== null) {
       file = "source.tex";
       line = lineAt(at);
       near = source.split("\n")[line - 1].trim();
-      if (!unclosed) {
-        const code = source.codePointAt(at) ?? 63;
-        friendly = unicodeChar(String.fromCodePoint(code), code.toString(16).toUpperCase().padStart(4, "0"));
-      }
     }
   }
   const where = file ?? "source.tex";
   if (where === "theorem-design.sty") friendly = `The design settings couldn't be applied: ${friendly}`;
-  else if ((where === "main.tex" || where.endsWith(".aux")) && !/pdfTeX error|Font \S+ at \d+ not found/.test(message))
+  else if ((where === "main.tex" || where === TEXT_SYMBOLS_FILE || where.endsWith(".aux")) && !/pdfTeX error|Font \S+ at \d+ not found/.test(message))
     friendly = `${friendly} (in locus's own setup, not your text: try compiling again)`;
   return { file: where, line, message, friendly, near };
 }

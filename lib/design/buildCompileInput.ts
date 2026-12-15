@@ -1,4 +1,5 @@
 import type { CompileInput } from "@/lib/compiler";
+import { TEXT_SYMBOLS_FILE, TEXT_SYMBOLS_PACKAGE, TEXT_SYMBOLS_STY } from "@/lib/tex/textSymbols";
 
 // Every value the Design panel controls (same names as the editor's state).
 export type DesignSettings = {
@@ -51,6 +52,15 @@ function buildDesignSty(d: DesignSettings, m: DocumentMetadata): string {
     Times: "\\RequirePackage{newtxtext,newtxmath}",
     Helvetica:
       "\\RequirePackage[T1]{fontenc}\\RequirePackage{tgheros}\\renewcommand{\\familydefault}{\\sfdefault}",
+  };
+
+  // Files a font's package needs that the compiler wouldn't fetch by itself. It fetches the packages it finds
+  // named in the files it's given, even in a comment (which loads nothing), but not what those reach for in turn.
+  // newtx takes its text symbols, a list's bullet among them, from TeX Gyre Termes: without Termes's files, a
+  // bulleted list in Times stopped with "Font ts1-qtmr not loadable" on any device that hadn't already fetched
+  // them for something else (the Helvetica option, say).
+  const fontFiles: Record<string, string> = {
+    Times: "\\RequirePackage{tgtermes}",
   };
 
   const alignment: Record<string, string> = {
@@ -106,6 +116,7 @@ function buildDesignSty(d: DesignSettings, m: DocumentMetadata): string {
     abstractHook,
     "",
     "% End of preamble: layout + fonts (Design panel wins over the source here).",
+    ...(fontFiles[d.fontFamily] ? [`% Files the compiler fetches for this font, not loaded: ${fontFiles[d.fontFamily]}`] : []),
     "\\AddToHook{begindocument/before}{%",
     `  \\geometry{paper=${d.paperSize},${d.pageOrientation === "landscape" ? "landscape," : ""}margin=${d.pageMargin}}%`,
     `  ${fontSetup[d.fontFamily] ?? ""}%`,
@@ -156,7 +167,7 @@ function passesHint(source: string): string {
   return "";
 }
 
-// ---------- the 3-file project ----------
+// ---------- the project: the wrapper, the paper, and the two files the wrapper loads ----------
 
 export function buildCompileInput(
   source: string,
@@ -169,13 +180,15 @@ export function buildCompileInput(
   return {
     mainFile: "main.tex",
     files: {
-      // Tiny wrapper: right after the user's \documentclass, load the design file; then read their source.
+      // Tiny wrapper: right after the user's \documentclass, load the text symbols' fonts (without them a plain
+      // bulleted list doesn't compile) and the design file; then read their source.
       "main.tex":
         `% aux cache key ${cacheKey}: \\begin{document}\n` +
         passesHint(source) +
-        "\\AddToHook{class/after}{\\RequirePackage{theorem-design}}\n\\input{source.tex}\n",
+        `\\AddToHook{class/after}{\\RequirePackage{${TEXT_SYMBOLS_PACKAGE}}\\RequirePackage{theorem-design}}\n\\input{source.tex}\n`,
       "source.tex": source, // the editor's text, never modified
       "theorem-design.sty": buildDesignSty(design, metadata),
+      [TEXT_SYMBOLS_FILE]: TEXT_SYMBOLS_STY, // bullets and text symbols, from fonts the compiler has
     },
   };
 }
