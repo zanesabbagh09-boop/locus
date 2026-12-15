@@ -1,4 +1,5 @@
-import { splitTex } from "@/lib/tex/abstract";
+import { excerptFrom, needsSource } from "@/lib/tex/abstract";
+import { withTrueExcerpts } from "./excerpts";
 import { createClient } from "@/lib/supabase/client";
 import { sendPulse } from "@/lib/social/pulse";
 import type { GraphSpec } from "@/lib/graphs/types";
@@ -16,6 +17,8 @@ import { referencedImages } from "@/lib/images/figure";
 import { draftPrint, noPrintColumn, printColumnKnownMissing, rememberNoPrintColumn } from "./status";
 import { isPlaceholderAuthor, withAuthorNames } from "./authorName";
 import { forgetUnpublished, hasUnpublished, upOnly } from "./unpublished";
+
+export { excerptFrom };
 
 // ---------- Shapes ----------
 
@@ -128,11 +131,14 @@ async function accountNames(ids: string[]): Promise<Record<string, string>> {
   return Object.fromEntries((data ?? []).filter((r) => r.display_name).map((r) => [r.id as string, r.display_name as string]));
 }
 const withNames = <T extends { authorId: string; authorName: string }>(rows: T[]) => withAuthorNames(rows, accountNames);
+// Rows ready to show: the account's name where the placeholder was stored, and an excerpt cut from the paper itself.
+const ready = async <T extends PublicationSummary>(rows: T[]) => withTrueExcerpts(await withNames(rows));
 
 function toPublication(row: Row): Publication {
   const summary = toSummary(row);
   return {
     ...summary,
+    excerpt: needsSource(summary.abstract, summary.excerpt) && row.source ? excerptFrom(row.source) : summary.excerpt, // (the stored one may be an old, damaged cut)
     authorId: row.author_id,
     documentId: row.document_id,
     source: row.source,
@@ -149,41 +155,6 @@ export function extractSections(source: string): string[] {
     .map((m) => m[1].trim())
     .filter(Boolean)
     .slice(0, 60);
-}
-
-// The first ~240 characters of the paper's own words: LaTeX structure stripped, inline math kept whole (it's drawn
-// by KaTeX on the card), text escapes like \% kept for the card to read (lib/tex/abstract.ts). Never cut inside math.
-export function excerptFrom(source: string): string {
-  const body = (source.split("\\begin{document}")[1] ?? source).split("\\end{document}")[0];
-  const text = body
-    .replace(/(^|[^\\])%.*$/gm, "$1") // comments
-    .replace(/\\begin\{(figure|table|tikzpicture|axis|equation|align|gather|multline|circuitikz)\*?\}[\s\S]*?\\end\{\1\*?\}/g, " ") // pictures, display math
-    .replace(/\$\$[\s\S]*?\$\$/g, " ")
-    .replace(/\\\[[\s\S]*?\\\]/g, " ")
-    .replace(/\\(?:sub)*section\*?\{[^}]*\}/g, " ") // headings
-    .replace(/\\(?:title|author|date|maketitle|tableofcontents)\b(\{[^}]*\})?/g, " ");
-  // words: their commands go (styled words keep their words); math: untouched
-  const parts = splitTex(text).map((p) =>
-    p.math
-      ? p.raw
-      : p.raw
-          .replace(/\\(?:textbf|textit|emph|underline|text|textsc|texttt)\{([^}]*)\}/g, "$1")
-          .replace(/\\[a-zA-Z]+\*?(\[[^\]]*\])?(\{[^}]*\})?/g, " ")
-          .replace(/(^|[^\\])[{}]/g, "$1 ")
-          .replace(/\s+/g, " ")
-          .replace(/ +([,.;:!?)])/g, "$1"),
-  );
-  let out = "";
-  for (const part of parts) {
-    if (out.length + part.length > 240) {
-      if (part.startsWith("$") || part.startsWith("\\(")) break; // math doesn't get cut
-      out += part.slice(0, 240 - out.length);
-      return out.trim().replace(/\\$/, "") + "…";
-    }
-    out += part;
-  }
-  const whole = parts.join("");
-  return out.length < whole.length ? out.trim() + "…" : out.trim();
 }
 
 // Shrink an image in the browser (max width, JPEG). Re-drawing it also drops hidden data like GPS.
@@ -258,7 +229,7 @@ export async function listPublications(field?: string, before?: number): Promise
   let { data, error } = await ask();
   while (dropMissing(error)) ({ data, error } = await ask()); // a column not added yet: list without it
   if (error) throw error;
-  return withNames(((data ?? []) as Row[]).map(toSummary));
+  return ready(((data ?? []) as Row[]).map(toSummary));
 }
 
 // One author's papers, newest first.
@@ -272,7 +243,7 @@ export async function listPublicationsBy(authorId: string, limit = 100, includeU
   let { data, error } = await ask();
   while (forgetUnpublished(error) || dropMissing(error)) ({ data, error } = await ask());
   if (error) throw error;
-  return withNames(((data ?? []) as Row[]).map(toSummary));
+  return ready(((data ?? []) as Row[]).map(toSummary));
 }
 
 // One field's papers, newest first, a page at a time (before: published before this moment). "Other" is
@@ -288,7 +259,7 @@ export async function listPublicationsInField(field: string, named: readonly str
   let { data, error } = await ask();
   while (dropMissing(error)) ({ data, error } = await ask());
   if (error) throw error;
-  return withNames(((data ?? []) as Row[]).map(toSummary));
+  return ready(((data ?? []) as Row[]).map(toSummary));
 }
 
 // Papers by slug (a paper's family: what it cites). Ones that are gone are simply missing.
@@ -299,7 +270,7 @@ export async function listPublicationsBySlugs(slugs: string[]): Promise<Publicat
   let { data, error } = await ask();
   while (dropMissing(error)) ({ data, error } = await ask());
   if (error) throw error;
-  return withNames(((data ?? []) as Row[]).map(toSummary));
+  return ready(((data ?? []) as Row[]).map(toSummary));
 }
 
 // Papers by id, in no particular order (for the library's saved list). Ones that are gone are simply missing.
@@ -308,7 +279,7 @@ export async function getPublicationsByIds(ids: string[]): Promise<PublicationSu
   if (unique.length === 0) return [];
   const { data, error } = await createClient().from("publications").select(SUMMARY_COLUMNS).in("id", unique);
   if (error) throw error;
-  return withNames(((data ?? []) as Row[]).map(toSummary));
+  return ready(((data ?? []) as Row[]).map(toSummary));
 }
 
 // What the reading page shows: the summary, plus the draft it came from (for the author's \edit button).
@@ -322,7 +293,7 @@ export async function getPaperPage(slug: string): Promise<PaperPage | undefined>
     .eq("slug", slug)
     .maybeSingle();
   if (error) throw error;
-  return data ? (await withNames([{ ...toSummary(data), documentId: (data as Row).document_id ?? null }]))[0] : undefined;
+  return data ? (await ready([{ ...toSummary(data), documentId: (data as Row).document_id ?? null }]))[0] : undefined;
 }
 
 // Papers whose title, abstract, opening or author contains `term`, newest first. Discover searches what it has
@@ -340,7 +311,7 @@ export async function searchPublications(term: string): Promise<PublicationSumma
   let { data, error } = await ask();
   while (dropMissing(error)) ({ data, error } = await ask());
   if (error) throw error;
-  return withNames(((data ?? []) as Row[]).map(toSummary));
+  return ready(((data ?? []) as Row[]).map(toSummary));
 }
 
 // Where a paper came from, if it was imported (an arXiv number and its license), else null. Asked separately so
@@ -435,7 +406,7 @@ export async function listCitedBy(slug: string): Promise<PublicationSummary[]> {
     rememberMissing("cites");
     return [];
   }
-  return (await withNames(((data ?? []) as Row[]).map(toSummary))).filter((p) => p.slug !== slug);
+  return (await ready(((data ?? []) as Row[]).map(toSummary))).filter((p) => p.slug !== slug);
 }
 // Every citation between papers here: { the citing paper's slug: the slugs it cites } (for the map of everything).
 export async function listCitations(): Promise<Record<string, string[]>> {
@@ -473,7 +444,7 @@ export async function listPublicationsCiting(slugs: string[], limit = 200): Prom
     return [];
   }
   const rows = (data ?? []) as Row[];
-  const papers = await withNames(rows.map(toSummary));
+  const papers = await ready(rows.map(toSummary));
   return rows.map((row, i) => ({ paper: papers[i], cites: (row.cites as string[] | null) ?? [] }));
 }
 // How many papers cite each of these: { slug: count }.

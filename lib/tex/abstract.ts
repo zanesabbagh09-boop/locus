@@ -1,8 +1,8 @@
 import { texToPlain } from "./plain";
 
 // An abstract or excerpt, made ready for a card: the one place previews of a paper's words are read (Discover,
-// search, profiles, the library: components/TexPreview.tsx), and what excerpts are cut from when a paper is
-// published (excerptFrom in lib/publications).
+// search, a field's page, profiles, the library: components/TexPreview.tsx), and where excerpts are cut
+// (excerptFrom, at the end).
 //
 // It splits the text into words and math. Math ($…$, \(…\), $$…$$, \[…\]) is kept as it is, for KaTeX. The words
 // lose their LaTeX:
@@ -194,3 +194,47 @@ export function previewParts(text: string): Part[] {
 
 // Math KaTeX can't draw, as readable text: the source with its commands made characters (≈, ³…), never half-drawn.
 export const mathFallback = (tex: string) => texToPlain(`$${tex}$`).replace(/^\$|\$$/g, "").trim();
+
+// The first ~240 characters of the paper's own words: LaTeX structure stripped, inline math kept whole (it's drawn
+// by KaTeX on the card), text escapes like \% kept for the card to read. Never cut inside math. This is what a
+// paper's excerpt is cut with when it's published, and what a preview is cut with when the stored one can't be
+// trusted (needsSource, below).
+export function excerptFrom(source: string): string {
+  const body = (source.split("\\begin{document}")[1] ?? source).split("\\end{document}")[0];
+  const text = body
+    .replace(/(^|[^\\])%.*$/gm, "$1") // comments
+    .replace(/\\begin\{(figure|table|tikzpicture|axis|equation|align|gather|multline|circuitikz)\*?\}[\s\S]*?\\end\{\1\*?\}/g, " ") // pictures, display math
+    .replace(/\$\$[\s\S]*?\$\$/g, " ")
+    .replace(/\\\[[\s\S]*?\\\]/g, " ")
+    .replace(/\\(?:sub)*section\*?\{[^}]*\}/g, " ") // headings
+    .replace(/\\(?:title|author|date|maketitle|tableofcontents)\b(\{[^}]*\})?/g, " ");
+  // words: their commands go (styled words keep their words); math: untouched
+  const parts = splitTex(text).map((p) =>
+    p.math
+      ? p.raw
+      : p.raw
+          .replace(/\\(?:textbf|textit|emph|underline|text|textsc|texttt)\{([^}]*)\}/g, "$1")
+          .replace(/\\[a-zA-Z]+\*?(\[[^\]]*\])?(\{[^}]*\})?/g, " ")
+          .replace(/(^|[^\\])[{}]/g, "$1 ")
+          .replace(/\s+/g, " ")
+          .replace(/ +([,.;:!?)])/g, "$1"),
+  );
+  let out = "";
+  for (const part of parts) {
+    if (out.length + part.length > 240) {
+      if (part.startsWith("$") || part.startsWith("\\(")) break; // math doesn't get cut
+      out += part.slice(0, 240 - out.length);
+      return out.trim().replace(/\\$/, "") + "…";
+    }
+    out += part;
+  }
+  const whole = parts.join("");
+  return out.length < whole.length ? out.trim() + "…" : out.trim();
+}
+
+// Whether a paper's preview has to be cut from its source again. A paper with an abstract never needs it: the
+// abstract is the author's own LaTeX, whole. Without one, the preview is the stored excerpt, and excerpts saved
+// by an older cutter lost the braces and commands inside their math ("$1.01^{365} \\approx 37.8$" was stored as
+// "$1.01^ 365 37.8$"). Nothing in a stored excerpt says which cutter made it, so any excerpt with math in it is
+// cut again from the paper's source (on the server: lib/publications/excerpts.ts). The stored rows are left alone.
+export const needsSource = (abstract: string, excerpt: string) => !abstract.trim() && /\$|\\\(|\\\[/.test(excerpt);

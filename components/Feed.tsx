@@ -4,6 +4,7 @@ import Link from "next/link";
 import { Fragment, useCallback, useEffect, useImperativeHandle, useMemo, useRef, useState, type ReactNode, type Ref } from "react";
 import { flushSync } from "react-dom";
 import MathText from "@/components/MathText";
+import TexPreview from "@/components/TexPreview";
 import GraphView from "@/components/GraphView";
 import DotFrame from "@/components/dots/DotFrame";
 import DotGlyph, { GlyphKey } from "@/components/dots/DotGlyph";
@@ -161,7 +162,7 @@ const pointing = (post: FeedPost, { hot, onHot }: Hot) => ({
 function Paper({ n, post, badge, ideas, glyph, legend, onMarked, ...hot }: { n: number; post: PaperPost; badge: string | null; ideas: IdeaPost[]; glyph?: Glyph; legend: boolean; onMarked: (id: string) => void } & Hot) {
   const p = post.p;
   const [open, setOpen] = useState(false);
-  const opening = (p.abstract || p.excerpt).replace(/\\([%&#_])/g, "$1"); // (\% in an abstract is a percent sign)
+  const opening = p.abstract || p.excerpt; // (an excerpt with math in it was cut from the paper's source: lib/publications/excerpts.ts)
   return (
     <article {...ident(post)} {...pointing(post, hot)} className={ROW}>
       <div className="locus-grid gap-y-6 lg:grid-rows-[auto_1fr]">
@@ -174,7 +175,7 @@ function Paper({ n, post, badge, ideas, glyph, legend, onMarked, ...hot }: { n: 
           </h3>
           <Badge badge={badge} />
           <Author post={post} />
-          {opening && <MathText inline text={opening} className="locus-copy mt-4 line-clamp-2 [&_.katex]:text-[1em]" />}
+          {opening && <TexPreview text={opening} className="locus-copy mt-4 line-clamp-2 [&_.katex]:text-[1em]" />}
           {ideas.length > 0 && (
             <p className="mt-4">
               <button type="button" aria-expanded={open} onClick={() => setOpen((o) => !o)} className="locus-arrow locus-meta text-soft hover:text-paper">

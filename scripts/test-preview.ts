@@ -1,0 +1,128 @@
+// npx -y tsx scripts/test-preview.ts: math in a preview of a paper (a feed row, a card, a search result, a share
+// image, an email) is drawn from the math's own LaTeX, whole. The case that started it: a paper whose first line
+// holds $1.01^{365} \approx 37.8$ showed "1.01³6537.8" on Discover, because the excerpt stored beside it had been
+// cut by an older cutter that took the braces and the commands out of math.
+//   - cutting: excerptFrom keeps math whole, and never ends inside it;
+//   - which previews are cut again from the source, and that a list asks the server for exactly those;
+//   - drawing: ^{…}, _{…}, \approx, \frac and \sqrt each reach KaTeX as written and come back as real math;
+//   - where KaTeX's HTML can't go (a share image, an email, a page's description): the same math as characters.
+import { excerptFrom, needsSource, previewParts } from "../lib/tex/abstract";
+import { drawPreview } from "../lib/tex/draw";
+import { plainSummary, texToPlain } from "../lib/tex/plain";
+import { withTrueExcerpts } from "../lib/publications/excerpts";
+
+let failed = 0;
+const check = (name: string, ok: boolean, detail = "") => {
+  console.log(`${ok ? "ok  " : "FAIL"} ${name}${ok || !detail ? "" : `\n     ${detail}`}`);
+  if (!ok) failed++;
+};
+
+// ---------- cutting ----------
+
+const SOURCE = String.raw`\documentclass{article}
+\usepackage{amsmath}
+\title{there IS a skill ceiling}
+\author{A. Writer}
+\begin{document}
+\maketitle
+\section{The claim}
+A popular claim says that if you get 1\% better every day, you will be about 37 times better after a year. The
+arithmetic is right: $1.01^{365} \approx 37.8$. With $x_{ij}$ for day $i$ and skill $j$, the mean is
+$\frac{a+b}{c}$ and its spread $\sqrt{x+1}$.
+\end{document}`;
+const cut = excerptFrom(SOURCE);
+check("an excerpt keeps its math whole", cut.includes(String.raw`$1.01^{365} \approx 37.8$`), cut);
+check("…and its words lose only their LaTeX (\\% stays for the card to read)", cut.startsWith(String.raw`A popular claim says that if you get 1\% better every day`), cut);
+check("…headings and the title block aren't in it", !/skill ceiling|Writer|The claim/.test(cut), cut);
+const long = excerptFrom(String.raw`\begin{document}${"word ".repeat(46)}$\frac{a+b}{c} \approx \sqrt{x_{ij}^{365}+1}$ and more words after it.\end{document}`);
+check("an excerpt never ends inside math", (long.match(/\$/g) ?? []).length % 2 === 0, long);
+
+// What the older cutter stored for that paper (read from the live row; nothing rewrites it).
+const STORED = "A popular claim says that if you get 1\\% better every day, you will be about 37 times better after a year. The arithmetic is right: $1.01^ 365 37.8$.";
+check("a stored excerpt with math is cut again from the source", needsSource("", STORED));
+check("…one with no math is used as it is", !needsSource("", "Begin writing your article here."));
+check("…and a paper with an abstract never needs it", !needsSource("We show $x^2$ is convex.", STORED));
+
+// ---------- a list asks the server for exactly the excerpts it can't trust ----------
+
+async function lists() {
+  const id = (n: number) => `00000000-0000-4000-8000-00000000000${n}`;
+  const rows = [
+    { id: id(1), updatedAt: 5, abstract: "", excerpt: STORED },
+    { id: id(2), updatedAt: 5, abstract: "An abstract with $x^{2}$.", excerpt: "$y^ 22$" },
+    { id: id(3), updatedAt: 5, abstract: "", excerpt: "Only words here." },
+    { id: id(4), updatedAt: 5, abstract: "", excerpt: "$z^ 10$ again" },
+  ];
+  const asked: string[] = [];
+  const world = globalThis as unknown as { window?: unknown; fetch: unknown };
+  const real = world.fetch;
+  world.window = {}; // (the list code runs in a browser; on the server lib/publications/server.ts reads the sources itself)
+  world.fetch = async (url: string) => {
+    asked.push(url);
+    return url.includes(id(4)) ? new Response("no", { status: 503 }) : Response.json({ excerpt: cut });
+  };
+  const out = await withTrueExcerpts(rows);
+  check("a list asks the server only for excerpts with math and no abstract", asked.length === 2 && asked[0] === `/api/excerpt/${id(1)}?v=5` && asked[1] === `/api/excerpt/${id(4)}?v=5`, asked.join(" "));
+  check("…and shows the one cut from the source", out[0].excerpt === cut && out[1].excerpt === "$y^ 22$" && out[2].excerpt === "Only words here.");
+  check("…keeping the stored one when the server can't be reached", out[3].excerpt === "$z^ 10$ again");
+  check("…without changing the rows it was given", rows[0].excerpt === STORED);
+  await withTrueExcerpts(rows);
+  check("…and asks once a paper (a failure is asked again)", asked.length === 3 && asked[2] === `/api/excerpt/${id(4)}?v=5`, asked.join(" "));
+  world.fetch = real;
+  world.window = undefined;
+}
+
+// ---------- drawing ----------
+
+// KaTeX writes what it understood beside what it draws (MathML, for screen readers): that's what is checked here,
+// so a pass means KaTeX read the script, the fraction and the root as such, not that some characters came out.
+const understood = (tex: string) => {
+  const m = drawPreview(`$${tex}$`).find((p) => p.math);
+  return m && m.math && m.html ? m.html : "";
+};
+function drawing() {
+  const sup = understood(String.raw`1.01^{365} \approx 37.8`);
+  check("^{365}: one superscript holding all three digits", sup.includes("<msup><mn>1.01</mn><mn>365</mn></msup>"), sup.slice(0, 300));
+  check("\\approx: the relation, not dropped", sup.includes("<mo>≈</mo>") && sup.includes("<mn>37.8</mn>"));
+  check("…and it's drawn, not only described", sup.includes('class="katex-html"') && sup.includes("msupsub"));
+  const sub = understood(String.raw`x_{ij}`);
+  check("_{ij}: one subscript holding both letters", sub.includes("<msub><mi>x</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub>"), sub.slice(0, 300));
+  const frac = understood(String.raw`\frac{a+b}{c}`);
+  check("\\frac: a fraction with its numerator and denominator", frac.includes("<mfrac><mrow><mi>a</mi><mo>+</mo><mi>b</mi></mrow><mi>c</mi></mfrac>") && frac.includes("frac-line"), frac.slice(0, 300));
+  const root = understood(String.raw`\sqrt{x+1}`);
+  check("\\sqrt: a root over its whole argument", root.includes("<msqrt><mrow><mi>x</mi><mo>+</mo><mn>1</mn></mrow></msqrt>") && root.includes("sqrt"), root.slice(0, 300));
+  const all = understood(String.raw`\frac{a_{ij}^{365}}{\sqrt{b}} \approx c`);
+  check("all five together", ["<mfrac>", "<msubsup>", "<msqrt>", "<mo>≈</mo>"].every((x) => all.includes(x)), all.slice(0, 400));
+
+  const row = drawPreview(cut);
+  const drawn = row.filter((p) => p.math);
+  check("the excerpt from the source: every piece of math drawn by KaTeX", drawn.length >= 2 && drawn.every((p) => p.math && p.html !== null), JSON.stringify(row.map((p) => (p.math ? "math" : p.text))));
+  check("…the first as 1.01 to the 365, about 37.8", drawn[0].math && !!drawn[0].html && drawn[0].html.includes("<msup><mn>1.01</mn><mn>365</mn></msup><mo>≈</mo><mn>37.8</mn>"));
+  check("…its period kept with it", drawn[0].math && drawn[0].after === ".");
+  check("…and \\% in the words is a percent sign", row[0].math === false && row[0].text.includes("1% better"));
+  check("math is never cut up on the way to KaTeX", previewParts(String.raw`so $\frac{a_{ij}^{365}}{\sqrt{b}} \approx c$.`).some((p) => p.math && p.tex === String.raw`\frac{a_{ij}^{365}}{\sqrt{b}} \approx c`));
+
+  // The stored excerpt itself, if the source couldn't be read: never "1.01³65", never half-drawn.
+  const old = drawPreview(STORED).find((p) => p.math);
+  check("the old stored excerpt, if it must be shown: readable text, the exponent whole", !!old && old.math && old.html === null && old.text === "1.01³⁶⁵ 37.8", JSON.stringify(old));
+  const broken = drawPreview(String.raw`so $\frac{a}{$ it goes`);
+  check("math KaTeX can't draw is text too", broken.every((p) => !p.math || p.html === null) && !JSON.stringify(broken).includes("katex-error"));
+}
+
+// ---------- where KaTeX's HTML can't go: share images, emails, descriptions ----------
+
+function characters() {
+  check("^{365} and \\approx as characters", texToPlain(String.raw`$1.01^{365} \approx 37.8$`) === "1.01³⁶⁵ ≈ 37.8", texToPlain(String.raw`$1.01^{365} \approx 37.8$`));
+  check("_{ij}", texToPlain(String.raw`$x_{ij}$`) === "xᵢⱼ", texToPlain(String.raw`$x_{ij}$`));
+  check("\\frac", texToPlain(String.raw`$\frac{a+b}{c}$`) === "(a+b)/c", texToPlain(String.raw`$\frac{a+b}{c}$`));
+  check("\\sqrt", texToPlain(String.raw`$\sqrt{x+1}$`) === "√(x+1)" && texToPlain(String.raw`$\sqrt{x}$`) === "√x", `${texToPlain(String.raw`$\sqrt{x+1}$`)} ${texToPlain(String.raw`$\sqrt{x}$`)}`);
+  const summary = plainSummary(cut, 400);
+  check("a share image's summary, from the source", summary.includes("1.01³⁶⁵ ≈ 37.8") && summary.includes("1% better") && !/[\\$]/.test(summary), summary);
+}
+
+lists().then(() => {
+  drawing();
+  characters();
+  console.log(failed ? `\n${failed} failed` : "\nall ok");
+  process.exit(failed ? 1 : 0);
+});

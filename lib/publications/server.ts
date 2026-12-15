@@ -6,6 +6,7 @@ import { sanitizeGraph } from "@/lib/graphs/sanitize";
 import type { PaperPage } from "@/lib/publications";
 import { sanitizeFragments, type Fragment } from "@/lib/publications/fragments";
 import { isPlaceholderAuthor, withAuthorNames } from "@/lib/publications/authorName";
+import { excerptFrom, needsSource } from "@/lib/tex/abstract";
 
 const BASE = process.env.NEXT_PUBLIC_SUPABASE_URL ?? "";
 const KEY = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY ?? "";
@@ -28,6 +29,21 @@ async function accountNames(ids: string[]): Promise<Record<string, string>> {
   if (ok.length === 0) return {};
   const rows = await rest<{ id: string; display_name: string | null }[]>(`profiles?select=id,display_name&id=in.(${ok.join(",")})`);
   return Object.fromEntries(rows.filter((r) => r.display_name).map((r) => [r.id, r.display_name as string]));
+}
+
+// A preview with no abstract is the start of the paper's own words, and the stored excerpt can't be trusted once
+// there's math in it (needsSource, lib/tex/abstract.ts): those are cut again from the papers' sources, read here in
+// one request. The stored rows are left alone. If the sources can't be read, the stored excerpts stand.
+async function withTrueExcerpts<T extends { id: string; abstract: string; excerpt: string }>(rows: T[]): Promise<T[]> {
+  const need = rows.filter((r) => UUID.test(r.id) && needsSource(r.abstract, r.excerpt)).slice(0, 100);
+  if (need.length === 0) return rows;
+  try {
+    const sources = await rest<{ id: string; source: string | null }[]>(`publications?select=id,source&id=in.(${need.map((r) => r.id).join(",")})`);
+    const fresh = new Map(sources.filter((r) => r.source).map((r) => [r.id, excerptFrom(r.source as string)]));
+    return rows.map((r) => (fresh.has(r.id) ? { ...r, excerpt: fresh.get(r.id) as string } : r));
+  } catch {
+    return rows;
+  }
 }
 
 type Row = Record<string, unknown> & { pdf_path: string; updated_at: string; published_at: string };
@@ -62,7 +78,7 @@ export async function getPaper(slug: string): Promise<PaperPage | null> {
   cacheLife("minutes");
   if (!SLUG.test(slug)) return null;
   const rows = await rest<Row[]>(`publications?select=${COLUMNS}&slug=eq.${slug}&limit=1`);
-  return rows[0] ? (await withAuthorNames([toPaper(rows[0])], accountNames))[0] : null;
+  return rows[0] ? (await withTrueExcerpts(await withAuthorNames([toPaper(rows[0])], accountNames)))[0] : null;
 }
 
 // The statements and equations taken from inside a paper (for their cards). None if the column isn't there.
@@ -110,11 +126,13 @@ export async function listRecentPapers(only: { field?: string; authorId?: string
   cacheLife("minutes");
   if (only.authorId && !UUID.test(only.authorId)) return [];
   const filter = only.authorId ? `&author_id=eq.${only.authorId}` : only.field ? `&field=eq.${encodeURIComponent(only.field)}` : "";
-  const rows = await rest<Record<string, unknown>[]>(`publications?select=slug,title,abstract,excerpt,author_name,author_id,field,published_at,updated_at&order=published_at.desc&limit=50${filter}`);
+  const read = await rest<Record<string, unknown>[]>(`publications?select=id,slug,title,abstract,excerpt,author_name,author_id,field,published_at,updated_at&order=published_at.desc&limit=50${filter}`);
+  type Read = Record<string, unknown> & { id: string; abstract: string; excerpt: string };
+  const rows = await withTrueExcerpts(read.map((r): Read => ({ ...r, id: String(r.id), abstract: String(r.abstract ?? ""), excerpt: String(r.excerpt ?? "") })));
   return withAuthorNames(rows.map((r) => ({
     slug: String(r.slug),
     title: String(r.title ?? ""),
-    summary: String(r.abstract || r.excerpt || ""),
+    summary: r.abstract || r.excerpt,
     authorName: String(r.author_name ?? ""),
     authorId: String(r.author_id ?? ""),
     field: String(r.field ?? "Other"),

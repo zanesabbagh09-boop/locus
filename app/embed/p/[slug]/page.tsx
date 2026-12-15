@@ -5,7 +5,7 @@ import MathText from "@/components/MathText";
 import CrestMark from "@/components/Crest";
 import { getPaper } from "@/lib/publications/server";
 import { fieldColor } from "@/lib/fields";
-import { plainSummary } from "@/lib/tex/plain";
+import TexPreview from "@/components/TexPreview";
 import { SITE_URL } from "@/lib/site";
 import Rose from "@/components/Rose";
 
@@ -43,7 +43,7 @@ async function Embed({ params }: Params) {
           <CrestMark seed={p.authorId} size={22} />
           {p.authorName}
         </p>
-        <p className="mt-2.5 line-clamp-3 text-[15px] leading-6 text-soft">{plainSummary(p.abstract || p.excerpt, 320)}</p>
+        {(p.abstract || p.excerpt) && <TexPreview text={p.abstract || p.excerpt} className="mt-2.5 line-clamp-3 block text-[15px] leading-6 text-soft" />}
         <p className="mt-3 flex items-center justify-between font-mono text-[12px]">
           <span className="text-accent">read it on locus</span>
           <span className="text-muted">locus.pub</span>
