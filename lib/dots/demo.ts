@@ -198,3 +198,29 @@ export function sampleLibrary(n: number, now: number, shown: number) {
   return { count: n, published, drafts: n - published, words: n * 2150, books };
 }
 export type SampleLibrary = ReturnType<typeof sampleLibrary>;
+
+// ---------- the dashboard ----------
+
+// Made-up reader numbers for someone with `n` papers over `daysBack` days: totals for all of them, and only the
+// first page of papers (the newest 50).
+export function sampleStats(n: number, daysBack: number, now: number) {
+  guard();
+  const me = person(3);
+  const r = rng(97 + daysBack);
+  const made = Math.min(n, 50);
+  const list = papers(n, made, now - 3 * 365 * DAY, now, 61, { author: me }).map((p) => {
+    const shown = Math.floor(40 + r() * 2400);
+    const opened = Math.floor(shown * (0.08 + r() * 0.3));
+    const read = Math.floor(opened * (0.15 + r() * 0.5));
+    return { id: p.id, slug: p.slug, title: p.title, publishedAt: p.publishedAt, shown, opened, read, depth: 30 + Math.round(r() * 55), followed: Math.floor(read * r() * 0.2), up: Math.floor(read * r() * 0.5), down: Math.floor(r() * 3), comments: Math.floor(r() * 9), cites: Math.floor(r() * 6), saves: Math.floor(read * r() * 0.3), builds: Math.floor(r() * 4), downloads: Math.floor(opened * r() * 0.2) };
+  });
+  // every paper's numbers together: what the first page averages, times how many papers there are
+  const sum = (k: "shown" | "opened" | "read" | "followed" | "up" | "down" | "comments" | "cites" | "saves" | "builds" | "downloads") => Math.round((list.reduce((a, p) => a + p[k], 0) / Math.max(1, made)) * n);
+  const all = { shown: sum("shown"), opened: sum("opened"), read: sum("read"), depth: n ? 58 : null, followed: sum("followed"), up: sum("up"), down: sum("down"), comments: sum("comments"), cites: sum("cites"), saves: sum("saves"), builds: sum("builds"), downloads: sum("downloads") };
+  const each = (total: number) => spread(total, daysBack, 101 + total % 7, 1.6);
+  const [shown, opened, read, followed, up] = [each(all.shown), each(all.opened), each(all.read), each(all.followed), each(all.up)];
+  const days = Array.from({ length: daysBack }, (_, i) => ({ day: new Date(now - (daysBack - 1 - i) * DAY).toISOString().slice(0, 10), shown: shown[i], opened: opened[i], read: read[i], followed: followed[i], up: up[i] }));
+  const parts = [0.46, 0.21, 0.14, 0.11, 0.08];
+  const sources = (["discover", "search", "profile", "other", "direct"] as const).map((source, i) => ({ source, domain: source === "other" ? "news.example.org" : null, opened: Math.round(all.opened * parts[i]) }));
+  return { since: now - 3 * 365 * DAY, papers: list, days, sources, count: n, all };
+}

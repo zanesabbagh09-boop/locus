@@ -6,21 +6,38 @@ import SiteHeader from "@/components/SiteHeader";
 import LoadError from "@/components/LoadError";
 import Waiting from "@/components/Waiting";
 import { texToPlain } from "@/lib/tex/plain";
-import { HINT, PRIMARY } from "@/components/panelUi";
-import { loadStats, RANGES, rate, shortDate, type Loaded, type PaperStats, type Range, type SourceRow } from "@/lib/stats";
+import DotSpark from "@/components/dots/DotSpark";
+import DotCount from "@/components/dots/DotCount";
+import { useDemo } from "@/lib/dots/useDemo";
+import { shortCount } from "@/lib/count";
+import { loadStats, RANGES, rate, shortDate, type Day, type Loaded, type PaperStats, type Range, type SourceRow, type Stats, type Totals as Sums } from "@/lib/stats";
 
-// The pieces both dashboard pages are made of: the frame (title, range, what's loading or missing), the numbers in a
-// row, the table of papers, the funnel and where readers came from.
+// The pieces both dashboard pages are made of: the frame (title, range, what's loading or missing), the numbers
+// (each with its last days as a dot spark), the table of papers, the funnel and where readers came from. Everything
+// drawn is dots and hairlines: no bars.
+//
+// Scale: the table shows a page of papers at a time; a range longer than about three months is drawn in runs of
+// days (lib/stats, bucketDays). ?demo=N (development) is made-up numbers for someone with N papers.
 
 const pct = (v: number | null) => (v === null ? "–" : `${v}%`);
-const fmt = (v: number) => v.toLocaleString("en-US");
+const fmt = (v: number) => shortCount(v);
+const ROWS = 50; // papers the table shows, and how many more a press adds
+const COUNTED = 30; // a count this small is drawn as dots
+const SUB = "locus-eyebrow"; // a part's name
 
 // `paper` undefined: not yet known, so nothing is asked.
 export function useStats(range: Range, paper: string | null | undefined = null) {
   const [loaded, setLoaded] = useState<Loaded | null>(null);
   const [attempt, setAttempt] = useState(0);
+  const asked = useDemo(); // ?demo=N: made-up numbers for someone with N papers (null: yours)
+  const [made, setMade] = useState<Stats | null>(null);
   useEffect(() => {
-    if (paper === undefined) return;
+    // (the NODE_ENV test is written out here so a production build drops the made-up data altogether)
+    if (process.env.NODE_ENV !== "production" && asked !== null)
+      import("@/lib/dots/demo").then((m) => setMade(m.sampleStats(asked, range === "7d" ? 7 : range === "30d" ? 30 : 1095, Date.now()))).catch(() => {});
+  }, [asked, range]);
+  useEffect(() => {
+    if (paper === undefined || asked !== null) return;
     let cancelled = false;
     loadStats(range, paper)
       .then((l) => !cancelled && setLoaded(l))
@@ -28,94 +45,114 @@ export function useStats(range: Range, paper: string | null | undefined = null) 
     return () => {
       cancelled = true;
     };
-  }, [range, paper, attempt]);
-  return { loaded, retry: () => setAttempt((a) => a + 1) };
+  }, [range, paper, attempt, asked]);
+  if (asked !== null) return { loaded: made ? ({ status: "ready", stats: made } as Loaded) : null, retry: () => {}, sample: true };
+  return { loaded, retry: () => setAttempt((a) => a + 1), sample: false };
 }
 
-export function Frame({ kicker, title, range, onRange, loaded, onRetry, children }: { kicker: ReactNode; title: ReactNode; range: Range; onRange: (r: Range) => void; loaded: Loaded | null; onRetry: () => void; children: ReactNode }) {
+export function Frame({ kicker, title, range, onRange, loaded, onRetry, sample = false, children }: { kicker: ReactNode; title: ReactNode; range: Range; onRange: (r: Range) => void; loaded: Loaded | null; onRetry: () => void; sample?: boolean; children: ReactNode }) {
   return (
-    <main className="flex-1 bg-ink text-paper">
+    <>
       <SiteHeader active="dashboard" />
-      <section className="mx-auto max-w-[1080px] px-6 pb-24 pt-12 lg:px-12 lg:pt-16">
-        <p className="font-mono text-[12.5px] text-muted">{kicker}</p>
-        <h1 className="mt-3 text-5xl leading-[1.02] md:text-6xl">{title}</h1>
-        <div className="mt-8 flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
-          <div className="locus-tabs" role="group" aria-label="How far back">
-            {RANGES.map((r) => (
-              <button key={r.key} type="button" aria-pressed={range === r.key} onClick={() => onRange(r.key)} className="locus-control">
-                {r.label}
-              </button>
-            ))}
+      <main className="flex-1 bg-ink text-paper">
+        <section className="locus-wrap pb-[72px] pt-8 lg:pb-[136px] lg:pt-12">
+          <p className="locus-eyebrow">
+            <span className="normal-case tracking-normal">{kicker}</span>
+            {sample && " (sample)"}
+          </p>
+          <h1 className="locus-head mt-4">{title}</h1>
+          <div className="mt-8 flex flex-wrap items-center gap-x-6 border-y border-rule">
+            <div className="locus-filter" role="group" aria-label="How far back">
+              {RANGES.map((r) => (
+                <button key={r.key} type="button" aria-pressed={range === r.key} onClick={() => onRange(r.key)}>
+                  {r.label}
+                </button>
+              ))}
+            </div>
+            {loaded?.status === "ready" && (
+              <p className="locus-meta py-2 text-muted sm:ml-auto">{loaded.stats.since ? `% readers counted since ${shortDate(loaded.stats.since)}; votes and the rest, all along` : "% readers aren't counted yet; votes and the rest, all along"}</p>
+            )}
           </div>
-          {loaded?.status === "ready" && (
-            <p className={`${HINT} lg:text-right`}>{loaded.stats.since ? `% readers counted since ${shortDate(loaded.stats.since)}; votes and the rest, all along` : "% readers aren't counted yet; votes and the rest, all along"}</p>
+          {loaded === null && <Waiting className="mt-10">% counting…</Waiting>}
+          {loaded?.status === "signed-out" && (
+            <p className="locus-meta mt-8 flex flex-wrap items-center gap-x-5 gap-y-2 text-muted">
+              % sign in to see how your papers are read.
+              <Link href="/sign-in" className="locus-arrow text-paper">
+                sign in <span className="locus-arr">→</span>
+              </Link>
+            </p>
           )}
-        </div>
-        {loaded === null && <Waiting className="mt-10">% counting…</Waiting>}
-        {loaded?.status === "signed-out" && (
-          <div className="mt-10 flex flex-wrap items-center gap-x-8 gap-y-3">
-            <p className="text-[17px] leading-7 text-soft">sign in to see how your papers are read.</p>
-            <Link href="/sign-in" className={PRIMARY}>
-              sign in
-            </Link>
-          </div>
-        )}
-        {loaded?.status === "unavailable" && <p className="mt-10 text-[17px] text-soft">the dashboard isn&apos;t set up on this site yet.</p>}
-        {loaded?.status === "failed" && <LoadError what="your numbers" onRetry={onRetry} className="mt-10" />}
-        {loaded?.status === "ready" && children}
-      </section>
-    </main>
+          {loaded?.status === "unavailable" && <p className="locus-meta mt-8 text-muted">% the dashboard isn&apos;t set up on this site yet.</p>}
+          {loaded?.status === "failed" && <LoadError what="your numbers" onRetry={onRetry} className="mt-10" />}
+          {loaded?.status === "ready" && children}
+        </section>
+      </main>
+    </>
   );
 }
 
-// The numbers in a row: the reader counts first, then what people did.
-export function Totals({ t }: { t: Omit<PaperStats, "id" | "slug" | "title" | "publishedAt"> }) {
-  const groups: [string, [ReactNode, string, string?][]][] = [
-    [
-      "readers",
-      [
-        [fmt(t.shown), "shown", "on screen for a second in Discover, a profile or search"],
-        [fmt(t.opened), "opened"],
-        [pct(rate(t.opened, t.shown)), "open rate", "opened ÷ shown; can pass 100%, as some readers come straight to the paper"],
-        [fmt(t.read), "read", "reached the end, or 75% with 20 seconds of reading"],
-        [pct(rate(t.read, t.opened)), "read rate", "read ÷ opened"],
-        [t.depth === null ? "–" : `${Math.round(t.depth)}%`, "read depth", "how far down, on average"],
-        [fmt(t.followed), "followers", "followed you from the paper, or within 30 minutes of opening it"],
-        [fmt(t.downloads), "pdf downloads"],
-      ],
-    ],
-    [
-      "what they did",
-      [
-        [fmt(t.up), "upvotes"],
-        [fmt(t.down), "downvotes"],
-        [fmt(t.comments), "comments"],
-        [fmt(t.cites), "cites"],
-        [fmt(t.saves), "read-laters"],
-        [fmt(t.builds), "build-ons"],
-      ],
-    ],
+// The numbers, on hairlines: the reader counts first (each with its days as a dot spark, when the days are known),
+// then what people did (as dots while they can be counted).
+export function Totals({ t, days = [] }: { t: Sums; days?: Day[] }) {
+  const run = (k: "shown" | "opened" | "read" | "followed" | "up") => (days.length > 1 ? days.map((d) => d[k]) : null);
+  const readers: [ReactNode, string, string?, (number[] | null)?][] = [
+    [fmt(t.shown), "shown", "on screen for a second in Discover, a profile or search", run("shown")],
+    [fmt(t.opened), "opened", undefined, run("opened")],
+    [pct(rate(t.opened, t.shown)), "open rate", "opened ÷ shown; can pass 100%, as some readers come straight to the paper"],
+    [fmt(t.read), "read", "reached the end, or 75% with 20 seconds of reading", run("read")],
+    [pct(rate(t.read, t.opened)), "read rate", "read ÷ opened"],
+    [t.depth === null ? "–" : `${Math.round(t.depth)}%`, "read depth", "how far down, on average"],
+    [fmt(t.followed), "followers", "followed you from the paper, or within 30 minutes of opening it", run("followed")],
+    [fmt(t.downloads), "pdf downloads"],
+  ];
+  const did: [number, string, string][] = [
+    [t.up, "upvote", "upvotes"],
+    [t.down, "downvote", "downvotes"],
+    [t.comments, "comment", "comments"],
+    [t.cites, "cite", "cites"],
+    [t.saves, "read-later", "read-laters"],
+    [t.builds, "build-on", "build-ons"],
   ];
   return (
-    <div className="mt-10 grid gap-8">
-      {groups.map(([name, items]) => (
-        <div key={name}>
-          <h2 className="font-mono text-[12.5px] text-muted">% {name}</h2>
-          <dl className="mt-3 grid grid-cols-2 border-l border-t border-rule sm:grid-cols-4">
-            {items.map(([v, label, why]) => (
-              <div key={label} className="border-b border-r border-rule px-4 py-3.5" title={why}>
-                <dd className="font-mono text-[24px] leading-none tabular-nums text-paper">{v}</dd>
-                <dt className="mt-2 font-mono text-[12px] text-muted">{label}</dt>
-              </div>
-            ))}
-          </dl>
-        </div>
-      ))}
-    </div>
+    <>
+      <section aria-labelledby="readers-head" className="locus-hair mt-[72px] pt-8">
+        <h2 id="readers-head" className={SUB}>
+          readers
+        </h2>
+        <dl className="mt-6 grid grid-cols-2 gap-x-6 gap-y-10 sm:grid-cols-4">
+          {readers.map(([v, label, why, spark]) => (
+            <div key={label} title={why} className="flex flex-col">
+              <dd className="font-mono text-[clamp(24px,0.9rem+1vw,34px)] leading-none tabular-nums text-paper">{v}</dd>
+              <dt className={`${SUB} mt-2.5`}>{label}</dt>
+              {spark && <DotSpark values={spark} label={`${label}, over the range: ${Math.min(...spark).toLocaleString()} to ${Math.max(...spark).toLocaleString()}`} width={132} height={26} className="mt-3 max-w-full" />}
+            </div>
+          ))}
+        </dl>
+      </section>
+      <section aria-labelledby="did-head" className="locus-hair mt-14 pt-8">
+        <h2 id="did-head" className={SUB}>
+          what they did
+        </h2>
+        <dl className="mt-6 grid grid-cols-2 gap-x-6 gap-y-10 sm:grid-cols-3 lg:grid-cols-6">
+          {did.map(([n, one, many]) => (
+            <div key={one} className="flex flex-col-reverse justify-end gap-3">
+              <dt className={SUB}>
+                {n <= COUNTED && <span className="text-paper">{n} </span>}
+                {n === 1 ? one : many}
+              </dt>
+              <dd className="flex h-12 items-end">
+                <DotCount n={n} label={one} max={COUNTED} cols={10} dot={6} gap={4} className="[&]:text-[clamp(24px,0.9rem+1vw,34px)]" />
+              </dd>
+            </div>
+          ))}
+        </dl>
+      </section>
+    </>
   );
 }
 
-// shown → opened → read → followed, as hairline bars against the first step.
+// shown → opened → read → followed: each step a row of forty places, lit for its share of the first step.
+const PLACES = 40;
 export function Funnel({ p }: { p: { shown: number; opened: number; read: number; followed: number } }) {
   const steps: [string, number, number | null][] = [
     ["shown", p.shown, null],
@@ -125,19 +162,24 @@ export function Funnel({ p }: { p: { shown: number; opened: number; read: number
   ];
   const most = Math.max(1, ...steps.map((s) => s[1]));
   return (
-    <ol className="grid gap-3">
-      {steps.map(([label, v, r]) => (
-        <li key={label} className="grid grid-cols-[76px_minmax(0,1fr)_92px] items-center gap-4 font-mono text-[12.5px]">
-          <span className="text-muted">{label}</span>
-          <span className="h-2.5 border border-rule" aria-hidden="true">
-            <span className="block h-full bg-paper" style={{ width: `${(v / most) * 100}%` }} />
-          </span>
-          <span className="text-right tabular-nums text-paper">
-            {fmt(v)}
-            {r !== null && <span className="ml-2 text-muted">{r}%</span>}
-          </span>
-        </li>
-      ))}
+    <ol className="grid">
+      {steps.map(([label, v, r]) => {
+        const lit = v > 0 ? Math.max(1, Math.round((v / most) * PLACES)) : 0;
+        return (
+          <li key={label} className="locus-meta grid min-h-10 grid-cols-[76px_minmax(0,1fr)_auto] items-center gap-4 border-b border-rule">
+            <span className="text-muted">{label}</span>
+            <svg viewBox={`0 0 ${PLACES * 8} 8`} preserveAspectRatio="xMinYMid meet" aria-hidden="true" className="block h-2 w-full">
+              {Array.from({ length: PLACES }, (_, i) => (
+                <circle key={i} cx={i * 8 + 4} cy={4} r={i < lit ? 2.6 : 1} fill={i < lit ? "var(--color-paper)" : "var(--color-rule-strong)"} />
+              ))}
+            </svg>
+            <span className="text-right tabular-nums text-paper">
+              {fmt(v)}
+              {r !== null && <span className="ml-2 text-muted">{r}%</span>}
+            </span>
+          </li>
+        );
+      })}
     </ol>
   );
 }
@@ -146,11 +188,11 @@ const SOURCE: Record<SourceRow["source"], string> = { discover: "discover", prof
 
 export function Sources({ rows }: { rows: SourceRow[] }) {
   const all = rows.reduce((s, r) => s + r.opened, 0);
-  if (all === 0) return <p className={HINT}>% no opens counted in this range.</p>;
+  if (all === 0) return <p className="locus-meta text-muted">% no opens counted in this range.</p>;
   return (
-    <ul className="grid gap-2 font-mono text-[12.5px]">
-      {rows.map((r) => (
-        <li key={`${r.source}:${r.domain ?? ""}`} className="flex items-baseline justify-between gap-4 border-b border-rule pb-2">
+    <ul className="locus-meta grid">
+      {rows.slice(0, 12).map((r) => (
+        <li key={`${r.source}:${r.domain ?? ""}`} className="flex min-h-10 items-center justify-between gap-4 border-b border-rule">
           <span className="min-w-0 truncate text-soft">
             {SOURCE[r.source]}
             {r.domain && <span className="ml-2 text-muted">{r.domain}</span>}
@@ -184,7 +226,8 @@ const COLS: Col[] = [
   { key: "downloads", label: "pdf", value: (p) => p.downloads, show: (p) => fmt(p.downloads) },
 ];
 
-export function PapersTable({ papers }: { papers: PaperStats[] }) {
+export function PapersTable({ papers, count = papers.length, sample = false }: { papers: PaperStats[]; count?: number; sample?: boolean }) {
+  const [shown, setShown] = useState(ROWS);
   const [sort, setSort] = useState<{ key: Col["key"] | "publishedAt"; down: boolean }>({ key: "publishedAt", down: true });
   const col = COLS.find((c) => c.key === sort.key);
   const sorted = [...papers].sort((a, b) => {
@@ -195,11 +238,12 @@ export function PapersTable({ papers }: { papers: PaperStats[] }) {
   const aria = (key: Col["key"] | "publishedAt") => (sort.key === key ? (sort.down ? "descending" : "ascending") : "none");
   const arrow = (key: Col["key"] | "publishedAt") => (sort.key === key ? (sort.down ? " ↓" : " ↑") : "");
   return (
-    <div className="overflow-x-auto border border-rule">
+    <>
+    <div className="overflow-x-auto border-y border-rule">
       <table className="w-full min-w-[840px] font-mono text-[12.5px] tabular-nums">
         <thead>
           <tr className="border-b border-rule text-muted">
-            <th aria-sort={aria("publishedAt")} className="sticky left-0 bg-ink px-4 py-2.5 text-left font-normal">
+            <th aria-sort={aria("publishedAt")} className="sticky left-0 bg-ink py-2.5 pr-4 text-left font-normal">
               <button type="button" onClick={() => by("publishedAt")} className="hover:text-paper">
                 paper{arrow("publishedAt")}
               </button>
@@ -215,10 +259,10 @@ export function PapersTable({ papers }: { papers: PaperStats[] }) {
           </tr>
         </thead>
         <tbody>
-          {sorted.map((p) => (
+          {sorted.slice(0, shown).map((p) => (
             <tr key={p.id} className="border-b border-rule last:border-b-0">
-              <td className="sticky left-0 max-w-[190px] bg-ink px-4 py-2.5">
-                <Link href={`/dashboard/${p.slug}`} title={texToPlain(p.title)} className="block truncate font-sans text-[14px] text-paper underline-offset-4 hover:underline">
+              <td className="sticky left-0 max-w-[220px] bg-ink py-2.5 pr-4">
+                <Link href={`/dashboard/${p.slug}${sample ? window.location.search : ""}`} title={texToPlain(p.title)} className="block truncate font-sans text-[14px] font-bold tracking-[-0.01em] text-paper underline-offset-4 hover:underline">
                   {texToPlain(p.title) || "Untitled"}
                 </Link>
               </td>
@@ -232,5 +276,19 @@ export function PapersTable({ papers }: { papers: PaperStats[] }) {
         </tbody>
       </table>
     </div>
+    {Math.min(shown, papers.length) < count && (
+      <p className="locus-meta mt-1 flex min-h-10 flex-wrap items-center gap-x-6 text-muted">
+        {shown < papers.length && (
+          <button type="button" onClick={() => setShown(shown + ROWS)} className="locus-arrow">
+            {Math.min(ROWS, papers.length - shown)} more <span aria-hidden="true">↓</span>
+          </button>
+        )}
+        <span>
+          % {Math.min(shown, papers.length).toLocaleString()} of {count.toLocaleString()} papers
+          {papers.length < count && ": the newest. sorting orders these"}
+        </span>
+      </p>
+    )}
+    </>
   );
 }

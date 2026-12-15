@@ -4,8 +4,7 @@ import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useState } from "react";
 import MathText from "@/components/MathText";
-import { HINT } from "@/components/panelUi";
-import { fillDays, shortDate, type Range } from "@/lib/stats";
+import { bucketDays, fillDays, shortDate, type Range } from "@/lib/stats";
 import DayChart from "../DayChart";
 import { Frame, Funnel, Sources, Totals, useStats } from "../parts";
 
@@ -15,20 +14,20 @@ export default function PaperDashboard() {
   const { paper: slug } = useParams<{ paper: string }>();
   const [range, setRange] = useState<Range>("30d");
   // (the overview's numbers say which paper this is; the day-by-day and sources are asked for that paper alone)
-  const { loaded: all } = useStats(range);
+  const { loaded: all, sample } = useStats(range);
   const paper = all?.status === "ready" ? (all.stats.papers.find((p) => p.slug === slug) ?? null) : undefined;
   const { loaded, retry } = useStats(range, paper ? paper.id : undefined);
   const ready = all && all.status !== "ready" ? all : paper === undefined ? null : loaded;
   const stats = ready?.status === "ready" && paper ? ready.stats : null;
-  const days = stats ? fillDays(stats.days, range, stats.since) : [];
+  const { days, per } = bucketDays(stats ? fillDays(stats.days, range, stats.since) : []);
   return (
     <Frame
       kicker={
         <>
-          <Link href="/dashboard" className="hover:text-paper">
-            \dashboard
+          <Link href={`/dashboard${sample && typeof window !== "undefined" ? window.location.search : ""}`} className="underline decoration-current/40 underline-offset-4 hover:text-paper">
+            {"\\dashboard"}
           </Link>{" "}
-          / stats
+          / one paper
         </>
       }
       title={paper ? <MathText inline text={paper.title || "Untitled"} /> : "a paper."}
@@ -36,35 +35,46 @@ export default function PaperDashboard() {
       onRange={setRange}
       loaded={ready}
       onRetry={retry}
+      sample={sample}
     >
       {paper === null ? (
-        <p className="mt-10 text-[17px] text-soft">this isn&apos;t one of your published papers.</p>
+        <p className="locus-meta mt-8 text-muted">% this isn&apos;t one of your published papers.</p>
       ) : (
         paper &&
         stats && (
           <>
-            <p className={`mt-4 ${HINT}`}>
-              % published {shortDate(paper.publishedAt)} ·{" "}
-              <Link href={`/p/${paper.slug}`} className="underline-offset-4 hover:text-paper hover:underline">
-                open the paper
-              </Link>
+            <p className="locus-meta mt-6 flex flex-wrap items-center gap-x-5 gap-y-1 text-muted">
+              % published {shortDate(paper.publishedAt)}
+              {!sample && (
+                <Link href={`/p/${paper.slug}`} className="locus-arrow text-paper">
+                  open the paper <span className="locus-arr">→</span>
+                </Link>
+              )}
             </p>
-            <div className="mt-10 grid gap-10 lg:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)]">
-              <div>
-                <h2 className="font-mono text-[12.5px] text-muted">% from shown to followed</h2>
-                <div className="mt-4">
+            <div className="locus-grid mt-10 gap-y-12">
+              <section aria-labelledby="funnel-head" className="col-span-12 lg:col-span-7">
+                <h2 id="funnel-head" className="locus-eyebrow">
+                  from shown to followed
+                </h2>
+                <div className="mt-4 border-t border-rule">
                   <Funnel p={paper} />
                 </div>
-              </div>
-              <div>
-                <h2 className="font-mono text-[12.5px] text-muted">% where readers came from</h2>
-                <div className="mt-4">
+              </section>
+              <section aria-labelledby="from-head" className="col-span-12 lg:col-span-5">
+                <h2 id="from-head" className="locus-eyebrow">
+                  where readers came from
+                </h2>
+                <div className="mt-4 border-t border-rule">
                   <Sources rows={stats.sources} />
                 </div>
-              </div>
+              </section>
             </div>
-            <h2 className="mt-12 font-mono text-[12.5px] text-muted">% opened and read, by day</h2>
-            <div className="mt-4">{days.some((d) => d.opened + d.read > 0) ? <DayChart days={days} /> : <p className={HINT}>% no readers counted in this range yet.</p>}</div>
+            <section aria-labelledby="days-head" className="locus-hair mt-14 pt-8">
+              <h2 id="days-head" className="locus-eyebrow">
+                opened and read, by {per === 1 ? "day" : `${per} days`}
+              </h2>
+              <div className="mt-5">{days.some((d) => d.opened + d.read > 0) ? <DayChart days={days} per={per} /> : <p className="locus-meta text-muted">% no readers counted in this range yet.</p>}</div>
+            </section>
             <Totals t={paper} />
           </>
         )

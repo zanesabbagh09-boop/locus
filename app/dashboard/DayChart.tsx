@@ -9,21 +9,24 @@ import { shortDay, type Day } from "@/lib/stats";
 // shape as well as tone. One axis; numbers are sharp mono text. Pointing at a day shows its counts.
 
 const H = 200;
-const PAD = { top: 12, right: 14, bottom: 26, left: 34 };
+const PAD = { top: 12, right: 14, bottom: 26, left: 46 };
 type Key = "opened" | "read";
 const SERIES: { key: Key; label: string; ink: string; ring: boolean }[] = [
   { key: "opened", label: "opened", ink: "var(--color-muted)", ring: true },
   { key: "read", label: "read", ink: "var(--color-paper)", ring: false },
 ];
 
-// 0 and two round steps above, at least up to the top value.
+// 0 and two round steps above, at least up to the top value, however large it is.
 function ticks(max: number): number[] {
   if (max <= 2) return [0, 1, 2];
-  const step = [1, 2, 5, 10, 20, 25, 50, 100, 200, 250, 500, 1000, 2000, 5000, 10000].find((s) => s * 2 >= max) ?? Math.ceil(max / 2);
+  const pow = Math.pow(10, Math.floor(Math.log10(max / 2)));
+  const step = (pow < 10 ? [1, 2, 5, 10] : [1, 2, 2.5, 5, 10]).map((m) => m * pow).find((s) => s * 2 >= max) ?? Math.ceil(max / 2);
   return [0, step, step * 2];
 }
+// A number on the axis, short: 200, 2,500, 25k, 1.25m.
+const axis = (t: number) => (t < 10_000 ? t.toLocaleString("en-US") : new Intl.NumberFormat("en-US", { notation: "compact", maximumFractionDigits: 2 }).format(t).toLowerCase());
 
-export default function DayChart({ days }: { days: Day[] }) {
+export default function DayChart({ days, per = 1 }: { days: Day[]; per?: number }) {
   const box = useRef<HTMLDivElement>(null);
   const [w, setW] = useState(640);
   const [at, setAt] = useState<number | null>(null);
@@ -72,7 +75,7 @@ export default function DayChart({ days }: { days: Day[] }) {
             {s.label}
           </span>
         ))}
-        <span className="ml-auto">% a day, utc</span>
+        <span className="ml-auto">% {per === 1 ? "a day" : `${per} days a point`}, utc</span>
       </figcaption>
       <div ref={box} className="relative" onPointerLeave={() => setAt(null)}>
         <svg width={w} height={H} role="img" aria-label={`Opened and read per day, ${shortDay(days[0].day)} to ${shortDay(days[days.length - 1].day)}`} className="block overflow-visible">
@@ -81,7 +84,7 @@ export default function DayChart({ days }: { days: Day[] }) {
             <g key={t}>
               <line x1={PAD.left} x2={w - PAD.right} y1={y(t)} y2={y(t)} stroke="var(--color-rule)" strokeWidth={1} strokeDasharray={t === 0 ? undefined : "2 4"} />
               <text x={PAD.left - 8} y={y(t)} dy="0.32em" textAnchor="end" className="fill-muted font-mono text-[11px] tabular-nums">
-                {t}
+                {axis(t)}
               </text>
             </g>
           ))}
@@ -115,11 +118,14 @@ export default function DayChart({ days }: { days: Day[] }) {
             className="pointer-events-none absolute top-0 z-10 border border-rule-strong bg-ink px-3 py-2 font-mono text-[12px] leading-5"
             style={x(at) > w / 2 ? { right: w - x(at) + 10 } : { left: x(at) + 10 }}
           >
-            <p className="text-muted">{shortDay(shown.day)}</p>
+            <p className="text-muted">
+              {per === 1 ? "" : `${per} days from `}
+              {shortDay(shown.day)}
+            </p>
             {[...SERIES].reverse().map((s) => (
               <p key={s.key} className="flex justify-between gap-6 text-paper">
                 <span className="text-soft">{s.label}</span>
-                <span className="tabular-nums">{shown[s.key]}</span>
+                <span className="tabular-nums">{shown[s.key].toLocaleString("en-US")}</span>
               </p>
             ))}
           </div>
@@ -132,7 +138,7 @@ export default function DayChart({ days }: { days: Day[] }) {
           <table className="w-full max-w-sm font-mono text-[12px] tabular-nums">
             <thead>
               <tr className="text-left text-muted">
-                <th className="py-1 font-normal">day</th>
+                <th className="py-1 font-normal">{per === 1 ? "day" : "from"}</th>
                 <th className="py-1 text-right font-normal">opened</th>
                 <th className="py-1 text-right font-normal">read</th>
               </tr>
@@ -141,8 +147,8 @@ export default function DayChart({ days }: { days: Day[] }) {
               {[...days].reverse().map((d) => (
                 <tr key={d.day} className="border-t border-rule text-soft">
                   <td className="py-1">{shortDay(d.day)}</td>
-                  <td className="py-1 text-right">{d.opened}</td>
-                  <td className="py-1 text-right text-paper">{d.read}</td>
+                  <td className="py-1 text-right">{d.opened.toLocaleString("en-US")}</td>
+                  <td className="py-1 text-right text-paper">{d.read.toLocaleString("en-US")}</td>
                 </tr>
               ))}
             </tbody>
