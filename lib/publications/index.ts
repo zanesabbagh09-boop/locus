@@ -248,9 +248,9 @@ export async function listPublicationsBy(authorId: string, limit = 100, includeU
 
 // One field's papers, newest first, a page at a time (before: published before this moment). "Other" is
 // every paper whose field isn't one of the named ones, as the field pages have always counted it.
-export async function listPublicationsInField(field: string, named: readonly string[], before?: number): Promise<PublicationSummary[]> {
+export async function listPublicationsInField(field: string, named: readonly string[], before?: number, limit = PUBLICATIONS_PAGE): Promise<PublicationSummary[]> {
   const ask = () => {
-    let query = createClient().from("publications").select(withOptional(SUMMARY_COLUMNS)).order("published_at", { ascending: false }).limit(PUBLICATIONS_PAGE);
+    let query = createClient().from("publications").select(withOptional(SUMMARY_COLUMNS)).order("published_at", { ascending: false }).limit(limit);
     // (no field at all counts as Other too: "not in" alone would leave those out)
     query = field === "Other" ? query.or(`field.is.null,field.not.in.(${named.filter((f) => f !== "Other").map((f) => `"${f}"`).join(",")})`) : query.eq("field", field);
     if (before) query = query.lt("published_at", new Date(before).toISOString());
@@ -364,10 +364,13 @@ async function myLicense(): Promise<string | null> {
 }
 // A paper's license, for its page. Null for papers from before licenses (or before the column exists).
 export async function getPaperLicense(id: string): Promise<string | null> {
-  if (!licenseColumn) return null;
+  if (!licenseColumn || knownMissing("license")) return null;
   const { data, error } = await createClient().from("publications").select("license").eq("id", id).maybeSingle();
   if (error) {
-    if (/license/.test(error.message ?? "")) licenseColumn = false;
+    if (/license/.test(error.message ?? "")) {
+      licenseColumn = false;
+      rememberMissing("license"); // (asked once in this tab, not on every paper)
+    }
     return null;
   }
   return (data?.license as string | null) ?? null;
@@ -398,15 +401,22 @@ export function citedSlugs(source: string, references = ""): string[] {
   return [...found].slice(0, 200);
 }
 // The papers that cite this one, newest first. None if the column isn't there yet.
-export async function listCitedBy(slug: string): Promise<PublicationSummary[]> {
+export async function listCitedBy(slug: string, limit = 50): Promise<PublicationSummary[]> {
   if (!citesColumn || knownMissing("cites")) return [];
-  const { data, error } = await createClient().from("publications").select(SUMMARY_COLUMNS).contains("cites", [slug]).order("published_at", { ascending: false }).limit(50);
+  const { data, error } = await createClient().from("publications").select(SUMMARY_COLUMNS).contains("cites", [slug]).order("published_at", { ascending: false }).limit(limit);
   if (error) {
     citesColumn = false;
     rememberMissing("cites");
     return [];
   }
   return (await ready(((data ?? []) as Row[]).map(toSummary))).filter((p) => p.slug !== slug);
+}
+// How many papers here cite this one: counted by the database, so it's right however many there are (the list above
+// stops at 50). null when it can't be told.
+export async function countCitedBy(slug: string): Promise<number | null> {
+  if (!citesColumn || knownMissing("cites")) return null;
+  const { count, error } = await createClient().from("publications").select("id", { count: "exact", head: true }).contains("cites", [slug]);
+  return error ? null : (count ?? null);
 }
 // Every citation between papers here: { the citing paper's slug: the slugs it cites } (for the map of everything).
 export async function listCitations(): Promise<Record<string, string[]>> {

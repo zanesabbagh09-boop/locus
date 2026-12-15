@@ -5,8 +5,8 @@ import Link from "next/link";
 import { ERROR, SMALL } from "@/components/panelUi";
 import { addToList, listReadingLists, listsWith, removeFromList, startReadingList, type ReadingList } from "@/lib/social/lists";
 
-// More ways into a paper, in one quiet row on its page: its family tree, the reading lists it's on (and a
-// way to put it on one of yours), and the map of everything as it was the day it was published.
+// More ways into a paper, in one quiet row on its page: its family tree, where it sits on the map of everything
+// (today, and the day it was published), the reading lists it's on, and a way to put it on one of yours.
 
 const isoDay = (ms: number) => new Date(ms - new Date(ms).getTimezoneOffset() * 60000).toISOString().slice(0, 10);
 
@@ -77,15 +77,18 @@ export default function PaperExtras({ paper, me, className = "" }: { paper: { id
     });
 
   return (
-    <div className={`flex flex-wrap items-center gap-2 ${className}`}>
-      <Link href={`/p/${paper.slug}/tree`} className="locus-control" title="What this paper stands on, and what has grown from it">
-        {"\\lineage"}: its family tree
+    <div className={`flex flex-wrap items-center gap-x-6 gap-y-1 ${className}`}>
+      <Link href={`/p/${paper.slug}/tree`} className="locus-arrow locus-meta" title="What this paper stands on, and what has grown from it">
+        {"\\lineage"} <span className="locus-arr">→</span>
       </Link>
-      <Link prefetch={false} href={`/locus?on=${isoDay(paper.publishedAt)}&at=paper:${paper.id}`} className="locus-control" title="The map of everything as it was the day this was published">
-        the locus that day
+      <Link prefetch={false} href={`/locus?at=paper:${paper.id}`} className="locus-arrow locus-meta" title="Where this paper sits on the map of everything">
+        {"\\locus"} <span className="locus-arr">→</span>
+      </Link>
+      <Link prefetch={false} href={`/locus?on=${isoDay(paper.publishedAt)}&at=paper:${paper.id}`} className="locus-arrow locus-meta" title="The map of everything as it was the day this was published">
+        the locus that day <span className="locus-arr">→</span>
       </Link>
       {on.length > 0 && (
-        <span className="ml-2 font-mono text-[12px] text-muted">
+        <span className="locus-meta text-muted">
           on {on.length === 1 ? "the reading list" : "reading lists"}{" "}
           {on.slice(0, 3).map((l, i) => (
             <span key={l.id}>
@@ -104,7 +107,7 @@ export default function PaperExtras({ paper, me, className = "" }: { paper: { id
             + reading list
           </button>
           {open && (
-            <div className="absolute left-0 top-full z-30 mt-2 w-[min(300px,80vw)] border border-rule-strong bg-ink px-3.5 py-3 shadow-[0_12px_40px_-12px_rgba(0,0,0,0.6)]">
+            <div className="absolute left-0 top-full z-30 mt-2 w-[min(300px,80vw)] border border-rule-strong bg-ink px-3.5 py-3">
               <p className="font-mono text-[12px] text-muted">put it on a list of yours</p>
               {mine.length > 0 && (
                 <ul className="mt-2 flex max-h-48 flex-col overflow-y-auto">

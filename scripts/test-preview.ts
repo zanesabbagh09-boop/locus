@@ -6,7 +6,7 @@
 //   - which previews are cut again from the source, and that a list asks the server for exactly those;
 //   - drawing: ^{…}, _{…}, \approx, \frac and \sqrt each reach KaTeX as written and come back as real math;
 //   - where KaTeX's HTML can't go (a share image, an email, a page's description): the same math as characters.
-import { excerptFrom, needsSource, previewParts } from "../lib/tex/abstract";
+import { abstractFrom, excerptFrom, needsSource, previewParts } from "../lib/tex/abstract";
 import { drawPreview } from "../lib/tex/draw";
 import { plainSummary, texToPlain } from "../lib/tex/plain";
 import { withTrueExcerpts } from "../lib/publications/excerpts";
@@ -120,9 +120,33 @@ function characters() {
   check("a share image's summary, from the source", summary.includes("1.01³⁶⁵ ≈ 37.8") && summary.includes("1% better") && !/[\\$]/.test(summary), summary);
 }
 
+// ---------- a paper's own abstract, read from its source for its page ----------
+
+function abstracts() {
+  const source = String.raw`\documentclass{article}
+\newtheorem{proposition}{Proposition}
+\begin{document}
+\begin{abstract}
+The arithmetic is right: $1.01^{365} \approx 37.8$. % not this
+A ceiling leaves 110 days (Proposition~\ref{p:budget}), as Section~\ref{s:curves} and \eqref{eq:law} show.
+\end{abstract}
+\section{The claim}\label{s:claim}
+\begin{equation}\label{eq:law} a = b \end{equation}
+\section*{An aside}
+\section{Three honest curves}\label{s:curves}
+\begin{proposition}\label{p:budget} b \end{proposition}
+\end{document}`;
+  const read = abstractFrom(source);
+  check("an abstract from the source: math untouched, comments gone", read.startsWith(String.raw`The arithmetic is right: $1.01^{365} \approx 37.8$. A ceiling`), read);
+  check("…its references given the paper's own numbers", read.includes("(Proposition 1)") && read.includes("Section 2 and"), read);
+  check("…one it can't number just goes, never a ?", !read.includes("eqref") && !read.includes("?") && read.endsWith("show."), read);
+  check("no abstract in the source: nothing", abstractFrom(String.raw`\begin{document}hello\end{document}`) === "");
+}
+
 lists().then(() => {
   drawing();
   characters();
+  abstracts();
   console.log(failed ? `\n${failed} failed` : "\nall ok");
   process.exit(failed ? 1 : 0);
 });

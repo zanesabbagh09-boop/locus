@@ -121,8 +121,9 @@ export default function PageMargin({ page, notes, actions }: { page: number; not
           <CrestMark seed={note.authorId} size={20} />
         </button>
       ))}
-      <button type="button" onClick={() => begin(0.5)} className="sr-only">
-        Write a note in the margin of page {page}
+      {/* (for the keyboard: nothing to see until it's focused, then a label in the margin) */}
+      <button type="button" onClick={() => begin(0.5)} className="sr-only focus-visible:not-sr-only focus-visible:absolute focus-visible:right-1 focus-visible:top-1 focus-visible:z-10 focus-visible:bg-ink focus-visible:px-2 focus-visible:py-1.5 focus-visible:font-mono focus-visible:text-[12.5px] focus-visible:text-paper">
+        write a note in the margin of page {page}
       </button>
 
       {/* a note, read */}

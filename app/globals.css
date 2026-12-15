@@ -676,6 +676,14 @@ html { scrollbar-color: var(--color-rule-strong) var(--color-ink); scroll-paddin
 .locus-frame-cap { position: absolute; left: 0.75rem; top: 0.6rem; z-index: 1; pointer-events: none; }
 .locus-dot-link { cursor: pointer; }
 .locus-dot-link:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 2px; }
+/* A mark on a paper's map that can be pressed: pointing at it rings it. */
+.locus-mark-ring { opacity: 0; }
+.locus-dot-link:is(:hover, :focus-visible) > .locus-mark-ring { opacity: 1; }
+/* Where a press on the map went: the page it landed on wears the field's color for a moment (ReadingPage.tsx). */
+[data-arrived] { outline: 2px solid var(--tone, var(--color-paper)); outline-offset: 3px; }
+/* The reader's bar sticks under whatever is fixed above it: the page says how far down that is (--reader-top).
+   Full screen, nothing is. */
+.locus-reader:fullscreen { --reader-top: 0px; }
 /* A field's cloud fades in once its first picture is drawn: the page never waits for it. */
 .locus-field-canvas { opacity: 0; transition: opacity 0.7s ease-out; }
 .locus-field-canvas[data-ready] { opacity: 1; }

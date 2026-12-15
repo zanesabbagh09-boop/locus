@@ -6,7 +6,7 @@ import { sanitizeGraph } from "@/lib/graphs/sanitize";
 import type { PaperPage } from "@/lib/publications";
 import { sanitizeFragments, type Fragment } from "@/lib/publications/fragments";
 import { isPlaceholderAuthor, withAuthorNames } from "@/lib/publications/authorName";
-import { excerptFrom, needsSource } from "@/lib/tex/abstract";
+import { abstractFrom, excerptFrom, needsSource } from "@/lib/tex/abstract";
 
 const BASE = process.env.NEXT_PUBLIC_SUPABASE_URL ?? "";
 const KEY = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY ?? "";
@@ -78,7 +78,12 @@ export async function getPaper(slug: string): Promise<PaperPage | null> {
   cacheLife("minutes");
   if (!SLUG.test(slug)) return null;
   const rows = await rest<Row[]>(`publications?select=${COLUMNS}&slug=eq.${slug}&limit=1`);
-  return rows[0] ? (await withTrueExcerpts(await withAuthorNames([toPaper(rows[0])], accountNames)))[0] : null;
+  const paper = rows[0] ? (await withTrueExcerpts(await withAuthorNames([toPaper(rows[0])], accountNames)))[0] : null;
+  if (!paper || paper.abstract.trim()) return paper;
+  // No abstract was stored with it: its page shows the one in its source, if it wrote one. (Read, never written back.)
+  const kept = await rest<{ source?: string }[]>(`publications?select=source&slug=eq.${slug}&limit=1`).catch(() => []);
+  const found = abstractFrom(kept[0]?.source ?? "");
+  return found ? { ...paper, abstract: found } : paper;
 }
 
 // The statements and equations taken from inside a paper (for their cards). None if the column isn't there.

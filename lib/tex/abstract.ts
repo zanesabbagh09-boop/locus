@@ -1,4 +1,5 @@
 import { texToPlain } from "./plain";
+import { refNumbers } from "./proofmap";
 
 // An abstract or excerpt, made ready for a card: the one place previews of a paper's words are read (Discover,
 // search, a field's page, profiles, the library: components/TexPreview.tsx), and where excerpts are cut
@@ -230,6 +231,23 @@ export function excerptFrom(source: string): string {
   }
   const whole = parts.join("");
   return out.length < whole.length ? out.trim() + "…" : out.trim();
+}
+
+// A paper's own abstract, read from its source: what's between \begin{abstract} and \end{abstract}, without its
+// comments, its references given the numbers the paper gives them ("Section~\ref{s:limit}" → "Section 3"; one that
+// can't be numbered here just goes). "" when it has none. (The paper's page shows it when the stored abstract is
+// empty: read, never rewritten.)
+export function abstractFrom(source: string): string {
+  const found = /\\begin\{abstract\}([\s\S]*?)\\end\{abstract\}/.exec(source.replace(/(^|[^\\])%.*$/gm, "$1"));
+  if (!found) return "";
+  const numbers = refNumbers(source);
+  return found[1]
+    .replace(/[~\s]*\\(?:ref|eqref|cref|Cref|autoref)\*?\s*\{([^}]*)\}/g, (_, keys: string) => {
+      const known = keys.split(",").flatMap((key) => numbers.get(key.trim()) ?? []);
+      return known.length ? ` ${known.join(", ")}` : "";
+    })
+    .replace(/\s+/g, " ")
+    .trim();
 }
 
 // Whether a paper's preview has to be cut from its source again. A paper with an abstract never needs it: the

@@ -3,74 +3,108 @@ import { MARK_NAME, type Glyph, type Mark } from "@/lib/dots/glyph";
 // A paper's fingerprint (lib/dots/glyph.ts): a row for each section in reading order, and in each row one mark for
 // each statement, display equation, figure and citation there, in order. The kinds are told apart by shape and
 // tone, in the paper's field color: a statement is a big dot in the field's color, an equation a smaller dot in the
-// text color, a figure a ring, a citation a speck. Small in a feed row; large on the paper's page, where each mark
-// can be pressed (`onPick`).
+// text color, a figure a ring, a citation a speck. Small in a feed row; large on the paper's page, where it is the
+// paper's map: each row is named, and each mark can be pressed (`onPick`) to go to where it is.
 const SHAPE: Record<Mark, { r: number; ring?: boolean }> = { t: { r: 3.6 }, e: { r: 2.3 }, f: { r: 3.1, ring: true }, c: { r: 1.3 } };
 
-export default function DotGlyph({
-  glyph,
-  color,
-  label,
-  large = false,
-  onPick,
-  className = "",
-}: {
+type Props = {
   glyph: Glyph;
   color: string; // the field's color (a CSS color)
   label: string; // "The shape of <title>"
   large?: boolean;
   onPick?: (row: number, index: number, mark: Mark) => void;
+  where?: (row: number, index: number) => string | null; // where a mark is, said after its name: "p. 4"
   className?: string;
-}) {
-  const W = large ? 520 : 300;
-  const rowH = large ? 22 : 15;
-  const left = large ? 30 : 18;
-  const step = large ? 11 : 8.5;
+};
+
+// Large, it's drawn three times, not scaled: for a wide frame, a column and a phone, so a mark a finger has to
+// find, and a section's name, are about their real size in each. Which one is shown goes by the frame's own width.
+export default function DotGlyph(props: Props) {
+  if (!props.large) return <Drawing {...props} shape={SMALL} />;
+  return (
+    <div className={`@container ${props.className ?? ""}`}>
+      <Drawing {...props} shape={WIDE} className="hidden @[35rem]:block" />
+      <Drawing {...props} shape={MID} className="hidden @[25rem]:block @[35rem]:hidden" />
+      <Drawing {...props} shape={NARROW} className="@[25rem]:hidden" />
+    </div>
+  );
+}
+
+type Shape = { W: number; rowH: number; left: number; step: number; rows: number; scale: number; text: number; named: number; above?: boolean }; // named: letters of a section's name shown with its row (0: none); above: the name sits over its marks, not beside them
+const SMALL: Shape = { W: 300, rowH: 15, left: 18, step: 8.5, rows: 12, scale: 1, text: 9.5, named: 0 };
+const WIDE: Shape = { W: 520, rowH: 26, left: 150, step: 12, rows: 24, scale: 1.3, text: 10.5, named: 20 };
+const MID: Shape = { W: 440, rowH: 30, left: 176, step: 12.5, rows: 24, scale: 1.3, text: 11, named: 23 };
+const NARROW: Shape = { W: 340, rowH: 46, left: 18, step: 13, rows: 24, scale: 1.35, text: 12, named: 40, above: true };
+
+function Drawing({ glyph, color, label, large = false, onPick, where, className = "", shape }: Props & { shape: Shape }) {
+  const { W, left, step, scale, above = false } = shape;
   const room = Math.floor((W - left - 6) / step);
-  const rows = glyph.rows.slice(0, large ? 24 : 12);
-  const height = Math.max(1, rows.length) * rowH + 6;
+  const rows = glyph.rows.slice(0, shape.rows);
   const bare = rows.every((row) => !row.marks); // nothing to mark: the sections are named instead of left as empty lines
+  const rowH = bare ? Math.min(shape.rowH, 26) : shape.rowH;
+  const cut = glyph.rows.length - rows.length; // sections past the last row drawn: counted in a line under the rows
+  const height = Math.max(1, rows.length) * rowH + 6 + (cut > 0 ? 18 : 0);
   const fill = (mark: Mark) => (mark === "t" ? color : mark === "e" ? "var(--color-paper)" : mark === "c" ? "var(--color-muted)" : "none");
+  // What comes before the first section is a row of its own with no number, so the numbers match the paper's.
+  const opening = glyph.rows.length > 1 && glyph.rows[0].title === "" ? 1 : 0;
+  const name = (row: { title: string }, r: number) => row.title || (r < opening ? "opening" : `section ${r - opening + 1}`);
+  const short = (s: string, most: number) => (s.length > most ? `${s.slice(0, most - 1)}…` : s);
   return (
     <svg role="img" aria-label={label} viewBox={`0 0 ${W} ${height}`} className={`block h-auto w-full ${className}`}>
       {rows.map((row, r) => {
-        const y = r * rowH + rowH / 2 + 3;
+        const top = r * rowH + 3;
+        const y = above && !bare ? top + rowH - 15 : top + rowH / 2; // the line the marks sit on
+        const words = above && !bare ? top + 14 : y + 3.5; // the baseline of the row's number and name
         const marks = [...row.marks] as Mark[];
         const shown = marks.slice(0, room);
+        const line0 = above ? left : shape.named && !bare ? left - 6 : left;
         return (
           <g key={r}>
-            <text x={0} y={y + 3} className="font-mono" fontSize={large ? 10 : 9.5} fill="var(--color-muted)">
-              {r + 1}
+            <text x={0} y={words} className="font-mono" fontSize={shape.text} fill="var(--color-muted)">
+              {r < opening ? "" : r - opening + 1}
             </text>
+            {shape.named > 0 && !bare && (
+              <text x={18} y={words} className="font-mono" fontSize={shape.text} fill="var(--color-soft)">
+                {short(name(row, r).toLowerCase(), shape.named)}
+              </text>
+            )}
             {bare ? (
-              <text x={left} y={y + 3} className="font-mono" fontSize={large ? 10.5 : 9.5} fill="var(--color-soft)">
-                {(row.title || `section ${r + 1}`).toLowerCase().slice(0, large ? 70 : 44)}
+              <text x={shape.named ? 18 : left} y={words} className="font-mono" fontSize={large ? shape.text : 9.5} fill="var(--color-soft)">
+                {short(name(row, r).toLowerCase(), large ? Math.floor((W - 24) / (shape.text * 0.62)) : 44)}
               </text>
             ) : (
-              <line x1={left} x2={W - 2} y1={y} y2={y} stroke="var(--color-rule)" strokeWidth="1" />
+              <line x1={line0} x2={W - 2} y1={y} y2={y} stroke="var(--color-rule)" strokeWidth="1" />
             )}
             {shown.map((mark, i) => {
-              const shape = SHAPE[mark];
-              const scale = large ? 1.25 : 1;
+              const spot = SHAPE[mark];
               const cx = left + step / 2 + i * step;
-              const dot = <circle cx={cx} cy={y} r={shape.r * scale} fill={fill(mark)} stroke={shape.ring ? color : undefined} strokeWidth={shape.ring ? 1.3 : undefined} />;
+              const dot = <circle cx={cx} cy={y} r={spot.r * scale} fill={fill(mark)} stroke={spot.ring ? color : undefined} strokeWidth={spot.ring ? 1.3 : undefined} />;
               if (!onPick) return <g key={i}>{dot}</g>;
+              const at = where?.(r, i);
+              const said = `${MARK_NAME[mark]} in ${name(row, r)}${at ? `, ${at}` : ""}`;
+              const reach = Math.min(rowH, 28); // how tall the part of the row that takes a press is
               return (
-                <g key={i} role="button" tabIndex={0} aria-label={`${MARK_NAME[mark]} ${i + 1} in ${row.title || `section ${r + 1}`}`} className="locus-dot-link" onClick={() => onPick(r, i, mark)} onKeyDown={(e) => (e.key === "Enter" || e.key === " ") && (e.preventDefault(), onPick(r, i, mark))}>
-                  <circle cx={cx} cy={y} r={step / 2 + 2} fill="transparent" />
+                <g key={i} role="button" tabIndex={-1} aria-label={said} className="locus-dot-link" onClick={() => onPick(r, i, mark)} onKeyDown={(e) => (e.key === "Enter" || e.key === " ") && (e.preventDefault(), onPick(r, i, mark))}>
+                  <rect x={cx - step / 2} y={y - reach / 2} width={step} height={reach} fill="transparent" />
+                  <circle className="locus-mark-ring" cx={cx} cy={y} r={Math.max(spot.r * scale + 2.6, 5)} fill="none" stroke="var(--color-paper)" strokeWidth="1" />
                   {dot}
-                  <title>{`${MARK_NAME[mark]}, ${row.title || `section ${r + 1}`}`}</title>
+                  <title>{said}</title>
                 </g>
               );
             })}
             {marks.length > room && (
-              <text x={W - 2} y={y - 5} textAnchor="end" className="font-mono" fontSize={large ? 10 : 9} fill="var(--color-muted)">
+              <text x={W - 2} y={above ? words : y - 6} textAnchor="end" className="font-mono" fontSize={large ? 10 : 9} fill="var(--color-muted)">
                 +{marks.length - room}
               </text>
             )}
           </g>
         );
       })}
+      {cut > 0 && (
+        <text x={0} y={height - 5} className="font-mono" fontSize={large ? shape.text : 9} fill="var(--color-muted)">
+          +{cut} more {cut === 1 ? "section" : "sections"}
+        </text>
+      )}
     </svg>
   );
 }

@@ -114,15 +114,15 @@ function PageView({
         ref={ref}
         id={`page-${n}`}
         data-page={n}
-        className="relative scroll-mt-16 bg-white shadow-[0_10px_40px_rgba(0,0,0,0.45)]"
+        className="relative scroll-mt-16 bg-white shadow-[0_0_0_1px_var(--color-rule)]"
         style={{ width, height: size.h * scale, "--total-scale-factor": scale } as CSSProperties}
       >
         <canvas ref={canvasRef} aria-hidden="true" className="absolute inset-0 h-full w-full" />
         <div ref={textRef} className="textLayer" />
         {margin && <PageMargin page={n} notes={notes} actions={margin} />}
       </div>
-      <p className="mb-5 mt-1.5 text-right">
-        <a href={`#page-${n}`} title="A link to this page" className="font-mono text-[11px] text-muted underline-offset-4 transition-colors hover:text-accent hover:underline">
+      <p className="mb-4 mt-0.5 text-right">
+        <a href={`#page-${n}`} title="A link to this page" className="inline-flex min-h-6 min-w-6 items-center justify-end font-mono text-[11px] text-muted underline-offset-4 transition-colors hover:text-accent hover:underline">
           p. {n}
         </a>
       </p>
@@ -130,7 +130,7 @@ function PageView({
   );
 }
 
-const TOOL = "flex h-8 min-w-8 shrink-0 items-center justify-center whitespace-nowrap px-1.5 font-mono text-[12.5px] text-muted transition-colors hover:text-accent disabled:opacity-35 disabled:hover:text-muted";
+const TOOL = "flex h-8 min-w-8 pointer-coarse:h-10 pointer-coarse:min-w-10 shrink-0 items-center justify-center whitespace-nowrap px-1.5 font-mono text-[12.5px] text-muted transition-colors hover:text-accent disabled:opacity-35 disabled:hover:text-muted";
 
 export default function PaperPages({
   url,
@@ -382,10 +382,10 @@ export default function PaperPages({
   return (
     <div ref={rootRef} className="locus-reader">
       {/* The bar that follows you down the paper. */}
-      <div className="sticky top-0 z-20 border-y border-rule bg-ink">
+      <div className="sticky top-[var(--reader-top,0px)] z-20 border-y border-rule bg-ink">
         <div className="flex h-11 items-center gap-1 px-2 sm:px-3">
           <span className="hidden shrink-0 font-mono text-[12.5px] text-soft sm:inline">\pdf</span>
-          <span className={`ml-2 hidden min-w-0 flex-1 truncate text-[15px] text-paper transition-opacity duration-300 md:block ${page > 1 || progress > 0.02 ? "" : "opacity-0"}`}>{title}</span>
+          <span className={`ml-2 hidden min-w-0 flex-1 truncate text-[15px] text-paper transition-opacity duration-300 motion-reduce:transition-none md:block ${page > 1 || progress > 0.02 ? "" : "opacity-0"}`}>{title}</span>
           <span className="flex-1 md:hidden" />
           <label className="flex shrink-0 items-center gap-1.5 font-mono text-[12.5px] text-muted">
             <span className="sr-only">page</span>
@@ -402,7 +402,7 @@ export default function PaperPages({
                 setJump(null);
                 e.currentTarget.blur();
               }}
-              className="h-7 w-10 border border-rule bg-transparent text-center text-[12.5px] text-paper outline-none focus:border-accent"
+              className="h-7 w-10 border border-rule bg-transparent text-center text-[12.5px] text-paper focus:border-accent pointer-coarse:h-9"
             />
             <span className="text-muted">/ {count || <Rose />}</span>
           </label>
@@ -442,7 +442,7 @@ export default function PaperPages({
             ↓
           </a>
         </div>
-        <span aria-hidden="true" className="absolute -bottom-px left-0 h-px bg-accent transition-[width] duration-150" style={{ width: `${progress * 100}%` }} />
+        <span aria-hidden="true" className="absolute -bottom-px left-0 h-px bg-accent transition-[width] duration-150 motion-reduce:transition-none" style={{ width: `${progress * 100}%` }} />
       </div>
 
       {/* the margins are open: said once, and only where they are */}

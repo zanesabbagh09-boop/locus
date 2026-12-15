@@ -61,6 +61,12 @@ export async function listIdeasBuildingOn(paperIds: string[], limit = 200): Prom
   return (data ?? []).map(toIdea);
 }
 
+// How many ideas build on one paper: counted by the database, however many there are. null when it can't be told.
+export async function countIdeasBuildingOn(paperId: string): Promise<number | null> {
+  const { count, error } = await createClient().from("ideas").select("id", { count: "exact", head: true }).eq("builds_on", paperId);
+  return error ? null : (count ?? null);
+}
+
 // How many ideas build on each paper: { paperId: count }, over the most recent thousand that build on anything.
 export async function buildCounts(): Promise<Record<string, number>> {
   const { data, error } = await createClient().from("ideas").select("builds_on").not("builds_on", "is", null).order("created_at", { ascending: false }).limit(1000);

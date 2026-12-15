@@ -1,5 +1,7 @@
+import { shortCount } from "@/lib/count";
+
 // A number shown as dots: 10 upvotes are 10 dots, in rows of ten. Past `max` (60) it's a numeral, because nobody
-// counts that many. Zero is one empty ring. The number is always there in words for a screen reader.
+// counts that many (and past ten thousand a short one: 31k). Zero is one empty ring. The number is always there in words for a screen reader.
 export default function DotCount({
   n,
   label,
@@ -24,7 +26,7 @@ export default function DotCount({
   if (count > max)
     return (
       <span role="img" aria-label={said} className={`font-mono text-[clamp(28px,1rem+1.4vw,40px)] leading-none tabular-nums text-paper ${className}`}>
-        {count.toLocaleString()}
+        {shortCount(count)}
       </span>
     );
   const step = dot + gap;

@@ -16,7 +16,7 @@ export default function InfoTip({ children, label = "what's this?", className = 
         aria-expanded={open}
         onClick={() => setOpen((o) => !o)}
         onBlur={() => setOpen(false)}
-        className="font-mono text-muted transition-colors hover:text-paper focus-visible:text-paper"
+        className="relative font-mono text-muted transition-colors before:absolute before:-inset-1.5 before:content-[''] hover:text-paper focus-visible:text-paper"
       >
         ⓘ
       </button>

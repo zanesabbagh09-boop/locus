@@ -43,7 +43,7 @@ function Report({ report, n, me, paperAuthorId, onChange, onGone }: { report: Re
   return (
     <article id={`report-${n}`} className="locus-box locus-still scroll-mt-24 px-5 py-5 sm:px-7">
       <header className="flex flex-wrap items-center gap-x-3 gap-y-2">
-        <h3 className="text-[23px] leading-none text-paper">Referee {n}</h3>
+        <h3 className="text-[23px] leading-none text-paper">referee {n}</h3>
         <Stamp verdict={report.verdict} />
         <p className="ml-auto flex items-center gap-2 text-[15px] text-soft">
           <Avatar name={report.refereeName} size={22} seed={report.refereeId} />
@@ -156,12 +156,18 @@ export default function RefereeReports({ paperId, paperAuthorId, me, onCount }: 
   };
 
   return (
-    <section id="referee" className="mt-16 max-w-3xl scroll-mt-8">
-      <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-        <h2 className="font-mono text-[13px] text-muted">
-          {"\\referee"} % {reports.length === 0 ? "none yet" : reports.length === 1 ? "1 report" : `${reports.length} reports`}{" "}
-          <InfoTip label="what's a report?">a signed review: a summary, the concerns, a verdict</InfoTip>
-        </h2>
+    <section id="referee" aria-labelledby="referee-head" className={`locus-hair scroll-mt-8 pt-10 ${reports.length === 0 ? "mb-14 lg:mb-20" : "mb-[72px] lg:mb-[136px]"}`}>
+      <div className="max-w-3xl">
+      <div className="flex flex-wrap items-end gap-x-10 gap-y-3">
+        <div>
+          <p className="locus-eyebrow">
+            {reports.length === 0 ? "no reports yet" : reports.length === 1 ? "1 report" : `${reports.length} reports`}{" "}
+            <InfoTip label="what's a report?">a signed review: a summary, the concerns, a verdict</InfoTip>
+          </p>
+          <h2 id="referee-head" className="locus-title locus-command mt-3">
+            {"\\referee"}
+          </h2>
+        </div>
         {!me ? (
           <Link href="/sign-in" className={BUTTON}>
             write a report
@@ -192,7 +198,7 @@ export default function RefereeReports({ paperId, paperAuthorId, me, onCount }: 
           <div className="mt-4 flex flex-wrap items-center gap-2 font-mono text-[12.5px]">
             <span className="mr-1 text-muted">verdict</span>
             {(Object.keys(VERDICTS) as Verdict[]).map((v) => (
-              <button key={v} type="button" onClick={() => setVerdict(v)} aria-pressed={verdict === v} className="border px-2.5 py-1 transition-colors" style={verdict === v ? { color: hueVar(VERDICTS[v].color), borderColor: hueVar(VERDICTS[v].color) } : { color: "var(--color-faint)", borderColor: "var(--color-rule)" }}>
+              <button key={v} type="button" onClick={() => setVerdict(v)} aria-pressed={verdict === v} className="border px-2.5 py-1 transition-colors" style={verdict === v ? { color: hueVar(VERDICTS[v].color), borderColor: hueVar(VERDICTS[v].color) } : { color: "var(--color-muted)", borderColor: "var(--color-rule)" }}>
                 {VERDICTS[v].label}
               </button>
             ))}
@@ -210,6 +216,7 @@ export default function RefereeReports({ paperId, paperAuthorId, me, onCount }: 
           {error && <p className={`mt-2 ${ERROR}`}>{error}</p>}
         </div>
       )}
+      </div>
     </section>
   );
 }

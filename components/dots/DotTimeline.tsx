@@ -7,7 +7,7 @@ export type TimelineItem = { id: string; row: string; at: number; title: string;
 
 const R = 3.4;
 type Shape = { W: number; gutter: number; row: number; above: boolean }; // above: a row's name sits over its line (no gutter)
-const WIDE: Shape = { W: 720, gutter: 132, row: 24, above: false };
+const WIDE: Shape = { W: 640, gutter: 132, row: 24, above: false }; // drawn only in a frame at least this wide, so its 11px text is never smaller
 const NARROW: Shape = { W: 340, gutter: 0, row: 36, above: true }; // a phone: drawn at about its real size, so 10.5px text is 10.5px
 
 type Props = {
@@ -20,14 +20,16 @@ type Props = {
   className?: string;
 };
 
-// Two drawings of the same thing: one for a wide frame, one for a phone. Every dot here is also somewhere on the
-// page as an ordinary link, so the dots can be pressed but aren't stops for the Tab key.
+// Two drawings of the same thing: one for a wide frame, one for a narrow one (it's the frame's width that decides,
+// not the screen's). Every dot here is also somewhere on the page as an ordinary link, so the dots can be pressed
+// but aren't stops for the Tab key. A lone row with no name has no gutter: the frame's caption says what it is.
 export default function DotTimeline(props: Props) {
+  const bare = props.rows.length === 1 && !props.rows[0].label;
   return (
-    <>
-      <Drawing {...props} shape={WIDE} className={`hidden sm:block ${props.className ?? ""}`} />
-      <Drawing {...props} shape={NARROW} className={`sm:hidden ${props.className ?? ""}`} />
-    </>
+    <div className={`@container ${props.className ?? ""}`}>
+      <Drawing {...props} shape={bare ? { ...WIDE, gutter: 0 } : WIDE} className="hidden @[40rem]:block" />
+      <Drawing {...props} shape={NARROW} className="@[40rem]:hidden" />
+    </div>
   );
 }
 
@@ -56,7 +58,7 @@ function Drawing({ rows, items, from, to, ticks, label, className = "", shape }:
         const y = lane(r);
         return (
           <g key={row.key}>
-            <text x={0} y={above ? y - 13 : y + 3.5} className="font-mono" fontSize={above ? 11.5 : 10.5} fill={row.text ?? row.color}>
+            <text x={0} y={above ? y - 13 : y + 3.5} className="font-mono" fontSize={above ? 11.5 : 11} fill={row.text ?? row.color}>
               {row.label}
             </text>
             <line x1={GUTTER} x2={W - 4} y1={y} y2={y} stroke="var(--color-rule)" strokeWidth="1" strokeDasharray="1 5" />
@@ -67,7 +69,7 @@ function Drawing({ rows, items, from, to, ticks, label, className = "", shape }:
       {ticks.map((tick, n) => (
         <g key={tick.at}>
           <line x1={x(tick.at)} x2={x(tick.at)} y1={height - 20} y2={height - 16} stroke="var(--color-rule-strong)" strokeWidth="1" />
-          <text x={x(tick.at)} y={height - 4} textAnchor={above ? (n === 0 ? "start" : n === ticks.length - 1 ? "end" : "middle") : "middle"} className="font-mono" fontSize={above ? 11.5 : 10.5} fill="var(--color-muted)">
+          <text x={x(tick.at)} y={height - 4} textAnchor={above ? (n === 0 ? "start" : n === ticks.length - 1 ? "end" : "middle") : x(tick.at) > W - 28 ? "end" : x(tick.at) < 28 ? "start" : "middle"} className="font-mono" fontSize={above ? 11.5 : 11} fill="var(--color-muted)">
             {tick.label}
           </text>
         </g>

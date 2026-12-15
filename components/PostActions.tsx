@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { apa, bibtex, type Citable } from "@/lib/social/cite";
+import { shortCount } from "@/lib/count";
 import type { EndorseState, Vote } from "@/lib/social/endorse";
 
 // Line drawings in the current color (24 box: the icons outside the post row).
@@ -71,7 +72,7 @@ export function IconButton({
           {children}
         </button>
       )}
-      {count !== undefined && count > 0 && <span className="-ml-2.5 pr-1.5 font-mono text-[13px] tabular-nums text-muted sm:-ml-1">{count}</span>}
+      {count !== undefined && count > 0 && <span className="-ml-2.5 pr-1.5 font-mono text-[13px] tabular-nums text-muted sm:-ml-1">{shortCount(count)}</span>}
       <Tip>{label}</Tip>
     </span>
   );
@@ -132,7 +133,7 @@ function Action({
   const inside = (
     <>
       {children}
-      {count !== undefined && count !== null && <span className="font-mono text-[13px] leading-none tabular-nums">{count}</span>}
+      {count !== undefined && count !== null && <span className="font-mono text-[13px] leading-none tabular-nums">{shortCount(count)}</span>}
     </>
   );
   return (

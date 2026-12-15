@@ -9,6 +9,7 @@ import GraphView from "@/components/GraphView";
 import DotFrame from "@/components/dots/DotFrame";
 import DotGlyph, { GlyphKey } from "@/components/dots/DotGlyph";
 import { glyphOfSummary, type Glyph } from "@/lib/dots/glyph";
+import { useGlyph } from "@/lib/dots/useGlyph";
 import { fieldColor, fieldHex, fieldMark } from "@/lib/fields";
 import { MARK_NAME, tally as countMarks, type Mark } from "@/lib/dots/glyph";
 import { useFieldColors } from "@/lib/fieldColors";
@@ -78,30 +79,6 @@ function Author({ post }: { post: FeedPost }) {
 // "★ best of the week, 41 upvotes": the lead row's line, under its title.
 const Badge = ({ badge }: { badge: string | null }) => (badge ? <p className="locus-eyebrow mt-3 text-paper">★ {badge}</p> : null);
 
-// A paper's glyph, read from its LaTeX on the server (/api/glyph/<id>) once its row comes near the window, and kept.
-// Until it's here (or if it can't be had): what the feed already knows, its sections and the statements taken from it.
-const glyphs = new Map<string, Glyph>();
-function useGlyph(p: PublicationSummary, given: Glyph | undefined, near: boolean) {
-  const key = `${p.id}:${p.updatedAt}`;
-  const [, setTick] = useState(0);
-  useEffect(() => {
-    if (given || !near || glyphs.has(key) || !/^[0-9a-f-]{36}$/i.test(p.id)) return;
-    let cancelled = false;
-    fetch(`/api/glyph/${p.id}?v=${p.updatedAt}`)
-      .then((res) => (res.ok ? (res.json() as Promise<Glyph>) : null))
-      .then((glyph) => {
-        if (!glyph?.rows) return;
-        glyphs.set(key, glyph);
-        if (!cancelled) setTick((n) => n + 1);
-      })
-      .catch(() => {});
-    return () => {
-      cancelled = true;
-    };
-  }, [given, near, key, p.id, p.updatedAt]);
-  return given ?? glyphs.get(key) ?? null;
-}
-
 // What stands beside a paper: its figure, drawn in points like everything else here, or its glyph.
 function PaperFrame({ p, glyph: given, legend, onMarked }: { p: PublicationSummary; glyph?: Glyph; legend: boolean; onMarked: (id: string) => void }) {
   useFieldColors(); // (redraw in someone's own field colors when they change them)
@@ -117,7 +94,8 @@ function PaperFrame({ p, glyph: given, legend, onMarked }: { p: PublicationSumma
   // (the figure is redrawn in points, in the field's color and greys of it: on this page the only color is a field's)
   const hex = fieldHex(p.field);
   const figure = useMemo(() => (p.featuredGraph ? { ...p.featuredGraph, style: "points" as const, look: undefined, series: p.featuredGraph.series.map((s, i) => ({ ...s, color: i === 0 ? hex : toward(hex, i) })) } : null), [p.featuredGraph, hex]);
-  const read = useGlyph(p, given, near && !figure);
+  const fetched = useGlyph(p.id, p.updatedAt, !given && near && !figure);
+  const read = given ?? fetched;
   const glyph = read ?? glyphOfSummary(p.sections ?? [], p.fragments ?? []);
   const color = fieldColor(p.field);
   const counts = countMarks(glyph);

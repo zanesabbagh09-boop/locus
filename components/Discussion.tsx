@@ -124,7 +124,7 @@ export default function Discussion({ kind, targetId, me, postAuthorId, onCount }
         <MathText text={c.body} className="mt-1 text-[15.5px] leading-7 text-soft" />
         <div className="mt-2 flex gap-2">
           {me && myName && (
-            <IconButton small label="Reply" onClick={() => setReplyTo(parent)}>
+            <IconButton small label="reply" onClick={() => setReplyTo(parent)}>
               <Icon.comment />
             </IconButton>
           )}
@@ -165,8 +165,8 @@ export default function Discussion({ kind, targetId, me, postAuthorId, onCount }
       })}
 
       {!me ? (
-        <Link href="/sign-in" className="w-fit font-mono text-[12.5px] text-accent underline-offset-4 hover:underline">
-          sign in to join the discussion
+        <Link href="/sign-in" className="locus-arrow locus-meta w-fit">
+          sign in to join the discussion <span className="locus-arr">→</span>
         </Link>
       ) : myName === null ? (
         <Link href="/settings" className="w-fit font-mono text-[12.5px] text-accent underline-offset-4 hover:underline">
@@ -201,7 +201,7 @@ export default function Discussion({ kind, targetId, me, postAuthorId, onCount }
               }}
               className="min-h-10 flex-1 border border-rule bg-transparent px-3 py-2 text-[15px] leading-6 text-paper outline-none transition-colors placeholder:text-muted focus:border-accent"
             />
-            <IconButton label={busy ? "Posting…" : "Post (⌘↵)"} disabled={busy || !body.trim()} onClick={post}>
+            <IconButton label={busy ? "posting…" : "post (⌘↵)"} disabled={busy || !body.trim()} onClick={post}>
               {busy ? <Rose label={null} /> : <Icon.send />}
             </IconButton>
           </div>

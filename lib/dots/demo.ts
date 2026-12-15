@@ -1,0 +1,157 @@
+// ?demo=<n>, in development only: a page filled with made-up things, to see it as it would be on a site of any size
+// (0, 7, 100,000). Made here, in memory, from a fixed seed, so the same n draws the same page every time. Nothing
+// is read from or written to the database for what's made up, and every page that shows it says "(sample)".
+// Pages import this file only behind a NODE_ENV check, so a production build leaves it out; it refuses to run there
+// anyway.
+//
+// A page never gets n things. It gets what the real page would get from the database at that size: a count, and
+// the first page of rows. So `papers(…)` makes a handful, and `spread(…)` shares a big count out over a few buckets
+// without making the things themselves. Nothing here is O(n).
+import { FIELDS } from "@/lib/fields";
+import type { PublicationSummary } from "@/lib/publications";
+import type { Idea } from "@/lib/ideas";
+import type { PaperLinks, PaperNext } from "@/lib/publications/links";
+import type { PaperVersion } from "@/lib/publications/versions";
+
+const guard = () => {
+  if (process.env.NODE_ENV === "production") throw new Error("the demo is for development only");
+};
+
+export const DAY = 86_400_000;
+
+// A small seeded generator: the same seed, the same numbers.
+export function rng(seed: number) {
+  let s = (seed >>> 0) || 1;
+  return () => ((s = (Math.imul(s, 1664525) + 1013904223) >>> 0) / 4294967296);
+}
+const pick = <T,>(r: () => number, list: readonly T[]) => list[Math.floor(r() * list.length)];
+
+const FIRST = ["Ada", "Ben", "Chiara", "Dmitri", "Esi", "Farah", "Gil", "Hana", "Ivo", "Jun", "Kofi", "Lena", "Mateo", "Noor", "Oren", "Priya", "Quinn", "Rosa", "Sven", "Uma", "Vera", "Wen", "Yusuf", "Zoe"];
+const LAST = ["Abara", "Brandt", "Castillo", "Dahl", "Eze", "Fontaine", "Gupta", "Haddad", "Ito", "Jansen", "Kowalski", "Lindqvist", "Moreau", "Nakamura", "Okafor", "Petrov", "Rossi", "Sato", "Varga", "Weiss", "Xu", "Yilmaz"];
+const TOPIC: Record<string, string[]> = {
+  Mathematics: ["prime gaps", "elliptic curves", "random graphs", "modular forms", "knot invariants", "sphere packings", "ergodic averages"],
+  "Computer Science": ["sorting networks", "proof assistants", "type inference", "graph sparsifiers", "consensus protocols", "learned indexes"],
+  Physics: ["spin glasses", "dark matter halos", "topological insulators", "quantum walks", "neutrino mixing"],
+  Economics: ["matching markets", "auction design", "price stickiness", "labor search"],
+  Biology: ["gene regulatory networks", "protein folding", "coral bleaching", "cell polarity"],
+  Psychology: ["working memory", "moral judgement", "habit formation", "visual attention"],
+  Philosophy: ["vagueness", "free will", "the problem of induction"],
+  Other: ["map projections", "urban heat", "chess endgames", "bell ringing"],
+};
+const SHAPE = ["On", "A note on", "Bounds for", "The geometry of", "Small cases of", "A new look at", "Counting", "Limits of", "Toward", "Remarks on"];
+const SECTIONS = ["Introduction", "Preliminaries", "Main result", "Proof", "Examples", "Experiments", "Related work", "Open questions", "Conclusion"];
+const OPENINGS = [
+  "We show that the bound $O(n \\log n)$ is sharp for every $n \\ge 3$, and give a short proof that avoids the usual compactness argument.",
+  "A new proof of an old estimate. The main step replaces an induction on $k$ with a counting argument over $\\binom{n}{k}$ subsets.",
+  "We study how the answer changes when the hypothesis is weakened from $f \\in C^2$ to $f$ Lipschitz, and find that it holds up to a factor of $\\sqrt{2}$.",
+  "Three small cases are worked out by hand; together they suggest a conjecture for all $d$, which we test numerically up to $d = 40$.",
+  "The construction is explicit. For each prime $p$ we give a family of size $p^2 + 1$ and show that no larger family exists.",
+];
+const NOTES = ["what happens when the graph is directed?", "a cleaner proof of the second lemma: induct on $k$ instead.", "is the constant $\\tfrac{1}{4}$ optimal?", "this reminds me of the argument for $n = 3$; does it extend?", "a counterexample idea: take $G$ bipartite."];
+
+export type Person = { id: string; name: string };
+// Person number i of the made-up site: always the same one.
+export function person(i: number): Person {
+  guard();
+  const r = rng(7919 * (i + 1));
+  return { id: `demo-person-${i}`, name: `${pick(r, FIRST)} ${pick(r, LAST)}` };
+}
+
+// A made-up paper. `i` names it (the same i is the same paper); `at` is when it was published.
+export function paper(i: number, at: number, only: { field?: string; author?: Person } = {}): PublicationSummary {
+  guard();
+  const r = rng(104729 * (i + 3));
+  const field = only.field ?? pick(r, FIELDS);
+  const who = only.author ?? person(Math.floor(r() * 400));
+  const title = `${pick(r, SHAPE)} ${pick(r, TOPIC[field] ?? TOPIC.Other)}`;
+  const sections = SECTIONS.slice(0, 3 + Math.floor(r() * 5));
+  return {
+    id: `demo-paper-${i}`,
+    slug: `demo-paper-${i}`,
+    authorName: who.name,
+    authorId: who.id,
+    title,
+    abstract: pick(r, OPENINGS),
+    field,
+    publishedAt: at,
+    updatedAt: at,
+    pdfUrl: "",
+    sections,
+    featuredGraph: null,
+    excerpt: "",
+    coverUrl: null,
+    fragments: [],
+    photos: [],
+  };
+}
+
+// `count` papers (at most `most` are made: the first page), newest first, published between `from` and `to`.
+export function papers(count: number, most: number, from: number, to: number, seed: number, only: { field?: string; author?: Person } = {}): PublicationSummary[] {
+  const r = rng(seed);
+  const made = Math.min(count, most);
+  // the newest `made` of `count` things spread over the span sit in its last made/count part
+  const window = count > 0 ? ((to - from) * made) / count : 0;
+  return Array.from({ length: made }, (_, k) => paper(seed * 31 + k, to - Math.max(DAY * 0.4, window) * ((k + r() * 0.8) / Math.max(1, made)), only)).sort((a, b) => b.publishedAt - a.publishedAt);
+}
+
+export function idea(i: number, at: number, buildsOn: string | null, field: string): Idea {
+  guard();
+  const r = rng(15485863 * (i + 5));
+  const who = person(Math.floor(r() * 400));
+  return { id: `demo-idea-${i}`, authorId: who.id, authorName: who.name, field, body: NOTES[i % NOTES.length], createdAt: at, buildsOn };
+}
+
+// A big count shared out over a few buckets (weeks, fields, days), without making the things: bucket sizes that add
+// up to `total`, uneven the way real activity is. `lean` > 1 puts more in the later buckets (a site that's growing).
+export function spread(total: number, buckets: number, seed: number, lean = 1): number[] {
+  guard();
+  const r = rng(seed);
+  const weight = Array.from({ length: buckets }, (_, i) => (0.35 + r()) * Math.pow((i + 1) / buckets, lean - 1));
+  const sum = weight.reduce((a, b) => a + b, 0) || 1;
+  const out = weight.map((w) => Math.floor((w / sum) * total));
+  let left = total - out.reduce((a, b) => a + b, 0);
+  for (let i = buckets - 1; left > 0; i = (i - 1 + buckets) % buckets, left--) out[i]++; // (the remainder goes to the latest buckets)
+  return out;
+}
+
+// "1,204" / "100k": a count as it's written in a caption.
+export const compact = (n: number) => (n >= 10_000 ? `${Math.round(n / 1000).toLocaleString()}k` : n.toLocaleString());
+
+// ---------- the paper's page ----------
+// A real paper with n things linking to it: n papers that cite it, a third as many ideas built on it, the papers it
+// cites, and a history of versions. Only the first few rows of each are made; the rest are counts.
+export function samplePaperLinks(p: { id: string; field: string; publishedAt: number }, n: number, now: number, shown: number): PaperLinks {
+  guard();
+  const citesCount = n === 0 ? 0 : Math.min(38, Math.max(2, Math.round(Math.sqrt(n))));
+  const ideasCount = Math.round(n * 0.31);
+  const since = Math.max(DAY, now - p.publishedAt); // (everything that links to it came after it, and before now)
+  const ideas = Array.from({ length: Math.min(shown, ideasCount) }, (_, k) => idea(900 + k, now - (since * (k + 0.5)) / (shown + 1), p.id, p.field));
+  return {
+    cites: papers(citesCount, shown, p.publishedAt - 700 * DAY, p.publishedAt - 20 * DAY, 211).reverse(),
+    citesCount,
+    citedBy: papers(n, shown, p.publishedAt, now, 307).map((c, k) => ({ ...c, publishedAt: now - (since * (k + 0.2)) / (shown + 1) })),
+    citedByCount: n,
+    ideas,
+    ideasCount,
+  };
+}
+
+export function samplePaperNext(p: { field: string; authorId: string; authorName: string; publishedAt: number }, n: number, shown: number): PaperNext {
+  guard();
+  const author = { id: p.authorId, name: p.authorName };
+  const byAuthor = papers(Math.min(n, 40), shown, p.publishedAt - 400 * DAY, p.publishedAt - 5 * DAY, 401, { author, field: p.field });
+  const inField = papers(Math.round(n / 8), shown + 1, p.publishedAt - 90 * DAY, p.publishedAt - DAY, 503, { field: p.field });
+  return { next: inField[0] ?? byAuthor[0] ?? null, byAuthor: inField.length ? byAuthor : byAuthor.slice(1), inField: inField.slice(1) };
+}
+
+// 0: the paper's own history. A few: three versions. Many: more versions than the page draws.
+export function samplePaperVersions(p: { publishedAt: number }, n: number, now: number): PaperVersion[] | undefined {
+  guard();
+  if (n === 0) return undefined;
+  const count = n <= 7 ? 3 : 212;
+  const r = rng(617);
+  const span = Math.max(now - p.publishedAt, 30 * DAY);
+  const start = now - span;
+  const notes = ["fixed the proof of lemma 2", "a new section on examples", "typos, and a clearer figure 3", "", "tightened the bound in the main result", ""];
+  return Array.from({ length: count }, (_, k) => ({ version: k + 1, note: k === 0 ? "" : pick(r, notes), title: "", pdfUrl: "", createdAt: start + (span * 0.94 * (k + r() * 0.7)) / count }));
+}
