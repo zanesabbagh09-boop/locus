@@ -10,6 +10,7 @@ import DotTimeline from "@/components/dots/DotTimeline";
 import DotGlyph, { GlyphKey } from "@/components/dots/DotGlyph";
 import ArcList from "@/components/dots/ArcList";
 import DotRose from "@/components/dots/DotRose";
+import DotShelf from "@/components/dots/DotShelf";
 import { glyphOf } from "@/lib/dots/glyph";
 import { FIELDS, fieldColor, fieldMark } from "@/lib/fields";
 import KitField from "./KitField";
@@ -141,6 +142,23 @@ export default function Kit() {
               <DotRose />
             </DotFrame>
           </div>
+        </Part>
+
+        <Part name="dot shelf: papers as books, filled when published, rings while they're drafts (\\write)">
+          <DotFrame caption="the shelf (sample)">
+            <DotShelf
+              label="Sample documents as books"
+              books={FIELDS.flatMap((f, i) =>
+                [0, 1, 2].map((k) => ({
+                  id: `${f}-${k}`,
+                  title: `a ${f.toLowerCase()} paper`,
+                  glyph: { rows: long.rows.slice(i + k, i + k + 2 + ((i * 3 + k * 5) % 10)).map((row, r) => ({ ...row, marks: row.marks.slice(r * 3, r * 3 + ((r + i + k) % 5)) })), pages: null },
+                  color: fieldMark(f),
+                  draft: (i + k) % 3 === 0,
+                })),
+              )}
+            />
+          </DotFrame>
         </Part>
 
         <Part name="dot count and dot spark">

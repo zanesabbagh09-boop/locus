@@ -179,3 +179,22 @@ export function sampleProfile(n: number, now: number) {
   return { name: me.name, papers: mine, ideas, builtOn: others, papersCount: n, ideasCount, followers: Math.round(n * 2.4), following: Math.min(n, 180), upvotes, upvotesCount: Math.round(n * 7.3) };
 }
 export type SampleProfile = ReturnType<typeof sampleProfile>;
+
+// ---------- the library ----------
+
+// A made-up library of `n` documents: the counts for all of them, and only the first page of books (`shown`), each
+// with a glyph of its own (sections, and a few marks in each).
+export function sampleLibrary(n: number, now: number, shown: number) {
+  guard();
+  const r = rng(83);
+  const published = Math.round(n * 0.4);
+  const made = Math.min(n, shown);
+  const books = Array.from({ length: made }, (_, k) => {
+    const p = paper(7000 + k, now - (k * 1.7 + r()) * DAY * (n > 1000 ? 0.02 : 1));
+    const rows = 2 + Math.floor(r() * 10);
+    const glyph = { rows: Array.from({ length: rows }, (_, i) => ({ title: SECTIONS[i % SECTIONS.length], marks: Array.from({ length: Math.floor(r() * 5) }, () => "teefc"[Math.floor(r() * 5)]).join("") })), pages: null };
+    return { id: p.id, title: p.title, field: p.field, updatedAt: p.publishedAt, published: k % 5 === 1 || k % 5 === 3, changed: k % 10 === 3, words: 400 + Math.floor(r() * 5200), glyph };
+  });
+  return { count: n, published, drafts: n - published, words: n * 2150, books };
+}
+export type SampleLibrary = ReturnType<typeof sampleLibrary>;

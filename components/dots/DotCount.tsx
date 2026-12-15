@@ -10,6 +10,7 @@ export default function DotCount({
   cols = 10,
   dot = 6,
   gap = 4,
+  ring = false,
   className = "",
 }: {
   n: number;
@@ -19,6 +20,7 @@ export default function DotCount({
   cols?: number;
   dot?: number; // a dot's width, px
   gap?: number;
+  ring?: boolean; // rings, not dots: things not finished yet (drafts)
   className?: string;
 }) {
   const count = Math.max(0, Math.round(n));
@@ -38,7 +40,7 @@ export default function DotCount({
       {count === 0 ? (
         <circle cx={dot / 2} cy={dot / 2} r={dot / 2 - 0.75} fill="none" stroke="var(--color-muted)" strokeWidth="1" />
       ) : (
-        Array.from({ length: count }, (_, i) => <circle key={i} cx={(i % cols) * step + dot / 2} cy={Math.floor(i / cols) * step + dot / 2} r={dot / 2} fill={color} />)
+        Array.from({ length: count }, (_, i) => <circle key={i} cx={(i % cols) * step + dot / 2} cy={Math.floor(i / cols) * step + dot / 2} r={ring ? dot / 2 - 0.6 : dot / 2} fill={ring ? "none" : color} stroke={ring ? color : undefined} strokeWidth={ring ? 1.2 : undefined} />)
       )}
     </svg>
   );
