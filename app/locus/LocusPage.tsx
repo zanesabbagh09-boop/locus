@@ -9,6 +9,7 @@ import MapReader from "@/components/MapReader";
 import LocusMap, { type LocusHandle, type LocusOverlay, type LocusPose } from "@/components/LocusMap";
 import { createClient } from "@/lib/supabase/client";
 import { FIELDS, fieldColor, fieldFromSlug, fieldHex, fieldSlug } from "@/lib/fields";
+import { shortCount } from "@/lib/count";
 import { dayInk } from "@/lib/locus/dayColor";
 import { useTheme } from "@/lib/useTheme";
 import { crestOf } from "@/lib/profile/crest";
@@ -45,9 +46,12 @@ import Waiting from "@/components/Waiting";
 
 const clock = () => Date.now();
 const PANEL = "border border-rule bg-ink"; // (the map sits on the theme's background: black at night, white by day)
-const HEAD = "font-mono text-[12px] text-muted";
+const HEAD = "locus-eyebrow";
 const QUIET = "text-soft underline-offset-4 hover:text-paper hover:underline";
-const chip = (on: boolean) => `border px-2 py-0.5 font-mono text-[11.5px] transition-colors ${on ? "border-accent text-accent" : "border-rule text-soft hover:text-paper"}`;
+// A choice in the panel: a word, underlined when it's the one that's on.
+const chip = (on: boolean) => `inline-flex min-h-8 items-center font-mono text-[12px] underline-offset-[6px] transition-colors ${on ? "text-paper underline decoration-1" : "text-muted hover:text-paper"}`;
+const PART = "border-t border-rule px-3.5 py-2.5"; // a part of the panel, under its hairline
+const CLOSE = "grid h-9 w-9 shrink-0 place-items-center font-mono text-[13px] text-muted hover:text-paper";
 const longDate = (ms: number) => new Date(ms).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" }).toLowerCase();
 const isoDay = (ms: number) => new Date(ms - new Date(ms).getTimezoneOffset() * 60000).toISOString().slice(0, 10);
 const plain = (s: string, most = 60) => {
@@ -493,7 +497,12 @@ function LocusView({ tab, snapshot }: { tab: LocusTab; snapshot: LocusData | nul
     });
   const picked = model && !tour && !chain && selected !== null ? model.entities[selected] : null;
   const open = panel ?? (typeof window !== "undefined" && window.innerWidth >= 1024);
-  const tallest = model ? Math.max(1, ...model.months.map((m) => m.count)) : 1;
+  // The months along the bottom, as columns of dots: at most 48 columns however long the site has run (months are
+  // added together past that), each up to six dots tall.
+  const per = model ? Math.max(1, Math.ceil(model.months.length / 48)) : 1;
+  const strip: { t: number; count: number }[] = [];
+  (model?.months ?? []).forEach((m, i) => (i % per === 0 ? strip.push({ t: m.t, count: m.count }) : (strip[strip.length - 1].count += m.count)));
+  const tallest = Math.max(1, ...strip.map((c) => c.count));
   const things = model ? model.entities.length : 0;
   const fieldCounts = useMemo(() => Object.fromEntries(FIELDS.map((f) => [f, model ? model.entities.filter((e) => e.kind === "paper" && e.field === f).length : 0])), [model]);
   const topPeople = useMemo(
@@ -549,8 +558,9 @@ function LocusView({ tab, snapshot }: { tab: LocusTab; snapshot: LocusData | nul
   const ends = model && chain ? { from: model.entities[chain.from], to: chain.to !== null ? model.entities[chain.to] : null } : null;
 
   return (
-    <main className="bg-ink text-paper">
+    <>
       <SiteHeader active="locus" />
+      <main className="bg-ink text-paper">
       <section aria-label={mineTab ? "My locus" : "The locus of everything"} className="relative h-[calc(100dvh-var(--bar-h))] min-h-[520px] overflow-hidden">
         {model && <LocusMap ref={map} model={model} layout={layout} shapes={shapes} home={home} colors={colors} state={state} now={now} turning={turning} speed={speed} labels={words && !tour} selected={shown} focus={focus} onPick={(i) => pick(i)} overlay={overlay} pose={pose} />}
         {!model && (
@@ -582,21 +592,23 @@ function LocusView({ tab, snapshot }: { tab: LocusTab; snapshot: LocusData | nul
 
         {/* what this is, and the search */}
         <div className={`pointer-events-none absolute left-4 top-4 max-w-[min(300px,calc(100%-2rem))] transition-opacity duration-500 sm:left-6 sm:top-5 ${tour ? "opacity-0" : ""}`}>
-          <h1 className="text-[24px] leading-[1.05] text-accent sm:text-[30px]">{heading}</h1>
+          <p className="locus-eyebrow">
+            <span className="normal-case tracking-normal">{"\\locus"}</span>
+            {process.env.NODE_ENV !== "production" && demo !== null && " (sample)"}
+          </p>
+          <h1 className="locus-title mt-2 max-sm:max-w-[240px]">{heading}</h1>
           {mineTab ? (
-            <p className="mt-2 hidden font-mono text-[11px] leading-5 text-muted xl:block">% every point of light is something {theirs ? "they" : "you"} made.</p>
+            <p className="locus-meta mt-3 hidden text-muted xl:block">% every point of light is something {theirs ? "they" : "you"} made.</p>
           ) : (
-            <p className="mt-2 hidden font-mono text-[11px] leading-5 text-muted xl:block">
+            <p className="locus-meta mt-3 hidden text-muted xl:block">
               % <i>locus</i>, n. the set of all points that satisfy a condition.
               <br />% here: every point of light is something someone made on this site.
             </p>
           )}
           {mineTab && papersMine.length > 0 && <LevelLine papers={papersMine.length} fields={demo ? [] : papersMine.map((p) => p.field)} className={`mt-3 ${tour ? "" : "pointer-events-auto"}`} />}
-          <ViewSwitch tab={tab} className={`mt-3 ${tour ? "" : "pointer-events-auto"}`} />
+          <ViewSwitch tab={tab} className={`mt-2 ${tour ? "" : "pointer-events-auto"}`} />
           {process.env.NODE_ENV !== "production" && demo !== null && (
-            <p className="mt-2 font-mono text-[11px] leading-5 text-hue-yellow">
-              % demo: {demo.toLocaleString()} made-up papers, kept in memory and never saved.
-            </p>
+            <p className="locus-meta mt-2 text-muted max-sm:hidden">% {demo.toLocaleString()} made-up papers, kept in memory and never saved.</p>
           )}
           {model && (
             <div className={`mt-3 w-full max-w-[330px] ${tour ? "" : "pointer-events-auto"}`}>
@@ -608,18 +620,18 @@ function LocusView({ tab, snapshot }: { tab: LocusTab; snapshot: LocusData | nul
                 }}
                 placeholder={chain && chain.to === null ? "…or find where the path should lead" : `find one of ${things.toLocaleString()} things…`}
                 aria-label="Find something on the map"
-                className="w-full border border-rule bg-ink/80 px-3 py-1.5 font-mono text-[12.5px] text-paper outline-none transition-colors placeholder:text-muted focus:border-accent"
+                className="h-10 w-full border-0 border-b border-rule bg-ink px-0 font-mono text-[13px] text-paper transition-colors placeholder:text-muted focus:border-paper"
               />
               {q.length >= 2 && (
-                <ul className={`${PANEL} mt-1 max-h-[38vh] overflow-y-auto border-t-0`}>
+                <ul className="max-h-[38vh] overflow-y-auto bg-ink">
                   {found.slice(0, 40).map((e) => (
-                    <li key={e.id}>
-                      <button type="button" onClick={() => (pick(e.i, true), setQuery(""))} className="block w-full truncate px-3 py-1.5 text-left font-mono text-[12px] text-soft transition-colors hover:bg-panel hover:text-paper">
-                        <span style={{ color: KINDS.find((k) => k.key === e.kind)?.color }}>{e.kind}</span>, {plain(e.title, 80)}
+                    <li key={e.id} className="border-b border-rule">
+                      <button type="button" onClick={() => (pick(e.i, true), setQuery(""))} className="block min-h-9 w-full truncate text-left font-mono text-[12px] text-soft transition-colors hover:text-paper">
+                        <span className="text-muted">{e.kind}</span>, {plain(e.title, 80)}
                       </button>
                     </li>
                   ))}
-                  {found.length === 0 && <li className="px-3 py-2 font-mono text-[12px] text-muted">% nothing here matches that.</li>}
+                  {found.length === 0 && <li className="border-b border-rule py-2 font-mono text-[12px] text-muted">% nothing here matches that.</li>}
                 </ul>
               )}
               <p className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 font-mono text-[11.5px]">
@@ -690,78 +702,85 @@ function LocusView({ tab, snapshot }: { tab: LocusTab; snapshot: LocusData | nul
           </p>
         )}
 
-        {/* the panel: arrangement, colors, what's shown, motion */}
+        {/* the panel: arrangement, colors, what's shown, motion. Parts on hairlines; a choice is a word. */}
         {model && !tour && (
           <div className="locus-bell-below absolute right-3 top-3 sm:right-5 sm:top-5">
             {!open ? (
-              <button type="button" onClick={() => setPanel(true)} className={`${PANEL} px-3 py-1.5 font-mono text-[12px] text-soft hover:text-accent`}>
+              <button type="button" onClick={() => setPanel(true)} className="locus-control bg-ink">
                 view ›
               </button>
             ) : (
-              <div className={`${PANEL} max-h-[calc(100dvh-13rem)] w-[236px] overflow-y-auto px-3.5 py-3`}>
-                <p className="flex items-center justify-between">
+              <div className={`${PANEL} max-h-[calc(100dvh-13rem)] w-[236px] overflow-y-auto`}>
+                <p className="flex items-center justify-between pl-3.5">
                   <span className={HEAD}>view</span>
-                  <button type="button" onClick={() => setPanel(false)} aria-label="Put the panel away" className="px-1 font-mono text-[13px] text-muted hover:text-paper">
+                  <button type="button" onClick={() => setPanel(false)} aria-label="Put the panel away" className={CLOSE}>
                     ✕
                   </button>
                 </p>
-                <p className={`mt-3 ${HEAD}`}>form</p>
-                <div className="mt-1.5 grid grid-cols-2 gap-1.5">
-                  {FORMS.map((f) => (
-                    <button key={f.key} type="button" title={f.what} aria-pressed={form === f.key} aria-busy={pending && form === f.key} onClick={() => choose(f.key)} className={`${chip(form === f.key)} truncate text-left`}>
-                      {f.label}
-                      {pending && form === f.key && <span className="ml-1 text-muted">…</span>}
-                    </button>
-                  ))}
-                </div>
-                <p className={`mt-3.5 ${HEAD}`}>color by</p>
-                <div className="mt-1.5 flex flex-wrap gap-1.5">
-                  {COLOR_BY.map((c) => (
-                    <button key={c.key} type="button" aria-pressed={colorBy === c.key} onClick={() => (setColorBy(c.key), setIsolate(null))} className={chip(colorBy === c.key)}>
-                      {c.label}
-                    </button>
-                  ))}
-                </div>
-                <p className={`mt-3.5 ${HEAD}`}>show</p>
-                <ul className="mt-1.5 flex flex-col gap-0.5">
-                  {[...SHOWN_KINDS.map((k) => ({ key: k.key as string, label: k.label, part: k.part, color: k.color, count: model.counts[k.key as Kind] })), { key: "thread", label: "threads", part: "what joins them", color: "#93a1a1", count: null }, { key: "form", label: "the form", part: "the faint dust", color: "#586e75", count: null }].map((k) => (
-                    <li key={k.key}>
-                      <button type="button" role="switch" aria-checked={!hidden.has(k.key)} onClick={() => toggle(k.key)} title={`${k.label}: ${k.part}`} className={`flex w-full items-center gap-2 py-0.5 text-left font-mono text-[11.5px] transition-opacity ${hidden.has(k.key) ? "opacity-35" : ""}`}>
-                        <span className="h-2 w-2 shrink-0 rounded-full" style={{ background: dot(k.color) }} />
-                        <span className="text-paper">{k.label}</span>
-                        <span className="min-w-0 flex-1 truncate text-muted">{k.part}</span>
-                        {k.count !== null && <span className="tabular-nums text-soft">{k.count}</span>}
+                <div className={PART}>
+                  <p className={HEAD}>form</p>
+                  <div className="mt-0.5 grid grid-cols-2 gap-x-3">
+                    {FORMS.map((f) => (
+                      <button key={f.key} type="button" title={f.what} aria-pressed={form === f.key} aria-busy={pending && form === f.key} onClick={() => choose(f.key)} className={`${chip(form === f.key)} text-left`}>
+                        {f.label}
+                        {pending && form === f.key && <span className="ml-1 text-muted">…</span>}
                       </button>
-                    </li>
-                  ))}
-                </ul>
-                <p className={`mt-3.5 ${HEAD}`}>motion</p>
-                <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
-                  <button type="button" aria-pressed={turning} onClick={() => setTurning(!turning)} className={chip(turning)}>
-                    turning
-                  </button>
-                  <button type="button" aria-pressed={words} onClick={() => setWords(!words)} className={chip(words)}>
-                    words
-                  </button>
-                  {me && !mineTab && (
-                    <button type="button" aria-pressed={mine} onClick={() => (setMine(!mine), setSelected(null))} title="Light only what's yours" className={chip(mine)}>
-                      mine
-                    </button>
-                  )}
+                    ))}
+                  </div>
                 </div>
-                <label className="mt-2 flex items-center gap-2 font-mono text-[11px] text-muted">
-                  speed
-                  <input type="range" min={0.2} max={4} step={0.1} value={speed} onChange={(e) => setSpeed(Number(e.target.value))} className="min-w-0 flex-1 accent-accent" />
-                </label>
-                <p className={`mt-3.5 ${HEAD}`}>more</p>
-                <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
+                <div className={PART}>
+                  <p className={HEAD}>color by</p>
+                  <div className="mt-0.5 flex flex-wrap gap-x-4">
+                    {COLOR_BY.map((c) => (
+                      <button key={c.key} type="button" aria-pressed={colorBy === c.key} onClick={() => (setColorBy(c.key), setIsolate(null))} className={chip(colorBy === c.key)}>
+                        {c.label}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+                <div className={PART}>
+                  <p className={HEAD}>show</p>
+                  <ul className="mt-1 flex flex-col">
+                    {[...SHOWN_KINDS.map((k) => ({ key: k.key as string, label: k.label, part: k.part, color: k.color, count: model.counts[k.key as Kind] })), { key: "thread", label: "threads", part: "what joins them", color: "#93a1a1", count: null }, { key: "form", label: "the form", part: "the faint dust", color: "#586e75", count: null }].map((k) => (
+                      <li key={k.key}>
+                        <button type="button" role="switch" aria-checked={!hidden.has(k.key)} onClick={() => toggle(k.key)} title={`${k.label}: ${k.part}`} className={`flex min-h-7 w-full items-center gap-2 text-left font-mono text-[11.5px] transition-opacity ${hidden.has(k.key) ? "opacity-35" : ""}`}>
+                          <span className="h-2 w-2 shrink-0 rounded-full" style={{ background: dot(k.color) }} />
+                          <span className="text-paper">{k.label}</span>
+                          <span className="min-w-0 flex-1 truncate text-muted">{k.part}</span>
+                          {k.count !== null && <span className="tabular-nums text-soft">{shortCount(k.count)}</span>}
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+                <div className={PART}>
+                  <p className={HEAD}>motion</p>
+                  <div className="mt-0.5 flex flex-wrap items-center gap-x-4">
+                    <button type="button" aria-pressed={turning} onClick={() => setTurning(!turning)} className={chip(turning)}>
+                      turning
+                    </button>
+                    <button type="button" aria-pressed={words} onClick={() => setWords(!words)} className={chip(words)}>
+                      words
+                    </button>
+                    {me && !mineTab && (
+                      <button type="button" aria-pressed={mine} onClick={() => (setMine(!mine), setSelected(null))} title="Light only what's yours" className={chip(mine)}>
+                        mine
+                      </button>
+                    )}
+                  </div>
+                  <label className="mt-1 flex items-center gap-2 font-mono text-[11.5px] text-muted">
+                    speed
+                    <input type="range" min={0.2} max={4} step={0.1} value={speed} onChange={(e) => setSpeed(Number(e.target.value))} className="h-8 min-w-0 flex-1 accent-accent" />
+                  </label>
+                </div>
+                <div className={`${PART} flex flex-wrap items-center gap-x-4`}>
                   <button type="button" onClick={print} disabled={printing} title="Save this view as a poster (a PNG), with a legend and the date" className={chip(false)}>
                     {printing ? <><Rose label={null} /> drawing</> : "\\print"}
                   </button>
+                  <button type="button" onClick={() => (map.current?.reset(), setSelected(null), setIsolate(null), setQuery(""), setChain(null), setStarsOn(false))} className={chip(false)}>
+                    reset the view
+                  </button>
                 </div>
-                <button type="button" onClick={() => (map.current?.reset(), setSelected(null), setIsolate(null), setQuery(""), setChain(null), setStarsOn(false))} className="mt-3 font-mono text-[11.5px] text-soft underline-offset-4 hover:text-accent hover:underline">
-                  reset the view
-                </button>
               </div>
             )}
           </div>
@@ -771,17 +790,17 @@ function LocusView({ tab, snapshot }: { tab: LocusTab; snapshot: LocusData | nul
         {picked && (
           <aside aria-label="What's picked" className={`${PANEL} absolute bottom-[5.6rem] left-3 right-3 max-h-[42vh] overflow-y-auto px-4 py-3.5 sm:bottom-auto sm:left-auto sm:right-5 sm:top-[calc(50%-9rem)] sm:w-[300px] ${open ? "lg:right-[272px]" : ""}`}>
             <p className="flex items-center justify-between gap-3 font-mono text-[11px]">
-              <span style={{ color: KINDS.find((k) => k.key === picked.kind)?.color }}>
+              <span className="text-muted">
                 {picked.kind}
                 {picked.field && <span style={{ color: fieldColor(picked.field) }}>, {picked.field.toLowerCase()}</span>}
               </span>
-              <button type="button" onClick={() => pick(null)} aria-label="Let go of it" className="px-1 text-[13px] text-muted hover:text-paper">
+              <button type="button" onClick={() => pick(null)} aria-label="Let go of it" className={`${CLOSE} -my-2 -mr-2`}>
                 ✕
               </button>
             </p>
             <div className="mt-2 flex items-start gap-2.5">
               {picked.kind === "person" && picked.authorId && <CrestMark seed={picked.authorId} size={34} />}
-              <p className="line-clamp-5 min-w-0 text-[17.5px] leading-snug text-bright [overflow-wrap:anywhere]">
+              <p className="line-clamp-5 min-w-0 text-[18px] font-bold leading-[1.2] tracking-[-0.02em] text-paper [overflow-wrap:anywhere]">
                 <MathText inline text={picked.title} />
               </p>
             </div>
@@ -835,7 +854,7 @@ function LocusView({ tab, snapshot }: { tab: LocusTab; snapshot: LocusData | nul
                     return e ? (
                       <li key={e.id}>
                         <button type="button" onClick={() => pick(e.i, true)} className="block w-full truncate py-0.5 text-left font-mono text-[11.5px] text-soft transition-colors hover:text-paper">
-                          <span style={{ color: KINDS.find((k) => k.key === e.kind)?.color }}>{e.kind}</span>, {plain(e.title)}
+                          <span className="text-muted">{e.kind}</span>, {plain(e.title)}
                         </button>
                       </li>
                     ) : null;
@@ -851,7 +870,7 @@ function LocusView({ tab, snapshot }: { tab: LocusTab; snapshot: LocusData | nul
           <aside aria-label="A path between two things" className={`${PANEL} absolute bottom-[5.6rem] left-3 right-3 max-h-[42vh] overflow-y-auto px-4 py-3.5 sm:bottom-auto sm:left-auto sm:right-5 sm:top-[calc(50%-9rem)] sm:w-[300px] ${open ? "lg:right-[272px]" : ""}`}>
             <p className="flex items-center justify-between gap-3 font-mono text-[11px] text-accent">
               a path
-              <button type="button" onClick={() => setChain(null)} aria-label="Put the path away" className="px-1 text-[13px] text-muted hover:text-paper">
+              <button type="button" onClick={() => setChain(null)} aria-label="Put the path away" className={`${CLOSE} -my-2 -mr-2`}>
                 ✕
               </button>
             </p>
@@ -868,7 +887,7 @@ function LocusView({ tab, snapshot }: { tab: LocusTab; snapshot: LocusData | nul
                         <button type="button" onClick={() => setFocus((f) => ({ i: e.i, n: (f?.n ?? 0) + 1 }))} className="flex w-full items-baseline gap-2 py-0.5 text-left font-mono text-[11.5px] text-soft transition-colors hover:text-paper">
                           <span className="w-4 shrink-0 text-right tabular-nums text-accent">{n + 1}</span>
                           <span className="min-w-0 truncate">
-                            <span style={{ color: KINDS.find((k) => k.key === e.kind)?.color }}>{e.kind}</span>, {plain(e.title, 44)}
+                            <span className="text-muted">{e.kind}</span>, {plain(e.title, 44)}
                           </span>
                         </button>
                       </li>
@@ -958,7 +977,7 @@ function LocusView({ tab, snapshot }: { tab: LocusTab; snapshot: LocusData | nul
                     <button type="button" onClick={row.press} className={`flex w-full items-center gap-2 py-px text-left transition-opacity ${isolate && !row.on && colorBy === "field" ? "opacity-40" : ""} ${hidden.has(row.key) ? "opacity-35" : ""}`}>
                       <span className="h-2 w-2 shrink-0 rounded-full" style={{ background: dot(row.color) }} />
                       <span className="min-w-0 flex-1 truncate text-soft">{row.label}</span>
-                      <span className="tabular-nums text-muted">{row.count}</span>
+                      <span className="tabular-nums text-muted">{shortCount(row.count)}</span>
                     </button>
                     {row.on && colorBy === "field" && (
                       <Link href={`/f/${fieldSlug(row.key)}`} className="ml-4 block pb-0.5 text-[11px] text-accent underline-offset-4 hover:underline">
@@ -972,7 +991,7 @@ function LocusView({ tab, snapshot }: { tab: LocusTab; snapshot: LocusData | nul
           </div>
         )}
 
-        {/* time: every month as a bar; play it back, or drag to any day */}
+        {/* time: every month as a column of dots; play it back, or drag to any day */}
         {model && !tour && (
           <div className="absolute bottom-3 right-3 w-[min(330px,calc(100%-1.5rem))] sm:right-5">
             <p className="flex items-baseline justify-between gap-3 font-mono text-[11px] text-muted">
@@ -986,9 +1005,13 @@ function LocusView({ tab, snapshot }: { tab: LocusTab; snapshot: LocusData | nul
               )}
               <span className="tabular-nums text-soft">{now >= 1 ? "now" : longDate(dayShown)}</span>
             </p>
-            <div className="relative mt-1.5 flex h-9 items-end gap-px" aria-hidden="true">
-              {model.months.map((m, i) => (
-                <span key={i} title={`${m.label}: ${m.count}`} className="min-w-[2px] flex-1" style={{ height: `${Math.max(6, (m.count / tallest) * 100)}%`, background: m.t <= now ? "var(--color-accent)" : "var(--color-rule)", opacity: m.count ? 0.9 : 0.35 }} />
+            <div className="mt-1.5 flex h-9 items-end" aria-hidden="true">
+              {strip.map((c, i) => (
+                <span key={i} className="flex flex-1 flex-col-reverse items-center gap-[3px]">
+                  {Array.from({ length: c.count ? Math.max(1, Math.round((c.count / tallest) * 6)) : 1 }, (_, k) => (
+                    <span key={k} className="h-[3px] w-[3px] rounded-full" style={{ background: c.count && c.t <= now ? "var(--color-paper)" : "var(--color-rule-strong)" }} />
+                  ))}
+                </span>
               ))}
             </div>
             <input
@@ -1007,7 +1030,8 @@ function LocusView({ tab, snapshot }: { tab: LocusTab; snapshot: LocusData | nul
         )}
       </section>
       {readingPaper && <MapReader paper={readingPaper} onClose={() => setReading(null)} />}
-    </main>
+      </main>
+    </>
   );
 }
 
