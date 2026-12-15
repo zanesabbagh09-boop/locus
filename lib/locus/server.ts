@@ -7,8 +7,8 @@ import { cacheLife, cacheTag } from "next/cache";
 import { readLocus, pages, or, type LocusData } from "./data";
 import { FEATURES } from "@/lib/features";
 import { FIELDS } from "@/lib/fields";
-import { citesOf, getPublicationsByIds, listPublicationsBy, listPublicationsBySlugs, listPublicationsCiting, listPublicationsInField, PUBLICATIONS_PAGE, type PublicationSummary } from "@/lib/publications";
-import { listIdeas, listIdeasBuildingOn, listIdeasBy, IDEAS_PAGE, type Idea } from "@/lib/ideas";
+import { citesOf, countPublicationsBy, getPublicationsByIds, listPublicationsBy, listPublicationsBySlugs, listPublicationsCiting, listPublicationsInField, PUBLICATIONS_PAGE, type PublicationSummary } from "@/lib/publications";
+import { countIdeasBy, listIdeas, listIdeasBuildingOn, listIdeasBy, IDEAS_PAGE, type Idea } from "@/lib/ideas";
 import { listProblems } from "@/lib/social/problems";
 import { listJournals } from "@/lib/social/journals";
 import { endorsementsFor, postKey } from "@/lib/social/endorse";
@@ -80,11 +80,15 @@ export type PersonSnapshot = {
   papers: PublicationSummary[];
   ideas: Idea[];
   builtOn: PublicationSummary[]; // the papers their ideas build on (for the ideas' "on <paper>" line)
+  papersCount?: number; // all of their papers and ideas: `papers` and `ideas` are one page each, the newest
+  ideasCount?: number;
   votes: Record<string, number>; // the score, for ordering
   upvotes?: Record<string, number>; // upvotes alone, for showing
   downvotes?: Record<string, number>; // downvotes alone, for showing
   talk: Record<string, number>;
 };
+const PAGE_PAPERS = 100; // (listPublicationsBy's and listIdeasBy's own page sizes)
+const PAGE_IDEAS = 200;
 export async function personSnapshot(id: string): Promise<PersonSnapshot | null | "failed"> {
   "use cache";
   cacheTag(SITE_TAG, `person:${id}`);
@@ -95,9 +99,15 @@ export async function personSnapshot(id: string): Promise<PersonSnapshot | null 
       return null;
     }
     const mine = new Set(papers.map((p) => p.id));
-    const [counts, builtOn] = await Promise.all([countsFor(papers, ideas), or(getPublicationsByIds(ideas.flatMap((i) => (i.buildsOn && !mine.has(i.buildsOn) ? [i.buildsOn] : []))), [])]);
+    // (the whole count is only asked for when the page of rows came back full)
+    const [counts, builtOn, papersCount, ideasCount] = await Promise.all([
+      countsFor(papers, ideas),
+      or(getPublicationsByIds(ideas.flatMap((i) => (i.buildsOn && !mine.has(i.buildsOn) ? [i.buildsOn] : []))), []),
+      papers.length >= PAGE_PAPERS ? or(countPublicationsBy(id), papers.length) : papers.length,
+      ideas.length >= PAGE_IDEAS ? or(countIdeasBy(id), ideas.length) : ideas.length,
+    ]);
     cacheLife("hours");
-    return { profile, papers, ideas, builtOn, ...counts };
+    return { profile, papers, ideas, builtOn, papersCount, ideasCount, ...counts };
   } catch {
     cacheLife("seconds");
     return "failed";

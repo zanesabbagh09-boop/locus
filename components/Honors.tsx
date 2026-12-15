@@ -177,7 +177,7 @@ export default function Honors({
   if (earned.length === 0 && !mine) return null;
   const shown = all ? honors : earned;
   return (
-    <section id="honors" aria-label="Honors" className="mt-8 scroll-mt-24 border border-rule px-5 py-5 sm:px-7">
+    <section id="honors" aria-label="Honors" className="locus-hair mt-[72px] scroll-mt-24 pt-10 lg:mt-[104px]">
       <p className="flex flex-wrap items-baseline gap-x-3 gap-y-1 font-mono text-[13px] text-muted">
         {"\\honors"}
         <span className="text-muted">

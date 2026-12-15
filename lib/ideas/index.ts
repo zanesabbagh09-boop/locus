@@ -46,6 +46,13 @@ export async function listIdeas(field?: string, before?: number): Promise<Idea[]
 }
 
 // One person's ideas, newest first.
+// How many ideas someone has posted (a head request: no rows).
+export async function countIdeasBy(authorId: string): Promise<number> {
+  const { count, error } = await createClient().from("ideas").select("id", { count: "exact", head: true }).eq("author_id", authorId);
+  if (error) throw error;
+  return count ?? 0;
+}
+
 export async function listIdeasBy(authorId: string, limit = 200): Promise<Idea[]> {
   const { data, error } = await createClient().from("ideas").select("id, author_id, author_name, field, body, created_at, builds_on").eq("author_id", authorId).order("created_at", { ascending: false }).limit(limit);
   if (error) throw error;

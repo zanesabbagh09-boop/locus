@@ -155,3 +155,27 @@ export function samplePaperVersions(p: { publishedAt: number }, n: number, now: 
   const notes = ["fixed the proof of lemma 2", "a new section on examples", "typos, and a clearer figure 3", "", "tightened the bound in the main result", ""];
   return Array.from({ length: count }, (_, k) => ({ version: k + 1, note: k === 0 ? "" : pick(r, notes), title: "", pdfUrl: "", createdAt: start + (span * 0.94 * (k + r() * 0.7)) / count }));
 }
+
+// ---------- a person's page ----------
+
+// A made-up person at `n` papers: the counts for everything, and only the first page of rows (the newest 24 papers,
+// 12 ideas and the 5 papers those build on).
+export function sampleProfile(n: number, now: number) {
+  guard();
+  const me = person(3);
+  const years = 3 * 365 * DAY;
+  const mine = papers(n, 24, now - years, now, 61, { author: me });
+  const others = papers(5, 5, now - years - 400 * DAY, now - years, 67); // (older than any idea that builds on them)
+  const ideasCount = Math.round(n * 0.6);
+  const made = Math.min(ideasCount, 12);
+  const window = ideasCount > 0 ? Math.max(DAY * 0.6, (years * made) / ideasCount) : 0;
+  const ideas = Array.from({ length: made }, (_, k) => {
+    const on = others[k % others.length];
+    return { ...idea(900 + k, now - window * ((k + 0.5) / made), k % 3 === 2 ? null : on.id, on.field), authorId: me.id, authorName: me.name };
+  });
+  const r = rng(71);
+  const upvotes: Record<string, number> = {};
+  for (const p of mine) upvotes[`paper:${p.id}`] = Math.floor(r() * Math.min(900, 3 + n));
+  return { name: me.name, papers: mine, ideas, builtOn: others, papersCount: n, ideasCount, followers: Math.round(n * 2.4), following: Math.min(n, 180), upvotes, upvotesCount: Math.round(n * 7.3) };
+}
+export type SampleProfile = ReturnType<typeof sampleProfile>;

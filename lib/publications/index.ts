@@ -233,6 +233,15 @@ export async function listPublications(field?: string, before?: number): Promise
 }
 
 // One author's papers, newest first.
+// How many papers someone has published (a head request: no rows).
+export async function countPublicationsBy(authorId: string): Promise<number> {
+  const ask = () => upOnly(createClient().from("publications").select("id", { count: "exact", head: true }).eq("author_id", authorId));
+  let { count, error } = await ask();
+  if (error && hasUnpublished() && forgetUnpublished(error)) ({ count, error } = await ask());
+  if (error) throw error;
+  return count ?? 0;
+}
+
 export async function listPublicationsBy(authorId: string, limit = 100, includeUnpublished = false): Promise<PublicationSummary[]> {
   // (their own unpublished papers come back to the author: they're left out, as they are for everyone else,
   // except for the export, which takes everything)
