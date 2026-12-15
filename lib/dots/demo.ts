@@ -9,6 +9,7 @@
 // without making the things themselves. Nothing here is O(n).
 import { FIELDS } from "@/lib/fields";
 import type { PublicationSummary } from "@/lib/publications";
+import { isNamed } from "@/lib/publications/book";
 import type { Idea } from "@/lib/ideas";
 import type { PaperLinks, PaperNext } from "@/lib/publications/links";
 import type { PaperVersion } from "@/lib/publications/versions";
@@ -265,3 +266,36 @@ export function sampleLists(n: number, now: number, shown: number) {
   return { count: n, lists, papers: found };
 }
 export type SampleLists = ReturnType<typeof sampleLists>;
+
+// ---------- the book ----------
+
+const STATED = [
+  "Every bounded monotone sequence of real numbers converges.",
+  "Let $G$ be a connected graph on $n$ vertices. Then $G$ has at least $n - 1$ edges.",
+  "If $f$ is continuous on $[a, b]$, then $f$ attains its maximum there.",
+  "For every $n \\ge 1$, $\\sum_{k=1}^{n} k^2 = \\frac{n(n+1)(2n+1)}{6}$.",
+  "The estimate holds with constant $\\tfrac{1}{4}$, and no smaller constant will do.",
+  "Under the first assumption alone, the two orderings agree for all but finitely many $k$.",
+];
+// A made-up Book of `n` results: how many each chapter holds, and only the best few of each made (`each`).
+export function sampleBook(n: number, now: number, each: number) {
+  guard();
+  const r = rng(137);
+  const inChapter = spread(n, FIELDS.length, 139);
+  const counts: Record<string, number> = {};
+  const inside = FIELDS.flatMap((field, f) => {
+    counts[field] = inChapter[f];
+    return Array.from({ length: Math.min(inChapter[f], each) }, (_, k) => {
+      const p = paper(12000 + f * 97 + k, now - (10 + k * 23 + f * 5) * DAY, { field });
+      const up = Math.max(1, Math.round((Math.min(900, 4 + n) * (each - k)) / each * (0.5 + r() * 0.5)));
+      return { key: `${p.id}:0`, n: 1, paper: p, env: k % 4 === 3 ? "Lemma" : "Theorem", title: "", tex: pick(r, STATED), score: up, up, builds: k === 0 ? 3 + Math.floor(r() * 9) : Math.floor(r() * 3) };
+    });
+  });
+  const waiting = Array.from({ length: Math.min(Math.round(n * 0.4), 10) }, (_, k) => {
+    const p = paper(15000 + k, now - k * 3 * DAY);
+    return { key: `${p.id}:0`, n: 1, paper: p, env: "Proposition", title: "", tex: pick(r, STATED), score: 0, up: 0, builds: 0 };
+  });
+  // (a result built on enough carries its author's name: the count is never fewer than the named ones shown)
+  return { count: n, counts, inside, waiting, waitingCount: Math.round(n * 0.4), named: Math.max(Math.round(n * 0.03), inside.filter((e) => isNamed(e.builds)).length) };
+}
+export type SampleBook = ReturnType<typeof sampleBook>;
