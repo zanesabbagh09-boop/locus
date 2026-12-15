@@ -34,6 +34,10 @@ export type LocusData = {
   downvotes?: Record<string, number>; // …and downvotes alone
   talk: Record<string, number>; // the same keys → comments
   lists?: ReadingList[]; // reading lists, each with its papers in order
+  // a field's page (fieldSnapshot): how many papers and ideas the field holds in all (`papers` and `ideas` are its
+  // newest few pages), and how many papers cite each of the papers here (slug → count)
+  fieldCounts?: { papers: number; ideas: number };
+  citedBy?: Record<string, number>;
 };
 
 const PAGES = 6; // how far back it reads (Discover reads one page)

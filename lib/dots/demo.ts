@@ -224,3 +224,25 @@ export function sampleStats(n: number, daysBack: number, now: number) {
   const sources = (["discover", "search", "profile", "other", "direct"] as const).map((source, i) => ({ source, domain: source === "other" ? "news.example.org" : null, opened: Math.round(all.opened * parts[i]) }));
   return { since: now - 3 * 365 * DAY, papers: list, days, sources, count: n, all };
 }
+
+// ---------- a field's page ----------
+
+// A made-up field of `n` papers: the counts for all of it, and only the first page of rows (the newest 60 papers,
+// 40 ideas, and the ten people who wrote the most of those).
+export function sampleField(field: string, n: number, now: number) {
+  guard();
+  const r = rng(113);
+  const list = papers(n, 60, now - 3 * 365 * DAY, now, 127, { field });
+  const ideasCount = Math.round(n * 0.6);
+  const made = Math.min(ideasCount, 40);
+  const span = ideasCount > 0 ? Math.max(DAY * 0.5, (3 * 365 * DAY * made) / ideasCount) : 0;
+  const ideas = Array.from({ length: made }, (_, k) => idea(2000 + k, now - span * ((k + 0.5) / made), null, field));
+  const upvotes: Record<string, number> = {};
+  const citedBy: Record<string, number> = {};
+  for (const p of list) {
+    upvotes[`paper:${p.id}`] = Math.floor(r() * r() * Math.min(400, 6 + n));
+    citedBy[p.slug] = Math.floor(r() * r() * r() * Math.min(60, 2 + n));
+  }
+  return { papers: list, ideas, upvotes, citedBy, papersCount: n, ideasCount, peopleCount: Math.max(new Set(list.map((p) => p.authorId)).size, Math.round(Math.sqrt(n) * 9)) };
+}
+export type SampleField = ReturnType<typeof sampleField>;

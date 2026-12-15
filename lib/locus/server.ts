@@ -7,8 +7,8 @@ import { cacheLife, cacheTag } from "next/cache";
 import { readLocus, pages, or, type LocusData } from "./data";
 import { FEATURES } from "@/lib/features";
 import { FIELDS } from "@/lib/fields";
-import { citesOf, countPublicationsBy, getPublicationsByIds, listPublicationsBy, listPublicationsBySlugs, listPublicationsCiting, listPublicationsInField, PUBLICATIONS_PAGE, type PublicationSummary } from "@/lib/publications";
-import { countIdeasBy, listIdeas, listIdeasBuildingOn, listIdeasBy, IDEAS_PAGE, type Idea } from "@/lib/ideas";
+import { citationCounts, citesOf, countPublicationsBy, countPublicationsInField, getPublicationsByIds, listPublicationsBy, listPublicationsBySlugs, listPublicationsCiting, listPublicationsInField, PUBLICATIONS_PAGE, type PublicationSummary } from "@/lib/publications";
+import { countIdeasBy, countIdeasInField, listIdeas, listIdeasBuildingOn, listIdeasBy, IDEAS_PAGE, type Idea } from "@/lib/ideas";
 import { listProblems } from "@/lib/social/problems";
 import { listJournals } from "@/lib/social/journals";
 import { endorsementsFor, postKey } from "@/lib/social/endorse";
@@ -64,9 +64,15 @@ export async function fieldSnapshot(field: string): Promise<LocusData | null> {
     // (people who asked not to be on Discover and the map: \settings → \privacy)
     const papers = allPapers.filter((p) => !hidden.has(p.authorId));
     const ideas = allIdeas.filter((i) => !hidden.has(i.authorId));
-    const { votes, upvotes } = await countsFor(papers, []);
+    // (the field's whole size, and who is cited most among what's here: counts, asked of the database)
+    const [{ votes, upvotes }, papersCount, ideasCount, citedBy] = await Promise.all([
+      countsFor(papers, []),
+      or(countPublicationsInField(field, FIELDS), papers.length),
+      or(countIdeasInField(field), ideas.length),
+      or(citationCounts(papers.slice(0, 200).map((p) => p.slug)), {} as Record<string, number>),
+    ]);
     cacheLife("hours");
-    return { ...empty(), papers, ideas, problems: problems ?? [], journals: journals ?? [], votes, upvotes };
+    return { ...empty(), papers, ideas, problems: problems ?? [], journals: journals ?? [], votes, upvotes, citedBy, fieldCounts: { papers: Math.max(papersCount, papers.length), ideas: Math.max(ideasCount, ideas.length) } };
   } catch {
     cacheLife("seconds");
     return null;

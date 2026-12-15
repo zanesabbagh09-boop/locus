@@ -257,6 +257,18 @@ export async function listPublicationsBy(authorId: string, limit = 100, includeU
 
 // One field's papers, newest first, a page at a time (before: published before this moment). "Other" is
 // every paper whose field isn't one of the named ones, as the field pages have always counted it.
+// How many papers a field holds (a head request: no rows). "Other" is every paper in none of the named fields.
+export async function countPublicationsInField(field: string, named: readonly string[]): Promise<number> {
+  const ask = () => {
+    const query = upOnly(createClient().from("publications").select("id", { count: "exact", head: true }));
+    return field === "Other" ? query.or(`field.is.null,field.not.in.(${named.filter((f) => f !== "Other").map((f) => `"${f}"`).join(",")})`) : query.eq("field", field);
+  };
+  let { count, error } = await ask();
+  if (error && hasUnpublished() && forgetUnpublished(error)) ({ count, error } = await ask());
+  if (error) throw error;
+  return count ?? 0;
+}
+
 export async function listPublicationsInField(field: string, named: readonly string[], before?: number, limit = PUBLICATIONS_PAGE): Promise<PublicationSummary[]> {
   const ask = () => {
     let query = createClient().from("publications").select(withOptional(SUMMARY_COLUMNS)).order("published_at", { ascending: false }).limit(limit);
