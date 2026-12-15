@@ -410,7 +410,7 @@ function Pdf({ s, math }: { s: State; math: CompileMath }) {
             <p className="font-mono text-[11.5px] leading-5 text-muted">your pdf shows up here as you write.</p>
           </div>
         ) : (
-          <div className={`mx-auto aspect-[8.5/11] w-full max-w-[26rem] bg-white px-[9%] pt-[10%] font-serif text-[#111] shadow-[0_10px_30px_rgba(0,0,0,0.35)]`} style={{ WebkitTextStroke: 0 }}>
+          <div className={`mx-auto aspect-[8.5/11] w-full max-w-[26rem] bg-white px-[9%] pt-[10%] font-serif text-[#111] shadow-[0_0_0_1px_var(--color-rule)]`} style={{ WebkitTextStroke: 0 }}>
             <div className="text-center">
               <p className="text-[19px] leading-tight">On the Basel problem</p>
               <p className="mt-3 text-[13.5px]">you</p>

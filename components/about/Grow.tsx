@@ -124,26 +124,25 @@ export default function Grow() {
   };
 
   return (
-    <div ref={root} className="-mt-8 pb-20 lg:-mt-14 lg:pb-28">
-      <p className="max-w-[64ch] text-[19px] leading-[1.75] text-soft md:text-[21px]">every paper you publish grows your locus.</p>
-
-      {/* the views: one row that scrolls sideways on a phone */}
-      <div className="mt-8 overflow-x-auto">
-        <div className="locus-tabs w-max" style={{ flexWrap: "nowrap" }} role="group" aria-label="How the sample is drawn">
-          {VIEWS.map((v) => (
-            <button key={v.key} type="button" aria-pressed={view === v.key} onClick={() => setView(v.key)} className="locus-control shrink-0 whitespace-nowrap">
-              {v.label}
-            </button>
-          ))}
+    <div ref={root}>
+      {/* the views: one row of words on a hairline, which scrolls sideways on a phone */}
+      <div className="border-b border-rule">
+        <div className="locus-filter gap-0 [&>button]:px-[0.4rem]" role="group" aria-label="How the sample is drawn">
+        {VIEWS.map((v) => (
+          <button key={v.key} type="button" aria-pressed={view === v.key} onClick={() => setView(v.key)}>
+            {v.label}
+          </button>
+        ))}
         </div>
       </div>
 
-      <figure aria-label={`a locus at ${PAPERS} papers (sample)`} className="mt-3 border border-rule">
+      <figure aria-label={`a locus at ${PAPERS} papers (sample)`} className="locus-frame mt-4">
+        <figcaption className="locus-eyebrow border-b border-rule px-3 py-2.5 sm:px-4">a locus at {PAPERS} papers (sample)</figcaption>
         <div className="relative h-[420px] overflow-hidden bg-ink sm:h-[520px] xl:h-[600px]">
           {sample && near ? (
             view === "person" ? (
               // rebuilt only when the count reaches a new level (\sprout at 1, \bloom at 5 …), so it passes through them
-              rungAt ? <OwnPlant key={rungAt} who="" name="a sample" mine={false} calendar={false} demo={rungAt} sample /> : <p className="absolute inset-0 flex items-center justify-center font-mono text-[13px] text-muted">% no papers yet</p>
+              rungAt ? <OwnPlant key={rungAt} who="" name="a sample" mine={false} calendar={false} demo={rungAt} sample /> : <p className="locus-meta absolute inset-0 flex items-center justify-center text-muted">% no papers yet</p>
             ) : (
               <GrowMap sample={sample} form={view} />
             )
@@ -171,16 +170,13 @@ export default function Grow() {
             }}
             aria-label="Papers published so far"
             aria-valuetext={`${count} ${count === 1 ? "paper" : "papers"}`}
-            className="min-w-0 flex-1 accent-accent"
+            className="min-w-0 flex-1 accent-[var(--color-paper)]"
           />
-          <span aria-live="off" className="w-[5.5rem] shrink-0 text-right font-mono text-[13px] tabular-nums text-paper">
+          <span aria-live="off" className="locus-meta w-[5.5rem] shrink-0 text-right text-paper">
             {count} {count === 1 ? "paper" : "papers"}
           </span>
         </div>
       </figure>
-      <p className="mt-3 max-w-[90ch] font-mono text-[13px] leading-6 text-muted">
-        % a locus at {PAPERS} papers (sample)
-      </p>
     </div>
   );
 }

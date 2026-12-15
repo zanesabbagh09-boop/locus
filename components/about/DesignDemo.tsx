@@ -116,7 +116,7 @@ const Page = memo(function Page({ d, math, fit }: { d: DesignSettings; math: Com
   const number: CSSProperties =
     d.pageNumberPosition === "left" ? { left: d.pageMargin } : d.pageNumberPosition === "right" ? { right: d.pageMargin } : { left: 0, right: 0, textAlign: "center" };
   return (
-    <div className="relative shrink-0 shadow-[0_10px_30px_rgba(0,0,0,0.35)] transition-[width,height] duration-700" style={{ width: W * k, height: H * k }}>
+    <div className="relative shrink-0 shadow-[0_0_0_1px_var(--color-rule)] transition-[width,height] duration-700" style={{ width: W * k, height: H * k }}>
       <div
         className="absolute left-0 top-0 origin-top-left overflow-hidden transition-[transform,padding,background-color,color,font-size,line-height] duration-700"
         style={{

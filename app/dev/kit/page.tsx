@@ -9,6 +9,7 @@ import DotSpark from "@/components/dots/DotSpark";
 import DotTimeline from "@/components/dots/DotTimeline";
 import DotGlyph, { GlyphKey } from "@/components/dots/DotGlyph";
 import ArcList from "@/components/dots/ArcList";
+import DotRose from "@/components/dots/DotRose";
 import { glyphOf } from "@/lib/dots/glyph";
 import { FIELDS, fieldColor, fieldMark } from "@/lib/fields";
 import KitField from "./KitField";
@@ -40,6 +41,8 @@ function Part({ name, children }: { name: string; children: React.ReactNode }) {
 export default function Kit() {
   if (process.env.NODE_ENV === "production") notFound();
   const glyph = glyphOf(SAMPLE_TEX, 12);
+  // a paper far longer than most: what the caps do
+  const long = { pages: 214, rows: Array.from({ length: 30 }, (_, r) => ({ title: `Section ${r + 1}, with a name that runs on and on`, marks: "ecetcefcet".repeat(1 + ((r * 7) % 13)).slice(0, 160) })) };
   const rows = FIELDS.map((f) => ({ key: f, label: f.toLowerCase(), color: fieldMark(f), text: fieldColor(f) }));
   const items = [0.4, 1.2, 2.5, 2.9, 3.1, 5, 6.4, 7.7, 8.2, 9.5, 10.1, 11.6, 12.2, 12.4, 13.5].map((d, i) => ({ id: `t${i}`, row: FIELDS[(i * 3) % 5], at: T0 + d * DAY, title: `sample paper ${i + 1}`, href: "/dev/kit" }));
   const ticks = [0, 7, 14].map((d) => ({ at: T0 + d * DAY, label: new Date(T0 + d * DAY).toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" }).toLowerCase() }));
@@ -116,6 +119,26 @@ export default function Kit() {
             <DotFrame caption="large, on the paper's page">
               <DotGlyph glyph={glyph} color={fieldColor("Physics")} label="The shape of a sample paper, large" large />
               <GlyphKey glyph={glyph} color={fieldColor("Physics")} className="mt-3" />
+            </DotFrame>
+          </div>
+        </Part>
+
+        <Part name="dot glyph, a long paper: 30 sections and 2,000 marks, of which 24 rows are drawn and the rest of a row is counted">
+          <div className="grid gap-10 md:grid-cols-[320px_1fr]">
+            <DotFrame caption="in a feed row">
+              <DotGlyph glyph={long} color={fieldMark("Computer Science")} label="The shape of a long sample paper" />
+            </DotFrame>
+            <DotFrame caption="large: the paper's map">
+              <DotGlyph glyph={long} color={fieldMark("Computer Science")} label="The shape of a long sample paper, large" large />
+              <GlyphKey glyph={long} color={fieldMark("Computer Science")} className="mt-3" />
+            </DotFrame>
+          </div>
+        </Part>
+
+        <Part name="dot rose: a locus is every point that satisfies a rule (/about)">
+          <div className="max-w-[560px]">
+            <DotFrame caption="a locus · 240 points">
+              <DotRose />
             </DotFrame>
           </div>
         </Part>
