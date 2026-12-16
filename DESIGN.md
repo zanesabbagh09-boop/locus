@@ -213,6 +213,12 @@ Every graph, illustration and decoration on the site is one of these. No bar cha
 - **`<DotSpark>`**: a small trend drawn in dots.
 - **`<ArcList>`**: a dated list whose related entries are joined by arcs down its left edge.
 - **`<Statement>`** and **`<ContentsIndex>`** (`components/`): the statement with its hairline row; two columns of large link titles, each with one line and an arrow at the far right.
+- **`<DotPath>`**: an order as a path: one dot a step, left to right, joined by a thin line. A step whose field is known wears its color; one that isn't is a ring; past the steps drawn, the rest is a number ("+12"). A reading list is one; so is a journal's run of issues (the open issue is the ring).
+- **`<DotShelf>`**: your documents as books on a shelf: a narrow spine each, its marks read from the document's own LaTeX, on a hairline. Published is filled, a draft is rings.
+- **`<DotRose>`**: the mark, grown from points (240 points, three rules). /about's hero. SVG, not a canvas.
+- `<DotCount ring>` draws the count as rings (drafts, things not yet done). Zero is one empty ring. Past its `max` a count is a numeral, and past 10,000 a short one (`shortCount`, `lib/count.ts`: "31k").
+
+Some pictures are made on their page from plain `<span>`s and SVG, in the kit's manner, because they belong to one page: **day columns** (a column a day, a dot a thing: notifications' four weeks, the gazette's week, the months strip on `\locus`), **the wall** (`/problems`: a mark a problem, a ring open, a dot settled), **a run of issues** (`/j/<slug>`), **the dot funnel** (the dashboard: four rows of forty places). The rule for all of them: a dot is a real thing, or says how many it stands for ("a dot every 1,342").
 
 ## Discover (`app/page.tsx`, `components/Feed.tsx`)
 
@@ -227,12 +233,47 @@ Every graph, illustration and decoration on the site is one of these. No bar cha
 - **States**: loading is the rose drawing in the hero, with bare hairlines where rows will be; an empty filter is one line, `% nothing in physics yet`, and `\create →`; a failed load is "couldn't / load / the feed", one line and `try again →`. Each of these lines is a `role="status"`.
 - **Keys.** The first two Tab stops are "skip to the feed" and "skip past the feed" (which draws the whole feed first, so the end stays where it lands). Every paper is a link in the list; the cloud is never the only way to one.
 
+## Previews (`lib/tex/draw.ts`, `components/TexPreview.tsx`)
+
+Math in any preview is drawn by KaTeX from the paper's own source, never from stripped text: feed rows, search, profiles, the library, the embed card. A preview is the abstract, or an excerpt cut from the source on the server (`/api/excerpt/<id>`, `lib/publications/excerpts.ts`); a stored excerpt with math in it is not trusted, and no row is rewritten. Where KaTeX's HTML can't go (share images, emails, descriptions, a notification's quote) the same source becomes characters (`lib/tex/plain.ts`): `$1.01^{365} \approx 37.8$` is "1.01³⁶⁵ ≈ 37.8". `scripts/test-preview.ts` holds the cases.
+
+## Scale: 0, 7 and 100,000
+
+Every list and picture is made to look right empty, small and enormous.
+
+- **A count is asked for, not counted from rows.** Totals come from head requests (`count: "exact", head: true`); a page loads one capped page of rows.
+- **A page of rows, then more.** Under a list: `12 more ↓` and `% 12 of 1,204`. When the page knows only the newest rows it says so ("% 60 of 100,000: the newest"), and a number that would need every row (a field's share, "since") is left out instead of guessed.
+- **A mark stands for many past a cap,** and the caption says how many. A count past its cap is a numeral.
+- **Empty is one `%` line and one arrow.** No picture of nothing, no row of zeros.
+- **`?demo=N`** (development only; `lib/dots/useDemo.ts`, makers in `lib/dots/demo.ts`) fills a page with N made-up things: the counts, and only a first page of rows. The eyebrow says "(sample)", sample rows are not links, and the makers are loaded behind a literal `process.env.NODE_ENV !== "production"` test so a production build has none of it. Checked at 0, 7 and 100,000.
+
+## The pages
+
+Every page has the same shell: `<SiteHeader>` outside `<main>` (in a fragment), `.locus-wrap`, an eyebrow that starts with the page's `\command` (`.locus-eyebrow`), a heavy lowercase title ending in a period (`.locus-head`, or `.locus-hero` once), then hairlines. One signature picture a page, made from that page's real data; at most one `<Field>` canvas; every dot is also an ordinary link in a list on the same page.
+
+- **The paper** (`/p/<slug>`): opens on the paper's map, its glyph drawn large; press a mark and the reader goes to it. Under the paper: what links here (counts, then the newest five of each as an `<ArcList>`), its versions as a `<DotTimeline>`, reports, discussion, what to read next. The reader's bar sticks under the site bar (`--reader-top`).
+- **/about**: the dot rose, then seven numbered steps. `\compile`, `\design` and `\graphs` keep the editor's own demos; `\publish`, `\discover` and `\cite` are drawn with the kit on a sample paper; `\locus` is the page's one canvas.
+- **A profile** (`/u/<id>`): who they are beside "their year" (a dot timeline, a row a field) and four dot counts (papers, ideas, followers, upvotes); their plant (the one canvas); the calendar; "who they build on" as an arc list; then tabs on the filter row and hairline rows ten at a time.
+- **`\locus`**: the map is the page. The title, the view switch (a filter row), the search line and the view panel sit on hairlines over it; the strip along the bottom is months as columns of dots.
+- **The library** (`/library`): the shelf (`<DotShelf>`: the first 24 documents) beside the title, with three counts (drafts as rings); "where you left off"; then the filter row and one hairline row a document, 24 at a time. A status is words and a shape (`components/StatusMark.tsx`), in the text color.
+- **The dashboard** (`/dashboard`, `/dashboard/<slug>`): numbers on hairlines, each with a `<DotSpark>`; "what they did" as dot counts; the funnel as four rows of dots; the day chart in points with round axis ticks; papers fifty at a time. No bars.
+- **A field** (`/f/<field>`): a portal. Its own slice of the cloud under its name in the field color (the one canvas), dot counts, then newest, most upvoted, most cited, people, and every field along the bottom.
+- **Lists** (`/lists`, `/l/<slug>`): a list is its path (`<DotPath>`). On a list's page the path also runs down the left of the rows: a ring until you've opened that paper, a full dot after.
+- **Templates**: the first page of each, as it's really typeset, in a thin frame with its kind in the corner; under its name a dot a section and what's in them, counted from its LaTeX.
+- **The Book**: the title page beside the contents, a row a chapter and a dot a result in the field color; chapters six results at a time; "at the door" under them.
+- **Notifications**: the last four weeks as day columns, the new ones full and the seen ones dim; three dot counts; a filter row of kinds; rows twenty at a time.
+- **Journals** (`/journals`, `/j/<slug>`), **problems**, **seminars**, **the gazette**: switched off in `lib/features.ts`, and moved all the same. A journal is its run of issues; the problems page opens on the wall; seminars on a two-week dot timeline, a row a field; the gazette on its week as day columns (a dot a paper, a ring an idea).
+- **Quiet pages** (settings, sign-in, privacy, terms, copyright, 404, the error page, the waiting line on `/create`): type, hairlines and space only. No picture. Settings' sections start at a hairline; sign-in's form sits under one.
+- **The editor** (`/documents/<id>`): a tool. Its layout and blueprint ground are its own; only tokens and chrome follow the system (the rose and wordmark, hairline menus without shadows, white status dots, a hairline round a page in the preview). Syntax colors stay.
+
+Not moved yet (they have the bar, the footer and the tokens): `/publish`, and a paper's `tree`, `card` and `source` pages.
+
 ## What carries over unchanged
 
 These were here before the field system and still hold. Where one names an old token (Fira Sans, a sidebar), the token above wins.
 
 ### Blueprint Box (signature)
-Any box drawn "the same way" (`.locus-box`): sign-in, settings, the reading page's panels: a 1px `rule-strong` outline, with two 16px corner marks (3px, top-left and bottom-right) in the field's hue. Hover tints the border and a 7% wash in that hue. Dashed means an open problem.
+Kept only where a page hasn't been moved (`/publish`) and for referee reports; moved pages use hairlines instead. A box drawn "the same way" (`.locus-box`): a 1px `rule-strong` outline, with two 16px corner marks (3px, top-left and bottom-right) in the field's hue. Hover tints the border and a 7% wash in that hue. Dashed means an open problem.
 
 ### Words on the Page
 Fewer words. One empty-state line per section, six words at most ("% none yet", "nothing saved yet."). No sentence explaining a feature the reader is looking at; if it's truly needed, an ⓘ (`components/InfoTip.tsx`: the post row's tooltip, ink on paper, Plex Mono 11px, wrapped to 260px; hover, keyboard focus or a tap). Never two lines that say the same thing. A section that's empty and that this reader can't act on isn't shown (the author sees no `\referee` until someone referees). Character counters (`components/CharCount.tsx`) appear only past 80% of the limit. Lowercase, `%` comments, no lists of three, no filler.
@@ -241,10 +282,10 @@ Fewer words. One empty-state line per section, six words at most ("% none yet", 
 `details` toggles with a `›` that turns 90° when open; "read more" opens an indented column with a `rule` on its left edge.
 
 ### Stamps
-An ink stamp on a document: the problem status, the referee verdict, and the problem tag in the feed. Uppercase IBM Plex Mono at 10.5–11px with wide letter-spacing (0.2–0.26em), a 1–2px border in the status color, rotated 1–2°. Status colors are the `hue-*` tokens (deeper by day, through `hueVar()`): green for proved or accept, yellow for open or minor revision, orange for major revision, red for refuted or reject. The word always says the status, so the color never has to.
+An ink stamp on a document: the problem status, the referee verdict, and the problem tag in the feed. Uppercase IBM Plex Mono at 10.5–11px with wide letter-spacing (0.2–0.26em), a 1–2px border in the status color, rotated 1–2°. Status colors are the `hue-*` tokens (deeper by day, through `hueVar()`): green for proved or accept, yellow for open or minor revision, orange for major revision, red for refuted or reject. The word always says the status, so the color never has to. On `/problems` the stamp carries no hue: an outline when open, filled when settled (a status is a shape and a word, not a color).
 
 ### Print Mastheads
-Where a page is set as a printed journal (the gazette's section rules and dateline, a journal's masthead, a theorem card's header), labels are uppercase IBM Plex Mono at 11–12px, letter-spaced 0.18–0.3em, in `muted` or `faint`, often between hairline rules.
+Where a page is set as a printed journal (the gazette's section rules and dateline, a journal's masthead, a theorem card's header), labels are uppercase IBM Plex Mono at 11–12px, letter-spaced 0.18–0.3em, in `muted` or `faint`, often between hairline rules. The gazette and a journal's own page no longer use one: their masthead is the eyebrow and the heavy title, like every page. A theorem card still does.
 
 ### The Plant (signature)
 `\locus` (`app/locus`): everything on locus as one plant, eight petals for the eight fields, drawn in three dimensions as points of light in the field hues. Two tabs under the title, the same view of different work (`app/locus/ViewSwitch.tsx`, one component for both: `LocusView` in `app/locus/LocusPage.tsx`): **the garden** (`/locus`, everyone's work, titled "the locus of everything.") and **my locus** (`/locus?view=mine`, only yours, titled "my locus.", with the level line under the title and the levelled plant as its first form: Levels, below). Both have the view panel (form, color by, show, motion, speed, `\print`, reset the view), the fields legend, the find box, `\tour`, the `\grow` timeline and the az/el/points readout; counts are the tab's own. Old addresses go to the tab that took their place (`?view=yours` to my locus; `?view=plant`, `?view=river` and `/garden` to the garden). The plant, a person's own plant (on their profile and in my locus) and the about page's opening bloom (`components/about/Bloom.tsx`, a locus that blooms beside the first line) are the only plant graphics on the site: there are no small flowers, plants or petals anywhere else (not in empty states, headers, filters or progress), and a filter is a row of words (`components/Picks.tsx`), never a flower.
@@ -323,9 +364,9 @@ Select text in the source, or in the PDF preview, and a small toolbar floats abo
 - **Never broken.** A selection that cuts a word, a command or a pair of braces grows to the whole piece. One that can't, or would take in much more, shows `% select whole words` in place of the buttons. A name or label (`\begin{equation}`, `\ref{…}`) shows `% select text, not a name or label`; the cover's block points to `\cover`.
 - **From the PDF:** the preview has a text layer, so text can be selected there. SyncTeX finds the line, the words are matched near it (letters and digits only), and the editor selects the same source.
 
-## Pages not yet moved to the field system
+## Parts those pages keep
 
-These describe pages as they stand. Each is rewritten here as its page is moved (REPORT.md keeps the order).
+These were written before the pages were moved and still hold.
 
 ### The Locus on /about (`components/about/Grow.tsx`)
 One viewer for every form `\locus` has (the twelve of Forms, above) and one person's own plant, each the real component fed a sample locus of 100 made-up papers (`sampleLocus`, fixed seed, made in the browser, never the database). A `.locus-tabs` switcher (scrolls sideways on phones), then the map; under it play/pause, a scrubber in papers and a counter ("37 papers"). It grows once, about 10s, when scrolled into view; with reduced motion it starts full and only the scrubber moves it. The map's code loads when the viewer is near; a form's when it's first chosen. "one person" is a made-up person's own plant (`components/OwnPlant.tsx`, sample mode), rebuilt each time the count reaches a new level, so the timelapse passes \sprout, \bloom, \double, \branch, \crown and \ascended, each flaring once (not with reduced motion), its level written under it; nothing is kept in the browser and there's nothing to share. Labelled "% a locus at 100 papers (sample)"; nothing on /about states real numbers.
@@ -333,16 +374,11 @@ One viewer for every form `\locus` has (the twelve of Forms, above) and one pers
 ### The Calendar (profiles)
 `components/WritingCalendar.tsx`: one square per day for the last year, a column per week, `mon`, `wed`, `fri` down the left and month names along the top in Plex Mono 11px `muted`. A square is the text color (`paper`) at five steps of opacity (none at 9%, then 30%, 50%, 75%, full); no green, no hue. It counts papers published, ideas and comments; drafting days (editor sittings, drafts started or changed) count only on your own profile and are never read for anyone else's. Pointing at or moving onto a square names it in the post row's tooltip ("3 papers on mar 14", "no activity on mar 14"). Under it, one line ("12 contributions in the last year") and a less-to-more key; no streaks, no other stats. On phones it scrolls sideways from this week, with the day names held at the left.
 
-### The Library (`/library`)
-Tabs `all`, `drafts`, `published` (and `read later` when signed in), each with its count; `all` is the default. Every document is one line, newest edit first, divided by `rule`s, never boxed: its title (the whole line opens the draft), its kind (`KindMark` and "papers" or "coursework"), its status, "edited 2h ago", and a menu (`⋯`, drawn) for the rest. A status is words with a mark whose shape carries it too (`components/StatusMark.tsx`): an empty ring and "draft"; a full `hue-green` dot and "published dec 6"; half a `hue-yellow` dot and "published dec 6, unpublished changes"; a broken ring and "status unknown" when the database couldn't be asked (that row's menu then offers only open and duplicate). Statuses come from the database, never guesses: `lib/publications/status.ts` compares the draft with the fingerprint its publication kept (`draft_print`), or, for older rows, with the frozen copy. Menus: a draft has open, duplicate, delete; a published paper has open draft, view live version, update publication (only with unpublished changes), unpublish, duplicate. Delete and unpublish ask "sure?" inside the menu first; unpublishing keeps the draft. No documents: one sentence and one `\create` button. An empty tab: one short line.
-
+### The live line (the editor)
 In the editor, a published paper's draft carries a thin `panel` line under the header (`components/LiveBar.tsx`): "this paper is live. your edits stay private until you update the publication.", "view live version", and "update publication" (filled while there are unpublished changes, outlined and off when there are none). The library's "update publication" opens the draft with `?update=1`, and the line updates the paper as soon as the preview has compiled.
 
-### Settings (`/settings`)
-One page, sections down it as blueprint boxes headed `\name % what it is`; on lg a list of the sections stays put on the left (the one in view marked by a rule), on phones a select at the top. Each row: a label, at most one short gray line, the control on the right. A row saves itself: switches and choices at once, text 1.2s after typing stops (or on Enter or leaving the field), then a small green dot and "saved" for a moment; an error stays under the row in the error color. Switches are `.locus-control` squares with ✓ (aria-pressed). `\danger zone` sits apart at the end; its two actions ask first, and deleting asks you to type your username.
-
-### The Dashboard (`/dashboard`, `/dashboard/<slug>`)
-Numbers in mono with tabular figures, in a grid of hairline cells (number 24px over a 12px muted label); `% readers` (counted from a date the page states: "% readers counted since …") apart from `% what they did` (full history). Ranges are a `.locus-tabs` row: 7 days, 30 days, all time. The chart is points, like graphs: a dot per day with a faint flat halo, joined by a trail of small points; never solid lines, never a hue (hue means a field). Two series only, both the page's ink: read in full ink as filled dots, opened a step quieter as rings, with a legend above; days before counting began aren't drawn. Pointing at a day shows a hairline card; `% as a table` gives the same numbers. The funnel is hairline bars filled with ink; sources a ruled list with counts and shares. Empty or missing data is one `%` line, never zeros made up.
+### Settings rows
+A row saves itself: switches and choices at once, text 1.2s after typing stops (or on Enter or leaving the field), then a small white dot and "saved" for a moment. On lg the list of sections stays put on the left (the one in view marked by a rule); on phones it's a select under the site bar.
 
 ### Contents and Lists
 `\tableofcontents`: title, a dotted leader, the section's command. Lists of features are LaTeX description lists — command in the left column (11rem), text beside it, a `rule` between rows — never a grid of identical cards.
@@ -365,6 +401,9 @@ A bare 1px `rule` box, transparent, `paper` text at 16px, `muted` placeholder, 1
 - no bar charts, area fills or chart-library defaults;
 - no second WebGL canvas on a page, and no second point engine;
 - no color that isn't a field's, a vote's, an error's or the badge's;
+- a status is a shape and a word, never a hue: no green for saved, published, compiles or proved (a white dot, a filled or empty mark);
+- no picture on a quiet page (settings, sign-in, the legal pages, 404, errors), and no dot that stands for nothing: a dot is a real thing, or its caption says how many it stands for;
+- no list or picture that reads every row to draw itself: a count is asked for, a page of rows is shown, and the page says "n of N";
 - no text dimmer than **muted**; **faint** is for marks;
 - no invented papers, counts or activity on a real page. Made-up data lives behind `?demo=N` in development and on /about, labelled "(sample)";
 - no pdf, source or replay buttons on Discover's rows; no net vote score; no "you are here"; no small flowers; no river tab;
