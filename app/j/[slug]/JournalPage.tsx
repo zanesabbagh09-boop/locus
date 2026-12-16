@@ -12,15 +12,21 @@ import Avatar from "@/components/Avatar";
 import MathText from "@/components/MathText";
 import { BUTTON, ERROR, HINT, PRIMARY, SMALL } from "@/components/panelUi";
 import { createClient } from "@/lib/supabase/client";
-import { fieldColor } from "@/lib/fields";
+import { fieldColor, fieldMark } from "@/lib/fields";
+import { useDemo } from "@/lib/dots/useDemo";
 import { getPublicationsByIds, listPublicationsBy, type PublicationSummary } from "@/lib/publications";
 import { decideSubmission, getJournal, listJournalPapers, removeFromJournal, submitToJournal, updateJournal, volumeOf, JOURNAL_LIMITS, type Journal, type JournalPaper } from "@/lib/social/journals";
 import Rose from "@/components/Rose";
 
 // A journal: its masthead (name, crest, editor, what it's for), its issues with the papers in each, a box to
 // submit one of your published papers, and, for the editor, the desk: what's waiting, accept or decline,
-// open the next issue.
+// open the next issue. Under the name, its run: a dot an issue (a ring for the open one); pressing one goes to it.
+//
+// Scale: the run draws the last RUN issues, the page shows ISSUES issues at a time (newest first), and the journal's
+// newest 500 entries are read (lib/social/journals.ts).
 
+const RUN = 40; // issues drawn in the run under the name (the latest ones)
+const ISSUES = 6; // issues shown, and how many more a press adds
 const clock = () => Date.now();
 const shortDate = (ms: number) => new Date(ms).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" }).toLowerCase();
 const monthYear = (ms: number) => new Date(ms).toLocaleDateString("en-US", { month: "long", year: "numeric" }).toLowerCase();
@@ -31,12 +37,12 @@ function PaperLine({ paper, note }: { paper: PublicationSummary; note?: string }
       <Link href={`/p/${paper.slug}`} className="text-paper underline-offset-4 hover:underline">
         <MathText inline text={paper.title || "Untitled"} />
       </Link>
-      <span className="mt-0.5 flex flex-wrap items-center gap-x-2 font-mono text-[12px] text-muted">
+      <span className="locus-meta mt-1 flex flex-wrap items-center gap-x-2 text-muted">
         <Avatar name={paper.authorName} size={16} seed={paper.authorId} />
         <Link href={`/u/${paper.authorId}`} className="text-soft underline-offset-4 hover:underline">
           {paper.authorName}
         </Link>
-        {note && <span>, {note}</span>}
+        {note && <span>· {note}</span>}
       </span>
     </p>
   );
@@ -79,7 +85,25 @@ function Content() {
     setAttempt((a) => a + 1);
   };
 
+  // ?demo=N (development): a made-up journal on its issue no. N, in place of the real one
+  const asked = useDemo();
+  const sample = process.env.NODE_ENV !== "production" && asked !== null;
   useEffect(() => {
+    // (the NODE_ENV test is written out here so a production build drops the made-up data altogether)
+    if (process.env.NODE_ENV !== "production" && asked !== null)
+      import("@/lib/dots/demo")
+        .then((m) => {
+          const made = m.sampleJournal(asked, clock());
+          setEntries(made.entries);
+          setPapers(made.papers);
+          setToday(clock());
+          setJournal(made.journal);
+        })
+        .catch(() => {});
+  }, [asked]);
+
+  useEffect(() => {
+    if (sample) return;
     let cancelled = false;
     (async () => {
       const { data } = await createClient().auth.getSession();
@@ -101,11 +125,14 @@ function Content() {
     return () => {
       cancelled = true;
     };
-  }, [slug, attempt]);
+  }, [slug, attempt, sample]);
 
-  const editor = !!journal && me === journal.editorId;
+  const editor = !sample && !!journal && me === journal.editorId;
   const accepted = useMemo(() => entries.filter((e) => e.status === "accepted" && papers[e.paperId]), [entries, papers]);
   const issues = useMemo(() => [...new Set(accepted.map((e) => e.issue ?? 1))].sort((a, b) => b - a), [accepted]);
+  const [shownIssues, setShownIssues] = useState(ISSUES);
+  // the run under the name: the journal's latest issue numbers, oldest first
+  const latest = useMemo(() => (journal ? Array.from({ length: Math.min(journal.currentIssue, RUN) }, (_, i) => journal.currentIssue - Math.min(journal.currentIssue, RUN) + 1 + i) : []), [journal]);
   const waiting = entries.filter((e) => e.status === "submitted" && papers[e.paperId]);
   const mineHere = entries.filter((e) => e.submittedBy === me && papers[e.paperId]);
   const canSubmit = myPapers.filter((p) => !entries.some((e) => e.paperId === p.id));
@@ -126,50 +153,75 @@ function Content() {
 
   if (failed) {
     return (
-      <section className="mx-auto max-w-[1080px] px-6 py-20 lg:px-12">
+      <section className="locus-wrap py-20">
         <LoadError what="the journal" onRetry={retry} />
       </section>
     );
   }
   if (journal === undefined) {
     return (
-      <section className="mx-auto max-w-[1080px] px-6 py-20 lg:px-12">
+      <section className="locus-wrap py-20">
         <Waiting>% opening the journal…</Waiting>
       </section>
     );
   }
   if (journal === null) {
     return (
-      <section className="mx-auto max-w-[1080px] px-6 py-20 lg:px-12 lg:py-28">
-        <h1 className="text-[44px] leading-tight text-paper">no journal here.</h1>
-        <Link href="/journals" className="mt-6 inline-block font-mono text-[13px] text-accent underline-offset-4 hover:underline">
-          {"\\journals"}
+      <section className="locus-wrap py-20 lg:py-28">
+        <h1 className="locus-head">no journal here.</h1>
+        <Link href="/journals" className="locus-arrow mt-6 text-paper">
+          {"\\journals"} <span className="locus-arr">→</span>
         </Link>
       </section>
     );
   }
 
   return (
-    <section className="mx-auto max-w-[1080px] px-6 pb-24 pt-12 lg:px-12 lg:pt-16" style={{ "--field": fieldColor(journal.field) } as CSSProperties}>
+    <section className="locus-wrap pb-[72px] pt-8 lg:pb-[136px] lg:pt-12" style={{ "--field": fieldColor(journal.field), "--mark": fieldMark(journal.field) } as CSSProperties}>
       {/* the masthead */}
-      <header className="border-y-2 border-paper py-7 text-center">
-        <p className="font-mono text-[12px] uppercase tracking-[0.3em] text-muted">
-          vol. {volumeOf(journal, today || journal.createdAt)}, no. {journal.currentIssue}, <span className="text-[var(--field)]">{journal.field}</span>
+      <header>
+        <p className="locus-eyebrow">
+          <Link href="/journals" className="normal-case tracking-normal underline decoration-current/40 underline-offset-4 hover:text-paper">
+            {"\\journals"}
+          </Link>{" "}
+          / vol. {volumeOf(journal, today || journal.createdAt)}, no. {journal.currentIssue.toLocaleString()} · <span className="text-[var(--field)]">{journal.field}</span>
+          {sample && " (sample)"}
         </p>
-        <h1 className="mx-auto mt-4 max-w-4xl text-5xl leading-[1.05] md:text-7xl">{journal.name}</h1>
-        <p className="mt-5 flex flex-wrap items-center justify-center gap-x-2.5 gap-y-1 text-[16px] text-soft">
-          <CrestMark seed={journal.id} size={30} />
+        <h1 className="locus-head mt-4 max-w-[20ch]">{journal.name}</h1>
+        {/* its run: a dot an issue, newest last, and a ring for the one being put together. Press one to go to it. */}
+        <nav aria-label="This journal's issues" className="mt-6 flex flex-wrap items-center gap-y-1">
+          {latest.map((n) => {
+            const open = n === journal.currentIssue;
+            const dot = <span className={`block h-[9px] w-[9px] rounded-full ${open ? "border-[1.5px] border-[var(--mark)]" : "bg-[var(--mark)]"}`} />;
+            // (an issue with nothing in it yet has no place on the page to go to)
+            return issues.includes(n) ? (
+              <a key={n} href={`#issue-${n}`} title={`no. ${n}${open ? ", open" : ""}`} aria-label={`No. ${n}${open ? ", open" : ""}`} className="flex h-7 w-[18px] items-center justify-center transition-transform hover:scale-125 motion-reduce:transition-none">
+                {dot}
+              </a>
+            ) : (
+              <span key={n} title={`no. ${n}${open ? ", open: nothing in it yet" : ""}`} className="flex h-7 w-[18px] items-center justify-center">
+                {dot}
+              </span>
+            );
+          })}
+          <span className="locus-meta ml-3 text-muted">
+            {journal.currentIssue > RUN && `the last ${RUN} of `}
+            {journal.currentIssue.toLocaleString()} {journal.currentIssue === 1 ? "issue" : "issues"}
+          </span>
+        </nav>
+        <p className="locus-meta mt-4 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-muted">
+          <CrestMark seed={journal.id} size={26} />
           <span>edited by</span>
           <Link href={`/u/${journal.editorId}`} className="flex items-center gap-2 text-paper underline-offset-4 hover:underline">
             <Avatar name={journal.editorName} size={22} seed={journal.editorId} />
             {journal.editorName}
           </Link>
-         <span className="font-mono text-[12px] text-muted">, founded {monthYear(journal.createdAt)}</span>
+          <span>· founded {monthYear(journal.createdAt)}</span>
         </p>
       </header>
       {editing === null ? (
-        <p className="mx-auto mt-6 max-w-2xl text-center text-[18px] leading-8 text-soft">
-          {journal.about || (editor ? <span className={HINT}>% no description yet.</span> : null)}
+        <p className="locus-copy mt-6">
+          {journal.about || (editor ? <span className="locus-meta text-muted">% no description yet.</span> : null)}
           {editor && (
             <button type="button" onClick={() => setEditing(journal.about)} className={`ml-3 ${SMALL}`}>
               edit
@@ -177,7 +229,7 @@ function Content() {
           )}
         </p>
       ) : (
-        <div className="mx-auto mt-6 max-w-2xl">
+        <div className="mt-6 max-w-2xl">
           <textarea value={editing} onChange={(e) => setEditing(e.target.value.slice(0, JOURNAL_LIMITS.about))} rows={3} aria-label="What the journal is about" className="w-full resize-y border border-rule bg-transparent px-3.5 py-3 text-[17px] leading-7 text-paper outline-none focus:border-accent" />
           <div className="mt-2 flex items-center gap-3">
             <button
@@ -203,8 +255,8 @@ function Content() {
 
       {/* the editor's desk */}
       {editor && (
-        <div className="locus-box locus-still mt-10 px-5 py-5 sm:px-7">
-          <p className="font-mono text-[13px] text-paper">
+        <div className="mt-12 border-t border-rule pt-6">
+          <p className="locus-meta text-paper">
             {"\\desk"} <span className="text-muted">% only you see this. {waiting.length === 0 ? "nothing is waiting." : `${waiting.length} waiting.`}</span>
           </p>
           <ul className="mt-2 divide-y divide-rule">
@@ -247,8 +299,8 @@ function Content() {
 
       {/* submit one of yours */}
       {me ? (
-        <div className="mt-8 flex flex-wrap items-center gap-x-4 gap-y-2 border border-dashed border-rule-strong px-5 py-4">
-          <span className="font-mono text-[13px] text-paper">{"\\submit"}</span>
+        <div className="mt-12 flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-rule pt-6">
+          <span className="locus-meta text-paper">{"\\submit"}</span>
           {canSubmit.length > 0 ? (
             <>
               <select value={pick} onChange={(e) => setPick(e.target.value)} aria-label="One of your papers" className="min-w-0 max-w-full flex-1 border border-rule bg-ink px-2.5 py-2 text-[15px] text-paper outline-none focus:border-accent">
@@ -280,20 +332,19 @@ function Content() {
           )}
         </div>
       ) : (
-        <p className={`mt-8 ${HINT}`}>
-          %{" "}
-          <Link href="/sign-in" className="text-accent underline-offset-4 hover:underline">
-            sign in
-          </Link>{" "}
-          to submit a paper.
+        <p className="locus-meta mt-12 flex flex-wrap items-center gap-x-5 gap-y-2 border-t border-rule pt-6 text-muted">
+          % sign in to submit a paper.
+          <Link href="/sign-in" className="locus-arrow text-paper">
+            sign in <span className="locus-arr">→</span>
+          </Link>
         </p>
       )}
       {mineHere.length > 0 && (
-        <ul className="mt-3 flex flex-col gap-1.5 font-mono text-[12.5px] text-muted">
+        <ul className="locus-meta mt-3 flex flex-col gap-1.5 text-muted">
           {mineHere.map((e) => (
             <li key={e.paperId} className="flex flex-wrap items-center gap-x-3">
               <span className="text-soft">{papers[e.paperId].title || "Untitled"}</span>
-              <span style={{ color: e.status === "accepted" ? "var(--color-hue-green)" : e.status === "declined" ? "var(--color-error)" : "var(--color-accent)" }}>
+              <span className={e.status === "accepted" ? "text-paper" : e.status === "declined" ? "text-error" : "text-muted"}>
                 {e.status === "accepted" ? `accepted, no. ${e.issue}` : e.status === "declined" ? "declined" : "with the editor"}
               </span>
               {sure === `withdraw:${e.paperId}` ? (
@@ -311,27 +362,25 @@ function Content() {
 
       {/* the issues */}
       {issues.length === 0 && (
-        <div className="mt-12">
-          <p className="text-[19px] text-soft">No. 1 is still empty.</p>
-        </div>
+        <p className="locus-meta mt-[72px] border-t border-rule pt-6 text-muted">% no. 1 is still empty.</p>
       )}
-      {issues.map((n) => {
+      {issues.slice(0, shownIssues).map((n) => {
         const inIssue = accepted.filter((e) => (e.issue ?? 1) === n).sort((a, b) => (a.decidedAt ?? 0) - (b.decidedAt ?? 0));
         return (
-          <section key={n} className="mt-12" aria-labelledby={`issue-${n}`}>
-            <div className="flex items-baseline gap-4 border-b border-rule pb-3">
-              <h2 id={`issue-${n}`} className="text-[32px] leading-none text-paper">
-                <span className="font-mono text-[13px] text-muted">vol. {volumeOf(journal, inIssue[0]?.decidedAt ?? journal.createdAt)}, </span>no. {n}
+          <section key={n} className="mt-[72px] scroll-mt-[calc(var(--bar-h)+24px)]" id={`issue-${n}`} aria-labelledby={`issue-${n}-name`}>
+            <div className="flex flex-wrap items-baseline gap-x-4 gap-y-1 border-b border-rule pb-4">
+              <h2 id={`issue-${n}-name`} className="locus-title">
+                <span className="locus-meta mr-3 font-normal tracking-normal text-muted">vol. {volumeOf(journal, inIssue[0]?.decidedAt ?? journal.createdAt)}</span>no. {n.toLocaleString()}
               </h2>
-              {n === journal.currentIssue && <span className="font-mono text-[12px] text-accent">% open</span>}
-              <p className="ml-auto font-mono text-[12.5px] text-muted">
+              {n === journal.currentIssue && <span className="locus-meta text-paper">% open</span>}
+              <p className="locus-meta ml-auto text-muted">
                 {inIssue.length} {inIssue.length === 1 ? "paper" : "papers"}
               </p>
             </div>
-            <ol className="mt-2 divide-y divide-rule">
+            <ol className="divide-y divide-rule border-b border-rule">
               {inIssue.map((e, i) => (
                 <li key={e.paperId} className="flex flex-wrap items-center gap-x-4 gap-y-1 py-4">
-                  <span className="w-6 shrink-0 font-mono text-[13px] text-muted">{i + 1}</span>
+                  <span className="locus-meta w-6 shrink-0 text-muted">{i + 1}</span>
                   <PaperLine paper={papers[e.paperId]} note={e.decidedAt ? `accepted ${shortDate(e.decidedAt)}` : undefined} />
                   {editor &&
                     (sure === `remove:${e.paperId}` ? (
@@ -347,17 +396,29 @@ function Content() {
           </section>
         );
       })}
+      {issues.length > shownIssues && (
+        <p className="locus-meta mt-1 flex min-h-10 flex-wrap items-center gap-x-6 text-muted">
+          <button type="button" onClick={() => setShownIssues(shownIssues + ISSUES)} className="locus-arrow">
+            {Math.min(ISSUES, issues.length - shownIssues)} earlier {issues.length - shownIssues === 1 ? "issue" : "issues"} <span aria-hidden="true">↓</span>
+          </button>
+          <span>
+            % {shownIssues} of {issues.length} issues
+          </span>
+        </p>
+      )}
     </section>
   );
 }
 
 export default function JournalPage() {
   return (
-    <main className="flex-1 bg-ink text-paper">
+    <>
       <SiteHeader active="journals" />
-      <Suspense fallback={<Rose size="page" className="mt-16" />}>
-        <Content />
-      </Suspense>
-    </main>
+      <main className="flex-1 bg-ink text-paper">
+        <Suspense fallback={<Rose size="page" className="mt-16" />}>
+          <Content />
+        </Suspense>
+      </main>
+    </>
   );
 }

@@ -336,3 +336,116 @@ export function sampleNotifications(n: number, now: number, shown: number) {
   return { count: n, fresh, seen: now - gap * fresh, week: perDay.slice(21).reduce((a, b) => a + b, 0), notes, days, kinds: Object.fromEntries(KINDS.map((k, i) => [k, byKind[i]])) as Record<(typeof KINDS)[number], number> };
 }
 export type SampleNotifications = ReturnType<typeof sampleNotifications>;
+
+// ---------- journals ----------
+
+// `n` made-up journals: the count, and only the first page of them (`shown`), with how many papers each has taken.
+export function sampleJournals(n: number, now: number, shown: number) {
+  guard();
+  const r = rng(157);
+  const counts: Record<string, number> = {};
+  const journals = Array.from({ length: Math.min(n, shown) }, (_, k) => {
+    const who = person(80 + k);
+    const field = pick(r, FIELDS);
+    const currentIssue = 1 + Math.floor(r() * r() * 30);
+    counts[`demo-journal-${k}`] = Math.round(currentIssue * (2 + r() * 6));
+    return { id: `demo-journal-${k}`, slug: `demo-journal-${k}`, name: `${pick(r, ["The Journal of", "Annals of", "Letters in", "Notes on", "Transactions on"])} ${pick(r, TOPIC[field] ?? TOPIC.Other)}`, about: k % 3 === 1 ? "" : "Short papers with one clear result. No surveys, and nothing that needs a second reading to find its claim.", field, editorId: who.id, editorName: who.name, currentIssue, createdAt: now - (30 + k * 40) * DAY };
+  });
+  return { count: n, journals, counts };
+}
+export type SampleJournals = ReturnType<typeof sampleJournals>;
+
+// ---------- problems ----------
+
+const POSED = [
+  "Is every planar graph on $n$ vertices the union of two forests and a matching?",
+  "Does the bound $f(n) \\le C n \\log n$ hold with $C = \\tfrac{1}{2}$ for all $n \\ge 3$?",
+  "Find a closed form for $\\sum_{k=1}^{n} \\frac{1}{k^2 + k + 1}$, or show there is none in elementary terms.",
+  "Is there a continuous map with exactly three fixed points whose square has seven?",
+  "Can the second lemma be proved without the axiom of choice?",
+];
+// A made-up wall of `n` problems: how many are open and settled, and only the first `shown` as rows (with the
+// ideas that state them).
+export function sampleProblems(n: number, now: number, shown: number) {
+  guard();
+  const r = rng(163);
+  const ideas: Record<string, Idea> = {};
+  const problems = Array.from({ length: Math.min(n, shown) }, (_, k) => {
+    const made = idea(21000 + k, now - (k * 6 + 2) * DAY, null, pick(r, FIELDS));
+    ideas[made.id] = { ...made, body: POSED[k % POSED.length] };
+    const settled = k % 4 === 3;
+    return { no: n - k, ideaId: made.id, authorId: made.authorId, status: (settled ? (k % 8 === 7 ? "refuted" : "proved") : "open") as "open" | "proved" | "refuted", solvedBy: null, settledAt: settled ? now - k * 2 * DAY : null, posedAt: now - (k * 6 + 2) * DAY };
+  });
+  const settled = n <= shown ? problems.filter((p) => p.status !== "open").length : Math.round(n * 0.22);
+  return { count: n, open: n - settled, settled, problems, ideas };
+}
+export type SampleProblems = ReturnType<typeof sampleProblems>;
+
+// ---------- seminars ----------
+
+// `n` made-up seminars over the next two weeks (and a few already held): the count, and only the next `shown`.
+export function sampleSeminars(n: number, now: number, shown: number) {
+  guard();
+  const r = rng(167);
+  const found: Record<string, PublicationSummary> = {};
+  const list = Array.from({ length: Math.min(n, shown) }, (_, k) => {
+    const on = paper(23000 + k, now - (20 + k) * DAY);
+    found[on.id] = on;
+    const who = person(120 + k);
+    const startsAt = k === 0 && n > 3 ? now - 10 * 60_000 : now + Math.round(((k + 0.6) / Math.min(n, shown)) * 13.5 * DAY + r() * 3_600_000);
+    return { id: `demo-seminar-${k}`, paperId: on.id, hostId: who.id, hostName: who.name, title: k % 3 === 0 ? "" : `${pick(r, ["A reading of", "Questions on", "The proof of"])} the main result`, startsAt, minutes: pick(r, [30, 45, 60]), endedAt: null };
+  });
+  return { count: n, list, papers: found };
+}
+export type SampleSeminars = ReturnType<typeof sampleSeminars>;
+
+// ---------- the gazette ----------
+
+// A made-up week of `n` papers (and about as many ideas): the counts a day, and only the first `shown` of each
+// as lines. `start` is the week's Monday.
+export function sampleGazette(n: number, start: number, shown: number) {
+  guard();
+  const r = rng(173);
+  const made = Array.from({ length: Math.min(n, shown) }, (_, k) => paper(25000 + k, start + Math.round(((k + 0.5) / Math.min(n, shown)) * 6.5 * DAY)));
+  const said = Array.from({ length: Math.min(n, shown) }, (_, k) => idea(26000 + k, start + Math.round(((k + 0.3) / Math.min(n, shown)) * 6.5 * DAY), null, pick(r, FIELDS)));
+  const perDay = n <= shown ? null : spread(n, 7, 179);
+  const ideasPerDay = n <= shown ? null : spread(Math.round(n * 1.4), 7, 181);
+  const days = Array.from({ length: 7 }, (_, d) => ({
+    papers: perDay ? perDay[d] : made.filter((p) => Math.floor((p.publishedAt - start) / DAY) === d).length,
+    ideas: ideasPerDay ? ideasPerDay[d] : said.filter((i) => Math.floor((i.createdAt - start) / DAY) === d).length,
+  }));
+  const ideasCount = n <= shown ? said.length : Math.round(n * 1.4);
+  return { papers: made, ideas: said, totals: { papers: n, ideas: ideasCount }, days, lead: n === 0 ? "" : `${n.toLocaleString()} ${n === 1 ? "paper was" : "papers were"} published this week and ${ideasCount.toLocaleString()} ${ideasCount === 1 ? "idea" : "ideas"} posted.` };
+}
+export type SampleGazette = ReturnType<typeof sampleGazette>;
+
+// ---------- one reading list, one journal ----------
+
+// One made-up reading list of `n` papers (sixty at most, as a real list), a note on every third.
+export function sampleList(n: number, now: number) {
+  guard();
+  const r = rng(191);
+  const who = person(40);
+  const made = Array.from({ length: Math.min(n, 60) }, (_, i) => paper(27000 + i, now - (i * 11 + 3) * DAY, r() < 0.6 ? { field: "Mathematics" } : {}));
+  const notes: Record<string, string> = {};
+  made.forEach((p, i) => i % 3 === 0 && (notes[p.id] = "Read the second section first: the definitions there are the ones the rest uses."));
+  const list = { id: "demo-list", slug: "demo-list", title: "Where to start with fixed points", about: "For a first-year graduate student. By the end: the main theorem, and why the obvious proof fails.", ownerId: who.id, ownerName: who.name, createdAt: now - 40 * DAY, paperIds: made.map((p) => p.id), notes };
+  return { list, papers: Object.fromEntries(made.map((p) => [p.id, p])) as Record<string, PublicationSummary> };
+}
+// One made-up journal on its issue number `n`: its latest issues, with a few papers in each.
+export function sampleJournal(n: number, now: number) {
+  guard();
+  const r = rng(193);
+  const who = person(80);
+  const currentIssue = Math.max(1, n);
+  const journal = { id: "demo-journal", slug: "demo-journal", name: "The Journal of Small Cases", about: "Short papers with one clear result. No surveys, and nothing that needs a second reading to find its claim.", field: "Mathematics", editorId: who.id, editorName: who.name, currentIssue, createdAt: now - Math.min(currentIssue, 400) * 30 * DAY };
+  const found: Record<string, PublicationSummary> = {};
+  const entries = Array.from({ length: Math.min(currentIssue, 12) }, (_, back) => currentIssue - back).flatMap((issue, back) =>
+    Array.from({ length: n === 0 ? 0 : 1 + Math.floor(r() * 4) }, (_, k) => {
+      const p = paper(28000 + back * 8 + k, now - (back * 30 + k * 3 + 2) * DAY, { field: "Mathematics" });
+      found[p.id] = p;
+      return { journalId: journal.id, paperId: p.id, status: "accepted" as const, issue, submittedBy: p.authorId, submittedAt: p.publishedAt, decidedAt: now - (back * 30 + k * 3) * DAY };
+    }),
+  );
+  return { journal, entries, papers: found };
+}
