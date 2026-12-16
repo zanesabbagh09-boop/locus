@@ -113,7 +113,7 @@ export type GraphSpec = {
   spin?: boolean; // 3D, on screen: it turns slowly by itself until you take hold of it (points graphs turn unless this is false)
   style?: "points" | "lines"; // drawn as thousands of small points (lib/graphs/points.ts) or as solid lines; missing = lines (graphs made before points)
   image?: boolean; // in the PDF: a 300 dpi picture instead of pgfplots (for very heavy graphs: compiles at once, but blurs when zoomed)
-  look?: "blueprint"; // drawn as chalk on blue (lib/graphs/blueprint.ts), on screen and in the PDF; missing = the usual look
+  look?: "blueprint"; // the old blueprint look, gone: kept only so stored graphs keep their data; drawn plain everywhere
   scale?: "equal" | "free"; // equal: one unit as long on x as on y; free: each axis fills the space; missing = automatic
   axes?: Axes; // what's drawn of the axes, on screen and in the PDF; missing = full (graphs made before the choice)
   series: Series[];

@@ -1396,10 +1396,6 @@ function GraphEditor({
             </div>
           )}
           <div className="flex flex-wrap items-end gap-x-8 gap-y-3">
-            <div>
-              <span className={LABEL}>sheet</span>
-              <Choice options={[{ value: "plain", label: "plain" }, { value: "blueprint", label: "blueprint" }]} value={graph.look === "blueprint" ? "blueprint" : "plain"} onPick={(v) => set({ look: v === "blueprint" ? "blueprint" : undefined })} />
-            </div>
             {!isPoints(graph) && (
               <div>
                 <span className={LABEL}>glow</span>
