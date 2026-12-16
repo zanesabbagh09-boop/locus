@@ -45,11 +45,13 @@ export default function CreatePage() {
   }, [router]);
 
   return (
-    <main className="min-h-screen bg-ink text-paper">
+    <>
       <SiteHeader active="write" />
-      <section className="mx-auto max-w-[1500px] px-6 py-20 lg:px-12 lg:py-28">
-        <Waiting>% opening a fresh page…</Waiting>
-      </section>
-    </main>
+      <main className="flex-1 bg-ink text-paper">
+        <section className="locus-wrap py-20 lg:py-28">
+          <Waiting>% opening a fresh page…</Waiting>
+        </section>
+      </main>
+    </>
   );
 }
