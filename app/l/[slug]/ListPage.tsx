@@ -12,6 +12,7 @@ import { BUTTON, ERROR, HINT, INPUT, PRIMARY } from "@/components/panelUi";
 import { createClient } from "@/lib/supabase/client";
 import { fieldMark } from "@/lib/fields";
 import DotPath from "@/components/dots/DotPath";
+import { useDemo } from "@/lib/dots/useDemo";
 import { markSeen, seenSet } from "@/lib/locus/seen";
 import { getPaperPage, getPublicationsByIds, type PublicationSummary } from "@/lib/publications";
 import { LIST_LIMITS, addToList, deleteReadingList, getReadingList, noteOnList, removeFromList, reorderList, updateReadingList, type ReadingList } from "@/lib/social/lists";
@@ -46,7 +47,23 @@ function Content() {
     setAttempt((a) => a + 1);
   };
 
+  // ?demo=N (development): a made-up list of N papers, in place of the real one
+  const asked = useDemo();
+  const sample = process.env.NODE_ENV !== "production" && asked !== null;
   useEffect(() => {
+    // (the NODE_ENV test is written out here so a production build drops the made-up data altogether)
+    if (process.env.NODE_ENV !== "production" && asked !== null)
+      import("@/lib/dots/demo")
+        .then((m) => {
+          const made = m.sampleList(asked, Date.now());
+          setPapers(made.papers);
+          setList(made.list);
+        })
+        .catch(() => {});
+  }, [asked]);
+
+  useEffect(() => {
+    if (sample) return;
     let cancelled = false;
     (async () => {
       const { data } = await createClient().auth.getSession();
@@ -63,9 +80,9 @@ function Content() {
     return () => {
       cancelled = true;
     };
-  }, [slug, attempt]);
+  }, [slug, attempt, sample]);
 
-  const mine = !!list && !!me && list.ownerId === me;
+  const mine = !sample && !!list && !!me && list.ownerId === me;
   const run = async (work: () => Promise<void>) => {
     setBusy(true);
     setError(null);
@@ -141,7 +158,7 @@ function Content() {
           <Link href="/lists" className="normal-case tracking-normal underline decoration-current/40 underline-offset-4 hover:text-paper">
             {"\\lists"}
           </Link>{" "}
-          / a reading list
+          / a reading list{sample && " (sample)"}
         </p>
         {list === undefined && !failed && <Waiting className="mt-10">% fetching the list…</Waiting>}
         {failed && <LoadError what="the list" onRetry={retry} className="mt-10" />}
@@ -184,8 +201,10 @@ function Content() {
                   <Link href={`/u/${list.ownerId}`} className="text-soft underline-offset-4 hover:text-paper hover:underline">
                     {list.ownerName}
                   </Link>
-                  , {day(list.createdAt)}, {list.paperIds.length} {list.paperIds.length === 1 ? "paper" : "papers"}
-                  {known.length > 0 && done > 0 && `, you've opened ${done} of ${known.length}`}
+                  <span>
+                    · {day(list.createdAt)} · {list.paperIds.length} {list.paperIds.length === 1 ? "paper" : "papers"}
+                    {known.length > 0 && done > 0 && ` · you've opened ${done} of ${known.length}`}
+                  </span>
                 </p>
                 {list.about && <p className="locus-copy mt-5 whitespace-pre-wrap">{list.about}</p>}
               </>
