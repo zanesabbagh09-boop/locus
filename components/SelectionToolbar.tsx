@@ -134,7 +134,7 @@ export default function SelectionToolbar({ anchor, analysis, onApply, onClose }:
   const top = above ? anchor.top - size.h - gap : anchor.bottom + gap;
   const left = Math.max(8, Math.min(anchor.left, (typeof window === "undefined" ? 1440 : window.innerWidth) - size.w - 8));
 
-  const box = "fixed z-40 border border-rule bg-ink p-1 shadow-[0_12px_40px_rgba(0,0,0,0.4)]";
+  const box = "fixed z-40 border border-rule-strong bg-ink p-1";
   if (!analysis.ok) {
     return (
       <div ref={ref} role="status" className={box} style={{ top, left }}>
@@ -166,7 +166,7 @@ export default function SelectionToolbar({ anchor, analysis, onApply, onClose }:
           <span className="text-[9px] text-muted">▾</span>
         </button>
         {menu === kind && (
-          <div ref={keepInWindow} className={`absolute left-0 z-10 border border-rule bg-ink p-1 shadow-[0_12px_40px_rgba(0,0,0,0.4)] ${above ? "bottom-full mb-1.5" : "top-full mt-1.5"}`}>
+          <div ref={keepInWindow} className={`absolute left-0 z-10 border border-rule-strong bg-ink p-1 ${above ? "bottom-full mb-1.5" : "top-full mt-1.5"}`}>
             <p className="px-3 pb-1 pt-1 font-mono text-xs lowercase text-muted">% {label.toLowerCase()}</p>
             {body}
           </div>

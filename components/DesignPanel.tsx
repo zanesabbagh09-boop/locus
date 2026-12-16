@@ -147,7 +147,7 @@ function PageSketch({ d }: { d: DesignSettings }) {
 
   return (
     <div className="flex flex-col items-center gap-3">
-      <div aria-hidden="true" className="relative shadow-[0_10px_30px_rgba(0,0,0,0.35)]" style={{ width: W, height: H, background: d.backgroundColor }}>
+      <div aria-hidden="true" className="relative shadow-[0_0_0_1px_var(--color-rule)]" style={{ width: W, height: H, background: d.backgroundColor }}>
         {bars.map((b, i) => (
           <span key={i} className="absolute" style={{ left: b.x, top: b.y, width: b.w, height: b.h, background: d.textColor, opacity: b.o }} />
         ))}

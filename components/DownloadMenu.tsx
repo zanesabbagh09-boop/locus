@@ -129,7 +129,7 @@ export default function DownloadMenu({
   ];
 
   const list = (
-    <div role="menu" className={inline ? "flex flex-col border-l border-rule pl-2" : "absolute right-0 top-full z-40 mt-1 flex w-48 flex-col border border-rule bg-ink p-1.5 shadow-[0_12px_40px_rgba(0,0,0,0.4)]"}>
+    <div role="menu" className={inline ? "flex flex-col border-l border-rule pl-2" : "absolute right-0 top-full z-40 mt-1 flex w-48 flex-col border border-rule-strong bg-ink p-1.5"}>
       {items.map((it) => (
         <button key={it.label} role="menuitem" type="button" disabled={it.needsPdf && !pdfUrl} onClick={it.act} className={ITEM}>
           {it.label}

@@ -51,7 +51,7 @@ function ToolButton({
         {children}
       </button>
       {open && (
-        <div className="absolute left-0 top-full z-30 mt-1 min-w-[210px] border border-rule bg-ink p-1.5 shadow-[0_12px_40px_rgba(0,0,0,0.4)]">
+        <div className="absolute left-0 top-full z-30 mt-1 min-w-[210px] border border-rule-strong bg-ink p-1.5">
           <p className="px-3 pb-1.5 pt-1 font-mono text-xs lowercase text-muted">% {title.toLowerCase()}</p>
           {menu(() => setOpen(false))}
         </div>

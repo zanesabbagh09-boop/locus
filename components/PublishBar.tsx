@@ -177,7 +177,7 @@ export default function PublishBar({ getDocument, getPdf, getSync, onClose }: Pu
       ) : publication ? (
         <>
           <span className="flex min-w-0 items-center gap-2 text-soft">
-            <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-hue-green" />
+            <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-paper" />
             published at
             <Link href={`/p/${publication.slug}`} target="_blank" className="truncate text-paper underline-offset-4 hover:underline">
               /p/{publication.slug}

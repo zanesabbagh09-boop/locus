@@ -47,7 +47,6 @@ import { findGraphInSource, replaceGraphInSource, removeGraphFromSource } from "
 import { finishGraphs, prepareGraphs, type Prepared } from "@/lib/compiler/figures";
 import { rebuildFromPublished } from "@/lib/publications/status";
 import { fieldColor, fieldHex } from "@/lib/fields";
-import Wordmark from "@/components/Wordmark";
 import { compiler, warmEngine } from "@/lib/compiler";
 import { getEngineStatus } from "@/lib/compiler/engineStatus";
 import EngineLine, { engineWords, useEngineStatus } from "@/components/EngineLine";
@@ -994,8 +993,9 @@ useEffect(() => {
     <main className="flex h-screen flex-col overflow-hidden bg-ink text-paper">
       <header className={`relative flex h-14 shrink-0 items-center justify-between gap-3 border-b border-rule px-4 transition-opacity duration-700 md:gap-6 md:px-5 ${candle ? "opacity-30 focus-within:opacity-100 hover:opacity-100" : ""}`}>
         <div className="flex min-w-0 items-center gap-3 md:gap-5">
-          <Link href="/" aria-label="locus home">
-            <Wordmark className="text-[28px]" />
+          <Link href="/" aria-label="locus: home" className="flex shrink-0 items-center gap-2 text-paper">
+            <LocusMark size={26} />
+            <span className="locus-wordmark text-[20px]! max-md:hidden!">locus</span>
           </Link>
           <nav className="flex min-w-0 items-baseline gap-2 font-mono text-[13px]">
             <Link href="/library" className="hidden text-muted transition-colors hover:text-paper md:inline">
@@ -1008,7 +1008,7 @@ useEffect(() => {
 
         <div className="flex shrink-0 items-center gap-2">
           <span className="mr-1 flex items-center gap-2 font-mono text-xs text-muted md:mr-2" aria-live="polite" title={saveLabel}>
-            {saving ? <Rose label={null} /> : <span className="h-1.5 w-1.5 rounded-full bg-hue-green" />}
+            {saving ? <Rose label={null} /> : <span className="h-1.5 w-1.5 rounded-full bg-paper" />}
             <span className="hidden md:inline">{saveLabel}</span>
           </span>
           <button
@@ -1026,7 +1026,7 @@ useEffect(() => {
               <summary title="What the editor can do" className={`${HEAD_BTN} cursor-pointer list-none [&::-webkit-details-marker]:hidden`}>
                 \keys
               </summary>
-              <div className="absolute right-0 top-full z-40 mt-1 w-[360px] border border-rule bg-ink p-4 shadow-[0_12px_40px_rgba(0,0,0,0.4)]">
+              <div className="absolute right-0 top-full z-40 mt-1 w-[360px] border border-rule-strong bg-ink p-4">
                 <p className="font-mono text-[12px] text-muted">% the editor, at a glance</p>
                 <dl className="mt-3 grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-2">
                   {EDITOR_KEYS.map(([key, what]) => (
@@ -1051,7 +1051,7 @@ useEffect(() => {
             <summary aria-label="More" title="More" className="flex h-8 w-8 cursor-pointer list-none items-center justify-center border border-rule font-mono text-[15px] text-soft transition-colors hover:border-accent hover:text-accent [&::-webkit-details-marker]:hidden">
               ⋯
             </summary>
-            <div className="absolute right-0 top-full z-40 mt-1 flex w-52 flex-col border border-rule bg-ink p-1.5 shadow-[0_12px_40px_rgba(0,0,0,0.4)]">
+            <div className="absolute right-0 top-full z-40 mt-1 flex w-52 flex-col border border-rule-strong bg-ink p-1.5">
               <button
                 onClick={(e) => {
                   e.currentTarget.closest("details")?.removeAttribute("open");
@@ -1427,7 +1427,7 @@ useEffect(() => {
                 </button>
               ) : (
                 <span className="flex items-center gap-1.5">
-                  <span className={`h-1.5 w-1.5 shrink-0 rounded-full ${pdfUrl ? "bg-hue-green" : engine.phase === "failed" ? "bg-error" : "bg-rule-strong"}`} />
+                  <span className={`h-1.5 w-1.5 shrink-0 rounded-full ${pdfUrl ? "bg-paper" : engine.phase === "failed" ? "bg-error" : "bg-rule-strong"}`} />
                   {pdfUrl ? "compiles" : engineWords(engine, isCompiling) ? <EngineLine compiling={isCompiling} onRetry={retryEngine} /> : "not compiled yet"}
                 </span>
               )}

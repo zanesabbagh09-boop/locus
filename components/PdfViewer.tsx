@@ -99,7 +99,7 @@ export default function PdfViewer({ url, onPageCount, onPage, onPick, mark, onSe
         canvas.style.height = `${viewport.height / pixelRatio}px`;
         canvas.className = "block";
         const wrap = document.createElement("div");
-        wrap.className = "relative mx-auto mb-6 w-fit bg-white shadow-[0_10px_40px_rgba(0,0,0,0.45)]";
+        wrap.className = "relative mx-auto mb-6 w-fit bg-white shadow-[0_0_0_1px_var(--color-rule)]";
         wrap.dataset.page = String(pageNumber);
         wrap.dataset.scale = String(fitScale); // screen pixels per PDF point
         wrap.style.setProperty("--total-scale-factor", String(fitScale));

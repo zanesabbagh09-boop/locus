@@ -206,7 +206,7 @@ function KindMenu({ label, onPick, disabled, only }: { label: string; onPick: (k
             ref={menuRef}
             role="menu"
             style={{ left: place.left, width: place.width, top: place.top, bottom: place.bottom, maxHeight: place.maxHeight }}
-            className="locus-fade fixed z-50 overflow-y-auto border border-rule bg-ink p-1.5 shadow-[0_12px_40px_rgba(0,0,0,0.4)]"
+            className="locus-fade fixed z-50 overflow-y-auto border border-rule-strong bg-ink p-1.5"
           >
             {(["common", "statistics", "curves", "3d"] as const).filter((group) => !only || (only === "3d") === (group === "3d")).map((group) => (
               <div key={group} className="py-0.5">
@@ -1434,7 +1434,7 @@ function GraphEditor({
           </button>
         ) : upToDate ? (
           <span className="flex items-center gap-2 px-1 font-mono text-[12.5px] text-soft">
-            <span className="h-1.5 w-1.5 rounded-full bg-hue-green" />
+            <span className="h-1.5 w-1.5 rounded-full bg-paper" />
             in your paper
           </span>
         ) : (
@@ -1593,7 +1593,7 @@ export default function GraphsPanel({
                 onClick={() => setSelectedId(g.id)}
                 className={`flex items-center gap-2 border px-2.5 py-1 font-mono text-[12.5px] lowercase transition-colors ${on ? "border-accent text-paper" : "border-rule text-muted hover:text-paper"}`}
               >
-                {inPaper && <span className="h-1.5 w-1.5 rounded-full bg-hue-green" title="In your paper" />}
+                {inPaper && <span className="h-1.5 w-1.5 rounded-full bg-paper" title="In your paper" />}
                 {graphs.featuredId === g.id && <span className="text-accent">★</span>}
                 {g.title.trim() || `graph ${i + 1}`}
               </button>

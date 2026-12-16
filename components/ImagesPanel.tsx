@@ -84,7 +84,7 @@ function ImageCard({
             </button>
           ) : upToDate ? (
             <span className="flex items-center gap-2 px-1 font-mono text-[12.5px] text-soft">
-              <span className="h-1.5 w-1.5 rounded-full bg-hue-green" />
+              <span className="h-1.5 w-1.5 rounded-full bg-paper" />
               in your paper
             </span>
           ) : (
