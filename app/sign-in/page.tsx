@@ -160,15 +160,18 @@ export default function SignInPage() {
           : "";
 
   return (
+    <>
+    <SiteHeader />
     <main className="flex-1 bg-ink text-paper">
-      <SiteHeader />
-
-      <section className="mx-auto grid max-w-[1080px] items-center gap-x-14 gap-y-10 px-6 pb-24 pt-14 lg:grid-cols-[minmax(0,1fr)_320px] lg:px-12 lg:pt-20">
+      <section className="locus-wrap grid items-start gap-x-14 gap-y-12 pb-[72px] pt-8 lg:grid-cols-[minmax(0,1fr)_320px] lg:pb-[136px] lg:pt-12">
         <div className="min-w-0">
-          <h1 className="text-5xl leading-none md:text-7xl">sign in.</h1>
-          <p className="mt-6 max-w-xl text-[17px] leading-8 text-soft">locus is free.</p>
+          <p className="locus-eyebrow">
+            <span className="normal-case tracking-normal">{"\\signin"}</span>
+          </p>
+          <h1 className="locus-head mt-4">sign in.</h1>
+          <p className="locus-copy mt-4">locus is free.</p>
 
-          <div className="locus-box locus-still mt-9 flex max-w-md flex-col gap-6 px-5 py-6 sm:px-6">
+          <div className="mt-10 flex max-w-md flex-col gap-6 border-t border-rule pt-8">
             <div className="flex flex-col gap-2.5">
               <label className="flex cursor-pointer items-center gap-3 text-[15px] text-paper">
                 <input type="checkbox" checked={agreed} onChange={(e) => agree(e.target.checked)} className="h-4 w-4 shrink-0 cursor-pointer accent-[var(--color-accent)]" />
@@ -284,25 +287,25 @@ export default function SignInPage() {
             )}
           </div>
 
-          <p className={`mt-5 max-w-md ${HINT}`}>
-            % or write without an account:{" "}
-            <Link href="/create" className="text-accent underline-offset-4 hover:underline">
-              \create
+          <p className="locus-meta mt-10 flex max-w-md flex-wrap items-center gap-x-5 gap-y-2 border-t border-rule pt-6 text-muted">
+            % or write without an account.
+            <Link href="/create" className="locus-arrow text-paper">
+              {"\\create"} <span className="locus-arr">→</span>
             </Link>
           </p>
         </div>
 
-        <aside className="flex flex-col items-center lg:items-stretch">
+        <aside className="flex flex-col items-start lg:items-stretch lg:pt-[52px]">
           <p aria-live="polite" className={`hidden lg:block ${HINT}`}>
             {waiting && <Rose label={null} className="mr-2" />}
             {caption}
           </p>
           <div className="w-full max-w-md border-t border-rule pt-5 lg:mt-8">
-            <p className="font-mono text-[12.5px] text-muted">% with an account</p>
-            <ul className="mt-2.5 flex flex-col gap-1.5 text-[15.5px] leading-7 text-soft">
+            <p className="locus-eyebrow">with an account</p>
+            <ul className="mt-3 flex flex-col gap-1.5 text-[16px] leading-[1.5] text-soft">
               {WITH_ACCOUNT.map((line) => (
                 <li key={line} className="flex gap-3">
-                  <span aria-hidden="true" className="text-accent">
+                  <span aria-hidden="true" className="text-paper">
                     ✓
                   </span>
                   {line}
@@ -312,7 +315,7 @@ export default function SignInPage() {
           </div>
         </aside>
       </section>
-
     </main>
+    </>
   );
 }
