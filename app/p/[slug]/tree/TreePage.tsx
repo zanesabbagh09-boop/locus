@@ -86,9 +86,6 @@ function Content({ data }: { data: LocusData | null | undefined }) {
               <Link href={tree.self.href} className="text-accent underline-offset-4 hover:underline">
                 ← the paper
               </Link>
-              <Link prefetch={false} href={`/locus?at=${encodeURIComponent(tree.self.key)}&stars=1`} className="text-accent underline-offset-4 hover:underline">
-                its constellation on \locus
-              </Link>
             </p>
             <div className="mt-10 overflow-x-auto pb-4">
               <div className="relative mx-auto" style={{ width: plan.width, height: plan.height }}>

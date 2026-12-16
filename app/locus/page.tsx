@@ -6,19 +6,19 @@ import { locusSnapshot } from "@/lib/locus/server";
 import Waiting from "@/components/Waiting";
 
 export const metadata: Metadata = {
-  title: "the locus of everything",
-  description: "Everything on locus as one map: every paper, theorem, idea and person, drawn as points of light in the shape of a single plant.",
+  title: "my locus",
+  description: "Your locus: a plant drawn in points of light that grows as you write, publish and share.",
 };
 
 export default function Page() {
-  // The frame and a line saying what's coming are sent at once; the map (which view, from the address, is read in
-  // the browser) comes with the server's snapshot of the site, which is kept and read again only when something changes.
+  // The frame and a line saying what's coming are sent at once; the plant (whose, from the address and the session, is
+  // worked out in the browser) comes with the server's snapshot of the site, kept and read again only when something changes.
   return (
     <Suspense
       fallback={
         <main className="min-h-screen bg-ink text-paper">
           <SiteHeader active="locus" />
-          <Waiting className="px-6 py-10 lg:px-12">% gathering everything…</Waiting>
+          <Waiting className="px-6 py-10 lg:px-12">% growing it…</Waiting>
         </main>
       }
     >

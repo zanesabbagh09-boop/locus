@@ -2,11 +2,11 @@
 
 import { useEffect, useImperativeHandle, useMemo, useRef, useState, type Ref } from "react";
 import { FORM, sapRoute, type Layout, type LocusModel, type V3 } from "@/lib/locus/build";
-import { isLayout, type FieldForm, type Form, type FormShape, type NewForm } from "@/lib/locus/forms";
+import type { FieldForm, FormShape } from "@/lib/locus/shape";
 import { dayInk, dayText } from "@/lib/locus/dayColor";
 import { isDay, useTheme } from "@/lib/useTheme";
 
-// The map of everything, drawn: every point of the model as a soft dot of light (WebGL, one draw call), on black.
+// A locus, drawn: every point of the model as a soft dot of light (WebGL, one draw call), on black.
 // Drag to turn it, scroll or pinch to move in and out, press a point to pick the thing it belongs to.
 // Changing the arrangement moves every point to its new place; the time cursor (`now`) shows only what
 // existed by then. Words on the map, the ring round the picked thing and the name under the pointer are
@@ -14,13 +14,14 @@ import { isDay, useTheme } from "@/lib/useTheme";
 // path), sparks that travel up the stem, and the "you are here" ring are drawn on a second, flat canvas.
 // The same map is used small (`mode`): "embed" turns when dragged but leaves the page's scrolling alone (it zooms
 // only to a pinch, or a scroll with ctrl or ⌘ held, which is what a trackpad's pinch sends), "still" just turns by itself.
-// Besides the four arrangements the model is built with, it takes any other form (lib/locus/forms.ts): a FormShape
-// says where each point goes, how it looks and moves there, and what color the dust is; the points travel to it the
-// same way. Each point carries where it's coming from and going to (place, look, motion, color), mixed in the shader.
+// Besides the plant the model is built as, it takes another arrangement (lib/locus/shape.ts: only the dot kit's Field
+// has one): a FormShape says where each point goes, how it looks and moves there, and what color the dust is; the
+// points travel to it and back. Each point carries where it's coming from and going to (place, look, motion, color), mixed in the shader.
 // "field" is the dot kit's cloud (components/dots/Field.tsx): seen flat from the front, it doesn't turn or zoom and
 // leaves the page's scrolling alone; it leans a little toward the pointer, the dust near the pointer stirs, and a
 // few points (and the one pointed at) are named at the end of a thin leader line.
-type Shown = Form | FieldForm; // what the map can be asked to show
+type Shown = Layout | FieldForm; // what the map can be asked to show
+const isLayout = (form: string): form is Layout => form === "plant";
 export type LocusCallout = { i: number; text: string }; // a point named at the end of a leader line
 const CALLOUTS = 8; // at most this many, besides the one pointed at
 
@@ -28,12 +29,9 @@ const FOCAL = 2.4;
 type Camera = { target: V3; dist: number; pitch: number };
 const CAMERA: Record<Layout, Camera> = {
   plant: { target: [0, -0.05, 0], dist: 8.7, pitch: 0.16 },
-  fields: { target: [0, 0.2, 0], dist: 9.6, pitch: 0.42 },
-  time: { target: [0, 0, 0], dist: 10.2, pitch: 1.32 },
-  people: { target: [0, 0, 0], dist: 8.6, pitch: 0.28 },
 };
-// Half the width each arrangement needs: on a narrow screen the view stands further back so all of it fits.
-const WIDE: Record<Layout, number> = { plant: 2.25, fields: 3.3, time: 3.2, people: 3.0 };
+// Half the width the plant needs: on a narrow screen the view stands further back so all of it fits.
+const WIDE: Record<Layout, number> = { plant: 2.25 };
 const FAR = 24; // as far back as the view goes
 const VERTEX = `
 attribute vec3 aFrom, aTo, aColorFrom, aColorTo;
@@ -182,7 +180,7 @@ export default function LocusMap({
 }: {
   model: LocusModel;
   layout: Shown;
-  shapes?: Partial<Record<NewForm | FieldForm, FormShape>> | null; // the forms beyond the model's own four, as far as they're worked out (a form with no shape yet isn't gone to)
+  shapes?: Partial<Record<FieldForm, FormShape>> | null; // an arrangement besides the plant, once it's worked out (one with no shape yet isn't gone to)
   home?: Camera | null; // where the plant is seen from, when it isn't the site's (a person's own, which may be a sprout or a grove)
   colors: Float32Array;
   state: Float32Array; // each point's brightness right now (0: hidden, 1: as built), from the filters and what's picked
@@ -200,7 +198,7 @@ export default function LocusMap({
   hot?: number | null; // a field: the thing lit from outside (its row in a list is pointed at)
   onHover?: (i: number | null) => void; // a field: the thing under the pointer, as it changes
   keepOut?: [number, number, number, number] | null; // a field: where no name may be put (x0, y0, x1, y1 as parts of the frame: a headline lies there)
-  label?: string; // what the picture is, for a screen reader (the map of everything, unless said)
+  label?: string; // what the picture is, for a screen reader (a plant, unless said)
   ref?: Ref<LocusHandle>;
 }) {
   const day = useTheme() === "white"; // (the words on the map; the canvases ask isDay() as they draw)
@@ -1025,7 +1023,7 @@ export default function LocusMap({
 
   return (
     <div ref={frame} className={`absolute inset-0 overflow-hidden bg-ink ${mode === "full" ? "touch-none" : mode === "embed" || mode === "field" ? "touch-pan-y" : "pointer-events-none"}`}>
-      <canvas key={generation} ref={canvas} aria-label={label ?? "The locus of everything: a map of every paper, idea, problem and person on locus, as points of light"} role="img" className={`h-full w-full ${mode === "still" || mode === "field" ? "" : "cursor-grab"} ${mode === "field" ? "locus-field-canvas" : ""} ${failed ? "hidden" : "block"}`} />
+      <canvas key={generation} ref={canvas} aria-label={label ?? "A locus: a plant drawn in points of light, grown from papers, ideas and what was built on them"} role="img" className={`h-full w-full ${mode === "still" || mode === "field" ? "" : "cursor-grab"} ${mode === "field" ? "locus-field-canvas" : ""} ${failed ? "hidden" : "block"}`} />
       <canvas ref={flat} aria-hidden="true" className="pointer-events-none absolute inset-0 h-full w-full" />
       {failed && mode === "full" && <p className="absolute inset-0 flex items-center justify-center px-6 text-center font-mono text-[13px] text-soft">this browser can&apos;t draw the map (it needs WebGL). the list on the left still has everything.</p>}
       <div ref={words} aria-hidden="true" className="pointer-events-none absolute left-0 top-0">

@@ -6,7 +6,7 @@
 //   ranked  a cluster for each field, the best received in its middle, bigger and brighter
 import { FIELDS } from "@/lib/fields";
 import { FORM, type Entity, type Kind, type Layout, type LocusLabel, type LocusModel, type V3 } from "@/lib/locus/build";
-import type { FormShape } from "@/lib/locus/forms";
+import type { FormShape } from "@/lib/locus/shape";
 
 export type FieldPoint = { id: string; title: string; field: string; when: number; weight?: number; small?: boolean; kind?: Kind }; // small: a lesser thing (an idea); weight: how well it was received
 export type FieldModel = {
@@ -115,7 +115,7 @@ export function buildField(points: FieldPoint[], { aspect, dust, colorOf, day = 
     const liked = (p.weight ?? 0) / best;
     const big = (p.small ? 0.62 : 1) * few;
     ranked.at.set(b, i * 3);
-    entities.push({ i, id: p.id, kind: p.kind ?? "paper", title: p.title, sub: "", field: p.field, authorId: null, authorName: "", date: p.when, href: null, links: [], at: { plant: a, fields: a, time: a, people: a }, spin: 0 });
+    entities.push({ i, id: p.id, kind: p.kind ?? "paper", title: p.title, sub: "", field: p.field, authorId: null, authorName: "", date: p.when, href: null, links: [], at: { plant: a }, spin: 0 });
     index.set(p.id, i);
     for (let k = 0; k < per(p); k++, n++) {
       // 0: the core. 1–3: a soft glow on it. the rest: fuzz close round it.
@@ -159,11 +159,11 @@ export function buildField(points: FieldPoint[], { aspect, dust, colorOf, day = 
     move.set([gauss() * 0.06, gauss() * 0.045, 0, 9 + r() * 0.999], n * 4);
   }
 
-  const nothing: Record<Layout, LocusLabel[]> = { plant: [], fields: [], time: [], people: [] };
+  const nothing: Record<Layout, LocusLabel[]> = { plant: [] };
   const model: LocusModel = {
     entities,
     count,
-    pos: { plant: pos, fields: pos, time: pos, people: pos },
+    pos: { plant: pos },
     size,
     alpha,
     born: new Float32Array(count),

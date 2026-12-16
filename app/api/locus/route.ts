@@ -1,8 +1,7 @@
 import { readLocus, type LocusData } from "@/lib/locus/data";
 
-// /api/locus: everything public on locus, read once on the server and handed out as one answer. The map of
-// everything, the plants in the sidebar and on profiles, the family tree, the field pages, the garden and the
-// gazette all start from it. Before, each visitor's browser read it itself, a dozen queries and up to six pages
+// /api/locus: everything public on locus, read once on the server and handed out as one answer. The plants on
+// \locus and on profiles, the family tree, the field pages and the gazette all start from it. Before, each visitor's browser read it itself, a dozen queries and up to six pages
 // at a time; now a visitor makes one request, and the server reads the site at most once a minute.
 // ?fresh=1 skips the copy kept here (after something has just been published).
 const KEEP = 60 * 1000;

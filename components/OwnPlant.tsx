@@ -3,7 +3,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import LocusMap, { type LocusHandle, type LocusPose } from "@/components/LocusMap";
 import Rose from "@/components/Rose";
-import { colorize } from "@/lib/locus/build";
 import { loadLocus, type LocusData } from "@/lib/locus/data";
 import { buildGrove, DEMO_ID, demoPerson } from "@/lib/locus/grove";
 import { MOODS, standingOf, streakOf, type Mood } from "@/lib/locus/levels";
@@ -12,7 +11,7 @@ import { useFieldColors } from "@/lib/fieldColors";
 import { sharePicture } from "@/lib/locus/sharePicture";
 
 // Someone's own plant, at their level (lib/locus/levels.ts; DESIGN.md, Levels): built by the site's plant builder
-// from what they've made, drawn by the map of everything. Loaded only where it's shown (a profile, the about page; \locus draws someone's own with its own page, app/locus/LocusPage.tsx),
+// from what they've made, drawn by components/LocusMap.tsx. Loaded only where it's shown (a profile, the about page; \locus draws someone's own with its own page, app/locus/LocusPage.tsx),
 // never on Discover: ProfilePage and the about page import it with next/dynamic.
 // The first time someone sees their own plant after it has gone up a level, its aura flares and settles, and a line
 // says the level, with a picture to share. Which level they've seen is kept in this browser (localStorage).
@@ -71,7 +70,7 @@ export default function OwnPlant({ who, name, mine, calendar, demo = 0, mood = n
     () => (data ? buildGrove({ data, who: person, now, streak, mood: asked, phone, burst: levelUp }) : null),
     [data, person, now, streak, asked, phone, levelUp, hues], // eslint-disable-line react-hooks/exhaustive-deps
   );
-  const colors = useMemo(() => (grove ? colorize(grove.model, "field") : new Float32Array(0)), [grove]);
+  const colors = useMemo(() => grove?.model.base ?? new Float32Array(0), [grove]);
   const state = useMemo(() => new Float32Array(grove?.model.count ?? 0).fill(1), [grove]);
   const map = useRef<LocusHandle>(null);
   useEffect(() => {

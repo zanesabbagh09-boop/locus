@@ -4,26 +4,17 @@ import dynamic from "next/dynamic";
 import { useEffect, useRef, useState } from "react";
 import Rose from "@/components/Rose";
 import { useCalm } from "@/components/about/Player";
-import type { LocusData } from "@/lib/locus/data";
-import type { LocusSample } from "@/lib/locus/demo";
-import { FORMS, type Form } from "@/lib/locus/forms";
 import { rungOf } from "@/lib/locus/levels";
 
-// The about page's locus, growing: a made-up locus of 100 papers (lib/locus/demo.ts: sampleLocus, the same every
-// visit, made in the browser; nothing is read from the database), shown in every form \locus has (lib/locus/forms.ts),
-// by the map itself, and as one person's own plant. Its papers come in date order, each in its field's color, and the timelapse holds its place as you
-// switch views. It plays once, about ten seconds, the first time it's on screen; anyone who prefers less motion gets
-// the whole 100 at once, and the scrubber still works.
+// The about page's locus, growing: one made-up person's plant on a made-up site (lib/locus/demo.ts: sampleLocus, the
+// same every visit, made in the browser; nothing is read from the database), the same plant as \locus draws. Their
+// papers come in date order and it passes each level on the way to 100. It plays once, about ten seconds, the first
+// time it's on screen; anyone who prefers less motion gets the whole 100 at once, and the scrubber still works.
 //
-// This file is all the page loads up front. The sample and the map's code load when the viewer is near the screen,
-// and a form's (or the one person's plant) only when it's chosen.
+// This file is all the page loads up front. The sample and the plant's code load when the viewer is near the screen.
 
 const PAPERS = 100;
-const AT = Date.UTC(2026, 10, 30, 12); // the sample's "now": fixed, so it's the same plant every visit
 const PLAY_FOR = 10_000; // ms, from no papers to all of them
-
-type View = Form | "person";
-const VIEWS: { key: View; label: string }[] = [...FORMS.map((f) => ({ key: f.key as View, label: f.label })), { key: "person", label: "one person" }];
 
 function Loading() {
   return (
@@ -32,27 +23,15 @@ function Loading() {
     </div>
   );
 }
-const GrowMap = dynamic(() => import("./GrowMap"), { ssr: false, loading: Loading });
-// one made-up person's own plant (as on a profile, and \locus → my locus), at the level the timelapse has reached
+// one made-up person's own plant (as on a profile, and \locus), at the level the timelapse has reached
 const OwnPlant = dynamic(() => import("@/components/OwnPlant"), { ssr: false, loading: Loading });
-
-// The moment the first `n` papers had been published (n can fall between two: the time moves on between them).
-function untilOf(data: LocusData, n: number): number {
-  const papers = data.papers;
-  if (n >= papers.length) return Infinity; // all of it: everything up to the sample's now
-  if (!papers.length) return AT;
-  const k = Math.max(0, Math.floor(n));
-  const [a, b] = [k > 0 ? papers[k - 1].publishedAt : papers[0].publishedAt - 86_400_000, papers[k].publishedAt]; // (before the first: the day before it)
-  return a + (b - a) * (n - k);
-}
 
 export default function Grow() {
   const root = useRef<HTMLDivElement>(null);
   const calm = useCalm();
   const [near, setNear] = useState(false); // close enough to the screen to load
   const [seen, setSeen] = useState(false); // on screen
-  const [data, setData] = useState<LocusData | null>(null);
-  const [view, setView] = useState<View>("plant");
+  const [ready, setReady] = useState(false); // near, and set to start
   const [n, setN] = useState(PAPERS); // papers published so far (fractional while it plays)
   const [playing, setPlaying] = useState(false);
   const played = useRef(false); // the one autoplay has happened (or been overruled by a press)
@@ -70,28 +49,24 @@ export default function Grow() {
     };
   }, []);
 
-  // Near: make the sample. It starts empty if it's going to play, full for anyone who prefers less motion.
+  // Near: it starts empty if it's going to play, full for anyone who prefers less motion.
   useEffect(() => {
-    if (!near || data) return;
-    let cancelled = false;
-    import("@/lib/locus/demo").then(({ sampleLocus }) => {
-      if (cancelled) return;
+    if (!near || ready) return;
+    const frame = requestAnimationFrame(() => {
       if (!played.current && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) setN(0);
-      setData(sampleLocus(PAPERS, AT));
+      setReady(true);
     });
-    return () => {
-      cancelled = true;
-    };
-  }, [near, data]);
+    return () => cancelAnimationFrame(frame);
+  }, [near, ready]);
 
   // On screen for the first time: play it, once.
   useEffect(() => {
-    if (!seen || !data || played.current) return;
+    if (!seen || !ready || played.current) return;
     played.current = true;
     if (calm) return;
     const start = requestAnimationFrame(() => setPlaying(true));
     return () => cancelAnimationFrame(start);
-  }, [seen, data, calm]);
+  }, [seen, ready, calm]);
 
   // Playing: about ten papers a second, and it waits while it's off screen.
   useEffect(() => {
@@ -115,7 +90,6 @@ export default function Grow() {
 
   const count = Math.floor(n);
   const rungAt = count > 0 ? rungOf(count).at : 0; // the papers at the level reached
-  const sample: LocusSample | null = data ? { data, at: AT, until: untilOf(data, n) } : null;
   const press = () => {
     played.current = true;
     if (playing) return setPlaying(false);
@@ -125,27 +99,12 @@ export default function Grow() {
 
   return (
     <div ref={root}>
-      {/* the views: one row of words on a hairline, which scrolls sideways on a phone */}
-      <div className="border-b border-rule">
-        <div className="locus-filter gap-0 [&>button]:px-[0.4rem]" role="group" aria-label="How the sample is drawn">
-        {VIEWS.map((v) => (
-          <button key={v.key} type="button" aria-pressed={view === v.key} onClick={() => setView(v.key)}>
-            {v.label}
-          </button>
-        ))}
-        </div>
-      </div>
-
-      <figure aria-label={`a locus at ${PAPERS} papers (sample)`} className="locus-frame mt-4">
+      <figure aria-label={`a locus at ${PAPERS} papers (sample)`} className="locus-frame">
         <figcaption className="locus-eyebrow border-b border-rule px-3 py-2.5 sm:px-4">a locus at {PAPERS} papers (sample)</figcaption>
         <div className="relative h-[420px] overflow-hidden bg-ink sm:h-[520px] xl:h-[600px]">
-          {sample && near ? (
-            view === "person" ? (
-              // rebuilt only when the count reaches a new level (\sprout at 1, \bloom at 5 …), so it passes through them
-              rungAt ? <OwnPlant key={rungAt} who="" name="a sample" mine={false} calendar={false} demo={rungAt} sample /> : <p className="locus-meta absolute inset-0 flex items-center justify-center text-muted">% no papers yet</p>
-            ) : (
-              <GrowMap sample={sample} form={view} />
-            )
+          {ready ? (
+            // rebuilt only when the count reaches a new level (\sprout at 1, \bloom at 5 …), so it passes through them
+            rungAt ? <OwnPlant key={rungAt} who="" name="a sample" mine={false} calendar={false} demo={rungAt} sample /> : <p className="locus-meta absolute inset-0 flex items-center justify-center text-muted">% no papers yet</p>
           ) : (
             near && <Loading />
           )}
@@ -153,7 +112,7 @@ export default function Grow() {
 
         {/* the timelapse */}
         <div className="flex items-center gap-3 border-t border-rule px-3 py-2 sm:gap-4 sm:px-4">
-          <button type="button" onClick={press} disabled={!data} className="locus-control w-[6.5rem] shrink-0">
+          <button type="button" onClick={press} disabled={!ready} className="locus-control w-[6.5rem] shrink-0">
             {playing ? "❚❚ pause" : n >= PAPERS || n <= 0 ? "▶ grow" : "▶ go on"}
           </button>
           <input
@@ -162,7 +121,7 @@ export default function Grow() {
             max={PAPERS}
             step="any"
             value={n}
-            disabled={!data}
+            disabled={!ready}
             onChange={(e) => {
               played.current = true;
               setPlaying(false);

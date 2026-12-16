@@ -850,8 +850,7 @@ export default function Home() {
       {feed !== null && (
         <ContentsIndex
           items={[
-            { title: "the garden", line: "everyone's work, growing as one plant.", href: "/locus" },
-            { title: "my locus", line: "your own papers and ideas, as a plant.", href: "/locus?view=mine" },
+            { title: "\\locus", line: "your own locus, growing as you write and publish.", href: "/locus" },
             { title: "\\write", line: "latex in the browser, compiled as you type.", href: "/library" },
             { title: "\\about", line: "what locus is and how it works.", href: "/about" },
           ]}

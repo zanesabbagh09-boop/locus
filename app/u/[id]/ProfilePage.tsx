@@ -478,7 +478,7 @@ function ProfileContent({ person, id: resolved }: { person: PersonSnapshot | nul
                         edit profile
                       </Link>
                     )}
-                    <Link prefetch={false} href={`/locus?who=${id}`} className="locus-arrow locus-meta ml-3" title="Everything of theirs, lit on the map of everything">
+                    <Link prefetch={false} href={`/locus?who=${id}`} className="locus-arrow locus-meta ml-3" title="Their locus, grown from what they've made">
                       {"\\locus"} <span className="locus-arr">→</span>
                     </Link>
                     {data.papers.length > 0 && (

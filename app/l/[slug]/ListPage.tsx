@@ -215,11 +215,6 @@ function Content() {
                   {done > 0 && done < known.length ? "go on reading" : "start reading"}
                 </Link>
               )}
-              {list.paperIds.length > 0 && (
-                <Link prefetch={false} href={`/locus?at=${encodeURIComponent(`list:${list.id}`)}&stars=1`} className={BUTTON} title="This list as a vine on the map of everything">
-                  see its vine on \locus
-                </Link>
-              )}
               {mine && !editing && (
                 <button type="button" onClick={() => setEditing({ title: list.title, about: list.about })} className={BUTTON}>
                   rename

@@ -1,4 +1,4 @@
-import { buildLocus, PLACES, type Entity, type Layout, type LocusModel, type V3 } from "./build";
+import { buildLocus, PLACES, type Entity, type LocusModel, type V3 } from "./build";
 import { shareOf, type LocusData } from "./data";
 import { sampleLocus } from "./demo";
 import { evolutionOf, growthOf, moodsOf, PER_PLANT, standingOf, type Evolution, type Mood, type Moods, type Standing } from "./levels";
@@ -143,13 +143,12 @@ function plantTogether(models: LocusModel[]): LocusModel {
     }
     for (const e of m.entities) {
       const where = place(e.at.plant);
-      entities.push({ ...e, i: e.i + first, links: e.links.map((l) => l + first), at: { plant: where, fields: where, time: where, people: where } });
+      entities.push({ ...e, i: e.i + first, links: e.links.map((l) => l + first), at: { plant: where } });
     }
     if (k === n - 1) labels = m.labels.plant.map((l) => ({ ...l, at: place(l.at) }));
     at += m.count;
   });
-  const same = <T,>(value: T) => ({ plant: value, fields: value, time: value, people: value }) as Record<Layout, T>;
-  return { ...models[n - 1], entities, count, pos: same(pos), size, alpha, born, spin, only, owner, owner2, kindOf, base, move, span, labels: { ...same([]), plant: labels }, counts };
+  return { ...models[n - 1], entities, count, pos: { plant: pos }, size, alpha, born, spin, only, owner, owner2, kindOf, base, move, span, labels: { plant: labels }, counts };
 }
 
 // ?demo=<papers> (development only, on a profile and on /locus?view=mine): a made-up person with that many papers

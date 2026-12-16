@@ -204,9 +204,6 @@ function Content({ data }: { data: LocusData | null | undefined }) {
 
         <section className="locus-wrap pb-[72px] pt-6 lg:pb-[136px]">
           <p className="flex flex-wrap items-center gap-x-6 gap-y-1">
-            <Link prefetch={false} href={`/locus?field=${slug}`} className={ARROW}>
-              its petal on {"\\locus"} <span className="locus-arr">→</span>
-            </Link>
             <Link href={`/?field=${slug}`} className={ARROW} title="Its papers and ideas, in the feed">
               in {"\\discover"} <span className="locus-arr">→</span>
             </Link>

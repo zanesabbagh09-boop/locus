@@ -95,7 +95,7 @@ export default function Kit() {
           <div className="locus-hair mt-10 flex items-center justify-between py-5">
             <span className="locus-eyebrow">a hairline row</span>
             <Link href="/dev/kit" className="locus-arrow locus-title">
-              next: the garden <span className="locus-arr">→</span>
+              next: your locus <span className="locus-arr">→</span>
             </Link>
           </div>
         </Part>

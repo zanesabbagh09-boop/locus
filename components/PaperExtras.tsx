@@ -5,12 +5,11 @@ import Link from "next/link";
 import { ERROR, SMALL } from "@/components/panelUi";
 import { addToList, listReadingLists, listsWith, removeFromList, startReadingList, type ReadingList } from "@/lib/social/lists";
 
-// More ways into a paper, in one quiet row on its page: its family tree, where it sits on the map of everything
-// (today, and the day it was published), the reading lists it's on, and a way to put it on one of yours.
+// More ways into a paper, in one quiet row on its page: its family tree, where it grows on its author's \locus,
+// the reading lists it's on, and a way to put it on one of yours.
 
-const isoDay = (ms: number) => new Date(ms - new Date(ms).getTimezoneOffset() * 60000).toISOString().slice(0, 10);
 
-export default function PaperExtras({ paper, me, className = "" }: { paper: { id: string; slug: string; publishedAt: number }; me: string | null; className?: string }) {
+export default function PaperExtras({ paper, me, className = "" }: { paper: { id: string; slug: string; publishedAt: number; authorId?: string | null }; me: string | null; className?: string }) {
   const [on, setOn] = useState<ReadingList[]>([]); // the lists this paper is on
   const [mine, setMine] = useState<ReadingList[] | null>(null); // your lists (null: lists aren't set up, or you're not signed in)
   const [open, setOpen] = useState(false);
@@ -81,12 +80,11 @@ export default function PaperExtras({ paper, me, className = "" }: { paper: { id
       <Link href={`/p/${paper.slug}/tree`} className="locus-arrow locus-meta" title="What this paper stands on, and what has grown from it">
         {"\\lineage"} <span className="locus-arr">→</span>
       </Link>
-      <Link prefetch={false} href={`/locus?at=paper:${paper.id}`} className="locus-arrow locus-meta" title="Where this paper sits on the map of everything">
-        {"\\locus"} <span className="locus-arr">→</span>
-      </Link>
-      <Link prefetch={false} href={`/locus?on=${isoDay(paper.publishedAt)}&at=paper:${paper.id}`} className="locus-arrow locus-meta" title="The map of everything as it was the day this was published">
-        the locus that day <span className="locus-arr">→</span>
-      </Link>
+      {paper.authorId && (
+        <Link prefetch={false} href={`/locus?who=${paper.authorId}&at=paper:${paper.id}`} className="locus-arrow locus-meta" title="Where this paper grows on its author's locus">
+          {"\\locus"} <span className="locus-arr">→</span>
+        </Link>
+      )}
       {on.length > 0 && (
         <span className="locus-meta text-muted">
           on {on.length === 1 ? "the reading list" : "reading lists"}{" "}

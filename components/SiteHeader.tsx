@@ -9,7 +9,7 @@ import { FEATURES, type Feature } from "@/lib/features";
 // What a page can say it is, so the bar can show where you are.
 export type NavKey = "discover" | "paper" | "book" | "problems" | "journals" | "lists" | "gazette" | "locus" | "write" | "library" | "templates" | "about" | "settings" | "profile" | "notifications" | "dashboard";
 
-// locus is three things: what's been made (\discover), all of it as one map (\locus), and making it (\write).
+// locus is three things: what's been made (\discover), your own locus, growing (\locus), and making it (\write).
 // Everything else is a room off one of them, and opens under it.
 type Room = { key: NavKey; label: string; href: string; feature?: Feature }; // feature: shown only while it's on (lib/features.ts)
 const PILLARS: { key: "discover" | "locus" | "write"; label: string; href: string; rooms: Room[]; also?: NavKey[] }[] = [
@@ -32,10 +32,7 @@ const PILLARS: { key: "discover" | "locus" | "write"; label: string; href: strin
     key: "locus",
     label: "\\locus",
     href: "/locus",
-    rooms: [
-      { key: "locus", label: "the garden", href: "/locus" },
-      { key: "locus", label: "my locus", href: "/locus?view=mine" },
-    ],
+    rooms: [{ key: "locus", label: "my locus", href: "/locus" }], // (one room: on a big screen \locus is just the link)
   },
   {
     key: "write",
@@ -51,12 +48,12 @@ const PILLARS: { key: "discover" | "locus" | "write"; label: string; href: strin
 ];
 const inPillar = (pillar: (typeof PILLARS)[number], active?: NavKey) => pillar.key === active || pillar.rooms.some((r) => r.key === active && r.key !== "paper") || !!pillar.also?.includes(active as NavKey);
 
-// A pillar's rooms as menu rows. (The two views of \locus share a page, so neither is marked as the one you're on.)
+// A pillar's rooms as menu rows.
 function Rooms({ pillar, active }: { pillar: (typeof PILLARS)[number]; active?: NavKey }) {
   return (
     <>
       {pillar.rooms.map((room) => (
-        <Link key={room.href} href={room.href} prefetch={pillar.key === "locus" ? false : undefined} aria-current={room.key === active && pillar.key !== "locus" && room.key !== "paper" ? "page" : undefined} className="locus-drop-row">
+        <Link key={room.href} href={room.href} prefetch={pillar.key === "locus" ? false : undefined} aria-current={room.key === active && room.key !== "paper" ? "page" : undefined} className="locus-drop-row">
           {room.label}
         </Link>
       ))}
@@ -95,13 +92,15 @@ export default function SiteHeader({ active, over = false, skips = SKIP }: { act
             const on = inPillar(pillar, active);
             return (
               <div key={pillar.key} className="locus-menu">
-                {/* (\locus isn't fetched ahead: its page carries the whole map, and every page shows this link) */}
-                <Link href={pillar.href} prefetch={pillar.key === "locus" ? false : undefined} aria-current={on ? (pillar.key === active ? "page" : "true") : undefined} aria-haspopup="true" className="locus-bar-link">
+                {/* (\locus isn't fetched ahead: its page carries the site's snapshot, and every page shows this link) */}
+                <Link href={pillar.href} prefetch={pillar.key === "locus" ? false : undefined} aria-current={on ? (pillar.key === active ? "page" : "true") : undefined} aria-haspopup={pillar.rooms.length > 1 ? "true" : undefined} className="locus-bar-link">
                   {pillar.label}
                 </Link>
-                <div className="locus-drop">
-                  <Rooms pillar={pillar} active={active} />
-                </div>
+                {pillar.rooms.length > 1 && (
+                  <div className="locus-drop">
+                    <Rooms pillar={pillar} active={active} />
+                  </div>
+                )}
               </div>
             );
           })}

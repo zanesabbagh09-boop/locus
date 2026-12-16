@@ -23,7 +23,7 @@ import { ebGaramond, firaSans } from "./typefaces";
 
 // /about: what locus is, told as one story in seven numbered steps. A point becomes a locus (the dot rose at the
 // top); you write it (\compile, \design, \graphs: the editor's own demos); you let it out, and it gets a page with
-// a map, a place in the feed, things built on it, and a place on the map of everything. Every picture is drawn with
+// a map, a place in the feed, things built on it, and a place on your own locus. Every picture is drawn with
 // the dot kit, the way the product itself draws that thing; what is made up for the page says "(sample)", and
 // nothing here states a real number about the site. One canvas: the locus growing, near the end.
 
@@ -69,7 +69,7 @@ const STEPS = [
   { id: "publish", cmd: "\\publish", title: "then let it out into the world." },
   { id: "discover", cmd: "\\discover", title: "it lands where people are looking." },
   { id: "build", cmd: "\\cite", title: "and people build on it." },
-  { id: "locus", cmd: "\\locus", title: "all of it is one map." },
+  { id: "locus", cmd: "\\locus", title: "your work grows a plant." },
 ] as const;
 type StepId = (typeof STEPS)[number]["id"];
 const numberOf = (id: StepId) => String(STEPS.findIndex((s) => s.id === id) + 1).padStart(2, "0");
@@ -90,7 +90,6 @@ const ALL_ROOMS: [string, string | null, string][] = [
   ["\\present", null, "give any paper as a talk, full screen, with a laser."],
   ["\\honors", null, "honors the way an academy keeps them, each with a certificate."],
   ["\\number", null, "papers numbered in the order they were published."],
-  ["\\tour", "/locus?tour=1", "a walk round the map, from root to petal."],
   ["\\lineage", null, "every paper's family tree: what it stands on, what grew from it."],
   ["\\field", "/f/mathematics", "a page for each field."],
   ["\\gazette", "/gazette", "each week on locus, set as a newspaper."],
@@ -391,16 +390,16 @@ export default function AboutPage() {
           demo={<Grow />}
           more={
             <span>
-              the map has twelve ways of drawing the same papers, and one more for a single person: your own plant, which passes <span className={CMD}>\sprout</span>,{" "}
-              <span className={CMD}>\bloom</span> and on as you publish. press play to watch a hundred sample papers arrive in the order they were published.
+              your plant passes <span className={CMD}>\sprout</span>, <span className={CMD}>\bloom</span> and on as you publish. press play to watch a sample one
+              grow through a hundred papers, in the order they were published.
             </span>
           }
         >
-          every paper is a point on{" "}
+          every paper you publish is a point of light on your own{" "}
           <Link href="/locus" prefetch={false} className={`${CMD} ${LINK}`}>
             \locus
           </Link>
-          , the map of everything here. every paper you publish grows it.
+          , a plant that grows as you write and publish.
         </Shown>
 
         {/* the rooms */}
