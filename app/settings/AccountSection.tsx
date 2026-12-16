@@ -230,7 +230,7 @@ export function ProfileSection({ me, setMe }: { me: MyProfile; setMe: (p: MyProf
           .map(([label]) => label);
         return empty.length > 0 ? <p className={`mt-2 ${HINT}`}>% still empty: {empty.join(", ")}</p> : null;
       })()}
-      <div className="mb-2 mt-3 border border-dashed border-rule-strong px-4 py-4">
+      <div className="mb-2 mt-3 border border-rule px-4 py-4">
         <p className={HINT}>% as others see you</p>
         <div className="mt-3 flex items-start gap-4">
           <Avatar url={me.avatarUrl} name={shownName} size={56} seed={me.id} />

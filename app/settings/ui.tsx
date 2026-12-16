@@ -14,10 +14,10 @@ export const SELECT = `${FIELD} pr-8 font-mono text-[14px] sm:w-60`;
 
 export function Section({ id, cmd, note, children }: { id: string; cmd: string; note: string; children: ReactNode }) {
   return (
-    <section id={id} aria-labelledby={`${id}-h`} className="locus-box locus-still scroll-mt-24 px-5 py-5 sm:px-7">
-      <h2 id={`${id}-h`} className="flex flex-wrap items-baseline gap-x-3 font-mono text-[14px]">
+    <section id={id} aria-labelledby={`${id}-h`} className="scroll-mt-[calc(var(--bar-h)+24px)] border-t border-rule pb-6 pt-6">
+      <h2 id={`${id}-h`} className="locus-meta flex flex-wrap items-baseline gap-x-3">
         <span className="text-paper">{cmd}</span>
-        <span className="text-[12px] text-muted">% {note}</span>
+        <span className="text-muted">% {note}</span>
       </h2>
       <div className="mt-2 flex flex-col">{children}</div>
     </section>
@@ -52,7 +52,7 @@ export function Mark({ status }: { status: Status }) {
   if (status.state === "saved")
     return (
       <span role="status" className="inline-flex items-center gap-1.5 font-mono text-[12px] text-muted">
-        <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-hue-green" /> saved
+        <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-paper" /> saved
       </span>
     );
   if (status.state === "error")
