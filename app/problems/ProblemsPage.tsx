@@ -11,16 +11,18 @@ import MathText from "@/components/MathText";
 import LoadError from "@/components/LoadError";
 import Waiting from "@/components/Waiting";
 import Avatar from "@/components/Avatar";
-import Picks from "@/components/Picks";
 import { BUTTON, ERROR, HINT, PRIMARY } from "@/components/panelUi";
+
 import { createClient } from "@/lib/supabase/client";
 import { getIdeasByIds, postIdea, IDEA_MAX_LENGTH, type Idea } from "@/lib/ideas";
 import { getPublicationBySlug, getPublicationsByIds, type PublicationSummary } from "@/lib/publications";
 import { avatarsFor } from "@/lib/profile/avatar";
-import { FIELDS, fieldColor } from "@/lib/fields";
+import { FIELDS, fieldColor, fieldMark } from "@/lib/fields";
+import { useDemo } from "@/lib/dots/useDemo";
+import type { SampleProblems } from "@/lib/dots/demo";
+import { shortCount } from "@/lib/count";
 import { listCredences, median, setCredence, type Credence } from "@/lib/social/credence";
-import { listProblems, poseProblem, settleProblem, slugFromLink, withdrawProblem, PROBLEM_COLORS, type Problem, type ProblemStatus } from "@/lib/social/problems";
-import { hueVar } from "@/lib/locus/dayColor";
+import { listProblems, poseProblem, settleProblem, slugFromLink, withdrawProblem, type Problem, type ProblemStatus } from "@/lib/social/problems";
 import Rose from "@/components/Rose";
 import { nearLimit } from "@/components/CharCount";
 
@@ -29,14 +31,45 @@ import { nearLimit } from "@/components/CharCount";
 // Posing one here shares it as an idea too, so it is discussed and upvoted on Discover like any other.
 
 const STATUSES: ProblemStatus[] = ["open", "proved", "refuted"];
+const PAGE = 8; // problems shown, and how many more a press adds
 const shortDate = (ms: number) => new Date(ms).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" }).toLowerCase();
 
 // The status, stamped like ink.
 function Stamp({ status }: { status: ProblemStatus }) {
+  return <span className={`inline-block -rotate-2 border-2 border-paper px-2 py-0.5 font-mono text-[11px] uppercase leading-none tracking-[0.26em] ${status === "open" ? "text-paper" : "bg-paper text-ink"}`}>{status}</span>;
+}
+
+// The wall, drawn: a mark a problem in the order they were posed, in its field's color. A ring is open; a full
+// dot is settled. Pressing one goes to it. Past WALL problems a mark stands for many, and isn't pressed.
+const WALL = 360;
+function Wall({ marks, open, settled, onGo }: { marks: { no: number; color: string; settled: boolean }[] | null; open: number; settled: number; onGo: (no: number) => void }) {
+  const total = open + settled;
+  const per = marks ? 1 : Math.ceil(total / WALL);
+  const full = Math.round(settled / per);
+  const many = marks ? [] : Array.from({ length: Math.round(total / per) }, (_, i) => i < full);
   return (
-    <span className="inline-block -rotate-2 border-2 px-2 py-0.5 font-mono text-[11px] uppercase leading-none tracking-[0.26em]" style={{ color: hueVar(PROBLEM_COLORS[status]), borderColor: hueVar(PROBLEM_COLORS[status]) }}>
-      {status}
-    </span>
+    <figure className="mt-10">
+      <figcaption className="locus-eyebrow">the wall · {per === 1 ? "a mark a problem" : `a mark every ${shortCount(per)}`} · a ring is open, a dot is settled</figcaption>
+      <div className="mt-4 flex flex-wrap gap-[5px] border-b border-rule pb-5">
+        {marks
+          ? marks.map((m) => (
+              <a
+                key={m.no}
+                href={`#problem-${m.no}`}
+                onClick={(e) => {
+                  e.preventDefault();
+                  onGo(m.no);
+                }}
+                title={`problem ${m.no}${m.settled ? ", settled" : ", open"}`}
+                aria-label={`Problem ${m.no}, ${m.settled ? "settled" : "open"}`}
+                className="flex h-4 w-4 items-center justify-center transition-transform hover:scale-150 motion-reduce:transition-none"
+              >
+                <span className="block h-[9px] w-[9px] rounded-full" style={m.settled ? { background: m.color } : { border: `1.5px solid ${m.color}` }} />
+              </a>
+            ))
+          : many.map((isSettled, i) => <span key={i} aria-hidden="true" className={`block h-[7px] w-[7px] rounded-full ${isSettled ? "bg-paper" : "border border-muted"}`} />)}
+      </div>
+    </figure>
   );
 }
 
@@ -83,7 +116,7 @@ function CredenceRow({ values, mine, open, signedIn, onSet }: { values: number[]
             onKeyUp={commit}
             onBlur={commit}
             aria-label="How likely you think it's true, from 0 to 100"
-            className="w-32 accent-[var(--color-accent)]"
+            className="w-32 accent-[var(--color-paper)]"
           />
           <span className="w-9 tabular-nums text-paper">{shown === null ? "—" : `${shown}%`}</span>
         </label>
@@ -154,19 +187,19 @@ function ProblemBox({
     });
 
   return (
-    <article id={`problem-${problem.no}`} className="locus-box locus-still scroll-mt-24 px-5 py-5 sm:px-7 sm:py-6" style={{ "--field": fieldColor(idea.field) } as CSSProperties}>
+    <article id={`problem-${problem.no}`} className="scroll-mt-[calc(var(--bar-h)+72px)] border-t border-rule py-8" style={{ "--field": fieldColor(idea.field) } as CSSProperties}>
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-        <h2 className="text-[30px] leading-none text-paper">
-          <span className="font-mono text-[13px] text-muted">problem </span>
-          {problem.no}
+        <h2 className="locus-title">
+          <span className="locus-meta mr-2 font-normal tracking-normal text-muted">problem</span>
+          {problem.no.toLocaleString()}
         </h2>
         <Stamp status={problem.status} />
-        <p className="ml-auto font-mono text-[12px] text-muted">
+        <p className="locus-meta ml-auto text-muted">
           <span style={{ color: fieldColor(idea.field) }}>{idea.field.toLowerCase()}</span>, posed {shortDate(problem.posedAt)}
         </p>
       </div>
 
-      <MathText text={idea.body} className="mt-4 text-[20px] leading-[1.55] text-paper [&_.katex-display]:overflow-x-auto [&_.katex-display]:overflow-y-hidden" />
+      <MathText text={idea.body} className="mt-4 max-w-[72ch] text-[20px] leading-[1.5] text-paper [&_.katex-display]:overflow-x-auto [&_.katex-display]:overflow-y-hidden" />
 
       <p className="mt-4 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[15.5px] text-soft">
         <Avatar url={avatars[idea.authorId]} name={idea.authorName} size={26} seed={idea.authorId} />
@@ -176,7 +209,7 @@ function ProblemBox({
             {idea.authorName}
           </Link>
         </span>
-        <Link href={`/#post-${idea.id}`} className="ml-auto font-mono text-[12.5px] text-accent underline-offset-4 hover:underline">
+        <Link href={`/#post-${idea.id}`} className="locus-meta ml-auto text-paper underline decoration-current/40 underline-offset-4 hover:decoration-current">
           discuss it on {"\\discover"}
         </Link>
       </p>
@@ -184,7 +217,7 @@ function ProblemBox({
       {/* settled: by which paper, and whose */}
       {problem.status !== "open" && (
         <p className="mt-4 flex flex-wrap items-center gap-x-2.5 gap-y-1 border-t border-rule pt-4 text-[16px] text-soft">
-          <span className="font-mono text-[12.5px]" style={{ color: hueVar(PROBLEM_COLORS[problem.status]) }}>
+          <span className="locus-meta text-paper">
             ∎ {problem.status}
           </span>
           {paper ? (
@@ -216,7 +249,7 @@ function ProblemBox({
               <div className="flex flex-wrap items-center gap-2 font-mono text-[12.5px]">
                 <span className="text-muted">it was</span>
                 {(["proved", "refuted"] as const).map((v) => (
-                  <button key={v} type="button" onClick={() => setVerdict(v)} aria-pressed={verdict === v} className="border px-2.5 py-1 transition-colors" style={verdict === v ? { color: hueVar(PROBLEM_COLORS[v]), borderColor: hueVar(PROBLEM_COLORS[v]) } : { color: "var(--color-faint)", borderColor: "var(--color-rule)" }}>
+                  <button key={v} type="button" onClick={() => setVerdict(v)} aria-pressed={verdict === v} className={`border px-2.5 py-1 transition-colors ${verdict === v ? "border-paper text-paper" : "border-rule text-muted hover:text-soft"}`}>
                     {v}
                   </button>
                 ))}
@@ -316,18 +349,17 @@ function Composer({ onPosed }: { onPosed: (p: Problem, idea: Idea) => void }) {
 
   if (!open) {
     return (
-      <button type="button" onClick={() => setOpen(true)} className="group mt-8 flex w-full items-center gap-4 border border-dashed border-rule-strong px-5 py-4 text-left transition-colors hover:border-accent">
-        <span className="text-[26px] leading-none text-accent transition-transform group-hover:rotate-90">+</span>
-        <span>
-          <span className="block text-[19px] text-paper">Pose a problem</span>
-          <span className={HINT}>% it gets the next number</span>
-        </span>
-      </button>
+      <p className="locus-meta mt-12 flex flex-wrap items-center gap-x-5 gap-y-2 text-muted">
+        % it gets the next number.
+        <button type="button" onClick={() => setOpen(true)} className="locus-arrow text-paper">
+          pose a problem <span className="locus-arr">→</span>
+        </button>
+      </p>
     );
   }
   return (
-    <div className="locus-box locus-still mt-8 px-5 py-5 sm:px-7">
-      <p className="font-mono text-[13px] text-muted">{"\\begin{problem}"}</p>
+    <div className="mt-12 max-w-3xl border-t border-rule pt-8">
+      <p className="locus-meta text-muted">{"\\begin{problem}"}</p>
       <textarea
         value={body}
         onChange={(e) => {
@@ -419,15 +451,37 @@ export default function ProblemsPage() {
     };
   }, [attempt]);
 
+  const [limit, setLimit] = useState(PAGE);
+  const asked = useDemo(); // ?demo=N: a made-up wall of N problems (null: the real one)
+  const [made, setMade] = useState<SampleProblems | null>(null);
+  useEffect(() => {
+    // (the NODE_ENV test is written out here so a production build drops the made-up data altogether)
+    if (process.env.NODE_ENV !== "production" && asked !== null) import("@/lib/dots/demo").then((m) => setMade(m.sampleProblems(asked, Date.now(), PAGE * 2))).catch(() => {});
+  }, [asked]);
+  const sample = made !== null;
+  const known = made ? made.ideas : ideas;
+
   // A problem whose idea is gone has nothing to show.
-  const shown = useMemo(() => (problems ?? []).filter((p) => ideas[p.ideaId]), [problems, ideas]);
+  const shown = useMemo(() => (made ? made.problems : (problems ?? [])).filter((p) => known[p.ideaId]), [problems, known, made]);
   const counts = useMemo(() => {
     const c: Record<ProblemStatus, number> = { open: 0, proved: 0, refuted: 0 };
     for (const p of shown) c[p.status]++;
     return c;
   }, [shown]);
-  const fields = useMemo(() => FIELDS.filter((f) => shown.some((p) => ideas[p.ideaId].field === f)), [shown, ideas]);
-  const list = shown.filter((p) => (status === null || p.status === status) && (field === null || ideas[p.ideaId].field === field)).sort((a, b) => Number(b.status === "open") - Number(a.status === "open") || b.no - a.no);
+  const openCount = made ? made.open : counts.open;
+  const settledCount = made ? made.settled : counts.proved + counts.refuted;
+  const whole = !made || made.count <= shown.length; // every problem is here (so each can have its own mark, and the filters count them all)
+  const fields = useMemo(() => FIELDS.filter((f) => shown.some((p) => known[p.ideaId].field === f)), [shown, known]);
+  const list = shown.filter((p) => (status === null || p.status === status) && (field === null || known[p.ideaId].field === field)).sort((a, b) => Number(b.status === "open") - Number(a.status === "open") || b.no - a.no);
+  const total = status === null && field === null && made ? made.count : list.length;
+  // A mark on the wall was pressed: show that problem (whatever the filters hid), then go to it.
+  const go = (no: number) => {
+    const all = [...shown].sort((a, b) => Number(b.status === "open") - Number(a.status === "open") || b.no - a.no);
+    setStatus(null);
+    setField(null);
+    setLimit((l) => Math.max(l, all.findIndex((p) => p.no === no) + 1));
+    requestAnimationFrame(() => requestAnimationFrame(() => document.getElementById(`problem-${no}`)?.scrollIntoView({ block: "start" })));
+  };
 
   const changed = useCallback((p: Problem, paper: PublicationSummary | null) => {
     setProblems((all) => (all ?? []).map((x) => (x.no === p.no ? p : x)));
@@ -457,56 +511,81 @@ export default function ProblemsPage() {
   }, []);
 
   return (
-    <main className="flex-1 bg-ink text-paper">
+    <>
       <SiteHeader active="problems" />
-      <section className="mx-auto max-w-[1080px] px-6 pb-24 pt-12 lg:px-12 lg:pt-16">
-        <div>
-          <div className="min-w-0">
-            <h1 className="text-6xl leading-none md:text-8xl">Open problems.</h1>
-            <p className="mt-6 max-w-xl text-[19px] leading-8 text-soft">Stated here, not yet settled.</p>
-          </div>
-          <Picks label="Status" items={STATUSES.map((s) => ({ key: s, label: s, color: PROBLEM_COLORS[s], count: counts[s] }))} active={status} onPick={setStatus} className="mt-8" />
-        </div>
-
-        {problems && me && <Composer onPosed={posed} />}
-        {problems && !me && (
-          <p className={`mt-8 ${HINT}`}>
-            %{" "}
-            <Link href="/sign-in" className="text-accent underline-offset-4 hover:underline">
-              sign in
-            </Link>{" "}
-            to pose one of your own.
+      <main className="flex-1 bg-ink text-paper">
+        <section className="locus-wrap pb-[72px] pt-8 lg:pb-[136px] lg:pt-12">
+          <p className="locus-eyebrow">
+            <span className="normal-case tracking-normal">{"\\problems"}</span>
+            {(sample || problems) && ` · ${openCount.toLocaleString()} open · ${settledCount.toLocaleString()} settled`}
+            {sample && " (sample)"}
           </p>
-        )}
+          <h1 className="locus-head mt-4">open problems.</h1>
+          <p className="locus-copy mt-4">stated here, not yet settled.</p>
 
-        {problems === undefined && !failed && <Waiting className="mt-12">% reading the wall…</Waiting>}
-        {failed && <LoadError what="the problems" onRetry={retry} className="mt-12" />}
-        {problems !== undefined && !failed && shown.length === 0 && (
-          <div className="mt-12">
-            <p className="text-[19px] text-soft">No problems posed yet.</p>
-          </div>
-        )}
+          {problems === undefined && !failed && !sample && <Waiting className="mt-12">% reading the wall…</Waiting>}
+          {failed && !sample && <LoadError what="the problems" onRetry={retry} className="mt-12" />}
+          {(sample || (problems !== undefined && !failed)) && shown.length === 0 && <p className="locus-meta mt-[72px] border-t border-rule pt-6 text-muted">% no problems posed yet.</p>}
 
-        {fields.length > 1 && (
-          <div className="mt-10 flex flex-wrap gap-2 font-mono text-[12.5px]">
-            <button type="button" onClick={() => setField(null)} aria-pressed={field === null} className={`border px-2.5 py-1 transition-colors ${field === null ? "border-accent text-accent" : "border-rule text-muted hover:text-soft"}`}>
-              every field
-            </button>
-            {fields.map((f) => (
-              <button key={f} type="button" onClick={() => setField(field === f ? null : f)} aria-pressed={field === f} className="border px-2.5 py-1 transition-colors" style={field === f ? { color: fieldColor(f), borderColor: fieldColor(f) } : { color: "var(--color-faint)", borderColor: "var(--color-rule)" }}>
-                {f.toLowerCase()}
-              </button>
-            ))}
-          </div>
-        )}
+          {shown.length > 0 && (
+            <>
+              <Wall marks={whole ? [...shown].sort((a, b) => a.no - b.no).map((p) => ({ no: p.no, color: fieldMark(known[p.ideaId].field), settled: p.status !== "open" })) : null} open={openCount} settled={settledCount} onGo={go} />
 
-        <div className="mt-6 flex flex-col gap-5">
-          {list.map((p) => (
-            <ProblemBox key={p.no} problem={p} idea={ideas[p.ideaId]} paper={(p.solvedBy && papers[p.solvedBy]) || null} avatars={avatars} mine={me === p.authorId} onChange={changed} onGone={gone} credence={credences && { values: credences.filter((c) => c.problemNo === p.no).map((c) => c.credence), mine: credences.find((c) => c.problemNo === p.no && c.userId === me)?.credence ?? null, signedIn: !!me, onSet: (value) => say(p.no, value) }} />
-          ))}
-        </div>
-        {shown.length > 0 && list.length === 0 && <p className={`mt-6 ${HINT}`}>% none like that. press it again to see them all.</p>}
-      </section>
+              {/* one status, one field, or all of them */}
+              <div className="sticky top-[var(--bar-h)] z-20 mt-10 border-y border-rule bg-ink">
+                <div className="locus-filter" role="group" aria-label="Which problems">
+                  <button type="button" aria-pressed={status === null && field === null} onClick={() => (setStatus(null), setField(null), setLimit(PAGE))}>
+                    all <span className="tabular-nums text-muted">{shortCount(made ? made.count : shown.length)}</span>
+                  </button>
+                  {whole &&
+                    STATUSES.filter((st) => counts[st] > 0).map((st) => (
+                      <button key={st} type="button" aria-pressed={status === st} onClick={() => (setStatus(status === st ? null : st), setLimit(PAGE))}>
+                        {st} <span className="tabular-nums text-muted">{counts[st]}</span>
+                      </button>
+                    ))}
+                  {whole &&
+                    fields.length > 1 &&
+                    fields.map((f) => (
+                      <button key={f} type="button" aria-pressed={field === f} onClick={() => (setField(field === f ? null : f), setLimit(PAGE))} style={{ color: fieldColor(f) }}>
+                        {f.toLowerCase()}
+                      </button>
+                    ))}
+                </div>
+              </div>
+
+              <div className="border-b border-rule [&>article:first-child]:border-t-0">
+                {list.slice(0, limit).map((p) => (
+                  <ProblemBox key={p.no} problem={p} idea={known[p.ideaId]} paper={(p.solvedBy && papers[p.solvedBy]) || null} avatars={avatars} mine={!sample && me === p.authorId} onChange={changed} onGone={gone} credence={sample ? null : credences && { values: credences.filter((c) => c.problemNo === p.no).map((c) => c.credence), mine: credences.find((c) => c.problemNo === p.no && c.userId === me)?.credence ?? null, signedIn: !!me, onSet: (value: number) => say(p.no, value) }} />
+                ))}
+              </div>
+              {list.length === 0 && <p className="locus-meta mt-6 text-muted">% none like that. press it again to see them all.</p>}
+              {Math.min(limit, list.length) < total && (
+                <p className="locus-meta mt-1 flex min-h-10 flex-wrap items-center gap-x-6 text-muted">
+                  {limit < list.length && (
+                    <button type="button" onClick={() => setLimit(limit + PAGE)} className="locus-arrow">
+                      {Math.min(PAGE, list.length - limit)} more <span aria-hidden="true">↓</span>
+                    </button>
+                  )}
+                  <span>
+                    % {Math.min(limit, list.length).toLocaleString()} of {total.toLocaleString()}
+                    {limit >= list.length && ": the newest"}
+                  </span>
+                </p>
+              )}
+            </>
+          )}
+
+          {problems && me && !sample && <Composer onPosed={posed} />}
+          {problems && !me && !sample && (
+            <p className="locus-meta mt-12 flex flex-wrap items-center gap-x-5 gap-y-2 text-muted">
+              % sign in to pose one of your own.
+              <Link href="/sign-in" className="locus-arrow text-paper">
+                sign in <span className="locus-arr">→</span>
+              </Link>
+            </p>
+          )}
+        </section>
+      </main>
       {ceremony && ideas[ceremony.problem.ideaId] && (
         <Ceremony
           no={ceremony.problem.no}
@@ -518,6 +597,6 @@ export default function ProblemsPage() {
           onClose={() => setCeremony(null)}
         />
       )}
-    </main>
+    </>
   );
 }
