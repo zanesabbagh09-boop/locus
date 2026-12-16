@@ -169,8 +169,8 @@ function Content({ data }: { data: LocusData | null | undefined }) {
     <>
       <SiteHeader active="paper" />
       <main className="flex-1 bg-ink text-paper">
-        {/* the field's name, over its slice of the cloud */}
-        <section aria-label={`${field}: the field`} className="relative h-[56vh] min-h-[420px] overflow-hidden border-b border-rule max-sm:h-[50svh] max-sm:min-h-[380px]">
+        {/* the field's name, over its slice of the cloud (an empty field has no cloud, so the band is short) */}
+        <section aria-label={`${field}: the field`} className={`relative overflow-hidden border-b border-rule ${view && points.length === 0 ? "h-[260px] lg:h-[320px]" : "h-[56vh] min-h-[420px] max-sm:h-[50svh] max-sm:min-h-[380px]"}`}>
           {points.length > 0 && (
             <div className="absolute inset-0">
               <Field

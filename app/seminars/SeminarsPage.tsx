@@ -152,7 +152,14 @@ export default function SeminarsPage() {
                 <span className="normal-case tracking-normal">{"\\upcoming"}</span>
               </h2>
               {coming.length === 0 ? (
-                <p className="locus-meta mt-3 border-t border-rule pt-6 text-muted">% nothing announced. a seminar is announced from a paper&apos;s own page.</p>
+                <p className="locus-meta mt-3 flex flex-wrap items-center gap-x-5 gap-y-2 border-t border-rule pt-6 text-muted">
+                  % nothing announced. a seminar is announced from a paper&apos;s own page.
+                  {!sample && (
+                    <Link href="/" className="locus-arrow text-paper">
+                      find a paper <span className="locus-arr">→</span>
+                    </Link>
+                  )}
+                </p>
               ) : (
                 <>
                   <ol className="mt-3 border-b border-rule">
