@@ -1,14 +1,15 @@
 // A person's own plant levels up as they publish (DESIGN.md, Levels). Everything here is plain arithmetic on counts
 // and dates, with no imports, so it can be tested on its own (lib/locus/levels.test.mjs) and so the level line on a
 // profile costs nothing to load. The plant itself is drawn by lib/locus/build.ts from the Growth worked out here
-// (buildLocus's `grow`), and several plants are set side by side by lib/locus/grove.ts.
+// (buildLocus's `grow`); lib/locus/grove.ts picks the newest hundred for it, and the hundreds before become trees on
+// the horizon (lib/locus/world.ts, lib/locus/scene.ts).
 //
-//   lv 1 \sprout     1 paper        lv 4 \branch     25        lv 7 \grove     a second plant (paper 101 on)
-//   lv 2 \bloom      5              lv 5 \crown      50        lv 8 \forest    a third plant (paper 201 on)
+//   lv 1 \sprout     1 paper        lv 4 \branch     25        lv 7 \grove     the first tree (paper 101 on)
+//   lv 2 \bloom      5              lv 5 \crown      50        lv 8 \forest    a second tree (paper 201 on)
 //   lv 3 \double    10              lv 6 \ascended  100
 //
-// Rebirth: a plant holds 100 papers. At 100 a seed falls off the flower; paper 101 is the first of a second plant,
-// which climbs the same ladder from \sprout; when it holds 100 too, a third begins, and so on.
+// Rebirth: a plant holds 100 papers. At 100 a seed falls off the flower; at paper 101 the old plant becomes the first
+// tree on the horizon and a new plant climbs the same ladder from \sprout; each hundred after that is another tree.
 
 export const PER_PLANT = 100;
 export type Rung = { level: number; key: string; name: string; at: number; what: string };
@@ -20,8 +21,8 @@ export const LADDER: Rung[] = [
   { level: 5, key: "crown", name: "\\crown", at: 50, what: "three whorls, a gold aura and a power circle" },
   { level: 6, key: "ascended", name: "\\ascended", at: 100, what: "every color, and rings in orbit" },
 ];
-export const GROVE: Rung = { level: 7, key: "grove", name: "\\grove", at: PER_PLANT + 1, what: "a second plant, grown from the first one's seed" };
-export const FOREST: Rung = { level: 8, key: "forest", name: "\\forest", at: 2 * PER_PLANT + 1, what: "a third plant, and more after it" };
+export const GROVE: Rung = { level: 7, key: "grove", name: "\\grove", at: PER_PLANT + 1, what: "the first plant becomes a tree, and a new one grows from its seed" };
+export const FOREST: Rung = { level: 8, key: "forest", name: "\\forest", at: 2 * PER_PLANT + 1, what: "a second tree on the horizon, and one more every hundred papers" };
 export const SEED: Rung = { level: 0, key: "seed", name: "\\seed", at: 0, what: "nothing published yet" };
 
 // How many papers each plant holds, oldest first: 150 → [100, 50]; 250 → [100, 100, 50]; 0 → [].
@@ -45,7 +46,7 @@ export type Standing = {
   rung: Rung; // the person's level (7 and 8 count plants)
   newest: Rung; // the rung of their newest plant
   next: { rung: Rung; have: number; need: number } | null; // the next level; null at \forest
-  onPlant: { n: number; have: number } | null; // at \forest, the newest plant's progress instead
+  onPlant: { n: number; have: number } | null; // at \forest, the newest plant's progress to its hundred (its tree) instead
 };
 export function standingOf(papers: number): Standing {
   const plants = plantsOf(papers);

@@ -4,6 +4,7 @@ import { useRef, type ReactNode } from "react";
 import LocusMark from "@/components/LocusMark";
 import { Demo, usePlayer, useToday, type Beat } from "@/components/about/Player";
 import Rose from "@/components/Rose";
+import { countWords } from "@/lib/tex/words";
 
 // The about page's first demo: the editor and its pdf, side by side, playing a short script.
 // Someone types; a second after they stop, the page is typeset. A typo leaves the last good pdf up,
@@ -266,20 +267,6 @@ function highlight(src: string): Seg[] {
     else push(i + 1, C.plain);
   }
   return segs;
-}
-
-// Words in the paper's body, counted the way the editor's status bar counts them.
-function countWords(source: string) {
-  const start = source.indexOf("\\begin{document}");
-  const end = source.lastIndexOf("\\end{document}");
-  const body = source.slice(Math.max(0, start), end >= 0 ? end : undefined);
-  const text = body
-    .replace(/%.*$/gm, " ")
-    .replace(/\$\$[\s\S]*?\$\$|\\\[[\s\S]*?\\\]|\$[^$]*\$/g, " x ")
-    .replace(/\\(?:begin|end)\{[^}]*\}/g, " ")
-    .replace(/\\[a-zA-Z@]+\*?/g, " ")
-    .replace(/[{}[\]\\&~^_]/g, " ");
-  return (text.match(/[A-Za-zÀ-ÿ0-9][A-Za-zÀ-ÿ0-9'’-]*/g) ?? []).length;
 }
 
 // The text cursor: solid while typing, blinking when idle (like the real editor's).

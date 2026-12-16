@@ -16,19 +16,25 @@ import { texToPlain } from "@/lib/tex/plain";
 import { useFieldColors } from "@/lib/fieldColors";
 import type { LocusData } from "@/lib/locus/data";
 import { buildGrove, DEMO_ID, demoPerson } from "@/lib/locus/grove";
-import { MOODS, standingOf, streakOf, type Mood } from "@/lib/locus/levels";
+import { MOODS, standingOf, type Mood } from "@/lib/locus/levels";
+import { sceneOf, type Stage, type WorldExtras } from "@/lib/locus/scene";
+import { loadExtras } from "@/lib/locus/extras";
 import { sharePicture } from "@/lib/locus/sharePicture";
-import { contributions, dayKey, loadActivity } from "@/lib/profile/activity";
+import { seedOf } from "@/lib/profile/crest";
 
-// \locus: one locus, your own. Your plant at your level (lib/locus/grove.ts, lib/locus/levels.ts), grown from what
-// you've made. ?who=<id> shows someone else's. Signed out: a sample one growing, and a line to sign in and plant yours.
-// The first time you see your own after it has gone up a level, it flares and offers a picture (\share). \grow plays it
-// back from the first thing made to today. Just published (?at=paper:<id>&born=<draft>, from the editor): sparks
-// climb the stem to the new paper.
-// In development, ?demo=<papers> shows a made-up person at that many papers and ?mood=dormant|new|streak|trending one mood.
+// \locus: one locus, your own. Your plant at your level in the middle (lib/locus/grove.ts, lib/locus/levels.ts), and
+// round it a world that grows as you write, publish and share (lib/locus/world.ts, drawn by lib/locus/scene.ts), with a
+// readout of what grows what. ?who=<id> shows someone else's. Signed out: a sample one growing, and a line to sign in
+// and plant yours. The first time you see your own after it has gone up a level, it flares. \grow plays it back from
+// the first draft to today; \share makes a picture of it. Just published (?at=paper:<id>&born=<draft>, from the
+// editor): sparks climb the stem to the new paper.
+// In development, ?demo=<papers> (0 on) shows a made-up person at that many papers, &world=none|some|lots their world,
+// and ?mood=dormant|new|streak|trending one mood. All of it is made in memory: nothing is read or written.
 
 const clock = () => Date.now();
 const SAMPLE = 40; // the signed-out sample's papers
+const NO_EXTRAS: WorldExtras = { followers: 0, streak: 0, days: [] };
+const STAGES: Stage[] = ["none", "some", "lots"];
 const SAMPLE_AT = Date.UTC(2026, 10, 30, 12); // its "now": fixed, so it's the same plant every visit
 const GROW_FOR = 24; // seconds, \grow from the first thing to today
 const PANEL = "border border-rule bg-ink";
@@ -44,10 +50,11 @@ export default function LocusPage({ snapshot }: { snapshot: LocusData | null }) 
   const address = useSearchParams();
   const asked = address.get("who");
   const moodAsked = process.env.NODE_ENV !== "production" ? address.get("mood") : null;
+  const worldAsked = process.env.NODE_ENV !== "production" ? (address.get("world") as Stage | null) : null;
   const [loaded, setLoaded] = useState<{ data: LocusData; at: number; phone: boolean; demo?: number } | null>(null);
   const [failed, setFailed] = useState(false);
   const [me, setMe] = useState<string | null | undefined>(undefined); // (undefined: not known yet)
-  const [streak, setStreak] = useState(0);
+  const [extras, setExtras] = useState<WorldExtras | null>(null); // (null: not read yet)
   const [settled, setSettled] = useState(false); // the flare of a new level is over
   const [sharing, setSharing] = useState<"busy" | "done" | null>(null);
   const [selected, setSelected] = useState<number | null>(null);
@@ -67,12 +74,16 @@ export default function LocusPage({ snapshot }: { snapshot: LocusData | null }) 
     const phone = window.innerWidth < 720; // a phone draws half the points
     // ?demo=<papers>, in development only: a made-up person, made in memory, never read from or written to the
     // database. (In a production build NODE_ENV is fixed at "production", so this branch is left out.)
-    const wanted = process.env.NODE_ENV !== "production" ? Number(new URLSearchParams(window.location.search).get("demo")) : 0;
+    const raw = process.env.NODE_ENV !== "production" ? new URLSearchParams(window.location.search).get("demo") : null;
+    const wanted = raw === null || raw === "" ? NaN : Number(raw);
     const frame = requestAnimationFrame(() => {
       if (cancelled) return;
-      if (process.env.NODE_ENV !== "production" && wanted > 0) {
+      if (process.env.NODE_ENV !== "production" && wanted >= 0) {
         const at = clock();
-        return setLoaded({ data: demoPerson(wanted, at), at, phone, demo: Math.max(1, Math.min(400, Math.round(wanted))) });
+        const papers = Math.min(400, Math.round(wanted));
+        const made = demoPerson(Math.max(1, papers), at);
+        // (0: the same made-up person before their first paper)
+        return setLoaded({ data: papers > 0 ? made : { ...made, papers: made.papers.filter((p) => p.authorId !== DEMO_ID) }, at, phone, demo: papers });
       }
       // the site as the server keeps it (lib/locus/server.ts); a fresh one (router.refresh()) replaces it
       if (!snapshot) return setFailed(true);
@@ -85,11 +96,12 @@ export default function LocusPage({ snapshot }: { snapshot: LocusData | null }) 
     };
   }, [snapshot]);
   const demo = process.env.NODE_ENV !== "production" ? (loaded?.demo ?? null) : null;
+  const isDemo = demo !== null;
 
   // Whose it is: a demo's, someone asked for, or mine. Nobody (signed out, nobody asked): the sample.
-  const person = demo ? DEMO_ID : (asked ?? me ?? null);
-  const sample = !demo && !asked && me === null;
-  const own = demo ? true : !!person && person === me;
+  const person = isDemo ? DEMO_ID : (asked ?? me ?? null);
+  const sample = !isDemo && !asked && me === null;
+  const own = isDemo ? true : !!person && person === me;
   const theirs = !!person && !own && !sample;
   const sampleData = useMemo(() => (sample ? demoPerson(SAMPLE, SAMPLE_AT) : null), [sample]);
   const data = sample ? sampleData : (loaded?.data ?? null);
@@ -98,16 +110,23 @@ export default function LocusPage({ snapshot }: { snapshot: LocusData | null }) 
   const papers = useMemo(() => (data && who ? data.papers.filter((p) => p.authorId === who).sort((a, b) => b.publishedAt - a.publishedAt) : []), [data, who]);
   const name = sample ? "a sample" : (papers[0]?.authorName ?? "");
 
+  // The world's counts that aren't in the snapshot (lib/locus/extras.ts: read only). The plant waits for them (its
+  // stem thickens with a streak), but not for long.
+  const stage: Stage | null = sample ? "some" : isDemo ? (STAGES.includes(worldAsked as Stage) ? (worldAsked as Stage) : "some") : null;
   useEffect(() => {
-    if (!person || person !== me || demo) return;
+    if (!person || stage || me === undefined) return;
     let cancelled = false;
-    loadActivity(person, true, clock())
-      .then((a) => !cancelled && setStreak(streakOf(new Set([...a.days].filter(([, d]) => contributions(d) > 0 || d.drafting).map(([k]) => k)), clock(), dayKey)))
-      .catch(() => {});
+    const late = window.setTimeout(() => !cancelled && setExtras((was) => was ?? NO_EXTRAS), 2500);
+    loadExtras(person, person === me, clock())
+      .then((x) => !cancelled && setExtras(x))
+      .catch(() => !cancelled && setExtras(NO_EXTRAS));
     return () => {
       cancelled = true;
+      window.clearTimeout(late);
     };
-  }, [person, me, demo]);
+  }, [person, me, stage]);
+  const ready = !!stage || extras !== null;
+  const streak = stage ? (stage === "lots" ? 30 : stage === "some" ? 5 : 0) : (extras?.streak ?? 0);
 
   // A new level since they last looked (kept in this browser, under the key their profile's plant uses too).
   const levelOf = papers.length ? standingOf(papers.length).rung.level : 0;
@@ -121,12 +140,18 @@ export default function LocusPage({ snapshot }: { snapshot: LocusData | null }) 
     }
   }, [levelOf, own, sample, seenKey]);
   const flaring = !levelUp ? null : settled ? "done" : "pending";
-  const mood: Mood | "none" | null = MOODS.includes(moodAsked as Mood) ? (moodAsked as Mood) : demo || sample ? "none" : null;
+  const mood: Mood | "none" | null = MOODS.includes(moodAsked as Mood) ? (moodAsked as Mood) : isDemo || sample ? "none" : null;
+  const phone = loaded?.phone ?? false;
   const grove = useMemo(
-    () => (data && who ? buildGrove({ data, who, now: at, streak: demo ? (mood === "streak" ? 9 : 0) : streak, mood, phone: loaded?.phone ?? false, burst: levelUp }) : null),
-    [data, who, at, demo, streak, mood, loaded?.phone, levelUp, hues], // eslint-disable-line react-hooks/exhaustive-deps
+    () => (data && who && ready ? buildGrove({ data, who, now: at, streak: isDemo && mood === "streak" ? 9 : streak, mood, phone, burst: levelUp }) : null),
+    [data, who, ready, at, isDemo, streak, mood, phone, levelUp, hues], // eslint-disable-line react-hooks/exhaustive-deps
   );
-  const model = grove?.model ?? null;
+  const scene = useMemo(
+    () => (data && who && ready ? sceneOf({ data, who, grove, extras: extras ?? NO_EXTRAS, now: at, seed: seedOf(who), phone, theirs, stage }) : null),
+    [data, who, ready, grove, extras, at, phone, theirs, stage],
+  );
+  const model = scene?.model ?? null;
+  const world = scene?.world ?? null;
   const state = useMemo(() => new Float32Array(model?.count ?? 0).fill(1), [model]);
   useEffect(() => {
     if (flaring !== "pending" || !grove) return;
@@ -141,18 +166,9 @@ export default function LocusPage({ snapshot }: { snapshot: LocusData | null }) 
     };
   }, [flaring, grove, seenKey, levelOf]);
 
-  // Where the plant is seen from: from how high and deep it goes, leaving out the few points furthest off.
-  const home = useMemo(() => {
-    if (!grove) return null;
-    const { pos, count } = grove.model;
-    const ys: number[] = [];
-    for (let i = 0; i < count; i += 3) ys.push(pos.plant[i * 3 + 1]);
-    ys.sort((a, b) => a - b);
-    const low = ys[Math.floor(ys.length * 0.02)] ?? -1;
-    const high = (ys[ys.length - 1 - Math.floor(ys.length * 0.0005)] ?? 1) + (grove.moods.trending ? 1.6 : 0); // (room for the plume)
-    const lower = loaded?.phone ? (high - low) * 0.12 : 0; // (on a narrow screen the words above take the top)
-    return { target: [0, (low + high) / 2 + 0.1 + lower, 0] as [number, number, number], dist: Math.max(4, (2.4 * (high - low)) / 2 / 0.66), pitch: 0.14 };
-  }, [grove, loaded?.phone]);
+  // Where it's seen from (lib/locus/scene.ts: the plant in the middle, room round it); on a narrow screen a little
+  // lower, as the words above take the top.
+  const home = useMemo(() => (scene ? { ...scene.home, target: [scene.home.target[0], scene.home.target[1] + (phone ? 0.25 : 0), scene.home.target[2]] as [number, number, number] } : null), [scene, phone]);
 
   const heading = sample ? "a locus, growing." : theirs ? (name ? `${name}'s locus.` : "their locus.") : "my locus.";
   useEffect(() => {
@@ -246,6 +262,7 @@ export default function LocusPage({ snapshot }: { snapshot: LocusData | null }) 
   };
 
   const picked = model && selected !== null ? model.entities[selected] : null;
+  const picture = `${heading.replace(/\.$/, "")}${grove ? `: ${grove.standing.rung.name.slice(1)}, level ${grove.standing.rung.level}` : ""}${world ? `. ${world.elements.filter((e) => e.count > 0).map((e) => e.line.slice(1)).join("; ")}` : ""}`;
   const span: [number, number] = model ? model.span : [0, 1];
   const dayShown = span[0] + (span[1] - span[0]) * now;
   const waiting = !sample && (me === undefined || (!loaded && !failed));
@@ -254,15 +271,17 @@ export default function LocusPage({ snapshot }: { snapshot: LocusData | null }) 
     <>
       <SiteHeader active="locus" />
       <main className="bg-ink text-paper">
+        <div className="relative">
         <section aria-label={heading.replace(/\.$/, "")} className="relative h-[calc(100dvh-var(--bar-h))] min-h-[520px] overflow-hidden">
           {model && home && (
-            <LocusMap ref={map} model={model} layout="plant" home={home} colors={model.base} state={state} now={now} turning speed={0.7} labels={false} selected={selected} focus={focus} onPick={(i) => pick(i)} label={`${heading.replace(/\.$/, "")}: ${grove?.standing.rung.name} · lv ${grove?.standing.rung.level}`} />
+            // (it doesn't turn by itself: the sun stays over the horizon. Drag to look round.)
+            <LocusMap ref={map} model={model} layout="plant" home={home} colors={model.base} state={state} now={now} turning={false} speed={0.7} labels={false} selected={selected} focus={focus} onPick={(i) => pick(i)} label={picture} />
           )}
-          {!model && (
-            <div className="absolute inset-0 flex items-center justify-center px-6 text-center">
+          {(!model || !grove) && (
+            <div className={`absolute inset-x-0 flex justify-center px-6 text-center ${model ? "bottom-[38%]" : "inset-y-0 items-center"}`}>
               {failed ? (
                 <LoadError what="the locus" onRetry={() => (setFailed(false), router.refresh())} className="mx-6 max-w-md" />
-              ) : waiting ? (
+              ) : waiting || !ready ? (
                 <Waiting>% growing it…</Waiting>
               ) : (
                 <p className="locus-meta text-soft">% nothing published yet: {theirs ? "their" : "your"} first paper plants the seed.</p>
@@ -274,10 +293,10 @@ export default function LocusPage({ snapshot }: { snapshot: LocusData | null }) 
           <div className="pointer-events-none absolute left-4 top-4 max-w-[min(320px,calc(100%-2rem))] sm:left-6 sm:top-5">
             <p className="locus-eyebrow">
               <span className="normal-case tracking-normal">{"\\locus"}</span>
-              {demo !== null && " (sample)"}
+              {isDemo && " (sample)"}
             </p>
             <h1 className="locus-title mt-2 max-sm:max-w-[240px]">{heading}</h1>
-            {papers.length > 0 && <LevelLine papers={papers.length} fields={demo || sample ? [] : papers.map((p) => p.field)} className="pointer-events-auto mt-3" />}
+            {papers.length > 0 && <LevelLine papers={papers.length} fields={isDemo || sample ? [] : papers.map((p) => p.field)} className="pointer-events-auto mt-3" />}
             {sample && (
               <p className="locus-meta pointer-events-auto mt-3 text-soft">
                 % a sample, {SAMPLE} papers.{" "}
@@ -286,7 +305,8 @@ export default function LocusPage({ snapshot }: { snapshot: LocusData | null }) 
                 </Link>
               </p>
             )}
-            {demo !== null && <p className="locus-meta mt-2 text-muted max-sm:hidden">% {demo} made-up papers, kept in memory and never saved.</p>}
+            {isDemo && <p className="locus-meta mt-2 text-muted max-sm:hidden">% {demo} made-up papers, a world of {stage}, kept in memory and never saved.</p>}
+            {world?.dormant && <p className="locus-meta mt-2 text-muted">% dormant: overcast and still until {theirs ? "they write" : "you write"} again. nothing is lost.</p>}
           </div>
 
           {/* just published */}
@@ -322,7 +342,7 @@ export default function LocusPage({ snapshot }: { snapshot: LocusData | null }) 
 
           {/* what's picked */}
           {picked && (
-            <aside aria-label="What's picked" className={`${PANEL} absolute bottom-[5.6rem] left-3 right-3 max-h-[42vh] overflow-y-auto px-4 py-3.5 sm:bottom-auto sm:left-auto sm:right-5 sm:top-[calc(50%-7rem)] sm:w-[300px]`}>
+            <aside aria-label="What's picked" className={`${PANEL} absolute bottom-[5.6rem] left-3 right-3 max-h-[42vh] overflow-y-auto px-4 py-3.5 sm:bottom-auto sm:left-auto sm:right-5 sm:top-5 sm:w-[300px]`}>
               <p className="flex items-center justify-between gap-3 font-mono text-[11px]">
                 <span className="text-muted">
                   {picked.kind}
@@ -364,14 +384,35 @@ export default function LocusPage({ snapshot }: { snapshot: LocusData | null }) 
           )}
         </section>
 
+        {/* what grows what: everything earned, as plain text, and how to grow more. Over the scene on a big screen,
+            under it on a small one. */}
+        {world && (
+          <section aria-labelledby="grows" className="border-t border-rule px-4 py-6 sm:px-6 lg:absolute lg:bottom-5 lg:right-5 lg:w-[380px] lg:border lg:bg-ink lg:px-4 lg:py-3">
+            <h2 id="grows" className="locus-eyebrow">
+              what grows {theirs ? "their" : sample ? "a" : "your"} locus
+            </h2>
+            <ul className="mt-2">
+              {world.elements.map((e) => {
+                const [cmd, ...rest] = e.line.split(" ");
+                return (
+                  <li key={e.key} className="font-mono text-[11.5px] leading-[1.7] text-soft">
+                    <span className={e.count > 0 ? "text-paper" : "text-muted"}>{cmd}</span> {rest.join(" ")}
+                  </li>
+                );
+              })}
+            </ul>
+          </section>
+        )}
+        </div>
+
         {/* every point is also a link: what's on this plant, as plain text */}
         {papers.length > 0 && (
           <section aria-labelledby="on-it" className="locus-wrap border-t border-rule py-10">
             <h2 id="on-it" className="locus-eyebrow">
-              on this plant
+              {papers.length > 100 ? "on this locus: the plant and its trees" : "on this plant"}
             </h2>
             <ul className="mt-4 flex flex-col">
-              {papers.slice(0, 200).map((p) => (
+              {papers.slice(0, 400).map((p) => (
                 <li key={p.id} className="border-b border-rule">
                   {sample ? (
                     <span className="flex min-h-10 items-center gap-3 font-mono text-[12.5px] text-soft">

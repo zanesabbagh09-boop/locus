@@ -6,9 +6,9 @@ import Rose from "@/components/Rose";
 import { useCalm } from "@/components/about/Player";
 import { rungOf } from "@/lib/locus/levels";
 
-// The about page's locus, growing: one made-up person's plant on a made-up site (lib/locus/demo.ts: sampleLocus, the
-// same every visit, made in the browser; nothing is read from the database), the same plant as \locus draws. Their
-// papers come in date order and it passes each level on the way to 100. It plays once, about ten seconds, the first
+// The about page's locus, growing: one made-up person's plant and the world round it (made in the browser, the same
+// every visit; nothing is read from the database), the same scene as \locus draws, smaller. Their papers come in date
+// order and it passes each level on the way to 100, the sun rising and the meadow filling in as it goes. It plays once, about ten seconds, the first
 // time it's on screen; anyone who prefers less motion gets the whole 100 at once, and the scrubber still works.
 //
 // This file is all the page loads up front. The sample and the plant's code load when the viewer is near the screen.

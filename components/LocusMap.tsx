@@ -38,7 +38,7 @@ attribute vec3 aFrom, aTo, aColorFrom, aColorTo;
 attribute vec3 aLookFrom, aLookTo; // size, alpha, born (in the arrangement it's leaving, and the one it's going to)
 attribute float aState;
 attribute vec2 aAux; // spin, only
-attribute vec4 aMoveFrom, aMoveTo; // how a point moves there (a person's plant: lib/locus/levels.ts; a form: lib/locus/forms/kit.ts); xyz a direction (or a centre), w kind + phase
+attribute vec4 aMoveFrom, aMoveTo; // how a point moves there (a person's plant: lib/locus/levels.ts; the world round it: lib/locus/scene.ts; Discover's field: lib/dots/fieldModel.ts); xyz a direction (or a centre), w kind + phase
 uniform vec2 uYaw, uPitch;
 uniform vec3 uTarget;
 uniform float uDist, uAspect, uFocal, uPoint, uMix, uNow, uSpinFrom, uSpinTo, uPlantFrom, uPlantTo, uGain, uDay, uTime, uFlare, uBurst;
@@ -51,7 +51,9 @@ vec3 round(vec3 p, float a) { float c = cos(a), s = sin(a); return vec3(c * p.x 
 // 3 a burst that only shows in a flare; 4 a ring widening from the centre it carries, in a flare;
 // 5 a ripple going out and fading; 6 a slow fall to the soil; 7 a pulse of light passing along a thread (d.x: how
 // far along it this point is, d.y: how fast); 8 carried off on the wind, fading in and out; 9 swaying; 10 a slow
-// ring going out and fading. swell: how much bigger it's drawn just now.
+// ring going out and fading; 11 flying round a centre (\locus's butterflies, bees and birds: d.x how far out, d.y how
+// much it bobs, d.z how fast and which way; every point of one creature moves alike, so it keeps its shape).
+// swell: how much bigger it's drawn just now.
 float swell;
 vec4 moved(vec3 at, vec4 mv) {
   float kind = floor(mv.w + 0.0005);
@@ -91,8 +93,12 @@ vec4 moved(vec3 at, vec4 mv) {
     return vec4(at + d * e + vec3(0.0, 0.05 * sin(t * 25.0 + phase * 40.0), 0.0), smoothstep(0.0, 0.08, t) * (1.0 - smoothstep(0.7, 1.0, t)));
   }
   if (kind < 9.5) return vec4(at + d * sin(uTime * 0.9 + phase * 6.2832), 1.0);
-  float t = fract(uTime * 0.14 + phase);
-  return vec4(at + d * t, (1.0 - t) * smoothstep(0.0, 0.06, t));
+  if (kind < 10.5) {
+    float t = fract(uTime * 0.14 + phase);
+    return vec4(at + d * t, (1.0 - t) * smoothstep(0.0, 0.06, t));
+  }
+  float a = uTime * d.z + phase * 6.2832;
+  return vec4(at + vec3(d.x * cos(a), d.y * sin(a * 2.3 + phase * 7.0), d.x * sin(a)), 1.0);
 }
 void main() {
   float seed = fract(sin(dot(aFrom.xy + aTo.zx, vec2(12.9898, 78.233))) * 43758.5453);

@@ -49,7 +49,7 @@ export default function LevelLine({ papers, fields, className = "" }: { papers: 
           <div className="h-px bg-paper" style={{ width: `${share * 100}%` }} />
         </div>
         <p className="mt-1 text-[11.5px] tabular-nums text-muted">
-          {next ? `${have} / ${need} to ${next.rung.name}` : onPlant ? `plant ${onPlant.n}: ${have} / 100` : ""}
+          {next ? `${have} / ${need} to ${next.rung.name}` : onPlant ? `${have} / 100 to the next tree` : ""}
         </p>
       </div>
       {open && (

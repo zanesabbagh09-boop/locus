@@ -1,13 +1,14 @@
-import { buildLocus, PLACES, type Entity, type LocusModel, type V3 } from "./build";
+import { buildLocus, type LocusModel } from "./build";
 import { shareOf, type LocusData } from "./data";
+import type { PublicationSummary } from "@/lib/publications";
 import { sampleLocus } from "./demo";
 import { evolutionOf, growthOf, moodsOf, PER_PLANT, standingOf, type Evolution, type Mood, type Moods, type Standing } from "./levels";
 import { seedOf } from "@/lib/profile/crest";
 import { postKey } from "@/lib/social/endorse";
 
-// A person's own locus: their plant at their level (lib/locus/levels.ts), built by the site's plant builder with
-// `grow` (lib/locus/build.ts). Past 100 papers it's a grove: each plant holds 100, the next grows from the last
-// one's seed, and they stand side by side with their roots tangled, the older ones smaller so all of them fit.
+// A person's own plant: at their level (lib/locus/levels.ts), built by the plant builder with `grow`
+// (lib/locus/build.ts). A plant holds 100 papers: past 100 the one in the middle holds the newest hundred, and each
+// full hundred before it is a tree on the horizon (`older`, drawn by lib/locus/scene.ts with the rest of the world).
 // Seeded from the person's id, so their plant is the same on every visit until something changes.
 
 export type GroveInput = {
@@ -20,7 +21,7 @@ export type GroveInput = {
   phone?: boolean;
   burst?: boolean; // the level-up flare's sparks
 };
-export type Grove = { model: LocusModel; standing: Standing; evolution: Evolution | null; moods: Moods };
+export type Grove = { model: LocusModel; standing: Standing; evolution: Evolution | null; moods: Moods; older: PublicationSummary[][] }; // older: each full hundred before the newest, oldest first
 
 const NONE: Moods = { dormant: false, fresh: null, streak: false, trending: null };
 
@@ -41,114 +42,38 @@ export function buildGrove(input: GroveInput): Grove | null {
       : moodsOf({ now, lastWrote, streak: input.streak, papers: papers.map((p) => ({ id: p.id, publishedAt: p.publishedAt, upvotes: data.upvotes?.[postKey("paper", p.id)] ?? Math.max(0, data.votes[postKey("paper", p.id)] ?? 0) })) }, input.mood || null);
   const evolution = evolutionOf(papers.map((p) => p.field));
   const seed = seedOf(who);
-  const many = standing.plants.length;
 
-  const models = standing.plants.map((count, n) => {
-    const newest = n === many - 1;
-    const chunk = papers.slice(n * PER_PLANT, n * PER_PLANT + count);
-    const ids = new Set(chunk.map((p) => p.id));
-    const slugs = new Set(chunk.map((p) => p.slug));
-    const here = builds.filter((i) => ids.has(i.buildsOn as string));
-    const sub: LocusData = {
-      ...share,
-      papers: chunk,
-      ideas: newest ? share.ideas : [], // their ideas are the newest plant's roots
-      problems: newest ? share.problems : [],
-      journals: newest ? share.journals : [],
-      accepted: share.accepted.filter((a) => ids.has(a.paperId)),
-      reports: [], // (thorns are drawn by the level: the reports they wrote, on anyone's paper)
-      notes: share.notes.filter((x) => ids.has(x.paperId)),
-      sittings: newest ? share.sittings : [],
-      cites: Object.fromEntries(Object.entries(share.cites).filter(([slug]) => slugs.has(slug))),
-      lists: newest ? share.lists : [],
-    };
-    const moodsHere: Moods = newest ? moods : { ...NONE, dormant: moods.dormant, fresh: moods.fresh && ids.has(moods.fresh) ? moods.fresh : null, trending: moods.trending && ids.has(moods.trending) ? moods.trending : null };
-    const grow = growthOf({
-      papers: count,
-      builds: here.map((i) => i.field),
-      ideas: newest ? share.ideas.length : 0,
-      reports: newest ? reports : 0,
-      streak: newest ? input.streak : 0,
-      evolution,
-      moods: moodsHere,
-      seed: newest && count === PER_PLANT,
-      burst: newest && input.burst,
-      phone: input.phone,
-    });
-    grow.cap = Math.round(grow.cap / many); // (a grove shares the ceiling)
-    // (an older plant is drawn smaller, so with fewer points)
-    return buildLocus(sub, now, { detail: (input.phone ? 0.45 : 0.7) * (newest ? 1 : 0.6), grow, seed: seed + n * 7919 });
-  });
-  if (models.length === 1) return { model: models[0], standing, evolution, moods };
-  return { model: plantTogether(models), standing, evolution, moods };
-}
-
-// Several plants side by side (oldest on the left), the older ones smaller, close enough that their roots tangle,
-// and the whole grove shrunk to stand where one plant does.
-function plantTogether(models: LocusModel[]): LocusModel {
-  const soil = PLACES.soil;
-  const n = models.length;
-  const scales = models.map((_, k) => 0.62 + (0.38 * (k + 1)) / n);
-  const spread = (m: LocusModel) => {
-    let far = 1;
-    for (let i = 0; i < m.count; i += 7) far = Math.max(far, Math.hypot(m.pos.plant[i * 3], m.pos.plant[i * 3 + 2]));
-    return Math.min(far, 2.8);
+  // The plant in the middle holds the newest hundred (all of them, up to 100). Each full hundred before it stands on
+  // the horizon as a tree (lib/locus/scene.ts): at paper 101 the old plant becomes the first.
+  const n = standing.plants.length - 1;
+  const count = standing.plants[n];
+  const older = Array.from({ length: n }, (_, k) => papers.slice(k * PER_PLANT, (k + 1) * PER_PLANT));
+  const chunk = papers.slice(n * PER_PLANT, n * PER_PLANT + count);
+  const ids = new Set(chunk.map((p) => p.id));
+  const slugs = new Set(chunk.map((p) => p.slug));
+  const here = builds.filter((i) => ids.has(i.buildsOn as string));
+  const sub: LocusData = {
+    ...share,
+    papers: chunk,
+    accepted: share.accepted.filter((a) => ids.has(a.paperId)),
+    reports: [], // (thorns are drawn by the level: the reports they wrote, on anyone's paper)
+    notes: share.notes.filter((x) => ids.has(x.paperId)),
+    cites: Object.fromEntries(Object.entries(share.cites).filter(([slug]) => slugs.has(slug))),
   };
-  const halves = models.map((m, k) => spread(m) * scales[k]);
-  const xs: number[] = [0];
-  for (let k = 1; k < n; k++) xs.push(xs[k - 1] + (halves[k - 1] + halves[k]) * 0.62);
-  const mid = (xs[0] - halves[0] + xs[n - 1] + halves[n - 1]) / 2;
-  const half = (xs[n - 1] + halves[n - 1] - (xs[0] - halves[0])) / 2;
-  const fit = Math.min(1, 2.6 / half);
-
-  const count = models.reduce((a, m) => a + m.count, 0);
-  const pos = new Float32Array(count * 3);
-  const f32 = () => new Float32Array(count);
-  const [size, alpha, born, spin, only] = [f32(), f32(), f32(), f32(), f32()];
-  const owner = new Int32Array(count);
-  const owner2 = new Int32Array(count);
-  const kindOf = new Uint8Array(count);
-  const base = new Float32Array(count * 3);
-  const move = new Float32Array(count * 4);
-  const entities: Entity[] = [];
-  const span: [number, number] = [Math.min(...models.map((m) => m.span[0])), Math.max(...models.map((m) => m.span[1]))];
-  const length = Math.max(1, span[1] - span[0]);
-  const counts = { ...models[n - 1].counts };
-  (Object.keys(counts) as (keyof typeof counts)[]).forEach((key) => (counts[key] = models.reduce((a, m) => a + (m.counts[key] ?? 0), 0)));
-  let at = 0;
-  let labels: LocusModel["labels"]["plant"] = [];
-  models.forEach((m, k) => {
-    const s = scales[k] * fit;
-    const dx = (xs[k] - mid) * fit;
-    const place = (p: ArrayLike<number>, i = 0): V3 => [p[i] * s + dx, (p[i + 1] - soil) * s + soil, p[i + 2] * s];
-    const first = entities.length;
-    for (let i = 0; i < m.count; i++) {
-      const j = at + i;
-      pos.set(place(m.pos.plant, i * 3), j * 3);
-      size[j] = m.size[i] * Math.max(0.55, s);
-      alpha[j] = m.alpha[i];
-      born[j] = (m.span[0] + m.born[i] * (m.span[1] - m.span[0]) - span[0]) / length;
-      spin[j] = m.spin[i];
-      only[j] = m.only[i];
-      owner[j] = m.owner[i] < 0 ? -1 : m.owner[i] + first;
-      owner2[j] = m.owner2[i] < 0 ? -1 : m.owner2[i] + first;
-      kindOf[j] = m.kindOf[i];
-      base.set(m.base.subarray(i * 3, i * 3 + 3), j * 3);
-      if (m.move) {
-        const w = m.move[i * 4 + 3];
-        // (a power circle's points carry the place they widen from, which moves with the plant; the rest a direction)
-        const v = Math.floor(w) === 4 ? place(m.move, i * 4) : [m.move[i * 4] * s, m.move[i * 4 + 1] * s, m.move[i * 4 + 2] * s];
-        move.set([v[0], v[1], v[2], w], j * 4);
-      }
-    }
-    for (const e of m.entities) {
-      const where = place(e.at.plant);
-      entities.push({ ...e, i: e.i + first, links: e.links.map((l) => l + first), at: { plant: where } });
-    }
-    if (k === n - 1) labels = m.labels.plant.map((l) => ({ ...l, at: place(l.at) }));
-    at += m.count;
+  const grow = growthOf({
+    papers: count,
+    builds: here.map((i) => i.field),
+    ideas: share.ideas.length,
+    reports,
+    streak: input.streak,
+    evolution,
+    moods,
+    seed: count === PER_PLANT,
+    burst: input.burst,
+    phone: input.phone,
   });
-  return { ...models[n - 1], entities, count, pos: { plant: pos }, size, alpha, born, spin, only, owner, owner2, kindOf, base, move, span, labels: { plant: labels }, counts };
+  const model = buildLocus(sub, now, { detail: input.phone ? 0.45 : 0.7, grow, seed: seed + n * 7919 });
+  return { model, standing, evolution, moods, older };
 }
 
 // ?demo=<papers> (development only, on a profile and on /locus?view=mine): a made-up person with that many papers
