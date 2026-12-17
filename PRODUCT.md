@@ -37,9 +37,8 @@ The user confirmed all four of these as what locus does that Overleaf, arXiv or 
 - Writers work in the in-browser editor at /create and /documents/[id]: LaTeX source beside a live PDF, plus tabs for graphs, images and design.
 - Without an account, drafts are kept in the browser and imported on sign-up. Sign-in is by Google or an emailed code.
 - Readers arrive through:
-  - Discover: the feed plus a 3D flower map;
+  - Discover: the feed plus a field of dots, one for each paper;
   - paper pages (/p/[slug]);
-  - the \locus map;
   - field, journal, list and profile pages;
   - the weekly gazette;
   - the Atom feed.
@@ -57,12 +56,12 @@ The user confirmed all four of these as what locus does that Overleaf, arXiv or 
   - the design panel;
   - a graphs tool, 2D and 3D, exported to the paper as pgfplots;
   - publishing of papers and short ideas;
-  - Discover and the \locus map.
+  - Discover and \locus, your own plant and the world it grows.
 - **Rooms in the code:**
   - \thebook: upvoted theorems by field;
   - \problems: numbered open problems;
   - journals, lists, seminars and the gazette;
-  - the garden, the library and templates;
+  - the library and templates;
   - profiles, notifications, embeddable paper and theorem cards, and settings with themes.
 - **Technical:**
   - Next.js 16 App Router, React 19, Tailwind 4 and TypeScript, with Monaco, Supabase and pdf.js;

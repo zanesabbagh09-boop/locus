@@ -10,8 +10,8 @@ import { isDay, useTheme } from "@/lib/useTheme";
 // Drag to turn it, scroll or pinch to move in and out, press a point to pick the thing it belongs to.
 // Changing the arrangement moves every point to its new place; the time cursor (`now`) shows only what
 // existed by then. Words on the map, the ring round the picked thing and the name under the pointer are
-// ordinary elements, moved to follow their points each frame. Lines between things (a constellation, a
-// path), sparks that travel up the stem, and the "you are here" ring are drawn on a second, flat canvas.
+// ordinary elements, moved to follow their points each frame. Sparks that travel up the stem are drawn on a
+// second, flat canvas.
 // The same map is used small (`mode`): "embed" turns when dragged but leaves the page's scrolling alone (it zooms
 // only to a pinch, or a scroll with ctrl or ⌘ held, which is what a trackpad's pinch sends), "still" just turns by itself.
 // Besides the plant the model is built as, it takes another arrangement (lib/locus/shape.ts: only the dot kit's Field
@@ -144,14 +144,7 @@ void main() {
   gl_FragColor = vec4(vColor * a, a);
 }`;
 
-// What's drawn over the points, flat.
-export type LocusOverlay = {
-  lines?: { a: number; b: number; color?: string }[]; // lines between things (by their place in model.entities)
-  stops?: number[]; // things to number, in order (a path)
-  here?: number | null; // "you are here": a thing…
-  hereAt?: V3 | null; // …or a place on the plant
-};
-// Where the view should go (the tour): onto a thing, or to a place; how far back, how high.
+// Where the view should go (the dot kit's Field): onto a thing, or to a place; how far back, how high.
 export type LocusPose = { n: number; entity?: number; target?: V3; dist?: number; pitch?: number };
 export type LocusHandle = {
   reset: () => void;
@@ -174,7 +167,6 @@ export default function LocusMap({
   selected,
   focus,
   onPick,
-  overlay,
   pose,
   mode = "full",
   callouts = null,
@@ -187,7 +179,7 @@ export default function LocusMap({
   model: LocusModel;
   layout: Shown;
   shapes?: Partial<Record<FieldForm, FormShape>> | null; // an arrangement besides the plant, once it's worked out (one with no shape yet isn't gone to)
-  home?: Camera | null; // where the plant is seen from, when it isn't the site's (a person's own, which may be a sprout or a grove)
+  home?: Camera | null; // where the plant is seen from, when it isn't the site's (a person's own, at any level)
   colors: Float32Array;
   state: Float32Array; // each point's brightness right now (0: hidden, 1: as built), from the filters and what's picked
   now: number; // 0…1: show what existed by then
@@ -197,7 +189,6 @@ export default function LocusMap({
   selected: number | null;
   focus: { i: number; n: number } | null; // fly to this thing
   onPick: (i: number | null) => void;
-  overlay?: LocusOverlay | null;
   pose?: LocusPose | null;
   mode?: "full" | "embed" | "still" | "field";
   callouts?: LocusCallout[] | null; // a field: points named at the end of a leader line
@@ -219,9 +210,9 @@ export default function LocusMap({
   const [failed, setFailed] = useState(false);
   const [generation, setGeneration] = useState(0); // goes up when the drawing has to be set up again, on a fresh canvas
   const tries = useRef(0);
-  const live = useRef({ layout, now, turning, speed, labels, selected, onPick, overlay, shapes, home, colors, callouts, hot, onHover, keepOut });
+  const live = useRef({ layout, now, turning, speed, labels, selected, onPick, shapes, home, colors, callouts, hot, onHover, keepOut });
   useEffect(() => {
-    live.current = { layout, now, turning, speed, labels, selected, onPick, overlay, shapes, home, colors, callouts, hot, onHover, keepOut };
+    live.current = { layout, now, turning, speed, labels, selected, onPick, shapes, home, colors, callouts, hot, onHover, keepOut };
   });
   // A form's shape, if it has one that fits this model (a built-in arrangement has none: the model holds it).
   const fit = (form: Shown, from: typeof shapes): FormShape | null => {
@@ -682,9 +673,8 @@ export default function LocusMap({
       paint(el.height, size.w / size.h);
       if (!el.dataset.ready) el.dataset.ready = "1";
 
-      // the flat canvas: lines between things, numbered stops, "you are here", sparks
-      const o = now2.overlay;
-      const busy = !!(o?.lines?.length || o?.stops?.length || (o?.here ?? null) !== null || o?.hereAt || sparks.length);
+      // the flat canvas: sparks
+      const busy = sparks.length > 0;
       if (pen && (busy || inked || field)) {
         pen.setTransform(size.dpr, 0, 0, size.dpr, 0, 0);
         pen.clearRect(0, 0, size.w, size.h);
@@ -693,75 +683,7 @@ export default function LocusMap({
         const day = isDay();
         const ink = (color: string) => (day ? dayInk(color) : color);
         const glow = day ? "source-over" : "lighter";
-        const GOLD = day ? "#000000" : "#ffc53d";
         if (busy && m.mix > 0.6) {
-          pen.globalCompositeOperation = glow;
-          pen.lineCap = "round";
-          for (const line of o?.lines ?? []) {
-            if (!model.entities[line.a] || !model.entities[line.b]) continue;
-            const [ax, ay, ad] = project(place(line.a));
-            const [bx, by, bd] = project(place(line.b));
-            if (ad < 0.3 || bd < 0.3) continue;
-            const color = ink(line.color ?? "#ffc53d");
-            pen.strokeStyle = color;
-            pen.shadowColor = color;
-            pen.shadowBlur = 8;
-            pen.globalAlpha = 0.3;
-            pen.lineWidth = 1;
-            pen.setLineDash([]);
-            pen.beginPath();
-            pen.moveTo(ax, ay);
-            pen.lineTo(bx, by);
-            pen.stroke();
-            // (light runs along it)
-            pen.globalAlpha = 0.9;
-            pen.lineWidth = 1.4;
-            pen.setLineDash([2, 11]);
-            pen.lineDashOffset = -clock * 22;
-            pen.beginPath();
-            pen.moveTo(ax, ay);
-            pen.lineTo(bx, by);
-            pen.stroke();
-          }
-          pen.setLineDash([]);
-          pen.shadowBlur = 0;
-          pen.globalAlpha = 1;
-          pen.globalCompositeOperation = "source-over";
-          (o?.stops ?? []).forEach((i, n) => {
-            if (!model.entities[i]) return;
-            const [x, y, depth] = project(place(i));
-            if (depth < 0.3) return;
-            pen.fillStyle = getComputedStyle(pen.canvas).getPropertyValue("--color-ink").trim() || "#000"; // (the page's own background, by theme)
-            pen.strokeStyle = GOLD;
-            pen.lineWidth = 1;
-            pen.beginPath();
-            pen.arc(x, y - 16, 8, 0, Math.PI * 2);
-            pen.fill();
-            pen.stroke();
-            pen.fillStyle = GOLD;
-            pen.font = "10px ui-monospace, monospace";
-            pen.textAlign = "center";
-            pen.textBaseline = "middle";
-            pen.fillText(String(n + 1), x, y - 15.5);
-          });
-          const hereAt = (o?.here ?? null) !== null && model.entities[o?.here as number] ? place(o?.here as number) : (o?.hereAt ?? null);
-          if (hereAt) {
-            const [x, y, depth] = project(hereAt);
-            if (depth > 0.3) {
-              const beat = (clock % 1.8) / 1.8;
-              pen.strokeStyle = GOLD;
-              pen.lineWidth = 1.2;
-              pen.globalAlpha = 1 - beat;
-              pen.beginPath();
-              pen.arc(x, y, 4 + 11 * beat, 0, Math.PI * 2);
-              pen.stroke();
-              pen.globalAlpha = 1;
-              pen.fillStyle = GOLD;
-              pen.beginPath();
-              pen.arc(x, y, 2.6, 0, Math.PI * 2);
-              pen.fill();
-            }
-          }
           pen.globalCompositeOperation = glow;
           for (let i = sparks.length - 1; i >= 0; i--) {
             const spark = sparks[i];
@@ -1013,7 +935,7 @@ export default function LocusMap({
     if (!focus || !model.entities[focus.i]) return;
     Object.assign(cam.current, { follow: focus.i, distTo: Math.min(cam.current.distTo, 3.4) });
   }, [model, focus]);
-  // Take up a pose (the tour): onto a thing or to a place, so far back, so high.
+  // Take up a pose (the dot kit's Field): onto a thing or to a place, so far back, so high.
   useEffect(() => {
     if (!pose) return;
     const c = cam.current;

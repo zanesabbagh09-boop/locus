@@ -76,7 +76,7 @@ export function buildGrove(input: GroveInput): Grove | null {
   return { model, standing, evolution, moods, older };
 }
 
-// ?demo=<papers> (development only, on a profile and on /locus?view=mine): a made-up person with that many papers
+// ?demo=<papers> (development only, on a profile and on /locus): a made-up person with that many papers
 // on a made-up site, so every level can be looked at. Nothing is read from or written to the database.
 export const DEMO_ID = "00000000-0000-4000-8000-00000000d3e0";
 export function demoPerson(papers: number, now: number): LocusData {

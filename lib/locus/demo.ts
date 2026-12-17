@@ -58,8 +58,6 @@ export function demoLocus(papersWanted: number, now: number): LocusData {
 export function sampleLocus(papersWanted: number, now: number): LocusData {
   return madeUp(papersWanted, now);
 }
-// What a view on the about page is handed: the sample, the moment it was made, and how far through its history to show.
-export type LocusSample = { data: LocusData; at: number; until: number };
 
 function madeUp(papersWanted: number, now: number): LocusData {
   const n = Math.max(1, Math.min(DEMO_MAX, Math.round(papersWanted)));

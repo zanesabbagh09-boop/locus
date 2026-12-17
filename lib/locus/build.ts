@@ -635,7 +635,7 @@ export function buildLocus(data: LocusData, now: number, options: BuildOptions =
     months.push({ t: when(Math.max(first, start)), label: short(start), count: entities.filter((e) => e.kind !== "person" && e.date >= start && e.date < cursor.getTime()).length });
   }
 
-  // ---- the form: the plant itself, as faint dust (in the other arrangements it becomes shells and far dust) ----------
+  // ---- the form: the plant itself, as faint dust ----------
   const form = rng(20261207);
   // The emptier the plant, the more its own shape has to carry: the form glows while little has been made, and
   // steps back as the plant fills with what people make.
@@ -643,9 +643,8 @@ export function buildLocus(data: LocusData, now: number, options: BuildOptions =
 
   const some = (n: number) => Math.max(1, Math.round(n * detail));
   const haze = (spread: number): V3 => [gauss(form) * spread, gauss(form) * spread, gauss(form) * spread];
-  // `stay`: it once kept a place in the other arrangements (a shell, a ring, far dust); the rest was the plant's alone.
-  // `spent`: the draws its place there took (two for every point, more for a ring): still drawn, so the dust falls
-  // exactly where it always has.
+  // `stay`: kept in another arrangement (`only` 0). `spent`: draws once spent on arrangements that are gone,
+  // still made so the dust falls exactly where it always has.
   const dust = (plant: V3, o: { color: V3; alpha: number; size?: number; born?: number; stay?: boolean; spent?: number; move?: V4 }) => {
     for (let k = 0, n = 2 + (o.spent ?? 0); k < n; k++) form();
     put(plant, { size: o.size ?? 1, alpha: Math.min(1, o.alpha * gain), born: o.born ?? 0, owner: -1, kind: FORM, color: o.color, only: !o.stay, move: o.move });

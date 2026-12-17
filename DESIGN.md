@@ -425,5 +425,5 @@ A bare 1px `rule` box, transparent, `paper` text at 16px, `muted` placeholder, 1
 - no list or picture that reads every row to draw itself: a count is asked for, a page of rows is shown, and the page says "n of N";
 - no text dimmer than **muted**; **faint** is for marks;
 - no invented papers, counts or activity on a real page. Made-up data lives behind `?demo=N` in development and on /about, labelled "(sample)";
-- no pdf, source or replay buttons on Discover's rows; no net vote score; no "you are here"; no small flowers; no river tab;
+- no pdf, source or replay buttons on Discover's rows; no net vote score; no "you are here"; no small flowers;
 - don't restyle mathematics, and don't touch the editor's blueprint ground or its layout: only its tokens follow this system.
