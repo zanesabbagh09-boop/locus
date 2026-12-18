@@ -70,6 +70,22 @@ export const RULES = {
   petals: { per: 2, most: 30 },
 } as const;
 
+// What grows each thing, in a few words (the readout on /about: "\butterflies = upvotes").
+export const GROWS: Record<ElementKey, string> = {
+  grass: "words you write",
+  sun: "papers, fully up at 50",
+  butterflies: "upvotes",
+  bees: "people building on your work",
+  wildflowers: "followers",
+  trees: "every hundred papers past the first",
+  clouds: "ideas you share",
+  birds: "your papers on reading lists",
+  stream: "days in a row you write",
+  mushrooms: "margin notes you leave",
+  dew: "days you wrote, of the last 30",
+  petals: "upvotes on your ideas",
+};
+
 // So many of a thing, at 1 per `base`, never more than `most`: past it, each stands for more.
 export function tally(n: number, base: number, most: number): { count: number; per: number } {
   const have = Math.max(0, Math.floor(n));

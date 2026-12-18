@@ -390,16 +390,17 @@ export default function AboutPage() {
           demo={<Grow />}
           more={
             <span>
-              your plant passes <span className={CMD}>\sprout</span>, <span className={CMD}>\bloom</span> and on as you publish. press play to watch a sample one
-              grow through a hundred papers, in the order they were published.
+              the plant goes up a level as you publish: <span className={CMD}>\sprout</span> at one paper, <span className={CMD}>\bloom</span> at five, on to{" "}
+              <span className={CMD}>\ascended</span> at a hundred. at paper 101 it becomes a tree on the horizon, and a new one grows from its seed. the
+              sample is made up, in your browser; nothing in it is real.
             </span>
           }
         >
-          every paper you publish is a point of light on your own{" "}
+          every paper you publish grows the plant on your own{" "}
           <Link href="/locus" prefetch={false} className={`${CMD} ${LINK}`}>
             \locus
           </Link>
-          , a plant that grows as you write and publish.
+          , and the rest of what you do grows the world round it. drag the papers and see.
         </Shown>
 
         {/* the rooms */}

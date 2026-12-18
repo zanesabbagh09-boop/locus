@@ -609,8 +609,13 @@ export default function LocusMap({
         if (context.checkFramebufferStatus(context.FRAMEBUFFER) === context.FRAMEBUFFER_COMPLETE) {
           context.viewport(0, 0, w, h);
           const keep = c.dist;
-          // as close as on the screen, counted from where this arrangement fits a picture of this shape
-          c.dist = keep * (Math.max(cameraOf(morph.current.to).dist, (wideOf(morph.current.to) * FOCAL) / (w / h)) / homeOf(morph.current.to).dist);
+          const own = morph.current.to === "plant" ? live.current.home : null;
+          // A person's own locus (its world composed for the screen): as on the screen, stood back as the picture is
+          // narrower, so a tall one still holds the world round the plant. Otherwise as close as on the screen,
+          // counted from where this arrangement fits a picture of this shape.
+          c.dist = own
+            ? keep * Math.pow(Math.min(3, Math.max(1, shape.current.wide / (w / h))), 0.6)
+            : keep * (Math.max(cameraOf(morph.current.to).dist, (wideOf(morph.current.to) * FOCAL) / (w / h)) / homeOf(morph.current.to).dist);
           paint(h, w / h);
           c.dist = keep;
           const raw = new Uint8Array(w * h * 4);
@@ -644,7 +649,7 @@ export default function LocusMap({
     const draw = (time: number) => {
       raf = requestAnimationFrame(draw);
       if (small && ticks++ % 2 === 1 && fingers.size === 0) return; // a small map draws every other frame
-      const dt = Math.min(0.07, (time - before) / 1000);
+      const dt = Math.max(0, Math.min(0.07, (time - before) / 1000)); // (a frame stamped before the loop began counts as none: a negative step would push the view away)
       before = time;
       if (!seen || document.hidden) return;
       clock += dt;

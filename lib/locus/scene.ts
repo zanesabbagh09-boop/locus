@@ -490,7 +490,7 @@ export function buildScene({ grove, facts, world, now, seed, phone = false }: Sc
 }
 
 // The world and its scene in one step, for a page. `stage`: a made-up world (stageFacts, below).
-export function sceneOf(o: { data: LocusData; who: string; grove: Grove | null; extras: WorldExtras; now: number; seed: number; phone?: boolean; theirs?: boolean; stage?: Stage | null }): Scene {
+export function sceneOf(o: { data: LocusData; who: string; grove: Grove | null; extras: WorldExtras; now: number; seed: number; phone?: boolean; theirs?: boolean; stage?: Stage | Partial<WorldInput> | null }): Scene {
   const real = factsOf(o.data, o.who, o.extras, !!o.grove?.moods.dormant, o.now);
   const facts = o.stage ? stageFacts(real, o.stage, o.now) : real;
   return buildScene({ grove: o.grove, facts, world: worldOf(facts.input, o.theirs), now: o.now, seed: o.seed, phone: o.phone });
@@ -498,12 +498,14 @@ export function sceneOf(o: { data: LocusData; who: string; grove: Grove | null; 
 
 // A made-up world (the signed-out sample, the about page, and ?demo=<papers>&world=none|some|lots in development):
 // the counts set for a stage, each spread evenly from the first thing to now so \grow still brings them in order.
-// Nothing is read or written.
+// Nothing is read or written. A stage can also be the counts themselves (the demo on /about, its sliders).
 export type Stage = "none" | "some" | "lots";
-export function stageFacts(facts: SceneFacts, stage: Stage, now: number): SceneFacts {
+export function stageFacts(facts: SceneFacts, stage: Stage | Partial<WorldInput>, now: number): SceneFacts {
   const p = facts.input.papers;
   const counts: Partial<WorldInput> =
-    stage === "lots"
+    typeof stage === "object"
+      ? stage
+      : stage === "lots"
       ? { words: 400_000, drafted: true, upvotes: 2_000, builds: 800, followers: 5_000, ideas: 60, listed: 200, streak: 30, notesLeft: 40, ideaUpvotes: 400, daysWritten: 30 }
       : stage === "some"
         ? { words: 2_000 + p * 1_500, drafted: true, upvotes: p * 3, builds: p, followers: 12 + p, ideas: Math.max(3, Math.round(p / 6)), listed: Math.round(p / 4), streak: 5, notesLeft: 3, ideaUpvotes: 2 * Math.max(3, Math.round(p / 6)), daysWritten: 9 }
