@@ -1,11 +1,12 @@
 import { KINDS, PLACES, seasonOf, type Kind, type LocusModel, type V3 } from "./build";
 import type { LocusData } from "./data";
 import type { Grove } from "./grove";
-import { nextUnlock, worldOf, type ElementKey, type World, type WorldInput } from "./world";
+import { nextUnlock, RULES, worldOf, type ElementKey, type World, type WorldInput } from "./world";
 import { gaussOf, type P3 } from "./solid";
 import { blink, C, clamp, lerp, lit, type Move, type Pen } from "./draw/pen";
 import { PLACE } from "./draw/places";
 import { drawGrass, drawGround, terrainOf } from "./draw/ground";
+import { drawPond } from "./draw/pond";
 import { postKey } from "@/lib/social/endorse";
 
 // \locus: a person's plant in the middle of a world that grows as they write, publish and share (lib/locus/world.ts
@@ -275,7 +276,11 @@ export function buildScene({ grove, facts, world, now, seed, phone = false, fres
     pen.thing("grass", [1.4, SOIL + 0.2, -1.2], 1.4);
     tips = drawGrass(pen, H, { blades: solo ? 90 : world.of.grass.count * 2, reachR: solo ? 0.7 : reachR, reach: world.reach, avoid: keepClear, bornOf: (k) => bornAt("grass", when(facts.events.words, k * facts.input.words, last)) });
   }
-  void tips; void paperDate; void bornAt;
+  void tips; void paperDate;
+
+  // ---- the pond, from a writing streak ------------------------------------------------------------------------------
+  if (world.pond)
+    drawPond(pen, H, SOIL, { flow: world.flow, lilies: world.of.lilies.count, born: bornAt("pond", when(facts.events.days, RULES.pond.fills, last)), lilyBorn: (j) => bornAt("lilies", when(facts.events.listed, j + 1, last)) });
 
   // ---- the sky: black, a few stars; the sun a small ring of points with a faint corona, rising with papers ---------
   pen.group = -1;
@@ -349,10 +354,10 @@ export function buildScene({ grove, facts, world, now, seed, phone = false, fres
   let bounds: SceneBounds = { r: Math.max(10, R * 0.85), y: [SOIL + 0.1, SOIL + 9], dist: [1.2, Math.max(26, 3.2 * wide)] };
   if (solo) {
     // one thing alone (development): framed on its own points, whatever it is
-    const mid: V3 = [0, 0, 0];
-    for (let i = 0; i < w; i++) for (let k = 0; k < 3; k++) mid[k] += pos[i * 3 + k] / Math.max(1, w);
+    const median = (k: number) => Array.from({ length: w }, (_, i) => pos[i * 3 + k]).sort((a, b) => a - b)[w >> 1] ?? 0;
+    const mid: V3 = [median(0), median(1), median(2)];
     const out = Array.from({ length: w }, (_, i) => Math.hypot(pos[i * 3] - mid[0], pos[i * 3 + 1] - mid[1], pos[i * 3 + 2] - mid[2])).sort((a, b) => a - b);
-    const reach = Math.max(0.05, out[Math.floor(out.length * 0.9)] ?? 1);
+    const reach = Math.max(0.05, out[Math.floor(out.length * 0.7)] ?? 1);
     home = solo === "ground" ? { target: [0, SOIL, 0], dist: 16, pitch: -0.3, yaw: YAW, wide: 20 } : { target: mid, dist: reach * 3 + 0.05, pitch: -0.3, yaw: YAW, wide: reach * 2.2 };
     bounds = { r: 200, y: [SOIL - 2, SOIL + 60], dist: [0.2, 400] };
   }
