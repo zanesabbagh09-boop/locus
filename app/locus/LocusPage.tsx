@@ -361,7 +361,7 @@ export default function LocusPage({ snapshot }: { snapshot: LocusData | null }) 
 
           {/* just published */}
           {born && (
-            <p className="locus-meta absolute left-1/2 top-4 flex max-w-[calc(100%-1.5rem)] -translate-x-1/2 flex-wrap items-center gap-x-4 gap-y-1 bg-black/70 px-2 text-soft sm:top-5">
+            <p className="locus-meta absolute left-1/2 flex w-max max-w-[calc(100%-1.5rem)] -translate-x-1/2 flex-wrap items-center gap-x-4 gap-y-1 bg-black/70 px-2 text-soft max-sm:bottom-[5.5rem] sm:top-5">
               <span>
                 <span className="text-paper">∎ published.</span> {bornAt ? "that new light is your paper." : <><Rose label={null} /> finding it…</>}
               </span>
@@ -380,7 +380,7 @@ export default function LocusPage({ snapshot }: { snapshot: LocusData | null }) 
           )}
           {/* a new level, once its flare has settled */}
           {grove && flaring === "done" && sharing !== "done" && !born && (
-            <p className="locus-meta absolute left-1/2 top-4 flex -translate-x-1/2 items-center gap-x-3 whitespace-nowrap px-2 text-paper sm:top-5">
+            <p className="locus-meta absolute left-1/2 flex -translate-x-1/2 items-center gap-x-3 whitespace-nowrap px-2 text-paper max-sm:bottom-[5.5rem] sm:top-5">
               {grove.standing.rung.name} · lv {grove.standing.rung.level}
               <button type="button" onClick={() => setSharing("done")} aria-label="Dismiss" className="px-1 text-muted hover:text-paper">
                 ✕

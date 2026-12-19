@@ -188,7 +188,7 @@ export type WorldView = {
 };
 // Where a world is seen from in a frame this wide (over its height): back far enough for all of `wide` to show.
 function worldHomeOf(home: WorldCamera, aspect: number): Camera & { yaw: number } {
-  return { target: [...home.target], dist: Math.max(home.dist, Math.min(home.dist * 2.2, (home.wide * FOCAL) / aspect)), pitch: home.pitch, yaw: home.yaw };
+  return { target: [...home.target], dist: Math.max(home.dist, Math.min(home.dist * 1.45, (home.wide * FOCAL) / aspect)) /* (a phone: closer in, the plant first) */, pitch: home.pitch, yaw: home.yaw };
 }
 const turnTo = (from: number, to: number) => from + Math.atan2(Math.sin(to - from), Math.cos(to - from)); // the same direction, the short way round
 
@@ -581,7 +581,7 @@ export default function LocusMap({
     const flyTo = (at: V3, r: number) => {
       c.follow = -1;
       c.targetTo = [...at];
-      c.distTo = Math.max(1.6, r * 3.2 + 1.4);
+      c.distTo = Math.max(1.8, r * 3.8 + 2);
       c.pitchTo = Math.min(c.pitchTo, -0.3);
       keepIn(still);
     };
