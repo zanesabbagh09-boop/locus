@@ -214,6 +214,7 @@ export default function LocusMap({
   keepOut = null,
   label,
   world = null,
+  dark = false,
   ref,
 }: {
   model: LocusModel;
@@ -237,9 +238,15 @@ export default function LocusMap({
   keepOut?: [number, number, number, number] | null; // a field: where no name may be put (x0, y0, x1, y1 as parts of the frame: a headline lies there)
   label?: string; // what the picture is, for a screen reader (a plant, unless said)
   world?: WorldView | null; // mode "world": the world round a person's plant
+  dark?: boolean; // light on black whatever the theme (a world is always: DESIGN.md, The Locus World)
   ref?: Ref<LocusHandle>;
 }) {
-  const day = useTheme() === "white"; // (the words on the map; the canvases ask isDay() as they draw)
+  const night = mode === "world" || dark;
+  const day = useTheme() === "white" && !night; // (the words on the map; the canvases ask dayHere() as they draw)
+  const nightRef = useRef(night);
+  useEffect(() => {
+    nightRef.current = night;
+  }, [night]);
   const frame = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
   const flat = useRef<HTMLCanvasElement>(null);
@@ -400,6 +407,7 @@ export default function LocusMap({
     const small = mode === "embed" || mode === "still"; // a small map: every other frame
     const field = mode === "field";
     const worldly = mode === "world";
+    const dayHere = () => !nightRef.current && isDay(); // (the theme, unless the map is light on black)
     let size = { w: 1, h: 1, dpr: 1 };
     const pen = flat.current?.getContext("2d") ?? null;
     const fit = () => {
@@ -745,7 +753,7 @@ export default function LocusMap({
     const paint = (height: number, aspect: number) => {
       const m = morph.current;
       const shown = live.current.now;
-      const day = !worldly && isDay(); // (a world is black in both themes: light on black)
+      const day = dayHere(); // (a world is black in both themes: light on black)
       context.uniform1f(U.uWorld, worldly ? 1 : 0);
       context.uniform1f(U.uHot, hotGroup);
       if (day) context.blendFunc(context.ONE, context.ONE_MINUS_SRC_ALPHA);
@@ -926,7 +934,7 @@ export default function LocusMap({
         pen.clearRect(0, 0, size.w, size.h);
         inked = busy;
         // Day: ink on white, so nothing adds up (source-over), colors are deepened, the markers are black.
-        const day = isDay();
+        const day = dayHere();
         const ink = (color: string) => (day ? dayInk(color) : color);
         const glow = day ? "source-over" : "lighter";
         if (busy && m.mix > 0.6) {
@@ -1001,7 +1009,7 @@ export default function LocusMap({
         const placed: typeof placing = [];
         for (const word of placing) {
           const clear = placed.every((other) => Math.abs(word.x - other.x) > (word.w + other.w) / 2 || Math.abs(word.y - other.y) > 15);
-          word.span.style.opacity = !clear ? "0" : field ? "1" : String(Math.min(1, Math.max(word.small ? 0.3 : isDay() ? 0.85 : 0.6, 1.5 - word.depth / (c.dist + 2)))); // (day: a faded hue on white stops reading)
+          word.span.style.opacity = !clear ? "0" : field ? "1" : String(Math.min(1, Math.max(word.small ? 0.3 : dayHere() ? 0.85 : 0.6, 1.5 - word.depth / (c.dist + 2)))); // (day: a faded hue on white stops reading)
           if (clear) placed.push(word);
         }
       }
@@ -1024,7 +1032,7 @@ export default function LocusMap({
         // first, then the others wherever there's room: not on each other, not on the headline, not off the edge.
         const spans = calls.current?.children;
         if (pen && spans) {
-          const ink = isDay() ? "0,0,0" : "255,255,255";
+          const ink = dayHere() ? "0,0,0" : "255,255,255";
           const out = now2.keepOut;
           const taken: number[][] = [];
           const name = (slot: number, i: number, text: string, strong: boolean) => {
@@ -1263,7 +1271,7 @@ export default function LocusMap({
   }, [model, pose]); // eslint-disable-line react-hooks/exhaustive-deps -- (as above)
 
   return (
-    <div ref={frame} className={`absolute inset-0 overflow-hidden ${mode === "world" ? "bg-black" : "bg-ink"} ${mode === "full" || mode === "world" ? "touch-none" : mode === "embed" || mode === "field" ? "touch-pan-y" : "pointer-events-none"}`}>
+    <div ref={frame} className={`absolute inset-0 overflow-hidden ${night ? "bg-black" : "bg-ink"} ${mode === "full" || mode === "world" ? "touch-none" : mode === "embed" || mode === "field" ? "touch-pan-y" : "pointer-events-none"}`}>
       <canvas
         key={generation}
         ref={canvas}

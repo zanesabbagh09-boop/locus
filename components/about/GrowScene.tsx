@@ -100,7 +100,7 @@ export default function GrowScene({ papers, knobs, onShown }: { papers: number; 
       selected={null}
       focus={null}
       onPick={() => {}}
-      mode="embed"
+      mode="embed" dark
       label={`a sample locus at ${shown.papers} ${shown.papers === 1 ? "paper" : "papers"}`}
     />
   );

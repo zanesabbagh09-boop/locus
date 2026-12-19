@@ -112,7 +112,7 @@ export default function OwnPlant({ who, name, mine, calendar, demo = 0, mood = n
   return (
     <figure className={`relative w-full overflow-hidden bg-ink ${sample ? "" : "border border-rule"} ${big || sample ? "h-full" : "h-[420px] sm:h-[480px]"}`} aria-label={grove ? `${name}'s locus: ${grove.standing.rung.name.slice(1)}, level ${grove.standing.rung.level}` : "a locus, growing"}>
       {!model && <Rose size="page" label="growing the plant" pad={false} className="absolute inset-0 m-auto h-12 w-12 text-accent" />}
-      {model && home && <LocusMap key={model.count} ref={map} model={model} layout="plant" home={home} colors={colors} state={state} now={1} turning={false} speed={0.7} labels={false} selected={null} focus={null} onPick={() => {}} mode="embed" />}
+      {model && home && <LocusMap key={model.count} ref={map} model={model} layout="plant" home={home} colors={colors} state={state} now={1} turning={false} speed={0.7} labels={false} selected={null} focus={null} onPick={() => {}} mode="embed" dark />}
       {earned.length > 0 && (
         <ul className="sr-only">
           {earned.map((line) => (
