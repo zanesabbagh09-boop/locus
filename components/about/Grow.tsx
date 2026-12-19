@@ -23,7 +23,7 @@ const PLAY_FOR = 9_000; // ms of growing, from no papers to 250 (the pauses at t
 const HOLD = 1_000; // ms held at each level, while the plant flares
 const LEVELS = [1, 5, 10, 25, 50, 100, 101, 201]; // where a plant goes up a level (lib/locus/levels.ts)
 const STOPS = [0, ...LEVELS, MOST];
-const ORDER: ElementKey[] = ["grass", "sun", "butterflies", "bees", "wildflowers", "trees", "clouds", "birds", "stream", "mushrooms", "dew", "petals"];
+const ORDER: ElementKey[] = ["grass", "sun", "cottage", "orchard", "trees", "butterflies", "bees", "wildflowers", "birds", "pond", "mushrooms", "dew", "petals"];
 const papersWord = (n: number) => `${n} ${n === 1 ? "paper" : "papers"}`;
 
 function Loading() {
@@ -133,12 +133,13 @@ export default function Grow() {
   const now = (key: ElementKey) => {
     const e = world.of[key];
     if (key === "sun") return world.sun >= 1 ? "up" : world.sun > 0 ? `${Math.round(world.sun * 100)}%` : "down";
-    if (key === "stream") return e.count ? `${inputAt(count, knobs).streak} days` : "dry";
+    if (key === "pond") return e.count ? `${inputAt(count, knobs).streak} days` : "dry";
+    if (key === "cottage") return `${e.count}/${e.most}`;
     return e.count.toLocaleString("en-US");
   };
   // past its most, each one stands for more: ", 1 per 19"
   const per = (key: ElementKey) => {
-    const base = (RULES[key] as { per?: number }).per;
+    const base = (RULES as Record<string, { per?: number }>)[key]?.per;
     const e = world.of[key];
     return base && e.per > base ? `, 1 per ${e.per.toLocaleString("en-US")}` : "";
   };

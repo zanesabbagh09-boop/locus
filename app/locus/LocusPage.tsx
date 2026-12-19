@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import SiteHeader from "@/components/SiteHeader";
 import MathText from "@/components/MathText";
-import LocusMap, { type LocusHandle } from "@/components/LocusMap";
+import LocusMap, { type LocusHandle, type WorldView } from "@/components/LocusMap";
 import LoadError from "@/components/LoadError";
 import LevelLine from "@/components/LevelLine";
 import Rose from "@/components/Rose";
@@ -17,17 +17,21 @@ import { useFieldColors } from "@/lib/fieldColors";
 import type { LocusData } from "@/lib/locus/data";
 import { buildGrove, DEMO_ID, demoPerson } from "@/lib/locus/grove";
 import { MOODS, standingOf, type Mood } from "@/lib/locus/levels";
-import { sceneOf, type Stage, type WorldExtras } from "@/lib/locus/scene";
+import { sceneOf, type SceneAnchor, type Stage, type WorldExtras } from "@/lib/locus/scene";
 import { loadExtras } from "@/lib/locus/extras";
+import { openedSince, type ElementKey } from "@/lib/locus/world";
 import { sharePicture } from "@/lib/locus/sharePicture";
 import { seedOf } from "@/lib/profile/crest";
 
 // \locus: one locus, your own. Your plant at your level in the middle (lib/locus/grove.ts, lib/locus/levels.ts), and
-// round it a world that grows as you write, publish and share (lib/locus/world.ts, drawn by lib/locus/scene.ts), with a
-// readout of what grows what. ?who=<id> shows someone else's. Signed out: a sample one growing, and a line to sign in
-// and plant yours. The first time you see your own after it has gone up a level, it flares. \grow plays it back from
-// the first draft to today; \share makes a picture of it. Just published (?at=paper:<id>&born=<draft>, from the
-// editor): sparks climb the stem to the new paper.
+// round it a world that grows as you write, publish and share (lib/locus/world.ts, drawn in points by
+// lib/locus/scene.ts), black in both themes, moved through in 3D (components/LocusMap.tsx, its world mode). At the
+// edge, a hairline readout of everything grown, its count and what's next: a line flies the view there. ?who=<id>
+// shows someone else's. Signed out: a sample one growing, and a line to sign in and plant yours. Coming back after
+// something has opened (a fence at 5 papers, a meadow at 50 followers), the view flies to it and its points stream in;
+// the first time you see your own after it has gone up a level, it flares. \grow plays it back from the first draft
+// to today; \share makes a picture of it. Just published (?at=paper:<id>&born=<draft>, from the editor): sparks climb
+// the stem to the new paper.
 // In development, ?demo=<papers> (0 on) shows a made-up person at that many papers, &world=none|some|lots their world,
 // and ?mood=dormant|new|streak|trending one mood. All of it is made in memory: nothing is read or written.
 
@@ -37,7 +41,6 @@ const NO_EXTRAS: WorldExtras = { followers: 0, streak: 0, days: [] };
 const STAGES: Stage[] = ["none", "some", "lots"];
 const SAMPLE_AT = Date.UTC(2026, 10, 30, 12); // its "now": fixed, so it's the same plant every visit
 const GROW_FOR = 24; // seconds, \grow from the first thing to today
-const PANEL = "border border-rule bg-ink";
 const QUIET = "text-soft underline-offset-4 hover:text-paper hover:underline";
 const longDate = (ms: number) => new Date(ms).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" }).toLowerCase();
 const plain = (s: string, most = 60) => {
@@ -63,7 +66,10 @@ export default function LocusPage({ snapshot }: { snapshot: LocusData | null }) 
   const [playing, setPlaying] = useState(false);
   const [born, setBorn] = useState<{ id: string; doc: string } | null>(null);
   const map = useRef<LocusHandle>(null);
+  const pace = useRef(GROW_FOR); // seconds from nothing to today, as it plays
   const hues = useFieldColors(); // someone's own field colors: the plant is built again in them
+  const [readout, setReadout] = useState(false); // a phone: the readout opened out from its one line
+  const [news, setNews] = useState<string | null>(null); // "new: a fence and a gate · 5 papers"
 
   useEffect(() => {
     let cancelled = false;
@@ -146,9 +152,22 @@ export default function LocusPage({ snapshot }: { snapshot: LocusData | null }) 
     () => (data && who && ready ? buildGrove({ data, who, now: at, streak: isDemo && mood === "streak" ? 9 : streak, mood, phone, burst: levelUp }) : null),
     [data, who, ready, at, isDemo, streak, mood, phone, levelUp, hues], // eslint-disable-line react-hooks/exhaustive-deps
   );
+  // What has opened since they last looked (kept in this browser): it streams in, and the view flies to it.
+  const seenWorld = `locus-world-seen:${person ?? ""}${demo !== null ? `:${demo}` : ""}`;
+  const followers = stage ? (stage === "lots" ? 5000 : stage === "some" ? 12 + papers.length : 0) : (extras?.followers ?? 0); // (as stageFacts sets them)
+  const openedNow = useMemo(() => {
+    if (!ready || !own || sample) return [];
+    try {
+      const was = JSON.parse(localStorage.getItem(seenWorld) ?? "null") as { papers: number; followers: number } | null;
+      return was ? openedSince(was, { papers: papers.length, followers }) : [];
+    } catch {
+      return [];
+    }
+  }, [ready, own, sample, seenWorld, papers.length, followers]);
+  const fresh = useMemo(() => [...new Set(openedNow.map((u) => u.key))] as ElementKey[], [openedNow]);
   const scene = useMemo(
-    () => (data && who && ready ? sceneOf({ data, who, grove, extras: extras ?? NO_EXTRAS, now: at, seed: seedOf(who), phone, theirs, stage }) : null),
-    [data, who, ready, grove, extras, at, phone, theirs, stage],
+    () => (data && who && ready ? sceneOf({ data, who, grove, extras: extras ?? NO_EXTRAS, now: at, seed: seedOf(who), phone, theirs, stage, fresh }) : null),
+    [data, who, ready, grove, extras, at, phone, theirs, stage, fresh],
   );
   const model = scene?.model ?? null;
   const world = scene?.world ?? null;
@@ -166,9 +185,31 @@ export default function LocusPage({ snapshot }: { snapshot: LocusData | null }) 
     };
   }, [flaring, grove, seenKey, levelOf]);
 
-  // Where it's seen from (lib/locus/scene.ts: the plant in the middle, room round it); on a narrow screen a little
-  // lower, as the words above take the top.
-  const home = useMemo(() => (scene ? { ...scene.home, target: [scene.home.target[0], scene.home.target[1] + (phone ? 0.25 : 0), scene.home.target[2]] as [number, number, number] } : null), [scene, phone]);
+  // The world as the map takes it: where it's first seen from, how far you may go, what's on it, what's next.
+  const view: WorldView | null = useMemo(() => (scene ? { home: scene.home, bounds: scene.bounds, spots: scene.spots, ghosts: scene.ghosts } : null), [scene]);
+  const flyTo = (anchor: SceneAnchor | undefined) => anchor && map.current?.flyTo?.(anchor.at, anchor.r);
+  // What's new: say so, fly there, and let it stream in from the dust. Then remember what they've seen.
+  useEffect(() => {
+    if (!scene || !own || sample) return;
+    const store = () => {
+      try {
+        localStorage.setItem(seenWorld, JSON.stringify({ papers: papers.length, followers }));
+      } catch {}
+    };
+    if (!openedNow.length) return store();
+    const newest = openedNow[openedNow.length - 1];
+    const go = window.setTimeout(() => {
+      setNews(`new: ${newest.what} · ${newest.at} ${newest.unit === "papers" ? (newest.at === 1 ? "paper" : "papers") : "followers"}`);
+      flyTo(scene.anchors[newest.key]);
+      if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+        pace.current = 5 / 0.015; // (the last 1.5% of the way, over five seconds)
+        setNow(0.985);
+        setPlaying(true);
+      }
+      store();
+    }, 900);
+    return () => window.clearTimeout(go);
+  }, [scene]); // eslint-disable-line react-hooks/exhaustive-deps -- (once for each scene: what opened is worked out with it)
 
   const heading = sample ? "a locus, growing." : theirs ? (name ? `${name}'s locus.` : "their locus.") : "my locus.";
   useEffect(() => {
@@ -186,7 +227,7 @@ export default function LocusPage({ snapshot }: { snapshot: LocusData | null }) 
     if (!sample || !model || grew.current) return;
     grew.current = true;
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    const start = requestAnimationFrame(() => (setNow(0), setPlaying(true)));
+    const start = requestAnimationFrame(() => ((pace.current = GROW_FOR), setNow(0), setPlaying(true)));
     return () => cancelAnimationFrame(start);
   }, [sample, model]);
   // \grow: from the first thing made to today.
@@ -198,7 +239,7 @@ export default function LocusPage({ snapshot }: { snapshot: LocusData | null }) 
       const dt = (time - before) / 1000;
       before = time;
       setNow((t) => {
-        const next = Math.min(1, t + dt / GROW_FOR);
+        const next = Math.min(1, t + dt / pace.current);
         if (next >= 1) setPlaying(false);
         return next;
       });
@@ -267,24 +308,32 @@ export default function LocusPage({ snapshot }: { snapshot: LocusData | null }) 
   const dayShown = span[0] + (span[1] - span[0]) * now;
   const waiting = !sample && (me === undefined || (!loaded && !failed));
 
+  // the readout: everything grown, its count, what's next; the plant first
+  const lines = world
+    ? [
+        ...(grove ? [{ key: "plant" as const, name: "\\plant", text: `${grove.standing.rung.name} · lv ${grove.standing.rung.level}`, next: grove.standing.next ? `${grove.standing.next.rung.name} at ${grove.standing.next.need} papers` : null, has: true }] : []),
+        ...world.elements.map((e) => {
+          const [cmd, ...rest] = e.line.split(" ");
+          return { key: e.key, name: cmd, text: rest.join(" "), next: e.next, has: e.count > 0 };
+        }),
+      ]
+    : [];
+  const grown = lines.filter((l) => l.has).length;
+
   return (
     <>
       <SiteHeader active="locus" />
-      <main className="bg-ink text-paper">
-        <div className="relative">
+      <main className="locus-night">
         <section aria-label={heading.replace(/\.$/, "")} className="relative h-[calc(100dvh-var(--bar-h))] min-h-[520px] overflow-hidden">
-          {model && home && (
-            // (it doesn't turn by itself: the sun stays over the horizon. Drag to look round.)
-            <LocusMap ref={map} model={model} layout="plant" home={home} colors={model.base} state={state} now={now} turning={false} speed={0.7} labels={false} selected={selected} focus={focus} onPick={(i) => pick(i)} label={picture} />
-          )}
+          {model && view && <LocusMap ref={map} mode="world" world={view} model={model} layout="plant" colors={model.base} state={state} now={now} turning={false} speed={0.7} labels={false} selected={selected} focus={focus} onPick={(i) => pick(i)} label={picture} />}
           {(!model || !grove) && (
-            <div className={`absolute inset-x-0 flex justify-center px-6 text-center ${model ? "bottom-[38%]" : "inset-y-0 items-center"}`}>
+            <div className={`pointer-events-none absolute inset-x-0 flex justify-center px-6 text-center ${model ? "bottom-[30%]" : "inset-y-0 items-center"}`}>
               {failed ? (
-                <LoadError what="the locus" onRetry={() => (setFailed(false), router.refresh())} className="mx-6 max-w-md" />
+                <LoadError what="the locus" onRetry={() => (setFailed(false), router.refresh())} className="pointer-events-auto mx-6 max-w-md" />
               ) : waiting || !ready ? (
                 <Waiting>% growing it…</Waiting>
               ) : (
-                <p className="locus-meta text-soft">% nothing published yet: {theirs ? "their" : "your"} first paper plants the seed.</p>
+                <p className="locus-meta text-muted">% nothing published yet: {theirs ? "their" : "your"} first paper plants the seed.</p>
               )}
             </div>
           )}
@@ -307,16 +356,17 @@ export default function LocusPage({ snapshot }: { snapshot: LocusData | null }) 
             )}
             {isDemo && <p className="locus-meta mt-2 text-muted max-sm:hidden">% {demo} made-up papers, a world of {stage}, kept in memory and never saved.</p>}
             {world?.dormant && <p className="locus-meta mt-2 text-muted">% dormant: overcast and still until {theirs ? "they write" : "you write"} again. nothing is lost.</p>}
+            {news && <p className="locus-meta locus-fade-fast mt-2 text-paper">{news}</p>}
           </div>
 
           {/* just published */}
           {born && (
-            <p className={`${PANEL} locus-pop absolute left-1/2 top-3 flex max-w-[calc(100%-1.5rem)] -translate-x-1/2 flex-wrap items-center gap-x-4 gap-y-1 px-4 py-2 font-mono text-[12.5px] text-soft sm:top-5`}>
+            <p className="locus-meta absolute left-1/2 top-4 flex max-w-[calc(100%-1.5rem)] -translate-x-1/2 flex-wrap items-center gap-x-4 gap-y-1 bg-black/70 px-2 text-soft sm:top-5">
               <span>
-                <span className="text-accent">∎ published.</span> {bornAt ? "that new light is your paper." : <><Rose label={null} /> finding it…</>}
+                <span className="text-paper">∎ published.</span> {bornAt ? "that new light is your paper." : <><Rose label={null} /> finding it…</>}
               </span>
               {bornAt?.href && (
-                <Link href={bornAt.href} className="text-accent underline-offset-4 hover:underline">
+                <Link href={bornAt.href} className="text-paper underline-offset-4 hover:underline">
                   read it
                 </Link>
               )}
@@ -330,36 +380,34 @@ export default function LocusPage({ snapshot }: { snapshot: LocusData | null }) 
           )}
           {/* a new level, once its flare has settled */}
           {grove && flaring === "done" && sharing !== "done" && !born && (
-            <p className={`${PANEL} locus-pop absolute bottom-[6.6rem] left-1/2 flex max-w-[calc(100%-1.5rem)] -translate-x-1/2 items-center gap-x-4 whitespace-nowrap px-4 py-2 font-mono text-[12.5px] text-soft sm:bottom-auto sm:top-5`}>
-              <span className="text-accent">
-                {grove.standing.rung.name} · lv {grove.standing.rung.level}
-              </span>
+            <p className="locus-meta absolute left-1/2 top-4 flex -translate-x-1/2 items-center gap-x-3 whitespace-nowrap px-2 text-paper sm:top-5">
+              {grove.standing.rung.name} · lv {grove.standing.rung.level}
               <button type="button" onClick={() => setSharing("done")} aria-label="Dismiss" className="px-1 text-muted hover:text-paper">
                 ✕
               </button>
             </p>
           )}
 
-          {/* what's picked */}
+          {/* what's picked: a paper on the plant */}
           {picked && (
-            <aside aria-label="What's picked" className={`${PANEL} absolute bottom-[5.6rem] left-3 right-3 max-h-[42vh] overflow-y-auto px-4 py-3.5 sm:bottom-auto sm:left-auto sm:right-5 sm:top-5 sm:w-[300px]`}>
+            <aside aria-label="What's picked" className="absolute bottom-[6.5rem] left-3 right-3 max-h-[40vh] overflow-y-auto border-l border-rule-strong bg-black/80 py-1 pl-4 pr-2 sm:bottom-auto sm:left-auto sm:right-[340px] sm:top-5 sm:w-[300px]">
               <p className="flex items-center justify-between gap-3 font-mono text-[11px]">
                 <span className="text-muted">
                   {picked.kind}
                   {picked.field && <span style={{ color: fieldColor(picked.field) }}>, {picked.field.toLowerCase()}</span>}
                 </span>
-                <button type="button" onClick={() => pick(null)} aria-label="Let go of it" className="-my-2 -mr-2 grid h-9 w-9 shrink-0 place-items-center font-mono text-[13px] text-muted hover:text-paper">
+                <button type="button" onClick={() => pick(null)} aria-label="Let go of it" className="-my-2 grid h-9 w-9 shrink-0 place-items-center font-mono text-[13px] text-muted hover:text-paper">
                   ✕
                 </button>
               </p>
-              <p className="mt-2 line-clamp-5 text-[18px] font-bold leading-[1.2] tracking-[-0.02em] text-paper [overflow-wrap:anywhere]">
+              <p className="mt-1 line-clamp-5 text-[17px] font-bold leading-[1.2] tracking-[-0.02em] text-paper [overflow-wrap:anywhere]">
                 <MathText inline text={picked.title} />
               </p>
               <p className="mt-1.5 font-mono text-[11.5px] text-soft">
                 {picked.sub}, {longDate(picked.date)}
               </p>
               {picked.href && !sample && (
-                <p className="mt-3 font-mono text-[12px]">
+                <p className="mt-2 font-mono text-[12px]">
                   <Link href={picked.href} className="locus-arrow text-paper">
                     open it <span className="locus-arr">→</span>
                   </Link>
@@ -368,48 +416,57 @@ export default function LocusPage({ snapshot }: { snapshot: LocusData | null }) 
             </aside>
           )}
 
-          {/* \grow and \share */}
+          {/* the readout: everything grown, as plain text; a line flies the view there. One line on a phone. */}
+          {world && (
+            <nav aria-labelledby="grows" className={`absolute right-0 font-mono sm:bottom-14 sm:right-5 sm:top-5 sm:w-[300px] max-sm:left-0 ${readout ? "max-sm:bottom-12 max-sm:top-1/3 max-sm:bg-black/85" : "max-sm:bottom-12"}`}>
+              <h2 id="grows" className="max-sm:px-3">
+                <button type="button" onClick={() => setReadout(!readout)} aria-expanded={readout} className="locus-eyebrow flex w-full items-center justify-between gap-3 border-b border-rule py-1.5 text-left sm:pointer-events-none">
+                  <span>
+                    what grows {theirs ? "their" : sample ? "this" : "your"} locus · {grown} of {lines.length}
+                  </span>
+                  <span aria-hidden="true" className="sm:hidden">
+                    {readout ? "▾" : "▴"}
+                  </span>
+                </button>
+              </h2>
+              <ol className={`max-h-full overflow-y-auto overscroll-contain pb-2 max-sm:px-3 ${readout ? "max-sm:h-[calc(100%-2rem)]" : "max-sm:hidden"} sm:h-[calc(100%-2rem)]`}>
+                {lines.map((l) => (
+                  <li key={l.key} className="border-b border-rule">
+                    <button type="button" onClick={() => (flyTo(l.key === "plant" ? scene?.anchors.plant : scene?.anchors[l.key]), setReadout(false))} disabled={!l.has} className="group block w-full py-1.5 text-left text-[11.5px] leading-[1.45] disabled:cursor-default">
+                      <span className={l.has ? "text-paper group-hover:underline group-focus-visible:underline" : "text-muted"}>{l.name}</span> <span className={l.has ? "text-soft" : "text-muted"}>{l.text}</span>
+                      {l.next && <span className="block text-[10.5px] text-muted">→ {l.next}</span>}
+                    </button>
+                  </li>
+                ))}
+              </ol>
+            </nav>
+          )}
+
+          {/* \grow, \home, \share; and how to move, the first time */}
           {model && (
             <div className="absolute bottom-3 left-3 right-3 flex flex-wrap items-center gap-x-5 gap-y-1 font-mono text-[12px] sm:bottom-5 sm:left-6 sm:right-auto">
-              <button type="button" onClick={() => (now >= 1 ? (setNow(0), setPlaying(true)) : setPlaying(!playing))} className="text-accent underline-offset-4 hover:underline">
+              <button type="button" onClick={() => (now >= 1 ? ((pace.current = GROW_FOR), setNow(0), setPlaying(true)) : setPlaying(!playing))} className="text-paper underline-offset-4 hover:underline">
                 {playing ? "❚❚ pause" : now >= 1 ? "▶ \\grow" : "▶ go on"}
               </button>
-              <span className="tabular-nums text-soft">{now >= 1 ? "today" : longDate(dayShown)}</span>
+              <span className="tabular-nums text-muted">{now >= 1 ? "today" : longDate(dayShown)}</span>
+              <button type="button" onClick={() => map.current?.home?.()} className={QUIET}>
+                \home
+              </button>
               {own && !sample && (
                 <button type="button" onClick={share} disabled={sharing === "busy"} className={QUIET}>
                   {sharing === "busy" ? <Rose label="making the picture" /> : "\\share"}
                 </button>
               )}
+              <span className="text-muted max-lg:hidden">% drag to look round · scroll to zoom · double-click to fly there · wasd to walk</span>
             </div>
           )}
         </section>
-
-        {/* what grows what: everything earned, as plain text, and how to grow more. Over the scene on a big screen,
-            under it on a small one. */}
-        {world && (
-          <section aria-labelledby="grows" className="border-t border-rule px-4 py-6 sm:px-6 lg:absolute lg:bottom-5 lg:right-5 lg:w-[380px] lg:border lg:bg-ink lg:px-4 lg:py-3">
-            <h2 id="grows" className="locus-eyebrow">
-              what grows {theirs ? "their" : sample ? "a" : "your"} locus
-            </h2>
-            <ul className="mt-2">
-              {world.elements.map((e) => {
-                const [cmd, ...rest] = e.line.split(" ");
-                return (
-                  <li key={e.key} className="font-mono text-[11.5px] leading-[1.7] text-soft">
-                    <span className={e.count > 0 ? "text-paper" : "text-muted"}>{cmd}</span> {rest.join(" ")}
-                  </li>
-                );
-              })}
-            </ul>
-          </section>
-        )}
-        </div>
 
         {/* every point is also a link: what's on this plant, as plain text */}
         {papers.length > 0 && (
           <section aria-labelledby="on-it" className="locus-wrap border-t border-rule py-10">
             <h2 id="on-it" className="locus-eyebrow">
-              {papers.length > 100 ? "on this locus: the plant and its trees" : "on this plant"}
+              {papers.length > 100 ? "on this locus: the plant and its great trees" : "on this plant"}
             </h2>
             <ul className="mt-4 flex flex-col">
               {papers.slice(0, 400).map((p) => (
