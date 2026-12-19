@@ -54,6 +54,9 @@ export default function LocusPage({ snapshot }: { snapshot: LocusData | null }) 
   const asked = address.get("who");
   const moodAsked = process.env.NODE_ENV !== "production" ? address.get("mood") : null;
   const worldAsked = process.env.NODE_ENV !== "production" ? (address.get("world") as Stage | null) : null;
+  // development: one thing of the world alone (?solo=cottage), and where it's seen from (?cam=yaw,pitch,distance×)
+  const soloAsked = process.env.NODE_ENV !== "production" ? address.get("solo") : null;
+  const camAsked = process.env.NODE_ENV !== "production" ? address.get("cam") : null;
   const [loaded, setLoaded] = useState<{ data: LocusData; at: number; phone: boolean; demo?: number } | null>(null);
   const [failed, setFailed] = useState(false);
   const [me, setMe] = useState<string | null | undefined>(undefined); // (undefined: not known yet)
@@ -166,8 +169,8 @@ export default function LocusPage({ snapshot }: { snapshot: LocusData | null }) 
   }, [ready, own, sample, seenWorld, papers.length, followers]);
   const fresh = useMemo(() => [...new Set(openedNow.map((u) => u.key))] as ElementKey[], [openedNow]);
   const scene = useMemo(
-    () => (data && who && ready ? sceneOf({ data, who, grove, extras: extras ?? NO_EXTRAS, now: at, seed: seedOf(who), phone, theirs, stage, fresh }) : null),
-    [data, who, ready, grove, extras, at, phone, theirs, stage, fresh],
+    () => (data && who && ready ? sceneOf({ data, who, grove, extras: extras ?? NO_EXTRAS, now: at, seed: seedOf(who), phone, theirs, stage, fresh, solo: soloAsked }) : null),
+    [data, who, ready, grove, extras, at, phone, theirs, stage, fresh, soloAsked],
   );
   const model = scene?.model ?? null;
   const world = scene?.world ?? null;
@@ -186,7 +189,12 @@ export default function LocusPage({ snapshot }: { snapshot: LocusData | null }) 
   }, [flaring, grove, seenKey, levelOf]);
 
   // The world as the map takes it: where it's first seen from, how far you may go, what's on it, what's next.
-  const view: WorldView | null = useMemo(() => (scene ? { home: scene.home, bounds: scene.bounds, spots: scene.spots, ghosts: scene.ghosts } : null), [scene]);
+  const view: WorldView | null = useMemo(() => {
+    if (!scene) return null;
+    const [yaw, pitch, far] = (camAsked ?? "").split(",").map(Number);
+    const home = camAsked ? { ...scene.home, yaw: scene.home.yaw + (yaw || 0), pitch: Number.isFinite(pitch) ? pitch : scene.home.pitch, dist: scene.home.dist * (far || 1) } : scene.home;
+    return { home, bounds: scene.bounds, spots: scene.spots, ghosts: scene.ghosts };
+  }, [scene, camAsked]);
   const flyTo = (anchor: SceneAnchor | undefined) => anchor && map.current?.flyTo?.(anchor.at, anchor.r);
   // What's new: say so, fly there, and let it stream in from the dust. Then remember what they've seen.
   useEffect(() => {

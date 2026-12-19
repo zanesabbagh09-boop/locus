@@ -60,8 +60,10 @@ vec3 round(vec3 p, float a) { float c = cos(a), s = sin(a); return vec3(c * p.x 
 // far along it this point is, d.y: how fast); 8 carried off on the wind, fading in and out; 9 swaying; 10 a slow
 // ring going out and fading; 11 flying round a centre (\locus's butterflies, bees and birds: d.x how far out, d.y how
 // much it bobs, d.z how fast and which way; every point of one creature moves alike, so it keeps its shape; a few
-// a little behind make its trail); 12 turning round a centre d in the plane the world is first seen across (a
-// windmill's sails).
+// a little behind make its trail; |d.z| packs more: speed + 10 · flap + 1000 · beat, where a point flap steps out
+// along a wing rises and falls flap · 0.004 at 4 + 3 · beat radians a second, so wings beat and the body holds);
+// 12 turning round a centre d in the plane the world is first seen across (a windmill's sails); 13 water rising and
+// falling in rings round (d.x, d.y) (model x and z), d.z high, phase how fast, the crests a little brighter.
 // swell: how much bigger it's drawn just now.
 float swell;
 vec4 moved(vec3 at, vec4 mv) {
@@ -107,8 +109,19 @@ vec4 moved(vec3 at, vec4 mv) {
     return vec4(at + d * t, (1.0 - t) * smoothstep(0.0, 0.06, t));
   }
   if (kind < 11.5) {
-    float a = uTime * d.z + phase * 6.2832;
-    return vec4(at + vec3(d.x * cos(a), d.y * sin(a * 2.3 + phase * 7.0), d.x * sin(a)), 1.0);
+    float code = abs(d.z);
+    float beat = floor(code / 1000.0);
+    code -= beat * 1000.0;
+    float flap = floor(code / 10.0);
+    float speed = sign(d.z) * (code - flap * 10.0);
+    float a = uTime * speed + phase * 6.2832;
+    float wing = flap * 0.004 * sin(uTime * (4.0 + 3.0 * beat) + phase * 40.0);
+    return vec4(at + vec3(d.x * cos(a), d.y * sin(a * 2.3 + phase * 7.0) + wing, d.x * sin(a)), 1.0);
+  }
+  if (kind > 12.5) {
+    float rr = length(at.xz - d.xy);
+    float w = sin(rr * 13.0 - uTime * (1.2 + 2.5 * phase));
+    return vec4(at + vec3(0.0, d.z * w, 0.0), 0.8 + 0.35 * w);
   }
   vec3 across = vec3(0.8253356, 0.0, 0.5646425); // (the world's right, as it's first seen: yaw 0.6)
   vec3 o = at - d;
@@ -142,8 +155,8 @@ void main() {
   clip += normalize(away + vec2(1e-5)) * near * 0.04 * step(8.5, aMoveTo.w) / vec2(uAspect, 1.0);
   gl_Position = here * alive * aState < 0.004 || look.y < 0.002 ? vec4(2.0, 2.0, 2.0, 1.0) : vec4(clip, 0.0, 1.0);
   float hot = uWorld * (1.0 - step(0.5, abs(aGroup - uHot))); // a world: the thing pointed at, all of it
-  gl_PointSize = max(1.0, look.x * mix(swell, swellTo, m) * uPoint * s * (1.0 + 1.6 * fresh) * mix(1.0, 1.2, uDay) * (1.0 + 0.7 * near) * (1.0 + 0.45 * hot)); // day: a little bigger
-  float far = uWorld > 0.5 ? mix(1.0, 0.35, smoothstep(uDist + 2.0, uDist + 45.0, z)) : mix(1.0, 0.45, smoothstep(uDist - 1.0, uDist + 3.5, z)); // (a world goes on far past what's looked at)
+  gl_PointSize = max(1.0, look.x * mix(swell, swellTo, m) * uPoint * s * (1.0 - 0.2 * uWorld * smoothstep(uDist - 4.0, uDist + 30.0, z)) * (1.0 + 1.6 * fresh) * mix(1.0, 1.2, uDay) * (1.0 + 0.7 * near) * (1.0 + 0.45 * hot)); // day: a little bigger
+  float far = uWorld > 0.5 ? mix(1.0, 0.3, smoothstep(uDist - 4.0, uDist + 40.0, z)) : mix(1.0, 0.45, smoothstep(uDist - 1.0, uDist + 3.5, z)); // (a world goes on far past what's looked at)
   vAlpha = uGain * look.y * aState * alive * here * far * (1.0 + 1.2 * fresh) * lit * (1.0 + 1.1 * near) * (1.0 + 1.6 * hot);
   vAlpha = mix(vAlpha, min(1.0, vAlpha * 1.6), uDay); // …and more opaque: on white nothing adds up to bright
   // Day: ink on paper, not light. Each color deepened and capped in lightness (lib/locus/dayColor.ts does the same
@@ -365,6 +378,7 @@ export default function LocusMap({
     context.attachShader(program, shader(context.FRAGMENT_SHADER, FRAGMENT));
     context.linkProgram(program);
     if (!context.getProgramParameter(program, context.LINK_STATUS)) {
+      if (process.env.NODE_ENV !== "production") console.error("locus map: the shaders didn't build", context.getProgramInfoLog(program), ...context.getAttachedShaders(program)!.map((s) => context.getShaderInfoLog(s)));
       const fail = requestAnimationFrame(() => setFailed(true));
       return () => cancelAnimationFrame(fail);
     }
