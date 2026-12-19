@@ -153,7 +153,7 @@ export default function LocusPage({ snapshot }: { snapshot: LocusData | null }) 
     [data, who, ready, at, isDemo, streak, mood, phone, levelUp, hues], // eslint-disable-line react-hooks/exhaustive-deps
   );
   // What has opened since they last looked (kept in this browser): it streams in, and the view flies to it.
-  const seenWorld = `locus-world-seen:${person ?? ""}${demo !== null ? `:${demo}` : ""}`;
+  const seenWorld = `locus-world-seen:${person ?? ""}`; // (a demo is one made-up person: ?demo=4, then ?demo=5, opens the fence)
   const followers = stage ? (stage === "lots" ? 5000 : stage === "some" ? 12 + papers.length : 0) : (extras?.followers ?? 0); // (as stageFacts sets them)
   const openedNow = useMemo(() => {
     if (!ready || !own || sample) return [];
