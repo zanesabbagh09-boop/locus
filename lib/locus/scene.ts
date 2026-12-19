@@ -1,12 +1,13 @@
 import { KINDS, PLACES, seasonOf, type Kind, type LocusModel, type V3 } from "./build";
 import type { LocusData } from "./data";
 import type { Grove } from "./grove";
-import { nextUnlock, RULES, worldOf, type ElementKey, type World, type WorldInput } from "./world";
+import { COTTAGE, nextUnlock, RULES, worldOf, type ElementKey, type World, type WorldInput } from "./world";
 import { gaussOf, type P3 } from "./solid";
 import { blink, C, clamp, lerp, lit, type Move, type Pen } from "./draw/pen";
 import { PLACE } from "./draw/places";
 import { drawGrass, drawGround, terrainOf } from "./draw/ground";
 import { drawPond } from "./draw/pond";
+import { drawCottage, drawHive } from "./draw/cottage";
 import { postKey } from "@/lib/social/endorse";
 
 // \locus: a person's plant in the middle of a world that grows as they write, publish and share (lib/locus/world.ts
@@ -276,7 +277,21 @@ export function buildScene({ grove, facts, world, now, seed, phone = false, fres
     pen.thing("grass", [1.4, SOIL + 0.2, -1.2], 1.4);
     tips = drawGrass(pen, H, { blades: solo ? 90 : world.of.grass.count * 2, reachR: solo ? 0.7 : reachR, reach: world.reach, avoid: keepClear, bornOf: (k) => bornAt("grass", when(facts.events.words, k * facts.input.words, last)) });
   }
-  void tips; void paperDate;
+  void tips;
+
+  // ---- the cottage, part by part; the hive ---------------------------------------------------------------------------
+  const nextPart = next && next.key === "cottage" ? COTTAGE.findIndex((c) => c.at === next.at) : -1;
+  if (world.cottage > 0 || nextPart >= 0)
+    drawCottage(pen, H, SOIL, {
+      parts: world.cottage,
+      next: nextPart >= 0 && next ? { part: nextPart, label: `${nextPart === 0 ? "your cottage" : COTTAGE[nextPart].what} · ${more(next)}` } : null,
+      bornOf: (k) => (newly.has("cottage") && k === world.cottage - 1 ? 0.99 : t01(paperDate(COTTAGE[k].at))),
+      smoke: world.smoke,
+    });
+  if (world.hive && pen.show("hive")) {
+    pen.thing("bees", [PLACE.hive.x, SOIL + 0.45, PLACE.hive.z], 0.6);
+    drawHive(pen, H, bornAt("bees", when(facts.events.builds, 1, last)));
+  }
 
   // ---- the pond, from a writing streak ------------------------------------------------------------------------------
   if (world.pond)
