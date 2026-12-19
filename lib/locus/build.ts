@@ -78,6 +78,7 @@ export type LocusModel = {
   counts: Record<Kind, number>;
   season: Season;
   move?: Float32Array; // a person's plant (buildLocus's `grow`): 4 per point, how it moves (components/LocusMap.tsx, aMove)
+  group?: Float32Array; // \locus's world (lib/locus/scene.ts): which thing on it a point belongs to (-1: none), so it lights up as a whole
 };
 
 // The plant's season, from how much has been made lately.
