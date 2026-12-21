@@ -726,7 +726,7 @@ export default function Home() {
           <p role="status" className="locus-meta text-soft">% {nothing}</p>
           {failed ? (
             <button type="button" onClick={() => window.location.reload()} className="locus-arrow locus-meta">
-              try again <span className="locus-arr">→</span>
+              {"\\retry"} <span className="locus-arr">→</span>
             </button>
           ) : searching ? (
             <button

@@ -29,6 +29,7 @@ import { getIdeasByIds, type Idea } from "@/lib/ideas";
 import { listSaved, setSaved } from "@/lib/social/saves";
 import { fieldColor, fieldMark } from "@/lib/fields";
 import Rose from "@/components/Rose";
+import LoadError from "@/components/LoadError";
 
 // Your library: the title and whose it is beside the shelf (your newest documents as books: each one's glyph, filled
 // when it's published, rings while it's a draft), how much you've written, the document you were last in, and then
@@ -324,33 +325,41 @@ export default function LibraryPage() {
     if (process.env.NODE_ENV !== "production" && asked !== null) import("@/lib/dots/demo").then((m) => setMade(m.sampleLibrary(asked, Date.now(), PAGE))).catch(() => {});
   }, [asked]);
 
+  // Everything on the page, read again. If it can't be (the database or this browser's storage refused), the page says
+  // so with \retry instead of waiting forever.
+  const [loadFailed, setLoadFailed] = useState(false);
   async function refresh() {
-    const { data } = await createClient().auth.getSession();
-    const isSignedIn = !!data.session;
-    setSignedIn(isSignedIn);
-    setBrowserOnlyCount(isSignedIn ? (await indexedDbStore.list()).length : 0);
-    setLive(isSignedIn ? await getLiveCopies().catch(() => null) : new Map());
-    setDocuments(await documentStore.list());
-    setNow(clock());
-    // What you saved on Discover (the posts themselves are looked up by id; ones since deleted drop out).
-    const user = data.session?.user;
-    const me = user?.id;
-    setOwner(user ? { id: user.id, name: (user.user_metadata?.full_name as string | undefined)?.trim() || user.email?.split("@")[0] || "you" } : null);
-    if (!me) return setSavedPosts([]);
-    const saved = await listSaved(me);
-    const [papers, ideas] = await Promise.all([
-      getPublicationsByIds(saved.filter((x) => x.kind === "paper").map((x) => x.id)).catch(() => []),
-      getIdeasByIds(saved.filter((x) => x.kind === "idea").map((x) => x.id)).catch(() => []),
-    ]);
-    const paperById = new Map(papers.map((x) => [x.id, x]));
-    const ideaById = new Map(ideas.map((x) => [x.id, x]));
-    setSavedPosts(
-      saved.flatMap((x): SavedPost[] => {
-        const p = paperById.get(x.id);
-        const idea = ideaById.get(x.id);
-        return x.kind === "paper" ? (p ? [{ kind: "paper", at: x.at, p }] : []) : idea ? [{ kind: "idea", at: x.at, idea }] : [];
-      }),
-    );
+    try {
+      const { data } = await createClient().auth.getSession();
+      const isSignedIn = !!data.session;
+      setSignedIn(isSignedIn);
+      setBrowserOnlyCount(isSignedIn ? (await indexedDbStore.list()).length : 0);
+      setLive(isSignedIn ? await getLiveCopies().catch(() => null) : new Map());
+      setDocuments(await documentStore.list());
+      setLoadFailed(false);
+      setNow(clock());
+      // What you saved on Discover (the posts themselves are looked up by id; ones since deleted drop out).
+      const user = data.session?.user;
+      const me = user?.id;
+      setOwner(user ? { id: user.id, name: (user.user_metadata?.full_name as string | undefined)?.trim() || user.email?.split("@")[0] || "you" } : null);
+      if (!me) return setSavedPosts([]);
+      const saved = await listSaved(me);
+      const [papers, ideas] = await Promise.all([
+        getPublicationsByIds(saved.filter((x) => x.kind === "paper").map((x) => x.id)).catch(() => []),
+        getIdeasByIds(saved.filter((x) => x.kind === "idea").map((x) => x.id)).catch(() => []),
+      ]);
+      const paperById = new Map(papers.map((x) => [x.id, x]));
+      const ideaById = new Map(ideas.map((x) => [x.id, x]));
+      setSavedPosts(
+        saved.flatMap((x): SavedPost[] => {
+          const p = paperById.get(x.id);
+          const idea = ideaById.get(x.id);
+          return x.kind === "paper" ? (p ? [{ kind: "paper", at: x.at, p }] : []) : idea ? [{ kind: "idea", at: x.at, idea }] : [];
+        }),
+      );
+    } catch {
+      setLoadFailed(true);
+    }
   }
 
   // .tex files from elsewhere, each as a new document. One clean file opens straight in the editor.
@@ -536,7 +545,7 @@ export default function LibraryPage() {
     setShow(t);
     setShown(PAGE);
   };
-  const waiting = documents === null && !sample;
+  const waiting = documents === null && !sample && !loadFailed;
 
   return (
     <>
@@ -692,8 +701,10 @@ export default function LibraryPage() {
             </div>
           )}
 
+          {loadFailed && <LoadError what="your library" onRetry={refresh} className="mt-[72px]" />}
+
           {/* No documents at all: one line, one arrow. */}
-          {!waiting && count === 0 && savedPosts.length === 0 && (
+          {!waiting && !loadFailed && count === 0 && savedPosts.length === 0 && (
             <p className="locus-meta mt-[72px] flex flex-wrap items-center gap-x-5 gap-y-2 border-t border-rule pt-6 text-muted">
               % nothing written yet.
               <Link href="/create" className="locus-arrow text-paper">
