@@ -10,6 +10,7 @@
     "postinstall": "node scripts/copy-workers.mjs",
     "test:db": "node supabase/tests/run.mjs",
     "test:levels": "node --test lib/locus/levels.test.mjs",
+    "test:map": "node --no-warnings --test lib/locus/map/map.test.mjs",
     "typecheck": "tsc --noEmit -p ."
   },
   "dependencies": {
