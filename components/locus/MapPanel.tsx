@@ -62,11 +62,11 @@ export default function MapPanel({ who, name, demo }: { who: string; name: strin
           </div>
         )}
         {map && map.topics.length > 0 && (
-          <div className="absolute bottom-3 left-3 flex gap-5 font-mono text-[12px]">
-            <button type="button" onClick={() => canvas.current?.home()} className="text-soft underline-offset-4 hover:text-paper hover:underline">
+          <div className="absolute bottom-2 left-3 flex gap-5 font-mono text-[12px]">{/* (each a line tall enough to tap) */}
+            <button type="button" onClick={() => canvas.current?.home()} className="inline-flex min-h-6 items-center text-soft underline-offset-4 hover:text-paper hover:underline">
               \home
             </button>
-            <Link href={`/locus?who=${encodeURIComponent(who)}`} className="text-soft underline-offset-4 hover:text-paper hover:underline">
+            <Link href={`/locus?who=${encodeURIComponent(who)}`} className="inline-flex min-h-6 items-center text-soft underline-offset-4 hover:text-paper hover:underline">
               \locus, the whole of it
             </Link>
           </div>

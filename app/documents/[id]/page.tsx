@@ -1221,7 +1221,7 @@ useEffect(() => {
                 );
               })}
               {/* more tabs (chemistry, physics) are turned on in settings */}
-              <Link href="/settings#editor" title="More tabs (chemistry, physics) in settings" className="mb-2.5 ml-1 flex h-6 w-6 items-center justify-center border border-transparent font-mono text-[14px] text-muted transition-colors hover:border-rule hover:text-accent">
+              <Link href="/settings#editor" title="More tabs (chemistry, physics) in settings" className="mb-2.5 ml-1 flex h-6 w-6 shrink-0 items-center justify-center border border-transparent font-mono text-[14px] text-muted transition-colors hover:border-rule hover:text-accent">
                 +
               </Link>
             </div>

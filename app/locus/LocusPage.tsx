@@ -25,7 +25,7 @@ import { nameOf, readSample, readWriting } from "@/lib/locus/mapData";
 // In development, ?demo=psychometrics|mixed|<n> is a made-up person's writing, made in memory, never saved.
 
 type Loaded = { writing: Writing; own: boolean; sample: boolean; demo: string | null; who: string | null; name: string };
-const QUIET = "text-soft underline-offset-4 hover:text-paper hover:underline";
+const QUIET = "inline-flex min-h-6 items-center text-soft underline-offset-4 hover:text-paper hover:underline"; // (a line tall enough to tap)
 const plural = (n: number, one: string) => `${n} ${one}${n === 1 ? "" : "s"}`;
 
 export default function LocusPage() {
@@ -209,7 +209,7 @@ export default function LocusPage() {
 
           {/* \home, \share; and how to move */}
           {map && !empty && (
-            <div className="absolute bottom-3 left-3 right-3 flex flex-wrap items-center gap-x-5 gap-y-1 font-mono text-[12px] sm:bottom-5 sm:left-6 sm:right-auto">
+            <div className="absolute bottom-2 left-3 right-3 flex flex-wrap items-center gap-x-5 gap-y-1 font-mono text-[12px] sm:bottom-5 sm:left-6 sm:right-auto">
               <button type="button" onClick={() => canvas.current?.home()} className={QUIET}>
                 \home
               </button>

@@ -16,7 +16,7 @@ export default function TheoremCard({ card, outside = false }: { card: CardData;
   const away = outside ? { target: "_blank", rel: "noopener" } : {};
   return (
     <article
-      className="mx-auto max-w-[720px] bg-white text-[#073642] shadow-[0_18px_60px_rgba(0,0,0,0.5)]"
+      className="mx-auto w-full max-w-[720px] bg-white text-[#073642] shadow-[0_18px_60px_rgba(0,0,0,0.5)]"
       style={{ "--field": fieldColor(paper.field) } as CSSProperties}
     >
       <div className="h-1.5 bg-[var(--field)]" />
