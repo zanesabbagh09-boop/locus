@@ -3,7 +3,7 @@ import type { LocusLabel, V3 } from "./model";
 // Another arrangement of a model's points, besides the one the model is built in. Only the dot kit's Field
 // (components/dots/Field.tsx, lib/dots/fieldModel.ts) makes one: its points by how well they were received, a
 // cluster for each field. The map (components/LocusMap.tsx) moves the points to it and back.
-export type FieldForm = "ranked";
+export type FieldForm = "ranked" | "circle" | "petals"; // (circle, petals: /about's rose, lib/dots/roseModel.ts)
 export type FormShape = {
   pos: Float32Array; // 3 a point
   at: Float32Array; // 3 a thing: where it's picked, ringed and joined from

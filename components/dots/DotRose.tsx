@@ -1,14 +1,19 @@
 "use client";
 
-import { useState } from "react";
+import { useMemo, useState, useSyncExternalStore } from "react";
 import MathText from "@/components/MathText";
-import { FIELDS, fieldMark } from "@/lib/fields";
+import LocusMap from "@/components/LocusMap";
 import { useFieldColors } from "@/lib/fieldColors";
+import { useTheme } from "@/lib/useTheme";
+import { buildRose, ROSE_DIST, ROSE_STARS } from "@/lib/dots/roseModel";
 
-// A locus, drawn the way the word means it: every point that satisfies a rule. The same dots are a circle (r = 1),
-// the rose that is the site's mark (r = cos 5θ), and eight petals, one for each field (r = |cos 4θ|). Choose a rule
-// and each dot moves to where the new rule puts it (it simply is there, with reduced motion). SVG and CSS only.
-const DOTS = 240;
+// A locus, drawn the way the word means it: every point that satisfies a rule. The same points are a circle (r = 1),
+// the rose that is the site's mark (r = cos 5θ), and eight petals, one for each field (r = |cos 4θ|). A dense cloud of
+// light, as the old \locus plant's flower was and as Discover's cloud is: 240 bright points in the eight field colors,
+// thousands of fine ones along the curve, a faint haze; it drifts, and leans toward the pointer (components/LocusMap.tsx,
+// mode "field"). Choose a rule and every point travels to where the new rule puts it. Reduced motion: a still frame,
+// and the change of rule simply is. A phone draws half the points. It is /about's one live canvas.
+const DOTS = ROSE_STARS;
 const R = 96;
 
 type Rule = { key: string; label: string; tex: string; says: string; at: (i: number) => { x: number; y: number; petal: number | null } };
@@ -47,35 +52,48 @@ export const ROSE_RULES: Rule[] = [
   },
 ];
 
+const LAYOUT = { circle: "circle", rose: "home", fields: "petals" } as const;
+const still = () => () => {};
+const HOME = { target: [0, 0, 0] as [number, number, number], dist: ROSE_DIST, pitch: 0 };
+
 export default function DotRose({ start = "rose", className = "" }: { start?: string; className?: string }) {
-  useFieldColors(); // (the petals take someone's own field colors)
+  const hues = useFieldColors(); // (the points take someone's own field colors)
+  const day = useTheme() === "white";
   const [key, setKey] = useState(start);
+  const phone = useSyncExternalStore(still, () => window.innerWidth < 720, () => null); // (null on the server: drawn once in the browser)
+  const rose = useMemo(() => (phone === null ? null : buildRose({ phone, day })), [phone, day, hues]); // eslint-disable-line react-hooks/exhaustive-deps -- (hues: rebuilt in someone's own colors)
+  const state = useMemo(() => (rose ? new Float32Array(rose.model.count).fill(1) : null), [rose]);
   const rule = ROSE_RULES.find((r) => r.key === key) ?? ROSE_RULES[1];
   return (
     <div className={className}>
-      <svg role="img" aria-label={`A locus of ${DOTS} points: ${rule.label}. ${rule.says}`} viewBox="-110 -110 220 220" className="mx-auto block h-auto w-full max-w-[520px]">
-        <line x1={-104} x2={104} y1={0} y2={0} stroke="var(--color-rule)" strokeWidth="0.5" />
-        <line x1={0} x2={0} y1={-104} y2={104} stroke="var(--color-rule)" strokeWidth="0.5" />
-        {Array.from({ length: DOTS }, (_, i) => {
-          const p = rule.at(i);
-          return (
-            <circle
-              key={i}
-              r={1.5}
-              fill={p.petal === null ? "var(--color-paper)" : fieldMark(FIELDS[p.petal])}
-              className="transition-[transform,fill] duration-700 ease-[cubic-bezier(0.2,0.7,0.2,1)] motion-reduce:transition-none"
-              style={{ transform: `translate(${p.x}px, ${p.y}px)`, transitionDelay: `${(i % 60) * 4}ms` }}
-            />
-          );
-        })}
-      </svg>
+      <div className="relative mx-auto aspect-square w-full max-w-[520px]">
+        {rose && state && (
+          <LocusMap
+            mode="field"
+            model={rose.model}
+            layout={LAYOUT[rule.key as keyof typeof LAYOUT] ?? "home"}
+            shapes={rose.shapes}
+            home={HOME}
+            colors={rose.model.base}
+            state={state}
+            now={1}
+            turning={false}
+            speed={0}
+            labels={false}
+            selected={null}
+            focus={null}
+            onPick={() => {}}
+            label={`A locus of ${DOTS} points, and the dust along them: ${rule.label}. ${rule.says}`}
+          />
+        )}
+      </div>
       <div className="mt-2 border-t border-rule">
         <div role="group" aria-label="The rule" className="locus-filter">
-        {ROSE_RULES.map((r) => (
-          <button key={r.key} type="button" aria-label={r.label} aria-pressed={r.key === rule.key} onClick={() => setKey(r.key)}>
-            <MathText inline text={`$${r.tex}$`} className="text-[15px]" />
-          </button>
-        ))}
+          {ROSE_RULES.map((r) => (
+            <button key={r.key} type="button" aria-label={r.label} aria-pressed={r.key === rule.key} onClick={() => setKey(r.key)}>
+              <MathText inline text={`$${r.tex}$`} className="text-[15px]" />
+            </button>
+          ))}
         </div>
       </div>
       <p aria-live="polite" className="locus-copy mt-3 min-h-[3em]">
