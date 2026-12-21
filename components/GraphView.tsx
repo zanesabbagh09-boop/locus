@@ -10,9 +10,13 @@ import { withParam } from "@/lib/graphs/expr";
 import { paramAt, restParam, settled, type Motion } from "@/lib/graphs/motion";
 import { yLabelUpright } from "@/lib/graphs/pgf";
 import { is3D, type View } from "@/lib/graphs/three";
-import Graph3D from "@/components/Graph3D";
+import dynamic from "next/dynamic";
 import { isPoints, points2D, TRAIL, type Cloud2D } from "@/lib/graphs/points";
 import { paint2D, paintErrorDots } from "@/lib/graphs/paintPoints";
+
+// The 3D drawing (WebGL: lib/graphs/glPoints.ts) comes only when a 3D graph is shown: Discover and the paper page
+// mostly hold 2D ones. Its box is kept while it loads (Graph3D's own: the same width and shape), so nothing moves.
+const Graph3D = dynamic(() => import("@/components/Graph3D"), { ssr: false });
 
 // The on-screen look (the PDF is drawn separately, by pgfplots):
 // two thin axis lines and their ticks, no grid of any kind, crisp lines (glow is an option),
@@ -84,7 +88,13 @@ type Props = {
 export default function GraphView(props: Props) {
   const graph = useMemo(() => settled(props.graph), [props.graph]); // a moving graph keeps one window while it moves
   const at = useParam(graph.motion) ?? restParam(graph); // what the letter a is worth in this frame
-  return is3D(graph) ? <Graph3D {...props} graph={graph} at={at} /> : <Graph2D {...props} graph={graph} at={at} />;
+  if (!is3D(graph)) return <Graph2D {...props} graph={graph} at={at} />;
+  const [width, height] = [props.width ?? 480, props.height ?? 300];
+  return (
+    <div className="mx-auto w-full" style={{ maxWidth: width, aspectRatio: `${width} / ${height}` }}>
+      <Graph3D {...props} graph={graph} at={at} />
+    </div>
+  );
 }
 
 // A moving graph's a, about thirty times a second while the page is showing. Someone who has asked their

@@ -7,6 +7,7 @@ import type { PaperPage } from "@/lib/publications";
 import { sanitizeFragments, type Fragment } from "@/lib/publications/fragments";
 import { isPlaceholderAuthor, withAuthorNames } from "@/lib/publications/authorName";
 import { abstractFrom, excerptFrom, needsSource } from "@/lib/tex/abstract";
+import { glyphOf, type Glyph } from "@/lib/dots/glyph";
 
 const BASE = process.env.NEXT_PUBLIC_SUPABASE_URL ?? "";
 const KEY = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY ?? "";
@@ -84,6 +85,16 @@ export async function getPaper(slug: string): Promise<PaperPage | null> {
   const kept = await rest<{ source?: string }[]>(`publications?select=source&slug=eq.${slug}&limit=1`).catch(() => []);
   const found = abstractFrom(kept[0]?.source ?? "");
   return found ? { ...paper, abstract: found } : paper;
+}
+
+// A paper's glyph (lib/dots/glyph.ts), read from its LaTeX here, so its page arrives with the map it will keep: the
+// browser's own reading (/api/glyph) only adds the page count, and nothing on the page changes size when it lands.
+export async function getPaperGlyph(slug: string): Promise<Glyph | null> {
+  "use cache";
+  cacheLife("minutes");
+  if (!SLUG.test(slug)) return null;
+  const rows = await rest<{ source?: string | null }[]>(`publications?select=source&slug=eq.${slug}&limit=1`);
+  return rows[0] ? glyphOf(rows[0].source ?? "") : null;
 }
 
 // The statements and equations taken from inside a paper (for their cards). None if the column isn't there.

@@ -437,6 +437,9 @@ const [pages, setPages] = useState<number | null>(null);
 const [page, setPage] = useState(1); // the PDF page in view
 const [compileMs, setCompileMs] = useState<number | null>(null); // how long the last good compile took
 const [cursor, setCursor] = useState({ line: 1, col: 1 });
+// Monaco's first frames are drawn before it has settled (5px tall, then its text 50-80px low until its fonts are in),
+// so it's kept invisible until its text sits where it will stay: the code appears in place, without a jump.
+const [editorShown, setEditorShown] = useState(false);
 // Source ↔ PDF: SyncTeX's map from the latest good compile, and the spot the PDF was last asked to show.
 const syncRef = useRef<SyncMap | null>(null);
 const [canSync, setCanSync] = useState(false);
@@ -1305,7 +1308,7 @@ useEffect(() => {
       onOpenGraphs={() => setActiveEditorTab("graphs")}
       onAllSettings={() => setActiveEditorTab("design")}
     />
-    <div className="min-h-0 flex-1">
+    <div className={`min-h-0 flex-1 ${editorShown ? "" : "[&_.monaco-editor]:invisible"}`}>
     <Editor
       height="100%"
       language="latex"
@@ -1321,6 +1324,19 @@ useEffect(() => {
       onChange={(value) => setCode(value ?? "")}
       onMount={(editor, monaco) => {
         editorRef.current = editor;
+        setEditorShown(false);
+        const started = performance.now();
+        const settled = () => {
+          const box = editor.getDomNode();
+          const text = box?.querySelector(".monaco-scrollable-element");
+          if (!box || !text || box.offsetHeight < 10) return false;
+          return Math.abs(text.getBoundingClientRect().top - box.getBoundingClientRect().top) < 2;
+        };
+        const check = () => {
+          if (settled() || performance.now() - started > 1500) requestAnimationFrame(() => setEditorShown(true)); // (whatever happens, not later than that)
+          else requestAnimationFrame(check);
+        };
+        requestAnimationFrame(check);
         if (loadedSourceRef.current !== null) {
           if (editor.getValue() !== loadedSourceRef.current) editor.getModel()?.setValue(loadedSourceRef.current);
           loadedSourceRef.current = null;

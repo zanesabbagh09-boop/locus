@@ -38,7 +38,7 @@ export default function Page({ params }: Params) {
       fallback={
         <>
           <SiteHeader />
-          <main className="flex-1 bg-ink text-paper" />
+          <main className="min-h-dvh flex-1 bg-ink text-paper" />
         </>
       }
     >

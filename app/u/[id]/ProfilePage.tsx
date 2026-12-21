@@ -42,7 +42,17 @@ import Rose from "@/components/Rose";
 import Waiting from "@/components/Waiting";
 
 // Their map of what they write: loaded only here and on \locus (it brings the renderer and the reader).
-const MapPanel = dynamic(() => import("@/components/locus/MapPanel"), { ssr: false });
+// While its code comes, the map's own box (MapPanel: a line for its heading, then the frame), so the calendar below
+// doesn't jump down when it lands.
+const MapPanel = dynamic(() => import("@/components/locus/MapPanel"), {
+  ssr: false,
+  loading: () => (
+    <div aria-hidden="true">
+      <p className="locus-eyebrow">&nbsp;</p>
+      <div className="mt-4 h-[clamp(300px,52vw,520px)] border border-rule bg-black" />
+    </div>
+  ),
+});
 
 // Someone's page. Who they are (photo, name, bio, where they work, their site and ORCID) beside their year: a dot
 // for each paper and idea, in its field's row. Then what they've done in numbers (dots, while they can be counted),
@@ -422,7 +432,8 @@ function ProfileContent({ person, id: resolved }: { person: PersonSnapshot | nul
   return (
     <>
       <SiteHeader active={mine ? "profile" : undefined} />
-      <main className="flex-1 bg-ink text-paper">
+      {/* a screen tall while it loads: the footer waits below the fold instead of jumping down when the page comes */}
+      <main className={`flex-1 bg-ink text-paper ${data === undefined && !failed ? "min-h-dvh" : ""}`}>
         {data === undefined && !failed && (
           <section className="locus-wrap py-24">
             <Waiting>% loading the profile…</Waiting>
@@ -762,7 +773,7 @@ export default function ProfilePage({ person, id }: { person: PersonSnapshot | n
       fallback={
         <>
           <SiteHeader />
-          <main className="flex-1 bg-ink text-paper">
+          <main className="min-h-dvh flex-1 bg-ink text-paper">
             <Rose size="page" className="mt-24" />
           </main>
         </>

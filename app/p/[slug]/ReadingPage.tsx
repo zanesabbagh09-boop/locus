@@ -25,7 +25,7 @@ import Reveal from "@/components/Reveal";
 import DotFrame from "@/components/dots/DotFrame";
 import DotGlyph, { GlyphKey } from "@/components/dots/DotGlyph";
 import LinksHere from "./LinksHere";
-import { glyphOfSummary, tally, type Mark } from "@/lib/dots/glyph";
+import { glyphOfSummary, tally, type Glyph, type Mark } from "@/lib/dots/glyph";
 import { abstractFrom } from "@/lib/tex/abstract";
 import { useGlyph } from "@/lib/dots/useGlyph";
 import { useDemo } from "@/lib/dots/useDemo";
@@ -78,7 +78,7 @@ const CARDS = 8; // statements with a card of their own that are listed before "
 const smooth = (): ScrollBehavior => (window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth");
 const tidy = (s: string) => texToPlain(s).toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
 
-export default function ReadingPage({ slug, initial }: { slug: string; initial?: PaperPage }) {
+export default function ReadingPage({ slug, initial, glyph }: { slug: string; initial?: PaperPage; glyph?: Glyph | null }) {
   const [publication, setPublication] = useState<PaperPage | null | undefined>(initial); // undefined = loading
   const [loadError, setLoadError] = useState(""); // set when loading FAILED (different from not found)
   const [me, setMe] = useState<string | null>(null);
@@ -90,7 +90,9 @@ export default function ReadingPage({ slug, initial }: { slug: string; initial?:
   useEffect(() => {
     let cancelled = false;
     getPaperPage(slug)
-      .then((p) => !cancelled && setPublication(p ?? null))
+      // (a paper stored without an abstract: the server found one in its source; keep it rather than show its opening
+      // lines until this page has read the source too, which jumped the page by the difference for a frame)
+      .then((p) => !cancelled && setPublication(p ? (p.abstract.trim() || p.id !== initial?.id ? p : { ...p, abstract: initial.abstract }) : null))
       .catch((err) => {
         console.error("[reading page] could not load publication:", err);
         if (!cancelled && !initial) {
@@ -170,7 +172,7 @@ export default function ReadingPage({ slug, initial }: { slug: string; initial?:
           </section>
         )}
 
-        {publication && <Paper key={publication.id} meKnown={meKnown} p={publication} me={me} endorse={endorse} onVote={castVote} comments={comments} onComments={setComments} avatar={avatar} />}
+        {publication && <Paper key={publication.id} glyph={publication.id === initial?.id ? glyph : null} meKnown={meKnown} p={publication} me={me} endorse={endorse} onVote={castVote} comments={comments} onComments={setComments} avatar={avatar} />}
       </main>
     </>
   );
@@ -178,6 +180,7 @@ export default function ReadingPage({ slug, initial }: { slug: string; initial?:
 
 function Paper({
   p,
+  glyph: served,
   me,
   meKnown,
   endorse,
@@ -187,6 +190,7 @@ function Paper({
   avatar,
 }: {
   p: PaperPage;
+  glyph?: Glyph | null; // read on the server, when it could be
   me: string | null;
   meKnown: boolean;
   endorse: EndorseState;
@@ -350,7 +354,7 @@ function Paper({
 
   // The map: the paper's glyph, read from its LaTeX; until it's here, what the page already knows of it.
   const read = useGlyph(p.id, p.updatedAt);
-  const glyph = useMemo(() => read ?? glyphOfSummary(p.sections ?? [], p.fragments ?? []), [read, p.sections, p.fragments]);
+  const glyph = useMemo(() => read ?? served ?? glyphOfSummary(p.sections ?? [], p.fragments ?? []), [read, served, p.sections, p.fragments]);
   const mapped = glyph.rows.length > 1 || (glyph.rows[0]?.marks.length ?? 0) > 0; // (one unnamed row with nothing in it is no map)
   const marked = glyph.rows.some((row) => row.marks.length > 0);
   // Which of the paper's sections each row of the glyph is. They are the same titles read two ways: by place when the
@@ -480,14 +484,26 @@ function Paper({
                   {p.field.toLowerCase()}
                 </Link>{" "}
                 · <span className="whitespace-nowrap">{longDate(p.publishedAt, local)}</span>
-                {number !== null && <span className="whitespace-nowrap"> · no. {number}</span>}
-                {pages !== null && (
-                  <span className="whitespace-nowrap">
-                    {" "}
-                    · {pages} {pages === 1 ? "page" : "pages"}
-                  </span>
-                )}
-                {updated && <span className="whitespace-nowrap"> · updated {longDate(p.updatedAt, local)}</span>}
+                {/* What comes after the page does (its number, its page count): on a phone, a line of its own that's
+                    there from the start, so the title doesn't move down when they arrive and the line wraps. */}
+                <span className="max-sm:block max-sm:min-h-[1lh] max-sm:[&>span:first-child>.sep]:hidden">
+                  {number !== null && (
+                    <span className="whitespace-nowrap">
+                      <span className="sep"> · </span>no. {number}
+                    </span>
+                  )}
+                  {pages !== null && (
+                    <span className="whitespace-nowrap">
+                      <span className="sep"> · </span>
+                      {pages} {pages === 1 ? "page" : "pages"}
+                    </span>
+                  )}
+                  {updated && (
+                    <span className="whitespace-nowrap">
+                      <span className="sep"> · </span>updated {longDate(p.updatedAt, local)}
+                    </span>
+                  )}
+                </span>
               </p>
               {!mine && <PostMenu signedIn={me !== null} report={{ kind: "publication", targetId: p.id }} className="-mr-3 -mt-2.5 shrink-0 sm:-mr-2 sm:-mt-2" />}
             </div>
@@ -574,7 +590,8 @@ function Paper({
             <div className="col-span-12 lg:col-span-5">
               <DotFrame caption={marked ? "the map · press a mark" : "the map"}>
                 <DotGlyph large glyph={glyph} color={fieldMark(p.field)} label={`The map of ${texToPlain(p.title)}: ${mapSays}`} onPick={pick} where={where} />
-                <GlyphKey glyph={glyph} color={fieldMark(p.field)} className="mt-4" />
+                {/* (no page count in the key: the line above the title says it, and it comes late, so it would grow the frame) */}
+                <GlyphKey glyph={{ ...glyph, pages: null }} color={fieldMark(p.field)} className="mt-4" />
               </DotFrame>
               <p role="status" className="locus-meta mt-3 min-h-[1.5em] text-muted">
                 {went && `% went to ${went}.`}
