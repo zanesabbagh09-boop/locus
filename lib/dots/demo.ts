@@ -449,3 +449,35 @@ export function sampleJournal(n: number, now: number) {
   );
   return { journal, entries, papers: found };
 }
+
+// A made-up paper's family (its \lineage page): `n` relatives, as many as fit three generations up and three down,
+// six a row (lib/locus/lineage.ts draws no more); the rest counted in `more`, as the real tree counts them.
+export function sampleFamily(n: number, now: number): import("@/lib/locus/lineage").FamilyTree {
+  guard();
+  const r = rng(211);
+  type Kin = import("@/lib/locus/lineage").Kin;
+  const kin = (i: number, at: number, asIdea: boolean): Kin => {
+    const p = paper(31000 + i, at);
+    return asIdea
+      ? { key: `idea:demo-${i}`, kind: "idea", title: `${p.title.split(" ").slice(0, 4).join(" ")}, a thought`, by: p.authorName, field: p.field, date: at, href: "#", tag: "an idea" }
+      : { key: `paper:${p.id}`, kind: "paper", title: p.title, by: p.authorName, field: p.field, date: at, href: "#", tag: "a paper" };
+  };
+  const self = kin(0, now - 200 * DAY, false);
+  const shown = Math.min(n, 36);
+  const up: Kin[][] = [[], [], []];
+  const down: Kin[][] = [[], [], []];
+  const lines: { from: string; to: string }[] = [];
+  for (let i = 0; i < shown; i++) {
+    const goingUp = i % 2 === 0;
+    const rows = goingUp ? up : down;
+    const g = Math.min(2, Math.floor(i / 12));
+    if (rows[g].length >= 6) continue;
+    const at = goingUp ? self.date - (g + 1) * (120 + r() * 200) * DAY : self.date + (g + 1) * (20 + r() * 50) * DAY;
+    const k = kin(i + 1, Math.min(now, at), !goingUp && r() < 0.3);
+    rows[g].push(k);
+    const parent = g === 0 ? self : rows[g - 1][Math.floor(r() * rows[g - 1].length)] ?? self;
+    lines.push(goingUp ? { from: k.key, to: parent.key } : { from: parent.key, to: k.key });
+  }
+  const placed = up.flat().length + down.flat().length;
+  return { self, up: up.filter((row) => row.length), down: down.filter((row) => row.length), lines, more: Math.max(0, n - placed) };
+}
