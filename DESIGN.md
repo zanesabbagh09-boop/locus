@@ -47,31 +47,31 @@ colors:
   day-control-edge: "#858585"
 typography:
   hero:
-    fontFamily: "Helvetica Neue, Inter Tight, Arial, sans-serif"
+    fontFamily: "Fira Sans, system-ui, sans-serif"
     fontSize: "clamp(48px, 9vw, 168px)"
     fontWeight: 700
     lineHeight: 0.95
     letterSpacing: "-0.035em"
   statement:
-    fontFamily: "Helvetica Neue, Inter Tight, Arial, sans-serif"
+    fontFamily: "Fira Sans, system-ui, sans-serif"
     fontSize: "clamp(44px, 8vw, 152px)"
     fontWeight: 700
     lineHeight: 0.95
     letterSpacing: "-0.035em"
   head:
-    fontFamily: "Helvetica Neue, Inter Tight, Arial, sans-serif"
+    fontFamily: "Fira Sans, system-ui, sans-serif"
     fontSize: "clamp(40px, 1.6rem + 2.6vw, 64px)"
     fontWeight: 700
     lineHeight: 1
     letterSpacing: "-0.035em"
   title:
-    fontFamily: "Helvetica Neue, Inter Tight, Arial, sans-serif"
+    fontFamily: "Fira Sans, system-ui, sans-serif"
     fontSize: "clamp(28px, 1.1rem + 1.8vw, 44px)"
     fontWeight: 700
     lineHeight: 1.02
     letterSpacing: "-0.035em"
   body:
-    fontFamily: "Helvetica Neue, Inter Tight, Arial, sans-serif"
+    fontFamily: "Fira Sans, system-ui, sans-serif"
     fontSize: "clamp(16px, 0.95rem + 0.1vw, 17px)"
     fontWeight: 400
     lineHeight: 1.45
@@ -160,7 +160,7 @@ Field color appears in three places only:
 
 ## Typography
 
-- **Display and body: one neo-grotesk.** `--font-ui`: "Helvetica Neue", then Inter Tight (self-hosted, one variable file), then Arial. It is one token in app/globals.css; a comment beside it gives the one line that swaps it back to Fira Sans.
+- **Display and body: Fira Sans**, as on the live site. `--font-ui` in app/globals.css, loaded by next/font in app/layout.tsx at 400, 500, 600 and 700 with italics. The wordmark "locus" in the bar is lowercase CMU Serif (Computer Modern), like a LaTeX title.
 - **Mono: IBM Plex Mono.** `\commands`, `% comments`, eyebrows, meta lines, numbers, captions, form controls.
 - **Mathematics and the paper itself: Computer Modern** (CMU Serif), via KaTeX and the PDF. Never restyled.
 

@@ -36,10 +36,8 @@
 /* Votes and controls (night; day below). Every value at least 4.5:1 on the page and on a hover fill (--vote-*), or
    3:1 for an edge (--control-edge), and kept apart from the error red and the template kinds' green. */
 :root {
-  /* The interface face: a neo-grotesk. Helvetica Neue where the system has it, then Inter Tight (self-hosted by
-     next/font, app/layout.tsx), then Arial. To go back to Fira Sans, change this one line to:
-       --font-ui: var(--font-fira), system-ui, sans-serif; */
-  --font-ui: "Helvetica Neue", var(--font-inter-tight), Arial, sans-serif;
+  /* The interface face: Fira Sans (self-hosted by next/font, app/layout.tsx), as on the live site. */
+  --font-ui: var(--font-fira), system-ui, sans-serif;
   --bar-h: 4rem;            /* the top bar's height: it never changes, so nothing shifts on scroll */
   --wrap: 1160px;           /* the content column */
   color-scheme: dark;
@@ -493,7 +491,7 @@ html { scrollbar-color: var(--color-rule-strong) var(--color-ink); scroll-paddin
   overflow-wrap: anywhere; /* (a title with no spaces breaks rather than running off the page) */
   color: var(--color-paper);
 }
-.locus-hero { font-size: clamp(48px, 9vw, 168px); line-height: 0.95; }        /* one a page: the headline over the cloud */
+.locus-hero { font-size: clamp(48px, 9vw, 168px); line-height: 1.03; }        /* one a page: the headline over the cloud (Fira's long descenders: 0.95 let "papers" touch "lately") */
 .locus-statement { font-size: clamp(44px, 8vw, 152px); line-height: 0.95; }   /* one sentence filling the screen */
 .locus-head { font-size: clamp(40px, 1.6rem + 2.6vw, 64px); line-height: 1; } /* a section's headline; a day in the feed */
 .locus-title { font-size: clamp(28px, 1.1rem + 1.8vw, 44px); line-height: 1.02; } /* a row's title: a paper, a link in a contents index */
@@ -547,11 +545,11 @@ html { scrollbar-color: var(--color-rule-strong) var(--color-ink); scroll-paddin
   display: inline-block;
   max-width: 6em;
   overflow: hidden;
-  font-family: var(--font-ui);
-  font-weight: 700;
-  font-size: 22px;
-  line-height: 1.2;
-  letter-spacing: -0.04em;
+  font-family: var(--font-serif); /* lowercase Computer Modern, like a LaTeX title, as on the live site */
+  font-weight: 500;
+  font-size: 26px;
+  line-height: 1.1;
+  letter-spacing: 0;
   white-space: nowrap;
   transition: max-width 0.25s cubic-bezier(0.2, 0.7, 0.2, 1), opacity 0.2s;
 }

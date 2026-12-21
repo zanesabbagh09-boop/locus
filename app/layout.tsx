@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import localFont from "next/font/local";
-import { Fira_Sans, IBM_Plex_Mono, Inter_Tight } from "next/font/google";
+import { Fira_Sans, IBM_Plex_Mono } from "next/font/google";
 import "./globals.css";
 import { SITE_DESCRIPTION, SITE_NAME, SITE_URL } from "@/lib/site";
 import CommandLine from "@/components/CommandLine";
@@ -11,22 +11,15 @@ import FieldColorsSync from "@/components/FieldColorsSync";
 import PageFooter from "@/components/PageFooter";
 import SiteFooter from "@/components/SiteFooter";
 
-// The interface face is a neo-grotesk: Helvetica Neue where the system has it, then Inter Tight, self-hosted here
-// (one variable file, so 400, 500 and 700 are all real), then Arial. The stack is one token, --font-ui in
-// globals.css. IBM Plex Mono is for \commands, eyebrows, meta lines, numbers and captions.
-const interTight = Inter_Tight({
-  variable: "--font-inter-tight",
-  subsets: ["latin", "latin-ext"],
-  display: "swap",
-});
-// Fira Sans, the face before this one: kept declared (not preloaded, so it costs nothing until used) so that
-// --font-ui can be pointed back at it in one line.
+// The interface face is Fira Sans, as on the live site: headlines, titles and running text (--font-ui in
+// globals.css). The weights the site sets: 400 (text), 500 (a few labels), 600 and 700 (titles, headlines), each
+// with its italic. IBM Plex Mono is for \commands, eyebrows, meta lines, numbers and captions.
 const fira = Fira_Sans({
   variable: "--font-fira",
   subsets: ["latin", "latin-ext"],
-  weight: ["400", "600", "700"],
+  weight: ["400", "500", "600", "700"],
+  style: ["normal", "italic"],
   display: "swap",
-  preload: false,
 });
 const plex = IBM_Plex_Mono({
   variable: "--font-plex",
@@ -82,7 +75,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
       lang="en"
-      className={`${interTight.variable} ${fira.variable} ${plex.variable} ${cmSerif.variable} ${cmMono.variable} h-full`}
+      className={`${fira.variable} ${plex.variable} ${cmSerif.variable} ${cmMono.variable} h-full`}
       suppressHydrationWarning
     >
       <head>
