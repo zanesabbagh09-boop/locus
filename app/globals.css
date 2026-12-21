@@ -352,20 +352,15 @@ body {
   }
 }
 
-/* ---------- Discover's look: blueprint ----------
-   Outlines, with corner marks in the post's field color (--field). No dots: those are the editor's alone.
-   .locus-feed .locus-card = the mosaic's tiles (the lead story too); .locus-box = any other box drawn the same way. */
-.locus-feed .locus-card,
+/* ---------- The one box left: a referee report (components/RefereeReports.tsx) ----------
+   An outline, with corner marks in the field color (--field). Everything else moved to hairlines. */
 .locus-box {
   position: relative;
   border: 1px solid var(--color-rule-strong);
   background-color: transparent;
   transition: border-color 0.2s, background-color 0.2s;
 }
-.locus-feed .locus-card.border-dashed,
 .locus-box.border-dashed { border-style: dashed; } /* an open question */
-.locus-feed .locus-card::before,
-.locus-feed .locus-card::after,
 .locus-box::before,
 .locus-box::after {
   content: "";
@@ -375,9 +370,8 @@ body {
   pointer-events: none;
   border: 0 solid var(--field, var(--color-accent));
 }
-.locus-feed .locus-card::before, .locus-box::before { left: 0; top: 0; border-left-width: 3px; border-top-width: 3px; }
-.locus-feed .locus-card::after, .locus-box::after { right: 0; bottom: 0; border-right-width: 3px; border-bottom-width: 3px; }
-.locus-feed .locus-card:hover,
+.locus-box::before { left: 0; top: 0; border-left-width: 3px; border-top-width: 3px; }
+.locus-box::after { right: 0; bottom: 0; border-right-width: 3px; border-bottom-width: 3px; }
 .locus-box:hover { border-color: var(--field, var(--color-accent)); background-color: color-mix(in oklab, var(--field, var(--color-accent)) 7%, transparent); }
 
 /* ---------- The reading page: the paper as part of the page (components/PaperPages.tsx) ---------- */

@@ -11,4 +11,3 @@ export const FEATURES = {
 };
 
 export type Feature = keyof typeof FEATURES;
-export const featureOn = (f: Feature) => FEATURES[f];

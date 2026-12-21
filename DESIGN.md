@@ -294,7 +294,7 @@ Every page is on the system. (`/p/<slug>/source` is the raw .tex, not a page.)
 These were here before the field system and still hold. Where one names an old token (Fira Sans, a sidebar), the token above wins.
 
 ### Blueprint Box (signature)
-Kept only where a page hasn't been moved (`/publish`) and for referee reports; moved pages use hairlines instead. A box drawn "the same way" (`.locus-box`): a 1px `rule-strong` outline, with two 16px corner marks (3px, top-left and bottom-right) in the field's hue. Hover tints the border and a 7% wash in that hue. Dashed means an open problem.
+Kept only for referee reports (`components/RefereeReports.tsx`); every page uses hairlines instead. A box drawn "the same way" (`.locus-box`): a 1px `rule-strong` outline, with two 16px corner marks (3px, top-left and bottom-right) in the field's hue. Hover tints the border and a 7% wash in that hue. Dashed means an open problem.
 
 ### Words on the Page
 Fewer words. One empty-state line per section, six words at most ("% none yet", "nothing saved yet."). No sentence explaining a feature the reader is looking at; if it's truly needed, an ⓘ (`components/InfoTip.tsx`: the post row's tooltip, ink on paper, Plex Mono 11px, wrapped to 260px; hover, keyboard focus or a tap). Never two lines that say the same thing. A section that's empty and that this reader can't act on isn't shown (the author sees no `\referee` until someone referees). Character counters (`components/CharCount.tsx`) appear only past 80% of the limit. Lowercase, `%` comments, no lists of three, no filler.

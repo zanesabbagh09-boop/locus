@@ -23,9 +23,6 @@ export type Note =
   | { kind: "referee"; key: string; at: number; who: Person; paper: PostRef; verdict: string }
   | { kind: "cite"; key: string; at: number; who: Person; paper: PostRef; by: PostRef };
 
-// Which setting each kind of note answers to.
-export const SETTING_OF: Record<Note["kind"], NoteKind> = { comment: "comments", reply: "replies", upvotes: "upvotes", buildon: "buildon", follow: "follows", referee: "referee", cite: "cites" };
-
 // Before names are looked up (and, for replies, before the post they're under is).
 type Raw =
   | { kind: "comment" | "reply"; key: string; at: number; whoId: string; postKind: string; postId: string; text: string }

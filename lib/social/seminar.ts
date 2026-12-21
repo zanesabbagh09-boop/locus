@@ -51,12 +51,6 @@ export async function listSeminars(paperId?: string): Promise<Seminar[] | null> 
   if (error) throw error;
   return ((data ?? []) as Row[]).map(toSeminar);
 }
-export async function getSeminar(id: string): Promise<Seminar | null> {
-  if (knownMissing("seminars")) return null;
-  const { data, error } = await createClient().from("seminars").select(COLUMNS).eq("id", id).maybeSingle();
-  if (error) return off(error), null;
-  return data ? toSeminar(data as Row) : null;
-}
 // Announce a seminar on a paper (anyone signed in can hold one, on anyone's paper: a journal club).
 export async function scheduleSeminar(paperId: string, title: string, startsAt: number, minutes: number): Promise<Seminar> {
   const supabase = createClient();

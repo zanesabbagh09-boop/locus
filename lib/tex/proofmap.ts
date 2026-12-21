@@ -16,8 +16,6 @@ const KNOWN: Record<string, string> = {
   corollary: "Corollary", cor: "Corollary", definition: "Definition", defn: "Definition", def: "Definition",
   conjecture: "Conjecture", conj: "Conjecture", claim: "Claim", axiom: "Axiom", postulate: "Postulate", principle: "Principle", law: "Law",
 };
-export const MAP_COLORS: Record<string, string> = { Theorem: "#b58900", Lemma: "#268bd2", Proposition: "#6c71c4", Corollary: "#2aa198", Definition: "#859900", Conjecture: "#d33682", Claim: "#cb4b16" };
-export const mapColor = (kind: string) => MAP_COLORS[kind] ?? "#93a1a1";
 // "Lemma 2.3" (or just "Lemma" when it has no number).
 export const mapName = (n: MapNode) => (n.number ? `${n.kind} ${n.number}` : n.kind);
 

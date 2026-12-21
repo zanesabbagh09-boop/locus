@@ -78,11 +78,6 @@ export function fieldHex(field: string, day = false): string {
   const palette = fieldPalettes()[day ? "day" : "night"];
   return palette[field] ?? palette.Other;
 }
-// A field's color for words drawn in code (at least 4.5:1 on the page).
-export function fieldTextHex(field: string, day = false): string {
-  const palette = fieldPalettes()[day ? "dayText" : "night"];
-  return palette[field] ?? palette.Other;
-}
 
 // For page styles: the field's color in whichever theme is on, as a CSS variable (globals.css), so it follows the
 // theme and the visitor's own colors with no redraw. Safe for text in both themes.

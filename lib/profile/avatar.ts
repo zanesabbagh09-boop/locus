@@ -45,12 +45,6 @@ async function myId() {
   return data.user.id;
 }
 
-export async function getMyAvatar(): Promise<string | null> {
-  const id = await myId();
-  const { data } = await createClient().from("profiles").select("avatar_path").eq("id", id).maybeSingle();
-  return data?.avatar_path ? avatarUrl(data.avatar_path) : null;
-}
-
 // New file first, then point the profile at it, then delete the old file: a failure never leaves a broken photo.
 export async function setMyAvatar(file: File): Promise<string> {
   const id = await myId();

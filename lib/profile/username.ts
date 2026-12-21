@@ -5,8 +5,6 @@ import { createClient } from "@/lib/supabase/client";
 import { markStale } from "@/lib/locus/stale";
 
 export const USERNAME = /^[a-z0-9_]{3,30}$/;
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-export const isUuid = (s: string) => UUID.test(s);
 const missing = (error: { code?: string; message?: string } | null) => !!error && (error.code === "42703" || /username/.test(error.message ?? ""));
 
 // What's wrong with a name as typed, or "" when it's fine to ask about.
@@ -40,12 +38,3 @@ export async function setMyUsername(me: string, name: string | null) {
 // A profile's address, by username when they have one.
 export const profileHref = (id: string, username?: string | null) => `/u/${username || id}`;
 
-// /u/<x>: the account id it names (an id as is; a username looked up), or null.
-export async function resolveProfile(param: string): Promise<string | null> {
-  const x = decodeURIComponent(param);
-  if (isUuid(x)) return x;
-  if (!USERNAME.test(x.toLowerCase())) return null;
-  const { data, error } = await createClient().from("profiles").select("id").eq("username", x.toLowerCase()).maybeSingle();
-  if (error) return null;
-  return (data?.id as string | undefined) ?? null;
-}

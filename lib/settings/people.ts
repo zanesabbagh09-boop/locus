@@ -120,5 +120,4 @@ export function publicPrefs(id: string): Promise<PublicPrefs> {
   }
   return got;
 }
-export const forgetPublicPrefs = (id: string) => prefsCache.delete(id);
 export { hiddenAuthors } from "./hidden";

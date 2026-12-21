@@ -120,10 +120,6 @@ const BLOCK = /%[ \t]*cover: generated, edit in the \\cover panel[^\n]*\n[\s\S]*
 
 // ---------- reading the source ----------
 
-export function hasCover(source: string): boolean {
-  return BLOCK.test(source);
-}
-
 export function coverFromSource(source: string): Cover | null {
   const block = source.match(BLOCK)?.[0];
   if (!block) return null;
@@ -273,5 +269,3 @@ export function withCover(source: string, c: Cover | null, meta: CoverMeta): str
   return `${source.slice(0, cut)}${nl === -1 ? "\n" : ""}${block(c, meta)}${source.slice(cut)}`;
 }
 
-// The images a cover uses (so their files go to the compiler: see referencedImages).
-export const coverImages = (c: Cover) => (isPoster(c.layout) ? [c.page] : [c.smallImage, c.background]).filter((x): x is string => !!x);

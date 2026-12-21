@@ -4,7 +4,7 @@
 // page reads that field; a person's page, that person; a paper's family tree, that paper's relatives.
 // Each is tagged "locus", so one change anywhere refreshes them all.
 import { cacheLife, cacheTag } from "next/cache";
-import { readLocus, pages, or, type LocusData } from "./data";
+import { pages, or, type LocusData } from "./data";
 import { FEATURES } from "@/lib/features";
 import { FIELDS } from "@/lib/fields";
 import { citationCounts, citesOf, countPublicationsBy, countPublicationsInField, getPublicationsByIds, listPublicationsBy, listPublicationsBySlugs, listPublicationsCiting, listPublicationsInField, PUBLICATIONS_PAGE, type PublicationSummary } from "@/lib/publications";
@@ -30,20 +30,6 @@ async function countsFor(papers: PublicationSummary[], ideas: Idea[]) {
   for (const post of posts) upvotes[postKey(post.kind, post.id)] = (states as Record<string, { up: number }>)[postKey(post.kind, post.id)]?.up ?? 0;
   for (const post of posts) downvotes[postKey(post.kind, post.id)] = (states as Record<string, { down: number }>)[postKey(post.kind, post.id)]?.down ?? 0;
   return { votes, upvotes, downvotes, talk };
-}
-
-// \locus: everything. (A reading that fails isn't kept: the page asks again on the next visit.)
-export async function locusSnapshot(): Promise<LocusData | null> {
-  "use cache";
-  cacheTag(SITE_TAG);
-  try {
-    const data = await readLocus();
-    cacheLife("hours");
-    return data;
-  } catch {
-    cacheLife("seconds");
-    return null;
-  }
 }
 
 // A field's page: its papers (as far back as the map reads), its ideas, and its problems and journals when those are on.

@@ -66,16 +66,3 @@ export function sendPulse(kind: PulseKind, id?: string | number | null) {
     // no connection: nobody hears it
   }
 }
-// Hear pulses while a map is open. Returns how to stop listening.
-export function onPulse(hear: (pulse: Pulse) => void): () => void {
-  try {
-    const mine = join();
-    mine.listeners.add(hear);
-    return () => {
-      mine.listeners.delete(hear);
-      leaveSoon();
-    };
-  } catch {
-    return () => {};
-  }
-}

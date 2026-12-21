@@ -34,11 +34,3 @@ export const MARK_PATH = (() => {
   return `${d}Z`; // θ = π lands back on the first point
 })();
 
-// The whole mark as a standalone SVG document, for icons and images (`color` fills in for currentColor).
-export function markSvg({ size, color, background, inset = 0 }: { size: number; color: string; background?: string; inset?: number }) {
-  const w = markWeight(size);
-  const box = 1.1 / (1 - inset); // inset: a share of the picture left empty around the mark
-  return `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="${-box} ${-box} ${2 * box} ${2 * box}">${
-    background ? `<rect x="${-box}" y="${-box}" width="${2 * box}" height="${2 * box}" fill="${background}"/>` : ""
-  }<path d="${MARK_PATH}" fill="none" stroke="${color}" stroke-width="${w.stroke}" stroke-linejoin="round" stroke-linecap="round"/><circle r="${w.dot}" fill="${color}"/></svg>`;
-}

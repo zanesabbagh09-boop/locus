@@ -3,8 +3,6 @@
 // /about's rose (lib/locus/rose.ts).
 
 export type V3 = [number, number, number];
-// How a point moves: [dx, dy, dz, kind + phase] (components/LocusMap.tsx: aMove).
-export type V4 = [number, number, number, number];
 export type Layout = "home"; // the one arrangement a model is built in (the dot kit's Field adds its own, lib/locus/shape.ts)
 export type Kind = "paper" | "theorem" | "idea" | "problem" | "journal" | "person" | "report" | "note" | "sitting" | "list" | "topic";
 export const KIND_COUNT = 11;

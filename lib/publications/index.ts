@@ -190,14 +190,6 @@ export async function setCover(publication: Publication, file: File): Promise<st
   return path;
 }
 
-export async function removeCover(publication: Publication): Promise<void> {
-  if (!publication.coverPath) return;
-  const supabase = createClient();
-  const { error } = await supabase.from("publications").update({ cover_path: null }).eq("id", publication.id);
-  if (error) throw error;
-  await supabase.storage.from("covers").remove([publication.coverPath]);
-}
-
 // "Why Linear Maps Preserve Structure!\" → "why-linear-maps-preserve-structure-3f2c"
 function makeSlug(title: string): string {
   const base =

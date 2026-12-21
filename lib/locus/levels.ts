@@ -83,7 +83,6 @@ export function evolutionOf(fields: readonly string[]): Evolution | null {
 
 // ---------- moods: how the plant is doing lately (they never take away a level or anything earned) ----------
 export type Mood = "dormant" | "new" | "streak" | "trending";
-export const MOODS: Mood[] = ["dormant", "new", "streak", "trending"];
 const DAY = 86_400_000;
 export const DORMANT_DAYS = 30;
 export const NEW_HOURS = 48;
@@ -210,11 +209,3 @@ export function growthOf(input: GrowthInput): Growth {
   };
 }
 
-// What grows what (the popover on a profile).
-export const GROWS: [string, string][] = [
-  ["petals", "your papers: each one a bright cluster on its field's petal"],
-  ["branches", "ideas others built on your papers, from \\branch on: a small flower each"],
-  ["roots", "your ideas and everything built on your work"],
-  ["stem", "your writing streak: the longer it runs, the thicker it grows"],
-  ["thorns", "the referee reports you wrote"],
-];

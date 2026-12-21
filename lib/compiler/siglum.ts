@@ -221,10 +221,6 @@ function forgetOldReleases(baseUrl: string) {
   });
 }
 
-// ---------- PDF memory cleanup ----------
-
-let previousPdfUrl: string | null = null;
-
 // ---------- The compiler itself ----------
 
 export const siglumCompiler: Compiler = {
@@ -250,8 +246,7 @@ export const siglumCompiler: Compiler = {
       const blob = new Blob([result.pdf], { type: "application/pdf" });
       const pdfUrl = URL.createObjectURL(blob);
 
-      // Old links are freed by whoever asked for them: several PDFs (the paper, molecule previews) can be on screen at once.
-      previousPdfUrl = pdfUrl;
+      // (old links are freed by whoever asked for them: several PDFs, the paper and molecule previews, can be on screen at once)
 
       return { ok: true, pdfUrl, pages: null, log: result.log ?? "", synctex: result.syncTexData ?? null };
     } catch (err) {
