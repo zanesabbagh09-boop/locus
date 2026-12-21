@@ -994,6 +994,8 @@ useEffect(() => {
 
   return (
     <main className="flex h-screen flex-col overflow-hidden bg-ink text-paper">
+      {/* (the page's heading, for a screen reader: the title is shown in the header as a word, not as one) */}
+      <h1 className="sr-only">{title.trim() || "Untitled Article"}, in the editor</h1>
       <header className={`relative flex h-14 shrink-0 items-center justify-between gap-3 border-b border-rule px-4 transition-opacity duration-700 md:gap-6 md:px-5 ${candle ? "opacity-30 focus-within:opacity-100 hover:opacity-100" : ""}`}>
         <div className="flex min-w-0 items-center gap-3 md:gap-5">
           <Link href="/" aria-label="locus: home" className="flex shrink-0 items-center gap-2 text-paper">
