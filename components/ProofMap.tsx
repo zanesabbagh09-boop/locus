@@ -51,7 +51,7 @@ export default function ProofMap({ nodes, pages, onPick }: { nodes: MapNode[]; p
                   {mapName(n)}
                 </span>
                 {n.title && (
-                  <span className="min-w-0 truncate text-[15px] italic text-soft">
+                  <span className="min-w-0 truncate font-sans text-[15px] italic text-soft">
                     <TexPreview text={n.title} />
                   </span>
                 )}
