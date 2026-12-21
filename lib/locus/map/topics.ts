@@ -185,11 +185,11 @@ export function topicsOf(docs: Doc[], seed = 1): TopicGraph {
     return g;
   };
   const strength = (i: number, c: number) => edges.reduce((sum, e) => sum + (e.a === i && community[e.b] === c ? e.w : e.b === i && community[e.a] === c ? e.w : 0), 0);
-  const fold = (small: number) => {
+  const fold = (small: number, only?: number) => {
     const g = groups();
     const sizes = [...g.entries()].sort((a, b) => b[1].length - a[1].length || a[0] - b[0]);
     for (const [c, members] of sizes) {
-      if (members.length > small || g.size <= 1) continue;
+      if (members.length > small || g.size <= 1 || (only !== undefined && c !== only)) continue;
       let best = -1;
       let bestW = 0;
       for (const [other] of sizes) {
@@ -212,6 +212,23 @@ export function topicsOf(docs: Doc[], seed = 1): TopicGraph {
     const g = groups();
     const least = Math.min(...[...g.values()].map((m) => m.length));
     if (!fold(least)) break;
+  }
+
+  // a topic nothing is much about (no paper, idea or draft has a sixth of itself in it) is folded in too
+  const mostIn = (c: number) =>
+    docConcepts.reduce((best, m) => {
+      let mine = 0;
+      let all = 0;
+      m.forEach((n, ci) => {
+        const v = n * Math.sqrt(concepts[ci].score);
+        all += v;
+        if (community[ci] === c) mine += v;
+      });
+      return Math.max(best, all ? mine / all : 0);
+    }, 0);
+  for (let round = 0; round < 12 && groups().size > 1; round++) {
+    const idle = [...groups().entries()].filter(([c]) => mostIn(c) < 0.16).sort((a, b) => a[1].length - b[1].length || a[0] - b[0])[0];
+    if (!idle || !fold(idle[1].length, idle[0])) break;
   }
 
   // number the topics by weight; name each

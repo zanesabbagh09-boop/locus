@@ -5,6 +5,10 @@
 const STOP = new Set(
   (
     "a about above across after again against all almost alone along already also although always am among an and another any anyone anything are " +
+    // (counting words, the web's leftovers, and the sections every paper has)
+    "one two three four five six seven eight nine ten twenty hundred thousand million first second third fourth fifth once twice half " +
+    "http https www html htm com org net pdf doi arxiv url email " +
+    "introduction conclusion conclusions discussion acknowledgment acknowledgments acknowledgement references appendix " +
     "around as at away back be became because become becomes been before being below between beyond both but by can cannot could did do does doing " +
     "done down during each either else enough even ever every few for from further get gets given gives go goes going got had has have having he her " +
     "here hers herself him himself his how however i if in into is it its itself just keep kept last least less like likely made make makes many may " +
@@ -24,7 +28,7 @@ const STOP = new Set(
 );
 // Words too common in any paper to say what one is about: kept, but count for little.
 export const WEAK = new Set(
-  "approach method methods model models analysis data study studies number value values point points set sets form forms term terms part parts kind type types time times order level levels example problem problems question questions general specific simple different important main small large high low large great good better best well".split(
+  "approach method methods model models analysis data study studies number value values point points set sets form forms term terms part parts kind type types time times order level levels example problem problems question questions general specific simple different important main small large high low large great good better best well discussion introduction conclusion conclusions background overview summary preliminaries appendix acknowledgment acknowledgments separate various several overall novel current present certain particular".split(
     " ",
   ),
 );
@@ -57,7 +61,8 @@ export function tokens(text: string): (string | null)[] {
       out.push(null);
       continue;
     }
-    if (/^\p{N}+$/u.test(w) || (w.length < 3 && !SHORT_OK.has(w)) || w.length > 40 || STOP.has(w)) {
+    // (a number, or a word with digits in it that isn't a short name like "h2o" or "3d": an id, a hash, a version)
+    if (/^\p{N}+$/u.test(w) || (/\p{N}/u.test(w) && (w.length > 5 || /\p{N}.*\p{L}.*\p{N}/u.test(w))) || (w.length < 3 && !SHORT_OK.has(w)) || w.length > 40 || STOP.has(w)) {
       out.push(null);
       continue;
     }
@@ -69,7 +74,7 @@ export function tokens(text: string): (string | null)[] {
 
 // Words that are doing, not naming: a phrase doesn't start or end on one ("supported", "depend", "spreading").
 const VERBS = new Set(
-  "depend show give make follow lead mean need allow require support reduce raise change measure travel spread circle pass find act move include contain increase decrease produce cross become help seem provide remain explain record carry leave select favour favor shape differ rise fall order lower set reach estimate test copy prevent assist cause apply relate fix turn bring obtain build let place read argue claim hold count organize combine stay lose agree commit learn train capture mix flow decay bind unwind serve encode assign remove visit relax trained revealed came went took gave made found led held kept left began became grew known told thought brought sought".split(
+  "depend separate distinguish estimate predict explain describe show give make follow lead mean need allow require support reduce raise change measure travel spread circle pass find act move include contain increase decrease produce cross become help seem provide remain explain record carry leave select favour favor shape differ rise fall order lower set reach estimate test copy prevent assist cause apply relate fix turn bring obtain build let place read argue claim hold count organize combine stay lose agree commit learn train capture mix flow decay bind unwind serve encode assign remove visit relax trained revealed came went took gave made found led held kept left began became grew known told thought brought sought".split(
     " ",
   ),
 );

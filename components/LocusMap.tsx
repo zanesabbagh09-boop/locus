@@ -27,7 +27,7 @@ import { isDay, useTheme } from "@/lib/useTheme";
 type Shown = Layout | FieldForm; // what the map can be asked to show
 const isLayout = (form: string): form is Layout => form === "home";
 export type LocusCallout = { i: number; text: string }; // a point named at the end of a leader line
-const CALLOUTS = 8; // at most this many, besides the one pointed at
+const CALLOUTS = 12; // at most this many, besides the one pointed at
 
 const FOCAL = 2.4;
 type Camera = { target: V3; dist: number; pitch: number };
@@ -161,7 +161,7 @@ export type MapView = {
   home: MapCamera;
   bounds: { r: number; y: [number, number]; dist: [number, number] }; // how far from the middle, how low and high, how near and far
   spots: MapSpot[];
-  ghosts: { at: V3; text: string }[];
+  ghosts: { at: V3; text: string; html?: string }[]; // names always shown, quieter (html: the same, typeset: KaTeX's output, made by the page)
   onSpot?: (spot: MapSpot | null) => void; // something on it was pressed (or let go of)
   onMove?: () => void; // the view was moved by hand (whatever was flying it stops)
 };
@@ -193,6 +193,7 @@ export default function LocusMap({
   keepOut = null,
   label,
   view = null,
+  quiet = false,
   dark = false,
   ref,
 }: {
@@ -217,6 +218,7 @@ export default function LocusMap({
   keepOut?: [number, number, number, number] | null; // a field: where no name may be put (x0, y0, x1, y1 as parts of the frame: a headline lies there)
   label?: string; // what the picture is, for a screen reader
   view?: MapView | null; // mode "map": where it's seen from, how far you may go, what's on it to name
+  quiet?: boolean; // a map inside a page (a profile): a plain scroll and a one-finger swipe scroll the page; ctrl or ⌘ and a scroll, or a pinch, zoom
   dark?: boolean; // light on black whatever the theme (a map is always: DESIGN.md, The Locus)
   ref?: Ref<LocusHandle>;
 }) {
@@ -237,9 +239,9 @@ export default function LocusMap({
   const [failed, setFailed] = useState(false);
   const [generation, setGeneration] = useState(0); // goes up when the drawing has to be set up again, on a fresh canvas
   const tries = useRef(0);
-  const live = useRef({ layout, now, turning, speed, labels, selected, onPick, shapes, home, colors, callouts, hot, onHover, keepOut, view });
+  const live = useRef({ layout, now, turning, speed, labels, selected, onPick, shapes, home, colors, callouts, hot, onHover, keepOut, view, quiet });
   useEffect(() => {
-    live.current = { layout, now, turning, speed, labels, selected, onPick, shapes, home, colors, callouts, hot, onHover, keepOut, view };
+    live.current = { layout, now, turning, speed, labels, selected, onPick, shapes, home, colors, callouts, hot, onHover, keepOut, view, quiet };
   });
   // A form's shape, if it has one that fits this model (a built-in arrangement has none: the model holds it).
   const fit = (form: Shown, from: typeof shapes): FormShape | null => {
@@ -674,6 +676,7 @@ export default function LocusMap({
       }
     };
     const wheel = (e: WheelEvent) => {
+      if (mapped && live.current.quiet && !e.ctrlKey && !e.metaKey) return; // (a map in a page: the page scrolls)
       if (mapped) {
         e.preventDefault();
         touched();
@@ -1003,7 +1006,7 @@ export default function LocusMap({
         const spans = calls.current?.children;
         if (pen && spans) {
           const taken: number[][] = [];
-          const name = (slot: number, p: V3 | null, text: string, strong: boolean) => {
+          const name = (slot: number, p: V3 | null, text: string, strong: boolean, html?: string) => {
             const span = spans[slot] as HTMLElement | undefined;
             if (!span) return;
             const hide = () => void (span.style.opacity = "0");
@@ -1031,7 +1034,8 @@ export default function LocusMap({
             pen.stroke();
             if (span.dataset.text !== text) {
               span.dataset.text = text;
-              span.textContent = text;
+              if (html) span.innerHTML = html;
+              else span.textContent = text;
             }
             span.style.opacity = strong ? "1" : "0.6";
             span.style.transform = `translate3d(${Math.round(lx)}px, ${Math.round(ey - 8)}px, 0)`;
@@ -1039,8 +1043,8 @@ export default function LocusMap({
           const e = model.entities[hovered];
           const title = e ? e.title.replace(/\$+/g, "") : "";
           name(CALLOUTS, e ? place(hovered) : (named?.at ?? null), e ? `${e.kind} · ${title.length > 48 ? `${title.slice(0, 47)}…` : title}` : (named?.text ?? ""), true);
-          const ghosts = now2.view?.ghosts ?? [];
-          for (let n = 0; n < CALLOUTS; n++) name(n, ghosts[n]?.at ?? null, ghosts[n]?.text ?? "", false);
+          const ghosts = (now2.view?.ghosts ?? []).filter((g) => !named || g.at !== named.at); // (what's named strongly isn't named twice)
+          for (let n = 0; n < CALLOUTS; n++) name(n, ghosts[n]?.at ?? null, ghosts[n]?.text ?? "", false, ghosts[n]?.html);
         }
         el.style.cursor = fingers.size ? (panning ? "move" : "grabbing") : hovered >= 0 || named ? "pointer" : "grab";
       } else if (tip.current) {
@@ -1176,7 +1180,7 @@ export default function LocusMap({
   }, [model, pose]); // eslint-disable-line react-hooks/exhaustive-deps -- (as above)
 
   return (
-    <div ref={frame} className={`absolute inset-0 overflow-hidden ${night ? "bg-black" : "bg-ink"} ${mode === "full" || mode === "map" ? "touch-none" : mode === "embed" || mode === "field" ? "touch-pan-y" : "pointer-events-none"}`}>
+    <div ref={frame} className={`absolute inset-0 overflow-hidden ${night ? "bg-black" : "bg-ink"} ${mode === "full" || (mode === "map" && !quiet) ? "touch-none" : mode === "embed" || mode === "field" || mode === "map" ? "touch-pan-y" : "pointer-events-none"}`}>
       <canvas
         key={generation}
         ref={canvas}

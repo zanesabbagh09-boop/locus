@@ -148,10 +148,12 @@ export function readLatex(source: string, maxWords = 2500): ReadDoc {
     if (doc.terms.length > 400) break;
   }
 
-  // display equations out, kept; the place each one was is a marker, so it's known which section holds it
+  // display equations out, kept (their own short macros written out: \perf is P); the place each one was is a
+  // marker, so it's known which section holds it
+  const macros = macrosOf(source);
   const eqs: string[] = [];
   const keep = (tex: string) => {
-    const clean = tex.replace(/\\label\{[^}]*\}/g, "").replace(/\\(nonumber|notag)\b/g, "").trim();
+    const clean = expand(tex, macros).replace(/\\label\{[^}]*\}/g, "").replace(/\\(nonumber|notag)\b/g, "").trim();
     eqs.push(clean);
     return ` \u0001${eqs.length - 1}\u0001 `;
   };
@@ -195,4 +197,30 @@ export function readLatex(source: string, maxWords = 2500): ReadDoc {
     }
   }
   return doc;
+}
+
+// The short macros someone defined with no arguments (\newcommand{\perf}{P}, \def\En{E}): name to what it writes.
+export function macrosOf(source: string): Map<string, string> {
+  const out = new Map<string, string>();
+  const re = /\\(?:(?:re)?newcommand\*?|providecommand|DeclareMathOperator\*?)\s*\{?\\([a-zA-Z]+)\}?\s*(\[\d\])?\s*\{|\\def\s*\\([a-zA-Z]+)\s*\{/g;
+  for (const m of source.slice(0, 200_000).matchAll(re)) {
+    const name = m[1] ?? m[3];
+    if (m[2] && m[2] !== "[0]") continue; // (takes arguments: left as it is)
+    const open = (m.index ?? 0) + m[0].length - 1;
+    const [body] = group(source, open);
+    if (body.length <= 60 && !body.includes("#") && out.size < 200) out.set(name, body.trim());
+  }
+  return out;
+}
+
+// Writes someone's macros out in a piece of LaTeX (a few rounds, for one made of another).
+function expand(tex: string, macros: Map<string, string>): string {
+  if (!macros.size) return tex;
+  let s = tex;
+  for (let round = 0; round < 3; round++) {
+    const next = s.replace(/\\([a-zA-Z]+)(?![a-zA-Z])/g, (all, name: string) => (macros.has(name) ? (/^(\\?[a-zA-Z]+|[a-zA-Z](_\{?\w+\}?)?)$/.test(macros.get(name)!) ? ` ${macros.get(name)} ` : `{${macros.get(name)}}`) : all));
+    if (next === s) break;
+    s = next;
+  }
+  return s;
 }
