@@ -2,6 +2,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { gazetteEmail, gazetteOf, weekBefore, weekOf } from "@/lib/gazette";
 import { loadLocus } from "@/lib/locus/data";
 import { SITE_URL } from "@/lib/site";
+import { isTheTimer } from "@/lib/http/guard";
 import { FEATURES } from "@/lib/features";
 
 // The Monday timer (vercel.json) calls this: it writes last week's issue of the gazette and emails it to
@@ -19,7 +20,7 @@ export async function GET(request: Request) {
   const secret = process.env.CRON_SECRET;
   const missing = [!process.env.RESEND_API_KEY && "RESEND_API_KEY", !process.env.SUPABASE_SERVICE_ROLE_KEY && "SUPABASE_SERVICE_ROLE_KEY", !secret && "CRON_SECRET"].filter(Boolean);
   if (missing.length > 0) return say(503, { sent: 0, why: `not set up: ${missing.join(", ")} missing on the host` });
-  if (request.headers.get("authorization") !== `Bearer ${secret}`) return say(401, { sent: 0, why: "not the timer" });
+  if (!isTheTimer(request, secret!)) return say(401, { sent: 0, why: "not the timer" });
   const dry = new URL(request.url).searchParams.get("dry") === "1";
 
   const week = weekBefore(weekOf(Date.now())); // the week that just ended

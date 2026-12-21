@@ -2,6 +2,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { loadNotifications, type Note } from "@/lib/social/notifications";
 import { NOTE_KINDS, type NoteKind } from "@/lib/settings";
 import { SITE_URL } from "@/lib/site";
+import { isTheTimer } from "@/lib/http/guard";
 
 // The daily email (vercel.json's timer): for everyone who turned on email for some kind of notification
 // (\settings → \notifications), what happened to their work since the last one, those kinds only, leaving out people
@@ -38,7 +39,7 @@ export async function GET(request: Request) {
   const secret = process.env.CRON_SECRET;
   const missing = [!process.env.RESEND_API_KEY && "RESEND_API_KEY", !process.env.SUPABASE_SERVICE_ROLE_KEY && "SUPABASE_SERVICE_ROLE_KEY", !secret && "CRON_SECRET"].filter(Boolean);
   if (missing.length > 0) return say(503, { sent: 0, why: `not set up: ${missing.join(", ")} missing on the host` });
-  if (request.headers.get("authorization") !== `Bearer ${secret}`) return say(401, { sent: 0, why: "not the timer" });
+  if (!isTheTimer(request, secret!)) return say(401, { sent: 0, why: "not the timer" });
   const dry = new URL(request.url).searchParams.get("dry") === "1";
   const db = createAdminClient()!; // (the key was checked above)
 
@@ -65,7 +66,8 @@ export async function GET(request: Request) {
       ]);
       const email = user?.user?.email;
       if (!email) continue;
-      const hidden = new Set([...(mutes.data ?? []).map((r) => r.account_id as string), ...(blocks.data ?? []).map((r) => r.blocked_id as string)]);
+      // (and anyone whose account is being deleted: the site's key reads past the rule that hides them)
+      const hidden = new Set([...(mutes.data ?? []).map((r) => r.account_id as string), ...(blocks.data ?? []).map((r) => r.blocked_id as string), ...gone]);
       const notes = await loadNotifications(uid, { since, seen: since, limit: 50, kinds, hidden, client: db });
       if (notes.length === 0) {
         quiet++;

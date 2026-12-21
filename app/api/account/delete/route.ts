@@ -3,6 +3,7 @@ import { createClient } from "@/lib/supabase/server";
 import { SITE_TAG } from "@/lib/locus/tag";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { CONFIRM_DELETE } from "@/lib/account/delete";
+import { bodyOf, fromThisSite } from "@/lib/http/guard";
 
 // Delete the signed-in person's account, softly: it's recorded in account_deletions, which hides their profile,
 // papers, ideas and comments from everyone at once (restrictive policies in supabase/migrations/
@@ -16,9 +17,15 @@ const say = (status: number, error?: string) => Response.json(error ? { error } 
 const FOREVER = "876000h"; // a hundred years: banned until the purge removes the sign-in
 
 export async function POST(request: Request) {
-  const origin = request.headers.get("origin");
-  if (origin && new URL(origin).host !== new URL(request.url).host) return say(403, "That request came from another site.");
-  const body = (await request.json().catch(() => null)) as { confirm?: unknown } | null;
+  if (!fromThisSite(request)) return say(403, "That request came from another site.");
+  const text = await bodyOf(request, 2_000);
+  if (text === null) return say(413, "That request is too long.");
+  let body: { confirm?: unknown } | null = null;
+  try {
+    body = JSON.parse(text);
+  } catch {
+    body = null;
+  }
 
   const supabase = await createClient();
   const { data } = await supabase.auth.getUser();
