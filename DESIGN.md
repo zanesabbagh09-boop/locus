@@ -195,6 +195,10 @@ Math inside a headline class (`.locus-title`, `.locus-head`) is set at the headl
 
 Tabs and filters are `.locus-filter`: mono words on a hairline, the chosen one in full color with a 1px line under it; the row scrolls sideways on a narrow screen instead of wrapping. Every control is at least 40px tall and shows a 2px focus ring; `\search{…}` shows it round the whole command. The first Tab stops of a page are its skip links (`SiteHeader`'s `skips`).
 
+Small `\words` that act (a map's `\home`, `\share`, `\locus`) are a line at least 24px tall to tap, even in a corner. A link inside running prose is exempt; so is a dot in a chart (every chart has a list of the same things). A hint over an action (`.locus-tip`) is centered over it, except for the first action in a row, where it starts at the action's left edge so it can't leave the screen. At 375px nothing is wider than the screen except inside a scroller (a filter row, an equation, the calendar); `npm run test:e2e` checks every page for it.
+
+Every page has one h1 (a page whose title is a word in its bar, like the editor, has a screen-reader-only one). Contrast is checked with axe on every page, night and day, at 1440 and 390: text on the theorem card's white paper uses its own darker greys and the field's day color (`dayText`), never the night tokens.
+
 Keys (`components/Shortcuts.tsx`): `?` shows them on a hairline sheet, `/` search, `g d` / `g l` / `g w` the three pillars, `c` a new document, `\` or ⌘K the command line, Esc closes. None fires while typing (a text box, the LaTeX editor, the command line), with a modifier, or in /embed.
 
 ## Motion
@@ -322,6 +326,7 @@ The locus mark is the rose curve **r = cos 5θ**: five petals drawn as one close
 
 **The Loader** (`components/Rose.tsx`, `.locus-rose` in globals.css). Every loading state is the mark drawing itself: the same path with `pathLength="1"`, `stroke-dashoffset` 1 → 0 (it draws, petal to petal) then 0 → −1 (it erases from the start, the tail chasing), 1.2s each way, ease-in-out, looping. A dot rides the moving end on the same path (`offset-path`), like a pen tracing a polar plot. `currentColor`, so it works in day, night and inside a filled button. It shows only after 300ms, so a quick load never flashes; with reduced motion it's the still mark, slowly pulsing. `role="status"`, "loading" (or silent when words beside it say what's happening).
 - **page** (48px, centered): a page or section loading. With words, it's `<Waiting>`: the rose over a `%` line ("% fetching the lists…").
+- **Nothing jumps.** While a page streams, its empty fallback is a screen tall, so the footer waits below the fold. A part that loads after the page keeps the box it will have (the profile's map; a 3D graph). Words that arrive late on a phone take a line reserved for them (a paper's number and page count). The editor stays invisible until Monaco's text has settled.
 - **States, everywhere.** Loading is the rose (`<Waiting>` with a `%` line). Empty is one lowercase `%` line and at most one arrow link. A read that failed is `<LoadError>`: one `%` line on a hairline in the error color, and `\retry →` (never a box). A page that broke while drawing is `app/error.tsx`: the bar stays, "something broke.", `\retry →`.
 - **inline** (16px, on the baseline): a pending button (the rose stands in for the old "…": the rose, then "publishing"), a count not read yet, beside progress that says something ("downloading TeX 8.2 / 53.0 MB"; the words stay).
 - A busy control keeps its full color (`.locus-control:disabled:has(.locus-rose)`): it's working, not unavailable. No skeletons, no spinning, no other loader.
