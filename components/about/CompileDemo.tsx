@@ -317,7 +317,7 @@ function Editor({ s }: { s: State }) {
       <div className="relative min-h-[25rem] flex-1 py-2 font-mono text-[11.5px] leading-[1.25rem] sm:text-[12.5px] md:min-h-0 md:overflow-hidden">
         {lines.map((parts, i) => (
           <div key={i} className={`grid grid-cols-[2.4rem_minmax(0,1fr)] ${i + 1 === line ? "bg-panel" : ""}`}>
-            <span className={`select-none pr-3 text-right tabular-nums ${i + 1 === line ? "text-soft" : "text-rule-strong"}`}>{i + 1}</span>
+            <span className={`select-none pr-3 text-right tabular-nums ${i + 1 === line ? "text-soft" : "text-muted"}`}>{i + 1}</span>
             <span className="whitespace-pre-wrap break-all pr-3">{parts.length ? parts : " "}</span>
           </div>
         ))}

@@ -124,10 +124,12 @@ export default function WritingCalendar({ userId, own, className = "" }: { userI
           <table role="grid" aria-label={`Activity calendar: ${plural(totals.made, "contribution", "contributions")} in the last year`} onKeyDown={move} className="border-separate border-spacing-[3px] font-mono text-[11px] text-muted">
             <thead>
               <tr>
-                <th scope="col" className="sticky left-0 z-[1] bg-ink" />
+                <th scope="col" className="sticky left-0 z-[1] bg-ink">
+                  <span className="sr-only">day</span>
+                </th>
                 {grid.months.map((m, w) => (
                   <th key={w} scope="col" className="h-4 p-0 text-left align-bottom font-normal">
-                    {m && <span className="block w-0 overflow-visible whitespace-nowrap leading-4">{m}</span>}
+                    {m ? <span className="block w-0 overflow-visible whitespace-nowrap leading-4">{m}</span> : <span className="sr-only">week {w + 1}</span>}
                   </th>
                 ))}
               </tr>
@@ -135,8 +137,9 @@ export default function WritingCalendar({ userId, own, className = "" }: { userI
             <tbody>
               {ROW_NAME.map((name, d) => (
                 <tr key={d}>
-                  <th scope="row" aria-label={DAY_NAME[d]} className="sticky left-0 z-[1] bg-ink p-0 pr-1.5 text-left align-middle font-normal leading-[11px] sm:leading-[13px]">
-                    {name}
+                  <th scope="row" className="sticky left-0 z-[1] bg-ink p-0 pr-1.5 text-left align-middle font-normal leading-[11px] sm:leading-[13px]">
+                    <span aria-hidden="true">{name}</span>
+                    <span className="sr-only">{DAY_NAME[d]}</span>
                   </th>
                   {grid.weeks.map((week, w) => {
                     const date = week[d];

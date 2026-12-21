@@ -124,7 +124,11 @@ export function Totals({ t, days = [] }: { t: Sums; days?: Day[] }) {
             <div key={label} title={why} className="flex flex-col">
               <dd className="font-mono text-[clamp(24px,0.9rem+1vw,34px)] leading-none tabular-nums text-paper">{v}</dd>
               <dt className={`${SUB} mt-2.5`}>{label}</dt>
-              {spark && <DotSpark values={spark} label={`${label}, over the range: ${Math.min(...spark).toLocaleString()} to ${Math.max(...spark).toLocaleString()}`} width={132} height={26} className="mt-3 max-w-full" />}
+              {spark && (
+                <dd className="mt-3">
+                  <DotSpark values={spark} label={`${label}, over the range: ${Math.min(...spark).toLocaleString()} to ${Math.max(...spark).toLocaleString()}`} width={132} height={26} className="max-w-full" />
+                </dd>
+              )}
             </div>
           ))}
         </dl>

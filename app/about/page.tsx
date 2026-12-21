@@ -388,7 +388,7 @@ export default function AboutPage() {
         <Drawn
           id="locus"
           picture={
-            <DotFrame caption="a sample map" bare>
+            <DotFrame caption="a sample map" bare className="locus-night">
               <SampleMap />
             </DotFrame>
           }

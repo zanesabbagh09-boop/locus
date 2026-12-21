@@ -36,9 +36,9 @@ async function Embed({ params }: Params) {
           </span>
           <span>{date}</span>
         </p>
-        <p className="mt-2.5 line-clamp-2 text-[26px] leading-[1.15] text-paper">
+        <h1 className="mt-2.5 line-clamp-2 text-[26px] font-normal leading-[1.15] text-paper">
           <MathText inline text={p.title || "Untitled"} />
-        </p>
+        </h1>
         <p className="mt-2.5 flex items-center gap-2.5 text-[15.5px] text-soft">
           <CrestMark seed={p.authorId} size={22} />
           {p.authorName}

@@ -90,8 +90,11 @@ export default function DotRose({ start = "rose", className = "" }: { start?: st
       <div className="mt-2 border-t border-rule">
         <div role="group" aria-label="The rule" className="locus-filter">
           {ROSE_RULES.map((r) => (
-            <button key={r.key} type="button" aria-label={r.label} aria-pressed={r.key === rule.key} onClick={() => setKey(r.key)}>
-              <MathText inline text={`$${r.tex}$`} className="text-[15px]" />
+            <button key={r.key} type="button" aria-pressed={r.key === rule.key} onClick={() => setKey(r.key)}>
+              <span className="sr-only">{r.label}</span>
+              <span aria-hidden="true">
+                <MathText inline text={`$${r.tex}$`} className="text-[15px]" />
+              </span>
             </button>
           ))}
         </div>

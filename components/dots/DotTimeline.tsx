@@ -53,7 +53,8 @@ function Drawing({ rows, items, from, to, ticks, label, className = "", shape }:
     });
   });
   return (
-    <svg role="img" aria-label={label} viewBox={`0 0 ${W} ${height}`} className={`h-auto w-full ${className}`}>
+    // (a picture, unless its dots are links: then a group, so they aren't hidden inside an image)
+    <svg role={placed.some((p) => p.it.href) ? "group" : "img"} aria-label={label} viewBox={`0 0 ${W} ${height}`} className={`h-auto w-full ${className}`}>
       {rows.map((row, r) => {
         const y = lane(r);
         return (

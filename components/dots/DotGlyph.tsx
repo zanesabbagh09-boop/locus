@@ -50,7 +50,8 @@ function Drawing({ glyph, color, label, large = false, onPick, where, className 
   const name = (row: { title: string }, r: number) => row.title || (r < opening ? "opening" : `section ${r - opening + 1}`);
   const short = (s: string, most: number) => (s.length > most ? `${s.slice(0, most - 1)}…` : s);
   return (
-    <svg role="img" aria-label={label} viewBox={`0 0 ${W} ${height}`} className={`block h-auto w-full ${className}`}>
+    // (a picture, unless its marks can be pressed: then a group, so they aren't hidden inside an image)
+    <svg role={onPick ? "group" : "img"} aria-label={label} viewBox={`0 0 ${W} ${height}`} className={`block h-auto w-full ${className}`}>
       {rows.map((row, r) => {
         const top = r * rowH + 3;
         const y = above && !bare ? top + rowH - 15 : top + rowH / 2; // the line the marks sit on

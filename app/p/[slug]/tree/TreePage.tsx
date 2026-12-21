@@ -31,7 +31,7 @@ function Tree({ rows, lines, selfRow }: { rows: Kin[][]; lines: { from: string; 
   const at = new Map<string, { x: number; y: number }>();
   rows.forEach((row, r) => row.forEach((kin, c) => at.set(kin.key, { x: w / 2 + (c - (row.length - 1) / 2) * COL, y: PAD + r * ROW })));
   return (
-    <svg viewBox={`0 0 ${w} ${h}`} className="mx-auto block h-auto w-full" style={{ maxWidth: w * 1.4 }} role="img" aria-label={`The family: ${rows.length} generations, ${rows.flat().length - 1} relatives`}>
+    <svg viewBox={`0 0 ${w} ${h}`} className="mx-auto block h-auto w-full" style={{ maxWidth: w * 1.4 }} role="group" aria-label={`The family: ${rows.length} generations, ${rows.flat().length - 1} relatives`}>
       {rows.map((_, r) => (
         <line key={r} x1={8} x2={w - 8} y1={PAD + r * ROW} y2={PAD + r * ROW} stroke="var(--color-rule)" strokeWidth="0.5" />
       ))}

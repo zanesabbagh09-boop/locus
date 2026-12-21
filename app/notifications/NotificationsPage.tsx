@@ -374,7 +374,7 @@ function Row({ note, now, isNew, sample }: { note: Note; now: number; isNew: boo
         {quote && <p className="mt-2 line-clamp-2 max-w-[65ch] text-[16px] leading-[1.5] text-muted">{quote}</p>}
       </div>
       <span className="locus-meta flex shrink-0 items-center gap-2 pt-1 text-muted">
-        {isNew && <span aria-label="new" className="h-1.5 w-1.5 rounded-full bg-paper" />}
+        {isNew && <span role="img" aria-label="new" className="h-1.5 w-1.5 rounded-full bg-paper" />}
         {ago(note.at, now)}
       </span>
     </>

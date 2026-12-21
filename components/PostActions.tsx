@@ -143,7 +143,7 @@ function Action({
           {inside}
         </Link>
       ) : (
-        <button type="button" aria-label={label ?? name} aria-pressed={on} disabled={disabled} onClick={onClick} className={cls}>
+        <button type="button" aria-label={label ?? (count != null ? `${name}, ${count}` : name)} aria-pressed={on} disabled={disabled} onClick={onClick} className={cls}>
           {inside}
         </button>
       )}

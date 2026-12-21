@@ -31,7 +31,7 @@ function TemplateBox({ t, busy, onUse }: { t: Template; busy: string | null; onU
   return (
     <article className="group flex flex-col">
       {/* the first page, on the editor's dark desk: the top of it, large enough to read the headings */}
-      <button type="button" onClick={onUse} disabled={busy !== null} aria-label={`Use the ${t.name} template`} className="locus-frame locus-desk relative flex h-[300px] items-center justify-center overflow-hidden px-6 py-5">
+      <button type="button" onClick={onUse} disabled={busy !== null} aria-label={`${kind}: use the ${t.name} template`} className="locus-frame locus-desk relative flex h-[300px] items-center justify-center overflow-hidden px-6 py-5">
         <span className="locus-frame-cap locus-eyebrow flex items-center gap-2">
           <KindMark kind={kind} size={7} className="text-muted!" />
           {kind}
@@ -39,7 +39,7 @@ function TemplateBox({ t, busy, onUse }: { t: Template; busy: string | null; onU
         {/* eslint-disable-next-line @next/next/no-img-element -- a small picture of a page, already the right size */}
         <img
           src={`/templates/${t.id}.png`}
-          alt={`The first page of the ${t.name} template`}
+          alt="" // (the button says what it is)
           width={t.landscape ? 880 : 680}
           height={t.landscape ? 680 : 880}
           loading="lazy"
