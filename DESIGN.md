@@ -195,6 +195,8 @@ Math inside a headline class (`.locus-title`, `.locus-head`) is set at the headl
 
 Tabs and filters are `.locus-filter`: mono words on a hairline, the chosen one in full color with a 1px line under it; the row scrolls sideways on a narrow screen instead of wrapping. Every control is at least 40px tall and shows a 2px focus ring; `\search{…}` shows it round the whole command. The first Tab stops of a page are its skip links (`SiteHeader`'s `skips`).
 
+Keys (`components/Shortcuts.tsx`): `?` shows them on a hairline sheet, `/` search, `g d` / `g l` / `g w` the three pillars, `c` a new document, `\` or ⌘K the command line, Esc closes. None fires while typing (a text box, the LaTeX editor, the command line), with a modifier, or in /embed.
+
 ## Motion
 
 - A section rises 12px and fades in, once, when it enters the window: 300ms (`components/Reveal.tsx`). What is already on screen when a page opens never hides.

@@ -4,6 +4,7 @@ import localFont from "next/font/local";
 import { Fira_Sans, IBM_Plex_Mono } from "next/font/google";
 import "./globals.css";
 import { SITE_DESCRIPTION, SITE_NAME, SITE_URL } from "@/lib/site";
+import Shortcuts from "@/components/Shortcuts";
 import CommandLine from "@/components/CommandLine";
 import RememberPage from "@/components/RememberPage";
 import PageTrail from "@/components/PageTrail";
@@ -100,6 +101,8 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <FieldColorsSync />
         {/* press \ anywhere: the whole site by command */}
         <CommandLine />
+        {/* press ? anywhere: the site's keys (/ search, g d, g l, g w, c) */}
+        <Shortcuts />
       </body>
     </html>
   );
