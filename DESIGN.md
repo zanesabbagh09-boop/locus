@@ -267,7 +267,11 @@ Every page has the same shell: `<SiteHeader>` outside `<main>` (in a fragment), 
 - **Quiet pages** (settings, sign-in, privacy, terms, copyright, 404, the error page, the waiting line on `/create`): type, hairlines and space only. No picture. Settings' sections start at a hairline; sign-in's form sits under one.
 - **The editor** (`/documents/<id>`): a tool. Its layout and blueprint ground are its own; only tokens and chrome follow the system (the rose and wordmark, hairline menus without shadows, white status dots, a hairline round a page in the preview). Syntax colors stay.
 
-Not moved yet (they have the bar, the footer and the tokens): `/publish`, and a paper's `tree`, `card` and `source` pages.
+- **A paper's family** (`/p/<slug>/tree`, `\lineage`): a row a generation, oldest at the top, a dot a relative in its field's color (a paper full, an idea a ring), 1px lines from the older to the newer, the paper ringed in the middle; then everyone in it as an `<ArcList>` joined by the same lines.
+- **A card** (`/p/<slug>/card/<n>`): the statement's label as the title, the card on its desk as the picture, outlined controls with "read the proof" solid, the paper's other statements as a filter row.
+- **`/publish`**: two rows on hairlines (`\idea`, `\paper`), then the idea's box with the math keys and the fields as filter rows and the Discover preview beside it, then your drafts as hairline rows.
+
+Every page is on the system. (`/p/<slug>/source` is the raw .tex, not a page.)
 
 ## The Locus (`/locus`, `lib/locus/map/`, `components/locus/`)
 
