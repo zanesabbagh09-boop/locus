@@ -57,6 +57,7 @@ export async function generateMetadata({ params }: PageProps<"/p/[slug]">): Prom
       citation_abstract_html_url: `${SITE_URL}${path}`,
       citation_pdf_url: `${SITE_URL}${path}.pdf`, // next to the page, as Scholar asks
       citation_language: "en",
+      citation_keywords: p.field,
     },
   };
 }
@@ -79,6 +80,8 @@ function structuredData(p: PaperPage) {
     inLanguage: "en",
     isAccessibleForFree: true,
     genre: p.field,
+    keywords: p.field,
+    image: `${url}/opengraph-image`,
     encoding: { "@type": "MediaObject", contentUrl: `${url}.pdf`, encodingFormat: "application/pdf" },
     publisher: { "@type": "Organization", name: SITE_NAME, url: SITE_URL },
   }).replace(/</g, "\\u003c");
