@@ -9,7 +9,6 @@ import Reveal from "@/components/Reveal";
 import CompileDemo from "@/components/about/CompileDemo";
 import DesignDemo from "@/components/about/DesignDemo";
 import GraphDemo from "@/components/about/GraphDemo";
-import Grow from "@/components/about/Grow";
 import DotFrame from "@/components/dots/DotFrame";
 import DotRose from "@/components/dots/DotRose";
 import DotGlyph, { GlyphKey } from "@/components/dots/DotGlyph";
@@ -23,9 +22,9 @@ import { ebGaramond, firaSans } from "./typefaces";
 
 // /about: what locus is, told as one story in seven numbered steps. A point becomes a locus (the dot rose at the
 // top); you write it (\compile, \design, \graphs: the editor's own demos); you let it out, and it gets a page with
-// a map, a place in the feed, things built on it, and a place on your own locus. Every picture is drawn with
-// the dot kit, the way the product itself draws that thing; what is made up for the page says "(sample)", and
-// nothing here states a real number about the site. One canvas: the locus growing, near the end.
+// a map, a place in the feed, things built on it, and a place on your own locus: a map of what you write. Every
+// picture is drawn with the dot kit, the way the product itself draws that thing; what is made up for the page says
+// "(sample)", and nothing here states a real number about the site. One live canvas: the rose at the top.
 
 const DESCRIPTION =
   "locus typesets your LaTeX in the browser as you write, lets you design every page, draws your graphs for you, and publishes your work where people can find it and build on it.";
@@ -69,7 +68,7 @@ const STEPS = [
   { id: "publish", cmd: "\\publish", title: "then let it out into the world." },
   { id: "discover", cmd: "\\discover", title: "it lands where people are looking." },
   { id: "build", cmd: "\\cite", title: "and people build on it." },
-  { id: "locus", cmd: "\\locus", title: "your work grows a plant." },
+  { id: "locus", cmd: "\\locus", title: "a map of what you write." },
 ] as const;
 type StepId = (typeof STEPS)[number]["id"];
 const numberOf = (id: StepId) => String(STEPS.findIndex((s) => s.id === id) + 1).padStart(2, "0");
@@ -385,23 +384,17 @@ export default function AboutPage() {
           a paper here isn&apos;t the end of a thought. others cite it, and post ideas that build on it, and each one is joined to it for good.
         </Drawn>
 
-        <Shown
+        <Drawn
           id="locus"
-          demo={<Grow />}
-          more={
-            <span>
-              the plant goes up a level as you publish: <span className={CMD}>\sprout</span> at one paper, <span className={CMD}>\bloom</span> at five, on to{" "}
-              <span className={CMD}>\ascended</span> at a hundred. at paper 101 it becomes a tree on the horizon, and a new one grows from its seed. the
-              sample is made up, in your browser; nothing in it is real.
-            </span>
-          }
+          picture={<DotFrame caption="a sample map">{null}</DotFrame>}
+          more={<span>it reads only what you have published, and your ideas. your drafts are on your own map and nowhere else.</span>}
         >
-          every paper you publish grows the plant on your own{" "}
+          your{" "}
           <Link href="/locus" prefetch={false} className={`${CMD} ${LINK}`}>
             \locus
-          </Link>
-          , and the rest of what you do grows the world round it. drag the papers and see.
-        </Shown>
+          </Link>{" "}
+          is a map of what you write: the topics in your papers, each drawn in dots as its field draws things. it grows as you write.
+        </Drawn>
 
         {/* the rooms */}
         <Reveal as="section" id="more" aria-labelledby="more-title" className={PART}>

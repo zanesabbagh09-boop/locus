@@ -1,6 +1,6 @@
-import type { LocusLabel, V3 } from "./build";
+import type { LocusLabel, V3 } from "./model";
 
-// Another arrangement of a model's points, besides the plant the model is built as. Only the dot kit's Field
+// Another arrangement of a model's points, besides the one the model is built in. Only the dot kit's Field
 // (components/dots/Field.tsx, lib/dots/fieldModel.ts) makes one: its points by how well they were received, a
 // cluster for each field. The map (components/LocusMap.tsx) moves the points to it and back.
 export type FieldForm = "ranked";

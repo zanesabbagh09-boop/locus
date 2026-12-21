@@ -115,7 +115,7 @@ export default function Field({
         <LocusMap
           mode="field"
           model={built.model}
-          layout={arrange === "ranked" ? "ranked" : "plant"}
+          layout={arrange === "ranked" ? "ranked" : "home"}
           shapes={{ ranked: built.ranked }}
           home={HOME}
           colors={built.model.base}

@@ -13,10 +13,10 @@ export async function proxy(request: NextRequest) {
 // \locus is one locus now, your own (app/locus/LocusPage.tsx). Links to what it was before (the garden at /garden,
 // its tabs ?view=…, the twelve forms, the tour, a day ?on=, a path ?from=&to=, a constellation &stars=, a field's petal
 // ?field=) go to /locus, keeping only what it still reads: whose (?who=), a thing on it (?at=, with ?born= from the
-// editor), and in development ?demo=, ?mood=, ?world=, ?solo= and ?cam=. (Here and not in next.config.ts: a config redirect hands the query
+// editor), and in development ?demo=. (Here and not in next.config.ts: a config redirect hands the query
 // on to where it sends you, which for /locus?view=… would be itself.)
 // (Next's own, like _rsc on a navigation inside the site, are left alone.)
-const KEPT = new Set(["who", "at", "born", "demo", "mood", "world", "solo", "cam"]);
+const KEPT = new Set(["who", "at", "born", "demo"]);
 const kept = (key: string) => KEPT.has(key) || key.startsWith("_");
 function oldLocus(request: NextRequest): URL | null {
   const { pathname, searchParams } = request.nextUrl;

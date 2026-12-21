@@ -68,32 +68,6 @@ export function loadLocus(fresh = false): Promise<LocusData> {
   return data;
 }
 
-// One person's share of it: what they wrote, posed, edited, refereed, noted and sat for. Their own plant.
-export function shareOf(data: LocusData, who: string): LocusData {
-  const papers = data.papers.filter((p) => p.authorId === who);
-  const ideas = data.ideas.filter((i) => i.authorId === who);
-  const mine = new Set(papers.map((p) => p.id));
-  const slugs = new Set(papers.map((p) => p.slug));
-  const journals = data.journals.filter((j) => j.editorId === who);
-  return {
-    papers,
-    ideas,
-    problems: data.problems.filter((p) => ideas.some((i) => i.id === p.ideaId)),
-    credences: [],
-    journals,
-    accepted: data.accepted.filter((a) => mine.has(a.paperId) && journals.some((j) => j.id === a.journalId)),
-    reports: data.reports.filter((r) => r.refereeId === who && mine.has(r.paperId)),
-    notes: data.notes.filter((n) => n.authorId === who && mine.has(n.paperId)),
-    sittings: data.sittings.filter((s) => s.userId === who),
-    cites: Object.fromEntries(Object.entries(data.cites).filter(([slug]) => slugs.has(slug))),
-    votes: data.votes,
-    upvotes: data.upvotes,
-    downvotes: data.downvotes,
-    talk: data.talk,
-    lists: (data.lists ?? []).filter((l) => l.ownerId === who),
-  };
-}
-
 // In the browser: one request to the server's reading of the site (app/api/locus/route.ts), which keeps it for a
 // minute and lets the edge keep it too. If that request fails, the browser reads the site itself, as it used to.
 async function fetchLocus(fresh: boolean): Promise<LocusData> {

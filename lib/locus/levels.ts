@@ -1,8 +1,5 @@
-// A person's own plant levels up as they publish (DESIGN.md, Levels). Everything here is plain arithmetic on counts
-// and dates, with no imports, so it can be tested on its own (lib/locus/levels.test.mjs) and so the level line on a
-// profile costs nothing to load. The plant itself is drawn by lib/locus/build.ts from the Growth worked out here
-// (buildLocus's `grow`); lib/locus/grove.ts picks the newest hundred for it, and the hundreds before become trees on
-// the horizon (lib/locus/world.ts, lib/locus/scene.ts).
+// The level ladder: counts of what someone has published, as rungs. Kept, tested (lib/locus/levels.test.mjs), and
+// no longer drawn: \locus is now a map of what you write (lib/locus/map/). Plain arithmetic, no imports.
 //
 //   lv 1 \sprout     1 paper        lv 4 \branch     25        lv 7 \grove     the first tree (paper 101 on)
 //   lv 2 \bloom      5              lv 5 \crown      50        lv 8 \forest    a second tree (paper 201 on)

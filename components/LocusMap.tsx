@@ -1,69 +1,61 @@
 "use client";
 
 import { useEffect, useImperativeHandle, useMemo, useRef, useState, type Ref } from "react";
-import { FORM, PLACES, sapRoute, type Layout, type LocusModel, type V3 } from "@/lib/locus/build";
+import { FORM, type Layout, type LocusModel, type V3 } from "@/lib/locus/model";
 import type { FieldForm, FormShape } from "@/lib/locus/shape";
-import { dayInk, dayText } from "@/lib/locus/dayColor";
+import { dayText } from "@/lib/locus/dayColor";
 import { isDay, useTheme } from "@/lib/useTheme";
 
 // A locus, drawn: every point of the model as a soft dot of light (WebGL, one draw call), on black.
 // Drag to turn it, scroll or pinch to move in and out, press a point to pick the thing it belongs to.
 // Changing the arrangement moves every point to its new place; the time cursor (`now`) shows only what
 // existed by then. Words on the map, the ring round the picked thing and the name under the pointer are
-// ordinary elements, moved to follow their points each frame. Sparks that travel up the stem are drawn on a
-// second, flat canvas.
+// ordinary elements, moved to follow their points each frame; leader lines are drawn on a second, flat canvas.
 // The same map is used small (`mode`): "embed" turns when dragged but leaves the page's scrolling alone (it zooms
 // only to a pinch, or a scroll with ctrl or ⌘ held, which is what a trackpad's pinch sends), "still" just turns by itself.
-// Besides the plant the model is built as, it takes another arrangement (lib/locus/shape.ts: only the dot kit's Field
+// Besides the arrangement the model is built in, it takes another (lib/locus/shape.ts: only the dot kit's Field
 // has one): a FormShape says where each point goes, how it looks and moves there, and what color the dust is; the
 // points travel to it and back. Each point carries where it's coming from and going to (place, look, motion, color), mixed in the shader.
 // "field" is the dot kit's cloud (components/dots/Field.tsx): seen flat from the front, it doesn't turn or zoom and
 // leaves the page's scrolling alone; it leans a little toward the pointer, the dust near the pointer stirs, and a
 // few points (and the one pointed at) are named at the end of a thin leader line.
-// "world" is a person's \locus (lib/locus/scene.ts): the plant in the middle of the world it grew, all of it points on
-// black (in both themes), moved through in 3D. Drag orbits round what's looked at, scroll zooms toward the pointer,
-// a right or shift drag (or two fingers) pans, a double click flies to what's there; w a s d or the arrows move, q and
-// e go down and up, + and - zoom, 0 goes home. Left alone for 10 seconds it slowly circles. It can't go under the
-// ground or off into the black. What's pointed at lights up as a whole and is named on a leader line, as a field
-// names a dot.
+// "map" is a person's \locus (lib/locus/map/): the topics they write about as islands of points in one 3D space, on
+// black (in both themes). Drag orbits round what's looked at, scroll zooms toward the pointer, a right or shift drag
+// (or two fingers) pans, a double click flies to what's there; w a s d or the arrows move, q and e go down and up,
+// + and - zoom, 0 goes home. Left alone for 10 seconds it slowly circles. It can't go off into the black. What's
+// pointed at lights up as a whole and is named on a leader line, as a field names a dot.
 type Shown = Layout | FieldForm; // what the map can be asked to show
-const isLayout = (form: string): form is Layout => form === "plant";
+const isLayout = (form: string): form is Layout => form === "home";
 export type LocusCallout = { i: number; text: string }; // a point named at the end of a leader line
 const CALLOUTS = 8; // at most this many, besides the one pointed at
 
 const FOCAL = 2.4;
 type Camera = { target: V3; dist: number; pitch: number };
 const CAMERA: Record<Layout, Camera> = {
-  plant: { target: [0, -0.05, 0], dist: 8.7, pitch: 0.16 },
+  home: { target: [0, -0.05, 0], dist: 8.7, pitch: 0.16 },
 };
-// Half the width the plant needs: on a narrow screen the view stands further back so all of it fits.
-const WIDE: Record<Layout, number> = { plant: 2.25 };
+// Half the width the model needs: on a narrow screen the view stands further back so all of it fits.
+const WIDE: Record<Layout, number> = { home: 2.25 };
 const FAR = 24; // as far back as the view goes
 const VERTEX = `
 attribute vec3 aFrom, aTo, aColorFrom, aColorTo;
 attribute vec3 aLookFrom, aLookTo; // size, alpha, born (in the arrangement it's leaving, and the one it's going to)
 attribute float aState;
 attribute vec2 aAux; // spin, only
-attribute vec4 aMoveFrom, aMoveTo; // how a point moves there (a person's plant: lib/locus/levels.ts; the world round it: lib/locus/scene.ts; Discover's field: lib/dots/fieldModel.ts); xyz a direction (or a centre), w kind + phase
+attribute vec4 aMoveFrom, aMoveTo; // how a point moves there (a map: lib/locus/map/draw.ts; Discover's field: lib/dots/fieldModel.ts; /about's rose: lib/locus/rose.ts); xyz a direction (or a centre), w kind + phase
 uniform vec2 uYaw, uPitch;
 uniform vec3 uTarget;
-uniform float uDist, uAspect, uFocal, uPoint, uMix, uNow, uSpinFrom, uSpinTo, uPlantFrom, uPlantTo, uGain, uDay, uTime, uFlare, uBurst, uWorld, uHot;
-attribute float aGroup; // a world: which thing a point belongs to (uHot: the one pointed at)
+uniform float uDist, uAspect, uFocal, uPoint, uMix, uNow, uSpinFrom, uSpinTo, uHomeFrom, uHomeTo, uGain, uDay, uTime, uFlare, uBurst, uMap, uHot;
+attribute float aGroup; // a map: which thing a point belongs to (uHot: the one pointed at)
 uniform vec3 uCursor; // the pointer, where the picture is drawn (-1…1), and how much it stirs the points near it (0: not at all)
 varying vec3 vColor;
 varying float vAlpha;
 vec3 round(vec3 p, float a) { float c = cos(a), s = sin(a); return vec3(c * p.x + s * p.z, p.y, c * p.z - s * p.x); }
 // Where a moving point is now, and how bright (all of it from uTime: no work in JavaScript per frame).
-// 1 rises and fades (the aura, sparks): longer and brighter in a flare; 2 a firefly drifting and blinking;
-// 3 a burst that only shows in a flare; 4 a ring widening from the centre it carries, in a flare;
-// 5 a ripple going out and fading; 6 a slow fall to the soil; 7 a pulse of light passing along a thread (d.x: how
-// far along it this point is, d.y: how fast); 8 carried off on the wind, fading in and out; 9 swaying; 10 a slow
-// ring going out and fading; 11 flying round a centre (\locus's butterflies, bees and birds: d.x how far out, d.y how
-// much it bobs, d.z how fast and which way; every point of one creature moves alike, so it keeps its shape; a few
-// a little behind make its trail; |d.z| packs more: speed + 10 · flap + 1000 · beat, where a point flap steps out
-// along a wing rises and falls flap · 0.004 at 4 + 3 · beat radians a second, so wings beat and the body holds);
-// 12 turning round a centre d in the plane the world is first seen across (a windmill's sails); 13 water rising and
-// falling in rings round (d.x, d.y) (model x and z), d.z high, phase how fast, the crests a little brighter.
+// 1 rises and fades; 2 a firefly drifting and blinking; 3 a burst that only shows in a flare; 4 a ring widening
+// from the centre it carries, in a flare; 5 a ripple going out and fading; 6 a slow fall; 7 a pulse of light passing
+// along a thread (d.x: how far along it this point is, d.y: how fast); 8 carried off on the wind, fading in and out;
+// 9 swaying; 10 a slow ring going out and fading.
 // swell: how much bigger it's drawn just now.
 float swell;
 vec4 moved(vec3 at, vec4 mv) {
@@ -104,32 +96,8 @@ vec4 moved(vec3 at, vec4 mv) {
     return vec4(at + d * e + vec3(0.0, 0.05 * sin(t * 25.0 + phase * 40.0), 0.0), smoothstep(0.0, 0.08, t) * (1.0 - smoothstep(0.7, 1.0, t)));
   }
   if (kind < 9.5) return vec4(at + d * sin(uTime * 0.9 + phase * 6.2832), 1.0);
-  if (kind < 10.5) {
-    float t = fract(uTime * 0.14 + phase);
-    return vec4(at + d * t, (1.0 - t) * smoothstep(0.0, 0.06, t));
-  }
-  if (kind < 11.5) {
-    float code = abs(d.z);
-    float beat = floor(code / 1000.0);
-    code -= beat * 1000.0;
-    float flap = floor(code / 10.0);
-    float speed = sign(d.z) * (code - flap * 10.0);
-    float a = uTime * speed + phase * 6.2832;
-    float wing = flap * 0.004 * sin(uTime * (4.0 + 3.0 * beat) + phase * 40.0);
-    return vec4(at + vec3(d.x * cos(a), d.y * sin(a * 2.3 + phase * 7.0) + wing, d.x * sin(a)), 1.0);
-  }
-  if (kind > 12.5) {
-    float rr = length(at.xz - d.xy);
-    float w = sin(rr * 13.0 - uTime * (1.2 + 2.5 * phase));
-    return vec4(at + vec3(0.0, d.z * w, 0.0), 0.8 + 0.35 * w);
-  }
-  vec3 across = vec3(0.8253356, 0.0, 0.5646425); // (the world's right, as it's first seen: yaw 0.6)
-  vec3 o = at - d;
-  float u = dot(o, across);
-  vec3 rest = o - across * u - vec3(0.0, o.y, 0.0);
-  float a = uTime * (0.15 + phase);
-  float cu = cos(a), su = sin(a);
-  return vec4(d + rest + across * (cu * u - su * o.y) + vec3(0.0, su * u + cu * o.y, 0.0), 1.0);
+  float t = fract(uTime * 0.14 + phase);
+  return vec4(at + d * t, (1.0 - t) * smoothstep(0.0, 0.06, t));
 }
 void main() {
   float seed = fract(sin(dot(aFrom.xy + aTo.zx, vec2(12.9898, 78.233))) * 43758.5453);
@@ -146,17 +114,17 @@ void main() {
   float s = uFocal / max(z, 0.05);
   float alive = step(look.z, uNow) * step(0.2, z);
   float fresh = uNow < 0.9995 ? smoothstep(0.05, 0.0, uNow - look.z) : 0.0;
-  // dust that is only the plant's shape is there in the plant, and nowhere else
-  float here = mix(max(uPlantFrom, 1.0 - aAux.y), max(uPlantTo, 1.0 - aAux.y), m);
+  // dust that is only the model's own shape is there in its own arrangement, and nowhere else
+  float here = mix(max(uHomeFrom, 1.0 - aAux.y), max(uHomeTo, 1.0 - aAux.y), m);
   // Near the pointer (a field): the drifting dust is pushed a little away from it, and everything there swells and brightens.
   vec2 clip = vec2(r.x * s / uAspect, r.y * s);
   vec2 away = (clip - uCursor.xy) * vec2(uAspect, 1.0);
   float near = uCursor.z * exp(-dot(away, away) * 22.0);
   clip += normalize(away + vec2(1e-5)) * near * 0.04 * step(8.5, aMoveTo.w) / vec2(uAspect, 1.0);
   gl_Position = here * alive * aState < 0.004 || look.y < 0.002 ? vec4(2.0, 2.0, 2.0, 1.0) : vec4(clip, 0.0, 1.0);
-  float hot = uWorld * (1.0 - step(0.5, abs(aGroup - uHot))); // a world: the thing pointed at, all of it
-  gl_PointSize = max(1.0, look.x * mix(swell, swellTo, m) * uPoint * s * (1.0 - 0.2 * uWorld * smoothstep(uDist - 4.0, uDist + 30.0, z)) * (1.0 + 1.6 * fresh) * mix(1.0, 1.2, uDay) * (1.0 + 0.7 * near) * (1.0 + 0.45 * hot)); // day: a little bigger
-  float far = uWorld > 0.5 ? mix(1.0, 0.3, smoothstep(uDist - 4.0, uDist + 40.0, z)) : mix(1.0, 0.45, smoothstep(uDist - 1.0, uDist + 3.5, z)); // (a world goes on far past what's looked at)
+  float hot = uMap * (1.0 - step(0.5, abs(aGroup - uHot))); // a map: the thing pointed at, all of it
+  gl_PointSize = max(1.0, look.x * mix(swell, swellTo, m) * uPoint * s * (1.0 - 0.2 * uMap * smoothstep(uDist - 4.0, uDist + 30.0, z)) * (1.0 + 1.6 * fresh) * mix(1.0, 1.2, uDay) * (1.0 + 0.7 * near) * (1.0 + 0.45 * hot)); // day: a little bigger
+  float far = uMap > 0.5 ? mix(1.0, 0.3, smoothstep(uDist - 4.0, uDist + 40.0, z)) : mix(1.0, 0.45, smoothstep(uDist - 1.0, uDist + 3.5, z)); // (a map goes on far past what's looked at)
   vAlpha = uGain * look.y * aState * alive * here * far * (1.0 + 1.2 * fresh) * lit * (1.0 + 1.1 * near) * (1.0 + 1.6 * hot);
   vAlpha = mix(vAlpha, min(1.0, vAlpha * 1.6), uDay); // …and more opaque: on white nothing adds up to bright
   // Day: ink on paper, not light. Each color deepened and capped in lightness (lib/locus/dayColor.ts does the same
@@ -181,27 +149,25 @@ void main() {
 export type LocusPose = { n: number; entity?: number; target?: V3; dist?: number; pitch?: number };
 export type LocusHandle = {
   reset: () => void;
-  spark: (to: number | V3, color?: string) => void; // a point of light that climbs the stem and goes to a thing
   poster: (width: number, height: number) => { canvas: HTMLCanvasElement; az: number; el: number } | null; // the view, drawn large
-  flare?: () => void; // a person's plant levelling up: the aura flares, then settles (not with reduced motion)
-  flyTo?: (at: V3, r: number) => void; // a world: fly to a place, near enough that something `r` across fills a good part of the frame
-  home?: () => void; // a world: back to where it's first seen from
+  flyTo?: (at: V3, r: number) => void; // a map: fly to a place, near enough that something `r` across fills a good part of the frame
+  home?: () => void; // a map: back to where it's first seen from
 };
-// A world (mode "world", lib/locus/scene.ts): where it's first seen from, how far you may go, what's on it to name,
+// A map (mode "map", lib/locus/map/): where it's first seen from, how far you may go, what's on it to name,
 // and the ghosts of what opens next.
-export type WorldCamera = { target: V3; dist: number; pitch: number; yaw: number; wide: number }; // wide: half the width it must show
-export type WorldSpot = { group: number; at: V3; r: number; text: string };
-export type WorldView = {
-  home: WorldCamera;
-  bounds: { r: number; y: [number, number]; dist: [number, number] }; // how far from the plant, how low and high, how near and far
-  spots: WorldSpot[];
+export type MapCamera = { target: V3; dist: number; pitch: number; yaw: number; wide: number }; // wide: half the width it must show
+export type MapSpot = { group: number; at: V3; r: number; text: string };
+export type MapView = {
+  home: MapCamera;
+  bounds: { r: number; y: [number, number]; dist: [number, number] }; // how far from the middle, how low and high, how near and far
+  spots: MapSpot[];
   ghosts: { at: V3; text: string }[];
-  onSpot?: (spot: WorldSpot | null) => void; // something on it was pressed (or let go of)
+  onSpot?: (spot: MapSpot | null) => void; // something on it was pressed (or let go of)
   onMove?: () => void; // the view was moved by hand (whatever was flying it stops)
 };
-// Where a world is seen from in a frame this wide (over its height): back far enough for all of `wide` to show.
-function worldHomeOf(home: WorldCamera, aspect: number): Camera & { yaw: number } {
-  return { target: [...home.target], dist: Math.max(home.dist, Math.min(home.dist * 1.45, (home.wide * FOCAL) / aspect)) /* (a phone: closer in, the plant first) */, pitch: home.pitch, yaw: home.yaw };
+// Where a map is seen from in a frame this wide (over its height): back far enough for all of `wide` to show.
+function mapHomeOf(home: MapCamera, aspect: number): Camera & { yaw: number } {
+  return { target: [...home.target], dist: Math.max(home.dist, Math.min(home.dist * 1.45, (home.wide * FOCAL) / aspect)) /* (a phone: closer in) */, pitch: home.pitch, yaw: home.yaw };
 }
 const turnTo = (from: number, to: number) => from + Math.atan2(Math.sin(to - from), Math.cos(to - from)); // the same direction, the short way round
 
@@ -226,14 +192,14 @@ export default function LocusMap({
   onHover,
   keepOut = null,
   label,
-  world = null,
+  view = null,
   dark = false,
   ref,
 }: {
   model: LocusModel;
   layout: Shown;
-  shapes?: Partial<Record<FieldForm, FormShape>> | null; // an arrangement besides the plant, once it's worked out (one with no shape yet isn't gone to)
-  home?: Camera | null; // where the plant is seen from, when it isn't the site's (a person's own, at any level)
+  shapes?: Partial<Record<FieldForm, FormShape>> | null; // an arrangement besides the model's own, once it's worked out (one with no shape yet isn't gone to)
+  home?: Camera | null; // where the model is seen from, when it isn't the usual place
   colors: Float32Array;
   state: Float32Array; // each point's brightness right now (0: hidden, 1: as built), from the filters and what's picked
   now: number; // 0…1: show what existed by then
@@ -244,17 +210,17 @@ export default function LocusMap({
   focus: { i: number; n: number } | null; // fly to this thing
   onPick: (i: number | null) => void;
   pose?: LocusPose | null;
-  mode?: "full" | "embed" | "still" | "field" | "world";
+  mode?: "full" | "embed" | "still" | "field" | "map";
   callouts?: LocusCallout[] | null; // a field: points named at the end of a leader line
   hot?: number | null; // a field: the thing lit from outside (its row in a list is pointed at)
   onHover?: (i: number | null) => void; // a field: the thing under the pointer, as it changes
   keepOut?: [number, number, number, number] | null; // a field: where no name may be put (x0, y0, x1, y1 as parts of the frame: a headline lies there)
-  label?: string; // what the picture is, for a screen reader (a plant, unless said)
-  world?: WorldView | null; // mode "world": the world round a person's plant
-  dark?: boolean; // light on black whatever the theme (a world is always: DESIGN.md, The Locus World)
+  label?: string; // what the picture is, for a screen reader
+  view?: MapView | null; // mode "map": where it's seen from, how far you may go, what's on it to name
+  dark?: boolean; // light on black whatever the theme (a map is always: DESIGN.md, The Locus)
   ref?: Ref<LocusHandle>;
 }) {
-  const night = mode === "world" || dark;
+  const night = mode === "map" || dark;
   const day = useTheme() === "white" && !night; // (the words on the map; the canvases ask dayHere() as they draw)
   const nightRef = useRef(night);
   useEffect(() => {
@@ -271,9 +237,9 @@ export default function LocusMap({
   const [failed, setFailed] = useState(false);
   const [generation, setGeneration] = useState(0); // goes up when the drawing has to be set up again, on a fresh canvas
   const tries = useRef(0);
-  const live = useRef({ layout, now, turning, speed, labels, selected, onPick, shapes, home, colors, callouts, hot, onHover, keepOut, world });
+  const live = useRef({ layout, now, turning, speed, labels, selected, onPick, shapes, home, colors, callouts, hot, onHover, keepOut, view });
   useEffect(() => {
-    live.current = { layout, now, turning, speed, labels, selected, onPick, shapes, home, colors, callouts, hot, onHover, keepOut, world };
+    live.current = { layout, now, turning, speed, labels, selected, onPick, shapes, home, colors, callouts, hot, onHover, keepOut, view };
   });
   // A form's shape, if it has one that fits this model (a built-in arrangement has none: the model holds it).
   const fit = (form: Shown, from: typeof shapes): FormShape | null => {
@@ -281,7 +247,7 @@ export default function LocusMap({
     return shape && shape.pos.length === model.count * 3 && shape.at.length === model.entities.length * 3 ? shape : null;
   };
   const shapeFor = (form: Shown) => fit(form, live.current.shapes); // (as the drawing loop and the effects ask: whatever was last given)
-  const known = (form: Shown): Shown => (isLayout(form) || shapeFor(form) ? form : "plant");
+  const known = (form: Shown): Shown => (isLayout(form) || shapeFor(form) ? form : "home");
   // Each point's size, alpha and birth, as the model has them; and nothing moving.
   const plain = useMemo(() => {
     const look = new Float32Array(model.count * 3);
@@ -313,33 +279,33 @@ export default function LocusMap({
       }
     }
     return {
-      pos: shape ? shape.pos : model.pos[isLayout(form) ? form : "plant"],
+      pos: shape ? shape.pos : model.pos[isLayout(form) ? form : "home"],
       look: shape ? shape.look : base.look,
-      move: shape ? (shape.move ?? base.still) : form === "plant" && model.move ? model.move : base.still,
+      move: shape ? (shape.move ?? base.still) : form === "home" && model.move ? model.move : base.still,
       color,
     };
   };
-  const cameraOf = (form: Shown): Camera => shapeFor(form)?.camera ?? CAMERA[isLayout(form) ? form : "plant"];
-  const wideOf = (form: Shown) => shapeFor(form)?.wide ?? WIDE[isLayout(form) ? form : "plant"];
-  const labelsOf = (form: Shown, from: typeof shapes) => fit(form, from)?.labels ?? model.labels[isLayout(form) ? form : "plant"];
+  const cameraOf = (form: Shown): Camera => shapeFor(form)?.camera ?? CAMERA[isLayout(form) ? form : "home"];
+  const wideOf = (form: Shown) => shapeFor(form)?.wide ?? WIDE[isLayout(form) ? form : "home"];
+  const labelsOf = (form: Shown, from: typeof shapes) => fit(form, from)?.labels ?? model.labels[isLayout(form) ? form : "home"];
   // What the drawing loop shares with the effects below.
   const gl = useRef<{ context: WebGLRenderingContext; buffers: Record<string, WebGLBuffer>; set: (name: string, data: Float32Array) => void } | null>(null);
-  const cam = useRef({ yaw: mode === "field" ? 0 : 0.6, yawTo: NaN, pitch: CAMERA.plant.pitch, dist: CAMERA.plant.dist, target: [...CAMERA.plant.target] as V3, pitchTo: CAMERA.plant.pitch, distTo: CAMERA.plant.dist, targetTo: [...CAMERA.plant.target] as V3, follow: -1 }); // (yawTo: a world's flight; NaN: none)
-  const morph = useRef<{ from: Shown; to: Shown; mix: number }>({ from: isLayout(layout) ? layout : "plant", to: isLayout(layout) ? layout : "plant", mix: 1 }); // (it opens on a built-in arrangement as it is; a form is travelled to from the plant, once its shape is here)
+  const cam = useRef({ yaw: mode === "field" ? 0 : 0.6, yawTo: NaN, pitch: CAMERA.home.pitch, dist: CAMERA.home.dist, target: [...CAMERA.home.target] as V3, pitchTo: CAMERA.home.pitch, distTo: CAMERA.home.dist, targetTo: [...CAMERA.home.target] as V3, follow: -1 }); // (yawTo: a map's flight; NaN: none)
+  const morph = useRef<{ from: Shown; to: Shown; mix: number }>({ from: isLayout(layout) ? layout : "home", to: isLayout(layout) ? layout : "home", mix: 1 }); // (it opens on a built-in arrangement as it is; a form is travelled to from the model's own, once its shape is here)
   const shape = useRef({ wide: 1.3, settled: false }); // the frame's width over its height; whether the first view has been set
-  // Where an arrangement is seen from: far enough back that all of it fits this frame. (A person's own plant: the
-  // view it asks for, stood back by as much as the site's plant would be.)
+  // Where an arrangement is seen from: far enough back that all of it fits this frame. (Asked for a view: that
+  // view, stood back by as much as the model's own would be.)
   const homeOf = (which: Shown): Camera => {
-    const wv = mode === "world" ? live.current.world : null;
-    if (wv) return worldHomeOf(wv.home, shape.current.wide);
+    const wv = mode === "map" ? live.current.view : null;
+    if (wv) return mapHomeOf(wv.home, shape.current.wide);
     const camera = cameraOf(which);
     const back = Math.max(1, (wideOf(which) * FOCAL) / shape.current.wide / camera.dist);
-    const own = which === "plant" ? live.current.home : null;
+    const own = which === "home" ? live.current.home : null;
     return own ? { ...own, dist: Math.min(FAR - 2, own.dist * back) } : { ...camera, dist: Math.min(FAR - 2, camera.dist * back) };
   };
   const lit = useRef<Float32Array>(new Float32Array(0)); // how lit each thing is (0: filtered out)
-  const tools = useRef<Pick<LocusHandle, "spark" | "poster" | "flare"> | null>(null); // made by the loop below
-  const flight = useRef<Pick<LocusHandle, "flyTo" | "home"> | null>(null); // a world's (made by the loop below)
+  const tools = useRef<Pick<LocusHandle, "poster"> | null>(null); // made by the loop below
+  const flight = useRef<Pick<LocusHandle, "flyTo" | "home"> | null>(null); // a map's (made by the loop below)
   useImperativeHandle(ref, () => ({
     reset: () => {
       if (flight.current?.home) return flight.current.home();
@@ -348,9 +314,7 @@ export default function LocusMap({
     },
     home: () => flight.current?.home?.(),
     flyTo: (at, r) => flight.current?.flyTo?.(at, r),
-    spark: (to, color) => tools.current?.spark(to, color),
     poster: (width, height) => tools.current?.poster(width, height) ?? null,
-    flare: () => tools.current?.flare?.(),
   }));
 
   // Set up: the program, the points, the loop.
@@ -397,7 +361,7 @@ export default function LocusMap({
       context.enableVertexAttribArray(at);
       context.vertexAttribPointer(at, width, context.FLOAT, false, 0, 0);
     };
-    // (a form whose shape isn't here for this model: the plant, until it is)
+    // (a form whose shape isn't here for this model: its own arrangement, until it is)
     morph.current.from = known(morph.current.from);
     morph.current.to = known(morph.current.to);
     for (const end of ["from", "to"] as const) {
@@ -412,7 +376,7 @@ export default function LocusMap({
     set("state", new Float32Array(model.count).fill(1));
     gl.current = { context, buffers, set };
     const uniform = (name: string) => context.getUniformLocation(program, name);
-    const U = Object.fromEntries(["uYaw", "uPitch", "uTarget", "uDist", "uAspect", "uFocal", "uPoint", "uMix", "uNow", "uSpinFrom", "uSpinTo", "uPlantFrom", "uPlantTo", "uGain", "uDay", "uTime", "uFlare", "uBurst", "uCursor", "uWorld", "uHot"].map((n) => [n, uniform(n)]));
+    const U = Object.fromEntries(["uYaw", "uPitch", "uTarget", "uDist", "uAspect", "uFocal", "uPoint", "uMix", "uNow", "uSpinFrom", "uSpinTo", "uHomeFrom", "uHomeTo", "uGain", "uDay", "uTime", "uFlare", "uBurst", "uCursor", "uMap", "uHot"].map((n) => [n, uniform(n)]));
     context.disable(context.DEPTH_TEST);
     context.enable(context.BLEND);
     // Night: light adds up (ONE, ONE). Day: ink lies over ink (premultiplied "over"). Set on every paint (paint()).
@@ -420,12 +384,12 @@ export default function LocusMap({
 
     const small = mode === "embed" || mode === "still"; // a small map: every other frame
     const field = mode === "field";
-    const worldly = mode === "world";
+    const mapped = mode === "map";
     const dayHere = () => !nightRef.current && isDay(); // (the theme, unless the map is light on black)
     let size = { w: 1, h: 1, dpr: 1 };
     const pen = flat.current?.getContext("2d") ?? null;
     const fit = () => {
-      const dpr = Math.min(mode === "full" || mode === "world" ? 2 : 1.5, window.devicePixelRatio || 1);
+      const dpr = Math.min(mode === "full" || mode === "map" ? 2 : 1.5, window.devicePixelRatio || 1);
       size = { w: Math.max(1, box.clientWidth), h: Math.max(1, box.clientHeight), dpr };
       el.width = Math.round(size.w * dpr);
       el.height = Math.round(size.h * dpr);
@@ -445,7 +409,7 @@ export default function LocusMap({
     const resized = new ResizeObserver(fit);
     resized.observe(box);
 
-    // Where a point of the world lands on the screen (the same sums the shader does).
+    // Where a point of the model lands on the screen (the same sums the shader does).
     const c = cam.current;
     const project = (p: V3): [number, number, number] => {
       const [x, y, z] = [p[0] - c.target[0], p[1] - c.target[1], p[2] - c.target[2]];
@@ -459,15 +423,12 @@ export default function LocusMap({
     let clock = 0;
     const ease = (t: number) => t * t * (3 - 2 * t);
     const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    // a flare: full for a moment, then settling over about three seconds
-    let flareAt = -1;
-    const flareOf = (t: number) => (t > 3.6 ? 0 : t < 0.5 ? ease(t / 0.5) : 1 - ease(Math.min(1, (t - 0.5) / 3.1)));
     // Where each thing is in an arrangement, three numbers a thing (the model's own four are gathered once).
     const gathered = new Map<Layout, Float32Array>();
     const spots = (form: Shown): Float32Array => {
       const made = shapeFor(form);
       if (made) return made.at;
-      const which = isLayout(form) ? form : "plant";
+      const which = isLayout(form) ? form : "home";
       let flat = gathered.get(which);
       if (!flat) {
         flat = new Float32Array(model.entities.length * 3);
@@ -485,7 +446,7 @@ export default function LocusMap({
         const [co, si] = [Math.cos(e.spin * clock), Math.sin(e.spin * clock)];
         return [co * p[0] + si * p[2], p[1], co * p[2] - si * p[0]];
       };
-      const [a, b, t] = [turn(spots(m.from), m.from === "plant"), turn(spots(m.to), m.to === "plant"), ease(m.mix)];
+      const [a, b, t] = [turn(spots(m.from), m.from === "home"), turn(spots(m.to), m.to === "home"), ease(m.mix)];
       return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
     };
 
@@ -516,8 +477,8 @@ export default function LocusMap({
         let [ax, az, bx, bz] = [A[o], A[o + 2], B[o], B[o + 2]];
         if (e.spin) {
           const [co, si] = [Math.cos(e.spin * clock), Math.sin(e.spin * clock)];
-          if (m.from === "plant") [ax, az] = [co * ax + si * az, co * az - si * ax];
-          if (m.to === "plant") [bx, bz] = [co * bx + si * bz, co * bz - si * bx];
+          if (m.from === "home") [ax, az] = [co * ax + si * az, co * az - si * ax];
+          if (m.to === "home") [bx, bz] = [co * bx + si * bz, co * bz - si * bx];
         }
         const x = ax + (bx - ax) * t - c.target[0];
         const y = A[o + 1] + (B[o + 1] - A[o + 1]) * t - c.target[1];
@@ -536,47 +497,41 @@ export default function LocusMap({
       }
       return best;
     };
-    // ---- a world: moved through in 3D -----------------------------------------------------------------------------
+    // ---- a map: moved through in 3D -------------------------------------------------------------------------------
     // (here pitch < 0 looks down from above: the eye is over what's looked at)
     let idle = 0; // seconds since the view was last moved by hand
     const touched = () => {
       idle = 0;
       c.yawTo = NaN;
-      live.current.world?.onMove?.();
+      live.current.view?.onMove?.();
     };
-    // the view, kept where there's something to see: not under the ground, not off into the black
+    // the view, kept where there's something to see: not off into the black
     const keepIn = (now = false) => {
-      const b = live.current.world?.bounds;
+      const b = live.current.view?.bounds;
       if (!b) return;
       c.distTo = Math.min(b.dist[1], Math.max(b.dist[0], c.distTo));
       const t = c.targetTo;
       const out = Math.hypot(t[0], t[2]);
       if (out > b.r) [t[0], t[2]] = [(t[0] * b.r) / out, (t[2] * b.r) / out];
       t[1] = Math.min(b.y[1], Math.max(b.y[0], t[1]));
-      // the eye stays above the ground: eye height = target + dist · sin(-pitch)
-      const lowest = -Math.asin(Math.max(-0.99, Math.min(0.99, (PLACES.soil + 0.12 - t[1]) / c.distTo)));
-      c.pitchTo = Math.max(-1.4, Math.min(Math.min(lowest, -0.03), c.pitchTo));
+      c.pitchTo = Math.max(-1.4, Math.min(1.4, c.pitchTo));
       if (now) Object.assign(c, { pitch: c.pitchTo, dist: c.distTo, target: [...c.targetTo] });
     };
-    // Which way the camera faces, across the ground: its right and its forward.
+    // Which way the camera faces, across the level: its right and its forward.
     const facing = () => {
       const [sy, cy] = [Math.sin(c.yaw), Math.cos(c.yaw)];
       return { right: [cy, 0, sy] as V3, ahead: [-sy, 0, cy] as V3 };
     };
-    // The line from the eye through a point of the screen, and where it meets the level `y`.
-    const groundUnder = (sx: number, sy2: number, y: number): V3 | null => {
+    // The point under a point of the screen, as deep as what's looked at.
+    const under = (sx: number, sy2: number): V3 => {
       const [sy, cy, sp, cp] = [Math.sin(c.yaw), Math.cos(c.yaw), Math.sin(c.pitch), Math.cos(c.pitch)];
-      const [rx, ry] = [(sx - size.w / 2) / (size.h / 2), -(sy2 - size.h / 2) / (size.h / 2)];
-      const [qx, qy, qz] = [rx, cp * ry + sp * FOCAL, -sp * ry + cp * FOCAL];
-      const dir: V3 = [cy * qx - sy * qz, qy, sy * qx + cy * qz];
-      const eye: V3 = [c.target[0] + sy * cp * c.dist, c.target[1] - sp * c.dist, c.target[2] - cy * cp * c.dist];
-      if (dir[1] > -1e-4 && eye[1] > y) return null;
-      const t = (y - eye[1]) / dir[1];
-      return t > 0 ? [eye[0] + dir[0] * t, y, eye[2] + dir[2] * t] : null;
+      const [ox, oy] = [((sx - size.w / 2) / (size.h / 2)) * (c.dist / FOCAL), (-(sy2 - size.h / 2) / (size.h / 2)) * (c.dist / FOCAL)];
+      const [qx, qz, y] = [ox, -sp * oy, cp * oy];
+      return [c.target[0] + cy * qx - sy * qz, c.target[1] + y, c.target[2] + sy * qx + cy * qz];
     };
     const orbit = (dx: number, dy: number) => {
       c.yaw += dx * 0.0055;
-      c.pitchTo = c.pitch = Math.max(-1.4, Math.min(-0.03, c.pitch + dy * 0.0042));
+      c.pitchTo = c.pitch = Math.max(-1.4, Math.min(1.4, c.pitch + dy * 0.0042));
       keepIn();
       c.pitch = c.pitchTo;
     };
@@ -590,12 +545,12 @@ export default function LocusMap({
     };
     const zoomAt = (factor: number, sx = size.w / 2, sy2 = size.h / 2) => {
       const d0 = c.distTo;
-      const b = live.current.world?.bounds;
+      const b = live.current.view?.bounds;
       const d1 = Math.min(b?.dist[1] ?? FAR, Math.max(b?.dist[0] ?? 1.3, d0 * factor));
-      const to = groundUnder(sx, sy2, c.targetTo[1]);
-      if (to && factor < 1) {
+      const to = under(sx, sy2);
+      if (factor < 1) {
         const k = 1 - d1 / d0;
-        c.targetTo = [c.targetTo[0] + (to[0] - c.targetTo[0]) * k, c.targetTo[1], c.targetTo[2] + (to[2] - c.targetTo[2]) * k];
+        c.targetTo = [c.targetTo[0] + (to[0] - c.targetTo[0]) * k, c.targetTo[1] + (to[1] - c.targetTo[1]) * k, c.targetTo[2] + (to[2] - c.targetTo[2]) * k];
       }
       c.distTo = d1;
       keepIn(still);
@@ -603,8 +558,7 @@ export default function LocusMap({
     const flyTo = (at: V3, r: number) => {
       c.follow = -1;
       c.targetTo = [...at];
-      c.distTo = Math.max(1.8, r * 3.8 + 2);
-      c.pitchTo = Math.min(c.pitchTo, -0.3);
+      c.distTo = Math.max(1.2, r * 3.6 + 0.8);
       keepIn(still);
     };
     const goHome = () => {
@@ -613,19 +567,20 @@ export default function LocusMap({
       if (still) Object.assign(c, { pitch: view.pitch, dist: view.dist, target: [...view.target], yaw: view.yaw ?? c.yaw, yawTo: NaN });
       idle = 0;
     };
-    if (worldly) flight.current = { flyTo, home: goHome };
-    // what's on a world under a point of the screen: the nearest spot whose reach takes it in
-    let pinned: WorldSpot | null = null; // (pressed: it stays named until the next press)
-    let aimed: WorldSpot | null = null;
-    const spotAt = (at: { x: number; y: number }): WorldSpot | null => {
-      let best: WorldSpot | null = null;
+    if (mapped) flight.current = { flyTo, home: goHome };
+    // what's on a map under a point of the screen: the nearest spot whose reach takes it in
+    let pinned: MapSpot | null = null; // (pressed: it stays named until the next press)
+    let aimed: MapSpot | null = null;
+    const spotAt = (at: { x: number; y: number }): MapSpot | null => {
+      let best: MapSpot | null = null;
       let bestD = Infinity;
-      for (const spot of live.current.world?.spots ?? []) {
+      for (const spot of live.current.view?.spots ?? []) {
         const [x, y, depth] = project(spot.at);
         if (depth < 0.3) continue;
         const reach = Math.max(14, (spot.r * FOCAL * (size.h / 2)) / depth);
         const d = Math.hypot(x - at.x, y - at.y) / reach;
-        if (d < 1 && d + depth * 0.002 < bestD) [best, bestD] = [spot, d + depth * 0.002];
+        const score = d * (spot.r < 0.3 ? 0.3 : 1) + depth * 0.002; // (a small thing, a paper, wins over the island it's on)
+        if (d < 1 && score < bestD) [best, bestD] = [spot, score];
       }
       return best;
     };
@@ -633,9 +588,7 @@ export default function LocusMap({
     let panning = false;
     const flyThere = (at: { x: number; y: number }) => {
       const spot = spotAt(at);
-      if (spot) return flyTo(spot.at, spot.r);
-      const ground = groundUnder(at.x, at.y, PLACES.soil);
-      if (ground) flyTo([ground[0], PLACES.soil + 0.6, ground[2]], 1);
+      if (spot) flyTo(spot.at, spot.r);
     };
     const twice = (e: MouseEvent) => {
       touched();
@@ -658,7 +611,7 @@ export default function LocusMap({
     const blur = () => held.clear();
     const menu = (e: Event) => e.preventDefault(); // (a right drag pans)
     const down = (e: PointerEvent) => {
-      if (worldly) {
+      if (mapped) {
         touched();
         panning = e.button === 2 || e.shiftKey;
       }
@@ -679,7 +632,7 @@ export default function LocusMap({
       if (fingers.size === 2) {
         const [a, b] = [...fingers.values()];
         const apart = Math.hypot(a.x - b.x, a.y - b.y);
-        if (worldly) {
+        if (mapped) {
           // pinch zooms; the two fingers moving together pan
           touched();
           if (pinch) zoomAt(pinch / apart, (a.x + b.x) / 2, (a.y + b.y) / 2);
@@ -690,7 +643,7 @@ export default function LocusMap({
         return;
       }
       moved += Math.abs(at.x - was.x) + Math.abs(at.y - was.y);
-      if (worldly) {
+      if (mapped) {
         touched();
         return panning || e.shiftKey ? slide(at.x - was.x, at.y - was.y) : orbit(at.x - was.x, at.y - was.y);
       }
@@ -703,8 +656,8 @@ export default function LocusMap({
       pinch = 0;
       if (at && moved < 6) {
         const i = nearest(at);
-        if (worldly) {
-          // a double tap flies there; a tap names what's there (a paper on the plant is picked)
+        if (mapped) {
+          // a double tap flies there; a tap names what's there (a paper on it is picked)
           const t = performance.now();
           if (e.pointerType === "touch" && t - lastTap.t < 320 && Math.hypot(at.x - lastTap.x, at.y - lastTap.y) < 30) {
             lastTap = { t: 0, x: 0, y: 0 };
@@ -713,7 +666,7 @@ export default function LocusMap({
           lastTap = { t, ...at };
           const spot = i < 0 ? spotAt(at) : null;
           pinned = spot && spot !== pinned ? spot : null;
-          live.current.world?.onSpot?.(pinned);
+          live.current.view?.onSpot?.(pinned);
           if (i >= 0 || live.current.selected !== null) live.current.onPick(i < 0 ? null : i);
           return;
         }
@@ -721,7 +674,7 @@ export default function LocusMap({
       }
     };
     const wheel = (e: WheelEvent) => {
-      if (worldly) {
+      if (mapped) {
         e.preventDefault();
         touched();
         const at = local(e);
@@ -745,7 +698,7 @@ export default function LocusMap({
       el.addEventListener("pointerleave", leave);
     }
     if (mode !== "still" && !field) el.addEventListener("wheel", wheel, { passive: false });
-    if (worldly) {
+    if (mapped) {
       el.addEventListener("dblclick", twice);
       el.addEventListener("keydown", keyDown);
       el.addEventListener("keyup", keyUp);
@@ -762,13 +715,13 @@ export default function LocusMap({
 
     // The pointer over a field: where it is in the picture, and how strongly the points there answer (eased in and out).
     const stir = { x: 0, y: 0, k: 0 };
-    let hotGroup = -9; // a world: the thing lit up (pointed at, pressed, or flown to)
+    let hotGroup = -9; // a map: the thing lit up (pointed at, pressed, or flown to)
     // One picture of the points: on the screen, or (for a poster) into a picture of another size.
     const paint = (height: number, aspect: number) => {
       const m = morph.current;
       const shown = live.current.now;
-      const day = dayHere(); // (a world is black in both themes: light on black)
-      context.uniform1f(U.uWorld, worldly ? 1 : 0);
+      const day = dayHere(); // (a map is black in both themes: light on black)
+      context.uniform1f(U.uMap, mapped ? 1 : 0);
       context.uniform1f(U.uHot, hotGroup);
       if (day) context.blendFunc(context.ONE, context.ONE_MINUS_SRC_ALPHA);
       else context.blendFunc(context.ONE, context.ONE);
@@ -788,15 +741,15 @@ export default function LocusMap({
       context.uniform1f(U.uGain, day || field ? 1 : Math.min(1, Math.max(0.22, height / size.dpr / 640)));
       context.uniform1f(U.uMix, m.mix);
       context.uniform1f(U.uNow, shown >= 1 ? 2 : shown);
-      context.uniform1f(U.uSpinFrom, m.from === "plant" ? clock : 0);
-      context.uniform1f(U.uSpinTo, m.to === "plant" ? clock : 0);
-      // (the dust that is the plant's own shape: there in the plant, and in a form, which gives all of it a place)
-      context.uniform1f(U.uPlantFrom, m.from === "plant" || !isLayout(m.from) ? 1 : 0);
-      context.uniform1f(U.uPlantTo, m.to === "plant" || !isLayout(m.to) ? 1 : 0);
-      // what moves on a person's plant: held still with reduced motion (at a moment where the streaks show)
+      context.uniform1f(U.uSpinFrom, m.from === "home" ? clock : 0);
+      context.uniform1f(U.uSpinTo, m.to === "home" ? clock : 0);
+      // (the dust that is the model's own shape: there in its own arrangement, and in a form, which gives all of it a place)
+      context.uniform1f(U.uHomeFrom, m.from === "home" || !isLayout(m.from) ? 1 : 0);
+      context.uniform1f(U.uHomeTo, m.to === "home" || !isLayout(m.to) ? 1 : 0);
+      // what moves: held still with reduced motion
       context.uniform1f(U.uTime, still ? 1.7 : clock % 4000);
-      context.uniform1f(U.uFlare, flareAt < 0 ? 0 : flareOf(clock - flareAt));
-      context.uniform1f(U.uBurst, flareAt < 0 ? 1 : Math.min(1, (clock - flareAt) / 2.2)); // the sparks: out, and gone
+      context.uniform1f(U.uFlare, 0);
+      context.uniform1f(U.uBurst, 1);
       for (const [name, attribute, width] of [
         ["from", "aFrom", 3],
         ["to", "aTo", 3],
@@ -814,20 +767,7 @@ export default function LocusMap({
       context.drawArrays(context.POINTS, 0, model.count);
     };
 
-    // Sparks: a point of light climbs the stem and goes out to a thing (in the other arrangements, straight to it).
-    type Spark = { route: (t: number) => V3; t: number; color: string; trail: [number, number][] };
-    const sparks: Spark[] = [];
     tools.current = {
-      flare: () => {
-        if (!still) flareAt = clock;
-      },
-      spark: (to, color = "#ffc53d") => {
-        if (sparks.length > 24) return;
-        const end = typeof to === "number" ? (model.entities[to] ? place(to) : null) : to;
-        if (!end) return;
-        const start: V3 = [...c.target];
-        sparks.push({ route: morph.current.to === "plant" ? sapRoute(end) : (t) => [start[0] + (end[0] - start[0]) * t, start[1] + (end[1] - start[1]) * t, start[2] + (end[2] - start[2]) * t], t: 0, color, trail: [] });
-      },
       poster: (width, height) => {
         const most = Math.min(4096, context.getParameter(context.MAX_RENDERBUFFER_SIZE) as number);
         const scale = Math.min(1, most / width, most / height);
@@ -846,13 +786,12 @@ export default function LocusMap({
           context.viewport(0, 0, w, h);
           const keep = c.dist;
           const kept = { target: [...c.target] as V3, pitch: c.pitch, yaw: c.yaw };
-          const wv = worldly ? live.current.world : null;
-          const own = morph.current.to === "plant" ? live.current.home : null;
-          // A person's own locus (its world composed for the screen): as on the screen, stood back as the picture is
-          // narrower, so a tall one still holds the world round the plant. Otherwise as close as on the screen,
-          // counted from where this arrangement fits a picture of this shape.
-          // a world: from where it's first seen, framed for a picture of this shape
-          const framing = wv ? worldHomeOf(wv.home, w / h) : null;
+          const wv = mapped ? live.current.view : null;
+          const own = morph.current.to === "home" ? live.current.home : null;
+          // a map: from where it's first seen, framed for a picture of this shape. Asked for a view: as on the
+          // screen, stood back as the picture is narrower. Otherwise as close as on the screen, counted from where
+          // this arrangement fits a picture of this shape.
+          const framing = wv ? mapHomeOf(wv.home, w / h) : null;
           if (framing) Object.assign(c, { target: framing.target, pitch: framing.pitch, yaw: framing.yaw });
           c.dist = framing
             ? framing.dist
@@ -914,9 +853,9 @@ export default function LocusMap({
         stir.k += ((over && !still ? 1 : 0) - stir.k) * (1 - Math.exp(-dt * 5)); // (reduced motion: the pointer names a dot, but stirs nothing)
       }
       if (c.follow >= 0 && model.entities[c.follow]) c.targetTo = place(c.follow);
-      if (worldly) {
+      if (mapped) {
         idle += dt;
-        // keys held: move across the ground (w a s d, the arrows), down and up (q, e)
+        // keys held: move across (w a s d, the arrows), down and up (q, e)
         if (held.size) {
           idle = 0;
           const { right, ahead } = facing();
@@ -933,7 +872,7 @@ export default function LocusMap({
           if (Math.abs(c.yawTo - c.yaw) < 1e-3) c.yawTo = NaN;
         } else if (idle > 10 && !still && fingers.size === 0) c.yaw += dt * 0.045 * Math.min(1, (idle - 10) / 3);
       }
-      const k = still && (field || worldly) ? 1 : 1 - Math.exp(-dt * 4.5); // (a field or a world with reduced motion: the view is simply at its new place)
+      const k = still && (field || mapped) ? 1 : 1 - Math.exp(-dt * 4.5); // (a field or a map with reduced motion: the view is simply at its new place)
       c.pitch += (c.pitchTo - c.pitch) * k;
       c.dist += (c.distTo - c.dist) * k;
       for (let i = 0; i < 3; i++) c.target[i] += (c.targetTo[i] - c.target[i]) * k;
@@ -941,59 +880,11 @@ export default function LocusMap({
       paint(el.height, size.w / size.h);
       if (!el.dataset.ready) el.dataset.ready = "1";
 
-      // the flat canvas: sparks
-      const busy = sparks.length > 0;
-      if (pen && (busy || inked || field || worldly)) {
+      // the flat canvas: leader lines (drawn with the words, below)
+      if (pen && (inked || field || mapped)) {
         pen.setTransform(size.dpr, 0, 0, size.dpr, 0, 0);
         pen.clearRect(0, 0, size.w, size.h);
-        inked = busy;
-        // Day: ink on white, so nothing adds up (source-over), colors are deepened, the markers are black.
-        const day = dayHere();
-        const ink = (color: string) => (day ? dayInk(color) : color);
-        const glow = day ? "source-over" : "lighter";
-        if (busy && m.mix > 0.6) {
-          pen.globalCompositeOperation = glow;
-          for (let i = sparks.length - 1; i >= 0; i--) {
-            const spark = sparks[i];
-            spark.t += dt / 2.6;
-            if (spark.t >= 1.25) {
-              sparks.splice(i, 1);
-              continue;
-            }
-            const [x, y] = project(spark.route(Math.min(1, ease(Math.min(1, spark.t)))));
-            if (spark.t < 1) spark.trail.push([x, y]);
-            if (spark.trail.length > 16 || spark.t >= 1) spark.trail.shift();
-            pen.fillStyle = ink(spark.color);
-            spark.trail.forEach(([tx, ty], n) => {
-              pen.globalAlpha = (0.5 * (n + 1)) / spark.trail.length;
-              pen.beginPath();
-              pen.arc(tx, ty, 1 + (1.6 * (n + 1)) / spark.trail.length, 0, Math.PI * 2);
-              pen.fill();
-            });
-            if (spark.t < 1) {
-              const halo = pen.createRadialGradient(x, y, 0, x, y, day ? 9 : 14);
-              halo.addColorStop(0, day ? ink(spark.color) : "#ffffff"); // (day: a dark bead, not a white-hot one)
-              halo.addColorStop(day ? 0.45 : 0.25, ink(spark.color));
-              halo.addColorStop(1, day ? "rgba(255,255,255,0)" : "rgba(0,0,0,0)");
-              pen.globalAlpha = 1;
-              pen.fillStyle = halo;
-              pen.beginPath();
-              pen.arc(x, y, 14, 0, Math.PI * 2);
-              pen.fill();
-            } else {
-              // it lands: a ring opens
-              const open = (spark.t - 1) / 0.25;
-              pen.globalAlpha = 1 - open;
-              pen.strokeStyle = ink(spark.color);
-              pen.lineWidth = 1.5;
-              pen.beginPath();
-              pen.arc(x, y, 4 + 26 * open, 0, Math.PI * 2);
-              pen.stroke();
-            }
-          }
-          pen.globalAlpha = 1;
-          pen.globalCompositeOperation = "source-over";
-        }
+        inked = false;
       }
 
       // the words, the ring round what's picked, the name under the pointer
@@ -1103,7 +994,7 @@ export default function LocusMap({
         }
         el.style.cursor = hovered >= 0 ? "pointer" : "default";
       }
-      if (worldly) {
+      if (mapped) {
         // what's pointed at (or was pressed) lights up as a whole, and is named on a leader line, as a field names a
         // dot; the ghosts of what opens next are named more quietly
         if (ticks % 3 === 0) aimed = over && fingers.size === 0 && hovered < 0 ? spotAt(over) : null;
@@ -1148,7 +1039,7 @@ export default function LocusMap({
           const e = model.entities[hovered];
           const title = e ? e.title.replace(/\$+/g, "") : "";
           name(CALLOUTS, e ? place(hovered) : (named?.at ?? null), e ? `${e.kind} · ${title.length > 48 ? `${title.slice(0, 47)}…` : title}` : (named?.text ?? ""), true);
-          const ghosts = now2.world?.ghosts ?? [];
+          const ghosts = now2.view?.ghosts ?? [];
           for (let n = 0; n < CALLOUTS; n++) name(n, ghosts[n]?.at ?? null, ghosts[n]?.text ?? "", false);
         }
         el.style.cursor = fingers.size ? (panning ? "move" : "grabbing") : hovered >= 0 || named ? "pointer" : "grab";
@@ -1244,27 +1135,27 @@ export default function LocusMap({
     const view = homeOf(layout);
     Object.assign(cam.current, { pitchTo: view.pitch, distTo: view.dist, targetTo: [...view.target], follow: -1 });
   }, [model, layout, shapes]); // eslint-disable-line react-hooks/exhaustive-deps
-  // A person's own plant says where it's seen from (and says again when it has grown): go there. The first time, be there.
+  // A view asked for says where it's seen from (and says again when it changes): go there. The first time, be there.
   const framed = useRef(false);
   useEffect(() => {
-    if (!home || morph.current.to !== "plant") return;
-    const view = homeOf("plant");
+    if (!home || morph.current.to !== "home") return;
+    const view = homeOf("home");
     Object.assign(cam.current, { pitchTo: view.pitch, distTo: view.dist, targetTo: [...view.target], follow: -1 });
     if (!framed.current) Object.assign(cam.current, { pitch: view.pitch, dist: view.dist, target: [...view.target] });
     framed.current = true;
   }, [home]); // eslint-disable-line react-hooks/exhaustive-deps
-  // A world says where it's first seen from (and says again as it grows): go there. The first time, be there.
-  const worldFramed = useRef(false);
-  const worldHome = world?.home;
+  // A map says where it's first seen from (and says again as it grows): go there. The first time, be there.
+  const mapFramed = useRef(false);
+  const mapHome = view?.home;
   useEffect(() => {
-    if (mode !== "world" || !worldHome) return;
-    const view = worldHomeOf(worldHome, shape.current.wide);
+    if (mode !== "map" || !mapHome) return;
+    const view = mapHomeOf(mapHome, shape.current.wide);
     const c = cam.current;
-    if (!worldFramed.current || window.matchMedia("(prefers-reduced-motion: reduce)").matches) Object.assign(c, { pitch: view.pitch, dist: view.dist, target: [...view.target], yaw: view.yaw, yawTo: NaN });
+    if (!mapFramed.current || window.matchMedia("(prefers-reduced-motion: reduce)").matches) Object.assign(c, { pitch: view.pitch, dist: view.dist, target: [...view.target], yaw: view.yaw, yawTo: NaN });
     Object.assign(c, { pitchTo: view.pitch, distTo: view.dist, targetTo: [...view.target], follow: -1 });
-    if (worldFramed.current) c.yawTo = turnTo(c.yaw, view.yaw);
-    worldFramed.current = true;
-  }, [worldHome, mode]);
+    if (mapFramed.current) c.yawTo = turnTo(c.yaw, view.yaw);
+    mapFramed.current = true;
+  }, [mapHome, mode]);
   // Fly to a thing.
   useEffect(() => {
     if (!focus || !model.entities[focus.i]) return;
@@ -1285,15 +1176,15 @@ export default function LocusMap({
   }, [model, pose]); // eslint-disable-line react-hooks/exhaustive-deps -- (as above)
 
   return (
-    <div ref={frame} className={`absolute inset-0 overflow-hidden ${night ? "bg-black" : "bg-ink"} ${mode === "full" || mode === "world" ? "touch-none" : mode === "embed" || mode === "field" ? "touch-pan-y" : "pointer-events-none"}`}>
+    <div ref={frame} className={`absolute inset-0 overflow-hidden ${night ? "bg-black" : "bg-ink"} ${mode === "full" || mode === "map" ? "touch-none" : mode === "embed" || mode === "field" ? "touch-pan-y" : "pointer-events-none"}`}>
       <canvas
         key={generation}
         ref={canvas}
-        aria-label={label ?? "A locus: a plant drawn in points of light, grown from papers, ideas and what was built on them"}
+        aria-label={label ?? "A locus: points of light drawn from papers and ideas"}
         role="img"
-        tabIndex={mode === "world" ? 0 : undefined}
-        aria-keyshortcuts={mode === "world" ? "W A S D Q E ArrowUp ArrowDown ArrowLeft ArrowRight + - 0" : undefined}
-        className={`h-full w-full ${mode === "still" || mode === "field" ? "" : "cursor-grab"} ${mode === "field" ? "locus-field-canvas" : ""} ${mode === "world" ? "outline-none focus-visible:outline-1 focus-visible:-outline-offset-2 focus-visible:outline-white/60" : ""} ${failed ? "hidden" : "block"}`}
+        tabIndex={mode === "map" ? 0 : undefined}
+        aria-keyshortcuts={mode === "map" ? "W A S D Q E ArrowUp ArrowDown ArrowLeft ArrowRight + - 0" : undefined}
+        className={`h-full w-full ${mode === "still" || mode === "field" ? "" : "cursor-grab"} ${mode === "field" ? "locus-field-canvas" : ""} ${mode === "map" ? "outline-none focus-visible:outline-1 focus-visible:-outline-offset-2 focus-visible:outline-white/60" : ""} ${failed ? "hidden" : "block"}`}
       />
       <canvas ref={flat} aria-hidden="true" className="pointer-events-none absolute inset-0 h-full w-full" />
       {failed && mode === "full" && <p className="absolute inset-0 flex items-center justify-center px-6 text-center font-mono text-[13px] text-soft">this browser can&apos;t draw the map (it needs WebGL). the list on the left still has everything.</p>}
@@ -1308,14 +1199,14 @@ export default function LocusMap({
         })}
       </div>
       <span ref={ring} aria-hidden="true" className="pointer-events-none absolute left-0 top-0 h-7 w-7 rounded-full border border-accent opacity-0" />
-      {(mode === "field" || mode === "world") && (
+      {(mode === "field" || mode === "map") && (
         <div ref={calls} aria-hidden="true" className="pointer-events-none absolute left-0 top-0">
           {Array.from({ length: CALLOUTS + 1 }, (_, i) => (
-            <span key={i} className={`absolute left-0 top-0 -ml-1 whitespace-nowrap px-1 font-mono text-[11px] leading-4 opacity-0 transition-opacity duration-200 motion-reduce:transition-none ${mode === "world" ? `bg-black ${i === CALLOUTS ? "text-white" : "text-white/70"}` : `bg-ink ${i === CALLOUTS ? "text-paper" : "text-soft"}`}`} />
+            <span key={i} className={`absolute left-0 top-0 -ml-1 whitespace-nowrap px-1 font-mono text-[11px] leading-4 opacity-0 transition-opacity duration-200 motion-reduce:transition-none ${mode === "map" ? `bg-black ${i === CALLOUTS ? "text-white" : "text-white/70"}` : `bg-ink ${i === CALLOUTS ? "text-paper" : "text-soft"}`}`} />
           ))}
         </div>
       )}
-      {mode !== "still" && mode !== "field" && mode !== "world" && <div ref={tip} aria-hidden="true" className="pointer-events-none absolute left-0 top-0 max-w-[320px] truncate border border-rule-strong bg-ink/85 px-2 py-1 font-mono text-[11.5px] text-paper opacity-0" />}
+      {mode !== "still" && mode !== "field" && mode !== "map" && <div ref={tip} aria-hidden="true" className="pointer-events-none absolute left-0 top-0 max-w-[320px] truncate border border-rule-strong bg-ink/85 px-2 py-1 font-mono text-[11.5px] text-paper opacity-0" />}
       {mode === "full" && <span ref={readout} aria-hidden="true" className="pointer-events-none absolute bottom-2 left-1/2 hidden -translate-x-1/2 whitespace-pre font-mono text-[11px] text-muted sm:block" />}
     </div>
   );

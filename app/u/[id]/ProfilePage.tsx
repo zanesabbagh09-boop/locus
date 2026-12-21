@@ -3,9 +3,8 @@
 import { Suspense, useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { VoteTally } from "@/components/PostActions";
-import { useParams, useRouter, useSearchParams } from "next/navigation";
+import { useParams, useRouter } from "next/navigation";
 import dynamic from "next/dynamic";
-import LevelLine from "@/components/LevelLine";
 import LoadError from "@/components/LoadError";
 import type { PersonSnapshot } from "@/lib/locus/server";
 import SiteHeader from "@/components/SiteHeader";
@@ -42,12 +41,12 @@ import { FEATURES } from "@/lib/features";
 import Rose from "@/components/Rose";
 import Waiting from "@/components/Waiting";
 
-// Their own plant, at their level: loaded only here and on \locus (it brings the map and the plant builder).
-const OwnPlant = dynamic(() => import("@/components/OwnPlant"), { ssr: false });
+// Their map of what they write: loaded only here and on \locus (it brings the renderer and the reader).
+const MapPanel = dynamic(() => import("@/components/locus/MapPanel"), { ssr: false });
 
 // Someone's page. Who they are (photo, name, bio, where they work, their site and ORCID) beside their year: a dot
 // for each paper and idea, in its field's row. Then what they've done in numbers (dots, while they can be counted),
-// their plant (the page's one canvas), who they build on, and their papers, ideas and people as hairline lists.
+// their map (the page's one canvas), who they build on, and their papers, ideas and people as hairline lists.
 //
 // Scale: the page holds one page of rows (the newest 100 papers and ideas, 200 followers) and shows ten at a time;
 // everything past that is a number. ?demo=N (development) is a made-up person with N papers.
@@ -145,12 +144,9 @@ function ProfileContent({ person, id: resolved }: { person: PersonSnapshot | nul
   const params = useParams<{ id: string }>();
   const id = resolved ?? params.id; // (the account's id: the address may say their username)
   const router = useRouter();
-  // In development: ?demo=<papers> shows a made-up person's plant and level; ?mood= one mood (components/OwnPlant.tsx).
-  const query = useSearchParams();
-  const dev = process.env.NODE_ENV !== "production";
+  // In development: ?demo=<papers> shows a made-up person.
   const asked = useDemo(); // ?demo=N: a made-up person with N papers (null: the real one)
-  const demo = Math.min(400, asked ?? 0); // (the plant is drawn for at most 400)
-  const mood = dev ? query.get("mood") : null;
+  const demo = Math.min(400, asked ?? 0);
   const [now] = useState(() => Math.ceil(Date.now() / DAY) * DAY); // (the end of today: the same on the server and here)
   const [made, setMade] = useState<SampleProfile | null>(null);
   useEffect(() => {
@@ -465,7 +461,6 @@ function ProfileContent({ person, id: resolved }: { person: PersonSnapshot | nul
                     <Avatar url={data.avatarUrl ?? undefined} name={data.name} size={64} seed={id} />
                     <h1 className="locus-head min-w-0 [overflow-wrap:anywhere]">{data.name}</h1>
                   </div>
-                  <LevelLine papers={demo || data.papers.length} fields={demo ? [] : data.papers.map((x) => x.field)} className="mt-4" />
                   {d.affiliation && <p className="locus-copy mt-4">{d.affiliation}</p>}
                   {data.bio && <p className="locus-copy mt-3 whitespace-pre-wrap">{data.bio}</p>}
                   <div className="mt-6 flex flex-wrap items-center gap-2">
@@ -478,7 +473,7 @@ function ProfileContent({ person, id: resolved }: { person: PersonSnapshot | nul
                         edit profile
                       </Link>
                     )}
-                    <Link prefetch={false} href={`/locus?who=${id}`} className="locus-arrow locus-meta ml-3" title="Their locus, grown from what they've made">
+                    <Link prefetch={false} href={`/locus?who=${id}`} className="locus-arrow locus-meta ml-3" title="Their locus: a map of what they write">
                       {"\\locus"} <span className="locus-arr">→</span>
                     </Link>
                     {data.papers.length > 0 && (
@@ -555,11 +550,11 @@ function ProfileContent({ person, id: resolved }: { person: PersonSnapshot | nul
               </div>
             </header>
 
-            {/* their plant, at their level: the page's one canvas */}
+            {/* their map: what they write, in dots (public papers and ideas only); the page's one canvas */}
             {(data.papers.length > 0 || demo > 0) && (
-              <section aria-label="Their plant" className="locus-wrap mt-[72px] lg:mt-[104px]">
+              <section aria-label="Their map" className="locus-wrap mt-[72px] lg:mt-[104px]">
                 <div className="locus-hair pt-10">
-                  <OwnPlant who={id} name={data.name} mine={mine} calendar={mine || prefs.showCalendar} demo={demo} mood={mood} />
+                  <MapPanel who={id} name={data.name} demo={demo} />
                 </div>
               </section>
             )}

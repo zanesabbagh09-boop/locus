@@ -5,7 +5,7 @@
 //   time    a stream for each field, weaving left (oldest) to right (newest)
 //   ranked  a cluster for each field, the best received in its middle, bigger and brighter
 import { FIELDS } from "@/lib/fields";
-import { FORM, type Entity, type Kind, type Layout, type LocusLabel, type LocusModel, type V3 } from "@/lib/locus/build";
+import { FORM, type Entity, type Kind, type Layout, type LocusLabel, type LocusModel, type V3 } from "@/lib/locus/model";
 import type { FormShape } from "@/lib/locus/shape";
 
 export type FieldPoint = { id: string; title: string; field: string; when: number; weight?: number; small?: boolean; kind?: Kind }; // small: a lesser thing (an idea); weight: how well it was received
@@ -115,7 +115,7 @@ export function buildField(points: FieldPoint[], { aspect, dust, colorOf, day = 
     const liked = (p.weight ?? 0) / best;
     const big = (p.small ? 0.62 : 1) * few;
     ranked.at.set(b, i * 3);
-    entities.push({ i, id: p.id, kind: p.kind ?? "paper", title: p.title, sub: "", field: p.field, authorId: null, authorName: "", date: p.when, href: null, links: [], at: { plant: a }, spin: 0 });
+    entities.push({ i, id: p.id, kind: p.kind ?? "paper", title: p.title, sub: "", field: p.field, authorId: null, authorName: "", date: p.when, href: null, links: [], at: { home: a }, spin: 0 });
     index.set(p.id, i);
     for (let k = 0; k < per(p); k++, n++) {
       // 0: the core. 1–3: a soft glow on it. the rest: fuzz close round it.
@@ -159,11 +159,11 @@ export function buildField(points: FieldPoint[], { aspect, dust, colorOf, day = 
     move.set([gauss() * 0.06, gauss() * 0.045, 0, 9 + r() * 0.999], n * 4);
   }
 
-  const nothing: Record<Layout, LocusLabel[]> = { plant: [] };
+  const nothing: Record<Layout, LocusLabel[]> = { home: [] };
   const model: LocusModel = {
     entities,
     count,
-    pos: { plant: pos },
+    pos: { home: pos },
     size,
     alpha,
     born: new Float32Array(count),
@@ -177,7 +177,6 @@ export function buildField(points: FieldPoint[], { aspect, dust, colorOf, day = 
     months: [],
     labels: nothing,
     counts: {} as LocusModel["counts"],
-    season: { key: "growing", label: "growing", week: 0, quiet: 0 },
     move,
   };
   const words: LocusLabel[] = names ? FIELDS.map((f, i) => ({ text: f.toLowerCase(), at: [cluster[i].x, cluster[i].y - cluster[i].radius - H * 0.06, 0] as V3, color: (textOf ?? colorOf)(f), small: true })) : [];

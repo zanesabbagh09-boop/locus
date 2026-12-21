@@ -1,6 +1,6 @@
 // /locus?demo=<n>, in development only: the map filled with n made-up papers (and ideas, theorems, problems,
-// people, journals and reading lists in proportion), to see how the plant looks as the site grows. Made here, in
-// memory, from a fixed seed (the same n draws the same plant every time); nothing is read from or written to the
+// people, journals and reading lists in proportion), to see how it looks as the site grows. Made here, in
+// memory, from a fixed seed (the same n makes the same site every time); nothing is read from or written to the
 // database. LocusPage only imports this file behind a NODE_ENV check, so a production build doesn't contain it,
 // and demoLocus refuses to run there anyway.
 // The about page's sample (components/about/Grow.tsx) is the one use in production: sampleLocus, the same made-up
@@ -50,12 +50,6 @@ const SPAN = 548 * DAY; // the last 18 months
 
 export function demoLocus(papersWanted: number, now: number): LocusData {
   if (process.env.NODE_ENV === "production") throw new Error("the locus demo is for development only");
-  return madeUp(papersWanted, now);
-}
-
-// The about page's sample: the same made-up locus, allowed in production because it's shown as a sample. Give it a
-// fixed `now` and it's the same on every visit.
-export function sampleLocus(papersWanted: number, now: number): LocusData {
   return madeUp(papersWanted, now);
 }
 
