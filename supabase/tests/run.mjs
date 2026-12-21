@@ -109,6 +109,12 @@ const paper = (id, extra = "") =>
   await touches("papers: A keeps their draft's fingerprint", tryAs(db, A, `update publications set draft_print = 'v1:abc' where id = '${PAPER}'`), 1);
   await touches("papers: B can't change A's fingerprint", tryAs(db, B, `update publications set draft_print = 'v1:x' where id = '${PAPER}'`), 0);
   await refused("papers: A can't give theirs to B", tryAs(db, A, `update publications set author_id = '${B}' where id = '${PAPER}'`));
+  // Size limits (20261221000000_limits.sql)
+  await refused("limits: a title over 500 characters", tryAs(db, A, `update publications set title = repeat('x', 501) where id = '${PAPER}'`));
+  await refused("limits: LaTeX over 4M characters", tryAs(db, A, `update publications set source = repeat('x', 4000001) where id = '${PAPER}'`));
+  await refused("limits: a slug that isn't one", tryAs(db, A, `update publications set slug = '../x' where id = '${PAPER}'`));
+  await touches("limits: a real-sized paper is fine", tryAs(db, A, `update publications set source = repeat('x', 300000), abstract = repeat('y', 2000) where id = '${PAPER}'`), 1);
+  await refused("limits: a draft over 4M characters", tryAs(db, A, `insert into documents (id, source) values (gen_random_uuid(), repeat('x', 4000001))`));
 
   // Profiles
   await allowed("profiles: A makes theirs", tryAs(db, A, `insert into profiles (id, display_name) values ('${A}', 'A')`));
