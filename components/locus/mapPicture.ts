@@ -6,7 +6,6 @@ import { FIELD_NAMES } from "@/lib/locus/map/classify";
 import type { MapResult } from "@/lib/locus/map";
 
 const rgb = (hex: string) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
-const FOCAL = 2.4;
 
 export function drawMapPicture(canvas: HTMLCanvasElement, map: MapResult, { width, height, names = true, header }: { width: number; height: number; names?: boolean; header?: { title: string; line: string } }) {
   canvas.width = width;
@@ -17,20 +16,41 @@ export function drawMapPicture(canvas: HTMLCanvasElement, map: MapResult, { widt
   pen.fillRect(0, 0, width, height);
   const top = header ? Math.round(height * 0.14) : 0;
   const [w, h] = [width, height - top];
-  const aspect = w / h;
   const home = map.home;
-  const dist = Math.max(home.dist, (home.wide * FOCAL) / aspect) * 1.05;
   const [sy, cy, sp, cp] = [Math.sin(home.yaw), Math.cos(home.yaw), Math.sin(home.pitch), Math.cos(home.pitch)];
-  const project = (x: number, y: number, z: number) => {
+  // seen from where the live map is first seen; then fitted to the frame by what's drawn (its brighter points)
+  const view = (x: number, y: number, z: number) => {
     const [px, py, pz] = [x - home.target[0], y - home.target[1], z - home.target[2]];
     const [qx, qz] = [cy * px + sy * pz, cy * pz - sy * px];
     const [ry, rz] = [cp * py - sp * qz, sp * py + cp * qz];
-    const depth = rz + dist;
-    const s = FOCAL / Math.max(depth, 0.05);
-    return [w / 2 + qx * s * (h / 2), top + h / 2 - ry * s * (h / 2), depth, s] as const;
+    const depth = rz + home.dist;
+    return [qx / Math.max(depth, 0.05), ry / Math.max(depth, 0.05), depth] as const;
   };
+  const m0 = map.model;
+  const us: number[] = [];
+  const vs: number[] = [];
+  for (let i = 0; i < m0.count; i += 3) {
+    if (m0.alpha[i] < 0.3) continue;
+    const [u, v] = view(m0.pos.home[i * 3], m0.pos.home[i * 3 + 1], m0.pos.home[i * 3 + 2]);
+    us.push(u);
+    vs.push(v);
+  }
+  for (const t of map.topics) {
+    const [u, v] = view(t.at[0], t.at[1] + t.r * 1.02, t.at[2]); // (room for each name)
+    us.push(u);
+    vs.push(v + 0.02);
+  }
+  const at = (list: number[], q: number) => [...list].sort((a, b) => a - b)[Math.max(0, Math.min(list.length - 1, Math.round(q * (list.length - 1))))] ?? 0;
+  const [u0, u1, v0, v1] = [at(us, 0.005), at(us, 0.995), at(vs, 0.005), at(vs, 0.995)];
+  const fit = Math.min((w * 0.86) / Math.max(1e-6, u1 - u0), (h * 0.84) / Math.max(1e-6, v1 - v0));
+  const [uc, vc] = [(u0 + u1) / 2, (v0 + v1) / 2];
+  const project = (x: number, y: number, z: number) => {
+    const [u, v, depth] = view(x, y, z);
+    return [w / 2 + (u - uc) * fit, top + h / 2 - (v - vc) * fit, depth, fit / Math.max(depth, 0.05) / (h / 2)] as const;
+  };
+  const dist = home.dist;
   const palette = FIELD_NAMES.map((f) => rgb(fieldHex(f)));
-  const unit = h * 0.0034; // (as the live map sizes its points)
+  const unit = h * 0.0034; // (as the live map sizes its points, for the scale it is drawn at)
   const m = map.model;
   pen.globalCompositeOperation = "lighter";
   for (let i = 0; i < m.count; i++) {
@@ -91,13 +111,13 @@ export function drawMapPicture(canvas: HTMLCanvasElement, map: MapResult, { widt
   }
 }
 
-// \share: the picture, offered to the phone's share sheet, or saved as a file.
+// \share: the picture, offered to the share sheet on a phone (where saving a file is awkward), else saved as a file.
 export async function sharePicture(canvas: HTMLCanvasElement, file: string, title: string): Promise<void> {
   const blob = await new Promise<Blob | null>((done) => canvas.toBlob(done, "image/png"));
   if (!blob) return;
   const asFile = new File([blob], file, { type: "image/png" });
   try {
-    if (navigator.canShare?.({ files: [asFile] })) return void (await navigator.share({ files: [asFile], title }));
+    if (window.matchMedia("(pointer: coarse)").matches && navigator.canShare?.({ files: [asFile] })) return void (await navigator.share({ files: [asFile], title }));
   } catch {
     // (shut, or not allowed: save it instead)
   }

@@ -6,7 +6,7 @@
 // signed-out sample and a \share picture are made from papers and ideas alone (lib/locus/map/sources.ts: the view).
 import { createClient } from "@/lib/supabase/client";
 import { listIdeasBy, listIdeas, type Idea } from "@/lib/ideas";
-import { forgetUnpublished, upOnly } from "@/lib/publications/unpublished";
+import { forgetUnpublished, isNoUnpublished, upOnly } from "@/lib/publications/unpublished";
 import { documentStore } from "@/lib/documents";
 import type { Source, Writing } from "@/lib/locus/map";
 
@@ -24,7 +24,8 @@ async function papersBy(who: string | null): Promise<Row[]> {
     return upOnly(q).order("published_at", { ascending: false }).limit(who ? MOST_PAPERS : 40);
   };
   let { data, error } = await read();
-  if (forgetUnpublished(error)) ({ data, error } = await read()); // (the column isn't there yet: remembered, and not asked about again)
+  // (the column isn't there yet: remembered, and not asked about again; another read on the page may have found out first)
+  if (forgetUnpublished(error) || isNoUnpublished(error)) ({ data, error } = await read());
   if (error) throw error;
   return (data ?? []) as Row[];
 }

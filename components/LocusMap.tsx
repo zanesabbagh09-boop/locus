@@ -1016,7 +1016,13 @@ export default function LocusMap({
             const side = x > size.w * 0.62 ? -1 : 1;
             const reach = strong ? 34 : 24;
             const [ex, ey] = [x + side * reach, y - reach * 0.7];
-            const w = Math.min(340, text.length * 6.6) + 6;
+            if (span.dataset.text !== text) {
+              span.dataset.text = text;
+              if (html) span.innerHTML = html;
+              else span.textContent = text;
+              span.dataset.w = html ? String(span.offsetWidth) : ""; // (typeset: as wide as it is drawn, measured once)
+            }
+            const w = (span.dataset.w ? Number(span.dataset.w) : Math.min(340, text.length * 6.6)) + 6;
             const lx = side > 0 ? ex + 8 : ex - 8 - w;
             const box = [lx - 4, ey - 11, lx + w + 4, ey + 11];
             if (!strong) {
@@ -1032,11 +1038,6 @@ export default function LocusMap({
             pen.lineTo(Math.round(ex) + 0.5, Math.round(ey) + 0.5);
             pen.lineTo(Math.round(ex + side * 5) + 0.5, Math.round(ey) + 0.5);
             pen.stroke();
-            if (span.dataset.text !== text) {
-              span.dataset.text = text;
-              if (html) span.innerHTML = html;
-              else span.textContent = text;
-            }
             span.style.opacity = strong ? "1" : "0.6";
             span.style.transform = `translate3d(${Math.round(lx)}px, ${Math.round(ey - 8)}px, 0)`;
           };

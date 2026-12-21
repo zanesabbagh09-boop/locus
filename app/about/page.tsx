@@ -10,6 +10,7 @@ import CompileDemo from "@/components/about/CompileDemo";
 import DesignDemo from "@/components/about/DesignDemo";
 import GraphDemo from "@/components/about/GraphDemo";
 import DotFrame from "@/components/dots/DotFrame";
+import SampleMap from "@/components/locus/SampleMap";
 import DotRose from "@/components/dots/DotRose";
 import DotGlyph, { GlyphKey } from "@/components/dots/DotGlyph";
 import DotTimeline from "@/components/dots/DotTimeline";
@@ -386,7 +387,11 @@ export default function AboutPage() {
 
         <Drawn
           id="locus"
-          picture={<DotFrame caption="a sample map">{null}</DotFrame>}
+          picture={
+            <DotFrame caption="a sample map" bare>
+              <SampleMap />
+            </DotFrame>
+          }
           more={<span>it reads only what you have published, and your ideas. your drafts are on your own map and nowhere else.</span>}
         >
           your{" "}
