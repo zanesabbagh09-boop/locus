@@ -15,7 +15,7 @@ export type { Source, View, Writing } from "./sources.ts";
 export function writingHash(writing: Writing, view: View): number {
   let h = hashOf(view);
   const visible = view === "own" ? [...writing.papers, ...writing.ideas, ...writing.drafts] : [...writing.papers, ...writing.ideas];
-  for (const s of visible) h = hashOf(`${s.id}|${s.kind}|${s.field ?? ""}|${s.date}|${s.title}|${s.buildsOn ?? ""}|${s.abstract ?? ""}|${s.text ?? ""}|${s.liked ?? 0}|${s.latex ?? ""}`, h);
+  for (const s of visible) h = hashOf(`${s.id}|${s.kind}|${s.field ?? ""}|${s.date}|${s.title}|${s.buildsOn ?? ""}|${s.abstract ?? ""}|${s.text ?? ""}|${s.latex ?? ""}`, h);
   return h;
 }
 

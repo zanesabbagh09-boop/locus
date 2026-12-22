@@ -20,7 +20,7 @@ export type Tag = {
   r: Reach; // and how far that reaches: each way the same, or sideways, up and down
   dots?: ArrayLike<number> | null; // some of what it's made of (x, y, x, y …, px): its name stands just clear of them, and the line ends on one
   rank: number; // the lowest is placed first
-  look: "box" | "solid" | "bare"; // white on black in a box; black on white; grey on black, no line round it
+  look: "box" | "solid" | "bare" | "plain"; // white on black in a box; black on white; no line round it: grey, or white
   must?: boolean; // shown even where there's no room (what's pointed at)
   hang?: [w: number, h: number]; // what's written under its box (an equation): room is kept for it too, or it goes without
   under?: "always" | "first"; // it hangs below (a year); first: or stands above, where there's no room below (you)
@@ -110,7 +110,8 @@ export function tagger(face: string) {
       };
       const near = (dt === Infinity ? 1 : 1 - Math.exp(-dt * 11)) || 0;
       for (const tag of [...tags].sort((a, b) => a.rank - b.rank)) {
-        let text = tag.look === "bare" ? tag.text : tag.text.toUpperCase();
+        const unboxed = tag.look === "bare" || tag.look === "plain";
+        let text = unboxed ? tag.text : tag.text.toUpperCase();
         let note = tag.note ? tag.note.toUpperCase() : "";
         const wideAs = () => wideOf(text) + (note ? wideOf(note) + px * 0.75 : 0) + padX * 2;
         // (wider than the frame: it goes without its note, and then without its end)
@@ -243,7 +244,7 @@ export function tagger(face: string) {
         }
         pen.fillStyle = tag.look === "solid" ? "#fff" : "rgba(0,0,0,0.82)";
         pen.fillRect(x, y, bw, bh);
-        if (tag.look !== "bare") {
+        if (tag.look === "box" || tag.look === "solid") {
           pen.strokeStyle = "#fff";
           pen.lineWidth = Math.max(1, px / 11);
           pen.strokeRect(x, y, bw, bh);
@@ -299,18 +300,17 @@ export function namer(scene: Scene, name: string, face: string) {
     tags({ w, h, dpr, px, to, go, shown = 1, few = false, lit = -1, thing = -1, open = -1, fresh, hang }: Naming): Tag[] {
       const tags: Tag[] = [];
       const you = scene.core();
-      if (inView(you) && you.px / dpr > 3 && shown > 0.02) tags.push({ id: "you", text: name, x: you.x / dpr, y: you.y / dpr, r: (you.px / dpr) * 1.15, rank: 0.5, look: "solid", under: "first", alpha: shown });
+      if (inView(you) && you.px / dpr > 3 && shown > 0.02) tags.push({ id: "you", text: name, x: you.x / dpr, y: you.y / dpr, r: (you.px / dpr) * 1.15, rank: 0.5, look: "plain", under: "first", alpha: shown });
       subjects.forEach((of, i) => {
         const s = scene.subject(i);
-        if (!inView(s) || !scene.here(i) || (to === "shelves" && go > 0.7)) return;
+        if (!inView(s) || !scene.made(i) || (to === "shelves" && go > 0.7)) return;
         const [x, y, r] = [s.x / dpr, s.y / dpr, s.px / dpr];
         const [isLit, isNew] = [lit === i, !!fresh?.has(i)];
         if (r < (few && i > 9 ? 40 : 7) && !isLit && !isNew) return;
         const near = r / Math.min(h, w * 1.2); // (how much of the frame it fills)
         tags.push({ id: `s${i}`, text: isNew ? `% new: ${of.name}` : of.name, note: isNew ? undefined : counted[i], x, y, r: reach(i, Math.min(r, Math.max(w, h) * 0.4)), dots: scene.marks(i, 1 / dpr), rank: isLit ? 0 : 1 + i * 0.01 + (r < 40 ? 1 : 0), look: isNew || isLit ? "solid" : "box", must: isLit || (isNew && fresh!.size < 4), hang: r > 84 ? hang?.get(i) : undefined, alpha: shown });
-        // close to: its papers' names (below), and what's in it, at the ends of its nerves
+        // close to: its papers' names (below)
         reading[i] = go === 1 && (near > (reading[i] ? 0.37 : 0.4) || (r * 1.77) / Math.sqrt(Math.max(1, of.papers + of.drafts)) > (reading[i] ? 300 : 340));
-        if (near > 0.46 && go === 1) scene.tips(i).forEach((tip, k) => inView(tip) && tags.push({ id: `p${i}.${k}`, text: of.parts[k], x: tip.x / dpr, y: tip.y / dpr, r: 2, rank: 6 + k * 0.01, look: "bare" }));
       });
       // the years, along the line
       if (to === "timeline" && go > 0.6)
@@ -330,7 +330,7 @@ export function namer(scene: Scene, name: string, face: string) {
         // (in a small frame its card says the rest)
         if (must) tags.push({ id: `t${i}`, text: few ? cut(titles[i], 24) : titles[i], note: few ? undefined : days[i], x, y, r: Math.max(4, p.px / dpr), rank: 0.1, look: "solid", must: true });
         else if (shelved) {
-          // (in its box, under its own light, as much of it as its place there is wide)
+          // (in its box, under its own dot, as much of it as its place there is wide)
           const letters = Math.floor((p.room / dpr - 6) / (px * 0.66));
           if (letters >= 12) tags.push({ id: `t${i}`, text: cut(titles[i], letters), x, y, r: p.px / dpr, rank: 3, look: "bare", under: "always", alpha: shown });
         }

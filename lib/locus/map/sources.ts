@@ -19,7 +19,6 @@ export type Source = {
   abstract?: string; // a paper's abstract, as kept apart from its source
   text?: string; // an idea's text (with $math$)
   buildsOn?: string | null; // an idea: "paper:<id>"
-  liked?: number; // how many have upvoted it
 };
 export type Writing = { papers: Source[]; ideas: Source[]; drafts: Source[] };
 export type View = "own" | "public";

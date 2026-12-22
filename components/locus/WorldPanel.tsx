@@ -52,7 +52,7 @@ export default function WorldPanel({ who, name, demo }: { who: string; name: str
           </p>
         )}
       </div>
-      {/* (light on black in both themes, as every world is: its words in the night's colors) */}
+      {/* (dots on black in both themes, as every world is: its words in the night's colors) */}
       <div ref={frame} className="locus-night relative mt-4 h-[clamp(350px,52vw,520px)] overflow-hidden border border-rule bg-black transition-colors has-[a:hover]:border-rule-strong">
         {shown ? (
           <>

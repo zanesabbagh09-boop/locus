@@ -7,18 +7,18 @@ import { useFieldColors } from "@/lib/fieldColors";
 import type { Arrangement, World as TheWorld } from "@/lib/locus/map/world";
 import { clamp, mix, type V3 } from "@/lib/locus/map/sculpt";
 import { FOCAL } from "@/lib/locus/gl";
-import { PAPERS_AT, sceneOf, type Scene } from "@/lib/locus/scene";
+import { sceneOf, type Scene } from "@/lib/locus/scene";
 import { boundsOf, homeOf, nearTo, type Bounds, type Edges } from "@/lib/locus/view";
 import { stageOn, type Eye } from "@/lib/locus/worldGl";
 import { namer, tagger, type Box, type Naming } from "@/components/locus/tags";
 
 // Someone's world, live: everything they've written as sculptures made of dots (lib/locus/map/, lib/locus/scene.ts), in
-// one space you move through. One WebGL canvas, and a plain one over it for the names. Light on black in both themes.
+// one space you move through. One WebGL canvas, and a plain one over it for the names. Dots on black in both themes.
 //
 // Drag orbits (flat: pans), a scroll zooms to the pointer, a right or shift drag pans, a double click flies to what's
 // under it. Arrow keys turn, with shift they pan, + and − zoom, 0 goes home. One finger orbits, two pinch and pan, a
-// double tap flies. Left alone for ten seconds it drifts, and light runs along the links; any input stops that. quiet:
-// it's only looked at (a profile), and always drifts. With reduced motion nothing drifts, floats or pulses, and the view
+// double tap flies. Nothing in it moves by itself; left alone for ten seconds, the view sways slowly from side to side,
+// until any input. quiet: it's only looked at (a profile), and always sways. With reduced motion it's still, and the view
 // jumps.
 export type WorldHandle = { home: () => void; toSubject: (i: number) => void; toThing: (i: number) => void };
 export type Pointed = { subject: number; thing: number }; // (−1: none)
@@ -56,7 +56,7 @@ export default function World({
   links?: boolean;
   quiet?: boolean; // small, inside a page: it turns slowly by itself, and takes no input
   intro?: boolean; // the first visit: fly in, from far off
-  fresh?: string[] | null; // subjects that weren't there last time (their keys): they come in from the dust
+  fresh?: string[] | null; // subjects that weren't there last time (their keys): said to be new
   lit?: number; // the subject pointed at from outside (its row in the list)
   open?: number; // the paper whose card is open: it stays named
   edges?: Edges; // how much of each side the page's own words lie over (px): the whole world is first seen clear of it
@@ -119,7 +119,7 @@ export default function World({
       return () => cancelAnimationFrame(later);
     }
     const phone = Math.min(window.innerWidth, window.innerHeight) < 560;
-    const scene: Scene = sceneOf(stage, world, { phone });
+    const scene: Scene = sceneOf(stage, world);
     const still = window.matchMedia("(prefers-reduced-motion: reduce)");
     const n = world.subjects.length;
     const settled = window.setTimeout(() => (tries.current = 0), 3000);
@@ -128,14 +128,14 @@ export default function World({
 
     // ---- the frame ----
     let size = { w: 1, h: 1, dpr: 1 };
-    let dirty = true; // (with reduced motion, only what changes is drawn)
+    let dirty = true; // (only what changes is drawn again)
     let bounds: Bounds;
     const homeNow = () => {
       const [e, across, down] = [live.current.edges, Math.max(size.w, 1), Math.max(size.h, 1)];
       const edges = e && { left: Math.min(0.24, e.left / across), right: Math.min(0.24, e.right / across), top: Math.min(0.2, e.top / down), bottom: Math.min(0.2, e.bottom / down) };
       return homeOf(world, at.to, size.w / size.h, { flat: live.current.flat || at.to === "shelves", edges });
     };
-    const at = { from: live.current.arrangement, to: live.current.arrangement, go: 1, flat: live.current.flat ? 1 : 0, links: live.current.links ? 1 : 0, pulses: 0 };
+    const at = { from: live.current.arrangement, to: live.current.arrangement, go: 1, flat: live.current.flat ? 1 : 0, links: live.current.links ? 1 : 0 };
     const been = place.current?.world === world ? place.current.eye : null;
     const c: Eye = been ?? { yaw: 0, pitch: 0, dist: 10, target: [0, 0, 0] };
     const goal: Eye = { ...c, target: [...c.target] };
@@ -284,7 +284,7 @@ export default function World({
       const { dpr } = size;
       let [thing, subject, best] = [-1, -1, Infinity];
       world.things.forEach((t, i) => {
-        if (scene.here(t.subject) < PAPERS_AT) return;
+        if (!scene.made(t.subject)) return;
         const s = scene.thing(i);
         if (s.z < 0.2) return;
         const d = Math.hypot(s.x / dpr - p.x, s.y / dpr - p.y) - Math.min(16, s.px / dpr);
@@ -294,7 +294,7 @@ export default function World({
       if (thing >= 0) return { thing, subject: world.things[thing].subject };
       best = Infinity;
       for (let i = 0; i < n; i++) {
-        if (!scene.here(i)) continue;
+        if (!scene.made(i)) continue;
         const s = scene.subject(i);
         const { spots, reach: [side, above, below] } = world.subjects[i];
         const b = at.to === "shelves" ? spots.shelves.box : null;
@@ -416,8 +416,7 @@ export default function World({
     // ---- the names ----
     const naming = namer(scene, live.current.name, face);
     const newOnes = new Set((live.current.fresh ?? []).map((key) => world.subjects.findIndex((s) => s.key === key)).filter((i) => i >= 0));
-    const waits = new Map([...newOnes].sort((a, b) => a - b).map((i, k) => [i, 1.2 + k * Math.min(1.8, 8 / newOnes.size)])); // (one after another)
-    let sayNew = newOnes.size ? 11 + Math.max(...waits.values()) : 0; // seconds left of saying what's new
+    let sayNew = newOnes.size ? 11 : 0; // seconds left of saying what's new
     const sumSizes = new Map<number, [number, number]>(); // how big each subject's equation is, set
     const say = (dt: number, shown: number) => {
       const { w, h, dpr } = size;
@@ -445,13 +444,11 @@ export default function World({
     // ---- the loop ----
     let raf = 0;
     let last = 0;
-    let clock = 0;
+    let swaying = 0; // how long it has swayed
+    let settling = 0;
+    let wanted = "";
     let seen = true;
     let working = true; // there was more of it to make, the last time round
-    const came = new Float64Array(n).fill(-1); // when each sculpture was there to be drawn
-    let quality = 1; // how many of its points it draws, by how long a frame takes
-    let pace = 16;
-    let slowFor = 0;
     let shown = intro && !introduced.current && !still.matches ? 0 : 1; // how much the names show
     const start = () => {
       measure();
@@ -470,7 +467,6 @@ export default function World({
       const dt = Math.min(0.05, gap / 1000);
       last = now;
       const calm = still.matches;
-      if (!calm) clock += dt;
       idle += dt;
 
       // a new arrangement, or flat, or links: gone to, not jumped to
@@ -492,11 +488,10 @@ export default function World({
         goHome();
       }
       const soon = (from: number, to: number, k: number) => (calm || Math.abs(to - from) < 0.002 ? to : from + (to - from) * (1 - Math.exp(-dt * k)));
-      const before = [at.flat, at.links, at.pulses].join();
+      const before = [at.go, at.flat, at.links].join();
       at.flat = soon(at.flat, flatTo, 5);
       at.links = soon(at.links, want.links ? 1 : 0, 6);
-      at.pulses = soon(at.pulses, !calm && (idle > 1.6 || quiet) ? 1 : 0, 2);
-      if (before !== [at.flat, at.links, at.pulses].join() || at.go < 1) dirty = true;
+      if (before !== [1, at.flat, at.links].join()) dirty = true;
 
       // where it's seen from
       if (flight) {
@@ -527,43 +522,35 @@ export default function World({
         c.dist += (goal.dist - c.dist) * k;
         c.pitch += (goal.pitch - c.pitch) * k;
         c.target = between(c.target, goal.target, k);
-        // left alone, it drifts round
+        // left alone, it sways: a little to one side and back, so every sculpture keeps its face to you
         const drifting = !calm && (quiet ? idle > 1.5 : idle > DRIFT) && !fingers.size && !flatNow() && at.to !== "shelves";
         quietly += ((drifting ? 1 : 0) - quietly) * (1 - Math.exp(-dt * 0.9));
-        const turn = (at.to === "timeline" ? 0.05 * Math.cos(clock * 0.16) : 0.045) * quietly * dt;
-        c.yaw += turn;
+        if (quietly > 0.01) {
+          swaying += dt * quietly;
+          c.yaw += (at.to === "timeline" ? 0.02 : 0.04) * Math.cos(swaying * 0.16) * quietly * dt;
+          dirty = true;
+        }
         goal.yaw = c.yaw;
       }
 
       // more of it, made and cast
-      const busy = scene.work(calm ? 14 : flight || fingers.size ? 3.5 : 6);
-      let arriving = false;
-      for (let i = 0; i < n; i++) {
-        if (came[i] < 0 && scene.made(i)) came[i] = clock;
-        const wait = waits.get(i);
-        const here = calm ? 1 : came[i] < 0 ? 0 : clamp((clock - came[i] - (wait ?? 0)) / (wait ? 5 : 1.5)); // (a new one streams in slowly)
-        scene.arrive(i, here);
-        if (here < 1) arriving = true;
-      }
-      if (busy || working || arriving) dirty = true; // (and once more after the last of it)
+      const busy = scene.work(8);
+      if (busy || working) dirty = true; // (and once more after the last of it)
       working = busy;
-      if (sayNew > 0 && !flight) sayNew -= dt;
+      if (sayNew > 0 && !flight) [sayNew, dirty] = [sayNew - dt, true];
       if (!flight) introduced.current = true; // (it's landed, or someone took over)
-      if (shown < 1 && (!flight || flight.t > 0.62)) shown = Math.min(1, shown + dt * 1.6);
-      if (calm && !dirty) return;
+      if (shown < 1 && (!flight || flight.t > 0.62)) [shown, dirty] = [Math.min(1, shown + dt * 1.6), true];
+      const asks = [want.lit, want.open, want.name].join();
+      if (asks !== wanted) [wanted, dirty] = [asks, true];
+      if (mouse && !fingers.size && !flight) point(what(mouse));
+      if (!dirty && settling <= 0) return;
+      settling = dirty ? 0.6 : settling - dt; // (the names slide to where they're going a little after the view has stopped)
       dirty = false;
 
-      if (mouse && !fingers.size && !flight) point(what(mouse));
-      // fewer points when a frame takes too long; more again when there's time
-      pace += (Math.min(80, gap) - pace) * 0.06;
-      slowFor = pace > 21 ? slowFor + dt : pace < 17.6 ? slowFor - dt * 0.35 : slowFor;
-      if (slowFor > 0.6) [quality, slowFor] = [Math.max(0.25, quality * 0.82), 0];
-      else if (slowFor < -2 && quality < 1) [quality, slowFor] = [Math.min(1, quality * 1.08), 0];
-      slowFor = clamp(slowFor, -2.5, 2);
       const { w, h, dpr } = size;
-      const points = scene.draw({ eye: c, w: w * dpr, h: h * dpr, dpr, time: clock, from: at.from, to: at.to, go: at.go, flat: at.flat, links: at.links, pulses: at.pulses, still: calm, budget: (phone ? 150_000 : 500_000) * quality, lit: pointed.thing >= 0 ? -1 : pointed.subject >= 0 ? pointed.subject : want.lit, hot: pointed.thing >= 0 ? pointed.thing : want.open });
+      const points = scene.draw({ eye: c, w: w * dpr, h: h * dpr, dpr, from: at.from, to: at.to, go: at.go, flat: at.flat, links: at.links, hot: pointed.thing >= 0 ? pointed.thing : want.open });
       say(dt, shown);
-      if (process.env.NODE_ENV !== "production") Object.assign(el.dataset, { points: String(points), quality: quality.toFixed(2), eye: [c.yaw, c.pitch, c.dist, ...c.target].map((v) => v.toFixed(3)).join(" "), settled: !flight && at.go >= 1 && !busy && !arriving ? "1" : "", things: world.things.slice(0, 40).map((_, i) => scene.thing(i)).map((q) => `${Math.round(q.x / dpr)},${Math.round(q.y / dpr)}`).join(" "), you: [scene.core()].map((q) => `${Math.round(q.x / dpr)},${Math.round(q.y / dpr)}`)[0], subjects: world.subjects.map((_, i) => scene.subject(i)).map((q) => `${Math.round(q.x / dpr)},${Math.round(q.y / dpr)}`).join(" "), names: names.all().map(([id, b]) => `${id}:${b.map(Math.round).join(",")}`).join(" ") }); // (for the tests)
+      if (process.env.NODE_ENV !== "production") Object.assign(el.dataset, { points: String(points), eye: [c.yaw, c.pitch, c.dist, ...c.target].map((v) => v.toFixed(3)).join(" "), settled: !flight && at.go >= 1 && !busy ? "1" : "", things: world.things.slice(0, 40).map((_, i) => scene.thing(i)).map((q) => `${Math.round(q.x / dpr)},${Math.round(q.y / dpr)}`).join(" "), you: [scene.core()].map((q) => `${Math.round(q.x / dpr)},${Math.round(q.y / dpr)}`)[0], subjects: world.subjects.map((_, i) => scene.subject(i)).map((q) => `${Math.round(q.x / dpr)},${Math.round(q.y / dpr)}`).join(" "), names: names.all().map(([id, b]) => `${id}:${b.map(Math.round).join(",")}`).join(" ") }); // (for the tests)
     };
     let flatWas = live.current.flat;
     start();

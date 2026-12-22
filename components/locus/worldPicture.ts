@@ -12,11 +12,10 @@ export type PictureOptions = {
   name: string; // whose it is, at its core
   px?: number; // how tall the names' letters are, in pixels
   arrangement?: Arrangement;
-  budget?: number; // points
   heading?: { title: string; line: string }; // written over it
 };
 
-export async function drawWorldPicture(canvas: HTMLCanvasElement, world: World, { width, height, name, px = Math.max(10, Math.round(Math.min(width, height) * 0.0135)), arrangement = "constellation", budget = 900_000, heading }: PictureOptions): Promise<boolean> {
+export async function drawWorldPicture(canvas: HTMLCanvasElement, world: World, { width, height, name, px = Math.max(10, Math.round(Math.min(width, height) * 0.0135)), arrangement = "constellation", heading }: PictureOptions): Promise<boolean> {
   const hidden = document.createElement("canvas");
   const stage = stageOn(hidden);
   const pen = canvas.getContext("2d");
@@ -27,12 +26,8 @@ export async function drawWorldPicture(canvas: HTMLCanvasElement, world: World, 
   try {
     const dpr = Math.max(1, px / 10.5); // (its points are as big to its letters as they are in the live one)
     const eye = homeOf(world, arrangement, width / height, { edges: { left: 0.05, right: 0.05, top: heading ? 0.13 : 0.05, bottom: 0.05 } });
-    const look = (w: number, h: number): Look => ({ eye, w, h, dpr, time: 0, from: arrangement, to: arrangement, go: 1, flat: 0, links: 1, pulses: 0, still: true, budget, lit: -1, hot: -1 });
-    // (a first look, to find how many points each wants; then they're made, a frame's worth at a time)
-    scene.draw(look(width, height));
-    while (scene.work(12)) await new Promise((next) => setTimeout(next));
-    scene.draw(look(width, height));
-    while (scene.work(12)) await new Promise((next) => setTimeout(next));
+    const look = (w: number, h: number): Look => ({ eye, w, h, dpr, from: arrangement, to: arrangement, go: 1, flat: 0, links: 1, hot: -1 });
+    while (scene.work(12)) await new Promise((next) => setTimeout(next)); // (made a frame's worth at a time)
     const picture = stage.still(width, height, (w, h) => scene.draw(look(w, h)));
     if (!picture) return false;
     await document.fonts?.ready;
@@ -49,7 +44,7 @@ export async function drawWorldPicture(canvas: HTMLCanvasElement, world: World, 
       const ui = css.getPropertyValue("--font-fira").trim() || "system-ui";
       const pad = Math.round(width * 0.055);
       pen.textBaseline = "alphabetic";
-      // (each on black, so no dust runs through it)
+      // (each on black, so no dot runs through it)
       const line = (text: string, font: string, ink: string, y: number, tall: number) => {
         pen.font = font;
         pen.fillStyle = "rgba(0,0,0,0.82)";

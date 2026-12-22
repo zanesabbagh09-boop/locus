@@ -8,7 +8,6 @@ import { createClient } from "@/lib/supabase/client";
 import { listIdeasBy, listIdeas, type Idea } from "@/lib/ideas";
 import { forgetUnpublished, isNoUnpublished, upOnly } from "@/lib/publications/unpublished";
 import { documentStore } from "@/lib/documents";
-import { endorsementsFor, postKey } from "@/lib/social/endorse";
 import { hiddenAuthors } from "@/lib/settings/hidden";
 import type { Source, Writing } from "@/lib/locus/map";
 
@@ -32,15 +31,6 @@ async function papersBy(who: string | null): Promise<Row[]> {
   return (data ?? []) as Row[];
 }
 
-// How often each has been upvoted: a paper's glow (lib/locus/map/world.ts). It's never waited on for long, and the
-// world is the same without it.
-async function withVotes(papers: Source[], ideas: Source[]): Promise<{ papers: Source[]; ideas: Source[] }> {
-  const all = [...papers, ...ideas].map((s) => ({ kind: s.kind as "paper" | "idea", id: s.id.slice(s.id.indexOf(":") + 1) }));
-  const votes = await Promise.race([endorsementsFor(all, null).catch(() => null), new Promise<null>((done) => setTimeout(() => done(null), 1500))]);
-  const liked = (s: Source): Source => ({ ...s, liked: Math.max(0, votes?.[postKey(s.kind as "paper" | "idea", s.id.slice(s.id.indexOf(":") + 1))]?.count ?? 0) });
-  return votes ? { papers: papers.map(liked), ideas: ideas.map(liked) } : { papers, ideas };
-}
-
 // Someone's writing. own: it's yours, so your drafts are read too.
 export async function readWriting(who: string, own: boolean): Promise<Writing> {
   const [rows, ideas, docs] = await Promise.all([papersBy(who), listIdeasBy(who).catch(() => [] as Idea[]), own ? documentStore.list().catch(() => []) : []]);
@@ -52,7 +42,7 @@ export async function readWriting(who: string, own: boolean): Promise<Writing> {
       .slice(0, 100)
       .map((d) => ({ id: `draft:${d.id}`, kind: "draft" as const, title: d.metadata?.title ?? "", field: d.metadata?.field ?? null, date: d.updatedAt, href: `/documents/${d.id}`, latex: d.source }));
   }
-  return { ...(await withVotes(rows.map(paperOf), ideas.map(ideaOf))), drafts };
+  return { papers: rows.map(paperOf), ideas: ideas.map(ideaOf), drafts };
 }
 
 // The signed-out sample: the newest public papers and ideas on locus, everyone's but those who asked not to be shown on
@@ -61,7 +51,7 @@ export async function readSample(): Promise<Writing> {
   const [rows, ideas, hidden] = await Promise.all([papersBy(null), listIdeas().catch(() => [] as Idea[]), hiddenAuthors().catch(() => new Set<string>())]);
   const papers = rows.filter((r) => !hidden.has(r.author_id));
   const thoughts = ideas.filter((i) => !hidden.has(i.authorId)).slice(0, 30);
-  return { ...(await withVotes(papers.map(paperOf), thoughts.map(ideaOf))), drafts: [] };
+  return { papers: papers.map(paperOf), ideas: thoughts.map(ideaOf), drafts: [] };
 }
 
 // Their name: what their world's core is called.

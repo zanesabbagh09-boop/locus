@@ -398,7 +398,7 @@ export default function AboutPage() {
           <Link href="/locus" prefetch={false} className={`${CMD} ${LINK}`}>
             \locus
           </Link>{" "}
-          is a world made of what you write. every subject becomes a sculpture of glowing dots, shaped like that subject, with your papers as the bright lights in it. it grows denser as you write.
+          is a world made of what you write. every subject becomes a sculpture made of dots, shaped like that subject, with your papers as the white ones on it. it grows as you write.
         </Drawn>
 
         {/* the rooms */}

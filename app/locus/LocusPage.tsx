@@ -21,12 +21,13 @@ import { nameOf, readSample, readWriting } from "@/lib/locus/writing";
 import { abstractFrom, excerptFrom } from "@/lib/tex/abstract";
 
 // \locus: the world of what you've written. You're the core; every subject you write about is a sculpture made of dots,
-// shaped like that subject, and your papers are lights in it (components/locus/World.tsx draws it and is what you move
-// through). It's a display: a slim panel sets how it's laid out, a list in the corner counts what's in it, and that's all.
+// shaped like that subject, and your papers are the white dots on it (components/locus/World.tsx draws it and is what you
+// move through). It's a display: a slim panel sets how it's laid out, a list in the corner counts what's in it, and
+// that's all.
 //
 // Yours has your drafts in it, dim and ringed, seen by nobody else. ?who=<id> is anyone's as everyone sees it, yours too:
 // published papers and ideas only. Signed out it's a sample, made from the newest public papers. ?at=paper:<id> goes to
-// that paper. A subject that wasn't there last time comes in out of the dust and is said to be new.
+// that paper. A subject that wasn't there last time is said to be new.
 // In development, ?demo=psychometrics|mixed|<n> is a made-up person's writing, made in memory, never saved.
 
 type Loaded = { writing: Writing; own: boolean; sample: boolean; demo: string | null; who: string | null; name: string };

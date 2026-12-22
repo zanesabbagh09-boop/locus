@@ -23,7 +23,6 @@ export type Thing = {
   subject: number;
   touches: number[]; // the other subjects it's about
   words: number;
-  glow: number; // 0 … 1: how much it's been upvoted, next to the rest
   on: number; // an idea: the paper it goes round (−1: none)
   r: number; // how big its node is, in the world's units
 };
@@ -74,13 +73,10 @@ export function worldOf(found: Subjects, sources: Source[], { wide, seed }: { wi
       subject: found.main[i],
       touches: s.kind === "idea" ? [] : found.touches[i],
       words,
-      glow: 0,
       on: s.kind === "idea" && s.buildsOn ? sources.findIndex((p) => p.id === s.buildsOn) : -1,
       r: s.kind === "idea" ? 0.034 : mix(0.052, 0.13, clamp(Math.log2(1 + words / 400) / 6.5)),
     };
   });
-  const liked = Math.max(0, ...sources.map((s) => s.liked ?? 0));
-  things.forEach((t, i) => (t.glow = liked ? clamp(Math.sqrt((sources[i].liked ?? 0) / Math.max(4, liked))) : 0));
 
   const words = found.list.map((s) => s.docs.reduce((n, d) => n + things[d].words, 0));
   const most = Math.max(1, ...words);

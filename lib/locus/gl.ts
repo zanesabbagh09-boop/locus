@@ -1,5 +1,5 @@
-// The locus's point of light, and the few things every drawing of them needs (WebGL). One engine for the whole site:
-// components/dots/Cloud.tsx draws Discover's cloud and /about's rose with it, lib/locus/worldGl.ts the world at \locus.
+// The locus's two kinds of point, and the few things every drawing of them needs (WebGL): a point of light, for Discover's
+// cloud and /about's rose (components/dots/Cloud.tsx), and a plain dot, for the world at \locus (lib/locus/worldGl.ts).
 
 export const FOCAL = 2.4; // the lens: how much bigger a thing is, one unit nearer
 
@@ -13,6 +13,20 @@ void main() {
   float d = length(gl_PointCoord - 0.5);
   float a = smoothstep(0.5, 0.12, d) * vAlpha;
   gl_FragColor = vec4(vColor * a, a * ${cover.toFixed(2)});
+}`;
+
+// A plain dot: a flat disc with a hard round edge, eased over one pixel and no more. It gives off no light, and blended
+// over what's behind it, it covers it. vDisc: how far out its edge is, and how far out a hole in it goes (pixels; under 0:
+// no hole. With one it's a ring). Its square is a pixel wider than it is, so the edge fits.
+export const PLAIN = `
+precision mediump float;
+varying vec3 vColor;
+varying vec2 vDisc;
+void main() {
+  float d = length(gl_PointCoord - 0.5) * (vDisc.x * 2.0 + 1.0);
+  float a = clamp(vDisc.x - d + 0.5, 0.0, 1.0) * clamp(d - vDisc.y + 0.5, 0.0, 1.0);
+  if (a < 0.02) discard;
+  gl_FragColor = vec4(vColor, a);
 }`;
 
 export function programOf(gl: WebGLRenderingContext, vertex: string, fragment: string): WebGLProgram | null {

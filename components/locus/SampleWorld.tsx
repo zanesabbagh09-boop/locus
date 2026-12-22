@@ -19,7 +19,7 @@ export default function SampleWorld() {
       const [w, h] = [at.clientWidth, at.clientHeight];
       const small = w < 480; // (a phone: fewer subjects, so each still has room)
       const world = buildWorld(demoWriting(small ? "5" : "8")!, "public", { wide: w / h });
-      const done = await drawWorldPicture(picture.current, world, { width: Math.round(w * dpr), height: Math.round(h * dpr), name: "you", px: (small ? 8.5 : 10) * dpr, budget: 260_000 });
+      const done = await drawWorldPicture(picture.current, world, { width: Math.round(w * dpr), height: Math.round(h * dpr), name: "you", px: (small ? 8.5 : 10) * dpr });
       if (!gone) setDrawn(done);
     };
     const near = new IntersectionObserver(
@@ -38,7 +38,7 @@ export default function SampleWorld() {
   }, []);
   return (
     <div ref={holder} className="relative aspect-[4/3] w-full bg-black">
-      <canvas ref={picture} role="img" aria-label="A sample world, made up for this page: a writer at the center, and lines of light running out to their subjects, each a sculpture made of dots: a brain for psychometrics, an atom for physics, a double helix for genetics." className={`h-full w-full transition-opacity duration-700 motion-reduce:transition-none ${drawn ? "opacity-100" : "opacity-0"}`} />
+      <canvas ref={picture} role="img" aria-label="A sample world, made up for this page: a writer at the center, and lines running out to their subjects, each a sculpture made of dots: a brain for psychometrics, an atom for physics, a double helix for genetics." className={`h-full w-full transition-opacity duration-700 motion-reduce:transition-none ${drawn ? "opacity-100" : "opacity-0"}`} />
       {drawn === false && <p className="locus-meta absolute inset-0 grid place-items-center px-6 text-center text-soft">% this browser can&rsquo;t draw it (it needs WebGL).</p>}
     </div>
   );
