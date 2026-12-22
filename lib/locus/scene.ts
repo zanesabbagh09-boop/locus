@@ -33,13 +33,13 @@ export type Look = {
 export type Seen = { x: number; y: number; z: number; px: number }; // where a thing is in the picture, how deep, and how far it reaches there
 
 // ---- what's been cast, kept while the tab is open ------------------------------------------------------------------
-type Made = { made: Sculpted; cast: Cast };
+type Made = { made: Sculpted; cast: Cast; marks: Float32Array | null };
 const kept = new Map<string, Made>();
 const KEPT = 5_000_000; // points
 const roomIn = (c: Cast) => c.pos.length / 4;
 function madeOf(s: Placed): Made {
   const key = [s.is, s.seed, s.plot?.tex ?? "", ...s.parts].join("|");
-  const it = kept.get(key) ?? { made: sculpt(s.is, { parts: s.parts, plot: s.plot }, s.seed), cast: emptyCast(8192) };
+  const it = kept.get(key) ?? { made: sculpt(s.is, { parts: s.parts, plot: s.plot }, s.seed), cast: emptyCast(8192), marks: null };
   kept.delete(key); // (asked for again: the last to be let go)
   kept.set(key, it);
   let all = [...kept.values()].reduce((n, k) => n + roomIn(k.cast), 0);
@@ -60,6 +60,37 @@ function castTo(it: Made, n: number, most: number) {
     it.cast = more;
   }
   it.made.draw(it.cast, n);
+}
+
+// A few of its own points (x, y, z), out of the thick of it and far from each other: its outline, near enough from
+// anywhere. A name stands clear of them, and its line ends on one.
+const MARKS = 96;
+function marksOf({ pos, count }: Cast): Float32Array {
+  const n = Math.min(1100, count);
+  const at = Float32Array.from({ length: n * 3 }, (_, k) => (pos[Math.floor(k / 3) * 4 + (k % 3)] * 1.5) / 32767);
+  const apart = (a: number, b: number) => (at[a * 3] - at[b * 3]) ** 2 + (at[a * 3 + 1] - at[b * 3 + 1]) ** 2 + (at[a * 3 + 2] - at[b * 3 + 2]) ** 2;
+  // (one with hardly any others near it is a stray, and no part of the outline)
+  const around = new Uint16Array(n);
+  for (let a = 0; a < n; a++)
+    for (let b = 0; b < a; b++) {
+      if (apart(a, b) >= 0.03) continue;
+      around[a]++;
+      around[b]++;
+    }
+  const far = new Float32Array(n).fill(Infinity);
+  const out = new Float32Array(MARKS * 3);
+  let next = around.indexOf(Math.max(...around));
+  for (let k = 0; k < MARKS; k++) {
+    out.set(at.subarray(next * 3, next * 3 + 3), k * 3);
+    let most = -1;
+    const from = next;
+    for (let i = 0; i < n; i++) {
+      if (around[i] < 3) continue;
+      far[i] = Math.min(far[i], apart(i, from));
+      if (far[i] > most) [next, most] = [i, far[i]];
+    }
+  }
+  return out;
 }
 
 // ---- points put down one by one: papers, the core, the dust ----------------------------------------------------------
@@ -128,6 +159,7 @@ type Piece = {
   unit: number; // a unit of the world, where it stands, in pixels
   grow: number; // how much bigger its papers are drawn than they are, to be seen from here
   seen: Seen;
+  marks: Float32Array; // where a few of its points are in the picture (x, y), when asked
 };
 
 export type Scene = {
@@ -145,6 +177,7 @@ export type Scene = {
   thing: (i: number) => Seen & { at: V3; room: number }; // (room: how wide its place in its box is, on the shelves)
   core: () => Seen;
   tips: (i: number) => Seen[]; // where each subtopic's nerve or limb ends
+  marks: (i: number, unit: number) => Float32Array | null; // a few of its own points, all over it (x, y; unit: how much a pixel counts)
   place: (at: V3) => Seen;
   dispose: () => void;
 };
@@ -182,6 +215,7 @@ export function sceneOf(stage: Stage, world: World, { phone = false }: { phone?:
       unit: 1,
       grow: 1,
       seen: { x: 0, y: 0, z: 1, px: 1 },
+      marks: new Float32Array(MARKS * 2),
     }),
   );
   const whose = new Map<number, [piece: number, nth: number]>(); // where each thing is
@@ -295,6 +329,7 @@ export function sceneOf(stage: Stage, world: World, { phone = false }: { phone?:
   const make = (p: Piece, i: number) => {
     p.it = madeOf(p.s);
     if (p.it.cast.count < 6000) castTo(p.it, Math.min(most(p.s), 6000), most(p.s));
+    p.it.marks ??= marksOf(p.it.cast);
     stage.fill(p.body, p.it.cast);
     seat(p, i);
   };
@@ -350,6 +385,24 @@ export function sceneOf(stage: Stage, world: World, { phone = false }: { phone?:
       [x, y, z] = [x + Math.cos(a) * far, y + Math.sin(a) * far * Math.sin(lean), z + Math.sin(a) * far * Math.cos(lean)];
     }
     return ofPiece(p, x, y, z, k);
+  };
+
+  const marksIn = (p: Piece, unit: number): Float32Array | null => {
+    const own = p.it?.marks;
+    if (!own || !look) return null;
+    const { eye, w, h } = look;
+    // (its own space as the eye has it, worked out once: where its middle is, and a step along each of its axes)
+    const seen = ([x, y, z]: V3): V3 => [sight[0] * x + sight[3] * y + sight[6] * z, sight[1] * x + sight[4] * y + sight[7] * z, sight[2] * x + sight[5] * y + sight[8] * z];
+    const o = ofPiece(p, 0, 0, 0, 0);
+    const [a, b, c] = [ofPiece(p, 1, 0, 0, 0), ofPiece(p, 0, 1, 0, 0), ofPiece(p, 0, 0, 1, 0)].map((q) => seen([q[0] - o[0], q[1] - o[1], q[2] - o[2]]));
+    const m = seen([o[0] - eye.target[0], o[1] - eye.target[1], o[2] - eye.target[2]]);
+    for (let k = 0; k < MARKS; k++) {
+      const [x, y, z] = [own[k * 3], own[k * 3 + 1], own[k * 3 + 2]];
+      const px = (((h / 2) * FOCAL) / Math.max(0.05, m[2] + x * a[2] + y * b[2] + z * c[2] + eye.dist)) * unit;
+      p.marks[k * 2] = (w / 2) * unit + (m[0] + x * a[0] + y * b[0] + z * c[0]) * px;
+      p.marks[k * 2 + 1] = (h / 2) * unit - (m[1] + x * a[1] + y * b[1] + z * c[1]) * px;
+    }
+    return p.marks;
   };
 
   const order = pieces.map((_, i) => i);
@@ -498,6 +551,7 @@ export function sceneOf(stage: Stage, world: World, { phone = false }: { phone?:
       return { ...seen, px: world.things[i].r * (p.r / reachOf(p.s)) * p.grow * seen.px, at, room: ((p.to.box?.[0] ?? 0) * 1.7 * seen.px) / p.cols };
     },
     core: () => core.seen,
+    marks: (i, unit) => marksIn(pieces[i], unit),
     tips: (i) => (pieces[i].it?.made.tips ?? []).map((p) => place(ofPiece(pieces[i], p[0], p[1], p[2], 0))),
     place,
     dispose: () => {

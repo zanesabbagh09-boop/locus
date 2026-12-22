@@ -6,7 +6,7 @@
 // namer: which names a view of the world has (far off, only the sculptures'; close to, their papers' too). tagger: where
 // each goes, drawn. The live world and a still of it use the same two.
 import { dayOf } from "../../lib/locus/map/dates.ts"; // (by their paths: the tests read this file as it is)
-import { clamp, mix } from "../../lib/locus/map/sculpt.ts";
+import { clamp, mix, smooth } from "../../lib/locus/map/sculpt.ts";
 import type { Arrangement } from "../../lib/locus/map/world.ts";
 import type { Scene } from "../../lib/locus/scene.ts";
 import { texToPlain } from "../../lib/tex/plain.ts";
@@ -18,6 +18,7 @@ export type Tag = {
   x: number; // what it names (px)
   y: number;
   r: Reach; // and how far that reaches: each way the same, or sideways, up and down
+  dots?: ArrayLike<number> | null; // some of what it's made of (x, y, x, y …, px): its name stands just clear of them, and the line ends on one
   rank: number; // the lowest is placed first
   look: "box" | "solid" | "bare"; // white on black in a box; black on white; grey on black, no line round it
   must?: boolean; // shown even where there's no room (what's pointed at)
@@ -32,11 +33,44 @@ const reachOf = (r: Reach): [number, number, number] => (typeof r === "number" ?
 
 // which way it may stand from its thing: across and down (the first of them, all else being equal)
 const WAYS: [number, number][] = [[0.62, -0.78], [-0.62, -0.78], [0.95, -0.3], [-0.95, -0.3], [0.9, 0.44], [-0.9, 0.44], [0.5, 0.86], [-0.5, 0.86]];
+// how far what it's made of goes from its middle, each of those ways
+function edgesOf(tag: Tag, dots: ArrayLike<number>): number[] {
+  const out = WAYS.map(() => 0);
+  for (let o = 0; o < dots.length; o += 2) {
+    const [x, y] = [dots[o] - tag.x, dots[o + 1] - tag.y];
+    const far = Math.sqrt(x * x + y * y) || 1;
+    for (let k = 0; k < WAYS.length; k++) {
+      const along = (x * WAYS[k][0] + y * WAYS[k][1]) / far;
+      if (along > 0.82) out[k] = Math.max(out[k], far * smooth(0.82, 0.96, along));
+    }
+  }
+  const [side, above, below] = reachOf(tag.r);
+  return out.map((far, k) => {
+    const [a, b] = WAYS[k];
+    const reach = 1 / Math.hypot(a / Math.max(1, side), b / Math.max(1, b < 0 ? above : below));
+    return clamp(far, reach * 0.3, reach * 1.1);
+  });
+}
+// the one of them its line ends on, from there: the nearest on the way to its middle, without going back past the box
+// (out: which way it left the box, 1: right). The one it was on is kept, unless another's clearly nearer. And how far that is
+function endOf(tag: Tag, dots: ArrayLike<number>, [x, y]: [number, number], out: number, least: number, was?: number): [dot: number, far: number] {
+  const [mx, my] = [tag.x - x, tag.y - y];
+  const m = Math.sqrt(mx * mx + my * my) || 1;
+  let [end, best] = [-1, Infinity];
+  for (let o = 0; o < dots.length; o += 2) {
+    const [dx, dy] = [dots[o] - x, dots[o + 1] - y];
+    const far = Math.sqrt(dx * dx + dy * dy) || 1;
+    const along = (dx * mx + dy * my) / (far * m);
+    const cost = (far * (1.8 - along) + 3 * Math.max(0, -dx * out)) * (o === was ? 0.75 : 1);
+    if (along > 0.2 && far > least && cost < best) [end, best] = [o, cost];
+  }
+  return [end, best];
+}
 const cut = (s: string, n: number) => (s.length > n ? `${s.slice(0, Math.max(1, n - 1)).trimEnd()}…` : s);
 const overlap = (a: Box, b: Box, by = 3) => a[0] < b[2] + by && a[2] > b[0] - by && a[1] < b[3] + by && a[3] > b[1] - by;
 
 export function tagger(face: string) {
-  type Kept = { way: number; dx: number; dy: number; alpha: number; tag: Tag; text: string; note: string; wide: number; hang?: [number, number] };
+  type Kept = { way: number; dx: number; dy: number; alpha: number; tag: Tag; text: string; note: string; wide: number; hang?: [number, number]; end?: { dot: number; dx: number; dy: number } }; // (end: of its line)
   const was = new Map<string, Kept>();
   const widths = new Map<string, number>();
   let shown = new Map<string, Box>();
@@ -85,33 +119,45 @@ export function tagger(face: string) {
         const wide = wideAs();
         const had = was.get(tag.id);
         const [side, above, below] = reachOf(tag.r);
+        const edges = tag.dots ? edgesOf(tag, tag.dots) : null;
         const off = (way: number): [number, number] => {
           if (tag.under) return [-wide / 2, way ? -above - px * 0.9 - tall : below + px * 0.9];
           const [a, b] = WAYS[way];
           // from its edge, out along the way, then level to the box
-          const [ex, ey] = [a * (side * 0.92 + px * 1.5), b * ((b < 0 ? above : below) * 0.92 + px * 1.5)];
+          const [ex, ey] = edges ? [a * (edges[way] + px * 1.5), b * (edges[way] + px * 1.5)] : [a * (side * 0.92 + px * 1.5), b * ((b < 0 ? above : below) * 0.92 + px * 1.5)];
           return [a > 0 ? ex + px * 0.9 : ex - px * 0.9 - wide, ey - tall / 2];
         };
-        // (one that must show is moved back into the frame, if it runs out of it)
+        // (one that runs out of the frame is moved back in: over its own sculpture, if it's not by much; as far as it takes,
+        // if it must show)
         const held = (k: number, hang?: [number, number]): [number, number] => {
           const [dx, dy] = off(k);
-          if (!tag.must) return [dx, dy];
+          if (!tag.must && (!tag.dots || tag.under)) return [dx, dy];
           const b = roomOf(tag, k, dx, dy, wide, hang);
-          return [dx + clamp(b[0], 4, Math.max(4, w - 4 - (b[2] - b[0]))) - b[0], dy + clamp(b[1], 4, Math.max(4, h - 4 - (b[3] - b[1]))) - b[1]];
+          const [across, down] = [clamp(b[0], 4, Math.max(4, w - 4 - (b[2] - b[0]))) - b[0], clamp(b[1], 4, Math.max(4, h - 4 - (b[3] - b[1]))) - b[1]];
+          return tag.must || (!down && Math.abs(across) < wide * 0.7) ? [dx + across, dy + down] : [dx, dy];
         };
         const inside = (b: Box) => b[0] >= 4 && b[1] >= 4 && b[2] <= w - 4 && b[3] <= h - 4;
         // of the sides with room, the one where it covers least of anything; the one it's on, unless another is clearly
         // better (and one that must show takes the best there is, room or not)
         const best = (hang?: [number, number]) => {
-          let [way, least, over] = [-1, Infinity, 0]; // (over: how much of it lies on other things)
+          let [way, least, over, hidden] = [-1, Infinity, 0, 0]; // (over: how much of it lies on other things; hidden: how much of its own)
           for (let k = 0; k < (tag.under ? (tag.under === "first" ? 2 : 1) : WAYS.length); k++) {
             const [from, at] = [off(k), held(k, hang)];
             const b = roomOf(tag, k, at[0], at[1], wide, hang);
             const room = inside(b) && !taken.some((t) => overlap(b, t));
             if (!room && !tag.must) continue;
-            let cost = k * 0.06 - (had && had.alpha > 0.05 && had.way === k ? 0.5 : 0) + (room ? 0 : 6) + (Math.abs(at[0] - from[0]) + Math.abs(at[1] - from[1])) / 60;
+            let cost = k * 0.06 - (had && had.alpha > 0.05 && had.way === k ? 0.7 : 0) + (room ? 0 : 6) + (Math.abs(at[0] - from[0]) + Math.abs(at[1] - from[1])) / 60;
+            let hides = 0;
+            if (tag.dots && !tag.under) {
+              // (the shorter its line, and the less of its own thing it hides, the better)
+              const out = WAYS[k][0] > 0 ? -1 : 1;
+              const [end, far] = endOf(tag, tag.dots, [tag.x + at[0] + (out > 0 ? wide : 0) + out * px * 0.9, tag.y + at[1] + tall / 2], out, px);
+              for (let o = 0; o < tag.dots.length; o += 2) if (tag.dots[o] > b[0] && tag.dots[o] < b[2] && tag.dots[o + 1] > b[1] && tag.dots[o + 1] < b[3]) hides++;
+              cost += (end < 0 ? 0.6 : Math.min(0.6, far / 240)) + Math.min(1, hides * 0.28);
+            }
             let on = 0;
             for (const o of rounds) {
+              if (o.id === tag.id && tag.dots) continue;
               const [rx, up, down] = reachOf(o.r);
               if (o.never && o.id !== tag.id && b[0] < o.x + rx && b[2] > o.x - rx && b[1] < o.y + down && b[3] > o.y - up) cost += tag.must ? 2 : Infinity;
               for (let j = 0; j <= 4; j++) {
@@ -122,13 +168,13 @@ export function tagger(face: string) {
               }
             }
             if (shy && !tag.under && !tag.must && on > (had && had.alpha > 0.5 ? 2 : 1)) continue; // (a little more is let pass once it's shown, so it doesn't come and go)
-            if (cost < least) [way, least, over] = [k, cost, on];
+            if (cost < least) [way, least, over, hidden] = [k, cost, on, hides];
           }
-          return { way, least, over, hang };
+          return { way, least, over, hidden, hang };
         };
-        // (what hangs under it comes too where there's room for both, clear of everything else)
+        // (what hangs under it comes too where there's room for both, clear of everything else and of its own thing)
         const both = tag.hang ? best(tag.hang) : null;
-        const { way, hang } = both && both.way >= 0 && both.least < 6 && both.over <= (had?.hang ? 2 : 0) ? both : best();
+        const { way, hang } = both && both.way >= 0 && both.least < 6 && both.over <= (had?.hang ? 2 : 0) && both.hidden <= (had?.hang ? 3 : 1) ? both : best();
         const seen = way >= 0;
         const [dx, dy] = seen ? held(way, hang) : had ? [had.dx, had.dy] : [0, 0];
         if (!seen && !had) continue;
@@ -173,15 +219,24 @@ export function tagger(face: string) {
           const over = tag.x > x && tag.x < x + bw; // (moved back into the frame, it may lie right above or below its thing: straight down to it)
           const [ex, ey] = over ? [tag.x, it.dy < 0 ? y + bh : y] : [right ? x : x + bw, y + bh / 2];
           const kx = over ? ex : ex + (right ? -px * 0.9 : px * 0.9);
-          const l = Math.hypot(kx - tag.x, ey - tag.y) || 1;
-          const [side, above, below] = reachOf(tag.r);
-          // (it stops well inside a small thing, whose edge isn't where its reach is; a big one's it only just crosses)
-          const into = mix(0.6, 0.9, clamp((side - 60) / 160));
-          const from = Math.min(l, into / Math.max(1e-3, Math.hypot((kx - tag.x) / l / Math.max(1, side), (ey - tag.y) / l / Math.max(1, ey < tag.y ? above : below))));
+          const [dot] = tag.dots ? endOf(tag, tag.dots, [kx, ey], over ? 0 : right ? -1 : 1, px, it.end?.dot) : [-1];
+          let to: [number, number];
+          if (dot >= 0) {
+            const [dx, dy] = [tag.dots![dot] - tag.x, tag.dots![dot + 1] - tag.y];
+            const { end } = it;
+            it.end = end ? { dot, dx: mix(end.dx, dx, near), dy: mix(end.dy, dy, near) } : { dot, dx, dy };
+            to = [it.end.dx, it.end.dy];
+          } else {
+            // (it stops well inside a small thing: a paper)
+            const l = Math.hypot(kx - tag.x, ey - tag.y) || 1;
+            const [side, above, below] = reachOf(tag.r);
+            const from = Math.min(l, 0.6 / Math.max(1e-3, Math.hypot((kx - tag.x) / l / Math.max(1, side), (ey - tag.y) / l / Math.max(1, ey < tag.y ? above : below))));
+            to = [((kx - tag.x) / l) * from, ((ey - tag.y) / l) * from];
+          }
           pen.strokeStyle = tag.look === "bare" ? "rgba(255,255,255,0.4)" : "rgba(255,255,255,0.75)";
           pen.lineWidth = Math.max(1, px / 11);
           pen.beginPath();
-          pen.moveTo(tag.x + ((kx - tag.x) / l) * from, tag.y + ((ey - tag.y) / l) * from);
+          pen.moveTo(tag.x + to[0], tag.y + to[1]);
           pen.lineTo(kx, ey);
           pen.lineTo(ex, ey);
           pen.stroke();
@@ -252,7 +307,7 @@ export function namer(scene: Scene, name: string, face: string) {
         const [isLit, isNew] = [lit === i, !!fresh?.has(i)];
         if (r < (few && i > 9 ? 40 : 7) && !isLit && !isNew) return;
         const near = r / Math.min(h, w * 1.2); // (how much of the frame it fills)
-        tags.push({ id: `s${i}`, text: isNew ? `% new: ${of.name}` : of.name, note: isNew ? undefined : counted[i], x, y, r: reach(i, Math.min(r, Math.max(w, h) * 0.4)), rank: isLit ? 0 : 1 + i * 0.01 + (r < 40 ? 1 : 0), look: isNew || isLit ? "solid" : "box", must: isLit || (isNew && fresh!.size < 4), hang: r > 84 ? hang?.get(i) : undefined, alpha: shown });
+        tags.push({ id: `s${i}`, text: isNew ? `% new: ${of.name}` : of.name, note: isNew ? undefined : counted[i], x, y, r: reach(i, Math.min(r, Math.max(w, h) * 0.4)), dots: scene.marks(i, 1 / dpr), rank: isLit ? 0 : 1 + i * 0.01 + (r < 40 ? 1 : 0), look: isNew || isLit ? "solid" : "box", must: isLit || (isNew && fresh!.size < 4), hang: r > 84 ? hang?.get(i) : undefined, alpha: shown });
         // close to: its papers' names (below), and what's in it, at the ends of its nerves
         reading[i] = go === 1 && (near > (reading[i] ? 0.37 : 0.4) || (r * 1.77) / Math.sqrt(Math.max(1, of.papers + of.drafts)) > (reading[i] ? 300 : 340));
         if (near > 0.46 && go === 1) scene.tips(i).forEach((tip, k) => inView(tip) && tags.push({ id: `p${i}.${k}`, text: of.parts[k], x: tip.x / dpr, y: tip.y / dpr, r: 2, rank: 6 + k * 0.01, look: "bare" }));

@@ -78,3 +78,41 @@ test("an equation under a name is in the frame too, and dropped before the name 
   assert.ok(name, "the name went too");
   assert.equal(corner, null);
 });
+
+test("a name's line ends on what it names, and never doubles back past its box", () => {
+  // three things that aren't round: a rod leaning over, a ring, and an L with nothing in its middle
+  const shapes = {
+    rod: Array.from({ length: 48 }, (_, i) => [-110 + i * 4.6, 90 - i * 3.8]),
+    ring: Array.from({ length: 48 }, (_, i) => [120 * Math.cos(i * 0.131), 60 * Math.sin(i * 0.131)]),
+    corner: Array.from({ length: 48 }, (_, i) => (i < 24 ? [-120, -120 + i * 10] : [-120 + (i - 24) * 10, 120])),
+  };
+  for (const [id, shape] of Object.entries(shapes)) {
+    for (const [x, y] of [[550, 360], [180, 200], [900, 560], [300, 620], [860, 140]]) {
+      const lines = [];
+      let from = [0, 0];
+      const pen = new Proxy({ measureText: (s) => ({ width: s.length * 6.6 }), moveTo: (...at) => (from = at), lineTo: (...at) => lines.push([from, at]) }, { get: (t, k) => t[k] ?? (() => {}), set: () => true });
+      const names = tagger("mono");
+      const dots = shape.flatMap(([dx, dy]) => [x + dx, y + dy]);
+      names.draw(pen, [{ id, text: id, note: "12", x, y, r: [125, 125, 125], dots, rank: 1, look: "box" }], { w: 1100, h: 720, px: 10.5, dt: Infinity });
+      const box = Object.fromEntries(names.all())[id];
+      assert.ok(box, `no name for the ${id} at ${x},${y}`);
+      const [[end, knee]] = lines;
+      const off = Math.min(...shape.map(([dx, dy]) => Math.hypot(x + dx - end[0], y + dy - end[1])));
+      assert.ok(off < 0.01, `the ${id}'s line ends ${off.toFixed(0)}px from it`);
+      assert.ok(Math.hypot(end[0] - knee[0], end[1] - knee[1]) < 130, `the ${id}'s line is long`);
+      assert.ok(!(end[0] > box[0] && end[0] < box[2] && end[1] > box[1] && end[1] < box[3]), "it ends under its own box");
+    }
+  }
+});
+
+test("by the edge of a narrow frame a sculpture's name slides back in, and its equation goes before it hides the thing", () => {
+  // (a wide thing at the left of a phone, with something else on its right)
+  const dots = Array.from({ length: 60 }, (_, i) => [30 + (i % 12) * 14, 300 + Math.floor(i / 12) * 14]).flat();
+  const names = tagger("mono");
+  names.draw(pen(), [{ id: "s", text: "skill ceiling", note: "1", x: 107, y: 328, r: [95, 60, 60], dots, hang: [170, 30], rank: 1, look: "box" }], { w: 390, h: 700, px: 9.5, dt: Infinity, out: [[200, 0, 390, 700]] });
+  const b = Object.fromEntries(names.all()).s;
+  assert.ok(b, "no name");
+  assert.ok(b[0] >= 3 && b[2] <= 201, `it runs out of its room: ${b}`);
+  const hidden = Array.from({ length: 60 }, (_, i) => [dots[i * 2], dots[i * 2 + 1]]).filter(([x, y]) => x > b[0] && x < b[2] && y > b[1] && y < b[3]).length;
+  assert.ok(hidden <= 1, `it hides ${hidden} of its 60 dots`);
+});
