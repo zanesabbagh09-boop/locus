@@ -14,11 +14,11 @@ export default function WorldCard({ world, thing, about, onClose, onFly, classNa
   const { kind, title, date, href, words, on } = thing;
   const QUIET = "inline-flex min-h-7 items-center text-soft underline-offset-4 hover:text-paper hover:underline";
   return (
-    <section data-over="" aria-label={kind === "idea" ? "the idea you chose" : `the ${kind} you chose`} className={`locus-card-in border border-white/70 bg-black/90 px-4 pb-2.5 pt-3 ${className}`}>
+    <section data-over="" aria-label={kind === "idea" ? "the idea you chose" : `the ${kind} you chose`} className={`locus-card-in border border-white/70 bg-black px-4 pb-2.5 pt-3 ${className}`}>
       <div className="flex items-start justify-between gap-3 font-mono text-[11px] text-muted">
         <p>
           <span className="mr-2 inline-block h-1.5 w-1.5 -translate-y-px rounded-full" style={{ background: fieldMark(world.subjects[thing.subject].field) }} aria-hidden="true" />
-          {kind} · {dayOf(date)}
+          {kind}, {dayOf(date)}
         </p>
         <button type="button" onClick={onClose} aria-label="close" className="-mr-2 -mt-1.5 grid h-7 w-7 shrink-0 place-items-center text-[14px] text-soft hover:text-paper">
           ×

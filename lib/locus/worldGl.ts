@@ -5,17 +5,17 @@
 // depth buffer), so where two meet they look like two. A line is 1px of one color, a little bowed. Nothing gives off light,
 // and behind it all there is nothing: black.
 //
-// A sculpture's dots are handed over once and stay where they are in its own space; where it stands, how big it is and
+// A curve's dots are handed over once and stay where they are in its own space; where it stands, how big it is and
 // which arrangement it's on its way to are a few numbers a frame.
-import { fromOklch, oklab, parseHex, type RGB } from "../oklch.ts";
+import type { RGB } from "../oklch.ts";
 import { FOCAL, PLAIN, programOf, stillOf } from "./gl.ts";
-import type { V3 } from "./map/sculpt.ts";
+import type { V3 } from "./map/space.ts";
 
-export const NEAR = 2; // how wide a dot is (px), near
+export const NEAR = 2; // how wide a dot is (px), near (up to half as much again on a curve seen big, so its line still reads as one)
 export const FAR = 1; // and far
 const FAINT = 0.55; // and how strong it is, far
 // How deep "near" and "far" are, next to what's looked at. All on one plane (flat) everything is near.
-const DEEP: [near: number, far: number] = [0.8, 1.35];
+const DEEP: [near: number, far: number] = [0.95, 1.5];
 
 const SEEN = `
 uniform mat3 uEye;
@@ -33,23 +33,24 @@ uniform vec2 uWide; // how wide a dot is, near and far (pixels)
 float far(float z) { return clamp((z / uLens.x - uDeep.x) / (uDeep.y - uDeep.x), 0.0, 1.0); }`;
 
 const DOTS = `${SEEN}${DEPTH}
-attribute vec3 aAt; // in the sculpture's own space
-attribute vec3 aHow; // how light its color is, how fine it is (0: always there; 1, 2: only from nearer), when it's drawn on
-uniform vec4 uFrom, uTo; // where the sculpture stands and how big it is: in the arrangement it's leaving, and the next
-uniform vec4 uHow; // how far between the two, how fine it's seen, how much of what's new is drawn, how strong it is
-uniform vec3 uInk, uTint;
+attribute vec3 aAt; // in the curve's own space
+attribute vec2 aHow; // which line of its curve it's on, and when it's drawn on (under 0: it's there already)
+uniform vec4 uFrom, uTo; // where the curve stands and how big it is: in the arrangement it's leaving, and the next
+uniform vec4 uHow; // how far between the two, the line that's pointed at (under 0: none), how much of what's new is drawn, how strong it is
+uniform vec3 uInk;
 uniform float uBall; // a ball: only its near side shows
 varying vec3 vColor;
 varying vec2 vDisc;
 void main() {
   gl_Position = seen(mix(uFrom.xyz + aAt * uFrom.w, uTo.xyz + aAt * uTo.w, uHow.x));
   float back = far(gl_Position.w);
-  float there = clamp(uHow.y - aHow.y + 1.0, 0.0, 1.0) * clamp((uHow.z * 1.08 - aHow.z) / 0.08, 0.0, 1.0);
+  float there = clamp((uHow.z * 1.08 - aHow.y) / 0.08, 0.0, 1.0);
   if (there < 0.02 || uBall * (uEye * aAt).z > 0.0) gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
-  float wide = mix(uWide.x, uWide.y, back) * there;
+  float reach = mix(uFrom.w, uTo.w, uHow.x) * uLens.y / gl_Position.w; // (how big its curve is in the frame)
+  float wide = mix(uWide.x, uWide.y, back) * (1.0 + 0.5 * smoothstep(0.16, 0.6, reach)) * there;
   gl_PointSize = wide + 1.0;
   vDisc = vec2(wide * 0.5, -1.0);
-  vColor = mix(uInk, uTint, aHow.x) * mix(1.0, ${FAINT}, back) * uHow.w;
+  vColor = (abs(aHow.x - uHow.y) < 0.5 ? vec3(1.0) : uInk) * mix(1.0, ${FAINT}, back) * uHow.w;
 }`;
 
 // A paper, an idea or a draft: one dot, bigger, or a ring.
@@ -101,12 +102,6 @@ void main() {
   gl_FragColor = vec4(vTint.rgb, vTint.a * clamp(vEdge.y + 0.5 - abs(vEdge.x), 0.0, 1.0));
 }`;
 
-// A subject's color, and the lighter tint of it that what grows on a finished sculpture has.
-export function inksOf(hex: string): { ink: RGB; tint: RGB } {
-  const [L, a, b] = oklab(hex);
-  return { ink: parseHex(hex), tint: parseHex(fromOklch(L + (0.95 - L) * 0.6, Math.hypot(a, b) * 0.6, Math.atan2(b, a))) };
-}
-
 // The way the eye is turned, as nine numbers (columns: where x, y and z go): round the vertical, then nodding.
 export function turnOf(yaw: number, pitch = 0, out = new Float32Array(9)): Float32Array {
   const [cy, sy, cp, sp] = [Math.cos(yaw), Math.sin(yaw), Math.cos(pitch), Math.sin(pitch)];
@@ -123,8 +118,8 @@ export function turnOf(yaw: number, pitch = 0, out = new Float32Array(9)): Float
 }
 
 export type Eye = { yaw: number; pitch: number; dist: number; target: V3 };
-export type Place = { at: V3; r: number }; // a sculpture in an arrangement: where its middle is, and how big it is
-export const DOT = 6; // numbers a dot: x, y, z in its sculpture's own space; how light, how fine, when it's drawn on (aHow)
+export type Place = { at: V3; r: number }; // a curve in an arrangement: where its middle is, and how big it is
+export const DOT = 5; // numbers a dot: x, y, z in its curve's own space; its line, and when it's drawn on (aHow)
 export const NODE = 7; // a node: x, y, z in the world, how wide (pixels; under 0: a ring), r, g, b
 export const LINK = 11; // a line: start, end, r, g, b, how strong, how far it bows
 export type Dots = { n: number; buffer: WebGLBuffer };
@@ -133,8 +128,7 @@ export type Shown = {
   from: Place;
   to: Place;
   ink: RGB;
-  tint: RGB;
-  fine?: number; // how fine it's seen, 0 … 2: come close, and dots fill in between its dots
+  line?: number; // the line of it that's pointed at: white (none: −1)
   drawn?: number; // how much of what's new in it is drawn, 0 … 1
   strong?: number;
   ball?: boolean; // it's a ball: only its near side shows
@@ -162,7 +156,7 @@ export function stageOn(canvas: HTMLCanvasElement): Stage | null {
     const of = <K extends string, T>(names: K[], get: (name: string) => T) => Object.fromEntries(names.map((n) => [n, get(n)])) as Record<K, T>;
     return { program, U: of(["uEye", "uTarget", "uLens", ...uniforms], (n) => gl.getUniformLocation(program, n)), A: of(attributes, (n) => gl.getAttribLocation(program, n)) };
   };
-  const dots = make(DOTS, PLAIN, ["uDeep", "uWide", "uFrom", "uTo", "uHow", "uInk", "uTint", "uBall"], ["aAt", "aHow"]);
+  const dots = make(DOTS, PLAIN, ["uDeep", "uWide", "uFrom", "uTo", "uHow", "uInk", "uBall"], ["aAt", "aHow"]);
   const nodes = make(NODES, PLAIN, ["uDeep", "uWide"], ["aNode", "aInk"]);
   const lines = make(LINES, LINE, ["uLine"], ["aAlong", "aStart", "aEnd", "aTint", "aBow"]);
   if (!dots || !nodes || !lines || !many) return null;
@@ -219,17 +213,16 @@ export function stageOn(canvas: HTMLCanvasElement): Stage | null {
       gl.depthMask(true);
       gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
     },
-    show: ({ dots: d, from, to, ink, tint, fine = 0, drawn = 1, strong = 1, ball = false }) => {
+    show: ({ dots: d, from, to, ink, line = -1, drawn = 1, strong = 1, ball = false }) => {
       if (!d.n) return;
       const { U, A } = dots;
       gl.useProgram(dots.program);
       gl.bindBuffer(gl.ARRAY_BUFFER, d.buffer);
-      read([[A.aAt, 3], [A.aHow, 3]], DOT);
+      read([[A.aAt, 3], [A.aHow, 2]], DOT);
       gl.uniform4f(U.uFrom, ...from.at, from.r);
       gl.uniform4f(U.uTo, ...to.at, to.r);
-      gl.uniform4f(U.uHow, going, fine, drawn, strong);
+      gl.uniform4f(U.uHow, going, line < 0 ? -9 : line, drawn, strong);
       gl.uniform3fv(U.uInk, ink);
-      gl.uniform3fv(U.uTint, tint);
       gl.uniform1f(U.uBall, ball ? 1 : 0);
       gl.drawArrays(gl.POINTS, 0, d.n);
     },

@@ -3,10 +3,10 @@
 // with no room anywhere isn't shown. A tag keeps the side it's on while it can, and slides to another when it can't, if
 // nothing's in the way (else it's there at once).
 //
-// namer: which names a view of the world has (far off, only the sculptures'; close to, their papers' too). tagger: where
+// namer: which names a view of the world has (far off, only the curves'; close to, their papers' too). tagger: where
 // each goes, drawn. The live world and a still of it use the same two.
 import { dayOf } from "../../lib/locus/map/dates.ts"; // (by their paths: the tests read this file as it is)
-import { clamp, mix, smooth } from "../../lib/locus/map/sculpt.ts";
+import { clamp, mix, smooth } from "../../lib/locus/map/space.ts";
 import type { Arrangement } from "../../lib/locus/map/world.ts";
 import type { Scene } from "../../lib/locus/scene.ts";
 import { texToPlain } from "../../lib/tex/plain.ts";
@@ -128,7 +128,7 @@ export function tagger(face: string) {
           const [ex, ey] = edges ? [a * (edges[way] + px * 1.5), b * (edges[way] + px * 1.5)] : [a * (side * 0.92 + px * 1.5), b * ((b < 0 ? above : below) * 0.92 + px * 1.5)];
           return [a > 0 ? ex + px * 0.9 : ex - px * 0.9 - wide, ey - tall / 2];
         };
-        // (one that runs out of the frame is moved back in: over its own sculpture, if it's not by much; as far as it takes,
+        // (one that runs out of the frame is moved back in: over its own curve, if it's not by much; as far as it takes,
         // if it must show)
         const held = (k: number, hang?: [number, number]): [number, number] => {
           const [dx, dy] = off(k);
@@ -274,7 +274,8 @@ export type Naming = {
   lit?: number; // the subject pointed at (−1: none)
   thing?: number; // the paper pointed at
   open?: number; // the paper whose card is open
-  fresh?: Set<number>; // subjects that weren't there last time: said to be new
+  labels?: boolean; // every subject named, and close to, its papers; without it only what's pointed at is
+  fresh?: Map<number, string>; // subjects that have grown since last time, and what's said of each
   hang?: Map<number, [w: number, h: number]>; // what's written under a subject's name (its equation), as big as that is
 };
 const plural = (n: number, one: string) => `${n} ${one}${n === 1 ? "" : "s"}`;
@@ -283,21 +284,22 @@ export function namer(scene: Scene, name: string, face: string) {
   const { world } = scene;
   const { subjects, things } = world;
   const counted = subjects.map((s) => (s.papers ? String(s.papers) : s.drafts ? plural(s.drafts, "draft") : plural(s.ideas, "idea")));
+  const inFull = subjects.map((s) => (s.papers ? plural(s.papers, "paper") : s.drafts ? plural(s.drafts, "draft") : plural(s.ideas, "idea")));
   const titles = things.map((t) => cut(texToPlain(t.title || "untitled").replace(/\s+/g, " "), 46));
   const days = things.map((t) => (t.kind === "draft" ? "draft" : dayOf(t.date)));
   const inView = (s: { z: number }) => s.z > 0.3;
 
   const reading = subjects.map(() => false); // the ones whose papers are named
-  // how far a sculpture reaches in the picture, each way
+  // how far a curve reaches in the picture, each way
   const reach = (i: number, r: number): Reach => subjects[i].reach.map((k) => k * r) as [number, number, number];
   return {
-    // what the names keep off, where they can: you, and the sculptures
+    // what the names keep off, where they can: you, and the curves
     rounds({ dpr, to }: Naming): Round[] {
       if (to === "shelves") return [];
       const you = scene.core();
       return [{ id: "you", x: you.x / dpr, y: you.y / dpr, r: you.px / dpr, never: true }, ...subjects.map((_, i) => ({ s: scene.subject(i), i })).filter(({ s }) => inView(s)).map(({ s, i }) => ({ id: `s${i}`, x: s.x / dpr, y: s.y / dpr, r: reach(i, s.px / dpr) }))];
     },
-    tags({ w, h, dpr, px, to, go, shown = 1, few = false, lit = -1, thing = -1, open = -1, fresh, hang }: Naming): Tag[] {
+    tags({ w, h, dpr, px, to, go, shown = 1, few = false, labels = false, lit = -1, thing = -1, open = -1, fresh, hang }: Naming): Tag[] {
       const tags: Tag[] = [];
       const you = scene.core();
       if (inView(you) && you.px / dpr > 3 && shown > 0.02) tags.push({ id: "you", text: name, x: you.x / dpr, y: you.y / dpr, r: (you.px / dpr) * 1.15, rank: 0.5, look: "plain", under: "first", alpha: shown });
@@ -306,11 +308,13 @@ export function namer(scene: Scene, name: string, face: string) {
         if (!inView(s) || !scene.made(i) || (to === "shelves" && go > 0.7)) return;
         const [x, y, r] = [s.x / dpr, s.y / dpr, s.px / dpr];
         const [isLit, isNew] = [lit === i, !!fresh?.has(i)];
+        reading[i] = false;
+        if (!labels && !isLit && !isNew) return;
         if (r < (few && i > 9 ? 40 : 7) && !isLit && !isNew) return;
         const near = r / Math.min(h, w * 1.2); // (how much of the frame it fills)
-        tags.push({ id: `s${i}`, text: isNew ? `% new: ${of.name}` : of.name, note: isNew ? undefined : counted[i], x, y, r: reach(i, Math.min(r, Math.max(w, h) * 0.4)), dots: scene.marks(i, 1 / dpr), rank: isLit ? 0 : 1 + i * 0.01 + (r < 40 ? 1 : 0), look: isNew || isLit ? "solid" : "box", must: isLit || (isNew && fresh!.size < 4), hang: r > 84 ? hang?.get(i) : undefined, alpha: shown });
+        tags.push({ id: `s${i}`, text: isNew ? fresh!.get(i)! : of.name, note: isNew ? undefined : isLit ? inFull[i] : counted[i], x, y, r: reach(i, Math.min(r, Math.max(w, h) * 0.4)), dots: scene.marks(i, 1 / dpr), rank: isLit ? 0 : 1 + i * 0.01 + (r < 40 ? 1 : 0), look: isNew || isLit ? "solid" : "box", must: isLit || (isNew && fresh!.size < 4), hang: r > 84 || isLit ? hang?.get(i) : undefined, alpha: shown });
         // close to: its papers' names (below)
-        reading[i] = go === 1 && (near > (reading[i] ? 0.37 : 0.4) || (r * 1.77) / Math.sqrt(Math.max(1, of.papers + of.drafts)) > (reading[i] ? 300 : 340));
+        reading[i] = labels && go === 1 && (near > (reading[i] ? 0.37 : 0.4) || (r * 1.77) / Math.sqrt(Math.max(1, of.papers + of.drafts)) > (reading[i] ? 300 : 340));
       });
       // the years, along the line
       if (to === "timeline" && go > 0.6)
@@ -329,12 +333,12 @@ export function namer(scene: Scene, name: string, face: string) {
         if (!inView(p) || x < 0 || y < 0 || x > w || y > h) return;
         // (in a small frame its card says the rest)
         if (must) tags.push({ id: `t${i}`, text: few ? cut(titles[i], 24) : titles[i], note: few ? undefined : days[i], x, y, r: Math.max(4, p.px / dpr), rank: 0.1, look: "solid", must: true });
-        else if (shelved) {
+        else if (shelved && labels) {
           // (in its box, under its own dot, as much of it as its place there is wide)
           const letters = Math.floor((p.room / dpr - 6) / (px * 0.66));
           if (letters >= 12) tags.push({ id: `t${i}`, text: cut(titles[i], letters), x, y, r: p.px / dpr, rank: 3, look: "bare", under: "always", alpha: shown });
         }
-        else read.push({ i, x, y, r: p.px / dpr, z: p.z });
+        else if (!shelved) read.push({ i, x, y, r: p.px / dpr, z: p.z });
       });
       read.sort((a, b) => a.z - b.z);
       for (const p of read.slice(0, few ? 5 : 14)) tags.push({ id: `t${p.i}`, text: titles[p.i], x: p.x, y: p.y, r: Math.max(3, p.r), rank: 3 + p.z * 0.1, look: "box", alpha: shown });

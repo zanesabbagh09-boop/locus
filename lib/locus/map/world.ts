@@ -1,13 +1,14 @@
-// The world at \locus, worked out: which sculptures stand in it, how big, how dense, and where, in each of its three
-// arrangements; and every paper, idea and draft, on the sculpture of its subject. Numbers and names only: lib/locus/
+// The world at \locus, worked out: which curves stand in it, how big, how many lines of each, and where, in each of its three
+// arrangements; and every paper, idea and draft, on the curve of its subject. Numbers and names only: lib/locus/
 // scene.ts draws it, components/locus/World.tsx is what you move through. Pure and deterministic.
 import { constellation, shelves, timeline, type Spot, type Tick } from "./arrange.ts";
 import { FIELD_NAMES, type FieldName } from "./classify.ts";
-import { clamp, mix, type V3 } from "./sculpt.ts";
-import { REACH } from "./sculptures.ts";
+import { clamp, mix, type V3 } from "./space.ts";
+import { curveOf } from "./curves.ts";
+import { growthOf } from "./growth.ts";
 import { wordsIn, type Source } from "./sources.ts";
 import type { Standing, Subjects } from "./subjects.ts";
-import { hashOf, rng } from "./text.ts";
+import { hashOf } from "./text.ts";
 
 export type Arrangement = "constellation" | "timeline" | "shelves";
 export const ARRANGEMENTS: Arrangement[] = ["constellation", "timeline", "shelves"];
@@ -32,9 +33,10 @@ export type Placed = Omit<Standing, "docs"> & {
   ideas: number;
   drafts: number;
   words: number;
-  full: number; // 0 … 1: how much is written in it, next to a lifetime's and to their most
+  lines: number; // how many lines of its curve are drawn: one a paper
+  faint: boolean; // nothing published in it but ideas, or drafts: one line, half there
+  tex: string; // the curve's own rule
   reach: [side: number, up: number, down: number]; // how far it goes each way, for a size of 1
-  points: number; // how many points it's made of, at most
   seed: number;
   spots: Record<Arrangement, Spot>;
 };
@@ -51,10 +53,9 @@ export type World = {
   seed: number;
 };
 
-// How much there is in a subject, 0 … 1: half against a lifetime's work (about 75,000 words), half against the most
-// they've written in any one. So the first paper already makes something to look at, and every one after adds to it.
+// How much has been written, 0 … 1, against a lifetime's work (about 75,000 words).
 const share = (words: number) => clamp(Math.log2(1 + words / 300) / 8);
-const fullness = (words: number, most: number) => (words <= 0 ? 0 : 0.5 * share(words) + 0.5 * (share(words) / (share(most) || 1)) * Math.min(1, 0.35 + share(most) * 2));
+const SIZE = 0.62; // how far a subject with one paper reaches
 
 const first = (text: string, n: number) => (text.length > n ? `${text.slice(0, n - 1).replace(/\s+\S*$/, "")}…` : text);
 
@@ -81,32 +82,33 @@ export function worldOf(found: Subjects, sources: Source[], { wide, seed }: { wi
   const words = found.list.map((s) => s.docs.reduce((n, d) => n + things[d].words, 0));
   const most = Math.max(1, ...words);
   const subjects = found.list.map((s, i): Placed => {
-    const full = fullness(words[i], most);
     const { docs, ...rest } = s;
     const of = (kind: Source["kind"]) => docs.filter((d) => things[d].kind === kind).length;
+    const n = { papers: of("paper"), ideas: of("idea"), drafts: of("draft") };
+    const { lines, faint } = growthOf(n);
+    const { tex, reach } = curveOf(s.is, s.plot);
     return {
       ...rest,
       things: docs,
-      papers: of("paper"),
-      ideas: of("idea"),
-      drafts: of("draft"),
+      ...n,
       words: words[i],
-      full,
-      reach: REACH[s.is],
-      points: Math.round(mix(7000, 170_000, Math.pow(full, 2.1))),
-      seed: hashOf(s.key), // (its own, so a sculpture stays the same one as more is written)
+      lines,
+      faint,
+      tex,
+      reach,
+      seed: hashOf(s.key), // (its own, so a curve stays the same one as more is written)
       spots: {} as Placed["spots"],
     };
   });
 
   // ---- where they stand ----
-  const bodies = subjects.map(({ full, reach: [side, up, down] }) => {
-    // (a tall thin one is made a little bigger, a wide deep one smaller: each looks as big as what's written in it)
-    const r = mix(0.5, 2.3, Math.pow(full, 1.5)) * clamp(Math.pow(0.82 / Math.sqrt((side * (up + down)) / 2), 0.6), 0.85, 1.3);
+  // (every curve is fitted to the same ball, so its size says one thing: how much is written in it)
+  const bodies = subjects.map(({ papers, ideas, drafts, reach: [side, up, down] }) => {
+    const r = SIZE * growthOf({ papers, ideas, drafts }).size;
     return { r, side: side * r, up: up * r, down: down * r };
   });
   const total = words.reduce((a, b) => a + b, 0);
-  const core = (0.3 + 0.2 * share(total)) * clamp(Math.sqrt(bodies.reduce((a, d) => a + d.side * (d.up + d.down), 0)) / 5.5, 1, 2);
+  const core = 0.24 + 0.14 * share(total);
   const datesOf = (list: number[]) => {
     const papers = list.filter((d) => things[d].kind !== "idea");
     return (papers.length ? papers : list).map((d) => things[d].date).sort((a, b) => a - b);
@@ -134,33 +136,4 @@ export function worldOf(found: Subjects, sources: Source[], { wide, seed }: { wi
     counts: { subjects: subjects.length, papers: count("paper"), ideas: count("idea"), drafts: count("draft"), words: total },
     seed,
   };
-}
-
-// ---- where the papers sit on a sculpture ---------------------------------------------------------------------------
-// Each as far from the others as it can get, in the order they were written: so a new one never moves the old.
-export function seatsOf(places: V3[], n: number, seed: number): V3[] {
-  const r = rng(seed ^ 0x5ea7);
-  if (!places.length || n <= 0) return [];
-  // (some front, some back: but the first is where you see it)
-  let at = 0;
-  let best = Infinity;
-  places.forEach((p, i) => {
-    const score = p[2] + 0.4 * Math.hypot(p[0], p[1]) + r() * 0.2;
-    if (score < best) [best, at] = [score, i];
-  });
-  const out: V3[] = [places[at]];
-  const near = places.map((p) => Math.hypot(p[0] - places[at][0], p[1] - places[at][1], p[2] - places[at][2]));
-  while (out.length < n) {
-    let next = 0;
-    let far = -1;
-    for (let i = 0; i < places.length; i++) {
-      const d = near[i] - 0.12 * places[i][2]; // (of two as far, the nearer to whoever is looking)
-      if (d > far) [far, next] = [d, i];
-    }
-    const p = places[next];
-    // (more papers than places: they stand close by)
-    out.push(near[next] > 1e-3 ? p : [p[0] + (r() - 0.5) * 0.14, p[1] + (r() - 0.5) * 0.14, p[2] + (r() - 0.5) * 0.14]);
-    for (let i = 0; i < places.length; i++) near[i] = Math.min(near[i], Math.hypot(places[i][0] - p[0], places[i][1] - p[1], places[i][2] - p[2]));
-  }
-  return out;
 }

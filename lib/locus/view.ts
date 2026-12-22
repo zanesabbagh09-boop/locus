@@ -1,7 +1,7 @@
 // Where a world is first seen from: far enough back that all of it is in the frame, whatever the frame's shape; and how
 // far you may go from there. Pure.
 import { FOCAL } from "./gl.ts";
-import { clamp, type V3 } from "./map/sculpt.ts";
+import { clamp, type V3 } from "./map/space.ts";
 import { ABOVE } from "./map/arrange.ts";
 import type { Arrangement, World } from "./map/world.ts";
 import { turnOf, type Eye } from "./worldGl.ts";

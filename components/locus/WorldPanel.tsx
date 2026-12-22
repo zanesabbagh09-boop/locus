@@ -6,7 +6,7 @@ import LoadError from "@/components/LoadError";
 import Waiting from "@/components/Waiting";
 import World from "@/components/locus/World";
 import type { Box } from "@/components/locus/tags";
-import { clamp } from "@/lib/locus/map/sculpt";
+import { clamp } from "@/lib/locus/map/space";
 import { buildWorld, type Writing } from "@/lib/locus/map";
 import { readWriting } from "@/lib/locus/writing";
 

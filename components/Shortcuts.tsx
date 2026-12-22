@@ -15,6 +15,7 @@ const KEYS: { keys: string[]; what: string }[] = [
   { keys: ["g", "l"], what: "\\locus" },
   { keys: ["g", "w"], what: "\\write" },
   { keys: ["c"], what: "\\create, a new document" },
+  { keys: ["h"], what: "on \\locus, show or hide the words" },
   { keys: ["\\"], what: "the command line (or ⌘K)" },
   { keys: ["esc"], what: "close" },
 ];

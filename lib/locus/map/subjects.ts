@@ -1,16 +1,16 @@
 // From someone's writing to the subjects that stand in their world. Pure and deterministic.
 //
 // A paper is about the subject its words and its field tag say most clearly, from the dictionary (SUBJECTS in
-// sculptures.ts), and touches any other they say nearly as clearly. What the dictionary hasn't got is a subject of
+// dictionary.ts), and touches any other they say nearly as clearly. What the dictionary hasn't got is a subject of
 // their own: the papers of one topic (topics.ts), in one field, under the topic's name ("skill ceiling"). A paper too
 // short to say anything is about its field. An idea is about what the paper it builds on is about.
 //
-// A subject's parts are the topics and concepts inside it: a brain's nerves, a tree's limbs. A subject in mathematics
-// stands as an equation from its own papers, when one of them can be plotted.
+// A subject in mathematics stands as an equation from its own papers, when one of them can be plotted.
 import { evaluate } from "../../graphs/expr.ts";
 import { FIELD_NAMES, fieldOf, type FieldName } from "./classify.ts";
 import { plotOf, type Plot } from "./equation.ts";
-import { OF_FIELD, SUBJECTS, type SculptureKey, type Subject } from "./sculptures.ts";
+import type { CurveKey } from "./curves.ts";
+import { OF_FIELD, SUBJECTS, type Subject } from "./dictionary.ts";
 import type { Source } from "./sources.ts";
 import { grams, tokens } from "./text.ts";
 import { nameOf, type Concept, type Doc, type TopicGraph } from "./topics.ts";
@@ -19,9 +19,8 @@ export type Standing = {
   key: string; // the same subject has the same key next time (a new one is noticed by it)
   name: string;
   field: FieldName;
-  is: SculptureKey;
+  is: CurveKey;
   docs: number[]; // the documents that are mainly about it
-  parts: string[]; // what's in it, strongest first
   plot: Plot | null;
 };
 export type Subjects = {
@@ -30,8 +29,7 @@ export type Subjects = {
   touches: number[][]; // per document: other subjects it's about too
   between: number[][]; // subject × subject: how much they have in common, 0 … 1
 };
-const MOST = 36; // sculptures in one world, at most
-const PARTS = 12;
+const MOST = 36; // subjects in one world, at most
 
 // ---- the dictionary, read once: every word and phrase, and which subjects it says, how strongly -------------------
 type Says = { subject: number; weight: number };
@@ -97,7 +95,7 @@ function shapeOf({ node, surface, range: [lo, hi] }: Plot): number {
   for (let i = 2; i < v.length; i++) if ((v[i] - v[i - 1]) * (v[i - 1] - v[i - 2]) < 0) turns++;
   return bend + 0.25 * Math.min(4, turns);
 }
-// The equation in some papers that makes the best sculpture (none, if all there is is a straight line).
+// The equation in some papers that makes the best curve (none, if all there is is a straight line).
 function plotFrom(docs: Doc[]): Plot | null {
   let best: Plot | null = null;
   let most = 0.12;
@@ -118,17 +116,17 @@ export function subjectsOf(graph: TopicGraph, docs: Doc[], sources: Source[]): S
   const says = docs.map((_, d) => saysOf(graph.docTerms[d], sources[d].field));
   const list: Standing[] = [];
   const at = new Map<string, number>();
-  const stand = (key: string, make: () => Omit<Standing, "key" | "docs" | "parts" | "plot">) => {
+  const stand = (key: string, make: () => Omit<Standing, "key" | "docs" | "plot">) => {
     if (!at.has(key)) {
       at.set(key, list.length);
-      list.push({ key, ...make(), docs: [], parts: [], plot: null });
+      list.push({ key, ...make(), docs: [], plot: null });
     }
     return at.get(key)!;
   };
   const known = (s: Subject) => stand(s.name, () => ({ name: s.name, field: s.field, is: s.is }));
   const whole = (field: FieldName) => {
     const s = SUBJECTS.find((x) => x.general && x.field === field && x.name !== "history");
-    return s ? known(s) : stand("other", () => ({ name: "other writing", field: "Other", is: "sphere" }));
+    return s ? known(s) : stand("other", () => ({ name: "other writing", field: "Other", is: "circles" }));
   };
 
   // ---- the papers the dictionary knows, then the rest ----
@@ -219,22 +217,8 @@ export function subjectsOf(graph: TopicGraph, docs: Doc[], sources: Source[]): S
     return [...new Set(found)].slice(0, 3);
   });
 
-  // ---- what's in each: its topics, by name, then its strongest phrases ----
-  const joined = (a: string, b: string) => ` ${a} `.includes(` ${b} `) || ` ${b} `.includes(` ${a} `);
+  // ---- mathematics: an equation of their own ----
   kept.forEach((s) => {
-    const by = new Map<number, number>();
-    for (const d of s.docs) for (const t of graph.docTopics[d]) by.set(t.topic, (by.get(t.topic) ?? 0) + t.share);
-    const topics = [...by.entries()].filter(([, w]) => w >= 0.12).sort((a, b) => b[1] - a[1] || a[0] - b[0]);
-    const strongest = ranked(s.docs);
-    const take = (names: string[], most: number) => {
-      for (const n of names) if (n && s.parts.length < most && n !== s.name && !s.parts.some((p) => joined(p, n))) s.parts.push(n);
-    };
-    // (its topics, then what its papers title, define or put in a section title, then what they say often)
-    const phrases = (list: Concept[]) => [...list.filter((c) => c.words > 1 && c.count > 2), ...list]; // (a phrase says more than "day")
-    take(topics.map(([t]) => nameOf(phrases(ranked(s.docs, t)))), PARTS);
-    take(strongest.filter((c) => c.marked && c.words > 1).map((c) => c.term), PARTS);
-    take(strongest.filter((c) => c.words > 1 && c.count > 2).map((c) => c.term), 6);
-    take(strongest.map((c) => c.term), 3);
     if (s.field === "Mathematics" && (AS_PLOTTED.has(s.name) || s.key.startsWith("own:"))) {
       s.plot = plotFrom(s.docs.map((d) => docs[d]));
       if (s.plot) s.is = "plot";

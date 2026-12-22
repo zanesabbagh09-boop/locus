@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { CLOUD_DIST, type CloudModel } from "@/lib/dots/cloud";
 import { FOCAL, pointOf, programOf } from "@/lib/locus/gl";
-import type { V3 } from "@/lib/locus/map/sculpt";
+import type { V3 } from "@/lib/locus/map/space";
 import { isDay } from "@/lib/useTheme";
 
 // A cloud of points, drawn (WebGL, one draw call, the locus's own point of light: lib/locus/gl.ts). Discover's cloud

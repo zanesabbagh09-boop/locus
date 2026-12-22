@@ -6,7 +6,7 @@
 //   ranked  a cluster for each field, the best received in its middle, bigger and brighter
 import { FIELDS } from "@/lib/fields";
 import { CLOUD_HALF, type CloudLabel, type CloudModel } from "@/lib/dots/cloud";
-import type { V3 } from "@/lib/locus/map/sculpt";
+import type { V3 } from "@/lib/locus/map/space";
 
 export type FieldPoint = { id: string; title: string; field: string; when: number; weight?: number; small?: boolean }; // small: a lesser thing (an idea); weight: how well it was received
 export type FieldModel = {

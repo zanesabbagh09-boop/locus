@@ -6,7 +6,7 @@
 // draws it: it leans toward the pointer, the dust drifts).
 import { FIELDS, fieldHex } from "@/lib/fields";
 import type { CloudModel } from "@/lib/dots/cloud";
-import type { V3 } from "@/lib/locus/map/sculpt";
+import type { V3 } from "@/lib/locus/map/space";
 
 export const ROSE_STARS = 240;
 const R = 2.05; // the curve's reach (a cloud shows ±2.5)

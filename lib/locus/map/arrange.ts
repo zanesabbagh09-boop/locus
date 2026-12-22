@@ -1,14 +1,14 @@
-// Where things stand in the world at \locus, three ways. Pure and seeded. All in the world's own units (a big sculpture
+// Where things stand in the world at \locus, three ways. Pure and seeded. All in the world's own units (a big subject
 // reaches about 2), x to the right, y up, z away from whoever is looking.
 //
-// constellation: the core in the middle and the sculptures round it, the ones that share papers near each other; seen
+// constellation: the core in the middle and the subjects in a ring round it, the ones that share papers side by side; seen
 // from the front none covers another. timeline: along one line, each over the time its papers were written. shelves: a
 // wall of boxes, one a subject, as big as what's in it.
 import { FOCAL } from "../gl.ts";
-import { mix, type V3 } from "./sculpt.ts";
+import { mix, type V3 } from "./space.ts";
 import { rng } from "./text.ts";
 
-export type Body = { r: number; side: number; up: number; down: number }; // how big a sculpture is, and how far it reaches each way
+export type Body = { r: number; side: number; up: number; down: number }; // how big a curve is, and how far it reaches each way
 export type Spot = {
   at: V3;
   flat: [number, number]; // and where, when it's all on one plane
@@ -16,85 +16,120 @@ export type Spot = {
   box: [number, number] | null; // half its width and height, on the shelves
 };
 
-const GOLDEN = Math.PI * (3 - Math.sqrt(5));
-
-// What each takes up, seen from the front: an ellipse half as wide as a, half as high as b, with room for its name; and
-// how far its middle is above the sculpture's own.
+// What each takes up, seen from the front: an ellipse half as wide as a, half as high as b, with clear room round it; and
+// how far its middle is above the curve's own.
 type Room = { a: number; b: number; lift: number };
-const roomOf = (d: Body): Room => ({ a: d.side + 0.15, b: (d.up + d.down) / 2 + 0.22, lift: (d.up - d.down) / 2 + 0.08 });
+const roomOf = (d: Body): Room => ({ a: d.side + 0.2, b: (d.up + d.down) / 2 + 0.2, lift: (d.up - d.down) / 2 });
 const across = (o: Room, ux: number, uy: number) => Math.hypot(o.a * ux, o.b * uy); // how far it reaches that way
 
 export const ABOVE = 0.2; // how far from above the constellation is first seen (radians)
+const NAME = 0.5; // room under the core for a name
 
-// It's set out flat, as it will be seen, where nothing may cover anything; then each is moved nearer or farther along the
-// line it's seen along. So from where you first see it all of it shows, and it's deep as soon as you move.
+// A ring round the core, or a few: the biggest nearest, those that share papers side by side, evenly apart, as wide for
+// its height as the frame is. It's set out flat, as it will be seen, where nothing may cover anything; then each is moved
+// a little nearer or farther along the line it's seen along. So from where you first see it all of it shows, and it's
+// deep as soon as you move.
 export function constellation(list: Body[], between: number[][], core: number, wide: number, seed: number): Spot[] {
   const n = list.length;
+  if (!n) return [];
   const r = rng(seed ^ 0x51a7);
-  const start = r() * Math.PI * 2;
-  // (what's packed round a middle takes the shape of the pull to it: an ellipse as wide for its height as the frame)
-  const shape = Math.pow(Math.max(0.45, Math.min(2.2, wide)), 1.35);
-  const s = Math.sqrt(shape);
+  const s = Math.sqrt(Math.max(0.5, Math.min(2, wide))); // (how much wider than high: s² to 1)
   const rooms = list.map(roomOf);
-  const out = Math.sqrt(rooms.reduce((sum, d) => sum + 1.9 * d.a * d.b, (core + 0.42) ** 2)); // (about how far out it goes)
-  const eye = 1.12 * FOCAL * Math.max(out / s, (out * s) / Math.max(0.5, wide)); // (and how far off it's seen from)
-  // how far back each stands: the big ones about level with the core
-  const back = list.map((d, i) => (((i * 0.618 + r() * 0.3) % 1) * 2 - 1) * Math.min(eye * 0.17, 0.5 * Math.max(1, out / 3.2) * (2.3 - Math.min(1.8, d.r))));
+  // how far back each stands, one nearer, one farther; and nearer it looks bigger, so it's given that much more room
+  const back = list.map((_, i) => (n < 2 ? 0 : (i % 2 ? 1 : -1) * (0.25 + 0.35 * r())));
+  const far = 6;
   rooms.forEach((d, i) => {
-    const k = Math.max(1, eye / (eye + back[i])); // (nearer: it looks bigger)
+    const k = Math.max(1, far / (far + back[i]));
     d.a *= k;
     d.b *= k;
   });
+
+  // ---- which ring each is on: the biggest first, as many as go round it ----
+  const order = list.map((_, i) => i).sort((a, b) => list[b].r - list[a].r || a - b);
+  const wideOf = (i: number) => Math.max(rooms[i].a, rooms[i].b);
+  const rings: { of: number[]; out: number }[] = [];
+  let inner = core + NAME; // (how far out the last ring reaches)
+  for (let k = 0; k < n; ) {
+    const out = inner + wideOf(order[k]);
+    const of: number[] = [];
+    let room = Math.PI * 2 * out * 0.92;
+    while (k < n && (n <= 10 || of.length < 2 || room >= 2 * wideOf(order[k]))) {
+      room -= 2 * wideOf(order[k]);
+      of.push(order[k++]);
+    }
+    if (n - k > 0 && n - k < 3) while (k < n) of.push(order[k++]); // (one or two alone on a ring of their own look lost)
+    rings.push({ of, out });
+    inner = out + wideOf(of[0]);
+  }
+
+  // ---- round each ring ----
   const X = new Float64Array(n);
   const Y = new Float64Array(n);
-  let filled = (core + 0.42) ** 2;
-  rooms.forEach((d, i) => {
-    // the biggest first, close in; each after it a golden angle on, and as far out as those before it need
-    const a = (n === 1 ? -0.35 : n === 2 ? 0.2 : start) + (n <= 3 ? (i * Math.PI * 2) / Math.max(2, n) : i * GOLDEN);
-    const room = 1.9 * d.a * d.b;
-    const away = Math.sqrt(filled + room / 2);
-    filled += room;
-    X[i] = Math.cos(a) * away * s;
-    Y[i] = (Math.sin(a) * away) / s;
-  });
-  const steps = 460;
-  for (let k = 0; k < steps; k++) {
-    const cool = 1 - k / steps;
-    for (let i = 0; i < n; i++) {
-      // drawn to the middle, more so up and down on a wide frame
-      X[i] -= (X[i] * 0.02 * cool) / shape;
-      Y[i] -= Y[i] * 0.02 * cool * shape;
-      for (let j = 0; j < i; j++) {
-        const [dx, dy] = [X[i] - X[j], Y[i] - Y[j]];
-        const d = Math.hypot(dx, dy) || 1e-3;
-        const [ux, uy] = [dx / d, dy / d];
-        const min = across(rooms[i], ux, uy) + across(rooms[j], ux, uy);
-        const near = between[i]?.[j] ?? 0;
-        // linked ones pull together; any two that would cover each other are pushed apart
-        const pull = near > 0.04 && d > min ? -0.02 * Math.sqrt(near) * (d - min) * cool : 0;
-        const push = d < min ? (min - d) * 0.5 : 0;
-        const big = list[i].r / (list[i].r + list[j].r); // (the smaller one gives way)
-        X[i] += ux * (push + pull) * (1 - big);
-        Y[i] += uy * (push + pull) * (1 - big);
-        X[j] -= ux * (push + pull) * big;
-        Y[j] -= uy * (push + pull) * big;
-      }
-      const d = Math.hypot(X[i], Y[i]) || 1e-3;
-      const min = core + 0.45 + across(rooms[i], X[i] / d, Y[i] / d);
-      if (d < min) {
-        X[i] *= min / d;
-        Y[i] *= min / d;
-      }
+  const put: number[] = [];
+  const clear = (i: number, others: number[]) =>
+    others.every((j) => {
+      const [dx, dy] = [X[i] - X[j], Y[i] - Y[j]];
+      const d = Math.hypot(dx, dy) || 1e-3;
+      return d >= across(rooms[i], dx / d, dy / d) + across(rooms[j], dx / d, dy / d);
+    });
+  let least = 0;
+  rings.forEach(({ of, out }, ring) => {
+    // each next to the one it has most in common with
+    const row = [of[0]];
+    const left = of.slice(1);
+    while (left.length) {
+      const last = row[row.length - 1];
+      let best = 0;
+      left.forEach((j, k) => (between[last]?.[j] ?? 0) > (between[last]?.[left[best]] ?? 0) + 1e-9 && (best = k));
+      row.push(...left.splice(best, 1));
     }
-  }
+    const sum = row.reduce((t, i) => t + wideOf(i), 0);
+    const from = row.length === 1 ? 0 : row.length === 2 ? Math.PI : Math.PI / 2 + (ring % 2 ? Math.PI / row.length : 0);
+    // (out as far as it takes for none to touch another, or the core and its name)
+    for (let o = Math.max(out, least) * 0.8, tries = 0; tries < 200; tries++, o *= 1.03) {
+      let gone = 0;
+      row.forEach((i, k) => {
+        if (k) gone += (wideOf(row[k - 1]) + wideOf(i)) / (2 * sum);
+        // (evenly along the ring, not evenly by angle: it isn't round)
+        const a = along(from, gone, s);
+        X[i] = Math.cos(a) * o * s;
+        Y[i] = (Math.sin(a) * o) / s;
+      });
+      least = o;
+      const free = (i: number) => {
+        const d = Math.hypot(X[i], Y[i]);
+        return d - across(rooms[i], X[i] / d, Y[i] / d) >= core + (Y[i] < 0 && Math.abs(X[i]) < rooms[i].a + 0.6 ? NAME : 0.12);
+      };
+      if (row.every((i, k) => free(i) && clear(i, [...put, ...row.slice(0, k)]))) break;
+    }
+    put.push(...row);
+  });
+
+  // (looked at in its middle; moved along the line it's seen along)
   const mid = (v: Float64Array, of: (d: Room) => number) => (Math.max(core, ...rooms.map((d, i) => v[i] + of(d))) + Math.min(-core, ...rooms.map((d, i) => v[i] - of(d)))) / 2;
-  const [cx, cy] = [mid(X, (d) => d.a), mid(Y, (d) => d.b)]; // (it's looked at in its middle)
+  const [cx, cy] = [mid(X, (d) => d.a), mid(Y, (d) => d.b)];
+  const eye = 1.12 * FOCAL * Math.max(...rooms.map((d, i) => Math.max((Math.abs(X[i] - cx) + d.a) / Math.max(0.5, wide), Math.abs(Y[i] - cy) + d.b)));
   const [sin, cos] = [Math.sin(ABOVE), Math.cos(ABOVE)];
   return list.map((d, i) => {
     const k = (eye + back[i]) / eye;
-    const [x, y, z] = [cx + (X[i] - cx) * k, cy + (Y[i] - cy) * k, back[i]];
-    return { at: [x, y * cos - z * sin - rooms[i].lift, y * sin + z * cos], flat: [X[i], Y[i] - rooms[i].lift], r: d.r, box: null };
+    const [x, y, z] = [cx + (X[i] - cx) * k, cy + (Y[i] - cy) * k - rooms[i].lift, back[i]];
+    return { at: [x, y * cos - z * sin, y * sin + z * cos], flat: [X[i], Y[i] - rooms[i].lift], r: d.r, box: null };
   });
+}
+// The angle a share of the way round an ellipse (s² times as wide as high) from another, measured along it.
+function along(from: number, share: number, s: number): number {
+  const N = 240;
+  const step = (Math.PI * 2) / N;
+  const speed = (a: number) => Math.hypot(Math.sin(a) * s, Math.cos(a) / s);
+  let whole = 0;
+  for (let i = 0; i < N; i++) whole += speed(from - (i + 0.5) * step);
+  let gone = 0;
+  for (let i = 0; i < N; i++) {
+    const d = speed(from - (i + 0.5) * step);
+    if (gone + d >= share * whole) return from - (i + (share * whole - gone) / d) * step; // (clockwise)
+    gone += d;
+  }
+  return from;
 }
 
 export type Tick = { x: number; text: string }; // a year (or a month) on the timeline
@@ -102,7 +137,7 @@ export type Timeline = { spots: Spot[]; axis: { y: number; from: number; to: num
 const DAY = 86_400_000;
 const MONTHS = ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"];
 
-// dates: when each sculpture's papers were written, in order. It may stand over any of the time it was written in, and is
+// dates: when each subject's papers were written, in order. It may stand over any of the time it was written in, and is
 // put as near the middle of that as there's room: so subjects kept up for years side by side don't pile up on one spot.
 export function timeline(bodies: Body[], dates: number[][], wide: number, seed: number): Timeline {
   const rooms = bodies.map(roomOf);

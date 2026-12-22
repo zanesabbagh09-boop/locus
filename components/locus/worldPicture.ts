@@ -12,10 +12,12 @@ export type PictureOptions = {
   name: string; // whose it is, at its core
   px?: number; // how tall the names' letters are, in pixels
   arrangement?: Arrangement;
+  labels?: boolean; // every subject named (it is, unless told otherwise)
+  links?: boolean;
   heading?: { title: string; line: string }; // written over it
 };
 
-export async function drawWorldPicture(canvas: HTMLCanvasElement, world: World, { width, height, name, px = Math.max(10, Math.round(Math.min(width, height) * 0.0135)), arrangement = "constellation", heading }: PictureOptions): Promise<boolean> {
+export async function drawWorldPicture(canvas: HTMLCanvasElement, world: World, { width, height, name, px = Math.max(10, Math.round(Math.min(width, height) * 0.0135)), arrangement = "constellation", labels = true, links = false, heading }: PictureOptions): Promise<boolean> {
   const hidden = document.createElement("canvas");
   const stage = stageOn(hidden);
   const pen = canvas.getContext("2d");
@@ -26,7 +28,7 @@ export async function drawWorldPicture(canvas: HTMLCanvasElement, world: World, 
   try {
     const dpr = Math.max(1, px / 10.5); // (its points are as big to its letters as they are in the live one)
     const eye = homeOf(world, arrangement, width / height, { edges: { left: 0.05, right: 0.05, top: heading ? 0.13 : 0.05, bottom: 0.05 } });
-    const look = (w: number, h: number): Look => ({ eye, w, h, dpr, from: arrangement, to: arrangement, go: 1, flat: 0, links: 1, hot: -1 });
+    const look = (w: number, h: number): Look => ({ eye, w, h, dpr, from: arrangement, to: arrangement, go: 1, flat: 0, links: links ? 1 : 0, hot: -1 });
     while (scene.work(12)) await new Promise((next) => setTimeout(next)); // (made a frame's worth at a time)
     const picture = stage.still(width, height, (w, h) => scene.draw(look(w, h)));
     if (!picture) return false;
@@ -34,7 +36,7 @@ export async function drawWorldPicture(canvas: HTMLCanvasElement, world: World, 
     canvas.width = picture.width;
     canvas.height = picture.height;
     pen.drawImage(picture, 0, 0);
-    const how: Naming = { w: picture.width / dpr, h: picture.height / dpr, dpr, px: px / dpr, to: arrangement, go: 1 };
+    const how: Naming = { w: picture.width / dpr, h: picture.height / dpr, dpr, px: px / dpr, to: arrangement, go: 1, labels };
     pen.setTransform(dpr, 0, 0, dpr, 0, 0);
     const naming = namer(scene, name, face);
     naming.wall(pen, how);

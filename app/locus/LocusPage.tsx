@@ -5,9 +5,9 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import SiteHeader from "@/components/SiteHeader";
 import LoadError from "@/components/LoadError";
-import Rose from "@/components/Rose";
 import Waiting from "@/components/Waiting";
 import DotSpark from "@/components/dots/DotSpark";
+import ShowMenu from "@/components/locus/ShowMenu";
 import World, { type WorldHandle } from "@/components/locus/World";
 import WorldCard from "@/components/locus/WorldCard";
 import WorldList from "@/components/locus/WorldList";
@@ -17,27 +17,30 @@ import { createClient } from "@/lib/supabase/client";
 import { fieldMark } from "@/lib/fields";
 import { buildWorld, type Writing } from "@/lib/locus/map";
 import { ARRANGEMENTS, type Arrangement } from "@/lib/locus/map/world";
+import { keepShown, NOTHING, readShown, type Shown } from "@/lib/locus/shown";
 import { nameOf, readSample, readWriting } from "@/lib/locus/writing";
 import { abstractFrom, excerptFrom } from "@/lib/tex/abstract";
 
-// \locus: the world of what you've written. You're the core; every subject you write about is a sculpture made of dots,
-// shaped like that subject, and your papers are the white dots on it (components/locus/World.tsx draws it and is what you
-// move through). It's a display: a slim panel sets how it's laid out, a list in the corner counts what's in it, and
-// that's all.
+// \locus: the world of what you've written. You're the core; every subject you write about is a curve made of dots, and
+// every paper you publish draws one more line of it (components/locus/World.tsx draws it and is what you move through).
+// That's all that's on the screen: names, links, counts and arrangements wait in \show (ShowMenu.tsx).
 //
 // Yours has your drafts in it, dim and ringed, seen by nobody else. ?who=<id> is anyone's as everyone sees it, yours too:
 // published papers and ideas only. Signed out it's a sample, made from the newest public papers. ?at=paper:<id> goes to
-// that paper. A subject that wasn't there last time is said to be new.
+// that paper. Lines drawn since last time are drawn on as you watch.
 // In development, ?demo=psychometrics|mixed|<n> is a made-up person's writing, made in memory, never saved.
 
 type Loaded = { writing: Writing; own: boolean; sample: boolean; demo: string | null; who: string | null; name: string };
-type Met = { fresh: string[]; intro: boolean };
-const QUIET = "inline-flex min-h-6 items-center text-soft underline-offset-4 hover:text-paper hover:underline"; // (a line tall enough to tap)
+type Met = { before: Record<string, number> | null; intro: boolean };
 const plural = (n: number, one: string) => `${n} ${one}${n === 1 ? "" : "s"}`;
 const count = (n: number) => n.toLocaleString("en-US");
-// The parts of the frame the list and the panel lie over (px): the whole world is first seen clear of them.
-const EDGES = { left: 268, right: 178, top: 34, bottom: 34 };
-const EDGES_PHONE = { left: 10, right: 10, top: 88, bottom: 54 };
+// The parts of the frame anything lies over (px): the whole world is first seen clear of them.
+const EDGES = { left: 40, right: 40, top: 32, bottom: 44 };
+const EDGES_PHONE = { left: 14, right: 14, top: 20, bottom: 56 };
+const edgesOf = (small: boolean, shown: Shown) => {
+  if (small) return { ...EDGES_PHONE, top: shown.arrangements ? 52 : EDGES_PHONE.top, bottom: shown.stats ? 60 : EDGES_PHONE.bottom };
+  return { ...EDGES, left: shown.stats ? 312 : EDGES.left, right: shown.arrangements ? 186 : EDGES.right };
+};
 
 // The shape of what they leave, near enough: a world is set out for a tall frame, a square one or a wide one, not again
 // for every pixel.
@@ -63,19 +66,19 @@ const kept = {
   },
 };
 
-// What's different from last time: subjects that weren't there (yours alone), and whether you've ever been.
+// What was there last time (yours alone): how many lines each subject had. And whether you've ever been.
 function meet({ writing, own, who }: Loaded, wide: number, at: string | null): Met {
-  const first = kept.get("locus-world-met") === null;
+  const intro = kept.get("locus-world-met") === null && !at;
   kept.set("locus-world-met", "1");
-  if (!own || !who) return { fresh: [], intro: first && !at };
-  const keys = buildWorld(writing, "own", { wide }).subjects.map((s) => s.key);
-  const before = kept.get(`locus-world-had:${who}`);
-  kept.set(`locus-world-had:${who}`, JSON.stringify(keys));
+  if (!own || !who) return { before: null, intro };
+  const lines = Object.fromEntries(buildWorld(writing, "own", { wide }).subjects.map((s) => [s.key, s.lines]));
+  const had = kept.get(`locus-world-lines:${who}`);
+  kept.set(`locus-world-lines:${who}`, JSON.stringify(lines));
   try {
-    const had = JSON.parse(before ?? "null");
-    return { fresh: Array.isArray(had) ? keys.filter((k) => !had.includes(k)) : [], intro: first && !at };
+    const before = JSON.parse(had ?? "null");
+    return { before: before && typeof before === "object" ? before : null, intro };
   } catch {
-    return { fresh: [], intro: first && !at };
+    return { before: null, intro };
   }
 }
 
@@ -88,7 +91,7 @@ export default function LocusPage() {
   const [{ small, wide }, setShape] = useState<Shape>({ small: false, wide: 1.25 });
   const [arrangement, setArrangement] = useState<Arrangement>("constellation");
   const [flat, setFlat] = useState(false);
-  const [links, setLinks] = useState(true);
+  const [shown, setShown] = useState<Shown>(NOTHING);
   const [open, setOpen] = useState(-1); // the paper whose card is out
   const [lit, setLit] = useState(-1); // the subject pointed at in the list
   const [listed, setListed] = useState(false); // (a phone: the list is shut until asked for)
@@ -119,6 +122,7 @@ export default function LocusPage() {
         if (gone) return;
         const shape = shapeNow();
         setShape(shape);
+        setShown(readShown());
         setLoaded({ ...got, ...meet(got, shape.wide, at) });
         setFailed(false);
         setOpen(-1);
@@ -159,6 +163,13 @@ export default function LocusPage() {
     window.addEventListener("keydown", shut);
     return () => window.removeEventListener("keydown", shut);
   }, []);
+
+  const show = useCallback((now: Shown) => {
+    setShown(now);
+    setMoved(true);
+    keepShown(now);
+  }, []);
+  const edges = useMemo(() => edgesOf(small, shown), [small, shown]);
 
   const whose = !loaded ? "" : loaded.sample ? "a sample world" : loaded.own ? "my locus" : loaded.name ? `${loaded.name}'s locus` : "their locus";
   useEffect(() => {
@@ -218,8 +229,7 @@ export default function LocusPage() {
     const { latex = "" } = [...loaded.writing.papers, ...loaded.writing.drafts].find((s) => s.id === thing.id) ?? {};
     return abstractFrom(latex) || excerptFrom(latex);
   }, [thing, loaded]);
-  const row = "flex min-h-7 items-center text-left transition-colors hover:text-paper";
-  const dot = (on: boolean) => <span aria-hidden="true" className={`block h-1.5 w-1.5 shrink-0 rounded-full ${on ? "bg-white" : "border border-rule-strong"}`} />;
+  const row = "flex min-h-7 items-center text-left transition-colors hover:text-paper max-sm:min-h-10";
 
   return (
     <>
@@ -234,12 +244,13 @@ export default function LocusPage() {
               label={label}
               arrangement={arrangement}
               flat={flat}
-              links={links}
+              links={shown.links}
+              labels={shown.labels}
               intro={loaded.intro && !empty}
-              fresh={loaded.fresh}
+              before={loaded.before}
               lit={lit}
               open={open}
-              edges={small ? EDGES_PHONE : EDGES}
+              edges={edges}
               keepOut={keepOut}
               onPick={(t) => setOpen(t)}
               onTouch={() => setMoved(true)}
@@ -265,103 +276,83 @@ export default function LocusPage() {
             </div>
           )}
 
-          {/* whose it is */}
-          <div data-over="" className={`locus-over pointer-events-none absolute left-4 top-3 max-w-[calc(100%-2rem)] font-mono text-[12px] sm:left-6 sm:top-5 ${arrangement === "shelves" ? "sm:max-w-[232px]" : "sm:max-w-[450px]"}`}>
-            <h1 className="text-[13px] text-paper">{whose || "\\locus"}</h1>
-            {loaded?.sample && (
-              <p className="mt-1 text-muted">
-                <span className="max-sm:hidden">% made from the newest papers here. </span>
-                <Link href="/sign-in" className="pointer-events-auto text-paper underline-offset-4 hover:underline">
-                  \signin to see yours.
-                </Link>
-              </p>
-            )}
-            {loaded?.demo != null && <p className="mt-1 text-muted">% made up ({loaded.demo}), never saved.</p>}
-            <p className="sr-only" aria-live="polite">
-              {loaded?.fresh.length ? `new: ${world?.subjects.filter((s) => loaded.fresh.includes(s.key)).map((s) => s.name).join(", ")}` : ""}
+          {/* whose it is: said, not shown (the name under the core shows it) */}
+          <h1 className="sr-only">{whose || "\\locus"}</h1>
+          {loaded?.sample && (
+            <p data-over="" className="absolute left-4 top-3 bg-black/80 font-mono text-[12px] text-muted sm:left-6 sm:top-5">
+              a sample.{" "}
+              <Link href="/sign-in" className="text-paper underline-offset-4 hover:underline">
+                \signin
+              </Link>{" "}
+              for yours.
             </p>
-          </div>
+          )}
 
           {world && !empty && (
             <>
-              {/* the panel: how it's laid out */}
-              <div data-over="" role="group" aria-label="how it's laid out" className="absolute left-2 right-2 top-14 flex items-center gap-x-2 bg-black/80 px-2 font-mono text-[10px] text-muted min-[370px]:gap-x-3 min-[370px]:text-[11.5px] sm:left-auto sm:right-5 sm:top-5 sm:block sm:w-[148px] sm:border sm:border-rule sm:px-3 sm:py-1.5">
-                {ARRANGEMENTS.map((a) => (
-                  <button key={a} type="button" aria-pressed={arrangement === a} onClick={() => setArrangement(a)} className={`${row} sm:w-full sm:justify-between ${arrangement === a ? "text-paper max-sm:underline max-sm:underline-offset-4" : ""}`}>
-                    \{a}
-                    <span className="max-sm:hidden">{dot(arrangement === a)}</span>
-                  </button>
-                ))}
-                <span aria-hidden="true" className="my-1.5 block border-t border-rule max-sm:hidden" />
-                <button type="button" aria-pressed={flat} aria-label="2d/3d: flat" onClick={() => setFlat(!flat)} className={`${row} gap-1 max-sm:ml-auto sm:w-full`}>
-                  <span className={flat ? "text-paper" : ""}>2d</span>/<span className={flat ? "" : "text-paper"}>3d</span>
-                </button>
-                <button type="button" aria-pressed={links} onClick={() => setLinks(!links)} className={`${row} sm:w-full sm:justify-between ${links ? "text-paper" : ""}`}>
-                  links
-                  <span className="max-sm:hidden">{dot(links)}</span>
-                </button>
-              </div>
-
-              {/* what's in it: a line flies there */}
-              <nav data-over="" aria-labelledby="subjects" className={`absolute bottom-3 left-2 bg-black/80 px-2 font-mono text-[11px] text-muted sm:left-4 sm:w-[252px] sm:p-2 ${listed ? "max-sm:right-2" : ""}`}>
-                <h2 id="subjects" className="sm:flex sm:justify-between sm:border-b sm:border-rule sm:pb-1">
-                  <button type="button" onClick={() => setListed(!listed)} aria-expanded={listed} className={`${row} gap-2 text-soft sm:hidden`}>
-                    {plural(world.counts.subjects, "subject")} <span aria-hidden="true">{listed ? "▾" : "▴"}</span>
-                  </button>
-                  <span className="max-sm:hidden">{plural(world.counts.subjects, "subject")}</span>
-                  <span className="max-sm:hidden">papers · words</span>
-                </h2>
-                <ol className={`overflow-y-auto overscroll-contain sm:max-h-[36vh] ${listed ? "max-sm:max-h-[44vh] max-sm:border-t max-sm:border-rule max-sm:pb-1" : "max-sm:hidden"}`}>
-                  {world.subjects.map((s, i) => (
-                    <li key={s.key}>
-                      <button
-                        type="button"
-                        onClick={() => (canvas.current?.toSubject(i), setListed(false))}
-                        onPointerEnter={() => setLit(i)}
-                        onPointerLeave={() => setLit(-1)}
-                        onFocus={() => setLit(i)}
-                        onBlur={() => setLit(-1)}
-                        className="flex min-h-6 w-full items-center gap-2 text-left text-soft hover:text-paper max-sm:min-h-9"
-                      >
-                        <span className="h-1.5 w-1.5 shrink-0 rounded-full" style={{ background: fieldMark(s.field) }} aria-hidden="true" />
-                        <span className="min-w-0 flex-1 truncate">{s.name}</span>
-                        <span className="shrink-0 tabular-nums text-muted">
-                          {s.papers || (s.drafts ? plural(s.drafts, "draft") : plural(s.ideas, "idea"))} · {count(s.words)}
-                        </span>
-                      </button>
-                    </li>
-                  ))}
-                </ol>
-              </nav>
-
-              {/* when it was written; home; a picture of it */}
-              <div data-over="" className={`absolute bottom-3 right-2 flex flex-col items-end bg-black/80 px-2 font-mono text-[12px] sm:right-3 sm:p-2 ${listed ? "max-sm:hidden" : ""}`}>
-                {spark && (
-                  <div className="flex flex-col items-end max-sm:hidden">
-                    <DotSpark values={spark.bins} label={`when it was written: ${totals}, ${spark.years}`} width={148} height={26} />
-                    <p className="mt-0.5 text-[10.5px] text-muted">{spark.years}</p>
-                  </div>
-                )}
-                <div className="flex gap-5 sm:mt-1">
-                  <button type="button" onClick={() => (canvas.current?.home(), setOpen(-1))} className={QUIET}>
-                    \home
-                  </button>
-                  {loaded?.own && loaded.writing.papers.length + loaded.writing.ideas.length > 0 && (
-                    <button type="button" onClick={share} disabled={sharing} className={QUIET} title="A picture of it, from what you've published (never your drafts)">
-                      {sharing ? <Rose label="making the picture" /> : "\\share"}
+              {shown.arrangements && (
+                <div data-over="" role="group" aria-label="how it's laid out" className="absolute left-3 right-3 top-3 flex items-center gap-x-3 border border-rule bg-black px-3 font-mono text-[11px] text-muted sm:left-auto sm:right-5 sm:top-5 sm:block sm:w-[148px] sm:py-1.5 sm:text-[11.5px]">
+                  {ARRANGEMENTS.map((a) => (
+                    <button key={a} type="button" aria-pressed={arrangement === a} onClick={() => setArrangement(a)} className={`${row} sm:w-full ${arrangement === a ? "text-paper underline underline-offset-4" : ""}`}>
+                      \{a}
                     </button>
-                  )}
+                  ))}
+                  <span aria-hidden="true" className="my-1.5 block border-t border-rule max-sm:hidden" />
+                  <button type="button" aria-pressed={flat} aria-label="2d/3d: flat" onClick={() => setFlat(!flat)} className={`${row} gap-1 max-sm:ml-auto sm:w-full`}>
+                    <span className={flat ? "text-paper" : ""}>2d</span>/<span className={flat ? "" : "text-paper"}>3d</span>
+                  </button>
                 </div>
-              </div>
-
-              {loaded?.intro && !moved && (
-                <p data-over="" className="locus-fade pointer-events-none absolute bottom-6 left-1/2 w-max max-w-[calc(100%-2rem)] -translate-x-1/2 bg-black/80 px-2.5 py-1 text-center font-mono text-[11.5px] text-soft max-sm:bottom-14">
-                  % drag to turn · <span className="max-sm:hidden">scroll to zoom · double-click to fly there</span>
-                  <span className="sm:hidden">pinch to zoom · double-tap to fly there</span>
-                </p>
               )}
 
-              {thing && <WorldCard key={thing.id} world={world} thing={thing} about={about} onClose={() => setOpen(-1)} onFly={() => canvas.current?.toThing(open)} className="absolute inset-x-3 bottom-12 sm:inset-x-auto sm:bottom-auto sm:right-5 sm:top-[214px] sm:w-[300px]" />}
+              {/* what's in it: a line flies there */}
+              {shown.stats && (
+                <nav data-over="" aria-label="subjects" className={`absolute bottom-3 left-3 border border-rule bg-black px-3 font-mono text-[11px] text-muted sm:bottom-5 sm:left-5 sm:w-[272px] sm:py-1.5 ${listed ? "max-sm:right-20" : ""}`}>
+                  <button type="button" onClick={() => setListed(!listed)} aria-expanded={listed} className="flex min-h-10 items-center text-soft sm:hidden">
+                    {plural(world.counts.subjects, "subject")}
+                  </button>
+                  <div className={listed ? "max-sm:border-t max-sm:border-rule max-sm:pb-1" : "max-sm:hidden"}>
+                    <p aria-hidden="true" className="flex min-h-6 items-center border-b border-rule max-sm:hidden">
+                      <span className="flex-1">{plural(world.counts.subjects, "subject")}</span>
+                      <span className="w-12 text-right">papers</span>
+                      <span className="w-14 text-right">words</span>
+                    </p>
+                    <ol className="max-h-[36vh] overflow-y-auto overscroll-contain">
+                      {world.subjects.map((s, i) => (
+                        <li key={s.key}>
+                          <button
+                            type="button"
+                            onClick={() => (canvas.current?.toSubject(i), setListed(false))}
+                            onPointerEnter={() => setLit(i)}
+                            onPointerLeave={() => setLit(-1)}
+                            onFocus={() => setLit(i)}
+                            onBlur={() => setLit(-1)}
+                            className="flex min-h-6 w-full items-center text-left text-soft hover:text-paper max-sm:min-h-9"
+                          >
+                            <span className="mr-2 h-1.5 w-1.5 shrink-0 rounded-full" style={{ background: fieldMark(s.field) }} aria-hidden="true" />
+                            <span className="min-w-0 flex-1 truncate">{s.name}</span>
+                            <span className="w-12 shrink-0 text-right tabular-nums text-muted">{s.papers}</span>
+                            <span className="w-14 shrink-0 text-right tabular-nums text-muted">{count(s.words)}</span>
+                          </button>
+                        </li>
+                      ))}
+                    </ol>
+                    {spark && (
+                      <div className="flex items-end justify-between border-t border-rule pb-1 pt-2 max-sm:hidden">
+                        <span className="text-[10.5px]">{spark.years}</span>
+                        <DotSpark values={spark.bins} label={`when it was written: ${totals}, ${spark.years}`} width={132} height={22} />
+                      </div>
+                    )}
+                  </div>
+                </nav>
+              )}
+
+              {!(small && thing) && <ShowMenu shown={shown} onShown={show} onHome={() => (canvas.current?.home(), setOpen(-1))} onShare={loaded?.own && loaded.writing.papers.length + loaded.writing.ideas.length > 0 ? share : undefined} sharing={sharing} />}
+
+              {loaded?.intro && !moved && (
+                <p data-over="" className="locus-fade pointer-events-none absolute bottom-6 left-1/2 w-max max-w-[calc(100%-9rem)] -translate-x-1/2 bg-black/80 px-2.5 py-1 text-center font-mono text-[11.5px] text-soft">% every paper draws a line.</p>
+              )}
+
+              {thing && <WorldCard key={thing.id} world={world} thing={thing} about={about} onClose={() => setOpen(-1)} onFly={() => canvas.current?.toThing(open)} className={`absolute inset-x-3 bottom-3 sm:inset-x-auto sm:bottom-auto sm:right-5 sm:w-[300px] ${shown.arrangements ? "sm:top-[190px]" : "sm:top-5"}`} />}
             </>
           )}
         </section>

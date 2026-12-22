@@ -5,14 +5,14 @@ import katex from "katex";
 import "katex/dist/katex.min.css";
 import { useFieldColors } from "@/lib/fieldColors";
 import type { Arrangement, World as TheWorld } from "@/lib/locus/map/world";
-import { clamp, mix, type V3 } from "@/lib/locus/map/sculpt";
 import { FOCAL } from "@/lib/locus/gl";
+import { clamp, mix, type V3 } from "@/lib/locus/map/space";
 import { sceneOf, type Scene } from "@/lib/locus/scene";
 import { boundsOf, homeOf, nearTo, type Bounds, type Edges } from "@/lib/locus/view";
 import { stageOn, type Eye } from "@/lib/locus/worldGl";
 import { namer, tagger, type Box, type Naming } from "@/components/locus/tags";
 
-// Someone's world, live: everything they've written as sculptures made of dots (lib/locus/map/, lib/locus/scene.ts), in
+// Someone's world, live: everything they've written as curves made of dots (lib/locus/map/, lib/locus/scene.ts), in
 // one space you move through. One WebGL canvas, and a plain one over it for the names. Dots on black in both themes.
 //
 // Drag orbits (flat: pans), a scroll zooms to the pointer, a right or shift drag pans, a double click flies to what's
@@ -35,10 +35,11 @@ export default function World({
   label,
   arrangement = "constellation",
   flat = false,
-  links = true,
+  links = false,
+  labels = false,
   quiet = false,
   intro = false,
-  fresh = null,
+  before = null,
   lit = -1,
   open = -1,
   edges,
@@ -54,15 +55,16 @@ export default function World({
   arrangement?: Arrangement;
   flat?: boolean; // on one plane, seen straight on
   links?: boolean;
+  labels?: boolean; // every subject named; without it, only what's pointed at
   quiet?: boolean; // small, inside a page: it turns slowly by itself, and takes no input
-  intro?: boolean; // the first visit: fly in, from far off
-  fresh?: string[] | null; // subjects that weren't there last time (their keys): said to be new
+  intro?: boolean; // the first visit: fly in, and every line is drawn on
+  before?: Record<string, number> | null; // how many lines each subject had last time (by its key): the ones since are drawn on, and said
   lit?: number; // the subject pointed at from outside (its row in the list)
   open?: number; // the paper whose card is open: it stays named
   edges?: Edges; // how much of each side the page's own words lie over (px): the whole world is first seen clear of it
   keepOut?: () => Box[]; // and exactly where they are (px): no name goes there
   onPoint?: (at: Pointed) => void;
-  onPick?: (thing: number, subject: number) => void; // pressed: a paper, or a sculpture (−1, −1: neither)
+  onPick?: (thing: number, subject: number) => void; // pressed: a paper, or a curve (−1, −1: neither)
   onTouch?: () => void; // moved by hand
   ref?: Ref<WorldHandle>;
 }) {
@@ -74,9 +76,9 @@ export default function World({
   const [generation, setGeneration] = useState(0); // goes up when it has to start again on a fresh canvas
   const tries = useRef(0);
   const hues = useFieldColors();
-  const live = useRef({ arrangement, flat, links, lit, open, edges, keepOut, onPoint, onPick, onTouch, name, fresh });
+  const live = useRef({ arrangement, flat, links, labels, lit, open, edges, keepOut, onPoint, onPick, onTouch, name, before });
   useEffect(() => {
-    live.current = { arrangement, flat, links, lit, open, edges, keepOut, onPoint, onPick, onTouch, name, fresh };
+    live.current = { arrangement, flat, links, labels, lit, open, edges, keepOut, onPoint, onPick, onTouch, name, before };
   });
   const moves = useRef<(WorldHandle & { recolor: () => void; uncover: (i: number) => void }) | null>(null);
   useImperativeHandle(ref, () => ({
@@ -91,15 +93,15 @@ export default function World({
     const then = window.setTimeout(() => moves.current?.uncover(open), 360);
     return () => window.clearTimeout(then);
   }, [open]);
-  const place = useRef<{ world: TheWorld; eye: Eye } | null>(null); // where you are in it (kept if the canvas has to be made again)
+  const place = useRef<{ world: TheWorld; eye: Eye; home: boolean } | null>(null); // where you are in it (kept if the canvas has to be made again)
   const introduced = useRef(false);
-  // a subject that stands as an equation has it written under its name
+  // the rule each one is drawn from, written under its name
   const equations = useMemo(
     () =>
       world.subjects.flatMap((s, i) => {
-        if (!s.plot) return [];
+        if (!s.tex) return [];
         try {
-          return [{ i, html: katex.renderToString(s.plot.tex, { throwOnError: false, trust: false, output: "html", maxSize: 4, maxExpand: 50 }) }];
+          return [{ i, html: katex.renderToString(s.tex, { throwOnError: false, trust: false, output: "html", maxSize: 4, maxExpand: 50 }) }];
         } catch {
           return [];
         }
@@ -119,8 +121,10 @@ export default function World({
       return () => cancelAnimationFrame(later);
     }
     const phone = Math.min(window.innerWidth, window.innerHeight) < 560;
-    const scene: Scene = sceneOf(stage, world);
     const still = window.matchMedia("(prefers-reduced-motion: reduce)");
+    // (what's grown since last time, unless it's been shown already)
+    const had = introduced.current ? null : live.current.before;
+    const scene: Scene = sceneOf(stage, world, had ?? (intro && !introduced.current ? {} : undefined));
     const n = world.subjects.length;
     const settled = window.setTimeout(() => (tries.current = 0), 3000);
     const face = getComputedStyle(document.documentElement).getPropertyValue("--font-plex").trim() || "ui-monospace";
@@ -136,7 +140,7 @@ export default function World({
       return homeOf(world, at.to, size.w / size.h, { flat: live.current.flat || at.to === "shelves", edges });
     };
     const at = { from: live.current.arrangement, to: live.current.arrangement, go: 1, flat: live.current.flat ? 1 : 0, links: live.current.links ? 1 : 0 };
-    const been = place.current?.world === world ? place.current.eye : null;
+    const been = place.current?.world === world && !place.current.home ? place.current.eye : null;
     const c: Eye = been ?? { yaw: 0, pitch: 0, dist: 10, target: [0, 0, 0] };
     const goal: Eye = { ...c, target: [...c.target] };
     let flight: { from: Eye; to: Eye; t: number; long: number; high: number; then?: () => void } | null = null; // (high: how far it backs off on the way)
@@ -167,7 +171,7 @@ export default function World({
       // (a new shape of frame: what was all in view still is)
       if (!been && was.w <= 1) land(home);
       else if (atHome && !flight && Math.abs(was.w / was.h - size.w / size.h) > 0.02) land({ ...home, yaw: c.yaw });
-      place.current = { world, eye: c };
+      place.current = { world, eye: c, home: atHome };
     };
     let atHome = !been; // nobody has moved it from where it was first seen
     let idle = 0; // seconds since it was last moved by hand
@@ -279,7 +283,7 @@ export default function World({
       const r = el.getBoundingClientRect();
       return { x: e.clientX - r.left, y: e.clientY - r.top };
     };
-    // the paper under a point, else the sculpture
+    // the paper under a point, else the curve
     const what = (p: { x: number; y: number }, reach = 13): Pointed => {
       const { dpr } = size;
       let [thing, subject, best] = [-1, -1, Infinity];
@@ -415,8 +419,13 @@ export default function World({
 
     // ---- the names ----
     const naming = namer(scene, live.current.name, face);
-    const newOnes = new Set((live.current.fresh ?? []).map((key) => world.subjects.findIndex((s) => s.key === key)).filter((i) => i >= 0));
-    let sayNew = newOnes.size ? 11 : 0; // seconds left of saying what's new
+    const newOnes = new Map<number, string>();
+    if (had && !intro)
+      world.subjects.forEach((s, i) => {
+        const more = s.lines - (had[s.key] ?? 0);
+        if (more > 0) newOnes.set(i, s.key in had ? `% ${s.name}: ${more} more ${more === 1 ? "line" : "lines"}` : `% new: ${s.name}`);
+      });
+    let sayNew = newOnes.size ? 5 : 0; // seconds left of saying what's new
     const sumSizes = new Map<number, [number, number]>(); // how big each subject's equation is, set
     const say = (dt: number, shown: number) => {
       const { w, h, dpr } = size;
@@ -426,7 +435,7 @@ export default function World({
         const node = sums.current?.children[k] as HTMLElement | undefined;
         if (node?.offsetWidth && !sumSizes.has(i)) sumSizes.set(i, [node.offsetWidth, node.offsetHeight]);
       }
-      const how: Naming = { w, h, dpr, px, to: at.to, go: at.go, shown, hang: sumSizes, few: phone, lit: pointed.subject >= 0 && pointed.thing < 0 ? pointed.subject : l.lit, thing: pointed.thing, open: l.open, fresh: sayNew > 0 ? newOnes : undefined };
+      const how: Naming = { w, h, dpr, px, to: at.to, go: at.go, shown, hang: sumSizes, few: phone, labels: l.labels, lit: pointed.subject >= 0 && pointed.thing < 0 ? pointed.subject : l.lit, thing: pointed.thing, open: l.open, fresh: sayNew > 0 && drawn > 0 ? newOnes : undefined };
       pen.setTransform(dpr, 0, 0, dpr, 0, 0);
       pen.clearRect(0, 0, w, h);
       naming.wall(pen, how);
@@ -449,6 +458,9 @@ export default function World({
     let wanted = "";
     let seen = true;
     let working = true; // there was more of it to make, the last time round
+    let drawn = still.matches ? 1 : 0; // how much of the new lines is drawn
+    let [lit, lift] = [-1, 0]; // the subject the rest have stepped back from, and how far
+    let framed = live.current.edges;
     let shown = intro && !introduced.current && !still.matches ? 0 : 1; // how much the names show
     const start = () => {
       measure();
@@ -456,7 +468,7 @@ export default function World({
         // from far off, all of it; then in toward the core
         const home = homeNow();
         land({ yaw: home.yaw - 1.15, pitch: home.pitch - 0.35, dist: home.dist * 3.4, target: [...home.target] });
-        fly(home, 4);
+        fly(home, 3);
         atHome = true;
       }
     };
@@ -482,6 +494,10 @@ export default function World({
         goHome();
       }
       if (at.go < 1) at.go = Math.min(1, at.go + dt / 1.9);
+      if (framed !== want.edges) {
+        framed = want.edges;
+        if (atHome) goHome(); // (a panel came or went: all of it is still seen clear of them)
+      }
       const flatTo = want.flat ? 1 : 0;
       if (flatWas !== want.flat) {
         flatWas = want.flat;
@@ -522,7 +538,7 @@ export default function World({
         c.dist += (goal.dist - c.dist) * k;
         c.pitch += (goal.pitch - c.pitch) * k;
         c.target = between(c.target, goal.target, k);
-        // left alone, it sways: a little to one side and back, so every sculpture keeps its face to you
+        // left alone, it sways: a little to one side and back, so every curve keeps its face to you
         const drifting = !calm && (quiet ? idle > 1.5 : idle > DRIFT) && !fingers.size && !flatNow() && at.to !== "shelves";
         quietly += ((drifting ? 1 : 0) - quietly) * (1 - Math.exp(-dt * 0.9));
         if (quietly > 0.01) {
@@ -538,17 +554,23 @@ export default function World({
       if (busy || working) dirty = true; // (and once more after the last of it)
       working = busy;
       if (sayNew > 0 && !flight) [sayNew, dirty] = [sayNew - dt, true];
+      if (drawn < 1 && (!flight || flight.t > 0.4)) [drawn, dirty] = [Math.min(1, drawn + dt / 1.6), true];
+      const to = quiet ? -1 : pointed.subject >= 0 ? pointed.subject : want.lit;
+      if (to >= 0) lit = to;
+      const lifted = soon(lift, to >= 0 ? 1 : 0, 10);
+      if (lifted !== lift) [lift, dirty] = [lifted, true];
       if (!flight) introduced.current = true; // (it's landed, or someone took over)
       if (shown < 1 && (!flight || flight.t > 0.62)) [shown, dirty] = [Math.min(1, shown + dt * 1.6), true];
-      const asks = [want.lit, want.open, want.name].join();
+      const asks = [want.lit, want.open, want.name, want.labels].join();
       if (asks !== wanted) [wanted, dirty] = [asks, true];
       if (mouse && !fingers.size && !flight) point(what(mouse));
       if (!dirty && settling <= 0) return;
       settling = dirty ? 0.6 : settling - dt; // (the names slide to where they're going a little after the view has stopped)
       dirty = false;
 
+      if (place.current) place.current.home = atHome;
       const { w, h, dpr } = size;
-      const points = scene.draw({ eye: c, w: w * dpr, h: h * dpr, dpr, from: at.from, to: at.to, go: at.go, flat: at.flat, links: at.links, hot: pointed.thing >= 0 ? pointed.thing : want.open });
+      const points = scene.draw({ eye: c, w: w * dpr, h: h * dpr, dpr, from: at.from, to: at.to, go: at.go, flat: at.flat, links: at.links, hot: pointed.thing >= 0 ? pointed.thing : want.open, lit, lift, drawn });
       say(dt, shown);
       if (process.env.NODE_ENV !== "production") Object.assign(el.dataset, { points: String(points), eye: [c.yaw, c.pitch, c.dist, ...c.target].map((v) => v.toFixed(3)).join(" "), settled: !flight && at.go >= 1 && !busy ? "1" : "", things: world.things.slice(0, 40).map((_, i) => scene.thing(i)).map((q) => `${Math.round(q.x / dpr)},${Math.round(q.y / dpr)}`).join(" "), you: [scene.core()].map((q) => `${Math.round(q.x / dpr)},${Math.round(q.y / dpr)}`)[0], subjects: world.subjects.map((_, i) => scene.subject(i)).map((q) => `${Math.round(q.x / dpr)},${Math.round(q.y / dpr)}`).join(" "), names: names.all().map(([id, b]) => `${id}:${b.map(Math.round).join(",")}`).join(" ") }); // (for the tests)
     };
@@ -597,7 +619,7 @@ export default function World({
       <canvas ref={over} aria-hidden="true" className="pointer-events-none absolute inset-0 h-full w-full" />
       <div ref={sums} aria-hidden="true" className="pointer-events-none absolute inset-0 text-white">
         {equations.map(({ i, html }) => (
-          <div key={i} className="absolute left-0 top-0 max-w-[300px] whitespace-nowrap border border-white/70 bg-black/80 px-2 py-1 text-[11px] opacity-0" dangerouslySetInnerHTML={{ __html: html }} />
+          <div key={i} className="absolute left-0 top-0 max-w-[300px] whitespace-nowrap bg-black/80 px-1.5 py-1 text-[12px] opacity-0" dangerouslySetInnerHTML={{ __html: html }} />
         ))}
       </div>
       {failed && <p className="locus-meta absolute inset-0 grid place-items-center px-6 text-center text-soft">% this browser can&rsquo;t draw it (it needs WebGL). everything in it is listed below.</p>}

@@ -23,7 +23,7 @@ import { ebGaramond, firaSans } from "./typefaces";
 
 // /about: what locus is, told as one story in seven numbered steps. A point becomes a locus (the dot rose at the
 // top); you write it (\compile, \design, \graphs: the editor's own demos); you let it out, and it gets a page with
-// a map, a place in the feed, things built on it, and a place in your own locus: a world of what you write. Every
+// a map, a place in the feed, things built on it, and a place in your own locus: a curve for each subject. Every
 // picture is drawn with the dot kit, the way the product itself draws that thing; what is made up for the page says
 // "(sample)", and nothing here states a real number about the site. One live canvas: the rose at the top.
 
@@ -398,7 +398,7 @@ export default function AboutPage() {
           <Link href="/locus" prefetch={false} className={`${CMD} ${LINK}`}>
             \locus
           </Link>{" "}
-          is a world made of what you write. every subject becomes a sculpture made of dots, shaped like that subject, with your papers as the white ones on it. it grows as you write.
+          is everything you&apos;ve written, drawn. every subject is its own curve, and every paper you publish draws one more line of it.
         </Drawn>
 
         {/* the rooms */}
