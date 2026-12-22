@@ -5,7 +5,7 @@ import { fieldHex } from "@/lib/fields";
 import { plotOf } from "@/lib/locus/map/equation";
 import { emptyCast } from "@/lib/locus/map/sculpt";
 import { sculpt, SCULPTURES, SUBJECTS, type SculptureKey } from "@/lib/locus/map/sculptures";
-import { dotsAt, familyOf, stageOn, turnOf } from "@/lib/locus/worldGl";
+import { coverOf, familyOf, patchOf, sizeOf, stageOn, turnOf } from "@/lib/locus/worldGl";
 import { FOCAL } from "@/lib/locus/gl";
 
 const KEYS = Object.keys(SCULPTURES) as SculptureKey[];
@@ -33,7 +33,8 @@ export default function Sheet() {
         const still = stage.still(SIZE, SIZE, (w, h) => {
           const dist = FOCAL * 1.32;
           const turn = turnOf(yaw);
-          const drawn = { body, from: place, to: place, turnFrom: turn, turnTo: turn, hues, light: 1.2, ...dotsAt(((h / 2) * FOCAL) / dist, POINTS, 0.7) };
+          const px = ((h / 2) * FOCAL) / dist;
+          const drawn = { body, count: POINTS, from: place, to: place, turnFrom: turn, turnTo: turn, hues, light: 1.2, deep: dist, size: sizeOf(px, coverOf(0.7), POINTS, 1), patch: patchOf(px, POINTS) };
           stage.begin({ yaw: 0, pitch, dist, target: [0, 0, 0] }, w, h, 1, 1);
           stage.solid(drawn);
           stage.points(drawn);

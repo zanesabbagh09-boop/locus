@@ -166,23 +166,32 @@ function tryPlot(piece: string, tex: string): Plot | null {
     } catch {
       continue;
     }
-    const range: [number, number] = [-4, 4];
-    let ok = 0;
-    let lo = Infinity;
-    let hi = -Infinity;
-    const N = 41;
-    for (let i = 0; i < N; i++)
-      for (let j = 0; j < (surface ? N : 1); j++) {
-        const x = range[0] + ((range[1] - range[0]) * i) / (N - 1);
-        const y = surface ? range[0] + ((range[1] - range[0]) * j) / (N - 1) : 0;
-        const v = evaluate(node, x, y);
-        if (Number.isFinite(v)) {
-          ok++;
-          lo = Math.min(lo, v);
-          hi = Math.max(hi, v);
-        }
-      }
-    if (ok >= (surface ? N * N : N) * 0.6 && hi - lo > 1e-6) return { tex: piece.length < tex.length ? piece : tex, node, surface, range };
+    const range = rangeOf(node, surface);
+    if (range) return { tex: piece.length < tex.length ? piece : tex, node, surface, range };
   }
   return null;
+}
+
+// Where to draw it: either side of 0, or, when it has no value on part of that or shoots off somewhere in it (a root, a
+// logarithm, one over something), from 0 up, or from 1. The first of them it's whole and steady on; else the one it has
+// the most of; none of it anywhere, or all of it level: not a picture.
+const RANGES: [number, number][] = [[-4, 4], [0, 6], [0.05, 6], [1, 7]];
+function rangeOf(node: Node, surface: boolean): [number, number] | null {
+  const N = 41;
+  let best: [number, number] | null = null;
+  let most = 0.6;
+  for (const range of RANGES) {
+    const at = (i: number) => range[0] + ((range[1] - range[0]) * i) / (N - 1);
+    const got: number[] = [];
+    for (let i = 0; i < N; i++) for (let j = 0; j < (surface ? N : 1); j++) got.push(evaluate(node, at(i), surface ? at(j) : 0));
+    const seen = got.filter(Number.isFinite).sort((a, b) => a - b);
+    if (!seen.length || seen[seen.length - 1] - seen[0] <= 1e-6) continue;
+    const q = (t: number) => seen[Math.round((seen.length - 1) * t)];
+    const whole = seen.length / got.length;
+    const steady = q(1) - q(0) <= 9 * Math.max(1e-9, q(0.9) - q(0.1));
+    if (whole === 1 && steady) return range;
+    const much = whole * (steady ? 1 : 0.8);
+    if (much >= most) [best, most] = [range, much + 1e-6];
+  }
+  return best;
 }

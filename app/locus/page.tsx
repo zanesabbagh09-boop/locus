@@ -6,7 +6,7 @@ import Waiting from "@/components/Waiting";
 
 export const metadata: Metadata = {
   title: "my locus",
-  description: "Your locus: a map of what you write, the topics in your papers drawn in dots.",
+  description: "Your locus: everything you've written, drawn. Every subject is a sculpture made of dots, and your papers are the lights in it.",
 };
 
 export default function Page() {

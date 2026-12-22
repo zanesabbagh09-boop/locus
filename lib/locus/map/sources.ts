@@ -18,6 +18,7 @@ export type Source = {
   abstract?: string; // a paper's abstract, as kept apart from its source
   text?: string; // an idea's text (with $math$)
   buildsOn?: string | null; // an idea: "paper:<id>"
+  liked?: number; // how many have upvoted it
 };
 export type Writing = { papers: Source[]; ideas: Source[]; drafts: Source[] };
 export type View = "own" | "public";
@@ -28,6 +29,14 @@ export function visible(writing: Writing, view: View): Source[] {
   const papers = writing.papers.filter((s) => !isDraft(s));
   const ideas = writing.ideas.filter((s) => !isDraft(s));
   return view === "own" ? [...papers, ...ideas, ...writing.drafts.map((d) => ({ ...d, kind: "draft" as const }))] : [...papers, ...ideas];
+}
+
+// How long a paper is, in words: all of it (what's read for its subject is capped), without its commands, math or comments.
+export function wordsIn(latex: string): number {
+  const from = latex.indexOf("\\begin{document}");
+  let n = 0;
+  for (const m of latex.slice(from < 0 ? 0 : from + 16).matchAll(/\\[a-zA-Z]+\*?|\\.|%[^\n]*|\$[^$]*\$|\p{L}[\p{L}’'-]+/gu)) if (!/[\\%$]/.test(m[0][0])) n++;
+  return n;
 }
 
 // The words read from each paper, at most: so 200 papers stay quick to map.

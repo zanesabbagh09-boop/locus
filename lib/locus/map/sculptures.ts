@@ -158,6 +158,7 @@ const brain: Sculptor = (c, { r, parts }) => {
     if (rand() < 0.36) {
       // its edge is soft: some points stand off it
       const off = 0.065 * rand() * rand();
+      d.off = true;
       d.x += d.nx * off;
       d.y += d.ny * off;
       d.z += d.nz * off;
@@ -616,7 +617,7 @@ const plot: Sculptor = (c, ask) => {
     const v = f(x, z);
     return Number.isFinite(v) ? clamp((v - low) / span, -0.04, 1.06) * 1.3 - 0.65 : NaN;
   };
-  const flat = (v: number) => (Number.isFinite(v) ? v : -0.65);
+  const flat = (v: number) => (Number.isFinite(v) ? v : -0.65); // (where it has no value: left out, below)
   const swell = (v: number) => 1 - 0.32 * (2 * v - 1) ** 2; // a curve's ridge stands highest in the middle
   c.sheet(
     (u, v) => {
@@ -625,14 +626,16 @@ const plot: Sculptor = (c, ask) => {
       return [mix(-1.15, 1.15, u), (flat(height(x, 0)) + 0.65) * swell(v) - 0.65, mix(-0.62, 0.62, v)];
     },
     { grid: [96, 40], thin: true, from: [0, -9, 0], fuzz: 0.004, paint: (d, r) => {
+      // (a net you can see through: most of its points are on its lines)
       const mesh = Math.max(Math.abs(((d.u * 26) % 1) - 0.5), Math.abs(((d.v * 14) % 1) - 0.5)) > 0.44;
+      if ((!mesh && r() < 0.6) || !Number.isFinite(f(mix(lo, hi, d.u), own?.surface ? mix(lo, hi, d.v) : 0))) return false;
       d.hue = mix(-0.75, 0.75, smooth(-0.65, 0.65, d.y)) + (r() - 0.5) * 0.18;
-      d.lum = mesh ? 1.2 : 0.42;
-      d.white = mesh ? 0.14 : r() < 0.05 ? 0.8 : 0.02;
+      d.lum = mesh ? 1.15 : 0.5;
+      d.white = mesh ? 0.12 : r() < 0.07 ? 0.8 : 0.02;
     } },
   );
   const wide = own?.surface ? 1 : 1.15;
-  const ridge = line(150, (t) => [mix(-wide, wide, t), flat(height(mix(lo, hi, t), 0)), 0]);
+  const ridge = line(150, (t) => [mix(-wide, wide, t), height(mix(lo, hi, t), 0), 0] as V3).filter((p) => Number.isFinite(p[1]));
   c.tube(ridge, 0.0125, { dense: 2.2, white: 0.5, lum: 1.35, hue: 0.3 });
   c.group(0.07, () => {
     const [x, z] = own?.surface ? [1, 1] : [1.15, 0.62];
@@ -1351,7 +1354,7 @@ const sphere: Sculptor = (c) => {
     d.hue = patch * 0.95 + fine * 0.3 + (r() - 0.5) * 0.25;
     d.lum = (row ? 1.35 : 0.5) * (0.75 + 0.55 * smooth(-0.3, 0.45, fine));
     d.white = r() < 0.1 ? 0.85 : 0.04;
-    if (r() < 0.22) { const off = 0.06 * r() * r(); d.x += d.nx * off; d.y += d.ny * off; d.z += d.nz * off; }
+    if (r() < 0.22) { const off = 0.06 * r() * r(); d.off = true; d.x += d.nx * off; d.y += d.ny * off; d.z += d.nz * off; }
   } });
   c.group(0.05, () => c.mist(1, (d, u, v, r) => { const h = 2 * u - 1; const s = Math.sqrt(1 - h * h); const R = 1.03 + 0.16 * r() * r(); [d.x, d.y, d.z] = [R * s * Math.cos(TAU * v), R * h, R * s * Math.sin(TAU * v)]; d.lum = 0.7; d.white = 0.3; }));
   return { centre: [0, 0, 0], reach: 1.12 };
@@ -1359,6 +1362,42 @@ const sphere: Sculptor = (c) => {
 
 export const SCULPTURES = { brain, bell, scatter, chip, net, rose, torus, klein, surface, primes, plot, atom, galaxy, waves, candles, crossing, helix, tree, heart, molecule, column, labyrinth, truth, hourglass, speech, book, ring, globe, scales, gear, sphere } satisfies Record<string, Sculptor>;
 export type SculptureKey = keyof typeof SCULPTURES;
+
+// How far each reaches, for a size of 1: sideways (whichever way it's turned), up and down. The world is set out by
+// these, so nothing in it covers anything else (arrange.ts). Measured: world.test.mjs holds each to it.
+export const REACH: Record<SculptureKey, [side: number, up: number, down: number]> = {
+  brain: [1.09, 1.17, 1.35],
+  bell: [1.02, 0.73, 0.74],
+  scatter: [1.15, 0.85, 1.09],
+  chip: [0.98, 0.64, 0.76],
+  net: [0.95, 0.71, 0.71],
+  rose: [0.90, 1.02, 0.70],
+  torus: [0.99, 0.78, 0.77],
+  klein: [0.82, 1.03, 0.89],
+  surface: [1.02, 0.66, 0.59],
+  primes: [0.98, 0.56, 0.69],
+  plot: [1.07, 0.55, 0.63],
+  atom: [1.01, 0.98, 0.97],
+  galaxy: [0.98, 0.81, 0.81],
+  waves: [1.13, 0.75, 0.45],
+  candles: [0.98, 1.06, 0.76],
+  crossing: [1.01, 0.94, 0.75],
+  helix: [0.67, 1.00, 1.04],
+  tree: [1.10, 0.71, 1.03],
+  heart: [0.66, 1.05, 0.82],
+  molecule: [1.21, 0.53, 0.70],
+  column: [0.60, 0.98, 1.00],
+  labyrinth: [0.97, 0.89, 0.73],
+  truth: [1.02, 0.86, 0.64],
+  hourglass: [0.66, 0.94, 0.94],
+  speech: [0.93, 0.48, 0.48],
+  book: [1.06, 0.84, 0.63],
+  ring: [0.93, 0.85, 0.85],
+  globe: [0.86, 0.91, 1.01],
+  scales: [1.18, 0.84, 0.83],
+  gear: [0.92, 0.69, 0.87],
+  sphere: [0.97, 0.94, 0.94],
+};
 
 // A sculpture, ready to be drawn point by point: draw(out, n) goes on until there are n. In its own space, about 1 from
 // its middle to its edge.

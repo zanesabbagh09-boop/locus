@@ -10,7 +10,7 @@ type Bank = { field: string; titles: string[]; sections: string[]; sentences: st
 export const BANKS: Record<string, Bank> = {
   psychometrics: {
     field: "Psychology",
-    titles: ["Reliability of short intelligence scales", "Item response theory for adaptive testing", "Measurement invariance across age groups", "A latent factor model of working memory", "Validity evidence for a new anxiety scale", "Test reliability under item response theory"],
+    titles: ["Reliability of short intelligence scales", "Item response theory for adaptive testing", "Measurement invariance across age groups", "A latent factor model of working memory", "Validity evidence for a new anxiety scale", "Test reliability under item response theory", "How many items a personality scale needs", "Rapid guessing on low stakes tests", "Factor loadings that do not replicate", "Norming a scale in two languages", "Differential item functioning, item by item", "What coefficient alpha does not say", "Stopping rules for adaptive tests", "Ten questions instead of sixty", "Faking good on a personality test", "Response styles in long questionnaires", "Practice effects over five retests", "Item difficulty, guessed by its author"],
     sections: ["Item response theory", "Reliability", "Factor structure", "Validity evidence", "Measurement invariance"],
     sentences: [
       "Item response theory models the probability of a correct response as a function of a latent trait and item parameters.",
@@ -256,10 +256,14 @@ export function bankOf(name: string): Bank {
 const DAY = 86_400_000;
 const NOW = Date.UTC(2026, 11, 1);
 
+// The nth title on a subject (one that has run out goes on with the first again: "…, part two").
+const PARTS = ["two", "three", "four", "five", "six", "seven", "eight", "nine", "ten"];
+const titleOf = ({ titles }: Bank, n: number) => titles[n % titles.length] + (n < titles.length ? "" : `, part ${PARTS[Math.floor(n / titles.length) - 1] ?? Math.floor(n / titles.length) + 1}`);
+
 // A LaTeX paper from a field's bank.
 export function paperFrom(bank: Bank, r: () => number, n: number, pages = 1): string {
   const pick = <T,>(xs: T[]) => xs[Math.floor(r() * xs.length)];
-  const title = bank.titles[n % bank.titles.length];
+  const title = titleOf(bank, n);
   const sections = [...bank.sections].sort(() => r() - 0.5).slice(0, 3 + Math.floor(r() * 2));
   const para = () =>
     Array.from({ length: 3 + Math.floor(r() * 3) }, () => pick(bank.sentences)).join(" ") + (r() < 0.3 ? ` We call this \\emph{${pick(bank.terms)}}.` : "");
@@ -270,8 +274,9 @@ export function paperFrom(bank: Bank, r: () => number, n: number, pages = 1): st
     for (let p = 0; p < 2 * pages; p++) body += `${para()}\n\n`;
     if (bank.equations.length && r() < 0.8) body += `\\begin{equation}\n${bank.equations[(n + i) % bank.equations.length]}\n\\label{eq:${i}}\n\\end{equation}\n\n`;
   });
+  const sum = bank.equations.length && r() < 0.6 ? ` In short, $${bank.equations[n % bank.equations.length]}$.` : "";
   const bib = bank.cited.map((c, i) => `\\bibitem{b${i}} A. Author. \\emph{${c}}. Press, ${1950 + i * 7}.`).join("\n");
-  return `\\documentclass{article}\n\\title{${title}}\n\\begin{document}\n\\maketitle\n\\begin{abstract}\n${para()}\n\\end{abstract}\n${body}\\begin{thebibliography}{9}\n${bib}\n\\end{thebibliography}\n\\end{document}\n`;
+  return `\\documentclass{article}\n\\title{${title}}\n\\begin{document}\n\\maketitle\n\\begin{abstract}\n${para()}${sum}\n\\end{abstract}\n${body}\\begin{thebibliography}{9}\n${bib}\n\\end{thebibliography}\n\\end{document}\n`;
 }
 
 // n papers on the given subjects (in turn), over some years, with ideas on some of them, and (own) drafts.
@@ -287,7 +292,7 @@ export function writingOf(kinds: string[], n: number, seed = 7, { ideasPer = 0.4
     nth.set(kind, k + 1);
     const latex = paperFrom(bank, r, k, long ? 1 + Math.floor(r() * r() * 9) : 1);
     const ago = years ? (n - i - r() * 0.8) * ((years * 365) / n) : (n - i) * 9;
-    papers.push({ id: `paper:demo-${i}`, kind: "paper", title: bank.titles[k % bank.titles.length], field: bank.field, date: Math.round(NOW - ago * DAY), href: `/p/demo-${i}`, latex });
+    papers.push({ id: `paper:demo-${i}`, kind: "paper", title: titleOf(bank, k), field: bank.field, date: Math.round(NOW - ago * DAY), href: `/p/demo-${i}`, latex });
     of.push(bank);
   }
   const ideas: Source[] = [];

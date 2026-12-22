@@ -26,6 +26,7 @@ export type Dab = {
   u: number; // where on its part it is
   v: number;
   w: number; // what the surface says of the place (a brain: 0 in a fold, 1 on a ridge)
+  off: boolean; // it stands off its surface (a soft edge): it hides nothing behind it
 };
 export type Look = {
   dense?: number; // points for its area, next to the rest (1)
@@ -452,7 +453,7 @@ export function caster(clay: Clay, seed: number, { centre, reach, rest = [0, 0, 
   const made = new Uint32Array(parts.length);
   const offs = Float32Array.from({ length: parts.length * 2 }, r);
   const [X, Y, Z] = [turned([1, 0, 0], rest), turned([0, 1, 0], rest), turned([0, 0, 1], rest)];
-  const d: Dab = { x: 0, y: 0, z: 0, nx: 0, ny: 0, nz: 0, hue: 0, white: 0, lum: 1, size: 1, u: 0, v: 0, w: 0 };
+  const d: Dab = { x: 0, y: 0, z: 0, nx: 0, ny: 0, nz: 0, hue: 0, white: 0, lum: 1, size: 1, u: 0, v: 0, w: 0, off: false };
   const scale = 32767 / (reach * SPAN);
   const pack = (v: number) => Math.round(clamp(v * scale, -32767, 32767));
   let step = 0;
@@ -466,6 +467,7 @@ export function caster(clay: Clay, seed: number, { centre, reach, rest = [0, 0, 
       const m = made[k]++;
       const loosen = 0.7 / Math.sqrt(m + 1); // (a little off the even steps, so they never show as a lattice)
       d.w = 0;
+      d.off = false;
       d.hue = (look.hue ?? 0) + gauss() * (look.spread ?? 0.16);
       d.white = look.white ?? 0;
       d.lum = look.lum ?? 1;
@@ -492,7 +494,7 @@ export function caster(clay: Clay, seed: number, { centre, reach, rest = [0, 0, 
       out.pos[o + 2] = pack(X[2] * x + Y[2] * y + Z[2] * z);
       out.pos[o + 3] = Math.round(r() * 32767);
       const l = Math.hypot(d.nx, d.ny, d.nz);
-      const q = l > 1e-4 ? (look.thin ? 60 : 127) / l : 0; // (a sheet's is half as long: the shader lights both its sides)
+      const q = l > 1e-4 ? (look.thin ? 60 : d.off ? 108 : 127) / l : 0; // (its length says what it's on: a sheet's is half as long, and lit on both its sides; one a little short stands off a solid)
       out.nor[o] = Math.round((X[0] * d.nx + Y[0] * d.ny + Z[0] * d.nz) * q);
       out.nor[o + 1] = Math.round((X[1] * d.nx + Y[1] * d.ny + Z[1] * d.nz) * q);
       out.nor[o + 2] = Math.round((X[2] * d.nx + Y[2] * d.ny + Z[2] * d.nz) * q);
