@@ -62,14 +62,6 @@ export async function listMarginNotes(paperId: string): Promise<MarginNote[] | n
   return ((data ?? []) as Row[]).map(toNote);
 }
 
-// Every note: which paper, who, when.
-export async function listAllMarginNotes(): Promise<{ paperId: string; authorId: string; createdAt: number }[]> {
-  if (knownMissing("margin_notes")) return [];
-  const { data, error } = await createClient().from("margin_notes").select("publication_id, author_id, created_at").limit(5000);
-  if (error) return noTable(error) ? (rememberMissing("margin_notes"), []) : [];
-  return (data ?? []).map((r) => ({ paperId: String(r.publication_id), authorId: String(r.author_id), createdAt: Date.parse(String(r.created_at)) }));
-}
-
 export async function addMarginNote(paperId: string, page: number, y: number, body: string): Promise<MarginNote> {
   const supabase = createClient();
   const { data: userData } = await supabase.auth.getUser();

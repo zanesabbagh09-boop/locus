@@ -1,14 +1,12 @@
 // Everything public on locus, read once (for /api/locus and the gazette): papers and the statements inside them, ideas,
-// open problems, journals and what they've accepted, referee reports, notes in margins, sittings in the scriptorium,
-// citations, upvotes and comments. Each part that isn't set up yet (or fails) is simply empty.
+// open problems, journals and what they've accepted, referee reports, sittings in the scriptorium, citations, upvotes
+// and comments. Each part that isn't set up yet (or fails) is simply empty.
 import { hiddenAuthors } from "@/lib/settings/hidden";
 import { listIdeas, IDEAS_PAGE, type Idea } from "@/lib/ideas";
 import { listCitations, listPublications, PUBLICATIONS_PAGE, type PublicationSummary } from "@/lib/publications";
 import { commentCountsFor } from "@/lib/social/comments";
-import { listCredences, type Credence } from "@/lib/social/credence";
 import { endorsementsFor, postKey } from "@/lib/social/endorse";
 import { listAcceptedPapers, listJournals, type Journal, type JournalPaper } from "@/lib/social/journals";
-import { listAllMarginNotes } from "@/lib/social/margin";
 import { listProblems, type Problem } from "@/lib/social/problems";
 import { FEATURES } from "@/lib/features";
 import { listAllReports } from "@/lib/social/referee";
@@ -21,16 +19,13 @@ export type LocusData = {
   papers: PublicationSummary[];
   ideas: Idea[];
   problems: Problem[];
-  credences: Credence[];
   journals: Journal[];
   accepted: JournalPaper[];
   reports: { paperId: string; refereeId: string; refereeName: string; verdict: Verdict; createdAt: number }[];
-  notes: { paperId: string; authorId: string; createdAt: number }[];
   sittings: { userId: string; minutes: number; words: number; endedAt: number }[];
   cites: Record<string, string[]>; // slug → the slugs it cites
   votes: Record<string, number>; // "paper:<id>" / "idea:<id>" → score (ups − downs): for ordering, never shown
   upvotes?: Record<string, number>; // the same keys → upvotes alone: what a page shows
-  downvotes?: Record<string, number>; // …and downvotes alone
   talk: Record<string, number>; // the same keys → comments
   lists?: ReadingList[]; // reading lists, each with its papers in order
   // a field's page (fieldSnapshot): how many papers and ideas the field holds in all (`papers` and `ideas` are its
@@ -80,7 +75,7 @@ async function fetchLocus(fresh: boolean): Promise<LocusData> {
 
 // The reading itself: on the server for /api/locus and the gazette's email, and in the browser only as a fallback.
 export async function readLocus(): Promise<LocusData> {
-  const [allPapers, allIdeas, problems, credences, journals, accepted, reports, notes, sittings, cites, lists, hidden] = await Promise.all([
+  const [allPapers, allIdeas, problems, journals, accepted, reports, sittings, cites, lists, hidden] = await Promise.all([
     pages((before) => listPublications(undefined, before), PUBLICATIONS_PAGE, (p) => p.publishedAt),
     or(
       pages((before) => listIdeas(undefined, before), IDEAS_PAGE, (i) => i.createdAt),
@@ -88,11 +83,9 @@ export async function readLocus(): Promise<LocusData> {
     ),
     // (a part that's switched off in lib/features.ts isn't read)
     FEATURES.problems ? or(listProblems(), null) : null,
-    FEATURES.problems ? or(listCredences(), null) : null,
     FEATURES.journals ? or(listJournals(), null) : null,
     FEATURES.journals ? or(listAcceptedPapers(), []) : [],
     or(listAllReports(), []),
-    or(listAllMarginNotes(), []),
     or(listAllSessions(), []),
     or(listCitations(), {}),
     or(listReadingLists(), null),
@@ -105,9 +98,7 @@ export async function readLocus(): Promise<LocusData> {
   const [states, talk] = await Promise.all([or(endorsementsFor(posts, null), {}), or(commentCountsFor(posts), {})]);
   const votes: Record<string, number> = {};
   const upvotes: Record<string, number> = {};
-  const downvotes: Record<string, number> = {};
   for (const post of posts) votes[postKey(post.kind, post.id)] = (states as Record<string, { count: number }>)[postKey(post.kind, post.id)]?.count ?? 0;
   for (const post of posts) upvotes[postKey(post.kind, post.id)] = (states as Record<string, { up: number }>)[postKey(post.kind, post.id)]?.up ?? 0;
-  for (const post of posts) downvotes[postKey(post.kind, post.id)] = (states as Record<string, { down: number }>)[postKey(post.kind, post.id)]?.down ?? 0;
-  return { papers, ideas, problems: problems ?? [], credences: credences ?? [], journals: journals ?? [], accepted, reports, notes, sittings, cites, votes, upvotes, downvotes, talk, lists: lists ?? [] };
+  return { papers, ideas, problems: problems ?? [], journals: journals ?? [], accepted, reports, sittings, cites, votes, upvotes, talk, lists: lists ?? [] };
 }

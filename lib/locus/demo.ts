@@ -118,14 +118,12 @@ function madeUp(papersWanted: number, now: number): LocusData {
 
   const questions = ideas.filter((i) => i.body.endsWith("?"));
   const problems: LocusData["problems"] = [];
-  const credences: LocusData["credences"] = [];
   for (let i = 0, m = Math.min(questions.length, Math.max(1, Math.round(n * 0.04))); i < m; i++) {
     const q = questions[i];
     const roll = r();
     const status = roll < 0.7 ? "open" : roll < 0.9 ? "proved" : "refuted";
     const solver = status === "open" ? null : papers.find((p) => p.publishedAt > q.createdAt && p.field === q.field) ?? null;
     problems.push({ no: i + 1, ideaId: q.id, authorId: q.authorId, status: solver ? status : "open", solvedBy: solver?.id ?? null, settledAt: solver?.publishedAt ?? null, posedAt: q.createdAt });
-    for (let v = 0, voices = Math.floor(r() * 6); v < voices; v++) credences.push({ problemNo: i + 1, userId: someone().id, credence: Math.round(r() * 100) });
   }
 
   const journals: LocusData["journals"] = [];
@@ -149,10 +147,6 @@ function madeUp(papersWanted: number, now: number): LocusData {
     const who = someone();
     reports.push({ paperId: p.id, refereeId: who.id, refereeName: who.name, verdict: pick(verdicts), createdAt: Math.min(now, p.publishedAt + r() * 30 * DAY) });
   }
-  const notes: LocusData["notes"] = Array.from({ length: Math.round(n * 0.12) }, () => {
-    const p = pick(papers);
-    return { paperId: p.id, authorId: someone().id, createdAt: Math.min(now, p.publishedAt + r() * 40 * DAY) };
-  });
   const sittings: LocusData["sittings"] = Array.from({ length: Math.round(n * 0.15) }, () => ({ userId: someone().id, minutes: 10 + Math.floor(r() * 110), words: Math.floor(r() * 2500), endedAt: date() }));
 
   // Citations: about a third of papers cite one to three earlier ones in their field.
@@ -177,5 +171,5 @@ function madeUp(papersWanted: number, now: number): LocusData {
     return { id: `demo-list-${i}`, slug: `demo-list-${i}`, title: `reading on ${pick(TOPIC[f])}`, about: "", ownerId: owner.id, ownerName: owner.name, createdAt: date(), paperIds: ids, notes: {} };
   });
 
-  return { papers, ideas, problems, credences, journals, accepted, reports, notes, sittings, cites, votes, talk, lists };
+  return { papers, ideas, problems, journals, accepted, reports, sittings, cites, votes, talk, lists };
 }
