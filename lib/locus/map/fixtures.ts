@@ -1,6 +1,7 @@
 // Made-up writing, for the map's tests and for ?demo= in development (never shown as anyone's, never saved). Each
 // field has its own words, sections, defined terms, equations and cited works, so a field's papers read like that
 // field. Papers are assembled from them by a seeded draw: the same n gives the same papers.
+import { SUBJECTS } from "./sculptures.ts";
 import { rng } from "./text.ts";
 import type { Source, Writing } from "./sources.ts";
 
@@ -189,6 +190,69 @@ export const BANKS: Record<string, Bank> = {
   },
 };
 
+// …and for every other subject in the dictionary (sculptures.ts), titles; the rest of its papers is put together from the
+// words the dictionary has for it.
+const TITLES: Record<string, string[]> = {
+  neuroscience: ["What a single neuron can count", "Spike trains in the sleeping hippocampus", "Synaptic plasticity after a week of practice", "How the visual cortex fills in a gap"],
+  psychology: ["Why unfinished tasks stay in mind", "Attention is not a spotlight", "Habit formation in the first sixty days", "The recall of a familiar face"],
+  probability: ["How often a random walk comes home", "A coin that remembers", "Markov chains with a long memory", "The last customer in a Poisson queue"],
+  statistics: ["Regression with a missing column", "Sample size, honestly", "What a confidence interval does not say", "Correlation in very short time series"],
+  networks: ["Small worlds with a few long links", "Which node to remove first", "Rumors on a scale-free network"],
+  "computer science": ["A hash table that never grows", "Sorting almost sorted lists", "Consensus with one slow machine", "Caches that forget on purpose"],
+  "number theory": ["Gaps between primes, by hand", "Twin primes in arithmetic progressions", "A sieve for very large numbers"],
+  topology: ["A Klein bottle in four pieces", "Knots that look the same", "The fundamental group of a pretzel"],
+  geometry: ["Tilings with one odd tile", "The curvature of a crumpled sheet", "Sphere packing in small boxes"],
+  calculus: ["Where a surface stops rising", "A power series for the impatient", "Integrals with a moving limit"],
+  mathematics: ["Fixed points of a quadratic recurrence", "Counting colorings of a graph", "An algebra of small matrices"],
+  "machine learning": ["What a small language model forgets", "Gradient descent on a bad day", "A neural network that knows when it is lost"],
+  astronomy: ["Weighing a galaxy by its light", "The last orbit of a comet", "Dark matter in small galaxies"],
+  "waves and optics": ["Interference from two uneven slits", "How a lens bends a pulse", "Standing waves in a square room"],
+  chemistry: ["A catalyst that wears out slowly", "Hydrogen bonds in cold water", "How a crystal starts"],
+  engineering: ["A bridge that tells you it is tired", "Gears that do not need oil", "A feedback controller for a small drone"],
+  "earth and climate": ["Sea level in a harbor town", "What a glacier leaves behind", "Rainfall over a growing city"],
+  genetics: ["Gene expression in developing neurons", "Two copies of the same gene", "Reading a genome out of order"],
+  evolution: ["Speciation on two small islands", "Natural selection with a short memory", "The common ancestor of nine finches"],
+  ecology: ["Predators in a warming lake", "A food web with one weak link", "Counting trees in a rainforest"],
+  medicine: ["Blood pressure in the first year of work", "A clinical trial with no placebo", "The slow recovery of a heart"],
+  biology: ["How a cell decides to divide", "Bacteria that share a membrane", "Moths and street light"],
+  finance: ["Volatility after the close", "A portfolio of two hundred small bets", "What a bond yield expects"],
+  economics: ["Supply and demand in a small town", "The minimum wage, twenty years on", "An auction where nobody lies"],
+  logic: ["A truth table with three values", "Paradoxes that go away", "Natural deduction without negation"],
+  ethics: ["Blame without free will", "Duties to people who do not exist yet", "Is a promise a kind of debt"],
+  "law and politics": ["Voting systems nobody likes", "What a constitution leaves out", "Judges who change their minds"],
+  philosophy: ["Knowledge without certainty", "Personal identity after a perfect copy", "Plato on the best kind of doubt"],
+  linguistics: ["Vowels that are going missing", "Word order in very short sentences", "How a dialect ends"],
+  education: ["Spaced repetition in a real classroom", "What homework is for", "Teaching proof before algebra"],
+  literature: ["The narrator who does not know", "Metaphor in late Shakespeare", "Short stories without an ending"],
+  music: ["Rhythm and meter in early music", "A chord that will not resolve", "Tuning a piano by ear"],
+  art: ["Color in impressionist painting", "The architecture of medieval cathedrals", "Drawing the same hand for a year"],
+  history: ["Letters from a small empire", "The winter before the revolution", "What a medieval town threw away"],
+};
+// (…said with small words only, so that what a paper is about is all it says)
+const SAYS = ["There is no A without B.", "A comes first, and B after it.", "What is A, if not B?", "Most of A is also B, though not all.", "We use A to show B.", "Some say that A is B, but it is not.", "B is often seen where A is.", "Where there is less A, there is more B.", "A may be like B, and still not be B.", "Neither A nor B will do on its own."];
+export function bankOf(name: string): Bank {
+  if (!TITLES[name]) return BANKS[name];
+  const s = SUBJECTS.find((x) => x.name === name)!;
+  const words = s.words.split(",").map((w) => w.trim()).filter((w) => !w.endsWith("?"));
+  const r = rng(words.length * 7919 + name.length);
+  const [phrases, single] = [words.filter((w) => w.includes(" ")), words.filter((w) => !w.includes(" "))];
+  const pick = () => (r() < 0.65 && phrases.length ? phrases : single.length ? single : phrases)[Math.floor(r() * 997) % (phrases.length && single.length ? Math.min(phrases.length, single.length) : words.length)] ?? words[0];
+  return {
+    field: s.field,
+    titles: TITLES[name],
+    sections: [phrases[0] ?? words[0], phrases[1] ?? words[1] ?? words[0], phrases[2] ?? words[2] ?? words[0], "What it is not"].map((w) => w[0].toUpperCase() + w.slice(1)),
+    sentences: Array.from({ length: 24 }, (_, i) => {
+      const [a, b] = [pick(), pick()];
+      const line = SAYS[i % SAYS.length].replace(/\bA\b/g, a).replace(/\bB\b/g, b);
+      return line[0].toUpperCase() + line.slice(1);
+    }),
+    terms: (phrases.length ? phrases : words).slice(0, 5),
+    equations: name === "calculus" ? BANKS.mathematics.equations : [],
+    cited: [],
+    ideas: SAYS.slice(3, 6).map((x) => x.replace(/\bA\b/, pick()).replace(/\bB\b/, pick())),
+  };
+}
+
 const DAY = 86_400_000;
 const NOW = Date.UTC(2026, 11, 1);
 
@@ -210,34 +274,49 @@ export function paperFrom(bank: Bank, r: () => number, n: number, pages = 1): st
   return `\\documentclass{article}\n\\title{${title}}\n\\begin{document}\n\\maketitle\n\\begin{abstract}\n${para()}\n\\end{abstract}\n${body}\\begin{thebibliography}{9}\n${bib}\n\\end{thebibliography}\n\\end{document}\n`;
 }
 
-// n papers in the given fields (in turn, weighted), with ideas on some of them, and (own) drafts.
-export function writingOf(kinds: string[], n: number, seed = 7, { ideasPer = 0.4, drafts = 0 } = {}): Writing {
+// n papers on the given subjects (in turn), over some years, with ideas on some of them, and (own) drafts.
+export function writingOf(kinds: string[], n: number, seed = 7, { ideasPer = 0.4, drafts = 0, years = 0, long = false } = {}): Writing {
   const r = rng(seed ^ n);
+  const nth = new Map<string, number>();
   const papers: Source[] = [];
+  const of: Bank[] = [];
   for (let i = 0; i < n; i++) {
-    const bank = BANKS[kinds[i % kinds.length]];
-    const latex = paperFrom(bank, r, Math.floor(i / kinds.length));
-    papers.push({ id: `paper:demo-${i}`, kind: "paper", title: bank.titles[Math.floor(i / kinds.length) % bank.titles.length], field: bank.field, date: NOW - (n - i) * 9 * DAY, href: `/p/demo-${i}`, latex });
+    const kind = kinds[i % kinds.length];
+    const bank = bankOf(kind);
+    const k = nth.get(kind) ?? 0;
+    nth.set(kind, k + 1);
+    const latex = paperFrom(bank, r, k, long ? 1 + Math.floor(r() * r() * 9) : 1);
+    const ago = years ? (n - i - r() * 0.8) * ((years * 365) / n) : (n - i) * 9;
+    papers.push({ id: `paper:demo-${i}`, kind: "paper", title: bank.titles[k % bank.titles.length], field: bank.field, date: Math.round(NOW - ago * DAY), href: `/p/demo-${i}`, latex });
+    of.push(bank);
   }
   const ideas: Source[] = [];
   papers.forEach((p, i) => {
     if (r() >= ideasPer) return;
-    const bank = BANKS[kinds[i % kinds.length]];
-    ideas.push({ id: `idea:demo-${i}`, kind: "idea", title: "", field: bank.field, date: p.date + 3 * DAY, href: null, text: bank.ideas[i % bank.ideas.length], buildsOn: p.id });
+    ideas.push({ id: `idea:demo-${i}`, kind: "idea", title: "", field: of[i].field, date: p.date + 3 * DAY, href: null, text: of[i].ideas[i % of[i].ideas.length], buildsOn: p.id });
   });
   const draftList: Source[] = Array.from({ length: drafts }, (_, i) => {
-    const bank = BANKS[kinds[(i + 1) % kinds.length]];
-    return { id: `draft:demo-${i}`, kind: "draft", title: `Draft: ${bank.titles[0]}`, field: bank.field, date: NOW - i * DAY, href: null, latex: paperFrom(bank, r, i) };
+    const bank = bankOf(kinds[(i + 1) % kinds.length]);
+    return { id: `draft:demo-${i}`, kind: "draft", title: `Draft: ${bank.titles[bank.titles.length - 1]}`, field: bank.field, date: NOW - i * DAY, href: null, latex: paperFrom(bank, r, i) };
   });
   return { papers, ideas, drafts: draftList };
 }
 
 // The ?demo= presets (development only: the page asks for them only outside production).
 export function demoWriting(name: string): Writing | null {
-  if (name === "psychometrics") return writingOf(["psychometrics", "psychometrics", "psychometrics", "mathematics"], 14, 11, { drafts: 1 });
-  if (name === "mixed") return writingOf(["psychometrics", "physics", "cs", "economics", "biology", "philosophy", "mathematics", "other"], 24, 13, { drafts: 1 });
+  // someone who mostly writes psychometrics
+  if (name === "psychometrics") {
+    const p = "psychometrics";
+    return writingOf([p, p, "statistics", p, p, "philosophy", p, "education", p, p, "mathematics", p], 34, 11, { drafts: 1, years: 6, long: true });
+  }
+  // every subject in the dictionary, some of them more than others
+  if (name === "mixed") {
+    const all = SUBJECTS.map((s) => s.name);
+    const more = ["psychology", "physics", "genetics", "mathematics", "machine learning", "history", "astronomy", "music", "economics", "medicine"];
+    return writingOf([...all, ...more, ...more.slice(0, 5)], all.length + 45, 13, { drafts: 2, years: 5, long: true });
+  }
   const n = Number(name);
   if (!Number.isFinite(n) || n < 0) return null;
-  const all = Object.keys(BANKS);
-  return writingOf(all, Math.min(400, Math.round(n)), 17, { drafts: n > 0 ? 1 : 0 });
+  const some = ["psychometrics", "physics", "machine learning", "economics", "genetics", "philosophy", "mathematics", "art", "history", "computer science", "statistics", "astronomy", "ecology", "linguistics"];
+  return writingOf(some, Math.min(400, Math.round(n)), 17, { drafts: n > 0 ? 1 : 0, years: n > 1 ? 7 : 0, long: true });
 }

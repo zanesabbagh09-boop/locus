@@ -8,12 +8,12 @@ const STOP = new Set(
     // (counting words, the web's leftovers, and the sections every paper has)
     "one two three four five six seven eight nine ten twenty hundred thousand million first second third fourth fifth once twice half " +
     "http https www html htm com org net pdf doi arxiv url email " +
-    "introduction conclusion conclusions discussion acknowledgment acknowledgments acknowledgement references appendix " +
-    "around as at away back be became because become becomes been before being below between beyond both but by can cannot could did do does doing " +
+    "introduction conclusion conclusions discussion acknowledgment acknowledgments acknowledgement references appendix article untitled " +
+    "around as at away back be became because become becomes been before being below between beyond both but by can cannot come comes could did do does doing " +
     "done down during each either else enough even ever every few for from further get gets given gives go goes going got had has have having he her " +
     "here hers herself him himself his how however i if in into is it its itself just keep kept last least less like likely made make makes many may " +
     "me might more most mostly much must my myself near need needs neither never next no nor not nothing now of off often on once one only onto or " +
-    "other others otherwise our ours out over own per perhaps put quite rather really said same see seen seem seems several shall she should show " +
+    "other others otherwise our ours out over own per perhaps put quite rather really said same say says see seen seem seems several shall she should show " +
     "shown shows since so some something sometimes still such than that the their theirs them themselves then there therefore these they this those " +
     "though through thus to together too toward towards under until up upon us use used uses using very via was we well were what whatever when " +
     "whenever where whereas whether which while who whole whom whose why will with within without would yet you your yours yourself " +
@@ -34,11 +34,30 @@ export const WEAK = new Set(
 );
 // Ends in s, and isn't a plural.
 const KEEP_S = new Set(
-  "analysis basis thesis hypothesis axis axes physics mathematics economics statistics psychometrics ethics genetics dynamics mechanics optics linguistics politics bias gas lens news series species process access class mass glass less loss cross status consensus corpus nexus virus campus census focus radius modulus calculus stimulus apparatus chaos cosmos ethos pathos logos atlas canvas bonus plus minus gauss jones lewis thus yes this its his has was does is us as".split(
+  "bayes analysis basis thesis hypothesis axis axes physics mathematics economics statistics psychometrics ethics genetics dynamics mechanics optics linguistics politics bias gas lens news series species process access class mass glass less loss cross status consensus corpus nexus virus campus census focus radius modulus calculus stimulus apparatus chaos cosmos ethos pathos logos atlas canvas bonus plus minus gauss jones lewis thus yes this its his has was does is us as".split(
     " ",
   ),
 );
 const SHORT_OK = new Set(["iq", "ai", "ml", "rl", "dna", "rna", "gdp"]);
+
+// Set phrases with a small word in them that means something there ("free will", "tree of life", "truth table"), or one
+// that looks like a verb ("working memory", "operating system"): each is kept whole, as one word.
+const WHOLE = new Map<string, string[][]>();
+for (const phrase of (
+  "free will, differential equation, ordinary differential equation, partial differential equation, integral equation, diophantine equation, wave equation, heat equation, " +
+  "truth table, hash table, periodic table, completeness theorem, incompleteness theorem, bayes theorem, central limit theorem, law of large number, least square, riemann sum, true score, big five, " +
+  "supply and demand, division of labor, division of labour, cost of living, standard of living, rule of law, human right, civil right, separation of power, balance of power, freedom of speech, social contract, " +
+  "tree of life, origin of life, milky way, speed of light, arrow of time, rate of change, center of mass, centre of mass, law of motion, law of thermodynamics, " +
+  "theory of mind, philosophy of mind, meaning of life, justified true belief, problem of evil, problem of induction, ship of theseus, burden of proof, work of art, point of view, " +
+  "compass and straightedge, age of exploration, 3d printing, game of life, sense of self, state of nature, " +
+  "factor loading, test reliability, intelligence test, test score, test information, differential item functioning, spike train, brain imaging, working memory, unfinished task, flow state, " +
+  "expected value, unbiased estimator, hypothesis test, supervised learning, training set, test set, sorting algorithm, operating system, distributed system, distributed consensus, turing machine, halting problem, " +
+  "continued fraction, open set, closed set, covering space, set theory, diffraction grating, standing wave, coupled oscillator, climate change, map making, carrying capacity, thought experiment, word order, speech act, " +
+  "spaced repetition, blood test, turing test, state machine, rate limiting, mixed state, bounded operator, weighted graph, directed graph, ordered set, applied mathematics, opening move, driving force, playing card"
+).split(", ")) {
+  const words = phrase.split(" ");
+  WHOLE.set(words[0], [...(WHOLE.get(words[0]) ?? []), words].sort((a, b) => b.length - a.length));
+}
 
 export function singular(w: string): string {
   if (w.length < 4 || KEEP_S.has(w) || !w.endsWith("s")) return w;
@@ -52,11 +71,17 @@ export function singular(w: string): string {
 // phrase never runs across it.
 export function tokens(text: string): (string | null)[] {
   const out: (string | null)[] = [];
-  const norm = text.normalize("NFKC").toLowerCase();
-  const re = /[\p{L}\p{N}][\p{L}\p{N}'’-]*|[.,;:!?()[\]{}"“”]/gu;
-  let m: RegExpExecArray | null;
-  while ((m = re.exec(norm))) {
-    let w = m[0].replace(/['’]s$/, "").replace(/^[-']+|[-']+$/g, "");
+  const all = text.normalize("NFKC").toLowerCase().match(/[\p{L}\p{N}][\p{L}\p{N}'’-]*|[.,;:!?()[\]{}"“”]/gu) ?? [];
+  const bare = (i: number) => (all[i] ?? "").replace(/['’]s$/, "").replace(/^[-']+|[-']+$/g, "");
+  for (let i = 0; i < all.length; i++) {
+    const w = bare(i);
+    const one = singular(w);
+    const phrase = WHOLE.get(one)?.find((words) => words.every((x, k) => k === 0 || singular(bare(i + k)) === x));
+    if (phrase) {
+      out.push(phrase.join(" "));
+      i += phrase.length - 1;
+      continue;
+    }
     if (!w || /^[.,;:!?()[\]{}"“”]$/.test(w)) {
       out.push(null);
       continue;
@@ -66,8 +91,7 @@ export function tokens(text: string): (string | null)[] {
       out.push(null);
       continue;
     }
-    w = singular(w);
-    out.push(STOP.has(w) ? null : w);
+    out.push(STOP.has(one) ? null : one);
   }
   return out;
 }
@@ -78,7 +102,11 @@ const VERBS = new Set(
     " ",
   ),
 );
-export const verbish = (w: string) => VERBS.has(w) || (w.length > 5 && (w.endsWith("ed") || (w.endsWith("ing") && !w.endsWith("thing"))));
+// …though some of what ends in -ing is a thing ("machine learning", "protein folding", "dynamic programming").
+const THINGS = new Set(
+  "learning testing programming processing engineering computing reasoning modeling modelling training painting teaching tutoring banking trading hearing understanding meaning clustering sequencing sampling forecasting folding tunnelling tunneling scattering spreading rendering planning scheduling tiling packing coloring colouring pricing warming housing marketing manufacturing voting reading writing drawing printing storytelling debugging grading wellbeing embedding routing ceiling building feeling morning evening offspring sibling lightning".split(" "),
+);
+export const verbish = (w: string) => VERBS.has(w) || (w.length > 5 && !THINGS.has(w) && (w.endsWith("ed") || (w.endsWith("ing") && !w.endsWith("thing"))));
 
 // The candidate concepts in a run of words: each word, and each 2- and 3-word phrase that no stop word breaks.
 export function grams(words: (string | null)[], most = 3): string[] {

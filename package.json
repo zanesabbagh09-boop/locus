@@ -12,7 +12,7 @@
     "test:api": "node --test tests/api.test.mjs tests/meta.test.mjs",
     "test:e2e": "node --test --test-concurrency=1 tests/e2e.test.mjs",
     "test:levels": "node --test lib/locus/levels.test.mjs",
-    "test:map": "node --no-warnings --test lib/locus/map/map.test.mjs",
+    "test:map": "node --no-warnings --test lib/locus/map/map.test.mjs lib/locus/map/sculptures.test.mjs",
     "typecheck": "tsc --noEmit -p ."
   },
   "dependencies": {

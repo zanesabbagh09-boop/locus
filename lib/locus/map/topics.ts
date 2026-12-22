@@ -31,6 +31,7 @@ export type TopicGraph = {
   topics: Topic[];
   docTopics: { topic: number; share: number }[][]; // per document: its topics, the main one first
   docConcepts: Map<number, number>[]; // per document: concept → how often
+  docTerms: Map<string, number>[]; // per document: every word and phrase in it, a title or a keyword counting for more
   between: number[][]; // topic × topic: how strongly joined
   seed: number;
 };
@@ -43,13 +44,12 @@ type Counts = Map<string, number>;
 const add = (m: Counts, k: string, by = 1) => m.set(k, (m.get(k) ?? 0) + by);
 
 export function topicsOf(docs: Doc[], seed = 1): TopicGraph {
-  const empty: TopicGraph = { concepts: [], edges: [], topics: [], docTopics: docs.map(() => []), docConcepts: docs.map(() => new Map()), between: [], seed };
-  if (!docs.length) return empty;
-
   // ---- each document's terms, weighted, and the paragraphs and sections they sit in ----
   type Para = { doc: number; section: number; grams: Set<string> };
   const paras: Para[] = [];
   const tf: Counts[] = []; // weighted counts, a document each
+  const empty: TopicGraph = { concepts: [], edges: [], topics: [], docTopics: docs.map(() => []), docConcepts: docs.map(() => new Map()), docTerms: tf, between: [], seed };
+  if (!docs.length) return empty;
   const raw: Counts[] = []; // plain counts
   const boosted = new Set<string>(); // a term that was ever a title, keyword, section title, defined term or cited title
   let totalWords = 0;
@@ -275,7 +275,7 @@ export function topicsOf(docs: Doc[], seed = 1): TopicGraph {
       between[y][x] += e.w;
     }
   }
-  return { concepts, edges, topics, docTopics, docConcepts, between, seed };
+  return { concepts, edges, topics, docTopics, docConcepts, docTerms: tf, between, seed };
 }
 
 // Is one term part of the other ("item response" in "item response theory")? Then they aren't linked: that's no news.
