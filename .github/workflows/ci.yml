@@ -37,6 +37,8 @@ jobs:
         run: npm run lint
       - name: typecheck
         run: npm run typecheck
+      - name: taste (what TASTE.md says no to)
+        run: npm run taste
       - name: database (migrations + row-level security)
         run: npm run test:db
       - name: unit (the locus's levels and its world)

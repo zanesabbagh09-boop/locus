@@ -56,7 +56,7 @@ The user confirmed all four of these as what locus does that Overleaf, arXiv or 
   - the design panel;
   - a graphs tool, 2D and 3D, exported to the paper as pgfplots;
   - publishing of papers and short ideas;
-  - Discover, and \locus: a world of what you write, each subject a sculpture made of dots.
+  - Discover, and \locus: everything you write, each subject a curve in dots, every paper one more line of it.
 - **Rooms in the code:**
   - \thebook: upvoted theorems by field;
   - \problems: numbered open problems;

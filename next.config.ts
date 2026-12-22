@@ -1,9 +1,8 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
-  /* config options here */
   experimental: {
-    agentFeedback: true,
+    agentFeedback: false, // (on, `next dev` rewrites AGENTS.md on every start and asks agents to send Next.js reports from this repo)
   },
   cacheComponents: true,
   // A few safe defaults on every response. Only /embed/… may be framed by other sites (it's made for that);

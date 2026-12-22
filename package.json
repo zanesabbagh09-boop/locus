@@ -14,7 +14,9 @@
     "test:privacy": "node --test --test-concurrency=1 tests/privacy.test.mjs",
     "test:levels": "node --test lib/locus/levels.test.mjs",
     "test:map": "node --no-warnings --test lib/locus/map/map.test.mjs lib/locus/map/dictionary.test.mjs lib/locus/map/curves.test.mjs lib/locus/map/world.test.mjs lib/locus/shown.test.mjs components/locus/tags.test.mjs",
-    "typecheck": "tsc --noEmit -p ."
+    "typecheck": "next typegen && tsc --noEmit -p .",
+    "taste": "node scripts/taste.mjs",
+    "check": "npm run typecheck && npm run lint && npm run taste && npm run test:levels && npm run test:map"
   },
   "dependencies": {
     "@monaco-editor/react": "^4.7.0",

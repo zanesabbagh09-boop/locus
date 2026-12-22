@@ -75,12 +75,11 @@ typography:
     fontSize: "clamp(16px, 0.95rem + 0.1vw, 17px)"
     fontWeight: 400
     lineHeight: 1.45
-  eyebrow:
+  label:
     fontFamily: "IBM Plex Mono, ui-monospace, monospace"
-    fontSize: "11px"
+    fontSize: "12px"
     fontWeight: 400
     lineHeight: 1.5
-    letterSpacing: "0.08em"
   meta:
     fontFamily: "IBM Plex Mono, ui-monospace, monospace"
     fontSize: "12.5px"
@@ -112,7 +111,7 @@ components:
     textColor: "{colors.ink}"
     rounded: "{rounded.none}"
     height: "40px"
-  arrow-link:
+  link:
     backgroundColor: "transparent"
     textColor: "{colors.paper}"
     height: "40px"
@@ -124,9 +123,11 @@ components:
 
 # Design System: locus
 
+**TASTE.md wins.** Where this file and TASTE.md disagree, this file is out of date: fix it.
+
 ## Overview
 
-**The field.** A page is pure black with white type, or pure white with black type, and is built from four things: a tiny uppercase mono eyebrow, a heavy tight headline, one short paragraph, and 1px hairlines. Everything that would be a chart, an illustration or a decoration is made of dots and thin lines. The only color anywhere is a field's color. There is a lot of empty space, and nothing moves except a slow cloud.
+**The field.** A page is pure black with white type, or pure white with black type, and is built from three things: a heavy tight headline, one short paragraph, and 1px hairlines. Everything that would be a chart, an illustration or a decoration is made of dots and thin lines. The only color anywhere is a field's color. There is a lot of empty space, and nothing moves except a slow cloud.
 
 What makes it locus and not the look it borrows from: the voice is lowercase; every action is a `\command` and every aside a `% comment`, in the mono face; the mark is the rose r = cos 5θ; mathematics is always Computer Modern, typeset by KaTeX; and the cloud on a page is never an ornament: each bright dot in it is a real paper, in its field's color.
 
@@ -138,7 +139,7 @@ Two themes, night (the default) and day. They are the same system with the two g
 - **ink** `#000` night, `#fff` day: the page. Nothing else is ever a page background.
 - **paper** `#fff` night, `#000` day: text, headlines, solid buttons.
 - **soft** `#c7c7c7` / `#383838` (78%): paragraphs.
-- **muted** `#9e9e9e` / `#616161` (62%): eyebrows, meta lines, labels. The dimmest text there is; it passes 4.5:1 on both grounds (7.9:1 night, 6.2:1 day).
+- **muted** `#9e9e9e` / `#616161` (62%): meta lines, labels. The dimmest text there is; it passes 4.5:1 on both grounds (7.9:1 night, 6.2:1 day).
 - **faint** `#616161` / `#9e9e9e`: marks only (a dotted row line, an empty ring). Never text.
 - **rule** `#242424` / `#dbdbdb` (14%): hairlines. **rule-strong** `#5a5a5a` / `#a5a5a5`: a frame's border.
 - **panel** `#121212` / `#ededed`: a hover fill on a menu row, the editor's surfaces. Not a card.
@@ -161,7 +162,7 @@ Field color appears in three places only:
 ## Typography
 
 - **Display and body: Fira Sans**, as on the live site. `--font-ui` in app/globals.css, loaded by next/font in app/layout.tsx at 400, 500, 600 and 700 with italics. The wordmark "locus" in the bar is lowercase CMU Serif (Computer Modern), like a LaTeX title.
-- **Mono: IBM Plex Mono.** `\commands`, `% comments`, eyebrows, meta lines, numbers, captions, form controls.
+- **Mono: IBM Plex Mono.** `\commands`, `% comments`, labels, meta lines, numbers, captions, form controls.
 - **Mathematics and the paper itself: Computer Modern** (CMU Serif), via KaTeX and the PDF. Never restyled.
 
 ### Scale (all `clamp()`, classes in app/globals.css)
@@ -172,8 +173,8 @@ Field color appears in three places only:
 | `.locus-head` | 40–64px, 1.0 | a section's headline; a day in the feed; a frame's one-word caption |
 | `.locus-title` | 28–44px, 1.02 | a row's title: a paper, a link in a contents index |
 | `.locus-copy` | 16–17px, 1.45, max 60ch (`.locus-narrow`: 45ch) | paragraphs |
-| `.locus-eyebrow` | mono 11px, uppercase, +0.08em | the label over a section, a frame's caption, a count |
-| `.locus-meta` | mono 12.5px, tabular numbers | `[1] \paper ● mathematics · dec 12` |
+| `.locus-eyebrow` | mono 12px, lowercase | a list's label, a frame's caption, a count. **Never over a heading**, never in capitals (the class keeps its old name) |
+| `.locus-meta` | mono 12.5px, tabular numbers | `[1] \paper ● mathematics, dec 12` |
 
 Headlines are 700 with -0.035em tracking. A `\command` set at title size (`.locus-title.locus-command`) is mono 500.
 
@@ -191,7 +192,9 @@ Math inside a headline class (`.locus-title`, `.locus-head`) is set at the headl
 
 1. **Outlined**: `.locus-control`. 1px edge, square, mono, 40px tall.
 2. **Solid**: `.locus-control.locus-primary`, and the bar's `.locus-square`. The ground and text exchanged.
-3. **Arrow link**: `.locus-arrow` with a `.locus-arr` span: "label →". The arrow slides 4px when pointed at. At title size it closes a section.
+3. **Link**: `.locus-link`. Words, thinly underlined, fully when pointed at. **No arrow.** A whole row that's a link is `.locus-link-row`: its title is underlined when the row is pointed at. At title size a link closes a section.
+
+Between words: a comma, a colon or a line of its own. Never " · ".
 
 Tabs and filters are `.locus-filter`: mono words on a hairline, the chosen one in full color with a 1px line under it; the row scrolls sideways on a narrow screen instead of wrapping. Every control is at least 40px tall and shows a 2px focus ring; `\search{…}` shows it round the whole command. The first Tab stops of a page are its skip links (`SiteHeader`'s `skips`).
 
@@ -203,9 +206,9 @@ Keys (`components/Shortcuts.tsx`): `?` shows them on a hairline sheet, `/` searc
 
 ## Motion
 
-- A section rises 12px and fades in, once, when it enters the window: 300ms (`components/Reveal.tsx`). What is already on screen when a page opens never hides.
+- Nothing fades or slides in as you scroll. It's there.
 - A cloud drifts slowly and leans toward the pointer.
-- An arrow slides 4px. Nothing else moves by itself, and nothing bounces.
+- Nothing else moves by itself, and nothing bounces.
 - `prefers-reduced-motion`: everything is static; a cloud draws one still frame, takes a new view at once instead of gliding to it, and does not stir under the pointer.
 
 ## The dot kit (`components/dots/`, shown whole at `/dev/kit` in development)
@@ -219,7 +222,7 @@ Every graph, illustration and decoration on the site is one of these. No bar cha
 - **`<DotCount>`**: a number as that many dots (10 upvotes, 10 dots); a numeral past 60.
 - **`<DotSpark>`**: a small trend drawn in dots.
 - **`<ArcList>`**: a dated list whose related entries are joined by arcs down its left edge.
-- **`<Statement>`** and **`<ContentsIndex>`** (`components/`): the statement with its hairline row; two columns of large link titles, each with one line and an arrow at the far right.
+- **`<Statement>`** and **`<ContentsIndex>`** (`components/`): the statement with its hairline row; two columns of large link titles, each with one line.
 - **`<DotPath>`**: an order as a path: one dot a step, left to right, joined by a thin line. A step whose field is known wears its color; one that isn't is a ring; past the steps drawn, the rest is a number ("+12"). A reading list is one; so is a journal's run of issues (the open issue is the ring).
 - **`<DotShelf>`**: your documents as books on a shelf: a narrow spine each, its marks read from the document's own LaTeX, on a hairline. Published is filled, a draft is rings.
 - **`<DotRose>`** (`lib/dots/roseModel.ts`): the mark as a dense cloud of light, drawn as Discover's cloud is (`Cloud.tsx`: the same core, glow, fuzz, dust and haze): 240 bright points in the eight field colors and ~16,000 fine ones filling the petals, drifting and leaning toward the pointer. Three rule tabs (r = 1, r = cos 5θ, r = |cos 4θ|; cos 5θ first): a tab sends every point to where the new rule puts it. Reduced motion: a still frame. A phone: half the points. /about's hero and its one live canvas.
@@ -229,15 +232,15 @@ Some pictures are made on their page from plain `<span>`s and SVG, in the kit's 
 
 ## Discover (`app/page.tsx`, `components/Feed.tsx`)
 
-- **The hero is the feed.** A `<Field>` of every post, 72vh signed out, 44vh signed in, 50svh on a phone. The headline states the view in three lines and is never untrue: "new / papers / today" only when the newest row is from today (else "this week", "lately"); "top / in / physics"; "most / controversial / papers"; "results / for / knot" (a long query: "search / results / 12 found"); "nothing / in / economics". The count of what is shown is an eyebrow over it (`role="status"`), with zero parts left out.
+- **The hero is the feed.** A `<Field>` of every post, 72vh signed out, 44vh signed in, 50svh on a phone. The headline states the view in three lines and is never untrue: "new / papers / today" only when the newest row is from today (else "this week", "lately"); "top / in / physics"; "most / controversial / papers"; "results / for / knot" (a long query: "search / results / 12 found"); "nothing / in / economics". The count of what is shown is a small label over it (the one place a label stands over a headline: it's on the cloud, and it says what the cloud is) (`role="status"`), with zero parts left out.
 - **Under it, on hairlines**: the order (newest, top, following, controversial) with `\search{}` at the right; then the fields. "top" rearranges the cloud into clusters; a field dims the rest. The cloud and the list always show the same set. The order and the field live in the address (`?sort=top&field=physics`), beside `?q=`; the address is what's believed, so the wordmark's link home and Back both change the view. In a list without day headings (top, controversial) the first row's rule is the filters' rule: never two hairlines together.
-- **Rows.** A day is a `.locus-head` date with its count as an eyebrow, then a hairline. A paper is a row between hairlines on the 12-column grid: columns 1–7 hold the meta line in the field's color, the title, the author in the field's color, the abstract clamped to two lines, and the action icons; columns 9–12 hold a `<DotFrame>` with the paper's figure drawn in points, or its glyph, captioned with its pages and sections. On a phone the frame goes under the abstract. 48px above and below; no box round a row. An idea is a lighter row with no frame.
+- **Rows.** A day is a `.locus-head` date with its count beside it, then a hairline. A paper is a row between hairlines on the 12-column grid: columns 1–7 hold the meta line in the field's color, the title, the author in the field's color, the abstract clamped to two lines, and the action icons; columns 9–12 hold a `<DotFrame>` with the paper's figure drawn in points, or its glyph, captioned with its pages and sections. On a phone the frame goes under the abstract. 48px above and below; no box round a row. An idea is a lighter row with no frame.
 - **One key.** The legend of a glyph's marks is printed once, on the first paper drawn whose frame holds marks (not a figure, not a bare list of sections), and names all four kinds. A paper with nothing to mark lists its section names in the frame. Each glyph has a sentence for screen readers ("7 pages, 9 sections, 4 statements, …") because the drawing itself is hidden from them.
 - **A figure in the feed** is redrawn in its paper's field color, later series in greys of it. On the paper's own page it keeps its author's colors.
 - **Pointing** at a row lights its dot and leader line in the cloud; pointing at a dot lights its row's hairline.
 - **Between the first day and the next**, when at least five papers fall in the last fourteen days: a "week" `<DotTimeline>`, its line "N papers, this week and last."
-- **The end**: signed out, a statement ("every idea starts as a point.", the last word in the gradient) over a hairline row ending in `\create →`; then a contents index; then the footer.
-- **States**: loading is the rose drawing in the hero, with bare hairlines where rows will be; an empty filter is one line, `% nothing in physics yet`, and `\create →`; a failed load is "couldn't / load / the feed", one line and `try again →`. Each of these lines is a `role="status"`.
+- **The end**: signed out, a statement ("every idea starts as a point.", the last word in the gradient) over a hairline row ending in `\create`; then a contents index; then the footer.
+- **States**: loading is the rose drawing in the hero, with bare hairlines where rows will be; an empty filter is one line, `% nothing in physics yet`, and `\create`; a failed load is "couldn't / load / the feed", one line and `\retry`. Each of these lines is a `role="status"`.
 - **Keys.** The first two Tab stops are "skip to the feed" and "skip past the feed" (which draws the whole feed first, so the end stays where it lands). Every paper is a link in the list; the cloud is never the only way to one.
 
 ## Previews (`lib/tex/draw.ts`, `components/TexPreview.tsx`)
@@ -249,18 +252,18 @@ Math in any preview is drawn by KaTeX from the paper's own source, never from st
 Every list and picture is made to look right empty, small and enormous.
 
 - **A count is asked for, not counted from rows.** Totals come from head requests (`count: "exact", head: true`); a page loads one capped page of rows.
-- **A page of rows, then more.** Under a list: `12 more ↓` and `% 12 of 1,204`. When the page knows only the newest rows it says so ("% 60 of 100,000: the newest"), and a number that would need every row (a field's share, "since") is left out instead of guessed.
+- **A page of rows, then more.** Under a list: `12 more` and `% 12 of 1,204`. When the page knows only the newest rows it says so ("% 60 of 100,000: the newest"), and a number that would need every row (a field's share, "since") is left out instead of guessed.
 - **A mark stands for many past a cap,** and the caption says how many. A count past its cap is a numeral.
-- **Empty is one `%` line and one arrow.** No picture of nothing, no row of zeros.
-- **`?demo=N`** (development only; `lib/dots/useDemo.ts`, makers in `lib/dots/demo.ts`) fills a page with N made-up things: the counts, and only a first page of rows. The eyebrow says "(sample)", sample rows are not links, and the makers are loaded behind a literal `process.env.NODE_ENV !== "production"` test so a production build has none of it. Checked at 0, 7 and 100,000.
+- **Empty is one `%` line and one link.** No picture of nothing, no row of zeros.
+- **`?demo=N`** (development only; `lib/dots/useDemo.ts`, makers in `lib/dots/demo.ts`) fills a page with N made-up things: the counts, and only a first page of rows. The label says "(sample)", sample rows are not links, and the makers are loaded behind a literal `process.env.NODE_ENV !== "production"` test so a production build has none of it. Checked at 0, 7 and 100,000.
 
 ## The pages
 
-Every page has the same shell: `<SiteHeader>` outside `<main>` (in a fragment), `.locus-wrap`, an eyebrow that starts with the page's `\command` (`.locus-eyebrow`), a heavy lowercase title ending in a period (`.locus-head`, or `.locus-hero` once), then hairlines. One signature picture a page, made from that page's real data; at most one `<Field>` canvas; every dot is also an ordinary link in a list on the same page.
+Every page has the same shell: `<SiteHeader>` outside `<main>` (in a fragment), `.locus-wrap`, a heavy lowercase title ending in a period (`.locus-head`, or `.locus-hero` once) with nothing over it (a page inside another has the link back up there), any count or date as a `%` line under it, then hairlines. One signature picture a page, made from that page's real data; at most one `<Field>` canvas; every dot is also an ordinary link in a list on the same page.
 
 - **The paper** (`/p/<slug>`): opens on the paper's map, its glyph drawn large; press a mark and the reader goes to it. Under the paper: what links here (counts, then the newest five of each as an `<ArcList>`), its versions as a `<DotTimeline>`, reports, discussion, what to read next. The reader's bar sticks under the site bar (`--reader-top`).
-- **/about**: the dot rose (the page's one live canvas), then seven numbered steps. `\compile`, `\design` and `\graphs` keep the editor's own demos; `\publish`, `\discover` and `\cite` are drawn with the kit on a sample paper; `\locus` is a still picture of a sample world, drawn once when it scrolls near.
-- **A profile** (`/u/<id>`): who they are beside "their year" (a dot timeline, a row a field) and four dot counts (papers, ideas, followers, upvotes); their world, small, slowly turning and public only (the one canvas: The Locus, below; a press opens `/locus?who=`); the calendar; "who they build on" as an arc list; then tabs on the filter row and hairline rows ten at a time.
+- **/about**: the dot rose (the page's one live canvas), then seven steps. `\compile`, `\design` and `\graphs` keep the editor's own demos; `\publish`, `\discover` and `\cite` are drawn with the kit on a sample paper; `\locus` is a still picture of a sample world, drawn once when it scrolls near.
+- **A profile** (`/u/<id>`): who they are beside "their year" (a dot timeline, a row a field) and four dot counts (papers, ideas, followers, upvotes); their world, small, swaying slowly and public only (the one canvas: The Locus, below; a press opens `/locus?who=`); the calendar; "who they build on" as an arc list; then tabs on the filter row and hairline rows ten at a time.
 - **`\locus`**: the world of what you write is the page, edge to edge under the bar (The Locus, below).
 - **The library** (`/library`): the shelf (`<DotShelf>`: the first 24 documents) beside the title, with three counts (drafts as rings); "where you left off"; then the filter row and one hairline row a document, 24 at a time. A status is words and a shape (`components/StatusMark.tsx`), in the text color.
 - **The dashboard** (`/dashboard`, `/dashboard/<slug>`): numbers on hairlines, each with a `<DotSpark>`; "what they did" as dot counts; the funnel as four rows of dots; the day chart in points with round axis ticks; papers fifty at a time. No bars.
@@ -281,66 +284,57 @@ Every page is on the system. (`/p/<slug>/source` is the raw .tex, not a page.)
 
 ## The Locus (`/locus`, `lib/locus/map/`, `lib/locus/`, `components/locus/`)
 
-`\locus` is a world of what you write. You are the core in the middle. Every subject you write about is a sculpture made of thousands of glowing dots, shaped like that subject, and your papers are the bright lights in it. Neon links run from you to all of them. It is a display you fly around, not an app: one canvas of points, 1px lines and tiny mono names on black, in both themes. No fills, gradients, blur, sprites or drawn shapes; no game, weather or scenery. If something in it isn't made of points, a hairline or a word, it doesn't belong.
+A locus is every point that fits a rule. `\locus` is that, for a person: you're the core in the middle, every subject you write about is one real curve, and **every paper draws one more line of it**. That sentence is the whole design. If something in it isn't you, a line, a paper or a word you asked for, it doesn't belong.
+
+Rejected before it: a levelled plant, a garden, a spring world, a dot world, field diagrams, and realistic sculptures (a brain, a chip, a tree). TASTE.md says why.
 
 ### From writing to a world
 
 Pure, seeded and without a fetch inside, so the tests run it as it is.
 
-- **Read** (`read.ts`, `sources.ts`): published papers (their LaTeX: title, abstract, keywords, section titles, defined and emphasised terms, cited titles, paragraph text with the math out, display equations kept as LaTeX, the author's own short macros written out), ideas (their text, and the paper they build on), and drafts. At most 600 to 3,000 words a paper (fewer, the more papers).
-- **Topics** (`topics.ts`): one- to three-word concepts by tf-idf, boosted where they stand (title and keywords ×4, section titles ×3, terms ×2.5), linked by where they meet, gathered by a seeded Louvain. They are what is *inside* a subject: the brain's nerves, the tree's limbs.
-- **Subjects** (`subjects.ts`): each paper stands in the subject its words and its field tag say most clearly, from the dictionary below. The more exact subject wins (psychometrics over psychology), an author's tag is believed, one word in passing says nothing. What the dictionary doesn't know is a subject of the writer's own, under its own name, with a sculpture from its field. At most 36.
-- **The world** (`world.ts`, `arrange.ts`): how big, how dense and where. Size is half how much is written against a lifetime's work, half against their own biggest subject. The world is seeded by the first thing they published, so it stays where it is as they write more; kept in memory by a hash of the writing, never in the database.
+- **Read** (`read.ts`, `sources.ts`): published papers (their LaTeX), ideas, and drafts. At most 600 to 3,000 words a paper (fewer, the more papers).
+- **Topics** (`topics.ts`): one- to three-word concepts by tf-idf, gathered by a seeded Louvain. They name a subject of someone's own.
+- **Subjects** (`subjects.ts`, `dictionary.ts`): each paper stands in the subject its words and its field tag say most clearly. The more exact subject wins, an author's tag is believed, one word in passing says nothing. What the dictionary doesn't know is a subject of the writer's own, under its own name. At most 36.
+- **Growth** (`growth.ts`): a paper is a line, up to 24; an idea counts half toward size; a draft counts for nothing. Size is 1 at one paper and 2.5 at thirty, on a log scale, and depends on nothing else: two subjects with as many papers are as big. Nothing published in it yet: one line, every other dot, 60% strong.
+- **The world** (`world.ts`, `arrange.ts`): where they stand. Seeded by the first thing published, kept in memory, never in the database.
 
-### The sculptures (`sculptures.ts`; all of them at `/dev/sculptures` in development)
+### The curves (`curves.ts`; all of them at `/dev/curves` in development)
 
-Thirty-one, all original geometry made in code. Each is a real 3D model (surfaces, tubes, beads, mist) sampled into points by area, with a sparse scatter inside for body, every point jittered and lit by a soft key light from the upper left. A solid hides what's behind it, so a brain is a mass from every side, not a cloud. **It has to look like what it is from three sides, or it's rebuilt.**
+Thirty-five, no two subjects alike, plus an equation from someone's own papers when mathematics has one to plot. Each is a rule with one number that changes from line to line: its size (nested: the rose, the cardioid, Cassini's ovals), its turn (fanned: orbits, supply and demand, d-orbitals) or its phase (wound: helices, spirals, a torus). None is a picture of its subject. Each is something its subject really uses: item response curves for psychometrics, predator and prey cycles for ecology, dipole field lines for the earth, a wave packet for linguistics.
 
-| It stands as | Subjects |
-|---|---|
-| a brain over its nerve tree | psychometrics, neuroscience, psychology |
-| a bell surface · points round a regression line | probability · statistics |
-| a net of nodes · a chip on its board | machine learning, networks · computer science |
-| a spiral of primes · a klein bottle · a torus · a 3D surface · the rose r = cos 5θ | number theory · topology · geometry · calculus · mathematics |
-| *their own equation* | any mathematics subject with one that can be plotted (`equation.ts`, through the graphs tab's reader), written in KaTeX under its name |
-| an atom · a spiral galaxy · two waves meeting · a molecule | physics · astronomy · waves and optics · chemistry |
-| a double helix · a branching tree · a heart | genetics, biology · evolution, ecology · medicine |
-| candlesticks · supply and demand crossing | finance · economics |
-| a column · a labyrinth · a truth tree · a pair of scales | philosophy · ethics · logic · law and politics |
-| a speech wave · an open book · a ring of sound · an hourglass | linguistics · education, literature · music, art · history |
-| a gear · a globe | engineering · earth and climate |
-| a dense sphere | anything else |
+- Dots stand evenly along a line, the same distance apart on every curve, so a line reads as a dotted line. All 24 lines are 700 to 4,000 dots.
+- Every curve is fitted to the same ball, so no subject looks bigger because of its shape.
+- The order of the lines is fixed: the outermost first, then halving the gaps, so any number of them is spread out and **a line once drawn never moves**.
 
-**To add a subject**: one line in `SUBJECTS` (its name, field, sculpture and words; the more exact one first). **To add a sculpture**: a function in `SCULPTURES` and how far it reaches in `REACH`; look at it on `/dev/sculptures`; `npm run test:map` holds it to its reach, its depth and its density.
+**To add a subject**: one line in `SUBJECTS` (`dictionary.ts`). **To add a curve**: one entry in `CURVES`, with its rule in LaTeX. Look at it at 1, 3 and 24 papers on `/dev/curves`: it has to be handsome at one. `npm run test:map` holds it to its spacing, its budget and its ball.
 
 ### What it looks like
 
-- **Color**: a subject is its field's hue opened into a family: five neon steps from about 100° to one side of it to 100° to the other, each as saturated as the screen can show (`familyOf`, `lib/locus/worldGl.ts`). Someone's own field colors win.
-- **Points** cover some of what's behind them, so a crowd keeps its color instead of burning white. Links and nodes are light alone, and add up.
-- **Papers** sit in or on their sculpture: a small white-hot ball, bigger the longer the paper, with a wider glow the more it's been upvoted, and a faint thread to any other subject it touches. An idea is a smaller one going round the paper it builds on. A draft is dim with a ring round it, and only its writer ever sees it.
-- **The core** is a small dense ball in the colors of what they write, with their name in the one solid tag. **Links** run from it to each subject and on to each of its papers, curved, in the subject's colors; when the world is left alone a faint pulse runs along them.
-- **Names** (`tags.ts`): mono capitals in a 1px white box, the count beside them, on a 1px leader line. Far off, only subjects; close to one, its papers and its parts. Never one on another: each frame the most important is placed first, on the side where it covers least, and one with no room isn't shown.
-- **It floats**: sculptures drift, turn a little and breathe. Slow enough that you'd have to watch for it.
+- **Dots** are flat discs with a hard round edge, 2px near and 1px far (up to 3px on a curve seen big), full strength near and 55% far. Normal blending: two that overlap look like two. Nothing glows. Behind it is black, and nothing.
+- **One color a curve**: its field's. Someone's own field colors win.
+- **Papers** are white nodes, 4 to 5px, each on the line it drew. An idea is a smaller one by the paper it builds on. A draft is dim with a ring, and only its writer sees it.
+- **The core** is 300 white dots on a small sphere, the name under it.
+- **It's set out** on a ring round the core, or two past ten subjects: the biggest nearest, linked ones side by side, as wide for its height as the frame. From where you first see it nothing covers anything.
+
+### Clean until asked (`ShowMenu.tsx`, `lib/locus/shown.ts`)
+
+The curves, the papers and your name. That's the screen. One word in the corner, `\show`, has a box each for **labels, links, stats, arrangements**, then `\home` and `\share`; `h` turns them all on or off; the browser remembers. When a panel comes, the world is framed again clear of it.
+
+- **Point at a subject**: its name, how many papers, and its rule in KaTeX; the rest drop to a third. **Point at a paper**: its title and date, and its own line turns white. Press it: a hairline card with its abstract and `\open`.
+- **Names** (`tags.ts`): small mono words in a 1px box on a 1px line, never one on another.
+- **Growing**: lines that weren't there last time are drawn on, like a pen, in 1.6 seconds, and say `% mathematics: 2 more lines`. The first visit draws everything.
 
 ### Moving through it (`World.tsx`, `lib/locus/view.ts`)
 
-Three arrangements, and every point travels between them: `\constellation` (the core in the middle, linked subjects near each other; from where you first see it nothing covers anything), `\timeline` (each subject over the years its papers were written, the years in solid tags), `\shelves` (a wall of 1px boxes, each as big as what's in it). A 2d / 3d switch and a links switch. That is the whole panel; don't add to it.
-
-Drag orbits (2d: pans), scroll zooms to the pointer, right or shift drag pans, double-click flies, `\home` (or 0) resets; arrows turn, shift and arrows pan, + and − zoom. One finger orbits, two pinch and pan, a double tap flies. Left alone 10 seconds it drifts; any input stops that. You can't leave it behind. The first visit flies in from far off, 4 seconds, once. Reduced motion: no drift, float, pulse or fly-in, and the view jumps.
-
-Pointing at a paper names it with its date; pressing it slides in a hairline card (its abstract typeset, `\open`, `\fly there`). Bottom left, the subjects with their dots and counts, each flying there. Bottom right, when it was written as a `<DotSpark>`, `\home` and `\share`. Under it all, everything in it as plain links.
-
-**Growing.** Every paper adds points to its sculpture, and nothing that was there jumps. A subject that wasn't there last time comes in out of the dust, `% new: neuroscience`. Empty: the dim core, the dust, and `% nothing written yet. \write your first paper.`
-
-**Pace** (`scene.ts`, `worldGl.ts`): one WebGL canvas, points shared out by how much of the picture each sculpture fills, so far ones are thinner and near ones fill in. At most 500k points, 150k on a phone, fewer still when frames run long. Sculptures are made a few milliseconds at a time, the biggest first. It stops when it's off screen.
+Drag orbits (2d: pans), scroll zooms to the pointer, right or shift drag pans, double-click flies, `\home` (or 0) resets; arrows turn, shift and arrows pan, + and − zoom. One finger orbits, two pinch and pan, a double tap flies. Left alone 10 seconds it sways a little; any input stops that. Reduced motion: no sway, no drawing on, and the view jumps. `\timeline` puts each subject over the years its papers were written; `\shelves` is a wall of 1px boxes, each as big as what's in it.
 
 ### Where it shows
 
 - `/locus`: yours, drafts and all. `/locus?who=<id>`: anyone's as everyone sees it, your own too. `?at=paper:<id>` goes to that paper.
-- Signed out: a sample from the newest public papers (without anyone who turned off "show you on discover"), and `\signin to see yours.`
-- A profile: small, turning slowly, taking no input; the whole of it is a link to `/locus?who=`. A name that could only lie across something else is left out.
+- Signed out: a sample from the newest public papers (without anyone who turned off "show you on discover"), and `\signin` for yours.
+- A profile: small, swaying slowly, taking no input; the whole of it is a link to `/locus?who=`. A name that could only lie across something else is left out.
 - `\share`: a 1600×1600 picture, from what's public. `/about`: a still of a made-up writer's.
-- In development, `?demo=psychometrics`, `mixed` (every subject in the dictionary), `0`, `1`, `200`: made up in memory, never saved.
+- In development, `?demo=psychometrics`, `mixed` (every subject in the dictionary), `sample` (/about's), `0`, `1`, `200`: made up in memory, never saved.
 
 ### Privacy, the rule
 
@@ -363,7 +357,7 @@ Fewer words. One empty-state line per section, six words at most ("% none yet", 
 An ink stamp on a document: the problem status, the referee verdict, and the problem tag in the feed. Uppercase IBM Plex Mono at 10.5–11px with wide letter-spacing (0.2–0.26em), a 1–2px border in the status color, rotated 1–2°. Status colors are the `hue-*` tokens (deeper by day, through `hueVar()`): green for proved or accept, yellow for open or minor revision, orange for major revision, red for refuted or reject. The word always says the status, so the color never has to. On `/problems` the stamp carries no hue: an outline when open, filled when settled (a status is a shape and a word, not a color).
 
 ### Print Mastheads
-Where a page is set as a printed journal (the gazette's section rules and dateline, a journal's masthead, a theorem card's header), labels are uppercase IBM Plex Mono at 11–12px, letter-spaced 0.18–0.3em, in `muted` or `faint`, often between hairline rules. The gazette and a journal's own page no longer use one: their masthead is the eyebrow and the heavy title, like every page. A theorem card still does.
+Where a page is set as a printed journal (the gazette's section rules and dateline, a journal's masthead, a theorem card's header), labels are uppercase IBM Plex Mono at 11–12px, letter-spaced 0.18–0.3em, in `muted` or `faint`, often between hairline rules. The gazette and a journal's own page no longer use one: they have the heavy title, like every page. A theorem card still does.
 
 ### The Locus (signature)
 The world of what someone writes: its own section, The Locus, above.
@@ -380,7 +374,7 @@ The locus mark is the rose curve **r = cos 5θ**: five petals drawn as one close
 **The Loader** (`components/Rose.tsx`, `.locus-rose` in globals.css). Every loading state is the mark drawing itself: the same path with `pathLength="1"`, `stroke-dashoffset` 1 → 0 (it draws, petal to petal) then 0 → −1 (it erases from the start, the tail chasing), 1.2s each way, ease-in-out, looping. A dot rides the moving end on the same path (`offset-path`), like a pen tracing a polar plot. `currentColor`, so it works in day, night and inside a filled button. It shows only after 300ms, so a quick load never flashes; with reduced motion it's the still mark, slowly pulsing. `role="status"`, "loading" (or silent when words beside it say what's happening).
 - **page** (48px, centered): a page or section loading. With words, it's `<Waiting>`: the rose over a `%` line ("% fetching the lists…").
 - **Nothing jumps.** While a page streams, its empty fallback is a screen tall, so the footer waits below the fold. A part that loads after the page keeps the box it will have (the profile's world; a 3D graph). Words that arrive late on a phone take a line reserved for them (a paper's number and page count). The editor stays invisible until Monaco's text has settled.
-- **States, everywhere.** Loading is the rose (`<Waiting>` with a `%` line). Empty is one lowercase `%` line and at most one arrow link. A read that failed is `<LoadError>`: one `%` line on a hairline in the error color, and `\retry →` (never a box). A page that broke while drawing is `app/error.tsx`: the bar stays, "something broke.", `\retry →`.
+- **States, everywhere.** Loading is the rose (`<Waiting>` with a `%` line). Empty is one lowercase `%` line and at most one link. A read that failed is `<LoadError>`: one `%` line on a hairline in the error color, and `\retry` (never a box). A page that broke while drawing is `app/error.tsx`: the bar stays, "something broke.", `\retry`.
 - **inline** (16px, on the baseline): a pending button (the rose stands in for the old "…": the rose, then "publishing"), a count not read yet, beside progress that says something ("downloading TeX 8.2 / 53.0 MB"; the words stay).
 - A busy control keeps its full color (`.locus-control:disabled:has(.locus-rose)`): it's working, not unavailable. No skeletons, no spinning, no other loader.
 
@@ -460,14 +454,15 @@ A bare 1px `rule` box, transparent, `paper` text at 16px, `muted` placeholder, 1
 ## Do's and Don'ts
 
 ### Do:
-- build a page from an eyebrow, a headline, one short paragraph and hairlines;
+- build a page from a headline, one short paragraph and hairlines;
 - use field color only as dots, the meta line, and one gradient word a page;
 - draw every chart and illustration with the dot kit, inside a `<DotFrame>`;
 - keep everything in the cloud reachable as an ordinary link too;
-- keep copy to one line: an empty state is one `% comment` and one arrow link;
+- keep copy to one line: an empty state is one `% comment` and one link;
 - check both themes; they are the same system and both ship.
 
 ### Don't:
+- no arrows, no " · ", no label over a heading, no fade-in on scroll, no colored left border (`npm run taste` looks for them);
 - no cards, no shadows, no rounded corners (dots and avatars are round; nothing else is), no gradients behind content, no icons in circles;
 - no bar charts, area fills or chart-library defaults;
 - no second WebGL canvas on a page, and no second point engine;
