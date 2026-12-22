@@ -1,14 +1,15 @@
 // The names in a world: tiny mono capitals in a 1px white box, at the end of a 1px line from what they name. They never
 // lie on each other: each frame the most important is set down first, on whichever side of its thing has room, and one
-// with no room anywhere isn't shown. A tag keeps the side it's on while it can, and slides when it can't.
+// with no room anywhere isn't shown. A tag keeps the side it's on while it can, and slides to another when it can't, if
+// nothing's in the way (else it's there at once).
 //
 // namer: which names a view of the world has (far off, only the sculptures'; close to, their papers' too). tagger: where
 // each goes, drawn. The live world and a still of it use the same two.
-import { dayOf } from "@/lib/locus/map/dates";
-import { clamp, mix } from "@/lib/locus/map/sculpt";
-import type { Arrangement } from "@/lib/locus/map/world";
-import type { Scene } from "@/lib/locus/scene";
-import { texToPlain } from "@/lib/tex/plain";
+import { dayOf } from "../../lib/locus/map/dates.ts"; // (by their paths: the tests read this file as it is)
+import { clamp, mix } from "../../lib/locus/map/sculpt.ts";
+import type { Arrangement } from "../../lib/locus/map/world.ts";
+import type { Scene } from "../../lib/locus/scene.ts";
+import { texToPlain } from "../../lib/tex/plain.ts";
 
 export type Tag = {
   id: string;
@@ -20,7 +21,8 @@ export type Tag = {
   rank: number; // the lowest is placed first
   look: "box" | "solid" | "bare"; // white on black in a box; black on white; grey on black, no line round it
   must?: boolean; // shown even where there's no room (what's pointed at)
-  under?: boolean; // it hangs below (you, a year)
+  hang?: [w: number, h: number]; // what's written under its box (an equation): room is kept for it too, or it goes without
+  under?: "always" | "first"; // it hangs below (a year); first: or stands above, where there's no room below (you)
   alpha?: number;
 };
 export type Box = [x0: number, y0: number, x1: number, y1: number];
@@ -34,11 +36,14 @@ const cut = (s: string, n: number) => (s.length > n ? `${s.slice(0, Math.max(1, 
 const overlap = (a: Box, b: Box, by = 3) => a[0] < b[2] + by && a[2] > b[0] - by && a[1] < b[3] + by && a[3] > b[1] - by;
 
 export function tagger(face: string) {
-  const was = new Map<string, { way: number; dx: number; dy: number; alpha: number; tag: Tag; text: string; note: string; wide: number }>();
+  type Kept = { way: number; dx: number; dy: number; alpha: number; tag: Tag; text: string; note: string; wide: number; hang?: [number, number] };
+  const was = new Map<string, Kept>();
   const widths = new Map<string, number>();
   let shown = new Map<string, Box>();
+  let hung = new Map<string, [number, number]>();
   return {
-    boxOf: (id: string) => shown.get(id) ?? null,
+    all: () => [...shown], // every name showing, and all the room it takes
+    hangOf: (id: string) => hung.get(id) ?? null, // where what hangs under a name goes (its corner), if there's room for it
     // pen: drawn in px. px: how tall the letters are. dt: seconds since the last time (Infinity: no easing).
     draw(pen: CanvasRenderingContext2D, tags: Tag[], { w, h, px, dt, out = [], rounds = [] }: { w: number; h: number; px: number; dt: number; out?: Box[]; rounds?: Round[] }) {
       pen.font = `500 ${px}px ${face}, ui-monospace, monospace`;
@@ -53,9 +58,21 @@ export function tagger(face: string) {
         return widths.get(key)!;
       };
       const [padX, tall] = [px * 0.62, px * 1.75];
-      const taken: Box[] = [...out];
+      const taken: Box[] = [...out]; // where they're going, and where they are on the way
       const now = new Set<string>();
+      const placed = new Set<string>();
       shown = new Map();
+      hung = new Map();
+      // what hangs under a name starts where it starts, or ends where it ends if it's on its thing's left; and it keeps to
+      // the frame
+      const hangAt = (tag: Tag, way: number, x: number, wide: number, across: number) => clamp(!tag.under && WAYS[way][0] < 0 ? x + wide - across : x, 4, Math.max(4, w - 4 - across));
+      // all the room a name takes, set down there: its box and what hangs under it
+      const roomOf = (tag: Tag, way: number, dx: number, dy: number, wide: number, hang?: [number, number]): Box => {
+        const [x, y] = [tag.x + dx, tag.y + dy];
+        if (!hang) return [x, y, x + wide, y + tall];
+        const from = hangAt(tag, way, x, wide, hang[0]);
+        return [Math.min(x, from), y, Math.max(x + wide, from + hang[0]), y + tall + 3 + hang[1]];
+      };
       const near = (dt === Infinity ? 1 : 1 - Math.exp(-dt * 11)) || 0;
       for (const tag of [...tags].sort((a, b) => a.rank - b.rank)) {
         let text = tag.look === "bare" ? tag.text : tag.text.toUpperCase();
@@ -68,55 +85,74 @@ export function tagger(face: string) {
         const had = was.get(tag.id);
         const [side, above, below] = reachOf(tag.r);
         const off = (way: number): [number, number] => {
-          if (tag.under) return [-wide / 2, below + px * 0.9];
+          if (tag.under) return [-wide / 2, way ? -above - px * 0.9 - tall : below + px * 0.9];
           const [a, b] = WAYS[way];
           // from its edge, out along the way, then level to the box
           const [ex, ey] = [a * (side * 0.92 + px * 1.5), b * ((b < 0 ? above : below) * 0.92 + px * 1.5)];
           return [a > 0 ? ex + px * 0.9 : ex - px * 0.9 - wide, ey - tall / 2];
         };
-        const boxAt = ([dx, dy]: [number, number]): Box => [tag.x + dx, tag.y + dy, tag.x + dx + wide, tag.y + dy + tall];
-        const free = (b: Box) => b[0] > 4 && b[1] > 4 && b[2] < w - 4 && b[3] < h - 4 && !taken.some((t) => overlap(b, t));
-        // of the sides with room, the one where it covers least of anything; the one it's on, unless another is clearly better
-        let way = -1;
-        let least = Infinity;
-        for (let k = 0; k < (tag.under ? 1 : WAYS.length); k++) {
-          const b = boxAt(off(k));
-          if (!free(b)) continue;
-          let cost = k * 0.06 - (had && had.alpha > 0.05 && had.way === k ? 0.5 : 0);
-          for (const o of rounds) {
-            const [rx, up, down] = reachOf(o.r);
-            if (o.never && o.id !== tag.id && b[0] < o.x + rx && b[2] > o.x - rx && b[1] < o.y + down && b[3] > o.y - up) cost = Infinity;
-            for (let j = 0; j <= 4; j++) {
-              const [px_, py_] = [mix(b[0], b[2], j / 4), (b[1] + b[3]) / 2];
-              if (((px_ - o.x) / rx) ** 2 + ((py_ - o.y) / (py_ < o.y ? up : down)) ** 2 < 1) cost += o.id === tag.id ? 0.12 : 0.24;
+        // (one that must show is moved back into the frame, if it runs out of it)
+        const held = (k: number, hang?: [number, number]): [number, number] => {
+          const [dx, dy] = off(k);
+          if (!tag.must) return [dx, dy];
+          const b = roomOf(tag, k, dx, dy, wide, hang);
+          return [dx + clamp(b[0], 4, Math.max(4, w - 4 - (b[2] - b[0]))) - b[0], dy + clamp(b[1], 4, Math.max(4, h - 4 - (b[3] - b[1]))) - b[1]];
+        };
+        const inside = (b: Box) => b[0] >= 4 && b[1] >= 4 && b[2] <= w - 4 && b[3] <= h - 4;
+        // of the sides with room, the one where it covers least of anything; the one it's on, unless another is clearly
+        // better (and one that must show takes the best there is, room or not)
+        const best = (hang?: [number, number]) => {
+          let [way, least, over] = [-1, Infinity, 0]; // (over: how much of it lies on other things)
+          for (let k = 0; k < (tag.under ? (tag.under === "first" ? 2 : 1) : WAYS.length); k++) {
+            const [from, at] = [off(k), held(k, hang)];
+            const b = roomOf(tag, k, at[0], at[1], wide, hang);
+            const room = inside(b) && !taken.some((t) => overlap(b, t));
+            if (!room && !tag.must) continue;
+            let cost = k * 0.06 - (had && had.alpha > 0.05 && had.way === k ? 0.5 : 0) + (room ? 0 : 6) + (Math.abs(at[0] - from[0]) + Math.abs(at[1] - from[1])) / 60;
+            let on = 0;
+            for (const o of rounds) {
+              const [rx, up, down] = reachOf(o.r);
+              if (o.never && o.id !== tag.id && b[0] < o.x + rx && b[2] > o.x - rx && b[1] < o.y + down && b[3] > o.y - up) cost += tag.must ? 2 : Infinity;
+              for (let j = 0; j <= 4; j++) {
+                const [px_, py_] = [mix(b[0], b[2], j / 4), (b[1] + b[3]) / 2];
+                if (((px_ - o.x) / rx) ** 2 + ((py_ - o.y) / (py_ < o.y ? up : down)) ** 2 >= 1) continue;
+                cost += o.id === tag.id ? 0.12 : 0.24;
+                if (o.id !== tag.id) on++;
+              }
             }
+            if (cost < least) [way, least, over] = [k, cost, on];
           }
-          if (cost < least) [way, least] = [k, cost];
-        }
-        // (one that must show has no side with room: the side it runs out of the frame on least, moved back into it)
-        if (way < 0 && tag.must)
-          for (let k = 0; k < WAYS.length; k++) {
-            const b = boxAt(off(k));
-            const by = Math.max(0, 4 - b[0], b[2] - w + 4) + Math.max(0, 4 - b[1], b[3] - h + 4) + (had?.way === k ? -8 : 0);
-            if (by < least) [way, least] = [k, by];
-          }
+          return { way, least, over, hang };
+        };
+        // (what hangs under it comes too where there's room for both, clear of everything else)
+        const both = tag.hang ? best(tag.hang) : null;
+        const { way, hang } = both && both.way >= 0 && both.least < 6 && both.over <= (had?.hang ? 2 : 0) ? both : best();
         const seen = way >= 0;
-        let [dx, dy] = seen ? off(way) : had ? [had.dx, had.dy] : [0, 0];
-        if (tag.must) [dx, dy] = [clamp(dx, 4 - tag.x, w - 4 - wide - tag.x), clamp(dy, 4 - tag.y, h - 4 - tall - tag.y)];
+        const [dx, dy] = seen ? held(way, hang) : had ? [had.dx, had.dy] : [0, 0];
         if (!seen && !had) continue;
-        const it = had ?? { way, dx, dy, alpha: 0, tag, text, note, wide };
+        const it: Kept = had ?? { way, dx, dy, alpha: 0, tag, text, note, wide };
         const jump = !had || had.alpha < 0.05;
         it.way = seen ? way : it.way;
         it.dx = jump ? dx : it.dx + (dx - it.dx) * near;
         it.dy = jump ? dy : it.dy + (dy - it.dy) * near;
         it.alpha += ((seen ? (tag.alpha ?? 1) : 0) - it.alpha) * near;
-        Object.assign(it, { tag, text, note, wide });
+        Object.assign(it, { tag, text, note, wide, hang: seen ? hang : undefined });
         was.set(tag.id, it);
         now.add(tag.id);
-        if (seen) taken.push(boxAt([dx, dy]));
+        if (!seen) continue;
+        if (taken.some((t) => overlap(roomOf(tag, way, it.dx, it.dy, wide, hang), t, 2))) [it.dx, it.dy] = [dx, dy];
+        taken.push(roomOf(tag, way, dx, dy, wide, hang), roomOf(tag, way, it.dx, it.dy, wide, hang));
+        placed.add(tag.id);
       }
       for (const [id, it] of was) {
         if (!now.has(id)) it.alpha -= it.alpha * near;
+        // (one on its way out makes room at once for one that's come where it was, or another going the same way)
+        if (!placed.has(id)) {
+          it.hang = undefined;
+          const b = roomOf(it.tag, it.way, it.dx, it.dy, it.wide);
+          if (taken.some((t) => overlap(b, t, 2))) it.alpha = 0;
+          else taken.push(b);
+        }
         if (it.alpha < 0.02) {
           if (!now.has(id)) was.delete(id);
           continue;
@@ -124,7 +160,10 @@ export function tagger(face: string) {
         const { tag, text, note, wide } = it;
         const [x, y] = [Math.round(tag.x + it.dx) + 0.5, Math.round(tag.y + it.dy) + 0.5];
         const [bw, bh] = [Math.round(wide), Math.round(tall)];
-        if (it.alpha > 0.5) shown.set(id, [x, y, x + bw, y + bh]);
+        if (it.alpha > 0.5) {
+          shown.set(id, roomOf(tag, it.way, x - tag.x, y - tag.y, bw, it.hang));
+          if (it.hang) hung.set(id, [hangAt(tag, it.way, x, bw, it.hang[0]), y + bh + 3]);
+        }
         pen.globalAlpha = it.alpha;
         if (!tag.under) {
           // its line: from its thing's edge, out, and level into the box
@@ -178,6 +217,7 @@ export type Naming = {
   thing?: number; // the paper pointed at
   open?: number; // the paper whose card is open
   fresh?: Set<number>; // subjects that weren't there last time: said to be new
+  hang?: Map<number, [w: number, h: number]>; // what's written under a subject's name (its equation), as big as that is
 };
 const plural = (n: number, one: string) => `${n} ${one}${n === 1 ? "" : "s"}`;
 
@@ -199,18 +239,18 @@ export function namer(scene: Scene, name: string, face: string) {
       const you = scene.core();
       return [{ id: "you", x: you.x / dpr, y: you.y / dpr, r: you.px / dpr, never: true }, ...subjects.map((_, i) => ({ s: scene.subject(i), i })).filter(({ s }) => inView(s)).map(({ s, i }) => ({ id: `s${i}`, x: s.x / dpr, y: s.y / dpr, r: reach(i, s.px / dpr) }))];
     },
-    tags({ w, h, dpr, px, to, go, shown = 1, few = false, lit = -1, thing = -1, open = -1, fresh }: Naming): Tag[] {
+    tags({ w, h, dpr, px, to, go, shown = 1, few = false, lit = -1, thing = -1, open = -1, fresh, hang }: Naming): Tag[] {
       const tags: Tag[] = [];
       const you = scene.core();
-      if (inView(you) && you.px / dpr > 3 && shown > 0.02) tags.push({ id: "you", text: name, x: you.x / dpr, y: you.y / dpr, r: (you.px / dpr) * 1.15, rank: 0.5, look: "solid", under: true, alpha: shown });
+      if (inView(you) && you.px / dpr > 3 && shown > 0.02) tags.push({ id: "you", text: name, x: you.x / dpr, y: you.y / dpr, r: (you.px / dpr) * 1.15, rank: 0.5, look: "solid", under: "first", alpha: shown });
       subjects.forEach((of, i) => {
         const s = scene.subject(i);
-        if (!inView(s) || !scene.made(i) || (to === "shelves" && go > 0.7)) return;
+        if (!inView(s) || !scene.here(i) || (to === "shelves" && go > 0.7)) return;
         const [x, y, r] = [s.x / dpr, s.y / dpr, s.px / dpr];
         const [isLit, isNew] = [lit === i, !!fresh?.has(i)];
         if (r < (few && i > 9 ? 40 : 7) && !isLit && !isNew) return;
         const near = r / Math.min(h, w * 1.2); // (how much of the frame it fills)
-        tags.push({ id: `s${i}`, text: isNew ? `% new: ${of.name}` : of.name, note: isNew ? undefined : counted[i], x, y, r: reach(i, Math.min(r, Math.max(w, h) * 0.4)), rank: isLit ? 0 : 1 + i * 0.01 + (r < 40 ? 1 : 0), look: isNew || isLit ? "solid" : "box", must: isLit || isNew, alpha: shown });
+        tags.push({ id: `s${i}`, text: isNew ? `% new: ${of.name}` : of.name, note: isNew ? undefined : counted[i], x, y, r: reach(i, Math.min(r, Math.max(w, h) * 0.4)), rank: isLit ? 0 : 1 + i * 0.01 + (r < 40 ? 1 : 0), look: isNew || isLit ? "solid" : "box", must: isLit || (isNew && fresh!.size < 4), hang: r > 84 ? hang?.get(i) : undefined, alpha: shown });
         // close to: its papers' names (below), and what's in it, at the ends of its nerves
         reading[i] = go === 1 && (near > (reading[i] ? 0.37 : 0.4) || (r * 1.77) / Math.sqrt(Math.max(1, of.papers + of.drafts)) > (reading[i] ? 300 : 340));
         if (near > 0.46 && go === 1) scene.tips(i).forEach((tip, k) => inView(tip) && tags.push({ id: `p${i}.${k}`, text: of.parts[k], x: tip.x / dpr, y: tip.y / dpr, r: 2, rank: 6 + k * 0.01, look: "bare" }));
@@ -219,7 +259,7 @@ export function namer(scene: Scene, name: string, face: string) {
       if (to === "timeline" && go > 0.6)
         world.ticks.forEach((tick, k) => {
           const p = scene.place([tick.x, world.axis.y, 0]);
-          if (inView(p)) tags.push({ id: `y${k}`, text: tick.text, x: p.x / dpr, y: p.y / dpr, r: 0, rank: 0.8, look: "solid", under: true, alpha: shown });
+          if (inView(p)) tags.push({ id: `y${k}`, text: tick.text, x: p.x / dpr, y: p.y / dpr, r: 0, rank: 0.8, look: "solid", under: "always", alpha: shown });
         });
       // the papers: of whatever you're near enough to, and the one you point at
       const read: { i: number; x: number; y: number; r: number; z: number }[] = [];
@@ -230,11 +270,12 @@ export function namer(scene: Scene, name: string, face: string) {
         const p = scene.thing(i);
         const [x, y] = [p.x / dpr, p.y / dpr];
         if (!inView(p) || x < 0 || y < 0 || x > w || y > h) return;
-        if (must) tags.push({ id: `t${i}`, text: titles[i], note: days[i], x, y, r: Math.max(4, p.px / dpr), rank: 0.1, look: "solid", must: true });
+        // (in a small frame its card says the rest)
+        if (must) tags.push({ id: `t${i}`, text: few ? cut(titles[i], 24) : titles[i], note: few ? undefined : days[i], x, y, r: Math.max(4, p.px / dpr), rank: 0.1, look: "solid", must: true });
         else if (shelved) {
           // (in its box, under its own light, as much of it as its place there is wide)
           const letters = Math.floor((p.room / dpr - 6) / (px * 0.66));
-          if (letters >= 12) tags.push({ id: `t${i}`, text: cut(titles[i], letters), x, y, r: p.px / dpr, rank: 3, look: "bare", under: true, alpha: shown });
+          if (letters >= 12) tags.push({ id: `t${i}`, text: cut(titles[i], letters), x, y, r: p.px / dpr, rank: 3, look: "bare", under: "always", alpha: shown });
         }
         else read.push({ i, x, y, r: p.px / dpr, z: p.z });
       });

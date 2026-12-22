@@ -265,7 +265,7 @@ export default function LocusPage() {
           )}
 
           {/* whose it is */}
-          <div data-over="" className="locus-over pointer-events-none absolute left-4 top-3 max-w-[calc(100%-2rem)] font-mono text-[12px] sm:left-6 sm:top-5 sm:max-w-[450px]">
+          <div data-over="" className={`locus-over pointer-events-none absolute left-4 top-3 max-w-[calc(100%-2rem)] font-mono text-[12px] sm:left-6 sm:top-5 ${arrangement === "shelves" ? "sm:max-w-[232px]" : "sm:max-w-[450px]"}`}>
             <h1 className="text-[13px] text-paper">{whose || "\\locus"}</h1>
             {loaded?.sample && (
               <p className="mt-1 text-muted">
@@ -284,7 +284,7 @@ export default function LocusPage() {
           {world && !empty && (
             <>
               {/* the panel: how it's laid out */}
-              <div data-over="" role="group" aria-label="how it's laid out" className="absolute left-4 right-4 top-14 locus-over flex items-center gap-x-2 font-mono text-[10px] text-muted min-[370px]:gap-x-3 min-[370px]:text-[11.5px] sm:left-auto sm:right-5 sm:top-5 sm:block sm:w-[148px] sm:border sm:border-rule sm:bg-black/80 sm:px-3 sm:py-1.5">
+              <div data-over="" role="group" aria-label="how it's laid out" className="absolute left-2 right-2 top-14 flex items-center gap-x-2 bg-black/80 px-2 font-mono text-[10px] text-muted min-[370px]:gap-x-3 min-[370px]:text-[11.5px] sm:left-auto sm:right-5 sm:top-5 sm:block sm:w-[148px] sm:border sm:border-rule sm:px-3 sm:py-1.5">
                 {ARRANGEMENTS.map((a) => (
                   <button key={a} type="button" aria-pressed={arrangement === a} onClick={() => setArrangement(a)} className={`${row} sm:w-full sm:justify-between ${arrangement === a ? "text-paper max-sm:underline max-sm:underline-offset-4" : ""}`}>
                     \{a}
@@ -302,7 +302,7 @@ export default function LocusPage() {
               </div>
 
               {/* what's in it: a line flies there */}
-              <nav data-over="" aria-labelledby="subjects" className="absolute bottom-3 left-4 font-mono text-[11px] text-muted locus-over max-sm:right-4 sm:w-[252px] sm:bg-black/80 sm:p-2">
+              <nav data-over="" aria-labelledby="subjects" className={`absolute bottom-3 left-2 bg-black/80 px-2 font-mono text-[11px] text-muted sm:left-4 sm:w-[252px] sm:p-2 ${listed ? "max-sm:right-2" : ""}`}>
                 <h2 id="subjects" className="sm:flex sm:justify-between sm:border-b sm:border-rule sm:pb-1">
                   <button type="button" onClick={() => setListed(!listed)} aria-expanded={listed} className={`${row} gap-2 text-soft sm:hidden`}>
                     {plural(world.counts.subjects, "subject")} <span aria-hidden="true">{listed ? "▾" : "▴"}</span>
@@ -310,7 +310,7 @@ export default function LocusPage() {
                   <span className="max-sm:hidden">{plural(world.counts.subjects, "subject")}</span>
                   <span className="max-sm:hidden">papers · words</span>
                 </h2>
-                <ol className={`overflow-y-auto overscroll-contain sm:max-h-[36vh] ${listed ? "max-sm:max-h-[44vh] max-sm:border-t max-sm:border-rule max-sm:bg-black/90 max-sm:pb-1" : "max-sm:hidden"}`}>
+                <ol className={`overflow-y-auto overscroll-contain sm:max-h-[36vh] ${listed ? "max-sm:max-h-[44vh] max-sm:border-t max-sm:border-rule max-sm:pb-1" : "max-sm:hidden"}`}>
                   {world.subjects.map((s, i) => (
                     <li key={s.key}>
                       <button
@@ -334,14 +334,14 @@ export default function LocusPage() {
               </nav>
 
               {/* when it was written; home; a picture of it */}
-              <div data-over="" className={`absolute bottom-3 right-4 flex flex-col items-end font-mono text-[12px] locus-over sm:right-3 sm:bg-black/80 sm:p-2 ${listed ? "max-sm:hidden" : ""}`}>
+              <div data-over="" className={`absolute bottom-3 right-2 flex flex-col items-end bg-black/80 px-2 font-mono text-[12px] sm:right-3 sm:p-2 ${listed ? "max-sm:hidden" : ""}`}>
                 {spark && (
                   <div className="flex flex-col items-end max-sm:hidden">
                     <DotSpark values={spark.bins} label={`when it was written: ${totals}, ${spark.years}`} width={148} height={26} />
                     <p className="mt-0.5 text-[10.5px] text-muted">{spark.years}</p>
                   </div>
                 )}
-                <div className="mt-1 flex gap-5">
+                <div className="flex gap-5 sm:mt-1">
                   <button type="button" onClick={() => (canvas.current?.home(), setOpen(-1))} className={QUIET}>
                     \home
                   </button>
@@ -354,7 +354,7 @@ export default function LocusPage() {
               </div>
 
               {loaded?.intro && !moved && (
-                <p data-over="" className="locus-fade locus-over pointer-events-none absolute inset-x-0 bottom-6 text-center font-mono text-[11.5px] text-muted max-sm:bottom-14">
+                <p data-over="" className="locus-fade pointer-events-none absolute bottom-6 left-1/2 w-max max-w-[calc(100%-2rem)] -translate-x-1/2 bg-black/80 px-2.5 py-1 text-center font-mono text-[11.5px] text-soft max-sm:bottom-14">
                   % drag to turn · <span className="max-sm:hidden">scroll to zoom · double-click to fly there</span>
                   <span className="sm:hidden">pinch to zoom · double-tap to fly there</span>
                 </p>

@@ -7,7 +7,7 @@ import { useFieldColors } from "@/lib/fieldColors";
 import type { Arrangement, World as TheWorld } from "@/lib/locus/map/world";
 import { clamp, mix, type V3 } from "@/lib/locus/map/sculpt";
 import { FOCAL } from "@/lib/locus/gl";
-import { sceneOf, type Scene } from "@/lib/locus/scene";
+import { PAPERS_AT, sceneOf, type Scene } from "@/lib/locus/scene";
 import { boundsOf, homeOf, nearTo, type Bounds, type Edges } from "@/lib/locus/view";
 import { stageOn, type Eye } from "@/lib/locus/worldGl";
 import { namer, tagger, type Box, type Naming } from "@/components/locus/tags";
@@ -78,13 +78,19 @@ export default function World({
   useEffect(() => {
     live.current = { arrangement, flat, links, lit, open, edges, keepOut, onPoint, onPick, onTouch, name, fresh };
   });
-  const moves = useRef<(WorldHandle & { recolor: () => void }) | null>(null);
+  const moves = useRef<(WorldHandle & { recolor: () => void; uncover: (i: number) => void }) | null>(null);
   useImperativeHandle(ref, () => ({
     home: () => moves.current?.home(),
     toSubject: (i) => moves.current?.toSubject(i),
     toThing: (i) => moves.current?.toThing(i),
   }));
   useEffect(() => moves.current?.recolor(), [hues]);
+  // (once its card is out)
+  useEffect(() => {
+    if (open < 0) return;
+    const then = window.setTimeout(() => moves.current?.uncover(open), 360);
+    return () => window.clearTimeout(then);
+  }, [open]);
   const place = useRef<{ world: TheWorld; eye: Eye } | null>(null); // where you are in it (kept if the canvas has to be made again)
   const introduced = useRef(false);
   // a subject that stands as an equation has it written under its name
@@ -133,7 +139,7 @@ export default function World({
     const been = place.current?.world === world ? place.current.eye : null;
     const c: Eye = been ?? { yaw: 0, pitch: 0, dist: 10, target: [0, 0, 0] };
     const goal: Eye = { ...c, target: [...c.target] };
-    let flight: { from: Eye; to: Eye; t: number; long: number; high: number } | null = null; // (high: how far it backs off on the way)
+    let flight: { from: Eye; to: Eye; t: number; long: number; high: number; then?: () => void } | null = null; // (high: how far it backs off on the way)
     const land = (e: Eye) => {
       Object.assign(c, { ...e, target: [...e.target] });
       Object.assign(goal, { ...e, target: [...e.target] });
@@ -151,7 +157,7 @@ export default function World({
       const dpr = Math.min(2, window.devicePixelRatio || 1);
       const was = size;
       size = { w: Math.max(1, frame.clientWidth), h: Math.max(1, frame.clientHeight), dpr };
-      for (const x of [el, over.current!]) {
+      for (const x of [el, pen.canvas]) {
         x.width = Math.round(size.w * dpr);
         x.height = Math.round(size.h * dpr);
       }
@@ -246,7 +252,23 @@ export default function World({
       atHome = true;
       fly(homeNow());
     };
-    moves.current = { home: goHome, toSubject, toThing, recolor: () => ((dirty = true), scene.recolor()) };
+    // a paper that its own card came to lie over: the view moves along, just enough to see it
+    const uncover = (i: number) => {
+      if (flight) return void (flight.then = () => uncover(i)); // (once it's there)
+      if (fingers.size || live.current.open !== i || !world.things[i]) return;
+      const s = scene.thing(i);
+      const [x, y] = [s.x / size.dpr, s.y / size.dpr];
+      const on = live.current.keepOut?.().find((b) => x > b[0] - 12 && x < b[2] + 12 && y > b[1] - 12 && y < b[3] + 12);
+      if (!on) return;
+      // (above a card that's as wide as the frame, beside one that isn't: on the side with more room)
+      const across = on[2] - on[0] > size.w * 0.7 ? 0 : on[0] > size.w - on[2] ? on[0] - 90 - x : on[2] + 90 - x;
+      const down = across ? 0 : on[1] - 70 - y;
+      const k = s.z / (FOCAL * (size.h / 2));
+      const [sy, cy, sp, cp] = [Math.sin(c.yaw), Math.cos(c.yaw), Math.sin(c.pitch), Math.cos(c.pitch)];
+      const [ax, up] = [-across * k, down * k];
+      fly({ ...c, target: [c.target[0] + cy * ax + sp * sy * up, c.target[1] + cp * up, c.target[2] + sy * ax - sp * cy * up] }, 0.7);
+    };
+    moves.current = { home: goHome, toSubject, toThing, uncover, recolor: () => ((dirty = true), scene.recolor()) };
 
     // ---- the pointer ----
     const fingers = new Map<number, { x: number; y: number }>();
@@ -262,7 +284,7 @@ export default function World({
       const { dpr } = size;
       let [thing, subject, best] = [-1, -1, Infinity];
       world.things.forEach((t, i) => {
-        if (!scene.made(t.subject)) return;
+        if (scene.here(t.subject) < PAPERS_AT) return;
         const s = scene.thing(i);
         if (s.z < 0.2) return;
         const d = Math.hypot(s.x / dpr - p.x, s.y / dpr - p.y) - Math.min(16, s.px / dpr);
@@ -272,6 +294,7 @@ export default function World({
       if (thing >= 0) return { thing, subject: world.things[thing].subject };
       best = Infinity;
       for (let i = 0; i < n; i++) {
+        if (!scene.here(i)) continue;
         const s = scene.subject(i);
         const { spots, reach: [side, above, below] } = world.subjects[i];
         const b = at.to === "shelves" ? spots.shelves.box : null;
@@ -297,12 +320,16 @@ export default function World({
       atHome = false;
       fly({ ...c, dist: clamp(c.dist * 0.55, ...bounds.dist), target: between(c.target, under(p.x, p.y), 0.8) });
     };
+    const apartNow = () => {
+      const [a, b] = [...fingers.values()];
+      return fingers.size === 2 ? Math.max(1, Math.hypot(a.x - b.x, a.y - b.y)) : 0; // (0: there aren't two)
+    };
     const down = (e: PointerEvent) => {
       touched();
       panning = e.button === 2 || e.shiftKey || flatNow();
       el.setPointerCapture(e.pointerId);
       fingers.set(e.pointerId, local(e));
-      [moved, pinch] = [0, 0];
+      [moved, pinch] = [0, apartNow()];
     };
     const move = (e: PointerEvent) => {
       const p = local(e);
@@ -317,12 +344,10 @@ export default function World({
       if (fingers.size === 2) {
         touched();
         const [a, b] = [...fingers.values()];
-        const apart = Math.hypot(a.x - b.x, a.y - b.y);
-        if (pinch) {
-          zoom(pinch / Math.max(1, apart), (a.x + b.x) / 2, (a.y + b.y) / 2);
-          c.dist = goal.dist;
-          c.target = [...goal.target];
-        }
+        const apart = apartNow();
+        zoom(pinch / apart, (a.x + b.x) / 2, (a.y + b.y) / 2);
+        c.dist = goal.dist;
+        c.target = [...goal.target];
         pan(dx / 2, dy / 2);
         pinch = apart;
         moved = 99;
@@ -337,7 +362,7 @@ export default function World({
     const up = (e: PointerEvent) => {
       const p = fingers.get(e.pointerId);
       fingers.delete(e.pointerId);
-      pinch = 0;
+      pinch = apartNow();
       if (!p || moved >= 6 || e.type === "pointercancel" || e.button === 2) return;
       const touch = e.pointerType === "touch";
       const t = performance.now();
@@ -391,13 +416,18 @@ export default function World({
     // ---- the names ----
     const naming = namer(scene, live.current.name, face);
     const newOnes = new Set((live.current.fresh ?? []).map((key) => world.subjects.findIndex((s) => s.key === key)).filter((i) => i >= 0));
-    let sayNew = newOnes.size ? 12 : 0; // seconds left of saying what's new
-    const sumWidths: number[] = []; // (how wide each equation is, once it's set)
+    const waits = new Map([...newOnes].sort((a, b) => a - b).map((i, k) => [i, 1.2 + k * Math.min(1.8, 8 / newOnes.size)])); // (one after another)
+    let sayNew = newOnes.size ? 11 + Math.max(...waits.values()) : 0; // seconds left of saying what's new
+    const sumSizes = new Map<number, [number, number]>(); // how big each subject's equation is, set
     const say = (dt: number, shown: number) => {
       const { w, h, dpr } = size;
       const l = live.current;
       const px = phone ? 9.5 : 10.5;
-      const how: Naming = { w, h, dpr, px, to: at.to, go: at.go, shown, few: phone, lit: pointed.subject >= 0 && pointed.thing < 0 ? pointed.subject : l.lit, thing: pointed.thing, open: l.open, fresh: sayNew > 0 ? newOnes : undefined };
+      for (const [k, { i }] of equations.entries()) {
+        const node = sums.current?.children[k] as HTMLElement | undefined;
+        if (node?.offsetWidth && !sumSizes.has(i)) sumSizes.set(i, [node.offsetWidth, node.offsetHeight]);
+      }
+      const how: Naming = { w, h, dpr, px, to: at.to, go: at.go, shown, hang: sumSizes, few: phone, lit: pointed.subject >= 0 && pointed.thing < 0 ? pointed.subject : l.lit, thing: pointed.thing, open: l.open, fresh: sayNew > 0 ? newOnes : undefined };
       pen.setTransform(dpr, 0, 0, dpr, 0, 0);
       pen.clearRect(0, 0, w, h);
       naming.wall(pen, how);
@@ -406,11 +436,9 @@ export default function World({
       for (const [k, { i }] of equations.entries()) {
         const node = sums.current?.children[k] as HTMLElement | undefined;
         if (!node) continue;
-        const b = names.boxOf(`s${i}`);
-        const wide = (sumWidths[k] ||= node.offsetWidth);
-        const show = b && wide < w - 8 && scene.subject(i).px / dpr > 84;
-        node.style.opacity = show ? String(shown) : "0";
-        if (show) node.style.transform = `translate(${Math.min(b[0], w - 4 - wide).toFixed(1)}px, ${(b[3] + 3).toFixed(1)}px)`;
+        const corner = names.hangOf(`s${i}`);
+        node.style.opacity = corner ? String(shown) : "0";
+        if (corner) node.style.transform = `translate(${corner[0].toFixed(1)}px, ${corner[1].toFixed(1)}px)`;
       }
     };
 
@@ -419,6 +447,7 @@ export default function World({
     let last = 0;
     let clock = 0;
     let seen = true;
+    let working = true; // there was more of it to make, the last time round
     const came = new Float64Array(n).fill(-1); // when each sculpture was there to be drawn
     let quality = 1; // how many of its points it draws, by how long a frame takes
     let pace = 16;
@@ -479,7 +508,11 @@ export default function World({
         c.dist = Math.exp(mix(Math.log(from.dist), Math.log(to.dist), k)) * (1 + flight.high * Math.sin(Math.PI * k));
         c.target = between(from.target, to.target, k);
         Object.assign(goal, { ...c, target: [...c.target] });
-        if (flight.t >= 1) flight = null;
+        if (flight.t >= 1) {
+          const { then } = flight;
+          flight = null;
+          then?.();
+        }
         dirty = true;
       } else {
         if (held.size) {
@@ -507,12 +540,13 @@ export default function World({
       let arriving = false;
       for (let i = 0; i < n; i++) {
         if (came[i] < 0 && scene.made(i)) came[i] = clock;
-        const isNew = newOnes.has(i);
-        const here = calm ? 1 : came[i] < 0 ? 0 : clamp((clock - came[i] - (isNew ? 1.2 : 0)) / (isNew ? 5 : 1.5)); // (a new one streams in slowly)
+        const wait = waits.get(i);
+        const here = calm ? 1 : came[i] < 0 ? 0 : clamp((clock - came[i] - (wait ?? 0)) / (wait ? 5 : 1.5)); // (a new one streams in slowly)
         scene.arrive(i, here);
         if (here < 1) arriving = true;
       }
-      if (busy || arriving) dirty = true;
+      if (busy || working || arriving) dirty = true; // (and once more after the last of it)
+      working = busy;
       if (sayNew > 0 && !flight) sayNew -= dt;
       if (!flight) introduced.current = true; // (it's landed, or someone took over)
       if (shown < 1 && (!flight || flight.t > 0.62)) shown = Math.min(1, shown + dt * 1.6);
@@ -529,7 +563,7 @@ export default function World({
       const { w, h, dpr } = size;
       const points = scene.draw({ eye: c, w: w * dpr, h: h * dpr, dpr, time: clock, from: at.from, to: at.to, go: at.go, flat: at.flat, links: at.links, pulses: at.pulses, still: calm, budget: (phone ? 150_000 : 500_000) * quality, lit: pointed.thing >= 0 ? -1 : pointed.subject >= 0 ? pointed.subject : want.lit, hot: pointed.thing >= 0 ? pointed.thing : want.open });
       say(dt, shown);
-      if (process.env.NODE_ENV !== "production") Object.assign(el.dataset, { points: String(points), quality: quality.toFixed(2), eye: [c.yaw, c.pitch, c.dist, ...c.target].map((v) => v.toFixed(3)).join(" "), settled: !flight && at.go >= 1 && !busy && !arriving ? "1" : "", things: world.things.slice(0, 40).map((_, i) => scene.thing(i)).map((q) => `${Math.round(q.x / dpr)},${Math.round(q.y / dpr)}`).join(" "), you: [scene.core()].map((q) => `${Math.round(q.x / dpr)},${Math.round(q.y / dpr)}`)[0] }); // (for the tests)
+      if (process.env.NODE_ENV !== "production") Object.assign(el.dataset, { points: String(points), quality: quality.toFixed(2), eye: [c.yaw, c.pitch, c.dist, ...c.target].map((v) => v.toFixed(3)).join(" "), settled: !flight && at.go >= 1 && !busy && !arriving ? "1" : "", things: world.things.slice(0, 40).map((_, i) => scene.thing(i)).map((q) => `${Math.round(q.x / dpr)},${Math.round(q.y / dpr)}`).join(" "), you: [scene.core()].map((q) => `${Math.round(q.x / dpr)},${Math.round(q.y / dpr)}`)[0], subjects: world.subjects.map((_, i) => scene.subject(i)).map((q) => `${Math.round(q.x / dpr)},${Math.round(q.y / dpr)}`).join(" "), names: names.all().map(([id, b]) => `${id}:${b.map(Math.round).join(",")}`).join(" ") }); // (for the tests)
     };
     let flatWas = live.current.flat;
     start();

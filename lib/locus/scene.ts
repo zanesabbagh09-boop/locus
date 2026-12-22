@@ -134,8 +134,9 @@ export type Scene = {
   world: World;
   work: (ms: number) => boolean; // makes more of it, for about this long: true while there's more to make
   make: (i: number) => void; // this one now (it's being flown to)
-  made: (i: number) => boolean; // is this sculpture there to see yet
-  arrive: (i: number, here: number) => void;
+  made: (i: number) => boolean; // is this sculpture made yet
+  arrive: (i: number, here: number) => void; // how much of it has come in, out of the dust: 0 … 1
+  here: (i: number) => number; // (so how much of it there is to see)
   recolor: () => void; // (someone's field colors changed)
   draw: (look: Look) => number; // how many points that was
   // where things were, the last time it was drawn
@@ -147,6 +148,9 @@ export type Scene = {
   place: (at: V3) => Seen;
   dispose: () => void;
 };
+
+// A sculpture that's coming in has its papers light up once this much of it is there.
+export const PAPERS_AT = 0.6;
 
 // (the shader sets off some of a sculpture's points before others: its middle, and a paper, go halfway through)
 const eased = (go: number) => smooth(0, 1, clamp(go * 1.6 - 0.3));
@@ -463,10 +467,10 @@ export function sceneOf(stage: Stage, world: World, { phone = false }: { phone?:
 
     for (const { i, d } of all) {
       const p = pieces[i];
-      if (!p.nodes || p.here < 0.6) continue;
+      if (!p.nodes || p.here < PAPERS_AT) continue;
       const near = 0.085 * (p.r / reachOf(p.s)) * p.unit * p.grow;
       const hot = v.hot >= 0 && whose.get(v.hot)?.[0] === i ? whose.get(v.hot)![1] : -9;
-      stage.points({ ...d, body: p.nodes, count: p.nodes.there, light: 1.15 * smooth(0.6, 1, p.here), size: clamp(0.19 * near, 1.1 * v.dpr, 2.8 * v.dpr), patch: 0, behind: 0.5, hot, grow: p.grow, here: 1 });
+      stage.points({ ...d, body: p.nodes, count: p.nodes.there, light: 1.15 * smooth(PAPERS_AT, 1, p.here), size: clamp(0.19 * near, 1.1 * v.dpr, 2.8 * v.dpr), patch: 0, behind: 0.5, hot, grow: p.grow, here: 1 });
     }
     if (core.seen.px > 1) stage.points(you);
     return points + you.count + dust.body.there;
@@ -478,6 +482,7 @@ export function sceneOf(stage: Stage, world: World, { phone = false }: { phone?:
     make: (i) => void (pieces[i].it || make(pieces[i], i)),
     made: (i) => !!pieces[i]?.it,
     arrive: (i, here) => void (pieces[i].here = here),
+    here: (i) => (pieces[i].it ? pieces[i].here : 0),
     recolor: () => {
       for (const p of pieces) p.hues = familyOf(fieldHex(p.s.field));
       core.hues = coreHues();
