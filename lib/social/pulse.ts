@@ -1,8 +1,8 @@
 import { createClient } from "@/lib/supabase/client";
 import { markStale } from "@/lib/locus/stale";
 
-// Pulses: when someone publishes, shares an idea, comments, lights a candle… every open map of everything
-// hears it at once and sends a spark up the stem. It's a broadcast (nothing is stored): a pulse only says
+// Pulses: when someone publishes, shares an idea, comments, lights a candle… it's said once, to every page that is
+// listening (none is, for now: lib/features.ts, pulses). It's a broadcast (nothing is stored): a pulse only says
 // what kind of thing happened and which one; whoever hears it looks the thing up for themselves, so a pulse
 // can't put words on anyone's screen.
 
@@ -55,7 +55,7 @@ function leaveSoon() {
 // Say that something just happened. Never throws, never waits: it's a flourish, not a record.
 export function sendPulse(kind: PulseKind, id?: string | number | null) {
   if (typeof window === "undefined") return;
-  markStale(); // (this tab's own next look at the map reads it fresh)
+  markStale(); // (this tab's own next reading of the site is a fresh one)
   try {
     const mine = join();
     void mine.ready.then((ok) => {

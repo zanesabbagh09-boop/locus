@@ -1,8 +1,8 @@
 // What the pages built from the site's data read, on the server, so a visitor's browser doesn't read the whole
-// site to draw one of them. \locus gets one snapshot of everything (read once, kept, and read again only when
-// something is published, changed or deleted: app/actions/site.ts, or at the latest an hour on); a field's
-// page reads that field; a person's page, that person; a paper's family tree, that paper's relatives.
-// Each is tagged "locus", so one change anywhere refreshes them all.
+// site to draw one of them: a field's page reads that field; a person's page, that person; a paper's family tree,
+// that paper's relatives. Each is read once and kept, and read again only when something is published, changed or
+// deleted (app/actions/site.ts), or at the latest an hour on. All are tagged "locus", so one change anywhere
+// refreshes them all. (\locus itself reads one person's writing, in their browser: lib/locus/writing.ts.)
 import { cacheLife, cacheTag } from "next/cache";
 import { pages, or, type LocusData } from "./data";
 import { FEATURES } from "@/lib/features";
@@ -32,7 +32,7 @@ async function countsFor(papers: PublicationSummary[], ideas: Idea[]) {
   return { votes, upvotes, downvotes, talk };
 }
 
-// A field's page: its papers (as far back as the map reads), its ideas, and its problems and journals when those are on.
+// A field's page: its papers (the newest few pages), its ideas, and its problems and journals when those are on.
 export async function fieldSnapshot(field: string): Promise<LocusData | null> {
   "use cache";
   cacheTag(SITE_TAG);
@@ -47,7 +47,7 @@ export async function fieldSnapshot(field: string): Promise<LocusData | null> {
       FEATURES.journals ? or(listJournals(), null) : null,
       or(hiddenAuthors(), new Set<string>()),
     ]);
-    // (people who asked not to be on Discover and the map: \settings → \privacy)
+    // (not people who asked not to be on Discover: \settings → \privacy)
     const papers = allPapers.filter((p) => !hidden.has(p.authorId));
     const ideas = allIdeas.filter((i) => !hidden.has(i.authorId));
     // (the field's whole size, and who is cited most among what's here: counts, asked of the database)

@@ -634,7 +634,7 @@ function Paper({
           </div>
         )}
 
-        {/* other ways in: watch it being written, give it as a talk, its family, its place on the map */}
+        {/* other ways in: watch it being written, give it as a talk, its family, its place in its author's locus */}
         <div className="mt-4 flex flex-wrap items-center gap-x-6 gap-y-1">
           <span className="flex items-center gap-2">
             <button type="button" onClick={() => setReplaying(true)} title="Watch this paper write itself" className="locus-control gap-3">

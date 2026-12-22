@@ -1,5 +1,5 @@
-// Reading a LaTeX source for the map: what it says, without the commands. Pure, and never throws: broken LaTeX
-// (a brace left open, an environment never closed) is read as far as it goes.
+// Reading a LaTeX source for its author's world: what it says, without the commands. Pure, and never throws: broken
+// LaTeX (a brace left open, an environment never closed) is read as far as it goes.
 //
 // From a source it keeps: the title, the abstract and keywords; the \section, \subsection and \paragraph titles;
 // \emph, \textbf and \textit words and the names in brackets of definitions, theorems, models, propositions
@@ -200,7 +200,7 @@ export function readLatex(source: string, maxWords = 2500): ReadDoc {
 }
 
 // The short macros someone defined with no arguments (\newcommand{\perf}{P}, \def\En{E}): name to what it writes.
-export function macrosOf(source: string): Map<string, string> {
+function macrosOf(source: string): Map<string, string> {
   const out = new Map<string, string>();
   const re = /\\(?:(?:re)?newcommand\*?|providecommand|DeclareMathOperator\*?)\s*\{?\\([a-zA-Z]+)\}?\s*(\[\d\])?\s*\{|\\def\s*\\([a-zA-Z]+)\s*\{/g;
   for (const m of source.slice(0, 200_000).matchAll(re)) {

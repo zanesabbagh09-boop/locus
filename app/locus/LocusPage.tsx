@@ -17,7 +17,7 @@ import { createClient } from "@/lib/supabase/client";
 import { fieldMark } from "@/lib/fields";
 import { buildWorld, type Writing } from "@/lib/locus/map";
 import { ARRANGEMENTS, type Arrangement } from "@/lib/locus/map/world";
-import { nameOf, readSample, readWriting } from "@/lib/locus/mapData";
+import { nameOf, readSample, readWriting } from "@/lib/locus/writing";
 import { abstractFrom, excerptFrom } from "@/lib/tex/abstract";
 
 // \locus: the world of what you've written. You're the core; every subject you write about is a sculpture made of dots,

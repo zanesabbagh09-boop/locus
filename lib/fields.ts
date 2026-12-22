@@ -12,7 +12,7 @@ export const FIELDS = [
 // A field's address: /f/computer-science (and its feed, /feed/computer-science).
 export const fieldSlug = (field: string) => field.toLowerCase().replace(/[^a-z]+/g, "-");
 export const fieldFromSlug = (slug: string) => FIELDS.find((f) => fieldSlug(f) === slug.toLowerCase()) ?? null;
-// One color per field: the dot next to posts, the legend, the points on the map. Two palettes, one per theme: the
+// One color per field: the dot next to posts, the legend, the points of a cloud. Two palettes, one per theme: the
 // defaults. (Anyone can choose their own: lib/fieldColors.ts. Read the colors in effect with fieldHex / fieldColor.)
 // Night's are Solarized's eight accents (the hues only; there's no Solarized theme), on black. Day's are darker and more saturated, for white.
 export const FIELD_COLORS: Record<string, string> = {

@@ -1,8 +1,10 @@
 # On every push and pull request: lint, typecheck, the database checks (the migrations rebuilt in memory and
 # the row-level rules tried as two fake users; no Supabase project involved), the unit tests, a production build,
-# and that build in a browser (tests/e2e.test.mjs: every page, the links, the keys, a 375px phone).
+# and that build in a browser (tests/e2e.test.mjs: every page, the links, the keys, a 375px phone; and
+# tests/privacy.test.mjs: a draft is seen by nobody but its writer).
 # Needs no secrets: Supabase's keys are placeholders for a database that isn't there (nothing listens on that
-# port), so the site runs and every page that reads the database comes up empty.
+# port, until the privacy tests put a made-up one there), so the site runs and every page that reads the database
+# comes up empty.
 name: ci
 
 on:
@@ -37,7 +39,7 @@ jobs:
         run: npm run typecheck
       - name: database (migrations + row-level security)
         run: npm run test:db
-      - name: unit (the locus's levels and its map)
+      - name: unit (the locus's levels and its world)
         run: |
           npm run test:levels
           npm run test:map
@@ -50,6 +52,10 @@ jobs:
           npx next start -p 3000 > next.log 2>&1 &
           for i in $(seq 1 60); do curl -sf -o /dev/null http://localhost:3000/about && break; sleep 1; done
           npm run test:e2e
+        env:
+          LOCUS_URL: http://localhost:3000
+      - name: privacy (drafts, against a made-up database)
+        run: npm run test:privacy
         env:
           LOCUS_URL: http://localhost:3000
       - name: the server's log, when something failed

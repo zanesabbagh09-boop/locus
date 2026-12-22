@@ -44,8 +44,9 @@ export function tagger(face: string) {
   return {
     all: () => [...shown], // every name showing, and all the room it takes
     hangOf: (id: string) => hung.get(id) ?? null, // where what hangs under a name goes (its corner), if there's room for it
-    // pen: drawn in px. px: how tall the letters are. dt: seconds since the last time (Infinity: no easing).
-    draw(pen: CanvasRenderingContext2D, tags: Tag[], { w, h, px, dt, out = [], rounds = [] }: { w: number; h: number; px: number; dt: number; out?: Box[]; rounds?: Round[] }) {
+    // pen: drawn in px. px: how tall the letters are. dt: seconds since the last time (Infinity: no easing). shy: a name
+    // that could only lie across something else isn't shown (a small picture).
+    draw(pen: CanvasRenderingContext2D, tags: Tag[], { w, h, px, dt, out = [], rounds = [], shy = false }: { w: number; h: number; px: number; dt: number; out?: Box[]; rounds?: Round[]; shy?: boolean }) {
       pen.font = `500 ${px}px ${face}, ui-monospace, monospace`;
       pen.textBaseline = "middle";
       if ("letterSpacing" in pen) pen.letterSpacing = `${(px * 0.05).toFixed(2)}px`;
@@ -120,6 +121,7 @@ export function tagger(face: string) {
                 if (o.id !== tag.id) on++;
               }
             }
+            if (shy && !tag.under && !tag.must && on > (had && had.alpha > 0.5 ? 2 : 1)) continue; // (a little more is let pass once it's shown, so it doesn't come and go)
             if (cost < least) [way, least, over] = [k, cost, on];
           }
           return { way, least, over, hang };

@@ -1,9 +1,10 @@
-// What a map is made from: someone's writing, as the page hands it over (lib/locus/mapData.ts reads it; nothing here
+// What a world is made from: someone's writing, as the page hands it over (lib/locus/writing.ts reads it; nothing here
 // fetches). Papers are their published LaTeX; ideas their text and the paper they build on; drafts their LaTeX.
 //
-// Drafts are private. They are read only for the person's own map (view "own"): never for anyone else's view of it,
-// a profile, the signed-out sample, a \share picture or a link preview. docsOf is the one place a draft is let in,
-// and it lets one in only when the view is "own". (lib/locus/map/map.test.mjs tests it.)
+// Drafts are private. They are read only for the person's own world (view "own"): never for anyone else's view of it,
+// a profile, the signed-out sample, a \share picture or a link preview. visible() is the one place a draft is let in,
+// and it lets one in only when the view is "own". (map.test.mjs and world.test.mjs test it here, and
+// tests/privacy.test.mjs on the pages themselves.)
 import { plain, readLatex, type ReadDoc } from "./read.ts";
 import type { Doc } from "./topics.ts";
 
@@ -23,7 +24,7 @@ export type Source = {
 export type Writing = { papers: Source[]; ideas: Source[]; drafts: Source[] };
 export type View = "own" | "public";
 
-// Who may see what: a draft only on its owner's own map.
+// Who may see what: a draft only in its owner's own world.
 export function visible(writing: Writing, view: View): Source[] {
   const isDraft = (s: Source) => s.kind === "draft" || s.id.startsWith("draft:");
   const papers = writing.papers.filter((s) => !isDraft(s));
@@ -39,8 +40,8 @@ export function wordsIn(latex: string): number {
   return n;
 }
 
-// The words read from each paper, at most: so 200 papers stay quick to map.
-export function wordsPerPaper(papers: number): number {
+// The words read from each paper, at most: so 200 papers stay quick to read.
+function wordsPerPaper(papers: number): number {
   return Math.max(600, Math.min(3000, Math.round(200_000 / Math.max(1, papers))));
 }
 

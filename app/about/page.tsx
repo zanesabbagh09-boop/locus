@@ -10,7 +10,7 @@ import CompileDemo from "@/components/about/CompileDemo";
 import DesignDemo from "@/components/about/DesignDemo";
 import GraphDemo from "@/components/about/GraphDemo";
 import DotFrame from "@/components/dots/DotFrame";
-import SampleMap from "@/components/locus/SampleMap";
+import SampleWorld from "@/components/locus/SampleWorld";
 import DotRose from "@/components/dots/DotRose";
 import DotGlyph, { GlyphKey } from "@/components/dots/DotGlyph";
 import DotTimeline from "@/components/dots/DotTimeline";
@@ -23,7 +23,7 @@ import { ebGaramond, firaSans } from "./typefaces";
 
 // /about: what locus is, told as one story in seven numbered steps. A point becomes a locus (the dot rose at the
 // top); you write it (\compile, \design, \graphs: the editor's own demos); you let it out, and it gets a page with
-// a map, a place in the feed, things built on it, and a place on your own locus: a map of what you write. Every
+// a map, a place in the feed, things built on it, and a place in your own locus: a world of what you write. Every
 // picture is drawn with the dot kit, the way the product itself draws that thing; what is made up for the page says
 // "(sample)", and nothing here states a real number about the site. One live canvas: the rose at the top.
 
@@ -69,7 +69,7 @@ const STEPS = [
   { id: "publish", cmd: "\\publish", title: "then let it out into the world." },
   { id: "discover", cmd: "\\discover", title: "it lands where people are looking." },
   { id: "build", cmd: "\\cite", title: "and people build on it." },
-  { id: "locus", cmd: "\\locus", title: "a map of what you write." },
+  { id: "locus", cmd: "\\locus", title: "a world of what you write." },
 ] as const;
 type StepId = (typeof STEPS)[number]["id"];
 const numberOf = (id: StepId) => String(STEPS.findIndex((s) => s.id === id) + 1).padStart(2, "0");
@@ -388,17 +388,17 @@ export default function AboutPage() {
         <Drawn
           id="locus"
           picture={
-            <DotFrame caption="a sample map" bare className="locus-night">
-              <SampleMap />
+            <DotFrame caption={<span className="bg-black px-1.5 py-0.5">a sample world</span>} bare className="locus-night">
+              <SampleWorld />
             </DotFrame>
           }
-          more={<span>it reads only what you have published, and your ideas. your drafts are on your own map and nowhere else.</span>}
+          more={<span>others see it made from what you&apos;ve published, and your ideas. your drafts are in your own, dimmer, and nowhere else.</span>}
         >
           your{" "}
           <Link href="/locus" prefetch={false} className={`${CMD} ${LINK}`}>
             \locus
           </Link>{" "}
-          is a map of what you write: the topics in your papers, each drawn in dots as its field draws things. it grows as you write.
+          is a world made of what you write. every subject becomes a sculpture of glowing dots, shaped like that subject, with your papers as the bright lights in it. it grows denser as you write.
         </Drawn>
 
         {/* the rooms */}

@@ -1,16 +1,15 @@
 // /about's rose: a locus drawn the way the word means it, every point that fits a rule, as a dense cloud of light (as
-// the old \locus plant's flower was, and as Discover's cloud is drawn). 240 bright points, each a core, a soft glow
-// and a little fuzz, in the eight field colors; thousands of fine points of dust along the curve; a faint haze. The
-// same points under three rules: r = cos 5θ (the site's mark: the model's own arrangement), r = 1 and r = |cos 4θ|
-// (eight petals, one a field). Every point keeps its place along the curve, so changing the rule moves each one to
-// where the new rule puts it (components/LocusMap.tsx, mode "field": it leans toward the pointer, the dust drifts).
+// Discover's cloud is). 240 bright points, each a core, a soft glow and a little fuzz, in the eight field colors;
+// thousands of fine points of dust along the curve; a faint haze. The same points under three rules: r = cos 5θ (the
+// site's mark: the model's own arrangement), r = 1 and r = |cos 4θ| (eight petals, one a field). Every point keeps its
+// place along the curve, so changing the rule moves each one to where the new rule puts it (components/dots/Cloud.tsx
+// draws it: it leans toward the pointer, the dust drifts).
 import { FIELDS, fieldHex } from "@/lib/fields";
-import { FORM, type LocusLabel, type LocusModel, type V3 } from "@/lib/locus/model";
-import type { FormShape } from "@/lib/locus/shape";
+import type { CloudModel } from "@/lib/dots/cloud";
+import type { V3 } from "@/lib/locus/map/sculpt";
 
-export const ROSE_DIST = 6; // how far back it's seen from (as Discover's cloud: ±2.5 high in view)
 export const ROSE_STARS = 240;
-const R = 2.05; // the curve's reach
+const R = 2.05; // the curve's reach (a cloud shows ±2.5)
 const TAU = Math.PI * 2;
 
 export type RoseForm = "rose" | "circle" | "petals";
@@ -62,7 +61,7 @@ function mulberry(seed: number) {
   };
 }
 
-export function buildRose({ phone = false, day = false }: { phone?: boolean; day?: boolean } = {}): { model: LocusModel; shapes: Record<"circle" | "petals", FormShape> } {
+export function buildRose({ phone = false, day = false }: { phone?: boolean; day?: boolean } = {}): CloudModel<RoseForm> {
   const r = mulberry(5);
   const gauss = () => Math.sqrt(-2 * Math.log(Math.max(1e-9, r()))) * Math.cos(TAU * r());
   const rgb = FIELDS.map((f) => {
@@ -75,19 +74,15 @@ export function buildRose({ phone = false, day = false }: { phone?: boolean; day
   const count = ROSE_STARS * (4 + fuzzOf) + dust + haze;
   const forms: RoseForm[] = ["rose", "circle", "petals"];
   const pos = forms.map(() => new Float32Array(count * 3));
-  const size = new Float32Array(count);
-  const alpha = new Float32Array(count);
-  const base = new Float32Array(count * 3);
-  const move = new Float32Array(count * 4);
-  const kindOf = new Uint8Array(count);
+  const look = new Float32Array(count * 2);
+  const color = new Float32Array(count * 3);
+  const sway = new Float32Array(count * 4);
   let n = 0;
-  const put = (where: (form: RoseForm) => V3, s: number, a: number, color: number[], moves: boolean, kind: number) => {
+  const put = (where: (form: RoseForm) => V3, size: number, bright: number, hue: number[], drifts: boolean) => {
     forms.forEach((form, k) => pos[k].set(where(form), n * 3));
-    size[n] = s;
-    alpha[n] = a;
-    base.set(color, n * 3);
-    kindOf[n] = kind;
-    if (moves) move.set([gauss() * 0.06, gauss() * 0.045, 0, 9 + r() * 0.999], n * 4); // (a slow sway, its own way: the renderer's move 9)
+    look.set([size, bright], n * 2);
+    color.set(hue, n * 3);
+    if (drifts) sway.set([gauss() * 0.06, gauss() * 0.045, 0, 1 + r() * 0.999], n * 4); // (each its own way)
     n++;
   };
 
@@ -100,18 +95,18 @@ export function buildRose({ phone = false, day = false }: { phone?: boolean; day
       return [p[0], p[1], z];
     };
     // (as Discover draws a paper; on white a wide glow reads as a smudge: there it's a tight ring round a larger core)
-    put(at, day ? 10.5 : 8, 1, day ? rgb[f] : rgb[f].map((v) => v + (1 - v) * 0.25), false, 0);
-    for (let k = 1; k <= 3; k++) put(at, day ? 12 + 4 * k : 11 + 6 * k, day ? 0.085 : 0.12, rgb[f], false, 0);
+    put(at, day ? 10.5 : 8, 1, day ? rgb[f] : rgb[f].map((v) => v + (1 - v) * 0.25), false);
+    for (let k = 1; k <= 3; k++) put(at, day ? 12 + 4 * k : 11 + 6 * k, day ? 0.085 : 0.12, rgb[f], false);
     for (let k = 0; k < fuzzOf; k++) {
       const o: V3 = [gauss() * 0.045, gauss() * 0.045, gauss() * 0.045];
       put((form) => {
         const a = at(form);
         return [a[0] + o[0], a[1] + o[1], a[2] + o[2]];
-      }, 2.2 + 1.4 * r(), 0.34 + 0.3 * r(), rgb[f], true, 0);
+      }, 2.2 + 1.4 * r(), 0.34 + 0.3 * r(), rgb[f], true);
     }
   }
   // ---- the dust: the petals filled, thick at the curve and thinning toward the middle, each speck in the field of
-  // the stretch of curve it's under (as the old plant's flower was a body of points, not a line) ----
+  // the stretch of curve it's under (so it's a body of points, not a line) ----
   for (let d = 0; d < dust; d++) {
     const i = r() * ROSE_STARS;
     const f = fieldOfIndex(Math.floor(i), ROSE_STARS);
@@ -128,7 +123,6 @@ export function buildRose({ phone = false, day = false }: { phone?: boolean; day
       (edge ? 0.25 + 0.45 * r() : 0.16 + 0.36 * r()) * (day ? 0.62 : 1), // (on white the dust is fainter, so the 240 stand out of it)
       rgb[f].map((v) => v + (1 - v) * 0.12 * r()),
       true,
-      FORM,
     );
   }
   // ---- a faint haze through all of it ----
@@ -136,31 +130,9 @@ export function buildRose({ phone = false, day = false }: { phone?: boolean; day
     const a = TAU * r();
     const rr = Math.sqrt(r()) * R * 1.25;
     const p: V3 = [rr * Math.cos(a), rr * Math.sin(a), gauss() * 0.6];
-    put(() => p, 1.5 + 1.3 * r(), (0.13 + 0.17 * r()) * (day ? 0.62 : 1), [0.74, 0.76, 0.82], true, FORM);
+    put(() => p, 1.5 + 1.3 * r(), (0.13 + 0.17 * r()) * (day ? 0.62 : 1), [0.74, 0.76, 0.82], true);
   }
 
-  const none: LocusLabel[] = [];
-  const model: LocusModel = {
-    entities: [],
-    count,
-    pos: { home: pos[0] },
-    size,
-    alpha,
-    born: new Float32Array(count),
-    spin: new Float32Array(count),
-    only: new Float32Array(count),
-    owner: new Int32Array(count).fill(-1),
-    owner2: new Int32Array(count).fill(-1),
-    kindOf,
-    base,
-    span: [0, 1],
-    months: [],
-    labels: { home: none },
-    counts: {} as LocusModel["counts"],
-    move,
-  };
-  const look = new Float32Array(count * 3);
-  for (let i = 0; i < count; i++) look.set([size[i], alpha[i], 0], i * 3);
-  const shapeOf = (k: number): FormShape => ({ pos: pos[k], at: new Float32Array(0), look, move, tint: null, labels: none, camera: { target: [0, 0, 0], dist: ROSE_DIST, pitch: 0 }, wide: R * 1.1 });
-  return { model, shapes: { circle: shapeOf(1), petals: shapeOf(2) } };
+  const shape = (k: number) => ({ pos: pos[k], look, at: new Float32Array(0), labels: [] });
+  return { count, color, sway, owner: new Int32Array(count).fill(-1), things: [], shapes: { rose: shape(0), circle: shape(1), petals: shape(2) } };
 }

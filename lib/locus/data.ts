@@ -1,7 +1,6 @@
-// Everything public on locus, read once, for the map of everything (/locus): papers and the statements
-// inside them, ideas, open problems, journals and what they've accepted, referee reports, notes in margins,
-// sittings in the scriptorium, citations, upvotes and comments. Each part that isn't set up yet (or
-// fails) is simply empty: the map draws what there is.
+// Everything public on locus, read once (for /api/locus and the gazette): papers and the statements inside them, ideas,
+// open problems, journals and what they've accepted, referee reports, notes in margins, sittings in the scriptorium,
+// citations, upvotes and comments. Each part that isn't set up yet (or fails) is simply empty.
 import { hiddenAuthors } from "@/lib/settings/hidden";
 import { listIdeas, IDEAS_PAGE, type Idea } from "@/lib/ideas";
 import { listCitations, listPublications, PUBLICATIONS_PAGE, type PublicationSummary } from "@/lib/publications";
@@ -52,8 +51,7 @@ export async function pages<T>(read: (before?: number) => Promise<T[]>, size: nu
 }
 export const or = <T>(work: Promise<T>, fallback: T) => work.catch(() => fallback);
 
-// Everything, read once and kept for a few minutes: the map, the small plants in the sidebar and on profiles,
-// and the pages built from the same data all ask for it, often one after another.
+// Everything, read once and kept for a few minutes: pages built from the same data ask for it one after another.
 const KEEP = 4 * 60 * 1000;
 let kept: { at: number; data: Promise<LocusData> } | null = null;
 export function loadLocus(fresh = false): Promise<LocusData> {
@@ -88,7 +86,7 @@ export async function readLocus(): Promise<LocusData> {
       pages((before) => listIdeas(undefined, before), IDEAS_PAGE, (i) => i.createdAt),
       [] as Idea[],
     ),
-    // (a part that's switched off in lib/features.ts isn't read, so it's nowhere on the map)
+    // (a part that's switched off in lib/features.ts isn't read)
     FEATURES.problems ? or(listProblems(), null) : null,
     FEATURES.problems ? or(listCredences(), null) : null,
     FEATURES.journals ? or(listJournals(), null) : null,
@@ -100,7 +98,7 @@ export async function readLocus(): Promise<LocusData> {
     or(listReadingLists(), null),
     or(hiddenAuthors(), new Set<string>()),
   ]);
-  // (people who asked not to be on Discover and the map: \settings → \privacy)
+  // (not people who asked not to be on Discover: \settings → \privacy)
   const papers = allPapers.filter((p) => !hidden.has(p.authorId));
   const ideas = allIdeas.filter((i) => !hidden.has(i.authorId));
   const posts = [...papers.map((p) => ({ kind: "paper" as const, id: p.id })), ...ideas.map((i) => ({ kind: "idea" as const, id: i.id }))];

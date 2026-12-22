@@ -85,9 +85,9 @@ export default function PublishBar({ getDocument, getPdf, getSync, onClose }: Pu
       const result = await publishDocument(getDocument(), pdf, getSync?.(), isUpdate ? note : "", featured);
       setNote("");
       setPublication(result);
-      setMessage({ text: isUpdate ? "updated: the public copy matches your draft now." : "published. going to find it on the map…" });
-      // the first time, go and watch it arrive: the map opens on the new paper (and offers the way back here)
-      if (!isUpdate) router.push(`/locus?at=paper:${result.id}&born=${encodeURIComponent(getDocument().id)}`);
+      setMessage({ text: isUpdate ? "updated: the public copy matches your draft now." : "published. going to find it in your world…" });
+      // the first time, go and see it where it lands: \locus opens on the new paper
+      if (!isUpdate) router.push(`/locus?at=paper:${result.id}`);
     } catch (err) {
       setMessage({ text: err instanceof Error ? err.message : "Publishing failed.", error: true });
     } finally {

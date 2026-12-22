@@ -9,6 +9,7 @@ import { listIdeasBy, listIdeas, type Idea } from "@/lib/ideas";
 import { forgetUnpublished, isNoUnpublished, upOnly } from "@/lib/publications/unpublished";
 import { documentStore } from "@/lib/documents";
 import { endorsementsFor, postKey } from "@/lib/social/endorse";
+import { hiddenAuthors } from "@/lib/settings/hidden";
 import type { Source, Writing } from "@/lib/locus/map";
 
 const MOST_PAPERS = 200;
@@ -54,10 +55,13 @@ export async function readWriting(who: string, own: boolean): Promise<Writing> {
   return { ...(await withVotes(rows.map(paperOf), ideas.map(ideaOf))), drafts };
 }
 
-// The signed-out sample: the newest public papers and ideas on locus, everyone's. Never a draft.
+// The signed-out sample: the newest public papers and ideas on locus, everyone's but those who asked not to be shown on
+// Discover (\settings → \privacy). Never a draft.
 export async function readSample(): Promise<Writing> {
-  const [rows, ideas] = await Promise.all([papersBy(null), listIdeas().catch(() => [] as Idea[])]);
-  return { ...(await withVotes(rows.map(paperOf), ideas.slice(0, 30).map(ideaOf))), drafts: [] };
+  const [rows, ideas, hidden] = await Promise.all([papersBy(null), listIdeas().catch(() => [] as Idea[]), hiddenAuthors().catch(() => new Set<string>())]);
+  const papers = rows.filter((r) => !hidden.has(r.author_id));
+  const thoughts = ideas.filter((i) => !hidden.has(i.authorId)).slice(0, 30);
+  return { ...(await withVotes(papers.map(paperOf), thoughts.map(ideaOf))), drafts: [] };
 }
 
 // Their name: what their world's core is called.

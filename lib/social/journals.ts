@@ -130,7 +130,7 @@ export async function acceptedCounts(): Promise<Record<string, number>> {
   for (const r of data ?? []) counts[r.journal_id] = (counts[r.journal_id] ?? 0) + 1;
   return counts;
 }
-// Every accepted paper, in every journal (for the map of everything).
+// Every accepted paper, in every journal.
 export async function listAcceptedPapers(): Promise<JournalPaper[]> {
   if (knownMissing("journals")) return [];
   const { data, error } = await createClient().from("journal_papers").select(P).eq("status", "accepted").limit(3000);

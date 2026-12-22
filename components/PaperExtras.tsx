@@ -81,7 +81,7 @@ export default function PaperExtras({ paper, me, className = "" }: { paper: { id
         {"\\lineage"} <span className="locus-arr">→</span>
       </Link>
       {paper.authorId && (
-        <Link prefetch={false} href={`/locus?who=${paper.authorId}&at=paper:${paper.id}`} className="locus-arrow locus-meta" title="Where this paper grows on its author's locus">
+        <Link prefetch={false} href={`/locus?who=${paper.authorId}&at=paper:${paper.id}`} className="locus-arrow locus-meta" title="This paper in its author's locus">
           {"\\locus"} <span className="locus-arr">→</span>
         </Link>
       )}

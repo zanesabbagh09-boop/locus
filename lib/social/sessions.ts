@@ -76,7 +76,7 @@ export async function listSessions(userId: string): Promise<WritingSession[] | n
   return (data ?? []).flatMap((r) => clean({ minutes: r.minutes, words: r.words, endedAt: Date.parse(r.ended_at) }) ?? []);
 }
 
-// Every sealed sitting, anyone's (for the map of everything).
+// Every sealed sitting, anyone's.
 export async function listAllSessions(): Promise<(WritingSession & { userId: string })[]> {
   if (knownMissing("writing_sessions")) return [];
   const { data, error } = await createClient().from("writing_sessions").select("user_id, minutes, words, ended_at").order("ended_at", { ascending: true }).limit(5000);

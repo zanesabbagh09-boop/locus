@@ -431,7 +431,7 @@ export async function countCitedBy(slug: string): Promise<number | null> {
   const { count, error } = await createClient().from("publications").select("id", { count: "exact", head: true }).contains("cites", [slug]);
   return error ? null : (count ?? null);
 }
-// Every citation between papers here: { the citing paper's slug: the slugs it cites } (for the map of everything).
+// Every citation between papers here: { the citing paper's slug: the slugs it cites }.
 export async function listCitations(): Promise<Record<string, string[]>> {
   if (!citesColumn || knownMissing("cites")) return {};
   const { data, error } = await createClient().from("publications").select("slug, cites").neq("cites", "{}").limit(2000);
@@ -608,7 +608,7 @@ export async function publishDocument(doc: TheoremDocument, pdf: Blob, sync?: Sy
   // 3) Keep this state as a version (its own copy of the PDF, the source, what changed).
   await recordVersion({ id, title, source: doc.source }, user.id, pdf, note, !!existing);
 
-  sendPulse("paper", String(data.id)); // (open maps of everything see a spark)
+  sendPulse("paper", String(data.id));
   return toPublication(data);
 }
 

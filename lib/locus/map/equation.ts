@@ -1,7 +1,7 @@
-// A display equation from someone's own writing, as something the map can plot: LaTeX turned into a formula the
-// graphs tab's reader takes (lib/graphs/expr.ts: it reads into a tree and never runs the text), then y = f(x) or
-// z = f(x, y). Anything it can't read (subscripts, sums, unknown letters) isn't plottable, and the topic is drawn
-// as a lattice instead.
+// A display equation from someone's own writing, as something that can stand as a sculpture: LaTeX turned into a formula
+// the graphs tab's reader takes (lib/graphs/expr.ts: it reads into a tree and never runs the text), then y = f(x) or
+// z = f(x, y). Anything it can't read (subscripts, sums, unknown letters) isn't plottable, and the subject keeps the
+// sculpture its words give it.
 import { evaluate, parse, type Node } from "../../graphs/expr.ts";
 
 export type Plot = { tex: string; node: Node; surface: boolean; range: [number, number] };
@@ -20,7 +20,7 @@ function brace(s: string, i: number): [string, number] | null {
 const FNS: Record<string, string> = { sin: "sin", cos: "cos", tan: "tan", arcsin: "asin", arccos: "acos", arctan: "atan", exp: "exp", ln: "ln", log: "log" };
 
 // LaTeX to the reader's formula, or null if it has anything the reader wouldn't mean the same by.
-export function latexToFormula(tex: string): string | null {
+function latexToFormula(tex: string): string | null {
   let s = tex.replace(/\\(left|right|big|Big|bigg|Bigg)\b/g, "").replace(/\\[,;:!]|\\quad|\\qquad|&|\\\\/g, " ").replace(/\\(mathrm|text|operatorname)\s*\{([^}]*)\}/g, "$2");
   s = s.replace(/\\(cdot|times)/g, "*").replace(/\\pi\b/g, " pi ");
   let out = "";

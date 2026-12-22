@@ -62,7 +62,7 @@ export async function listMarginNotes(paperId: string): Promise<MarginNote[] | n
   return ((data ?? []) as Row[]).map(toNote);
 }
 
-// Every note: which paper, who, when (for the map of everything).
+// Every note: which paper, who, when.
 export async function listAllMarginNotes(): Promise<{ paperId: string; authorId: string; createdAt: number }[]> {
   if (knownMissing("margin_notes")) return [];
   const { data, error } = await createClient().from("margin_notes").select("publication_id, author_id, created_at").limit(5000);

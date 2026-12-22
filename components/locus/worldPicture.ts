@@ -49,12 +49,17 @@ export async function drawWorldPicture(canvas: HTMLCanvasElement, world: World, 
       const ui = css.getPropertyValue("--font-fira").trim() || "system-ui";
       const pad = Math.round(width * 0.055);
       pen.textBaseline = "alphabetic";
-      pen.fillStyle = "#fff";
-      pen.font = `500 ${Math.round(width * 0.042)}px ${ui}, system-ui, sans-serif`;
-      pen.fillText(heading.title, pad, Math.round(pad + width * 0.03));
-      pen.fillStyle = "rgba(255,255,255,0.68)";
-      pen.font = `${Math.round(px * 1.05)}px ${face}, ui-monospace, monospace`;
-      pen.fillText(heading.line, pad, Math.round(pad + width * 0.03 + px * 2.2));
+      // (each on black, so no dust runs through it)
+      const line = (text: string, font: string, ink: string, y: number, tall: number) => {
+        pen.font = font;
+        pen.fillStyle = "rgba(0,0,0,0.82)";
+        pen.fillRect(pad - tall * 0.3, y - tall, pen.measureText(text).width + tall * 0.6, tall * 1.35);
+        pen.fillStyle = ink;
+        pen.fillText(text, pad, y);
+      };
+      const big = Math.round(width * 0.042);
+      line(heading.title, `500 ${big}px ${ui}, system-ui, sans-serif`, "#fff", Math.round(pad + width * 0.03), big);
+      line(heading.line, `${Math.round(px * 1.05)}px ${face}, ui-monospace, monospace`, "rgba(255,255,255,0.72)", Math.round(pad + width * 0.03 + px * 2.2), px * 1.05);
     }
     return true;
   } finally {

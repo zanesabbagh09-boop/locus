@@ -19,8 +19,8 @@ import { LIST_LIMITS, listReadingLists, startReadingList, type ReadingList } fro
 import Rose from "@/components/Rose";
 
 // \lists: every reading list. A list is a syllabus: papers on locus in the order they should be read, each
-// with a line on why it's there. Anyone signed in can make one. On the map of everything, a list is a vine.
-// Here each list is drawn as its path: a dot a paper, in reading order, in the paper's field color.
+// with a line on why it's there. Anyone signed in can make one. Each list is drawn as its path: a dot a paper, in
+// reading order, in the paper's field color.
 //
 // Scale: the newest 300 lists are read; the page shows PAGE of them at a time and looks up only the papers of the
 // lists on screen (their first STEPS). ?demo=N (development) is N made-up lists: the count, and a page of them.

@@ -55,7 +55,7 @@ export type World = {
 // How much there is in a subject, 0 … 1: half against a lifetime's work (about 75,000 words), half against the most
 // they've written in any one. So the first paper already makes something to look at, and every one after adds to it.
 const share = (words: number) => clamp(Math.log2(1 + words / 300) / 8);
-export const fullness = (words: number, most: number) => (words <= 0 ? 0 : 0.5 * share(words) + 0.5 * (share(words) / (share(most) || 1)) * Math.min(1, 0.35 + share(most) * 2));
+const fullness = (words: number, most: number) => (words <= 0 ? 0 : 0.5 * share(words) + 0.5 * (share(words) / (share(most) || 1)) * Math.min(1, 0.35 + share(most) * 2));
 
 const first = (text: string, n: number) => (text.length > n ? `${text.slice(0, n - 1).replace(/\s+\S*$/, "")}…` : text);
 

@@ -1,6 +1,6 @@
-// Made-up writing, for the map's tests and for ?demo= in development (never shown as anyone's, never saved). Each
-// field has its own words, sections, defined terms, equations and cited works, so a field's papers read like that
-// field. Papers are assembled from them by a seeded draw: the same n gives the same papers.
+// Made-up writing, for the tests, for ?demo= in development and for /about's sample (never shown as anyone's, never
+// saved). Each field has its own words, sections, defined terms, equations and cited works, so a field's papers read
+// like that field. Papers are assembled from them by a seeded draw: the same n gives the same papers.
 import { SUBJECTS } from "./sculptures.ts";
 import { rng } from "./text.ts";
 import type { Source, Writing } from "./sources.ts";

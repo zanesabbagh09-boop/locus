@@ -1,5 +1,5 @@
 // The locus's point of light, and the few things every drawing of them needs (WebGL). One engine for the whole site:
-// components/LocusMap.tsx draws Discover's field and the rose with it, lib/locus/worldGl.ts the world at \locus.
+// components/dots/Cloud.tsx draws Discover's cloud and /about's rose with it, lib/locus/worldGl.ts the world at \locus.
 
 export const FOCAL = 2.4; // the lens: how much bigger a thing is, one unit nearer
 

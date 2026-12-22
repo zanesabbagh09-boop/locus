@@ -1,10 +1,8 @@
-// /locus?demo=<n>, in development only: the map filled with n made-up papers (and ideas, theorems, problems,
-// people, journals and reading lists in proportion), to see how it looks as the site grows. Made here, in
-// memory, from a fixed seed (the same n makes the same site every time); nothing is read from or written to the
-// database. LocusPage only imports this file behind a NODE_ENV check, so a production build doesn't contain it,
-// and demoLocus refuses to run there anyway.
-// The about page's sample (components/about/Grow.tsx) is the one use in production: sampleLocus, the same made-up
-// papers, made in the visitor's browser and labelled as a sample there.
+// A made-up site, in development only: n papers (and ideas, theorems, problems, people, journals and reading lists in
+// proportion), to see how Discover looks as the site grows (/?demo=<n>: lib/dots/demoFeed.ts). Made here, in memory,
+// from a fixed seed (the same n makes the same site every time); nothing is read from or written to the database. It's
+// only imported behind a NODE_ENV check, so a production build doesn't contain it, and demoLocus refuses to run there
+// anyway.
 import { FIELDS } from "@/lib/fields";
 import type { Fragment } from "@/lib/publications/fragments";
 import type { LocusData } from "./data";

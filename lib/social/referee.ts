@@ -51,7 +51,7 @@ export async function listReports(paperId: string): Promise<RefereeReport[] | nu
   if (error) throw error;
   return ((data ?? []) as Row[]).map(toReport);
 }
-// Every report: which paper, who, the verdict, when (for the map of everything).
+// Every report: which paper, who, the verdict, when.
 export async function listAllReports(): Promise<{ paperId: string; refereeId: string; refereeName: string; verdict: Verdict; createdAt: number }[]> {
   if (knownMissing("referee_reports")) return [];
   const { data, error } = await createClient().from("referee_reports").select("publication_id, referee_id, referee_name, verdict, created_at").limit(3000);

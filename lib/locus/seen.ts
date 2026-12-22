@@ -1,5 +1,5 @@
-// What you've explored, for the map's fog: the papers you've opened, the profiles and journals you've been to,
-// the problems you've looked at. Kept in this browser only (nothing is sent anywhere), newest last.
+// What you've been to: the papers you've opened, the profiles, journals and lists, the problems you've looked at (a
+// reading list fills in the dots of what you've read). Kept in this browser only (nothing is sent anywhere), newest last.
 const KEY = "locus-seen";
 const MOST = 6000;
 

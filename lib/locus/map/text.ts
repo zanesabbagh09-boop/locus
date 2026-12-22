@@ -1,4 +1,4 @@
-// Words, as the map reads them: lowercase, accents kept (any script reads), simple plurals made singular, the
+// Words, as a world is read from them: lowercase, accents kept (any script reads), simple plurals made singular, the
 // words that carry no topic dropped (English, and what LaTeX leaves behind: "let", "then", "section", "proof").
 // Pure: no imports, so the tests run it as it is (lib/locus/map/map.test.mjs).
 

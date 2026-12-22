@@ -1,28 +1,24 @@
-// The dot kit's point cloud, as a model the locus's own renderer can draw (components/LocusMap.tsx, mode "field"):
-// no second engine. Each real thing is one bright point with a little halo; around them a faint dust gives the
-// cloud its body, so it looks full however few things there are. The dust belongs to nothing: it has no name, it
-// can't be pointed at or pressed, and it counts for nothing. Two arrangements of the same points:
+// Discover's cloud, as points (drawn by components/dots/Cloud.tsx). Each real thing is one bright point with a little
+// halo; around them a faint dust gives the cloud its body, so it looks full however few things there are. The dust
+// belongs to nothing: it has no name, it can't be pointed at or pressed, and it counts for nothing. Two shapes of the
+// same points:
 //   time    a stream for each field, weaving left (oldest) to right (newest)
 //   ranked  a cluster for each field, the best received in its middle, bigger and brighter
 import { FIELDS } from "@/lib/fields";
-import { FORM, type Entity, type Kind, type Layout, type LocusLabel, type LocusModel, type V3 } from "@/lib/locus/model";
-import type { FormShape } from "@/lib/locus/shape";
+import { CLOUD_HALF, type CloudLabel, type CloudModel } from "@/lib/dots/cloud";
+import type { V3 } from "@/lib/locus/map/sculpt";
 
-export type FieldPoint = { id: string; title: string; field: string; when: number; weight?: number; small?: boolean; kind?: Kind }; // small: a lesser thing (an idea); weight: how well it was received
+export type FieldPoint = { id: string; title: string; field: string; when: number; weight?: number; small?: boolean }; // small: a lesser thing (an idea); weight: how well it was received
 export type FieldModel = {
-  model: LocusModel;
-  ranked: FormShape;
+  model: CloudModel<"time" | "ranked">;
   fieldOf: Int8Array; // a point's field (its place in FIELDS), or -1 for the haze that belongs to none
-  index: Map<string, number>; // a thing's id → its place in model.entities
-  center: { time: V3[]; ranked: V3[] }; // where each field is, in each arrangement
+  index: Map<string, number>; // a thing's id → its place in model.things
+  center: { time: V3[]; ranked: V3[] }; // where each field is, in each shape
 };
 
 const TAU = Math.PI * 2;
 const GOLDEN = Math.PI * (3 - Math.sqrt(5));
-const FOCAL = 2.4; // the renderer's
-export const FIELD_DIST = 6; // how far back a field is seen from: what's in view is ±HALF high, ±HALF × aspect wide
-const HALF = FIELD_DIST / FOCAL;
-// Where in the frame the clusters of the ranked arrangement go (x0, y0, x1, y1 as parts of it, y downward): a page
+// Where in the frame the clusters of the ranked shape go (x0, y0, x1, y1 as parts of it, y downward): a page
 // with a headline over its cloud keeps them clear of it.
 export type Room = [number, number, number, number];
 const FULL: Room = [0.03, 0.08, 0.97, 0.86];
@@ -45,22 +41,18 @@ export function buildField(points: FieldPoint[], { aspect, dust, colorOf, day = 
   const r = rng(20261213);
   const gauss = () => Math.sqrt(-2 * Math.log(Math.max(1e-9, r()))) * Math.cos(TAU * r());
   const F = FIELDS.length;
-  const [H, W] = [HALF, HALF * aspect];
+  const [H, W] = [CLOUD_HALF, CLOUD_HALF * aspect];
   const fieldIndex = (name: string) => Math.max(0, (FIELDS as readonly string[]).indexOf(name) < 0 ? F - 1 : (FIELDS as readonly string[]).indexOf(name));
   const rgb = FIELDS.map((f) => hex(colorOf(f)));
 
   const per = (p: FieldPoint) => (p.small ? 8 : 15); // a thing's points: its core, a glow, a little fuzz
   const own = points.reduce((n, p) => n + per(p), 0);
   const count = own + dust;
-  const pos = new Float32Array(count * 3);
-  const size = new Float32Array(count);
-  const alpha = new Float32Array(count);
   const owner = new Int32Array(count).fill(-1);
-  const kindOf = new Uint8Array(count).fill(FORM);
-  const base = new Float32Array(count * 3);
-  const move = new Float32Array(count * 4);
+  const color = new Float32Array(count * 3);
+  const sway = new Float32Array(count * 4);
   const fieldOf = new Int8Array(count).fill(-1);
-  const ranked = { pos: new Float32Array(count * 3), look: new Float32Array(count * 3), at: new Float32Array(points.length * 3) };
+  const shape = (labels: CloudLabel[]) => ({ pos: new Float32Array(count * 3), look: new Float32Array(count * 2), at: new Float32Array(points.length * 3), labels });
 
   // ---- time: a stream for each field. Each is a slow wave across the whole width; they weave over each other. ----
   const order = [3, 0, 5, 1, 6, 2, 7, 4]; // which height each field's stream keeps to (neighbors in the legend aren't neighbors here)
@@ -83,6 +75,8 @@ export function buildField(points: FieldPoint[], { aspect, dust, colorOf, day = 
     const y = boxY + ((rows - 1) / 2 - row) * cellH + (names ? cellH * 0.07 : 0) + (rows === 1 ? (col % 2 ? -0.1 : 0.1) * cellH : 0);
     return { x, y, radius: Math.min(cellW, cellH * (names ? 0.86 : 1)) * (0.25 + 0.2 * Math.sqrt(share[f])) };
   });
+  const time = shape([]);
+  const ranked = shape(names ? FIELDS.map((f, i) => ({ text: f.toLowerCase(), at: [cluster[i].x, cluster[i].y - cluster[i].radius - H * 0.06, 0], color: (textOf ?? colorOf)(f) })) : []);
 
   // ---- the things ----
   const [oldest, newest] = points.length ? [Math.min(...points.map((p) => p.when)), Math.max(...points.map((p) => p.when))] : [0, 1];
@@ -101,8 +95,7 @@ export function buildField(points: FieldPoint[], { aspect, dust, colorOf, day = 
   });
 
   const few = points.length <= 12 ? 1.45 : points.length <= 40 ? 1.2 : 1; // (a handful of things: each is drawn larger, so they stand out of the dust)
-  const entities: Entity[] = [];
-  const index = new Map<string, number>();
+  const index = new Map(points.map((p, i) => [p.id, i]));
   let n = 0;
   points.forEach((p, i) => {
     const f = fieldIndex(p.field);
@@ -114,23 +107,20 @@ export function buildField(points: FieldPoint[], { aspect, dust, colorOf, day = 
     const b: V3 = [c.x + spread * Math.cos(place[i] * GOLDEN + f), c.y + spread * Math.sin(place[i] * GOLDEN + f), gauss() * 0.2];
     const liked = (p.weight ?? 0) / best;
     const big = (p.small ? 0.62 : 1) * few;
+    time.at.set(a, i * 3);
     ranked.at.set(b, i * 3);
-    entities.push({ i, id: p.id, kind: p.kind ?? "paper", title: p.title, sub: "", field: p.field, authorId: null, authorName: "", date: p.when, href: null, links: [], at: { home: a }, spin: 0 });
-    index.set(p.id, i);
     for (let k = 0; k < per(p); k++, n++) {
       // 0: the core. 1–3: a soft glow on it. the rest: fuzz close round it.
       const fuzz = k > 3 ? [gauss() * 0.05, gauss() * 0.05, gauss() * 0.05] : [0, 0, 0];
-      pos.set([a[0] + fuzz[0], a[1] + fuzz[1], a[2] + fuzz[2]], n * 3);
+      time.pos.set([a[0] + fuzz[0], a[1] + fuzz[1], a[2] + fuzz[2]], n * 3);
       ranked.pos.set([b[0] + fuzz[0] * (1 + liked), b[1] + fuzz[1] * (1 + liked), b[2] + fuzz[2]], n * 3);
       // (on white a wide glow reads as a smudge: there it's a tight ring of tone round a larger core)
       const [s, al] = k === 0 ? [(day ? 10.5 : 8) * big, 1] : k <= 3 ? (day ? [(12 + 4 * k) * big, 0.085] : [(11 + 6 * k) * big, 0.12]) : [2.2 + 1.4 * r(), 0.34 + 0.3 * r()];
-      size[n] = s;
-      alpha[n] = al;
-      ranked.look.set([s * (0.72 + 0.95 * liked), k === 0 ? 1 : al * (0.7 + 1.1 * liked), 0], n * 3);
+      time.look.set([s, al], n * 2);
+      ranked.look.set([s * (0.72 + 0.95 * liked), k === 0 ? 1 : al * (0.7 + 1.1 * liked)], n * 2);
       owner[n] = i;
-      kindOf[n] = 0;
       fieldOf[n] = f;
-      base.set(k === 0 && !day ? rgb[f].map((v) => v + (1 - v) * 0.25) : rgb[f], n * 3);
+      color.set(k === 0 && !day ? rgb[f].map((v) => v + (1 - v) * 0.25) : rgb[f], n * 3);
     }
   });
 
@@ -148,41 +138,19 @@ export function buildField(points: FieldPoint[], { aspect, dust, colorOf, day = 
     const far = Math.abs(gauss()) * c.radius * 0.72;
     const turn = TAU * r();
     const b: V3 = haze ? [gauss() * W * 0.62, gauss() * H * 0.52, gauss() * 1.2] : [c.x + far * Math.cos(turn), c.y + far * Math.sin(turn), gauss() * 0.6];
-    pos.set(a, n * 3);
+    time.pos.set(a, n * 3);
     ranked.pos.set(b, n * 3);
-    size[n] = haze ? 1.5 + 1.3 * r() : 1.7 + 2.8 * r() * r();
-    alpha[n] = (haze ? 0.13 + 0.17 * r() : 0.2 + 0.45 * r()) * (day ? 0.62 : 1); // (on white the dust is drawn fainter, so the real things stand out of it)
-    ranked.look.set([size[n], alpha[n] * (!haze && points.length > 0 && share[f] === 0 ? 0.3 : 1), 0], n * 3); // (ranked: a field with nothing in it is only a trace)
+    const s = haze ? 1.5 + 1.3 * r() : 1.7 + 2.8 * r() * r();
+    const al = (haze ? 0.13 + 0.17 * r() : 0.2 + 0.45 * r()) * (day ? 0.62 : 1); // (on white the dust is drawn fainter, so the real things stand out of it)
+    time.look.set([s, al], n * 2);
+    ranked.look.set([s, al * (!haze && points.length > 0 && share[f] === 0 ? 0.3 : 1)], n * 2); // (ranked: a field with nothing in it is only a trace)
     fieldOf[n] = haze ? -1 : f;
-    base.set(haze ? [0.74, 0.76, 0.82] : rgb[f].map((v) => v + (1 - v) * 0.12 * r()), n * 3);
-    // it drifts: a slow sway, each speck its own way (the renderer's move 9)
-    move.set([gauss() * 0.06, gauss() * 0.045, 0, 9 + r() * 0.999], n * 4);
+    color.set(haze ? [0.74, 0.76, 0.82] : rgb[f].map((v) => v + (1 - v) * 0.12 * r()), n * 3);
+    sway.set([gauss() * 0.06, gauss() * 0.045, 0, 1 + r() * 0.999], n * 4); // it drifts, each speck its own way
   }
 
-  const nothing: Record<Layout, LocusLabel[]> = { home: [] };
-  const model: LocusModel = {
-    entities,
-    count,
-    pos: { home: pos },
-    size,
-    alpha,
-    born: new Float32Array(count),
-    spin: new Float32Array(count),
-    only: new Float32Array(count),
-    owner,
-    owner2: new Int32Array(count).fill(-1),
-    kindOf,
-    base,
-    span: [oldest, newest + 1],
-    months: [],
-    labels: nothing,
-    counts: {} as LocusModel["counts"],
-    move,
-  };
-  const words: LocusLabel[] = names ? FIELDS.map((f, i) => ({ text: f.toLowerCase(), at: [cluster[i].x, cluster[i].y - cluster[i].radius - H * 0.06, 0] as V3, color: (textOf ?? colorOf)(f), small: true })) : [];
   return {
-    model,
-    ranked: { pos: ranked.pos, at: ranked.at, look: ranked.look, move, tint: null, labels: words, camera: { target: [0, 0, 0], dist: FIELD_DIST, pitch: 0 }, wide: 0.1 },
+    model: { count, color, sway, owner, things: points.map(({ id, title }) => ({ id, title })), shapes: { time, ranked } },
     fieldOf,
     index,
     center: { time: wave.map((w) => [0, w.mid * 0.85, 0] as V3), ranked: cluster.map((c) => [c.x, c.y, 0] as V3) },

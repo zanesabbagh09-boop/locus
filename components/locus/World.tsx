@@ -422,7 +422,7 @@ export default function World({
     const say = (dt: number, shown: number) => {
       const { w, h, dpr } = size;
       const l = live.current;
-      const px = phone ? 9.5 : 10.5;
+      const px = !phone ? 10.5 : quiet ? 8.5 : 9.5;
       for (const [k, { i }] of equations.entries()) {
         const node = sums.current?.children[k] as HTMLElement | undefined;
         if (node?.offsetWidth && !sumSizes.has(i)) sumSizes.set(i, [node.offsetWidth, node.offsetHeight]);
@@ -431,7 +431,7 @@ export default function World({
       pen.setTransform(dpr, 0, 0, dpr, 0, 0);
       pen.clearRect(0, 0, w, h);
       naming.wall(pen, how);
-      names.draw(pen, naming.tags(how), { w, h, px, dt: still.matches ? Infinity : dt, out: l.keepOut?.(), rounds: naming.rounds(how) });
+      names.draw(pen, naming.tags(how), { w, h, px, dt: still.matches ? Infinity : dt, out: l.keepOut?.(), rounds: naming.rounds(how), shy: quiet });
       // each equation, under its name
       for (const [k, { i }] of equations.entries()) {
         const node = sums.current?.children[k] as HTMLElement | undefined;

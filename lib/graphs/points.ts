@@ -3,7 +3,7 @@ import type { PreparedGraph } from "./range";
 import type { Prepared3D, View } from "./three";
 import type { GraphSpec } from "./types";
 
-// Graphs made of points: the look of the locus map, where everything is drawn as thousands of small points.
+// Graphs made of points: the look of \locus, where everything is drawn as thousands of small points.
 // A curve becomes a dense trail with a little sideways jitter, a surface a cloud, data a set of dots, a vector
 // field short streaks that follow the flow. The screen (components/GraphView.tsx, Graph3D.tsx) and the PDF
 // (lib/graphs/pgf.ts) both draw the points worked out here, and the jitter is seeded by the graph's id, so a

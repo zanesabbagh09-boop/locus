@@ -41,22 +41,21 @@ import { FEATURES } from "@/lib/features";
 import Rose from "@/components/Rose";
 import Waiting from "@/components/Waiting";
 
-// Their map of what they write: loaded only here and on \locus (it brings the renderer and the reader).
-// While its code comes, the map's own box (MapPanel: a line for its heading, then the frame), so the calendar below
-// doesn't jump down when it lands.
-const MapPanel = dynamic(() => import("@/components/locus/MapPanel"), {
+// Their world, small: loaded only here and on \locus (it brings the renderer and the reader). While its code comes, its
+// own box (WorldPanel: a line for its heading, then the frame), so the calendar below doesn't jump down when it lands.
+const WorldPanel = dynamic(() => import("@/components/locus/WorldPanel"), {
   ssr: false,
   loading: () => (
     <div aria-hidden="true">
       <p className="locus-eyebrow">&nbsp;</p>
-      <div className="mt-4 h-[clamp(300px,52vw,520px)] border border-rule bg-black" />
+      <div className="mt-4 h-[clamp(350px,52vw,520px)] border border-rule bg-black" />
     </div>
   ),
 });
 
 // Someone's page. Who they are (photo, name, bio, where they work, their site and ORCID) beside their year: a dot
 // for each paper and idea, in its field's row. Then what they've done in numbers (dots, while they can be counted),
-// their map (the page's one canvas), who they build on, and their papers, ideas and people as hairline lists.
+// their world (the page's one canvas), who they build on, and their papers, ideas and people as hairline lists.
 //
 // Scale: the page holds one page of rows (the newest 100 papers and ideas, 200 followers) and shows ten at a time;
 // everything past that is a number. ?demo=N (development) is a made-up person with N papers.
@@ -484,7 +483,7 @@ function ProfileContent({ person, id: resolved }: { person: PersonSnapshot | nul
                         edit profile
                       </Link>
                     )}
-                    <Link prefetch={false} href={`/locus?who=${id}`} className="locus-arrow locus-meta ml-3" title="Their locus: a map of what they write">
+                    <Link prefetch={false} href={`/locus?who=${id}`} className="locus-arrow locus-meta ml-3" title="Their locus: a world made of what they write">
                       {"\\locus"} <span className="locus-arr">→</span>
                     </Link>
                     {data.papers.length > 0 && (
@@ -561,11 +560,11 @@ function ProfileContent({ person, id: resolved }: { person: PersonSnapshot | nul
               </div>
             </header>
 
-            {/* their map: what they write, in dots (public papers and ideas only); the page's one canvas */}
-            {(data.papers.length > 0 || demo > 0) && (
-              <section aria-label="Their map" className="locus-wrap mt-[72px] lg:mt-[104px]">
+            {/* their world, small (public papers and ideas only); the page's one canvas */}
+            {(data.papers.length + data.ideas.length > 0 || demo > 0) && (
+              <section aria-label="Their locus" className="locus-wrap mt-[72px] lg:mt-[104px]">
                 <div className="locus-hair pt-10">
-                  <MapPanel who={id} name={data.name} demo={demo} />
+                  <WorldPanel who={id} name={data.name} demo={demo} />
                 </div>
               </section>
             )}

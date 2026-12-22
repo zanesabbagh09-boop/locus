@@ -296,7 +296,7 @@ export function nameOf(list: Concept[]): string {
 
 // Louvain (resolution a little over 1: a field's topic doesn't swallow another's for a few shared words; one community a node to start; move each node, in a seeded order, to the neighbouring community that
 // gains the most modularity; then fold communities into nodes and go again). Returns each node's community.
-export function louvain(n: number, edges: { a: number; b: number; w: number }[], random: () => number, resolution = 1.4): number[] {
+function louvain(n: number, edges: { a: number; b: number; w: number }[], random: () => number, resolution = 1.4): number[] {
   let nodes = n;
   let adj: Map<number, number>[] = Array.from({ length: n }, () => new Map());
   for (const e of edges) {
