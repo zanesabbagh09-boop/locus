@@ -21,7 +21,6 @@ import ReadingNow from "@/components/ReadingNow";
 import ProofMap from "@/components/ProofMap";
 import RefereeReports from "@/components/RefereeReports";
 import PaperHistory from "@/components/PaperHistory";
-import Reveal from "@/components/Reveal";
 import DotFrame from "@/components/dots/DotFrame";
 import DotGlyph, { GlyphKey } from "@/components/dots/DotGlyph";
 import LinksHere from "./LinksHere";
@@ -161,12 +160,11 @@ export default function ReadingPage({ slug, initial, glyph }: { slug: string; in
 
         {publication === null && (
           <section className="locus-wrap locus-section">
-            <p className="locus-eyebrow">{loadError ? "not loaded" : "not found"}</p>
             <h1 className="locus-head mt-4">{loadError ? "this paper couldn't be loaded." : "no paper here."}</h1>
             <p className="locus-copy mt-4">{loadError || "unpublished, or a mistyped link."}</p>
             <p className="mt-4">
-              <Link href="/" className="locus-arrow locus-meta">
-                {"\\discover"} <span className="locus-arr">→</span>
+              <Link href="/" className="locus-link locus-meta">
+                {"\\discover"}
               </Link>
             </p>
           </section>
@@ -482,25 +480,25 @@ function Paper({
                 <span aria-hidden="true" className="mx-2 inline-block h-[7px] w-[7px] rounded-full align-[0.08em]" style={{ background: fieldMark(p.field) }} />
                 <Link href={`/f/${fieldSlug(p.field)}`} className="underline decoration-current/40 underline-offset-4 hover:decoration-current">
                   {p.field.toLowerCase()}
-                </Link>{" "}
-                · <span className="whitespace-nowrap">{longDate(p.publishedAt, local)}</span>
+                </Link>,{" "}
+               <span className="whitespace-nowrap">{longDate(p.publishedAt, local)}</span>
                 {/* What comes after the page does (its number, its page count): on a phone, a line of its own that's
                     there from the start, so the title doesn't move down when they arrive and the line wraps. */}
                 <span className="max-sm:block max-sm:min-h-[1lh] max-sm:[&>span:first-child>.sep]:hidden">
                   {number !== null && (
                     <span className="whitespace-nowrap">
-                      <span className="sep"> · </span>no. {number}
+                      <span className="sep">, </span>no. {number}
                     </span>
                   )}
                   {pages !== null && (
                     <span className="whitespace-nowrap">
-                      <span className="sep"> · </span>
+                      <span className="sep">, </span>
                       {pages} {pages === 1 ? "page" : "pages"}
                     </span>
                   )}
                   {updated && (
                     <span className="whitespace-nowrap">
-                      <span className="sep"> · </span>updated {longDate(p.updatedAt, local)}
+                      <span className="sep">, </span>updated {longDate(p.updatedAt, local)}
                     </span>
                   )}
                 </span>
@@ -525,8 +523,8 @@ function Paper({
                     % imported from{" "}
                     <a href={`https://arxiv.org/abs/${origin.arxiv}`} target="_blank" rel="noopener noreferrer" className="text-soft underline underline-offset-4 hover:text-paper">
                       arXiv:{origin.arxiv}
-                    </a>
-                    , under{" "}
+                    </a>,{" "}
+                    under{" "}
                     {origin.licenseUrl ? (
                       <a href={origin.licenseUrl} target="_blank" rel="noopener noreferrer license" className="text-soft underline underline-offset-4 hover:text-paper">
                         {origin.license}
@@ -555,8 +553,8 @@ function Paper({
                     % in{" "}
                     <Link href={`/j/${journal.slug}`} className="text-soft underline underline-offset-4 hover:text-paper">
                       {journal.name}
-                    </Link>
-                    , vol. {volumeOf(journal, decidedAt)}, no. {issue}
+                    </Link>,{" "}
+                    vol. {volumeOf(journal, decidedAt)}, no. {issue}
                   </p>
                 ))}
                 {reportCount > 0 && (
@@ -588,7 +586,7 @@ function Paper({
 
           {mapped && (
             <div className="col-span-12 lg:col-span-5">
-              <DotFrame caption={marked ? "the map · press a mark" : "the map"}>
+              <DotFrame caption={marked ? "the map: press a mark" : "the map"}>
                 <DotGlyph large glyph={glyph} color={fieldMark(p.field)} label={`The map of ${texToPlain(p.title)}: ${mapSays}`} onPick={pick} where={where} />
                 {/* (no page count in the key: the line above the title says it, and it comes late, so it would grow the frame) */}
                 <GlyphKey glyph={{ ...glyph, pages: null }} color={fieldMark(p.field)} className="mt-4" />
@@ -766,10 +764,10 @@ function Paper({
         {/* the discussion, always open here */}
         <section id="discussion" aria-labelledby="discussion-head" className="locus-hair scroll-mt-8 pt-10">
           <div className="max-w-3xl">
-            <p className="locus-eyebrow">{comments === 0 ? "no comments yet" : comments === 1 ? "1 comment" : `${comments.toLocaleString()} comments`}</p>
             <h2 id="discussion-head" className="locus-title locus-command mt-3">
               {"\\discussion"}
             </h2>
+            <p className="locus-meta mt-3 text-muted">% {comments === 0 ? "no comments yet" : comments === 1 ? "1 comment" : `${comments.toLocaleString()} comments`}</p>
             <div className="mt-2">
               <Discussion kind="paper" targetId={p.id} me={me} postAuthorId={p.authorId} onCount={onComments} />
             </div>
@@ -801,26 +799,23 @@ function Onward({ p, next, local, sample }: { p: PaperPage; next: PaperNext; loc
     { label: `more in ${p.field.toLowerCase()}`, all: `all of ${p.field.toLowerCase()}`, href: `/f/${fieldSlug(p.field)}`, papers: next.inField, own: false },
   ].filter((list) => list.papers.length > 0);
   return (
-    <Reveal as="section" aria-label="What to read next" className="locus-wrap locus-section">
+    <section aria-label="What to read next" className="locus-wrap locus-section">
       <div className="locus-hair pt-10">
         <h2 className="locus-eyebrow">next{sample && " (sample)"}</h2>
         {next.next &&
           go(
             `/p/${next.next.slug}`,
-            "locus-arrow-host mt-5 flex min-w-0 items-end justify-between gap-6 text-paper",
+            "locus-link-row mt-5 flex min-w-0 items-end justify-between gap-6 text-paper",
             <>
               <span className="min-w-0">
                 <span className="locus-meta block" style={{ color: fieldColor(next.next.field) }}>
                   {"\\paper"}
                   <span aria-hidden="true" className="mx-2 inline-block h-[7px] w-[7px] rounded-full align-[0.08em]" style={{ background: fieldMark(next.next.field) }} />
-                  {next.next.field.toLowerCase()} · {next.next.authorName} · <span className="whitespace-nowrap">{shortDate(next.next.publishedAt, local)}</span>
+                  {next.next.field.toLowerCase()}, {next.next.authorName}, <span className="whitespace-nowrap">{shortDate(next.next.publishedAt, local)}</span>
                 </span>
                 <span className="locus-head mt-3 block max-w-[18ch]">
                   <MathText inline text={next.next.title || "Untitled"} />
                 </span>
-              </span>
-              <span aria-hidden="true" className="locus-arr shrink-0 text-[clamp(40px,1.6rem+2.6vw,64px)] leading-none">
-                →
               </span>
             </>,
           )}
@@ -834,18 +829,15 @@ function Onward({ p, next, local, sample }: { p: PaperPage; next: PaperNext; loc
                     <li key={x.id} className="border-t border-rule">
                       {go(
                         `/p/${x.slug}`,
-                        "locus-arrow-host flex items-baseline justify-between gap-4 py-3.5",
+                        "locus-link-row flex items-baseline justify-between gap-4 py-3.5",
                         <>
                           <span className="min-w-0">
                             <span className="block truncate text-[17px] font-bold tracking-[-0.02em] text-paper">
                               <MathText inline text={x.title || "Untitled"} />
                             </span>
                             <span className="locus-meta block text-muted">
-                              {list.own ? x.field.toLowerCase() : x.authorName} · {shortDate(x.publishedAt, local)}
+                              {list.own ? x.field.toLowerCase() : x.authorName}, {shortDate(x.publishedAt, local)}
                             </span>
-                          </span>
-                          <span aria-hidden="true" className="locus-arr shrink-0 text-paper">
-                            →
                           </span>
                         </>,
                       )}
@@ -853,8 +845,8 @@ function Onward({ p, next, local, sample }: { p: PaperPage; next: PaperNext; loc
                   ))}
                 </ul>
                 <p className="mt-2">
-                  <Link href={list.href} className="locus-arrow locus-meta">
-                    {list.all} <span className="locus-arr">→</span>
+                  <Link href={list.href} className="locus-link locus-meta">
+                    {list.all}
                   </Link>
                 </p>
               </nav>
@@ -862,6 +854,6 @@ function Onward({ p, next, local, sample }: { p: PaperPage; next: PaperNext; loc
           </div>
         )}
       </div>
-    </Reveal>
+    </section>
   );
 }

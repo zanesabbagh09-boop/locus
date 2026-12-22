@@ -114,12 +114,9 @@ function People({ ids, total }: { ids: string[] | null; total: number }) {
       <ul className="grid gap-x-6 border-b border-rule sm:grid-cols-2">
         {ids.slice(0, shown).map((id) => (
           <li key={id} className="border-t border-rule">
-            <Link href={`/u/${id}`} className="locus-arrow-host flex min-h-14 items-center gap-3 py-2">
+            <Link href={`/u/${id}`} className="locus-link-row flex min-h-14 items-center gap-3 py-2">
               <Avatar url={people[id]?.avatarUrl ?? undefined} name={people[id]?.name ?? "?"} size={30} seed={id} />
               <span className="min-w-0 flex-1 truncate text-[17px] font-bold tracking-[-0.02em] text-paper">{people[id]?.name ?? "someone"}</span>
-              <span aria-hidden="true" className="locus-arr shrink-0 text-paper">
-                →
-              </span>
             </Link>
           </li>
         ))}
@@ -135,7 +132,7 @@ function More({ shown, loaded, total, onMore, what }: { shown: number; loaded: n
   return (
     <p className="locus-meta mt-1 flex flex-wrap items-center gap-x-6 text-muted">
       {shown < loaded && (
-        <button type="button" onClick={onMore} className="locus-arrow">
+        <button type="button" onClick={onMore} className="locus-link">
           {Math.min(STEP, loaded - shown)} more <span aria-hidden="true">↓</span>
         </button>
       )}
@@ -446,12 +443,11 @@ function ProfileContent({ person, id: resolved }: { person: PersonSnapshot | nul
 
         {data === null && (
           <section className="locus-wrap locus-section">
-            <p className="locus-eyebrow">not found</p>
             <h1 className="locus-head mt-4">no one here.</h1>
             <p className="locus-copy mt-4">a mistyped link, or nothing public yet.</p>
             <p className="mt-4">
-              <Link href="/" className="locus-arrow locus-meta">
-                {"\\discover"} <span className="locus-arr">→</span>
+              <Link href="/" className="locus-link locus-meta">
+                {"\\discover"}
               </Link>
             </p>
           </section>
@@ -463,10 +459,6 @@ function ProfileContent({ person, id: resolved }: { person: PersonSnapshot | nul
             <header className="locus-wrap pt-8 lg:pt-12">
               <div className="locus-grid gap-y-10">
                 <div className="col-span-12 min-w-0 lg:col-span-7">
-                  <p className="locus-eyebrow">
-                    <span className="normal-case tracking-normal">{"\\profile"}</span>
-                    {sample && " (sample)"}
-                  </p>
                   <div className="mt-4 flex items-center gap-4 sm:gap-5">
                     <Avatar url={data.avatarUrl ?? undefined} name={data.name} size={64} seed={id} />
                     <h1 className="locus-head min-w-0 [overflow-wrap:anywhere]">{data.name}</h1>
@@ -483,12 +475,12 @@ function ProfileContent({ person, id: resolved }: { person: PersonSnapshot | nul
                         edit profile
                       </Link>
                     )}
-                    <Link prefetch={false} href={`/locus?who=${id}`} className="locus-arrow locus-meta ml-3" title="Their locus: a world made of what they write">
-                      {"\\locus"} <span className="locus-arr">→</span>
+                    <Link prefetch={false} href={`/locus?who=${id}`} className="locus-link locus-meta ml-3" title="Their locus: a world made of what they write">
+                      {"\\locus"}
                     </Link>
                     {data.papers.length > 0 && (
-                      <a href={`/feed/${id}`} className="locus-arrow locus-meta ml-3" title="Their new papers, for a feed reader">
-                        {"\\feed"} <span className="locus-arr">→</span>
+                      <a href={`/feed/${id}`} className="locus-link locus-meta ml-3" title="Their new papers, for a feed reader">
+                        {"\\feed"}
                       </a>
                     )}
                     {me && !mine && (
@@ -530,7 +522,7 @@ function ProfileContent({ person, id: resolved }: { person: PersonSnapshot | nul
                 </div>
 
                 <div className="col-span-12 lg:col-span-5">
-                  <DotFrame caption={capped ? `their newest ${inYear.length} of ${shortCount(total)} posts` : "their year · a dot for each paper and idea"}>
+                  <DotFrame caption={capped ? `their newest ${inYear.length} of ${shortCount(total)} posts` : "their year: a dot for each paper and idea"}>
                     {inYear.length > 0 ? (
                       <DotTimeline rows={yearRows} items={inYear} from={yearFrom} to={now} ticks={yearTicks} label={`${data.name}'s papers and ideas by field, ${tick(yearFrom)} to today: ${inYear.length} of them`} />
                     ) : (
@@ -646,8 +638,8 @@ function ProfileContent({ person, id: resolved }: { person: PersonSnapshot | nul
                               <span className="locus-meta block" style={{ color: fieldColor(x.field) }}>
                                 {"\\paper"}
                                 <span aria-hidden="true" className="mx-2 inline-block h-[7px] w-[7px] rounded-full align-[0.08em]" style={{ background: fieldMark(x.field) }} />
-                                {x.field.toLowerCase()} · <span className="whitespace-nowrap">{shortDate(x.publishedAt)}</span>
-                                {best?.id === x.id && <span className="text-paper"> · ★ most upvoted</span>}
+                                {x.field.toLowerCase()}, <span className="whitespace-nowrap">{shortDate(x.publishedAt)}</span>
+                                {best?.id === x.id && <span className="text-paper">, ★ most upvoted</span>}
                               </span>
                               <span className="locus-title mt-2 block">
                                 <MathText inline text={x.title || "Untitled"} />
@@ -686,7 +678,7 @@ function ProfileContent({ person, id: resolved }: { person: PersonSnapshot | nul
                               <p className="locus-meta" style={{ color: fieldColor(i.field) }}>
                                 {question ? "\\question" : "\\idea"}
                                 <span aria-hidden="true" className="mx-2 inline-block h-[7px] w-[7px] rounded-full align-[0.08em]" style={{ background: fieldMark(i.field) }} />
-                                {i.field.toLowerCase()} · <span className="whitespace-nowrap">{shortDate(i.createdAt)}</span>
+                                {i.field.toLowerCase()}, <span className="whitespace-nowrap">{shortDate(i.createdAt)}</span>
                               </p>
                               <MathText text={i.body} className="mt-2 max-w-[72ch] text-[19px] leading-[1.45] text-paper" />
                               {on && (
@@ -709,8 +701,8 @@ function ProfileContent({ person, id: resolved }: { person: PersonSnapshot | nul
                                   {talkOf("idea", i.id)} {talkOf("idea", i.id) === 1 ? "comment" : "comments"}
                                 </span>
                                 {!sample && (
-                                  <Link href={`/#post-${i.id}`} className="locus-arrow">
-                                    see it in the feed <span className="locus-arr">→</span>
+                                  <Link href={`/#post-${i.id}`} className="locus-link">
+                                    see it in the feed
                                   </Link>
                                 )}
                               </p>
@@ -734,18 +726,15 @@ function ProfileContent({ person, id: resolved }: { person: PersonSnapshot | nul
                       <ul className="border-b border-rule">
                         {upvoted.slice(0, shown).map((x) => (
                           <li key={x.id} className="border-t border-rule">
-                            <Link href={`/p/${x.slug}`} className="locus-arrow-host flex items-baseline justify-between gap-4 py-3.5">
+                            <Link href={`/p/${x.slug}`} className="locus-link-row flex items-baseline justify-between gap-4 py-3.5">
                               <span className="min-w-0">
                                 <span className="block truncate text-[17px] font-bold tracking-[-0.02em] text-paper">
                                   <MathText inline text={x.title || "Untitled"} />
                                 </span>
                                 <span className="locus-meta block text-muted">
                                   <span aria-hidden="true" className="mr-2 inline-block h-[7px] w-[7px] rounded-full align-[0.08em]" style={{ background: fieldMark(x.field) }} />
-                                  {x.field.toLowerCase()} · {x.authorName}
+                                  {x.field.toLowerCase()}, {x.authorName}
                                 </span>
-                              </span>
-                              <span aria-hidden="true" className="locus-arr shrink-0 text-paper">
-                                →
                               </span>
                             </Link>
                           </li>

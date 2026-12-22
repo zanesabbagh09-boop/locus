@@ -57,8 +57,8 @@ export default function SettledLedger({ className = "" }: { className?: string }
               Posed by{" "}
               <Link href={`/u/${idea.authorId}`} className="text-paper underline-offset-4 hover:underline">
                 {idea.authorName}
-              </Link>
-              , {day(problem.posedAt)}. <span style={{ color: hueVar(PROBLEM_COLORS[problem.status]) }}>{problem.status === "proved" ? "Proved" : "Refuted"}</span>
+              </Link>,{" "}
+              {day(problem.posedAt)}. <span style={{ color: hueVar(PROBLEM_COLORS[problem.status]) }}>{problem.status === "proved" ? "Proved" : "Refuted"}</span>
               {paper ? (
                 <>
                   {" "}

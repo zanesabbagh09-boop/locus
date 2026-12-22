@@ -49,7 +49,7 @@ function Wall({ marks, open, settled, onGo }: { marks: { no: number; color: stri
   const many = marks ? [] : Array.from({ length: Math.round(total / per) }, (_, i) => i < full);
   return (
     <figure className="mt-10">
-      <figcaption className="locus-eyebrow">the wall · {per === 1 ? "a mark a problem" : `a mark every ${shortCount(per)}`} · a ring is open, a dot is settled</figcaption>
+      <figcaption className="locus-eyebrow">the wall: {per === 1 ? "a mark a problem" : `a mark every ${shortCount(per)}`}, a ring is open, a dot is settled</figcaption>
       <div className="mt-4 flex flex-wrap gap-[5px] border-b border-rule pb-5">
         {marks
           ? marks.map((m) => (
@@ -351,8 +351,8 @@ function Composer({ onPosed }: { onPosed: (p: Problem, idea: Idea) => void }) {
     return (
       <p className="locus-meta mt-12 flex flex-wrap items-center gap-x-5 gap-y-2 text-muted">
         % it gets the next number.
-        <button type="button" onClick={() => setOpen(true)} className="locus-arrow text-paper">
-          pose a problem <span className="locus-arr">→</span>
+        <button type="button" onClick={() => setOpen(true)} className="locus-link text-paper">
+          pose a problem
         </button>
       </p>
     );
@@ -515,12 +515,11 @@ export default function ProblemsPage() {
       <SiteHeader active="problems" />
       <main className="flex-1 bg-ink text-paper">
         <section className="locus-wrap pb-[72px] pt-8 lg:pb-[136px] lg:pt-12">
-          <p className="locus-eyebrow">
-            <span className="normal-case tracking-normal">{"\\problems"}</span>
-            {(sample || problems) && ` · ${openCount.toLocaleString()} open · ${settledCount.toLocaleString()} settled`}
+          <h1 className="locus-head mt-4">open problems.</h1>
+          <p className="locus-meta mt-4 text-muted">
+            {(sample || problems) && `% ${openCount.toLocaleString()} open, ${settledCount.toLocaleString()} settled`}
             {sample && " (sample)"}
           </p>
-          <h1 className="locus-head mt-4">open problems.</h1>
           <p className="locus-copy mt-4">stated here, not yet settled.</p>
 
           {problems === undefined && !failed && !sample && <Waiting className="mt-12">% reading the wall…</Waiting>}
@@ -562,7 +561,7 @@ export default function ProblemsPage() {
               {Math.min(limit, list.length) < total && (
                 <p className="locus-meta mt-1 flex min-h-10 flex-wrap items-center gap-x-6 text-muted">
                   {limit < list.length && (
-                    <button type="button" onClick={() => setLimit(limit + PAGE)} className="locus-arrow">
+                    <button type="button" onClick={() => setLimit(limit + PAGE)} className="locus-link">
                       {Math.min(PAGE, list.length - limit)} more <span aria-hidden="true">↓</span>
                     </button>
                   )}
@@ -579,8 +578,8 @@ export default function ProblemsPage() {
           {problems && !me && !sample && (
             <p className="locus-meta mt-12 flex flex-wrap items-center gap-x-5 gap-y-2 text-muted">
               % sign in to pose one of your own.
-              <Link href="/sign-in" className="locus-arrow text-paper">
-                sign in <span className="locus-arr">→</span>
+              <Link href="/sign-in" className="locus-link text-paper">
+                sign in
               </Link>
             </p>
           )}

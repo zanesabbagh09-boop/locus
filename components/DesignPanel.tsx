@@ -199,7 +199,7 @@ export default function DesignPanel({
         <div className="flex flex-wrap items-baseline justify-between gap-3">
           <Heading cmd="\design" note="how the whole pdf looks" />
           <button type="button" onClick={onBack} className={SMALL}>
-            ← back to {"\\latex"}
+            back to {"\\latex"}
           </button>
         </div>
 

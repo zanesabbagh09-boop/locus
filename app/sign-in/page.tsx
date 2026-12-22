@@ -165,9 +165,6 @@ export default function SignInPage() {
     <main className="flex-1 bg-ink text-paper">
       <section className="locus-wrap grid items-start gap-x-14 gap-y-12 pb-[72px] pt-8 lg:grid-cols-[minmax(0,1fr)_320px] lg:pb-[136px] lg:pt-12">
         <div className="min-w-0">
-          <p className="locus-eyebrow">
-            <span className="normal-case tracking-normal">{"\\signin"}</span>
-          </p>
           <h1 className="locus-head mt-4">sign in.</h1>
           <p className="locus-copy mt-4">locus is free.</p>
 
@@ -289,8 +286,8 @@ export default function SignInPage() {
 
           <p className="locus-meta mt-10 flex max-w-md flex-wrap items-center gap-x-5 gap-y-2 border-t border-rule pt-6 text-muted">
             % or write without an account.
-            <Link href="/create" className="locus-arrow text-paper">
-              {"\\create"} <span className="locus-arr">→</span>
+            <Link href="/create" className="locus-link text-paper">
+              {"\\create"}
             </Link>
           </p>
         </div>

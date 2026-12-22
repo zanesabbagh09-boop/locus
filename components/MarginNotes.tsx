@@ -137,8 +137,8 @@ export default function PageMargin({ page, notes, actions }: { page: number; not
               —{" "}
               <Link href={`/u/${reading.authorId}`} className="text-[#839496] underline-offset-2 hover:underline">
                 {reading.authorName}
-              </Link>
-              , {shortDate(reading.createdAt)}
+              </Link>,{" "}
+              {shortDate(reading.createdAt)}
             </span>
             {actions.canErase(reading) && (
               <button type="button" onClick={() => erase(reading.id)} disabled={busy} className="ml-auto text-[#93a1a1] underline-offset-2 transition-colors hover:text-error hover:underline">

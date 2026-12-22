@@ -2,7 +2,6 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import SiteHeader from "@/components/SiteHeader";
-import Reveal from "@/components/Reveal";
 import DotFrame from "@/components/dots/DotFrame";
 import DotCount from "@/components/dots/DotCount";
 import DotSpark from "@/components/dots/DotSpark";
@@ -33,10 +32,10 @@ const SAMPLE_TEX = String.raw`\begin{document}\maketitle\begin{abstract}a\end{ab
 
 function Part({ name, children }: { name: string; children: React.ReactNode }) {
   return (
-    <Reveal as="section" className="locus-hair py-14">
+    <section className="locus-hair py-14">
       <p className="locus-eyebrow">{name}</p>
       <div className="mt-6">{children}</div>
-    </Reveal>
+    </section>
   );
 }
 
@@ -88,14 +87,14 @@ export default function Kit() {
             <button type="button" className="locus-control" disabled>
               \off
             </button>
-            <Link href="/dev/kit" className="locus-arrow font-mono text-[13px]">
-              \create <span className="locus-arr">→</span>
+            <Link href="/dev/kit" className="locus-link font-mono text-[13px]">
+              \create
             </Link>
           </div>
           <div className="locus-hair mt-10 flex items-center justify-between py-5">
             <span className="locus-eyebrow">a hairline row</span>
-            <Link href="/dev/kit" className="locus-arrow locus-title">
-              next: your locus <span className="locus-arr">→</span>
+            <Link href="/dev/kit" className="locus-link locus-title">
+              next: your locus
             </Link>
           </div>
         </Part>

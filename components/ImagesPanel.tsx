@@ -239,7 +239,7 @@ export default function ImagesPanel({
               e.target.value = ""; // so choosing the same file again still works
             }}
           />
-          <p className={HINT}>png or jpeg · location data removed</p>
+          <p className={HINT}>png or jpeg, location data removed</p>
           {busy && <p className="font-mono text-[12px] text-accent">{busy}</p>}
         </div>
 

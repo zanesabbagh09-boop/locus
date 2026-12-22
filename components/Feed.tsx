@@ -59,7 +59,7 @@ function Meta({ n, post, kind }: { n: number; post: FeedPost; kind: string }) {
       <p className="locus-meta" style={{ color: fieldColor(post.field) }}>
         [{n}] {"\\" + kind}
         <span aria-hidden="true" className="mx-2 inline-block h-[7px] w-[7px] rounded-full align-[0.08em]" style={{ background: fieldMark(post.field) }} />
-        {post.field.toLowerCase()} · <span className="whitespace-nowrap">{post.date}</span>
+        {post.field.toLowerCase()}, <span className="whitespace-nowrap">{post.date}</span>
       </p>
       {post.menu && <div className="-mr-3 -mt-2.5 shrink-0 sm:-mr-2 sm:-mt-2">{post.menu}</div>}
     </div>
@@ -109,9 +109,9 @@ function PaperFrame({ p, glyph: given, legend, onMarked }: { p: PublicationSumma
     {!figure && <p className="sr-only">{said}</p>}
     <Link ref={box} href={`/p/${p.slug}`} tabIndex={-1} aria-hidden="true" className="block">
       {figure ? (
-        <DotFrame caption={figure.title ? `figure 1 · ${figure.title}` : "figure 1"}>{near && <GraphView graph={figure} color={fieldHex(p.field)} width={320} height={170} compact />}</DotFrame>
+        <DotFrame caption={figure.title ? `figure 1: ${figure.title}` : "figure 1"}>{near && <GraphView graph={figure} color={fieldHex(p.field)} width={320} height={170} compact />}</DotFrame>
       ) : (
-        <DotFrame caption={[glyph.pages !== null ? `${glyph.pages} pp` : null, plural(glyph.rows.length, "section")].filter(Boolean).join(" · ")}>
+        <DotFrame caption={[glyph.pages !== null ? `${glyph.pages} pp` : null, plural(glyph.rows.length, "section")].filter(Boolean).join(", ")}>
           <DotGlyph glyph={glyph} color={color} label="" />
           {legend && <GlyphKey all glyph={{ ...glyph, pages: null }} color={color} className="mt-3 [&>span:first-child]:hidden" />}
         </DotFrame>
@@ -156,8 +156,8 @@ function Paper({ n, post, badge, ideas, glyph, legend, onMarked, ...hot }: { n: 
           {opening && <TexPreview text={opening} className="locus-copy mt-4 line-clamp-2 [&_.katex]:text-[1em]" />}
           {ideas.length > 0 && (
             <p className="mt-4">
-              <button type="button" aria-expanded={open} onClick={() => setOpen((o) => !o)} className="locus-arrow locus-meta text-soft hover:text-paper">
-                {plural(ideas.length, "idea builds", "ideas build")} on it <span className={`locus-arr ${open ? "rotate-90" : ""}`}>→</span>
+              <button type="button" aria-expanded={open} onClick={() => setOpen((o) => !o)} className="locus-link locus-meta text-soft hover:text-paper">
+                {plural(ideas.length, "idea builds", "ideas build")} on it <span aria-hidden="true">{open ? "−" : "+"}</span>
               </button>
             </p>
           )}
@@ -187,8 +187,8 @@ function Reply({ post }: { post: IdeaPost }) {
         <p className="locus-meta text-muted">
           <Link href={`/u/${post.authorId}`} className="text-soft underline-offset-4 hover:underline">
             {post.author}
-          </Link>{" "}
-          · {post.date}
+          </Link>,{" "}
+         {post.date}
         </p>
         {post.menu && <div className="-mr-3 -mt-3 shrink-0 sm:-mr-2 sm:-mt-1.5">{post.menu}</div>}
       </div>
@@ -219,12 +219,11 @@ function IdeaEntry({ n, post, badge, ...hot }: { n: number; post: IdeaPost; badg
           )}
           {post.parent && (
             <p className="mt-2 min-w-0">
-              <Link href={`/p/${post.parent.slug}`} className="locus-arrow locus-meta max-w-full text-soft hover:text-paper">
+              <Link href={`/p/${post.parent.slug}`} className="locus-link locus-meta max-w-full text-soft hover:text-paper">
                 <span className="shrink-0">builds on</span>
                 <span className="truncate font-sans text-[15px] font-bold tracking-[-0.02em] text-paper">
                   <MathText inline text={post.parent.title} />
                 </span>
-                <span className="locus-arr">→</span>
               </Link>
             </p>
           )}
@@ -324,7 +323,7 @@ export default function Feed({
         ? days.map((day) => {
             const drawn = day.posts.filter((post) => shown.includes(post));
             if (drawn.length === 0) return null;
-            const tally = [day.papers && plural(day.papers, "paper"), day.ideas && plural(day.ideas, "idea")].filter(Boolean).join(" · ");
+            const tally = [day.papers && plural(day.papers, "paper"), day.ideas && plural(day.ideas, "idea")].filter(Boolean).join(", ");
             const after = first ? between : null;
             first = false;
             return (

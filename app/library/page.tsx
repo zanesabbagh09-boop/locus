@@ -252,7 +252,7 @@ function SavedRow({ post, onUnsave }: { post: SavedPost; onUnsave: () => void })
       <p className="locus-meta" style={{ color: fieldColor(field) }}>
         {post.kind === "paper" ? "\\paper" : question ? "\\question" : "\\idea"}
         <span aria-hidden="true" className="mx-2 inline-block h-[7px] w-[7px] rounded-full align-[0.08em]" style={{ background: fieldMark(field) }} />
-        {field.toLowerCase()} <span className="text-muted">· added {shortDate(post.at)}</span>
+        {field.toLowerCase()}, <span className="text-muted">added {shortDate(post.at)}</span>
       </p>
       {post.kind === "paper" ? (
         <>
@@ -269,8 +269,8 @@ function SavedRow({ post, onUnsave }: { post: SavedPost; onUnsave: () => void })
         </>
       )}
       <p className="mt-3 flex flex-wrap items-center gap-x-5 gap-y-2">
-        <Link href={href} className="locus-arrow locus-meta">
-          {post.kind === "paper" ? "read it" : "see it on discover"} <span className="locus-arr">→</span>
+        <Link href={href} className="locus-link locus-meta">
+          {post.kind === "paper" ? "read it" : "see it on discover"}
         </Link>
         <button type="button" className="locus-control ml-auto" onClick={onUnsave}>
           unsave
@@ -286,7 +286,7 @@ function More({ shown, loaded, total, onMore }: { shown: number; loaded: number;
   return (
     <p className="locus-meta mt-1 flex min-h-10 flex-wrap items-center gap-x-6 text-muted">
       {shown < loaded && (
-        <button type="button" onClick={onMore} className="locus-arrow">
+        <button type="button" onClick={onMore} className="locus-link">
           {Math.min(PAGE, loaded - shown)} more <span aria-hidden="true">↓</span>
         </button>
       )}
@@ -308,7 +308,6 @@ export default function LibraryPage() {
   const [now, setNow] = useState(0); // when the list was read: "3 hours ago" counts back from here
   const [show, setShow] = useState<"all" | "drafts" | "published" | "saved">("all");
   const [note, setNote] = useState(""); // what the last row action did, for screen readers
-  const [owner, setOwner] = useState<{ id: string; name: string } | null>(null); // whose library (signed in): for the bookplate
   const [savedPosts, setSavedPosts] = useState<SavedPost[]>([]); // papers and ideas you kept to read later, on Discover
   const [importing, setImporting] = useState(false);
   const [arxiv, setArxiv] = useState(""); // an arXiv link or number, to import
@@ -341,7 +340,6 @@ export default function LibraryPage() {
       // What you saved on Discover (the posts themselves are looked up by id; ones since deleted drop out).
       const user = data.session?.user;
       const me = user?.id;
-      setOwner(user ? { id: user.id, name: (user.user_metadata?.full_name as string | undefined)?.trim() || user.email?.split("@")[0] || "you" } : null);
       if (!me) return setSavedPosts([]);
       const saved = await listSaved(me);
       const [papers, ideas] = await Promise.all([
@@ -569,11 +567,6 @@ export default function LibraryPage() {
           {/* the title and what can be started, beside the shelf */}
           <div className="locus-grid gap-y-10">
             <div className="col-span-12 min-w-0 lg:col-span-5">
-              <p className="locus-eyebrow">
-                <span className="normal-case tracking-normal">{"\\write"}</span>
-                {sample && " (sample)"}
-                {owner && !sample && ` · ex libris ${owner.name}`}
-              </p>
               <h1 className="locus-head mt-4">my library.</h1>
               <div className="mt-6 flex flex-wrap items-center gap-2">
                 <Link href="/create" className={PRIMARY}>
@@ -619,8 +612,8 @@ export default function LibraryPage() {
               {!signedIn && documents !== null && !sample && (
                 <p className="locus-meta mt-6 flex flex-wrap items-center gap-x-5 gap-y-2 text-muted">
                   % only in this browser.
-                  <Link href="/sign-in" className="locus-arrow text-paper">
-                    sign in to keep them <span className="locus-arr">→</span>
+                  <Link href="/sign-in" className="locus-link text-paper">
+                    sign in to keep them
                   </Link>
                 </p>
               )}
@@ -637,7 +630,7 @@ export default function LibraryPage() {
             </div>
 
             <div className="col-span-12 lg:col-span-7">
-              <DotFrame caption={`${count > books.length ? `the shelf · your newest ${books.length} of ${shortCount(count)}` : "the shelf · a book for each document"}${sample ? " (sample)" : ""}`}>
+              <DotFrame caption={`${count > books.length ? `the shelf: your newest ${books.length} of ${shortCount(count)}` : "the shelf: a book for each document"}${sample ? " (sample)" : ""}`}>
                 {waiting ? (
                   <div className="flex min-h-[92px] items-center">
                     <Rose />
@@ -689,13 +682,13 @@ export default function LibraryPage() {
           {/* where you left off */}
           {last && (
             <div className="locus-hair mt-[72px] pt-8 lg:mt-[104px]">
-              <p className="locus-eyebrow">where you left off · edited {ago(last.doc.updatedAt, now)}</p>
-              <Link href={`/documents/${last.doc.id}`} className="locus-arrow-host mt-3 flex flex-wrap items-baseline justify-between gap-x-8 gap-y-2">
+              <p className="locus-eyebrow">where you left off, edited {ago(last.doc.updatedAt, now)}</p>
+              <Link href={`/documents/${last.doc.id}`} className="locus-link-row mt-3 flex flex-wrap items-baseline justify-between gap-x-8 gap-y-2">
                 <span className="locus-title min-w-0 max-w-full truncate">
                   <MathText inline text={last.title} />
                 </span>
                 <span className="locus-meta shrink-0">
-                  continue writing <span className="locus-arr">→</span>
+                  continue writing
                 </span>
               </Link>
             </div>
@@ -707,8 +700,8 @@ export default function LibraryPage() {
           {!waiting && !loadFailed && count === 0 && savedPosts.length === 0 && (
             <p className="locus-meta mt-[72px] flex flex-wrap items-center gap-x-5 gap-y-2 border-t border-rule pt-6 text-muted">
               % nothing written yet.
-              <Link href="/create" className="locus-arrow text-paper">
-                {"\\create"} <span className="locus-arr">→</span>
+              <Link href="/create" className="locus-link text-paper">
+                {"\\create"}
               </Link>
             </p>
           )}
@@ -762,8 +755,8 @@ export default function LibraryPage() {
               ) : count === 0 ? (
                 <p className="locus-meta flex flex-wrap items-center gap-x-5 gap-y-2 py-6 text-muted">
                   % nothing written yet.
-                  <Link href="/create" className="locus-arrow text-paper">
-                    {"\\create"} <span className="locus-arr">→</span>
+                  <Link href="/create" className="locus-link text-paper">
+                    {"\\create"}
                   </Link>
                 </p>
               ) : listed.length === 0 ? (

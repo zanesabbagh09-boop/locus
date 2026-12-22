@@ -165,8 +165,8 @@ export default function Discussion({ kind, targetId, me, postAuthorId, onCount }
       })}
 
       {!me ? (
-        <Link href="/sign-in" className="locus-arrow locus-meta w-fit">
-          sign in to join the discussion <span className="locus-arr">→</span>
+        <Link href="/sign-in" className="locus-link locus-meta w-fit">
+          sign in to join the discussion
         </Link>
       ) : myName === null ? (
         <Link href="/settings" className="w-fit font-mono text-[12.5px] text-accent underline-offset-4 hover:underline">

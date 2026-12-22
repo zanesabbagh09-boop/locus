@@ -275,7 +275,7 @@ export default function PaperPresent({
           <canvas
             ref={canvas}
             aria-hidden="true"
-            className={`bg-white shadow-[0_0_60px_rgba(0,0,0,0.8)] transition-transform duration-500 ease-out ${shape && drawn === page ? "" : shape ? "opacity-60" : "opacity-0"}`}
+            className={`bg-white transition-transform duration-500 ease-out ${shape && drawn === page ? "" : shape ? "opacity-60" : "opacity-0"}`}
             style={shape ? { width: shape.w, height: shape.h, transform: `translateY(${-offset}px)` } : undefined}
           />
         )}

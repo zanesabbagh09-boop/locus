@@ -202,8 +202,8 @@ function Content() {
                     {list.ownerName}
                   </Link>
                   <span>
-                    · {day(list.createdAt)} · {list.paperIds.length} {list.paperIds.length === 1 ? "paper" : "papers"}
-                    {known.length > 0 && done > 0 && ` · you've opened ${done} of ${known.length}`}
+                    {day(list.createdAt)}, {list.paperIds.length} {list.paperIds.length === 1 ? "paper" : "papers"}
+                    {known.length > 0 && done > 0 && `, you've opened ${done} of ${known.length}`}
                   </span>
                 </p>
                 {list.about && <p className="locus-copy mt-5 whitespace-pre-wrap">{list.about}</p>}
@@ -245,7 +245,7 @@ function Content() {
                               <MathText inline text={p.title || "Untitled"} />
                             </Link>
                             <p className="locus-meta mt-2 text-muted">
-                              {index + 1} · {p.authorName} · {p.field.toLowerCase()} · <span className="whitespace-nowrap">{day(p.publishedAt)}</span>
+                              {index + 1}, {p.authorName}, {p.field.toLowerCase()}, <span className="whitespace-nowrap">{day(p.publishedAt)}</span>
                             </p>
                           </>
                         ) : (

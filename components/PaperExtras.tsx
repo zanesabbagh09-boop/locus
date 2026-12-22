@@ -77,12 +77,12 @@ export default function PaperExtras({ paper, me, className = "" }: { paper: { id
 
   return (
     <div className={`flex flex-wrap items-center gap-x-6 gap-y-1 ${className}`}>
-      <Link href={`/p/${paper.slug}/tree`} className="locus-arrow locus-meta" title="What this paper stands on, and what has grown from it">
-        {"\\lineage"} <span className="locus-arr">→</span>
+      <Link href={`/p/${paper.slug}/tree`} className="locus-link locus-meta" title="What this paper stands on, and what has grown from it">
+        {"\\lineage"}
       </Link>
       {paper.authorId && (
-        <Link prefetch={false} href={`/locus?who=${paper.authorId}&at=paper:${paper.id}`} className="locus-arrow locus-meta" title="This paper in its author's locus">
-          {"\\locus"} <span className="locus-arr">→</span>
+        <Link prefetch={false} href={`/locus?who=${paper.authorId}&at=paper:${paper.id}`} className="locus-link locus-meta" title="This paper in its author's locus">
+          {"\\locus"}
         </Link>
       )}
       {on.length > 0 && (

@@ -143,9 +143,6 @@ export default function PublishPage() {
       <SiteHeader active="paper" />
       <main className="flex-1 bg-ink text-paper">
         <section className="locus-wrap pb-[72px] pt-8 lg:pb-[136px] lg:pt-12">
-          <p className="locus-eyebrow">
-            <span className="normal-case tracking-normal">{"\\publish"}</span>
-          </p>
           <h1 className="locus-head mt-4">what are you sharing?</h1>
 
           {/* the two ways to publish, as two rows on hairlines */}
@@ -156,7 +153,7 @@ export default function PublishPage() {
                 box.current?.scrollIntoView({ behavior: "smooth", block: "center" });
                 box.current?.focus({ preventScroll: true });
               }}
-              className="locus-arrow-host group flex flex-col items-start border-b border-rule py-6 text-left"
+              className="locus-link-row group flex flex-col items-start border-b border-rule py-6 text-left"
             >
               <span className="locus-meta text-muted">
                 <span className="mr-2 inline-block h-2 w-2 rounded-full align-middle" style={{ background: field ? fieldColor(field) : "var(--color-paper)" }} aria-hidden="true" />
@@ -165,10 +162,10 @@ export default function PublishPage() {
               <span className="locus-title mt-3">share an idea.</span>
               <span className="locus-copy mt-2">a question or a thought in progress.</span>
               <span className="locus-meta mt-4 text-paper">
-                write it below <span className="locus-arr">↓</span>
+                write it below
               </span>
             </button>
-            <Link href="/create" className="locus-arrow-host group flex flex-col items-start border-b border-rule py-6">
+            <Link href="/create" className="locus-link-row group flex flex-col items-start border-b border-rule py-6">
               <span className="locus-meta text-muted">
                 <span className="mr-2 inline-block h-2 w-2 rounded-full border border-paper align-middle" aria-hidden="true" />
                 {"\\paper"}
@@ -176,7 +173,7 @@ export default function PublishPage() {
               <span className="locus-title mt-3">write a paper.</span>
               <span className="locus-copy mt-2">written in LaTeX, published from the editor.</span>
               <span className="locus-meta mt-4 text-paper">
-                open the editor <span className="locus-arr">→</span>
+                open the editor
               </span>
             </Link>
           </div>
@@ -311,7 +308,7 @@ export default function PublishPage() {
               <ul className="mt-5 border-t border-rule">
                 {drafts.slice(0, 3).map((d) => (
                   <li key={d.id} className="border-b border-rule">
-                    <Link href={`/documents/${d.id}`} className="locus-arrow-host flex min-h-16 items-center gap-4 py-3">
+                    <Link href={`/documents/${d.id}`} className="locus-link-row flex min-h-16 items-center gap-4 py-3">
                       <span className="h-2 w-2 shrink-0 rounded-full border" style={{ borderColor: d.metadata.field ? fieldColor(d.metadata.field) : "var(--color-muted)" }} aria-hidden="true" />
                       <span className="min-w-0 flex-1">
                         <span className="block truncate text-[19px] leading-tight text-paper">
@@ -322,7 +319,7 @@ export default function PublishPage() {
                         </span>
                       </span>
                       <span className="locus-meta shrink-0 text-paper">
-                        open it <span className="locus-arr">→</span>
+                        open it
                       </span>
                     </Link>
                   </li>
@@ -340,8 +337,8 @@ export default function PublishPage() {
                 start from a template
               </Link>
               {drafts.length > 3 && (
-                <Link href="/library" className="locus-arrow locus-meta ml-3 text-paper">
-                  all {drafts.length} drafts in your library <span className="locus-arr">→</span>
+                <Link href="/library" className="locus-link locus-meta ml-3 text-paper">
+                  all {drafts.length} drafts in your library
                 </Link>
               )}
             </div>

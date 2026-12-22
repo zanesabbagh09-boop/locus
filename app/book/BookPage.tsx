@@ -79,8 +79,8 @@ function EntryBox({ e, number, sample }: { e: Entry; number: string; sample: boo
           —{" "}
           <Go sample={sample} href={`/u/${e.paper.authorId}`} className="text-paper underline-offset-4 hover:underline">
             {e.paper.authorName}
-          </Go>
-          , in{" "}
+          </Go>,{" "}
+          in{" "}
           <Go sample={sample} href={`/p/${e.paper.slug}`} className="italic underline-offset-4 hover:underline">
             <MathText inline text={e.paper.title} />
           </Go>{" "}
@@ -94,8 +94,8 @@ function EntryBox({ e, number, sample }: { e: Entry; number: string; sample: boo
         <span>
           {e.builds} built on it{!named && e.builds > 0 ? `, ${NAMED_AFTER - e.builds} more and it's ${name}` : ""}
         </span>
-        <Go sample={sample} href={`/p/${e.paper.slug}`} className="locus-arrow text-paper">
-          read the proof <span className="locus-arr">→</span>
+        <Go sample={sample} href={`/p/${e.paper.slug}`} className="locus-link text-paper">
+          read the proof
         </Go>
         <Go sample={sample} href={`/p/${e.paper.slug}?replay`} className="underline-offset-4 hover:text-accent hover:underline">
           {"\\replay"}
@@ -173,10 +173,6 @@ export default function BookPage() {
           {/* the title page, beside the contents */}
           <div className="locus-grid gap-y-10">
             <div className="col-span-12 min-w-0 lg:col-span-6">
-              <p className="locus-eyebrow">
-                <span className="normal-case tracking-normal">{"\\book"}</span>
-                {sample && " (sample)"}
-              </p>
               <h1 className="locus-head mt-4">the book.</h1>
               <blockquote className="mt-6 max-w-[45ch]">
                 <p className="text-[19px] italic leading-[1.45] text-soft">“There is no permanent place in the world for ugly mathematics.”</p>
@@ -215,7 +211,7 @@ export default function BookPage() {
             {/* the contents: a row a chapter, a dot a result */}
             {ready && insideCount > 0 && (
               <nav aria-label="The Book's chapters" className="col-span-12 lg:col-span-6">
-                <p className="locus-eyebrow">contents · a dot a result</p>
+                <p className="locus-eyebrow">contents: a dot a result</p>
                 <ul className="mt-4 border-b border-rule">
                   {FIELDS.filter((f) => counts[f]).map((f) => (
                     <li key={f} className="border-t border-rule">
@@ -234,7 +230,7 @@ export default function BookPage() {
                 {field && (
                   <p className="locus-meta mt-2 text-muted">
                     % only {field.toLowerCase()}.{" "}
-                    <button type="button" onClick={() => setField(null)} className="locus-arrow text-paper">
+                    <button type="button" onClick={() => setField(null)} className="locus-link text-paper">
                       every chapter <span aria-hidden="true">↑</span>
                     </button>
                   </p>
@@ -249,8 +245,8 @@ export default function BookPage() {
           {ready && insideCount === 0 && (
             <p className="locus-meta mt-[72px] flex flex-wrap items-center gap-x-5 gap-y-2 border-t border-rule pt-6 text-muted">
               % the book is still empty: nothing stated here has been upvoted yet.
-              <Link href="/" className="locus-arrow text-paper">
-                read what&apos;s new <span className="locus-arr">→</span>
+              <Link href="/" className="locus-link text-paper">
+                read what&apos;s new
               </Link>
             </p>
           )}
@@ -279,7 +275,7 @@ export default function BookPage() {
                 {shown < total && (
                   <p className="locus-meta mt-1 flex min-h-10 flex-wrap items-center gap-x-6 text-muted">
                     {shown < list.length && (
-                      <button type="button" onClick={() => setMore({ ...more, [f]: (more[f] ?? 0) + EACH })} className="locus-arrow">
+                      <button type="button" onClick={() => setMore({ ...more, [f]: (more[f] ?? 0) + EACH })} className="locus-link">
                         {Math.min(EACH, list.length - shown)} more <span aria-hidden="true">↓</span>
                       </button>
                     )}
@@ -317,11 +313,11 @@ export default function BookPage() {
                     </p>
                     <p className="locus-meta mt-1 flex flex-wrap items-center gap-x-4 text-muted">
                       <span>
-                        {e.paper.authorName} · <span style={{ color: fieldColor(e.paper.field) }}>{e.paper.field.toLowerCase()}</span>
+                        {e.paper.authorName}, <span style={{ color: fieldColor(e.paper.field) }}>{e.paper.field.toLowerCase()}</span>
                       </span>
                       {!sample && (
-                        <Link href={`/p/${e.paper.slug}`} className="locus-arrow text-paper">
-                          read it, and upvote it if it holds <span className="locus-arr">→</span>
+                        <Link href={`/p/${e.paper.slug}`} className="locus-link text-paper">
+                          read it, and upvote it if it holds
                         </Link>
                       )}
                     </p>

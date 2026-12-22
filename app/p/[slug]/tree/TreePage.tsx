@@ -87,10 +87,6 @@ function Content({ data }: { data: LocusData | null | undefined }) {
       <SiteHeader active="paper" />
       <main className="flex-1 bg-ink text-paper">
         <section className="locus-wrap max-w-[960px]! pb-[72px] pt-8 lg:pb-[136px] lg:pt-12">
-          <p className="locus-eyebrow">
-            <span className="normal-case tracking-normal">{"\\lineage"}</span>
-            {asked !== null && made && " (sample)"}
-          </p>
           {data === undefined && <Waiting className="mt-10">% tracing its family…</Waiting>}
           {data === null && <LoadError what="this paper's family" onRetry={retry} className="mt-10" />}
           {data && !tree && (
@@ -109,12 +105,12 @@ function Content({ data }: { data: LocusData | null | undefined }) {
                   % {plural(ancestors, "ancestor")}, {plural(descendants, "descendant")}
                   {tree.more > 0 && `, ${tree.more.toLocaleString()} more not shown`}
                 </span>
-                <Link href={tree.self.href} className="locus-arrow text-paper">
-                  <span className="locus-arr">←</span> the paper
+                <Link href={tree.self.href} className="locus-link text-paper">
+                  the paper
                 </Link>
               </p>
 
-              <DotFrame className="mt-10" caption={`what it stands on, above · what grew from it, below`} line={`a dot a paper, a ring an idea${FEATURES.problems ? " or a problem" : ""}. lines run from the older to the newer.`}>
+              <DotFrame className="mt-10" caption={`what it stands on, above; what grew from it, below`} line={`a dot a paper, a ring an idea${FEATURES.problems ? " or a problem" : ""}. lines run from the older to the newer.`}>
                 <Tree rows={rows} lines={tree.lines} selfRow={tree.up.length} />
               </DotFrame>
 
@@ -137,8 +133,8 @@ function Content({ data }: { data: LocusData | null | undefined }) {
                 ) : (
                   <p className="locus-meta mt-4 text-muted">
                     % it stands on nothing here yet, and nothing has been built on it.{" "}
-                    <Link href="/" className="locus-arrow text-paper">
-                      \discover <span className="locus-arr">→</span>
+                    <Link href="/" className="locus-link text-paper">
+                      \discover
                     </Link>
                   </p>
                 )}

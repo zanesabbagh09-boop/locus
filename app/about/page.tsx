@@ -5,7 +5,6 @@ import katex from "katex";
 import "katex/dist/katex.min.css";
 import SiteHeader from "@/components/SiteHeader";
 import Statement from "@/components/Statement";
-import Reveal from "@/components/Reveal";
 import CompileDemo from "@/components/about/CompileDemo";
 import DesignDemo from "@/components/about/DesignDemo";
 import GraphDemo from "@/components/about/GraphDemo";
@@ -69,7 +68,7 @@ const STEPS = [
   { id: "publish", cmd: "\\publish", title: "then let it out into the world." },
   { id: "discover", cmd: "\\discover", title: "it lands where people are looking." },
   { id: "build", cmd: "\\cite", title: "and people build on it." },
-  { id: "locus", cmd: "\\locus", title: "a world of what you write." },
+  { id: "locus", cmd: "\\locus", title: "every paper draws a line." },
 ] as const;
 type StepId = (typeof STEPS)[number]["id"];
 const numberOf = (id: StepId) => String(STEPS.findIndex((s) => s.id === id) + 1).padStart(2, "0");
@@ -174,9 +173,6 @@ function Words({ id, children, more, extra }: { id: StepId; children: ReactNode;
   const step = STEPS.find((s) => s.id === id)!;
   return (
     <>
-      <p className="locus-eyebrow">
-        {numberOf(id)} <span className="mx-1.5">·</span> <span className="normal-case tracking-normal">{step.cmd}</span>
-      </p>
       <h2 id={`${id}-title`} className="locus-head mt-4 max-w-[16ch]">
         {step.title}
       </h2>
@@ -190,21 +186,21 @@ function Words({ id, children, more, extra }: { id: StepId; children: ReactNode;
 // A step whose picture is one of the editor's own demos: the words, then the demo across the page.
 function Shown({ id, children, more, extra, demo }: { id: StepId; children: ReactNode; more?: ReactNode; extra?: ReactNode; demo: ReactNode }) {
   return (
-    <Reveal as="section" id={id} aria-labelledby={`${id}-title`} className={PART}>
+    <section id={id} aria-labelledby={`${id}-title`} className={PART}>
       <div className="locus-hair pt-10">
         <Words id={id} more={more} extra={extra}>
           {children}
         </Words>
         <div className="mt-12">{demo}</div>
       </div>
-    </Reveal>
+    </section>
   );
 }
 
 // A step whose picture is drawn with the dot kit: the words on the left, the picture in its frame on the right.
 function Drawn({ id, children, more, picture }: { id: StepId; children: ReactNode; more?: ReactNode; picture: ReactNode }) {
   return (
-    <Reveal as="section" id={id} aria-labelledby={`${id}-title`} className={PART}>
+    <section id={id} aria-labelledby={`${id}-title`} className={PART}>
       <div className="locus-hair locus-grid gap-y-10 pt-10">
         <div className="col-span-12 lg:col-span-5">
           <Words id={id} more={more}>
@@ -213,7 +209,7 @@ function Drawn({ id, children, more, picture }: { id: StepId; children: ReactNod
         </div>
         <div className="col-span-12 lg:col-span-7">{picture}</div>
       </div>
-    </Reveal>
+    </section>
   );
 }
 
@@ -226,7 +222,6 @@ export default function AboutPage() {
         <section className="locus-wrap pb-[72px] pt-10 lg:pb-[104px] lg:pt-16">
           <div className="locus-grid items-end gap-y-12">
             <div className="col-span-12 lg:col-span-7">
-              <p className="locus-eyebrow">about locus</p>
               <h1 className="locus-hero mt-5 text-[clamp(48px,15vw,88px)] lg:text-[clamp(88px,8.2vw,132px)]">
                 every idea
                 <br />
@@ -238,13 +233,13 @@ export default function AboutPage() {
                 <Link href="/create" className="locus-control locus-primary">
                   \create a document
                 </Link>
-                <Link href="/" className="locus-arrow locus-meta">
-                  \discover <span className="locus-arr">→</span>
+                <Link href="/" className="locus-link locus-meta">
+                  \discover
                 </Link>
               </div>
               <p className="locus-meta mt-4 text-muted">% no account needed, nothing to install</p>
             </div>
-            <DotFrame className="col-span-12 lg:col-span-5" caption="a locus · every point that fits a rule">
+            <DotFrame className="col-span-12 lg:col-span-5" caption="a locus: every point that fits a rule">
               <DotRose />
             </DotFrame>
           </div>
@@ -347,7 +342,7 @@ export default function AboutPage() {
         <Drawn
           id="discover"
           picture={
-            <DotFrame caption="papers by field · a fortnight (sample)">
+            <DotFrame caption="papers by field, a fortnight (sample)">
               <DotTimeline rows={WEEK_ROWS} items={WEEK_ITEMS} from={T0} to={T0 + 14 * DAY} ticks={WEEK_TICKS} label="Sample papers by field over a fortnight: one dot for each paper, in its field's row" />
             </DotFrame>
           }
@@ -361,8 +356,8 @@ export default function AboutPage() {
           the moment it&apos;s out it&apos;s on{" "}
           <Link href="/" className={`${CMD} ${LINK}`}>
             \discover
-          </Link>
-          , a dot in its field&apos;s row, beside everything else published that day.
+          </Link>,{" "}
+          a dot in its field&apos;s row, beside everything else published that day.
         </Drawn>
 
         <Drawn
@@ -398,15 +393,12 @@ export default function AboutPage() {
           <Link href="/locus" prefetch={false} className={`${CMD} ${LINK}`}>
             \locus
           </Link>{" "}
-          is everything you&apos;ve written, drawn. every subject is its own curve, and every paper you publish draws one more line of it.
+          is everything you&apos;ve written. each subject is its own curve, and it fills in as you publish.
         </Drawn>
 
         {/* the rooms */}
-        <Reveal as="section" id="more" aria-labelledby="more-title" className={PART}>
+        <section id="more" aria-labelledby="more-title" className={PART}>
           <div className="locus-hair pt-10">
-            <p className="locus-eyebrow">
-              {ROOMS.length} rooms <span className="mx-1.5">·</span> <span className="normal-case tracking-normal">\more</span>
-            </p>
             <h2 id="more-title" className="locus-head mt-4 max-w-[16ch]">
               and a few rooms you won&apos;t find elsewhere.
             </h2>
@@ -430,15 +422,12 @@ export default function AboutPage() {
               ))}
             </dl>
           </div>
-        </Reveal>
+        </section>
 
         {/* questions */}
-        <Reveal as="section" id="questions" aria-labelledby="questions-title" className="locus-wrap scroll-mt-8">
+        <section id="questions" aria-labelledby="questions-title" className="locus-wrap scroll-mt-8">
           <div className="locus-hair locus-grid gap-y-8 pt-10">
             <div className="col-span-12 lg:col-span-5">
-              <p className="locus-eyebrow">
-                {QUESTIONS.length} questions <span className="mx-1.5">·</span> <span className="normal-case tracking-normal">\faq</span>
-              </p>
               <h2 id="questions-title" className="locus-head mt-4">
                 questions.
               </h2>
@@ -457,7 +446,7 @@ export default function AboutPage() {
               ))}
             </div>
           </div>
-        </Reveal>
+        </section>
 
         <Statement label="% your move" href="/create" action="\create">
           write something worth <span className="locus-gradient">reading.</span>

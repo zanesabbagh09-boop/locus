@@ -22,7 +22,7 @@ export default function PaperDashboard() {
   const { days, per } = bucketDays(stats ? fillDays(stats.days, range, stats.since) : []);
   return (
     <Frame
-      kicker={
+      back={
         <>
           <Link href={`/dashboard${sample && typeof window !== "undefined" ? window.location.search : ""}`} className="underline decoration-current/40 underline-offset-4 hover:text-paper">
             {"\\dashboard"}
@@ -46,8 +46,8 @@ export default function PaperDashboard() {
             <p className="locus-meta mt-6 flex flex-wrap items-center gap-x-5 gap-y-1 text-muted">
               % published {shortDate(paper.publishedAt)}
               {!sample && (
-                <Link href={`/p/${paper.slug}`} className="locus-arrow text-paper">
-                  open the paper <span className="locus-arr">→</span>
+                <Link href={`/p/${paper.slug}`} className="locus-link text-paper">
+                  open the paper
                 </Link>
               )}
             </p>

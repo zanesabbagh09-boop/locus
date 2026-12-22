@@ -29,10 +29,8 @@ export default function LegalPage({ title, lede, updated, sections }: { title: s
     <SiteHeader />
     <main className="flex-1 bg-ink text-paper">
       <header className="locus-wrap max-w-[960px]! pb-10 pt-8 lg:pt-12">
-        <p className="locus-eyebrow">
-          <span className="normal-case tracking-normal">{`\\${title.replace(/\W/g, "")}`}</span> · last updated {updated}
-        </p>
         <h1 className="locus-head mt-4">{title}</h1>
+        <p className="locus-meta mt-4 text-muted">% last updated {updated}</p>
         <div className="locus-copy mt-4">{lede}</div>
       </header>
 

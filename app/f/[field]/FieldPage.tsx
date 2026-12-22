@@ -37,7 +37,7 @@ const COUNTED = 30; // a count this small is drawn as dots
 const day = (ms: number) => new Date(ms).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" }).toLowerCase();
 const HEAD = "locus-eyebrow";
 const TITLE = "text-[19px] font-bold leading-snug tracking-[-0.02em] text-paper underline-offset-4 hover:underline";
-const ARROW = "locus-arrow locus-meta";
+const ARROW = "locus-link locus-meta";
 
 // data: this field's share of the site, read on the server (lib/locus/server.ts). undefined: on its way. null: couldn't be read.
 function Content({ data }: { data: LocusData | null | undefined }) {
@@ -157,9 +157,9 @@ function Content({ data }: { data: LocusData | null | undefined }) {
           <Link href={`/u/${p.authorId}`} className="underline-offset-4 hover:text-paper hover:underline">
             {p.authorName}
           </Link>
-        )}{" "}
-        · <span className="whitespace-nowrap">{day(p.publishedAt)}</span>
-        {note && ` · ${note}`}
+        )}
+        , <span className="whitespace-nowrap">{day(p.publishedAt)}</span>
+        {note && `, ${note}`}
       </p>
     </li>
   );
@@ -191,27 +191,26 @@ function Content({ data }: { data: LocusData | null | undefined }) {
           {/* (the ground comes up under the name, so no dot runs through it) */}
           <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 bottom-0 h-[48%] bg-gradient-to-t from-ink from-60% to-transparent" />
           <div className="locus-wrap pointer-events-none absolute inset-x-0 bottom-0 pb-7 lg:pb-9">
-            <p className={HEAD} role="status">
-              <span className="normal-case tracking-normal">{"\\field"}</span>
-              {view && ` · ${shortCount(view.papersCount)} ${view.papersCount === 1 ? "paper" : "papers"} · ${shortCount(view.ideasCount)} ${view.ideasCount === 1 ? "idea" : "ideas"}`}
-              {sample && " (sample)"}
-            </p>
             <h1 className="locus-hero mt-3 text-[clamp(44px,7.2vw,112px)]!" style={{ color }}>
               {field.toLowerCase()}.
             </h1>
+            <p className="locus-meta mt-2 text-muted" role="status">
+              {view && `${shortCount(view.papersCount)} ${view.papersCount === 1 ? "paper" : "papers"}, ${shortCount(view.ideasCount)} ${view.ideasCount === 1 ? "idea" : "ideas"}`}
+              {sample && " (sample)"}
+            </p>
           </div>
         </section>
 
         <section className="locus-wrap pb-[72px] pt-6 lg:pb-[136px]">
           <p className="flex flex-wrap items-center gap-x-6 gap-y-1">
             <Link href={`/?field=${slug}`} className={ARROW} title="Its papers and ideas, in the feed">
-              in {"\\discover"} <span className="locus-arr">→</span>
+              in {"\\discover"}
             </Link>
             <a href={`/feed/${slug}`} className={ARROW} title="New papers in this field, as a feed for any reader">
-              {"\\feed"} <span className="locus-arr">→</span>
+              {"\\feed"}
             </a>
             <Link href="/publish" className={ARROW}>
-              share an idea in it <span className="locus-arr">→</span>
+              share an idea in it
             </Link>
           </p>
 
@@ -246,8 +245,8 @@ function Content({ data }: { data: LocusData | null | undefined }) {
               {view.papers.length === 0 ? (
                 <p className="locus-meta mt-[72px] flex flex-wrap items-center gap-x-5 gap-y-2 border-t border-rule pt-6 text-muted">
                   % nothing published in {field.toLowerCase()} yet.
-                  <Link href="/create" className="locus-arrow text-paper">
-                    {"\\create"} <span className="locus-arr">→</span>
+                  <Link href="/create" className="locus-link text-paper">
+                    {"\\create"}
                   </Link>
                 </p>
               ) : (
@@ -260,7 +259,7 @@ function Content({ data }: { data: LocusData | null | undefined }) {
                     {Math.min(shown, view.papers.length) < view.papersCount && (
                       <p className="locus-meta mt-1 flex min-h-10 flex-wrap items-center gap-x-6 text-muted">
                         {shown < view.papers.length && (
-                          <button type="button" onClick={() => setShown(shown + STEP)} className="locus-arrow">
+                          <button type="button" onClick={() => setShown(shown + STEP)} className="locus-link">
                             {Math.min(STEP, view.papers.length - shown)} more <span aria-hidden="true">↓</span>
                           </button>
                         )}
@@ -268,8 +267,8 @@ function Content({ data }: { data: LocusData | null | undefined }) {
                           % {Math.min(shown, view.papers.length).toLocaleString()} of {view.papersCount.toLocaleString()}
                         </span>
                         {shown >= view.papers.length && (
-                          <Link href={`/?field=${slug}`} className="locus-arrow text-paper">
-                            the rest in {"\\discover"} <span className="locus-arr">→</span>
+                          <Link href={`/?field=${slug}`} className="locus-link text-paper">
+                            the rest in {"\\discover"}
                           </Link>
                         )}
                       </p>
@@ -278,14 +277,14 @@ function Content({ data }: { data: LocusData | null | undefined }) {
 
                   <section aria-labelledby="top-head" className="col-span-12 lg:col-span-6">
                     <h2 id="top-head" className={HEAD}>
-                      most upvoted{!view.whole && ` · of the newest ${view.papers.length}`}
+                      most upvoted{!view.whole && `, of the newest ${view.papers.length}`}
                     </h2>
                     {view.top.length === 0 ? <p className="locus-meta mt-4 border-t border-rule pt-4 text-muted">% nothing upvoted yet.</p> : <ol className="mt-4 border-b border-rule">{view.top.map((p) => row(p, upvoted(p)))}</ol>}
                   </section>
 
                   <section aria-labelledby="cited-head" className="col-span-12 lg:col-span-6">
                     <h2 id="cited-head" className={HEAD}>
-                      most cited{!view.whole && ` · of the newest ${Math.min(200, view.papers.length)}`}
+                      most cited{!view.whole && `, of the newest ${Math.min(200, view.papers.length)}`}
                     </h2>
                     {view.cited.length === 0 ? (
                       <p className="locus-meta mt-4 border-t border-rule pt-4 text-muted">% nothing here has been cited yet.</p>
@@ -304,7 +303,7 @@ function Content({ data }: { data: LocusData | null | undefined }) {
                                 </Link>
                               )}
                               <p className="locus-meta mt-1 text-muted">
-                                {p.authorName} · cited {times.toLocaleString()} {times === 1 ? "time" : "times"}
+                                {p.authorName}, cited {times.toLocaleString()} {times === 1 ? "time" : "times"}
                               </p>
                             </div>
                             <DotCount n={times} label="citation" color={fieldMark(field)} max={COUNTED} cols={10} dot={5} gap={3} className="[&]:text-[22px]" />
@@ -316,7 +315,7 @@ function Content({ data }: { data: LocusData | null | undefined }) {
 
                   <section aria-labelledby="people-head" className="col-span-12 lg:col-span-6">
                     <h2 id="people-head" className={HEAD}>
-                      people{!view.whole && ` · who wrote the newest ${view.papers.length}`}
+                      people{!view.whole && `, who wrote the newest ${view.papers.length}`}
                     </h2>
                     <ul className="mt-4 border-b border-rule">
                       {view.people.map(([id, who]) => {
@@ -350,8 +349,8 @@ function Content({ data }: { data: LocusData | null | undefined }) {
                       {view.problems.length === 0 ? (
                         <p className="locus-meta mt-4 flex flex-wrap items-center gap-x-5 border-t border-rule pt-4 text-muted">
                           % none posed yet.
-                          <Link href="/problems" className="locus-arrow text-paper">
-                            pose one <span className="locus-arr">→</span>
+                          <Link href="/problems" className="locus-link text-paper">
+                            pose one
                           </Link>
                         </p>
                       ) : (
@@ -360,7 +359,7 @@ function Content({ data }: { data: LocusData | null | undefined }) {
                             <li key={p.no} className="border-t border-rule py-4">
                               <Link href={`/problems#problem-${p.no}`} className="group block">
                                 <span className="locus-meta text-muted">
-                                  problem {p.no} · {p.status}
+                                  problem {p.no}, {p.status}
                                 </span>
                                 <span className="mt-1 line-clamp-3 block text-[17px] leading-snug text-paper underline-offset-4 group-hover:underline">
                                   <MathText inline text={p.idea.body} />
@@ -381,8 +380,8 @@ function Content({ data }: { data: LocusData | null | undefined }) {
                       {view.journals.length === 0 ? (
                         <p className="locus-meta mt-4 flex flex-wrap items-center gap-x-5 border-t border-rule pt-4 text-muted">
                           % none yet.
-                          <Link href="/journals" className="locus-arrow text-paper">
-                            found one <span className="locus-arr">→</span>
+                          <Link href="/journals" className="locus-link text-paper">
+                            found one
                           </Link>
                         </p>
                       ) : (

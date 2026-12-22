@@ -29,11 +29,11 @@ export default function LinksHere({
   const title = (text: string) => <MathText inline text={text} />;
   // One list, oldest first: what it cites, the paper, then what came after it.
   const after = [
-    ...links.citedBy.map((c) => ({ at: c.publishedAt, entry: { id: `by:${c.id}`, date: monthYear(c.publishedAt, local), title: title(c.title || "Untitled"), href: sample ? undefined : `/p/${c.slug}`, note: `cites it · ${c.authorName}` } as ArcEntry })),
-    ...links.ideas.map((i) => ({ at: i.createdAt, entry: { id: `idea:${i.id}`, date: monthYear(i.createdAt, local), title: title(i.body), href: sample ? undefined : `/#post-${i.id}`, note: `builds on it · ${i.authorName}` } as ArcEntry })),
+    ...links.citedBy.map((c) => ({ at: c.publishedAt, entry: { id: `by:${c.id}`, date: monthYear(c.publishedAt, local), title: title(c.title || "Untitled"), href: sample ? undefined : `/p/${c.slug}`, note: `cites it, ${c.authorName}` } as ArcEntry })),
+    ...links.ideas.map((i) => ({ at: i.createdAt, entry: { id: `idea:${i.id}`, date: monthYear(i.createdAt, local), title: title(i.body), href: sample ? undefined : `/#post-${i.id}`, note: `builds on it, ${i.authorName}` } as ArcEntry })),
   ].sort((a, b) => a.at - b.at);
   const entries: ArcEntry[] = [
-    ...links.cites.map((c) => ({ id: `cites:${c.id}`, date: monthYear(c.publishedAt, local), title: title(c.title || "Untitled"), href: sample ? undefined : `/p/${c.slug}`, note: `it cites · ${c.authorName}` })),
+    ...links.cites.map((c) => ({ id: `cites:${c.id}`, date: monthYear(c.publishedAt, local), title: title(c.title || "Untitled"), href: sample ? undefined : `/p/${c.slug}`, note: `it cites, ${c.authorName}` })),
     { id: "this", date: monthYear(paper.publishedAt, local), title: title(paper.title), note: "this paper", color: fieldMark(paper.field) },
     ...after.map((a) => a.entry),
   ];
@@ -49,8 +49,8 @@ export default function LinksHere({
             what links here{sample && " (sample)"}
           </h2>
           <p className="locus-meta text-muted">% nothing links here yet</p>
-          <button type="button" onClick={onBuild} className="locus-arrow locus-meta sm:ml-auto">
-            build on it <span className="locus-arr">→</span>
+          <button type="button" onClick={onBuild} className="locus-link locus-meta sm:ml-auto">
+            build on it
           </button>
         </div>
       </section>
@@ -93,12 +93,12 @@ export default function LinksHere({
               {sample ? (
                 <span className="text-soft">
                   {more > 0 ? "all of them in " : ""}
-                  {"\\lineage"} →
+                  {"\\lineage"}
                 </span>
               ) : (
-                <Link href={`/p/${paper.slug}/tree`} className="locus-arrow">
+                <Link href={`/p/${paper.slug}/tree`} className="locus-link">
                   {more > 0 ? "all of them in " : ""}
-                  {"\\lineage"} <span className="locus-arr">→</span>
+                  {"\\lineage"}
                 </Link>
               )}
             </p>

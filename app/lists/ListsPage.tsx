@@ -101,11 +101,6 @@ export default function ListsPage() {
       <SiteHeader active="lists" />
       <main className="flex-1 bg-ink text-paper">
         <section className="locus-wrap pb-[72px] pt-8 lg:pb-[136px] lg:pt-12">
-          <p className="locus-eyebrow">
-            <span className="normal-case tracking-normal">{"\\lists"}</span>
-            {all && ` · ${count.toLocaleString()}${!sample && count >= 300 ? "+" : ""} ${count === 1 ? "list" : "lists"}`}
-            {sample && " (sample)"}
-          </p>
           <h1 className="locus-head mt-4">reading lists.</h1>
           <p className="locus-copy mt-4">a syllabus anyone can make: papers in the order to read them.</p>
           {lists === undefined && !failed && !sample && <Waiting className="mt-10">% fetching the lists…</Waiting>}
@@ -126,7 +121,7 @@ export default function ListsPage() {
                       </span>
                       <span className="locus-meta mt-3 flex items-center gap-2 text-muted">
                         <CrestMark seed={list.ownerId} size={18} />
-                        {list.ownerName} · {list.paperIds.length} {list.paperIds.length === 1 ? "paper" : "papers"}
+                        {list.ownerName}, {list.paperIds.length} {list.paperIds.length === 1 ? "paper" : "papers"}
                       </span>
                       {list.about && <span className="mt-2 line-clamp-2 block max-w-[72ch] text-[16px] leading-[1.5] text-soft">{list.about}</span>}
                       {list.paperIds.length > 0 && (
@@ -152,7 +147,7 @@ export default function ListsPage() {
               {Math.min(shown, all.length) < count && (
                 <p className="locus-meta mt-1 flex min-h-10 flex-wrap items-center gap-x-6 text-muted">
                   {shown < all.length && (
-                    <button type="button" onClick={() => setShown(shown + PAGE)} className="locus-arrow">
+                    <button type="button" onClick={() => setShown(shown + PAGE)} className="locus-link">
                       {Math.min(PAGE, all.length - shown)} more <span aria-hidden="true">↓</span>
                     </button>
                   )}
@@ -194,8 +189,8 @@ export default function ListsPage() {
           {lists && !me && !sample && (
             <p className="locus-meta mt-12 flex flex-wrap items-center gap-x-5 gap-y-2 text-muted">
               % sign in to make one.
-              <Link href="/sign-in" className="locus-arrow text-paper">
-                sign in <span className="locus-arr">→</span>
+              <Link href="/sign-in" className="locus-link text-paper">
+                sign in
               </Link>
             </p>
           )}

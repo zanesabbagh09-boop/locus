@@ -160,13 +160,13 @@ export default function RefereeReports({ paperId, paperAuthorId, me, onCount }: 
       <div className="max-w-3xl">
       <div className="flex flex-wrap items-end gap-x-10 gap-y-3">
         <div>
-          <p className="locus-eyebrow">
-            {reports.length === 0 ? "no reports yet" : reports.length === 1 ? "1 report" : `${reports.length} reports`}{" "}
-            <InfoTip label="what's a report?">a signed review: a summary, the concerns, a verdict</InfoTip>
-          </p>
           <h2 id="referee-head" className="locus-title locus-command mt-3">
             {"\\referee"}
           </h2>
+          <p className="locus-meta mt-4 text-muted">
+            {reports.length === 0 ? "no reports yet" : reports.length === 1 ? "1 report" : `${reports.length} reports`}{" "}
+            <InfoTip label="what's a report?">a signed review: a summary, the concerns, a verdict</InfoTip>
+          </p>
         </div>
         {!me ? (
           <Link href="/sign-in" className={BUTTON}>

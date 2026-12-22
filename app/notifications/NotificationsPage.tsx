@@ -75,7 +75,7 @@ function FourWeeks({ days }: { days: Day[] }) {
   const total = days.reduce((a, d) => a + d.n, 0);
   return (
     <figure className="mt-10">
-      <figcaption className="locus-eyebrow">the last four weeks · a dot {per === 1 ? "a thing" : `every ${shortCount(per)}`}</figcaption>
+      <figcaption className="locus-eyebrow">the last four weeks: a dot {per === 1 ? "a thing" : `every ${shortCount(per)}`}</figcaption>
       <div role="img" aria-label={`${total.toLocaleString()} in the last four weeks, a day at a time`} className="mt-4 grid h-[62px] grid-cols-[repeat(28,minmax(0,1fr))] items-end border-b border-rule pb-2">
         {days.map((d, i) => {
           const dots = d.n ? Math.max(1, Math.round(d.n / per)) : 0;
@@ -172,19 +172,15 @@ export default function NotificationsPage() {
       <main className="flex-1 bg-ink text-paper">
         <section className="locus-wrap max-w-[960px]! pb-[72px] pt-8 lg:pb-[136px] lg:pt-12">
           {/* the title, and what happened in dots */}
-          <p className="locus-eyebrow">
-            <span className="normal-case tracking-normal">{"\\notifications"}</span>
-            {loaded && fresh > 0 && ` · ${fresh.toLocaleString()} new`}
-            {sample && " (sample)"}
-          </p>
           <h1 className="locus-head mt-4">what happened to your work.</h1>
+          {loaded && fresh > 0 && <p className="locus-meta mt-4 text-muted">% {fresh.toLocaleString()} new.</p>}
 
           {state === null && !sample && <Waiting className="mt-10">% looking…</Waiting>}
           {state === "signed-out" && !sample && (
             <p className="locus-meta mt-10 flex flex-wrap items-center gap-x-5 gap-y-2 border-t border-rule pt-6 text-muted">
               % sign in to see yours.
-              <Link href="/sign-in" className="locus-arrow text-paper">
-                sign in <span className="locus-arr">→</span>
+              <Link href="/sign-in" className="locus-link text-paper">
+                sign in
               </Link>
             </p>
           )}
@@ -193,8 +189,8 @@ export default function NotificationsPage() {
           {loaded && all === 0 && (
             <p className="locus-meta mt-10 flex flex-wrap items-center gap-x-5 gap-y-2 border-t border-rule pt-6 text-muted">
               % nothing yet.
-              <Link href="/publish" className="locus-arrow text-paper">
-                share something <span className="locus-arr">→</span>
+              <Link href="/publish" className="locus-link text-paper">
+                share something
               </Link>
             </p>
           )}
@@ -237,7 +233,7 @@ export default function NotificationsPage() {
               {shown.length < total && (
                 <p className="locus-meta mt-1 flex min-h-10 flex-wrap items-center gap-x-6 text-muted">
                   {limit < of.length && (
-                    <button type="button" onClick={() => setLimit(limit + PAGE)} className="locus-arrow">
+                    <button type="button" onClick={() => setLimit(limit + PAGE)} className="locus-link">
                       {Math.min(PAGE, of.length - limit)} more <span aria-hidden="true">↓</span>
                     </button>
                   )}

@@ -42,11 +42,11 @@ function Row({ s, paper, now, sample }: { s: Seminar; paper: PublicationSummary 
         <span className="block text-[20px] font-bold leading-[1.2] tracking-[-0.02em] text-paper">{s.title || (paper ? <MathText inline text={paper.title || "Untitled"} /> : "A seminar")}</span>
         <span className="locus-meta mt-1.5 flex flex-wrap items-center gap-x-2 text-muted">
           <CrestMark seed={s.hostId} size={18} />
-          {s.hostName} · {s.minutes} min
-          {paper && <span style={{ color: fieldColor(paper.field) }}>· {paper.field.toLowerCase()}</span>}
+          {s.hostName}, {s.minutes} min
+          {paper && <span style={{ color: fieldColor(paper.field) }}>{paper.field.toLowerCase()}</span>}
           {paper && s.title && !sample && (
             <>
-              · on{" "}
+              on{" "}
               <Link href={`/p/${paper.slug}`} className="text-soft underline-offset-4 hover:text-paper hover:underline">
                 <MathText inline text={paper.title || "Untitled"} />
               </Link>
@@ -127,11 +127,6 @@ export default function SeminarsPage() {
       <SiteHeader />
       <main className="flex-1 bg-ink text-paper">
         <section className="locus-wrap pb-[72px] pt-8 lg:pb-[136px] lg:pt-12">
-          <p className="locus-eyebrow">
-            <span className="normal-case tracking-normal">{"\\seminars"}</span>
-            {every && ` · ${count.toLocaleString()} coming`}
-            {sample && " (sample)"}
-          </p>
           <h1 className="locus-head mt-4">seminars.</h1>
           <p className="locus-copy mt-4">a talk on a paper, at a set time.</p>
           {list === undefined && !failed && !sample && <Waiting className="mt-10">% fetching the seminars…</Waiting>}
@@ -141,7 +136,7 @@ export default function SeminarsPage() {
             <>
               {items.length > 0 && (
                 <div className="mt-12">
-                  <DotFrame caption={`the next two weeks · a dot a talk${count > items.length ? ` · the next ${items.length} of ${count.toLocaleString()}` : ""}`}>
+                  <DotFrame caption={`the next two weeks: a dot a talk${count > items.length ? `, the next ${items.length} of ${count.toLocaleString()}` : ""}`}>
                     <div className="px-5 pb-4 pt-12">
                       <DotTimeline rows={rows} items={items} from={at} to={to} ticks={ticks} label={`${items.length} seminars in the next two weeks, by field`} />
                     </div>
@@ -151,12 +146,16 @@ export default function SeminarsPage() {
               <h2 className="locus-eyebrow mt-[72px]">
                 <span className="normal-case tracking-normal">{"\\upcoming"}</span>
               </h2>
+          <p className="locus-meta mt-4 text-muted">
+            {every && `% ${count.toLocaleString()} coming`}
+            {sample && " (sample)"}
+          </p>
               {coming.length === 0 ? (
                 <p className="locus-meta mt-3 flex flex-wrap items-center gap-x-5 gap-y-2 border-t border-rule pt-6 text-muted">
                   % nothing announced. a seminar is announced from a paper&apos;s own page.
                   {!sample && (
-                    <Link href="/" className="locus-arrow text-paper">
-                      find a paper <span className="locus-arr">→</span>
+                    <Link href="/" className="locus-link text-paper">
+                      find a paper
                     </Link>
                   )}
                 </p>
@@ -170,7 +169,7 @@ export default function SeminarsPage() {
                   {Math.min(shown, coming.length) < count && (
                     <p className="locus-meta mt-1 flex min-h-10 flex-wrap items-center gap-x-6 text-muted">
                       {shown < coming.length && (
-                        <button type="button" onClick={() => setShown(shown + PAGE)} className="locus-arrow">
+                        <button type="button" onClick={() => setShown(shown + PAGE)} className="locus-link">
                           {Math.min(PAGE, coming.length - shown)} more <span aria-hidden="true">↓</span>
                         </button>
                       )}
@@ -185,7 +184,7 @@ export default function SeminarsPage() {
               {held.length > 0 && (
                 <>
                   <h2 className="locus-eyebrow mt-[72px]">
-                    <span className="normal-case tracking-normal">{"\\held"}</span> · the last month
+                    <span className="normal-case tracking-normal">{"\\held"}</span>, the last month
                   </h2>
                   <ol className="mt-3 border-b border-rule opacity-75">
                     {held.slice(0, PAGE).map((s) => (

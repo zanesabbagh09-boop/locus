@@ -43,20 +43,15 @@ export default function ArcList({ entries, arcs, label, className = "" }: { entr
                 <span className="block truncate text-[17px] font-bold tracking-[-0.02em] text-paper">{e.title}</span>
                 <span className="locus-meta block truncate text-muted">
                   {e.date}
-                  {e.note && ` · ${e.note}`}
+                  {e.note && `, ${e.note}`}
                 </span>
               </span>
-              {e.href && (
-                <span aria-hidden="true" className="locus-arr shrink-0 text-paper">
-                  →
-                </span>
-              )}
             </>
           );
           return (
             <li key={e.id} className="h-16 border-t border-rule pl-10 last:border-b sm:pl-[72px]">
               {e.href ? (
-                <Link href={e.href} className="locus-arrow-host flex h-full items-center gap-4">
+                <Link href={e.href} className="locus-link-row flex h-full items-center gap-4">
                   {words}
                 </Link>
               ) : (

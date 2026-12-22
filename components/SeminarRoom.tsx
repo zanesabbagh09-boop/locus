@@ -52,8 +52,8 @@ export default function SeminarRoom({ seminar, title, pdfUrl, stops, me, onClose
           <span className="flex items-center gap-2">
             <span className={`h-2 w-2 rounded-full ${over ? "bg-[#586e75]" : here.host ? "bg-error" : "bg-[#b58900]"}`} />
             <span className="text-[#eee8d5]">{over ? "ended" : here.host ? "live" : "waiting for the host"}</span>
-            <span>
-              , {here.count} {here.count === 1 ? "person" : "people"} here
+            <span>,{" "}
+              {here.count} {here.count === 1 ? "person" : "people"} here
             </span>
           </span>
           <span>

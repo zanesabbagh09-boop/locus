@@ -1037,7 +1037,7 @@ function NotesField({ notes, onChange }: { notes: GraphNote[]; onChange: (n: Gra
       {notes.map((n, j) => {
         const to = n.to;
         return (
-          <div key={`${version}-${j}`} className="flex flex-col gap-2 border-l-2 border-rule-strong pl-3">
+          <div key={`${version}-${j}`} className="flex flex-col gap-2 border-t border-rule pt-3">
             <div className="grid items-end gap-2 sm:grid-cols-[1fr_5.5rem_5.5rem_auto]">
               <label className="block">
                 <span className={LABEL}>text</span>
@@ -1212,13 +1212,14 @@ function GraphEditor({
         </figcaption>
       </figure>
 
-      {/* What's on it: each thing with a bar in its color. */}
+      {/* What's on it: each thing with a dot in its color. */}
       <div className="mt-6 flex flex-col gap-5">
         {graph.series.map((s, i) => {
           const c = seriesColor(s, i, color);
           return (
-            <div key={`${version}-${i}`} className="border-l-2 pl-4" style={{ borderColor: c }}>
+            <div key={`${version}-${i}`} className="border-t border-rule pt-3">
               <div className="mb-2.5 flex items-center gap-3 font-mono text-[12.5px]">
+                <span aria-hidden="true" className="h-2 w-2 shrink-0 rounded-full" style={{ background: c }} />
                 <span className="shrink-0 text-soft">{KIND_COMMAND[s.kind]}</span>
                 <input
                   aria-label="Name"
@@ -1407,8 +1408,9 @@ function GraphEditor({
           {graph.series.map((s, i) => {
             const c = seriesColor(s, i, color);
             return (
-              <div key={`${version}-${i}`} className="mt-2 border-l-2 pl-4" style={{ borderColor: c }}>
+              <div key={`${version}-${i}`} className="mt-2 border-t border-rule pt-3">
                 <p className="mb-3 truncate font-mono text-[12.5px]">
+                  <span aria-hidden="true" className="mr-3 inline-block h-2 w-2 rounded-full" style={{ background: c }} />
                   <span className="text-soft">{KIND_COMMAND[s.kind]}</span>
                   {s.label.trim() && <span className="ml-3 text-paper">{s.label}</span>}
                 </p>

@@ -57,13 +57,10 @@ async function Card({ params }: Params) {
       <SiteHeader />
       <main className="flex-1 bg-ink text-paper">
         <section className="locus-wrap max-w-[960px]! pb-[72px] pt-8 lg:pb-[136px] lg:pt-12">
-          <p className="locus-eyebrow">
-            <span className="normal-case tracking-normal">{"\\card"}</span> · {card.n} of {card.total} from this paper
-          </p>
           <h1 className="locus-title mt-4">{(card.label || "an equation").toLowerCase()}.</h1>
           <p className="locus-meta mt-4 flex flex-wrap items-center gap-x-4 gap-y-1 text-muted">
             <span className="min-w-0 [overflow-wrap:anywhere]">
-              % from <span className="text-soft">{texToPlain(paper.title) || "Untitled"}</span>, by {paper.authorName}
+              % {card.n} of {card.total} from <span className="text-soft">{texToPlain(paper.title) || "Untitled"}</span>, by {paper.authorName}
             </span>
           </p>
 
@@ -87,8 +84,8 @@ async function Card({ params }: Params) {
               </nav>
             )}
             <p className="mt-6">
-              <Link href="/book" className="locus-arrow locus-meta text-paper">
-                {"\\thebook"} <span className="locus-arr">→</span>
+              <Link href="/book" className="locus-link locus-meta text-paper">
+                {"\\thebook"}
               </Link>
             </p>
           </div>

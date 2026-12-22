@@ -635,7 +635,7 @@ export default function Home() {
             {tally && (
               <span className="locus-eyebrow -ml-1 bg-ink px-1 text-soft">
                 {demo && "(sample) "}
-                {[tally.papers && count(tally.papers, "paper"), tally.ideas && count(tally.ideas, "idea")].filter(Boolean).join(" · ")}
+                {[tally.papers && count(tally.papers, "paper"), tally.ideas && count(tally.ideas, "idea")].filter(Boolean).join(", ")}
               </span>
             )}
           </p>
@@ -725,8 +725,8 @@ export default function Home() {
         <div className="flex flex-wrap items-center justify-between gap-x-8 gap-y-2 border-b border-rule py-10">
           <p role="status" className="locus-meta text-soft">% {nothing}</p>
           {failed ? (
-            <button type="button" onClick={() => window.location.reload()} className="locus-arrow locus-meta">
-              {"\\retry"} <span className="locus-arr">→</span>
+            <button type="button" onClick={() => window.location.reload()} className="locus-link locus-meta">
+              {"\\retry"}
             </button>
           ) : searching ? (
             <button
@@ -737,13 +737,13 @@ export default function Home() {
                   setActiveField("ALL");
                 } else search("");
               }}
-              className="locus-arrow locus-meta"
+              className="locus-link locus-meta"
             >
-              {scope ? "search everything" : "clear the search"} <span className="locus-arr">→</span>
+              {scope ? "search everything" : "clear the search"}
             </button>
           ) : (
-            <Link href="/create" className="locus-arrow locus-meta">
-              {"\\create"} <span className="locus-arr">→</span>
+            <Link href="/create" className="locus-link locus-meta">
+              {"\\create"}
             </Link>
           )}
         </div>
@@ -763,7 +763,7 @@ export default function Home() {
     if (recent.length >= 5)
       week = (
         <div className="locus-grid border-t border-rule py-14">
-          <DotFrame className="col-span-12 lg:col-span-8" caption={`papers by field · the last 14 days${demo ? " (sample)" : ""}`} word="week" line={`${count(recent.length, "paper")}, this week and last.`}>
+          <DotFrame className="col-span-12 lg:col-span-8" caption={`papers by field, the last 14 days${demo ? " (sample)" : ""}`} word="week" line={`${count(recent.length, "paper")}, this week and last.`}>
             <DotTimeline
               rows={FIELDS.map((f) => ({ key: f, label: f.toLowerCase(), color: fieldMark(f), text: fieldColor(f) }))}
               items={recent.flatMap((item) => (item.kind === "article" ? [{ id: item.id, row: item.publication.field, at: item.date, title: item.publication.title, href: `/p/${item.publication.slug}` }] : []))}
@@ -823,14 +823,14 @@ export default function Home() {
               searching || demo ? null : older.papers || older.ideas ? (
                 <div className="flex items-center justify-between gap-6 border-b border-rule py-4">
                   <span className="locus-eyebrow">{posts.length} so far</span>
-                  <button type="button" onClick={loadOlder} disabled={loadingOlder} className="locus-arrow locus-title disabled:opacity-60">
+                  <button type="button" onClick={loadOlder} disabled={loadingOlder} className="locus-link locus-title disabled:opacity-60">
                     {loadingOlder ? (
                       <>
                         <Rose label={null} /> loading
                       </>
                     ) : (
                       <>
-                        older <span className="locus-arr">→</span>
+                        older
                       </>
                     )}
                   </button>

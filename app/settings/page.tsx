@@ -93,9 +93,6 @@ export default function SettingsPage() {
     <SiteHeader active="settings" />
     <main className="flex-1 bg-ink text-paper">
       <section className="locus-wrap pb-[72px] pt-8 lg:pb-[136px] lg:pt-12">
-        <p className="locus-eyebrow">
-          <span className="normal-case tracking-normal">{"\\settings"}</span>
-        </p>
         <h1 className="locus-head mt-4">settings.</h1>
         {me && status === "unavailable" && <p className={`mt-4 ${HINT}`}>% settings aren&apos;t set up on this server yet. the rows show the defaults.</p>}
 

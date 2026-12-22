@@ -42,7 +42,7 @@ function WeekDots({ days }: { days: DayMarks[] }) {
   const ideas = days.reduce((a, d) => a + d.nIdeas, 0);
   return (
     <figure className="mt-10">
-      <figcaption className="locus-eyebrow">the week · a dot a paper, a ring an idea{per > 1 ? ` · a mark every ${shortCount(per)}` : ""}</figcaption>
+      <figcaption className="locus-eyebrow">the week: a dot a paper, a ring an idea{per > 1 ? `, a mark every ${shortCount(per)}` : ""}</figcaption>
       <div role="img" aria-label={`${papers.toLocaleString()} papers and ${ideas.toLocaleString()} ideas, a day at a time`} className="mt-4 grid h-[104px] grid-cols-7 items-end border-b border-rule pb-2">
         {days.map((d, i) => {
           const full = d.nPapers ? Math.max(1, Math.round(d.nPapers / per)) : 0;
@@ -194,18 +194,13 @@ function Content() {
     <SiteHeader active="gazette" />
     <main className="flex-1 bg-ink text-paper">
       <section className="locus-wrap max-w-[960px]! pb-[72px] pt-8 lg:pb-[136px] lg:pt-12">
-        {!(issue && week) && (
-          <p className="locus-eyebrow">
-            <span className="normal-case tracking-normal">{"\\gazette"}</span>
-          </p>
-        )}
         {asked === null && (
           <>
             <h1 className="locus-head mt-4">no such issue.</h1>
             <p className="locus-meta mt-4 flex flex-wrap items-center gap-x-5 text-muted">
               % there&apos;s one a week.
-              <Link href="/gazette" className="locus-arrow text-paper">
-                this week&apos;s <span className="locus-arr">→</span>
+              <Link href="/gazette" className="locus-link text-paper">
+                this week&apos;s
               </Link>
             </p>
           </>
@@ -215,11 +210,11 @@ function Content() {
         {issue && week && (
           <article>
             <header>
-              <p className="locus-eyebrow">
-                <span className="normal-case tracking-normal">{"\\gazette"}</span> · vol. {roman(issue.volume)}, no. {issue.no} · {dated} · price: nothing
+              <h1 className="locus-head mt-4">the locus gazette.</h1>
+              <p className="locus-meta mt-4 text-muted">
+                vol. {roman(issue.volume)}, no. {issue.no}, {dated}, price: nothing
                 {sample && " (sample)"}
               </p>
-              <h1 className="locus-head mt-4">the locus gazette.</h1>
               <p className="locus-meta mt-4 text-muted">
                 % written by the site, every monday
                 {shown.last && !sample && ". quiet week: this is the last issue with news"}
@@ -238,7 +233,7 @@ function Content() {
 
                 {issue.papers.length > 0 && (
                   <>
-                    <h2 className={RULE}>papers · {shortCount(totals.papers)}</h2>
+                    <h2 className={RULE}>papers, {shortCount(totals.papers)}</h2>
                     <ol className="mt-3">
                       {issue.papers.slice(0, LINES).map((p) => (
                         <Entry key={p.id} href={`/p/${p.slug}`} who={`${p.authorName}, ${p.field.toLowerCase()}`} mark={<span aria-hidden="true" className="h-2 w-2 shrink-0 translate-y-[-2px] rounded-full" style={{ background: fieldColor(p.field) }} />}>
@@ -251,7 +246,7 @@ function Content() {
                 )}
                 {issue.theorems.length > 0 && (
                   <>
-                    <h2 className={RULE}>results stated · {issue.theorems.length}</h2>
+                    <h2 className={RULE}>results stated, {issue.theorems.length}</h2>
                     <ol className="mt-3">
                       {issue.theorems.slice(0, LINES).map((t) => (
                         <Entry key={`${t.paper.id}:${t.n}`} href={`/p/${t.paper.slug}/card/${t.n}`} who={t.paper.authorName}>
@@ -268,7 +263,7 @@ function Content() {
                 )}
                 {issue.ideas.length > 0 && (
                   <>
-                    <h2 className={RULE}>ideas and questions · {shortCount(totals.ideas)}</h2>
+                    <h2 className={RULE}>ideas and questions, {shortCount(totals.ideas)}</h2>
                     <ol className="mt-3">
                       {issue.ideas.slice(0, LINES).map((i) => (
                         <Entry key={i.id} href={`/#post-${i.id}`} who={i.authorName}>
@@ -375,8 +370,8 @@ function Content() {
                 {issue.quiet && (
                   <p className="locus-meta mt-10 flex flex-wrap items-center gap-x-5 gap-y-2 border-t border-rule pt-6 text-muted">
                     % nothing to report{current ? " yet" : ""}.
-                    <Link href="/create" className="locus-arrow text-paper">
-                      {current ? "be this week's front page" : "be the next front page"} <span className="locus-arr">→</span>
+                    <Link href="/create" className="locus-link text-paper">
+                      {current ? "be this week's front page" : "be the next front page"}
                     </Link>
                   </p>
                 )}
@@ -388,8 +383,8 @@ function Content() {
                 {mail === "signed-out" ? (
                   <>
                     % want it in your inbox every monday?
-                    <Link href="/sign-in" className="locus-arrow text-paper">
-                      sign in <span className="locus-arr">→</span>
+                    <Link href="/sign-in" className="locus-link text-paper">
+                      sign in
                     </Link>
                   </>
                 ) : (
@@ -405,11 +400,11 @@ function Content() {
             <footer className="locus-meta mt-12 flex flex-wrap items-baseline justify-between gap-x-6 gap-y-3 border-t border-rule pt-5">
               <span className="flex gap-5">
                 <Link href={`/gazette/${weekBefore(week).key}`} className="locus-control">
-                  ← the week before
+                  the week before
                 </Link>
                 {!current && !future && (
                   <Link href={`/gazette/${weekAfter(week).key}`} className="locus-control">
-                    the week after →
+                    the week after
                   </Link>
                 )}
                 {!current && (

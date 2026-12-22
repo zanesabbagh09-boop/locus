@@ -56,7 +56,7 @@ function TemplateBox({ t, busy, onUse }: { t: Template; busy: string | null; onU
             <DotCount n={sections} label="section" max={16} cols={16} dot={5} gap={3} />
             <span>
               {sections} {sections === 1 ? "section" : "sections"}
-              {inside.map(([n, name]) => ` · ${n} ${name}${n === 1 ? "" : "s"}`).join("")}
+              {inside.map(([n, name]) => `, ${n} ${name}${n === 1 ? "" : "s"}`).join("")}
             </span>
           </p>
         )}
@@ -104,14 +104,11 @@ export default function TemplatesPage() {
       <SiteHeader active="templates" />
       <main className="flex-1 bg-ink text-paper">
         <section className="locus-wrap pb-[72px] pt-8 lg:pb-[136px] lg:pt-12">
-          <p className="locus-eyebrow">
-            <span className="normal-case tracking-normal">{"\\templates"}</span> · {TEMPLATES.length} to start from
-          </p>
           <h1 className="locus-head mt-4">start from something.</h1>
           <p className="locus-meta mt-4 flex flex-wrap items-center gap-x-5 gap-y-2 text-muted">
             % or a blank page.
-            <Link href="/create" className="locus-arrow text-paper">
-              {"\\create"} <span className="locus-arr">→</span>
+            <Link href="/create" className="locus-link text-paper">
+              {"\\create"}
             </Link>
           </p>
 

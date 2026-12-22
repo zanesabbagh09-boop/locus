@@ -34,6 +34,7 @@ export default function BarAccount({ active, flat = false }: { active?: string; 
 
   const signOut = async () => {
     await createClient().auth.signOut();
+    // eslint-disable-next-line @next/next/no-location-assign-relative-destination -- a full load, so nothing of the last account is left in memory
     window.location.href = "/";
   };
 

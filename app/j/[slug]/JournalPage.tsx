@@ -42,7 +42,7 @@ function PaperLine({ paper, note }: { paper: PublicationSummary; note?: string }
         <Link href={`/u/${paper.authorId}`} className="text-soft underline-offset-4 hover:underline">
           {paper.authorName}
         </Link>
-        {note && <span>· {note}</span>}
+        {note && <span>{note}</span>}
       </span>
     </p>
   );
@@ -169,8 +169,8 @@ function Content() {
     return (
       <section className="locus-wrap py-20 lg:py-28">
         <h1 className="locus-head">no journal here.</h1>
-        <Link href="/journals" className="locus-arrow mt-6 text-paper">
-          {"\\journals"} <span className="locus-arr">→</span>
+        <Link href="/journals" className="locus-link mt-6 text-paper">
+          {"\\journals"}
         </Link>
       </section>
     );
@@ -184,7 +184,7 @@ function Content() {
           <Link href="/journals" className="normal-case tracking-normal underline decoration-current/40 underline-offset-4 hover:text-paper">
             {"\\journals"}
           </Link>{" "}
-          / vol. {volumeOf(journal, today || journal.createdAt)}, no. {journal.currentIssue.toLocaleString()} · <span className="text-[var(--field)]">{journal.field}</span>
+          / vol. {volumeOf(journal, today || journal.createdAt)}, no. {journal.currentIssue.toLocaleString()}, <span className="text-[var(--field)]">{journal.field}</span>
           {sample && " (sample)"}
         </p>
         <h1 className="locus-head mt-4 max-w-[20ch]">{journal.name}</h1>
@@ -216,7 +216,7 @@ function Content() {
             <Avatar name={journal.editorName} size={22} seed={journal.editorId} />
             {journal.editorName}
           </Link>
-          <span>· founded {monthYear(journal.createdAt)}</span>
+          <span>founded {monthYear(journal.createdAt)}</span>
         </p>
       </header>
       {editing === null ? (
@@ -334,8 +334,8 @@ function Content() {
       ) : (
         <p className="locus-meta mt-12 flex flex-wrap items-center gap-x-5 gap-y-2 border-t border-rule pt-6 text-muted">
           % sign in to submit a paper.
-          <Link href="/sign-in" className="locus-arrow text-paper">
-            sign in <span className="locus-arr">→</span>
+          <Link href="/sign-in" className="locus-link text-paper">
+            sign in
           </Link>
         </p>
       )}
@@ -398,7 +398,7 @@ function Content() {
       })}
       {issues.length > shownIssues && (
         <p className="locus-meta mt-1 flex min-h-10 flex-wrap items-center gap-x-6 text-muted">
-          <button type="button" onClick={() => setShownIssues(shownIssues + ISSUES)} className="locus-arrow">
+          <button type="button" onClick={() => setShownIssues(shownIssues + ISSUES)} className="locus-link">
             {Math.min(ISSUES, issues.length - shownIssues)} earlier {issues.length - shownIssues === 1 ? "issue" : "issues"} <span aria-hidden="true">↓</span>
           </button>
           <span>

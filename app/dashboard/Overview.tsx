@@ -16,12 +16,12 @@ export default function Overview() {
   const { days, per } = bucketDays(stats ? fillDays(stats.days, range, stats.since) : []);
   const counted = days.some((d) => d.opened + d.read > 0);
   return (
-    <Frame kicker={"\\dashboard"} title="how your papers are read." range={range} onRange={setRange} loaded={loaded} onRetry={retry} sample={sample}>
+    <Frame title="how your papers are read." range={range} onRange={setRange} loaded={loaded} onRetry={retry} sample={sample}>
       {stats && stats.papers.length === 0 ? (
         <p className="locus-meta mt-8 flex flex-wrap items-center gap-x-5 gap-y-2 text-muted">
           % nothing published yet.
-          <Link href="/create" className="locus-arrow text-paper">
-            {"\\create"} <span className="locus-arr">→</span>
+          <Link href="/create" className="locus-link text-paper">
+            {"\\create"}
           </Link>
         </p>
       ) : (

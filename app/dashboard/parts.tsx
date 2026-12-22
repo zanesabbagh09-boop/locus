@@ -50,17 +50,17 @@ export function useStats(range: Range, paper: string | null | undefined = null) 
   return { loaded, retry: () => setAttempt((a) => a + 1), sample: false };
 }
 
-export function Frame({ kicker, title, range, onRange, loaded, onRetry, sample = false, children }: { kicker: ReactNode; title: ReactNode; range: Range; onRange: (r: Range) => void; loaded: Loaded | null; onRetry: () => void; sample?: boolean; children: ReactNode }) {
+export function Frame({ back, title, range, onRange, loaded, onRetry, sample = false, children }: { back?: ReactNode; title: ReactNode; range: Range; onRange: (r: Range) => void; loaded: Loaded | null; onRetry: () => void; sample?: boolean; children: ReactNode }) {
   return (
     <>
       <SiteHeader active="dashboard" />
       <main className="flex-1 bg-ink text-paper">
         <section className="locus-wrap pb-[72px] pt-8 lg:pb-[136px] lg:pt-12">
-          <p className="locus-eyebrow">
-            <span className="normal-case tracking-normal">{kicker}</span>
+          {back && <p className="locus-meta text-muted">{back}</p>}
+          <h1 className="locus-head mt-4">
+            {title}
             {sample && " (sample)"}
-          </p>
-          <h1 className="locus-head mt-4">{title}</h1>
+          </h1>
           <div className="mt-8 flex flex-wrap items-center gap-x-6 border-y border-rule">
             <div className="locus-filter" role="group" aria-label="How far back">
               {RANGES.map((r) => (
@@ -77,8 +77,8 @@ export function Frame({ kicker, title, range, onRange, loaded, onRetry, sample =
           {loaded?.status === "signed-out" && (
             <p className="locus-meta mt-8 flex flex-wrap items-center gap-x-5 gap-y-2 text-muted">
               % sign in to see how your papers are read.
-              <Link href="/sign-in" className="locus-arrow text-paper">
-                sign in <span className="locus-arr">→</span>
+              <Link href="/sign-in" className="locus-link text-paper">
+                sign in
               </Link>
             </p>
           )}
@@ -283,7 +283,7 @@ export function PapersTable({ papers, count = papers.length, sample = false }: {
     {Math.min(shown, papers.length) < count && (
       <p className="locus-meta mt-1 flex min-h-10 flex-wrap items-center gap-x-6 text-muted">
         {shown < papers.length && (
-          <button type="button" onClick={() => setShown(shown + ROWS)} className="locus-arrow">
+          <button type="button" onClick={() => setShown(shown + ROWS)} className="locus-link">
             {Math.min(ROWS, papers.length - shown)} more <span aria-hidden="true">↓</span>
           </button>
         )}

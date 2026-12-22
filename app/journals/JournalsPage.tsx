@@ -46,8 +46,8 @@ function Found({ onFounded }: { onFounded: (j: Journal) => void }) {
     return (
       <p className="locus-meta mt-[72px] flex flex-wrap items-center gap-x-5 gap-y-2 border-t border-rule pt-6 text-muted">
         % you&apos;d be its editor.
-        <button type="button" onClick={() => setOpen(true)} className="locus-arrow text-paper">
-          found a journal <span className="locus-arr">→</span>
+        <button type="button" onClick={() => setOpen(true)} className="locus-link text-paper">
+          found a journal
         </button>
       </p>
     );
@@ -145,12 +145,11 @@ export default function JournalsPage() {
       <SiteHeader active="journals" />
       <main className="flex-1 bg-ink text-paper">
         <section className="locus-wrap pb-[72px] pt-8 lg:pb-[136px] lg:pt-12">
-          <p className="locus-eyebrow">
-            <span className="normal-case tracking-normal">{"\\journals"}</span>
-            {all && ` · ${count.toLocaleString()} ${count === 1 ? "journal" : "journals"}`}
+          <h1 className="locus-head mt-4">journals.</h1>
+          <p className="locus-meta mt-4 text-muted">
+            {all && `% ${count.toLocaleString()} ${count === 1 ? "journal" : "journals"}`}
             {sample && " (sample)"}
           </p>
-          <h1 className="locus-head mt-4">journals.</h1>
           <p className="locus-copy mt-4">anyone can found one. its editor decides what goes in.</p>
 
           {journals === undefined && !failed && !sample && <Waiting className="mt-12">% fetching the journals…</Waiting>}
@@ -173,7 +172,7 @@ export default function JournalsPage() {
                           <DotPath steps={steps} total={j.currentIssue} label={`no. ${j.currentIssue}: ${out} ${out === 1 ? "issue" : "issues"} out, one being put together`} />
                         </span>
                         <span className="locus-meta mt-3 block text-muted">
-                          <span style={{ color: fieldColor(j.field) }}>{j.field.toLowerCase()}</span> · edited by {j.editorName} · no. {j.currentIssue} · {(taken[j.id] ?? 0).toLocaleString()} {taken[j.id] === 1 ? "paper" : "papers"}
+                          <span style={{ color: fieldColor(j.field) }}>{j.field.toLowerCase()}</span>, edited by {j.editorName}, no. {j.currentIssue}, {(taken[j.id] ?? 0).toLocaleString()} {taken[j.id] === 1 ? "paper" : "papers"}
                         </span>
                         {j.about && <span className="mt-2 line-clamp-2 block max-w-[72ch] text-[16px] leading-[1.5] text-soft">{j.about}</span>}
                       </span>
@@ -195,7 +194,7 @@ export default function JournalsPage() {
               {Math.min(shown, all.length) < count && (
                 <p className="locus-meta mt-1 flex min-h-10 flex-wrap items-center gap-x-6 text-muted">
                   {shown < all.length && (
-                    <button type="button" onClick={() => setShown(shown + PAGE)} className="locus-arrow">
+                    <button type="button" onClick={() => setShown(shown + PAGE)} className="locus-link">
                       {Math.min(PAGE, all.length - shown)} more <span aria-hidden="true">↓</span>
                     </button>
                   )}
@@ -213,8 +212,8 @@ export default function JournalsPage() {
           {journals && !me && !sample && (
             <p className="locus-meta mt-12 flex flex-wrap items-center gap-x-5 gap-y-2 text-muted">
               % sign in to found one.
-              <Link href="/sign-in" className="locus-arrow text-paper">
-                sign in <span className="locus-arr">→</span>
+              <Link href="/sign-in" className="locus-link text-paper">
+                sign in
               </Link>
             </p>
           )}

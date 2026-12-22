@@ -135,8 +135,8 @@ export default function PaperHistory({
                 {sample ? (
                   <span className="text-soft">its pdf</span>
                 ) : (
-                  <a href={v.pdfUrl} className="locus-arrow">
-                    its pdf <span className="locus-arr">→</span>
+                  <a href={v.pdfUrl} className="locus-link">
+                    its pdf
                   </a>
                 )}
               </span>
@@ -169,12 +169,12 @@ export default function PaperHistory({
       {/* the rest, a screenful at a time */}
       <p className="locus-meta mt-1 flex flex-wrap items-center gap-x-6 text-muted">
         {shown < versions.length && (
-          <button type="button" onClick={() => setShown(shown + MORE)} className="locus-arrow">
+          <button type="button" onClick={() => setShown(shown + MORE)} className="locus-link">
             {Math.min(MORE, versions.length - shown)} older <span aria-hidden="true">↓</span>
           </button>
         )}
         {shown > ROWS && (
-          <button type="button" onClick={() => setShown(ROWS)} className="locus-arrow">
+          <button type="button" onClick={() => setShown(ROWS)} className="locus-link">
             only the latest {ROWS} <span aria-hidden="true">↑</span>
           </button>
         )}
