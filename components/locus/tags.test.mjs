@@ -105,7 +105,7 @@ test("a name's line ends on what it names, and never doubles back past its box",
   }
 });
 
-test("by the edge of a narrow frame a sculpture's name slides back in, and its equation goes before it hides the thing", () => {
+test("by the edge of a narrow frame a curve's name slides back in, and its equation goes before it hides the thing", () => {
   // (a wide thing at the left of a phone, with something else on its right)
   const dots = Array.from({ length: 60 }, (_, i) => [30 + (i % 12) * 14, 300 + Math.floor(i / 12) * 14]).flat();
   const names = tagger("mono");

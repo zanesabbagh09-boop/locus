@@ -190,7 +190,7 @@ export const BANKS: Record<string, Bank> = {
   },
 };
 
-// …and for every other subject in the dictionary (sculptures.ts), titles; the rest of its papers is put together from the
+// …and for every other subject in the dictionary (dictionary.ts), titles; the rest of its papers is put together from the
 // words the dictionary has for it.
 const TITLES: Record<string, string[]> = {
   neuroscience: ["What a single neuron can count", "Spike trains in the sleeping hippocampus", "Synaptic plasticity after a week of practice", "How the visual cortex fills in a gap"],
@@ -313,6 +313,11 @@ export function demoWriting(name: string): Writing | null {
   if (name === "psychometrics") {
     const p = "psychometrics";
     return writingOf([p, p, "statistics", p, p, "philosophy", p, "education", p, p, "mathematics", p], 34, 11, { drafts: 1, years: 6, long: true });
+  }
+  // /about's: six subjects, each about half as much written in as the last, so how one grows can be seen
+  if (name === "sample") {
+    const many: [string, number][] = [["mathematics", 20], ["physics", 11], ["psychology", 6], ["computer science", 4], ["genetics", 2], ["economics", 1]];
+    return writingOf(many.flatMap(([kind, n]) => Array.from({ length: n }, () => kind)), 44, 23, { ideasPer: 0, years: 4 });
   }
   // every subject in the dictionary, some of them more than others
   if (name === "mixed") {

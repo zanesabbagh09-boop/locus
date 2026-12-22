@@ -104,6 +104,7 @@ async function visit(path, { signed = false, waiting = false, world = "main" } =
   const context = await browser.newContext({ viewport: { width: 1200, height: 800 }, reducedMotion: "reduce", acceptDownloads: true });
   if (signed) await context.addCookies([signedIn()]);
   await context.addInitScript(() => {
+    localStorage.setItem("locus-show", '{"labels":true}'); // (a world is wordless until asked: here every name is asked for)
     window.drawn = [];
     const { fillText } = CanvasRenderingContext2D.prototype;
     CanvasRenderingContext2D.prototype.fillText = function (text, ...rest) {
@@ -187,6 +188,7 @@ it("\\share: the picture of your own world is the public one", async () => {
   const { page, words, close } = await visit("/locus", { signed: true });
   try {
     assert.match(await words(), /astronomy/i, "(the draft is on the page while the picture is made)");
+    await page.getByRole("button", { name: "\\show" }).click();
     const [file] = await Promise.all([page.waitForEvent("download", { timeout: 60_000 }), page.getByRole("button", { name: "\\share" }).click()]);
     assert.match(file.suggestedFilename(), /\.png$/);
     const picture = await words(false);

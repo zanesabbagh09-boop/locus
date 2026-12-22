@@ -17,8 +17,8 @@ export default function SampleWorld() {
       if (gone || !picture.current) return;
       const dpr = Math.min(2, window.devicePixelRatio || 1);
       const [w, h] = [at.clientWidth, at.clientHeight];
-      const small = w < 480; // (a phone: fewer subjects, so each still has room)
-      const world = buildWorld(demoWriting(small ? "5" : "8")!, "public", { wide: w / h });
+      const small = w < 480;
+      const world = buildWorld(demoWriting("sample")!, "public", { wide: w / h });
       const done = await drawWorldPicture(picture.current, world, { width: Math.round(w * dpr), height: Math.round(h * dpr), name: "you", px: (small ? 8.5 : 10) * dpr });
       if (!gone) setDrawn(done);
     };

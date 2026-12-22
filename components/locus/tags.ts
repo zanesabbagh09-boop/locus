@@ -1,4 +1,4 @@
-// The names in a world: tiny mono capitals in a 1px white box, at the end of a 1px line from what they name. They never
+// The names in a world: small mono words in a 1px white box, at the end of a 1px line from what they name. They never
 // lie on each other: each frame the most important is set down first, on whichever side of its thing has room, and one
 // with no room anywhere isn't shown. A tag keeps the side it's on while it can, and slides to another when it can't, if
 // nothing's in the way (else it's there at once).
@@ -110,9 +110,8 @@ export function tagger(face: string) {
       };
       const near = (dt === Infinity ? 1 : 1 - Math.exp(-dt * 11)) || 0;
       for (const tag of [...tags].sort((a, b) => a.rank - b.rank)) {
-        const unboxed = tag.look === "bare" || tag.look === "plain";
-        let text = unboxed ? tag.text : tag.text.toUpperCase();
-        let note = tag.note ? tag.note.toUpperCase() : "";
+        let text = tag.text;
+        let note = tag.note ?? "";
         const wideAs = () => wideOf(text) + (note ? wideOf(note) + px * 0.75 : 0) + padX * 2;
         // (wider than the frame: it goes without its note, and then without its end)
         if (wideAs() > w - 8) note = "";

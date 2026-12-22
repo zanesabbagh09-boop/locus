@@ -1,7 +1,7 @@
-// A display equation from someone's own writing, as something that can stand as a sculpture: LaTeX turned into a formula
+// A display equation from someone's own writing, as something that can stand as a curve: LaTeX turned into a formula
 // the graphs tab's reader takes (lib/graphs/expr.ts: it reads into a tree and never runs the text), then y = f(x) or
 // z = f(x, y). Anything it can't read (subscripts, sums, unknown letters) isn't plottable, and the subject keeps the
-// sculpture its words give it.
+// curve its words give it.
 import { evaluate, parse, type Node } from "../../graphs/expr.ts";
 
 export type Plot = { tex: string; node: Node; surface: boolean; range: [number, number] };

@@ -8,13 +8,14 @@ import World from "@/components/locus/World";
 import type { Box } from "@/components/locus/tags";
 import { clamp } from "@/lib/locus/map/space";
 import { buildWorld, type Writing } from "@/lib/locus/map";
+import { readShown } from "@/lib/locus/shown";
 import { readWriting } from "@/lib/locus/writing";
 
 // Someone's world, small, on their profile: it turns slowly by itself and is only looked at (a scroll over it scrolls the
 // page), and pressing it opens the whole of it, \locus?who=. It's what they've published and nothing else, on your own
 // profile too: that's the page other people see. demo (development): a made-up person's n papers.
 export default function WorldPanel({ who, name, demo }: { who: string; name: string; demo: number }) {
-  const [loaded, setLoaded] = useState<{ writing: Writing; wide: number } | null>(null);
+  const [loaded, setLoaded] = useState<{ writing: Writing; wide: number; labels: boolean } | null>(null);
   const [failed, setFailed] = useState(false);
   const [attempt, setAttempt] = useState(0);
   const frame = useRef<HTMLDivElement>(null);
@@ -24,7 +25,7 @@ export default function WorldPanel({ who, name, demo }: { who: string; name: str
     load
       .then((writing) => {
         const at = frame.current;
-        if (!gone && at) setLoaded({ writing, wide: clamp(at.clientWidth / Math.max(1, at.clientHeight), 0.6, 2.1) });
+        if (!gone && at) setLoaded({ writing, wide: clamp(at.clientWidth / Math.max(1, at.clientHeight), 0.6, 2.1), labels: readShown().labels });
       })
       .catch(() => !gone && setFailed(true));
     return () => {
@@ -56,10 +57,10 @@ export default function WorldPanel({ who, name, demo }: { who: string; name: str
       <div ref={frame} className="locus-night relative mt-4 h-[clamp(350px,52vw,520px)] overflow-hidden border border-rule bg-black transition-colors has-[a:hover]:border-rule-strong">
         {shown ? (
           <>
-            <World world={shown} name={name || "them"} quiet keepOut={corner} label={`${whose} locus: ${shown.subjects.map((s) => s.name).join(", ")}`} />
-            <Link href={`/locus?who=${encodeURIComponent(who)}`} prefetch={false} aria-label={`open ${whose} locus`} className="locus-arrow-host absolute inset-0 flex items-end justify-end font-mono text-[12px] text-soft outline-none hover:text-paper focus-visible:outline-1 focus-visible:-outline-offset-2 focus-visible:outline-white/60">
+            <World world={shown} name={name || "them"} quiet labels={loaded?.labels} keepOut={corner} label={`${whose} locus: ${shown.subjects.map((s) => s.name).join(", ")}`} />
+            <Link href={`/locus?who=${encodeURIComponent(who)}`} prefetch={false} aria-label={`open ${whose} locus`} className="locus-link-row absolute inset-0 flex items-end justify-end font-mono text-[12px] text-soft outline-none hover:text-paper focus-visible:outline-1 focus-visible:-outline-offset-2 focus-visible:outline-white/60">
               <span aria-hidden="true" className="bg-black/80 px-3 py-2">
-                \open <span className="locus-arr">→</span>
+                \open
               </span>
             </Link>
           </>

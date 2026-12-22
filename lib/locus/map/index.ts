@@ -1,6 +1,6 @@
 // Someone's world (\locus), from what they've written. buildWorld reads their writing (sources.ts: drafts only in their own
-// world), finds its concepts and topics (topics.ts), gathers those into subjects, each with the sculpture that is shaped
-// like it (subjects.ts, sculptures.ts), and says where everything stands in each arrangement (world.ts, arrange.ts).
+// world), finds its concepts and topics (topics.ts), gathers those into subjects, each with its own curve
+// (subjects.ts, dictionary.ts, curves.ts), and says where everything stands in each arrangement (world.ts, arrange.ts).
 // Nothing here draws: that's lib/locus/scene.ts. Pure, deterministic, and kept: the same writing, asked for again, is the
 // same world, at once.
 import { docsOf, type View, type Writing } from "./sources.ts";
