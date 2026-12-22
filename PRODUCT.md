@@ -56,7 +56,7 @@ The user confirmed all four of these as what locus does that Overleaf, arXiv or 
   - the design panel;
   - a graphs tool, 2D and 3D, exported to the paper as pgfplots;
   - publishing of papers and short ideas;
-  - Discover and \locus, your own plant and the world it grows.
+  - Discover, and \locus: a world of what you write, each subject a sculpture made of dots.
 - **Rooms in the code:**
   - \thebook: upvoted theorems by field;
   - \problems: numbered open problems;
@@ -76,7 +76,7 @@ The user confirmed all four of these as what locus does that Overleaf, arXiv or 
 
 ## Evidence on Hand
 
-- The live product demos on /about, in components/about/: compile, design panel, graphs, and the bloom map.
+- The live product demos on /about, in components/about/: compile, design panel and graphs; and a still of a sample \locus.
 - Sample paper used across demos: "On the Basel problem".
 - The design-count figure on /about, about 5.0 × 10^28 page designs, is computed from the design panel's options.
 - No testimonials, user numbers, press or benchmarks exist yet. Do not invent them.

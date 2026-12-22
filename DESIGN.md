@@ -156,7 +156,7 @@ Field color appears in three places only:
 - **error** text, and the bell's red **badge**.
 - an author's own **figure** keeps the colors its author gave its series. A graph has no background color and no grid in any theme (the blueprint sheet is gone).
 - the editor's **blueprint** ground (below).
-- **the locus** (`\locus`, a profile's map, /about's rose): **black in both themes**, the one exception to the day theme (`.locus-night` in app/globals.css holds the night tokens inside it; `LocusMap`'s map mode and its `dark` prop draw light on black, added together). Its colors are the field colors and nothing else (The Locus, below).
+- **the locus** (`\locus`, the small one on a profile, /about's sample, a `\share` picture): **black in both themes**, the one exception to the day theme (`.locus-night` in app/globals.css holds the night tokens inside it). Its colors are the field colors, each opened into a family of neon neighbours (The Locus, below).
 
 ## Typography
 
@@ -195,7 +195,7 @@ Math inside a headline class (`.locus-title`, `.locus-head`) is set at the headl
 
 Tabs and filters are `.locus-filter`: mono words on a hairline, the chosen one in full color with a 1px line under it; the row scrolls sideways on a narrow screen instead of wrapping. Every control is at least 40px tall and shows a 2px focus ring; `\search{…}` shows it round the whole command. The first Tab stops of a page are its skip links (`SiteHeader`'s `skips`).
 
-Small `\words` that act (a map's `\home`, `\share`, `\locus`) are a line at least 24px tall to tap, even in a corner. A link inside running prose is exempt; so is a dot in a chart (every chart has a list of the same things). A hint over an action (`.locus-tip`) is centered over it, except for the first action in a row, where it starts at the action's left edge so it can't leave the screen. At 375px nothing is wider than the screen except inside a scroller (a filter row, an equation, the calendar); `npm run test:e2e` checks every page for it.
+Small `\words` that act (a world's `\home`, `\share`, `\locus`) are a line at least 24px tall to tap, even in a corner. A link inside running prose is exempt; so is a dot in a chart (every chart has a list of the same things). A hint over an action (`.locus-tip`) is centered over it, except for the first action in a row, where it starts at the action's left edge so it can't leave the screen. At 375px nothing is wider than the screen except inside a scroller (a filter row, an equation, the calendar); `npm run test:e2e` checks every page for it.
 
 Every page has one h1 (a page whose title is a word in its bar, like the editor, has a screen-reader-only one). Contrast is checked with axe on every page, night and day, at 1440 and 390: text on the theorem card's white paper uses its own darker greys and the field's day color (`dayText`), never the night tokens.
 
@@ -212,7 +212,7 @@ Keys (`components/Shortcuts.tsx`): `?` shows them on a hairline sheet, `/` searc
 
 Every graph, illustration and decoration on the site is one of these. No bar charts, no area fills, no chart library.
 
-- **`<Field>`**: the big point cloud. Each real thing is one bright dot in its field's color; a faint dust around them gives the cloud its body, so it looks full however few things there are. The dust is nothing: it has no name and can't be pointed at. Two arrangements of the same points: by time (a stream for each field, oldest left) and ranked (a cluster for each field, the best received in the middle, bigger and brighter). Choosing a field dims the others and brings it to the middle. A few dots are named unasked at the end of a 1px leader line; pointing at any dot names it; pressing it opens it. Drawn by the locus's own renderer (`components/LocusMap.tsx`, mode `field`; the model is `lib/dots/fieldModel.ts`): one WebGL canvas a page at most, paused off screen, 26k dust points (13k on a phone). It is always an extra: everything in it is also an ordinary link on the page. With few things the real dots are drawn larger (12 or fewer: 1.45×) and every one of up to eight is named; a thing with no title of its own is never called out. Cluster names in "top" are full-strength text on the ground, in the text version of the field's color.
+- **`<Field>`**: the big point cloud. Each real thing is one bright dot in its field's color; a faint dust around them gives the cloud its body, so it looks full however few things there are. The dust is nothing: it has no name and can't be pointed at. Two arrangements of the same points: by time (a stream for each field, oldest left) and ranked (a cluster for each field, the best received in the middle, bigger and brighter). Choosing a field dims the others and brings it to the middle. A few dots are named unasked at the end of a 1px leader line; pointing at any dot names it; pressing it opens it. Drawn by `components/dots/Cloud.tsx` with the locus's own point of light (`lib/locus/gl.ts`; the model is `lib/dots/fieldModel.ts`): one WebGL canvas a page at most, paused off screen, 26k dust points (13k on a phone). It is always an extra: everything in it is also an ordinary link on the page. With few things the real dots are drawn larger (12 or fewer: 1.45×) and every one of up to eight is named; a thing with no title of its own is never called out. Cluster names in "top" are full-strength text on the ground, in the text version of the field's color.
 - **`<DotFrame>`**: a thin-bordered frame with a tiny mono caption at its top left; under it, when given, one big word and one line. Wraps any of the others.
 - **`<DotGlyph>`**: one paper's fingerprint. A row for each section in reading order; in it one mark for each statement, equation, figure and citation, read from the paper's LaTeX (`lib/dots/glyph.ts`), so it is the same every time. The kinds differ by shape and tone inside the paper's one field color: a statement is a large dot in the field color, an equation a smaller dot in the text color, a figure a ring, a citation a speck. `<GlyphKey>` is its legend.
 - **`<DotTimeline>`**: rows are categories, x is time, one dot for each thing. Two drawings, not one scaled: a wide one with the row names in a left gutter, and from 640px down a narrow one with each name above its line, so its words stay readable. A dot with a link opens it on a press; the dots are not Tab stops (the same things are always links in a list nearby).
@@ -222,10 +222,10 @@ Every graph, illustration and decoration on the site is one of these. No bar cha
 - **`<Statement>`** and **`<ContentsIndex>`** (`components/`): the statement with its hairline row; two columns of large link titles, each with one line and an arrow at the far right.
 - **`<DotPath>`**: an order as a path: one dot a step, left to right, joined by a thin line. A step whose field is known wears its color; one that isn't is a ring; past the steps drawn, the rest is a number ("+12"). A reading list is one; so is a journal's run of issues (the open issue is the ring).
 - **`<DotShelf>`**: your documents as books on a shelf: a narrow spine each, its marks read from the document's own LaTeX, on a hairline. Published is filled, a draft is rings.
-- **`<DotRose>`** (`lib/dots/roseModel.ts`): the mark as a dense cloud of light, as the old `\locus` plant's flower was and drawn as Discover's cloud is (the same core, glow, fuzz, dust and haze): 240 bright points in the eight field colors and ~16,000 fine ones filling the petals, drifting and leaning toward the pointer (`LocusMap`, mode "field"). Three rule tabs (r = 1, r = cos 5θ, r = |cos 4θ|; cos 5θ first): a tab sends every point to where the new rule puts it. Reduced motion: a still frame. A phone: half the points. /about's hero and its one live canvas.
+- **`<DotRose>`** (`lib/dots/roseModel.ts`): the mark as a dense cloud of light, drawn as Discover's cloud is (`Cloud.tsx`: the same core, glow, fuzz, dust and haze): 240 bright points in the eight field colors and ~16,000 fine ones filling the petals, drifting and leaning toward the pointer. Three rule tabs (r = 1, r = cos 5θ, r = |cos 4θ|; cos 5θ first): a tab sends every point to where the new rule puts it. Reduced motion: a still frame. A phone: half the points. /about's hero and its one live canvas.
 - `<DotCount ring>` draws the count as rings (drafts, things not yet done). Zero is one empty ring. Past its `max` a count is a numeral, and past 10,000 a short one (`shortCount`, `lib/count.ts`: "31k").
 
-Some pictures are made on their page from plain `<span>`s and SVG, in the kit's manner, because they belong to one page: **day columns** (a column a day, a dot a thing: notifications' four weeks, the gazette's week, the months strip on `\locus`), **the wall** (`/problems`: a mark a problem, a ring open, a dot settled), **a run of issues** (`/j/<slug>`), **the dot funnel** (the dashboard: four rows of forty places). The rule for all of them: a dot is a real thing, or says how many it stands for ("a dot every 1,342").
+Some pictures are made on their page from plain `<span>`s and SVG, in the kit's manner, because they belong to one page: **day columns** (a column a day, a dot a thing: notifications' four weeks, the gazette's week), **the wall** (`/problems`: a mark a problem, a ring open, a dot settled), **a run of issues** (`/j/<slug>`), **the dot funnel** (the dashboard: four rows of forty places). The rule for all of them: a dot is a real thing, or says how many it stands for ("a dot every 1,342").
 
 ## Discover (`app/page.tsx`, `components/Feed.tsx`)
 
@@ -259,9 +259,9 @@ Every list and picture is made to look right empty, small and enormous.
 Every page has the same shell: `<SiteHeader>` outside `<main>` (in a fragment), `.locus-wrap`, an eyebrow that starts with the page's `\command` (`.locus-eyebrow`), a heavy lowercase title ending in a period (`.locus-head`, or `.locus-hero` once), then hairlines. One signature picture a page, made from that page's real data; at most one `<Field>` canvas; every dot is also an ordinary link in a list on the same page.
 
 - **The paper** (`/p/<slug>`): opens on the paper's map, its glyph drawn large; press a mark and the reader goes to it. Under the paper: what links here (counts, then the newest five of each as an `<ArcList>`), its versions as a `<DotTimeline>`, reports, discussion, what to read next. The reader's bar sticks under the site bar (`--reader-top`).
-- **/about**: the dot rose (the page's one live canvas), then seven numbered steps. `\compile`, `\design` and `\graphs` keep the editor's own demos; `\publish`, `\discover` and `\cite` are drawn with the kit on a sample paper; `\locus` is a still picture of a sample map, drawn on a plain 2D canvas when it scrolls near.
-- **A profile** (`/u/<id>`): who they are beside "their year" (a dot timeline, a row a field) and four dot counts (papers, ideas, followers, upvotes); their map, small and public only (the one canvas: The Locus, below); the calendar; "who they build on" as an arc list; then tabs on the filter row and hairline rows ten at a time.
-- **`\locus`**: the map of what you write is the page (The Locus, below).
+- **/about**: the dot rose (the page's one live canvas), then seven numbered steps. `\compile`, `\design` and `\graphs` keep the editor's own demos; `\publish`, `\discover` and `\cite` are drawn with the kit on a sample paper; `\locus` is a still picture of a sample world, drawn once when it scrolls near.
+- **A profile** (`/u/<id>`): who they are beside "their year" (a dot timeline, a row a field) and four dot counts (papers, ideas, followers, upvotes); their world, small, slowly turning and public only (the one canvas: The Locus, below; a press opens `/locus?who=`); the calendar; "who they build on" as an arc list; then tabs on the filter row and hairline rows ten at a time.
+- **`\locus`**: the world of what you write is the page, edge to edge under the bar (The Locus, below).
 - **The library** (`/library`): the shelf (`<DotShelf>`: the first 24 documents) beside the title, with three counts (drafts as rings); "where you left off"; then the filter row and one hairline row a document, 24 at a time. A status is words and a shape (`components/StatusMark.tsx`), in the text color.
 - **The dashboard** (`/dashboard`, `/dashboard/<slug>`): numbers on hairlines, each with a `<DotSpark>`; "what they did" as dot counts; the funnel as four rows of dots; the day chart in points with round axis ticks; papers fifty at a time. No bars.
 - **A field** (`/f/<field>`): a portal. Its own slice of the cloud under its name in the field color (the one canvas), dot counts, then newest, most upvoted, most cited, people, and every field along the bottom.
@@ -279,19 +279,72 @@ Every page has the same shell: `<SiteHeader>` outside `<main>` (in a fragment), 
 
 Every page is on the system. (`/p/<slug>/source` is the raw .tex, not a page.)
 
-## The Locus (`/locus`, `lib/locus/map/`, `components/locus/`)
+## The Locus (`/locus`, `lib/locus/map/`, `lib/locus/`, `components/locus/`)
 
-`\locus` is a map of what you write. Your topics, found in your own writing, each drawn in dots as its field draws things, set out as islands in one space you move through. It is points and 1px lines on black in both themes, nothing illustrated: no fills, shapes, gradients or textures (a line is a row of fine points).
+`\locus` is a world of what you write. You are the core in the middle. Every subject you write about is a sculpture made of thousands of glowing dots, shaped like that subject, and your papers are the bright lights in it. Neon links run from you to all of them. It is a display you fly around, not an app: one canvas of points, 1px lines and tiny mono names on black, in both themes. No fills, gradients, blur, sprites or drawn shapes; no game, weather or scenery. If something in it isn't made of points, a hairline or a word, it doesn't belong.
 
-- **Read** (`read.ts`, `sources.ts`): published papers (their LaTeX: title, abstract, keywords, section titles, defined and emphasised terms, cited titles, paragraph text with the math out, display equations kept as LaTeX, the author's own short macros written out), ideas (their text, and the paper they build on), and drafts. Words are lowercased, singular, stop words out; accents and other scripts are words. At most 600–3,000 words a paper (fewer, the more papers).
-- **Topics** (`topics.ts`): one- to three-word concepts by tf-idf, boosted where they stand (title and keywords ×4, section titles ×3, terms ×2.5, abstract and cited titles ×1.5); the top ~150 linked by where they meet (a paragraph strongly, a section less, a paper a little; weak links dropped); seeded Louvain; small groups and groups nothing is much about folded in; as many topics as there's writing for (one paper is one topic; never more than 12). A topic is named by its strongest real phrase, never a lone verb.
-- **Fields and diagrams** (`classify.ts`, `diagrams.ts`): a topic's field is its papers' tags when one has 60%, else its words. Psychology and statistics: a bell curve, or factor axes with loadings when it's about factors; physics: field lines between charges; computer science: a network of its own concepts and links; economics: supply and demand crossing; biology: a double helix (genes) or a branching tree; philosophy: an argument tree; mathematics: a plot of one of the person's own equations (`equation.ts`: parameters held, through the graphs reader, which never runs text), named in KaTeX, or a lattice when nothing plots; other: a round cluster. Each is many small points, its concepts the brighter ones, and a faint dust.
-- **The whole** (`build.ts`): islands placed by a seeded force layout, strongly linked topics nearer, bigger topics bigger and brighter. A paper is a bright point (a core, three soft glows, a little fuzz) in the topic it's most about, with faint threads to the other topics it touches; an idea a smaller point by the paper it builds on; a draft a small ring. Sized so that at the first view a paper is about Discover's cloud's core (10px) and a diagram's points 1–2px. Field colors only (the person's own field colors win). Deterministic: seeded by a hash of what was written, and kept by it.
-- **Moving** (`components/LocusMap.tsx`, mode "map"): drag turns it, scroll zooms toward the pointer, shift- or right-drag pans, a double click flies to what's there, `\home` (or 0) goes back; arrows and w a s d move, + and − zoom; touch: a swipe turns, two fingers pan and pinch, a double tap flies. Still for 10s, it turns slowly; it can't be lost (soft bounds). Reduced motion: a still frame, and moves arrive without travelling.
-- **Naming**: topics are tiny mono names on 1px leader lines; a paper pointed at is named with its date (an idea with its first words), and opens on a click; a tap names it, a second tap opens it.
-- **The page**: the eyebrow, "my locus." and one line, `% 4 topics, 11 papers, 6 ideas`; at the right the topics ranked by how much is written in each, a hairline row a topic with its counts and field, a row flying there (on a phone, one line that opens). After you publish, a topic that wasn't there is said (`% new: reliability`) and flown to. Under the map, every paper on it as an ordinary link. Empty: `% nothing to map yet. \write your first paper.` One paper still draws.
-- **Where it shows**: `/locus` (yours, drafts included); `/locus?who=<id>` (someone else's); signed out, a sample from the newest public papers and `\signin to map yours.`; a profile, small, in the page (a plain scroll scrolls the page); `/about`, a still picture of a sample; `\share`, a picture (1080×1350) of your map. `?demo=psychometrics|mixed|<n>` in development.
-- **Privacy, the rule**: a draft is read only for its owner's own map. Every other view (someone else's, signed out, a profile, `\share`, a share image) is made from published papers and ideas alone: `visible()` in `sources.ts` is the one gate, and `npm run test:map` checks it.
+### From writing to a world
+
+Pure, seeded and without a fetch inside, so the tests run it as it is.
+
+- **Read** (`read.ts`, `sources.ts`): published papers (their LaTeX: title, abstract, keywords, section titles, defined and emphasised terms, cited titles, paragraph text with the math out, display equations kept as LaTeX, the author's own short macros written out), ideas (their text, and the paper they build on), and drafts. At most 600 to 3,000 words a paper (fewer, the more papers).
+- **Topics** (`topics.ts`): one- to three-word concepts by tf-idf, boosted where they stand (title and keywords ×4, section titles ×3, terms ×2.5), linked by where they meet, gathered by a seeded Louvain. They are what is *inside* a subject: the brain's nerves, the tree's limbs.
+- **Subjects** (`subjects.ts`): each paper stands in the subject its words and its field tag say most clearly, from the dictionary below. The more exact subject wins (psychometrics over psychology), an author's tag is believed, one word in passing says nothing. What the dictionary doesn't know is a subject of the writer's own, under its own name, with a sculpture from its field. At most 36.
+- **The world** (`world.ts`, `arrange.ts`): how big, how dense and where. Size is half how much is written against a lifetime's work, half against their own biggest subject. The world is seeded by the first thing they published, so it stays where it is as they write more; kept in memory by a hash of the writing, never in the database.
+
+### The sculptures (`sculptures.ts`; all of them at `/dev/sculptures` in development)
+
+Thirty-one, all original geometry made in code. Each is a real 3D model (surfaces, tubes, beads, mist) sampled into points by area, with a sparse scatter inside for body, every point jittered and lit by a soft key light from the upper left. A solid hides what's behind it, so a brain is a mass from every side, not a cloud. **It has to look like what it is from three sides, or it's rebuilt.**
+
+| It stands as | Subjects |
+|---|---|
+| a brain over its nerve tree | psychometrics, neuroscience, psychology |
+| a bell surface · points round a regression line | probability · statistics |
+| a net of nodes · a chip on its board | machine learning, networks · computer science |
+| a spiral of primes · a klein bottle · a torus · a 3D surface · the rose r = cos 5θ | number theory · topology · geometry · calculus · mathematics |
+| *their own equation* | any mathematics subject with one that can be plotted (`equation.ts`, through the graphs tab's reader), written in KaTeX under its name |
+| an atom · a spiral galaxy · two waves meeting · a molecule | physics · astronomy · waves and optics · chemistry |
+| a double helix · a branching tree · a heart | genetics, biology · evolution, ecology · medicine |
+| candlesticks · supply and demand crossing | finance · economics |
+| a column · a labyrinth · a truth tree · a pair of scales | philosophy · ethics · logic · law and politics |
+| a speech wave · an open book · a ring of sound · an hourglass | linguistics · education, literature · music, art · history |
+| a gear · a globe | engineering · earth and climate |
+| a dense sphere | anything else |
+
+**To add a subject**: one line in `SUBJECTS` (its name, field, sculpture and words; the more exact one first). **To add a sculpture**: a function in `SCULPTURES` and how far it reaches in `REACH`; look at it on `/dev/sculptures`; `npm run test:map` holds it to its reach, its depth and its density.
+
+### What it looks like
+
+- **Color**: a subject is its field's hue opened into a family: five neon steps from about 100° to one side of it to 100° to the other, each as saturated as the screen can show (`familyOf`, `lib/locus/worldGl.ts`). Someone's own field colors win.
+- **Points** cover some of what's behind them, so a crowd keeps its color instead of burning white. Links and nodes are light alone, and add up.
+- **Papers** sit in or on their sculpture: a small white-hot ball, bigger the longer the paper, with a wider glow the more it's been upvoted, and a faint thread to any other subject it touches. An idea is a smaller one going round the paper it builds on. A draft is dim with a ring round it, and only its writer ever sees it.
+- **The core** is a small dense ball in the colors of what they write, with their name in the one solid tag. **Links** run from it to each subject and on to each of its papers, curved, in the subject's colors; when the world is left alone a faint pulse runs along them.
+- **Names** (`tags.ts`): mono capitals in a 1px white box, the count beside them, on a 1px leader line. Far off, only subjects; close to one, its papers and its parts. Never one on another: each frame the most important is placed first, on the side where it covers least, and one with no room isn't shown.
+- **It floats**: sculptures drift, turn a little and breathe. Slow enough that you'd have to watch for it.
+
+### Moving through it (`World.tsx`, `lib/locus/view.ts`)
+
+Three arrangements, and every point travels between them: `\constellation` (the core in the middle, linked subjects near each other; from where you first see it nothing covers anything), `\timeline` (each subject over the years its papers were written, the years in solid tags), `\shelves` (a wall of 1px boxes, each as big as what's in it). A 2d / 3d switch and a links switch. That is the whole panel; don't add to it.
+
+Drag orbits (2d: pans), scroll zooms to the pointer, right or shift drag pans, double-click flies, `\home` (or 0) resets; arrows turn, shift and arrows pan, + and − zoom. One finger orbits, two pinch and pan, a double tap flies. Left alone 10 seconds it drifts; any input stops that. You can't leave it behind. The first visit flies in from far off, 4 seconds, once. Reduced motion: no drift, float, pulse or fly-in, and the view jumps.
+
+Pointing at a paper names it with its date; pressing it slides in a hairline card (its abstract typeset, `\open`, `\fly there`). Bottom left, the subjects with their dots and counts, each flying there. Bottom right, when it was written as a `<DotSpark>`, `\home` and `\share`. Under it all, everything in it as plain links.
+
+**Growing.** Every paper adds points to its sculpture, and nothing that was there jumps. A subject that wasn't there last time comes in out of the dust, `% new: neuroscience`. Empty: the dim core, the dust, and `% nothing written yet. \write your first paper.`
+
+**Pace** (`scene.ts`, `worldGl.ts`): one WebGL canvas, points shared out by how much of the picture each sculpture fills, so far ones are thinner and near ones fill in. At most 500k points, 150k on a phone, fewer still when frames run long. Sculptures are made a few milliseconds at a time, the biggest first. It stops when it's off screen.
+
+### Where it shows
+
+- `/locus`: yours, drafts and all. `/locus?who=<id>`: anyone's as everyone sees it, your own too. `?at=paper:<id>` goes to that paper.
+- Signed out: a sample from the newest public papers (without anyone who turned off "show you on discover"), and `\signin to see yours.`
+- A profile: small, turning slowly, taking no input; the whole of it is a link to `/locus?who=`. A name that could only lie across something else is left out.
+- `\share`: a 1600×1600 picture, from what's public. `/about`: a still of a made-up writer's.
+- In development, `?demo=psychometrics`, `mixed` (every subject in the dictionary), `0`, `1`, `200`: made up in memory, never saved.
+
+### Privacy, the rule
+
+A draft is seen by its writer, in their own `/locus`, and nowhere else. Every other view is made from published papers and ideas alone: `visible()` in `sources.ts` is the one gate, and outside your own world drafts aren't even read (`lib/locus/writing.ts`). `npm run test:map` checks the gate; `npm run test:privacy` opens the built site against a made-up database that hands a draft to whoever asks, and looks for it in `?who=`, a profile, `/locus` signed out, the `\share` picture and the link pictures.
 
 ## What carries over unchanged
 
@@ -313,7 +366,7 @@ An ink stamp on a document: the problem status, the referee verdict, and the pro
 Where a page is set as a printed journal (the gazette's section rules and dateline, a journal's masthead, a theorem card's header), labels are uppercase IBM Plex Mono at 11–12px, letter-spaced 0.18–0.3em, in `muted` or `faint`, often between hairline rules. The gazette and a journal's own page no longer use one: their masthead is the eyebrow and the heavy title, like every page. A theorem card still does.
 
 ### The Locus (signature)
-The map of what someone writes: its own section, The Locus, below.
+The world of what someone writes: its own section, The Locus, above.
 
 ### The Mark
 
@@ -326,7 +379,7 @@ The locus mark is the rose curve **r = cos 5θ**: five petals drawn as one close
 
 **The Loader** (`components/Rose.tsx`, `.locus-rose` in globals.css). Every loading state is the mark drawing itself: the same path with `pathLength="1"`, `stroke-dashoffset` 1 → 0 (it draws, petal to petal) then 0 → −1 (it erases from the start, the tail chasing), 1.2s each way, ease-in-out, looping. A dot rides the moving end on the same path (`offset-path`), like a pen tracing a polar plot. `currentColor`, so it works in day, night and inside a filled button. It shows only after 300ms, so a quick load never flashes; with reduced motion it's the still mark, slowly pulsing. `role="status"`, "loading" (or silent when words beside it say what's happening).
 - **page** (48px, centered): a page or section loading. With words, it's `<Waiting>`: the rose over a `%` line ("% fetching the lists…").
-- **Nothing jumps.** While a page streams, its empty fallback is a screen tall, so the footer waits below the fold. A part that loads after the page keeps the box it will have (the profile's map; a 3D graph). Words that arrive late on a phone take a line reserved for them (a paper's number and page count). The editor stays invisible until Monaco's text has settled.
+- **Nothing jumps.** While a page streams, its empty fallback is a screen tall, so the footer waits below the fold. A part that loads after the page keeps the box it will have (the profile's world; a 3D graph). Words that arrive late on a phone take a line reserved for them (a paper's number and page count). The editor stays invisible until Monaco's text has settled.
 - **States, everywhere.** Loading is the rose (`<Waiting>` with a `%` line). Empty is one lowercase `%` line and at most one arrow link. A read that failed is `<LoadError>`: one `%` line on a hairline in the error color, and `\retry →` (never a box). A page that broke while drawing is `app/error.tsx`: the bar stays, "something broke.", `\retry →`.
 - **inline** (16px, on the baseline): a pending button (the rose stands in for the old "…": the rose, then "publishing"), a count not read yet, beside progress that says something ("downloading TeX 8.2 / 53.0 MB"; the words stay).
 - A busy control keeps its full color (`.locus-control:disabled:has(.locus-rose)`): it's working, not unavailable. No skeletons, no spinning, no other loader.

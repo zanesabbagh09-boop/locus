@@ -292,7 +292,7 @@ export default function LocusPage() {
                   </button>
                 ))}
                 <span aria-hidden="true" className="my-1.5 block border-t border-rule max-sm:hidden" />
-                <button type="button" aria-pressed={flat} aria-label="flat, in 2d" onClick={() => setFlat(!flat)} className={`${row} gap-1 max-sm:ml-auto sm:w-full`}>
+                <button type="button" aria-pressed={flat} aria-label="2d/3d: flat" onClick={() => setFlat(!flat)} className={`${row} gap-1 max-sm:ml-auto sm:w-full`}>
                   <span className={flat ? "text-paper" : ""}>2d</span>/<span className={flat ? "" : "text-paper"}>3d</span>
                 </button>
                 <button type="button" aria-pressed={links} onClick={() => setLinks(!links)} className={`${row} sm:w-full sm:justify-between ${links ? "text-paper" : ""}`}>
