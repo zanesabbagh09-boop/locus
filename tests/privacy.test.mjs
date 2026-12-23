@@ -1,10 +1,9 @@
 // Drafts are yours alone: `npm run test:privacy` (LOCUS_URL=http://localhost:3000 by default; a running `next start`).
 //
-// A writer has one published paper, one idea and one draft. The draft is on a subject of its own and has a word in its
-// title, its tags and its text that is nowhere else. Their own \locus shows it; the test then looks for that word, for the
-// subject and for "draft" everywhere anyone else could see it: \locus?who=, their profile, \locus signed out (with a draft
-// waiting in that very browser), the picture \share makes, and the pictures a link shows. The names in a world are drawn,
-// not written on the page, so every word drawn on a canvas is listened for too.
+// A writer has one published paper, one idea and one draft. The draft has a word in its title, its tags and its text that
+// is nowhere else. Their own \locus shows it; the test then looks for that word and for "draft" everywhere anyone else could
+// see it: \locus?who=, their profile, \locus signed out (with a draft waiting in that very browser), and the pictures a link
+// shows.
 //
 // The database is made up and runs here, on the address CI builds the site with. It keeps no secrets: whoever asks for
 // drafts gets them, so what is shown below is what the site itself chose to ask for and show. (That the real one hands a
@@ -28,8 +27,8 @@ const PORT = 54321;
 const ME = crypto.randomUUID();
 const day = (n) => new Date(Date.UTC(2026, 5, n)).toISOString();
 const SECRET = "zugzwang";
-const OF_IT = /zugzwang|astronomy|galax|44444444-4444/i; // the draft's own word, the subject only it is about, its address
-const DRAWN = new RegExp(`${OF_IT.source}|\\bdrafts?\\b`, "i"); // (a world says how many drafts a subject has: a public one never does)
+const OF_IT = /zugzwang|galax|44444444-4444/i; // the draft's own word, what it's about, its address
+const ANY = new RegExp(`${OF_IT.source}|\\bdrafts?\\b`, "i"); // (a public locus never says the word)
 const PAPER = {
   id: crypto.randomUUID(), slug: `privacy-test-${ME.slice(0, 8)}`, author_id: ME, author_name: "Test Writer", document_id: null,
   title: "Reliability of short scales in psychometrics", abstract: "How reliable are short psychometric scales?", field: "Psychology",
@@ -98,21 +97,11 @@ after(async () => {
 });
 const it = (name, fn) => test(name, { timeout: 120_000 }, (t) => (why ? t.skip(why) : fn(t)));
 
-// Opens a page and waits until its world is drawn. words(): everything drawn on a canvas so far; page(): everything on the
-// page, or in one part of it, words and addresses alike; sent: the page as the server sent it.
-async function visit(path, { signed = false, waiting = false, world = "main" } = {}) {
+// Opens a page and waits until what it's about is read. all(): everything on the page, or in one part of it, words and
+// addresses alike; sent: the page as the server sent it.
+async function visit(path, { signed = false, waiting = false } = {}) {
   const context = await browser.newContext({ viewport: { width: 1200, height: 800 }, reducedMotion: "reduce", acceptDownloads: true });
   if (signed) await context.addCookies([signedIn()]);
-  await context.addInitScript(() => {
-    localStorage.setItem("locus-show", '{"labels":true}'); // (a world is wordless until asked: here every name is asked for)
-    window.drawn = [];
-    const { fillText } = CanvasRenderingContext2D.prototype;
-    CanvasRenderingContext2D.prototype.fillText = function (text, ...rest) {
-      window.drawn.push({ text: String(text), shown: this.canvas.isConnected }); // (\share's canvas is never on the page)
-      return fillText.call(this, text, ...rest);
-    };
-    Object.defineProperty(navigator, "canShare", { value: undefined }); // (so \share saves a file)
-  });
   const page = await context.newPage();
   if (waiting) {
     // a draft in this browser's own library, as someone signed out has them (lib/documents/indexedDbStore.ts)
@@ -130,17 +119,9 @@ async function visit(path, { signed = false, waiting = false, world = "main" } =
   }
   const from = asked.length;
   const res = await page.goto(BASE + path, { waitUntil: "load", timeout: 90_000 });
-  const words = (shown = true) => page.evaluate((s) => window.drawn.filter((d) => d.shown === s).map((d) => d.text).join(" | "), shown);
-  if (browser && !why && /locus|\/u\//.test(path)) {
-    // (looked at until it's drawn: a world is drawn once it's on the screen. If it never is, the test says so.)
-    const drawn = (where) => {
-      document.querySelector(where)?.scrollIntoView({ block: "center" });
-      return window.drawn.some((d) => /psychometrics/i.test(d.text));
-    };
-    await page.waitForFunction(drawn, world, { polling: 250, timeout: 45_000 }).catch(() => {});
-    await page.waitForTimeout(700);
-  }
-  return { page, words, from, sent: await res.text(), all: (where = "html") => page.locator(where).first().evaluate((e) => e.outerHTML), close: () => context.close() };
+  // (until its paper is there; if it never is, the test says so)
+  if (browser && !why && /locus|\/u\//.test(path)) await page.getByText(PAPER.title).first().waitFor({ state: "attached", timeout: 45_000 }).catch(() => {});
+  return { page, from, sent: await res.text(), all: (where = "html") => page.locator(where).first().evaluate((e) => e.outerHTML), close: () => context.close() };
 }
 
 // Says where it is, not the whole page it's in.
@@ -150,12 +131,12 @@ function none(text, of, where) {
 }
 
 // --- the tests ----------------------------------------------------------------------------------------------------
-it("your own \\locus has your draft: drawn, listed, and marked as one", async () => {
-  const { words, all, close } = await visit("/locus", { signed: true });
+it("your own \\locus has your draft, and says it's one", async () => {
+  const { all, close } = await visit("/locus", { signed: true });
   try {
-    assert.match(await words(), /astronomy/i, "its subject stands in the world");
-    assert.match(await words(), /1 draft/i, "and is said to be a draft's");
-    assert.match(await all("main"), OF_IT, "and it's in the list of everything you've written");
+    assert.match(await all("main"), OF_IT);
+    assert.match(await all("main"), /a draft, only yours/);
+    assert.ok((await all("main")).includes(PAPER.title), "beside your paper");
   } finally {
     await close();
   }
@@ -164,15 +145,15 @@ it("your own \\locus has your draft: drawn, listed, and marked as one", async ()
 for (const [name, path, options] of [
   ["\\locus?who= you, as everyone sees it", `/locus?who=${ME}`, {}],
   ["\\locus?who= you, signed in as you", `/locus?who=${ME}`, { signed: true }],
-  ["your profile, as everyone sees it", `/u/${ME}`, { world: 'section[aria-label="Their locus"]' }],
-  ["your profile, signed in as you", `/u/${ME}`, { signed: true, world: 'section[aria-label="Their locus"]' }],
+  ["your profile, as everyone sees it", `/u/${ME}`, {}],
+  ["your profile, signed in as you", `/u/${ME}`, { signed: true }],
   ["\\locus signed out, with a draft waiting in this browser", "/locus", { waiting: true }],
 ]) {
   it(`${name}: the paper, and no trace of the draft`, async () => {
-    const { words, all, sent, from, close } = await visit(path, options);
+    const { all, sent, from, close } = await visit(path, options);
     try {
-      assert.match(await words(), /psychometrics/i, "the world is there, with the paper in it");
-      none(await words(), DRAWN, "drawn in the world");
+      assert.ok((await all("main")).includes(PAPER.title), "the paper is there");
+      if (path.startsWith("/locus")) none(await all("main"), ANY, "written on the page");
       none(sent, OF_IT, "sent by the server");
       // (where the draft is within reach, signed in or in this browser, the site's own bar has it in its \write menu, for
       // you alone: there, it's what's under the bar that's asked about)
@@ -183,22 +164,6 @@ for (const [name, path, options] of [
     }
   });
 }
-
-it("\\share: the picture of your own world is the public one", async () => {
-  const { page, words, close } = await visit("/locus", { signed: true });
-  try {
-    assert.match(await words(), /astronomy/i, "(the draft is on the page while the picture is made)");
-    await page.getByRole("button", { name: "\\show" }).click();
-    const [file] = await Promise.all([page.waitForEvent("download", { timeout: 60_000 }), page.getByRole("button", { name: "\\share" }).click()]);
-    assert.match(file.suggestedFilename(), /\.png$/);
-    const picture = await words(false);
-    assert.match(picture, /psychometrics/i);
-    assert.match(picture, /1 subject, 1 paper, 1 idea/, "it counts what's public");
-    none(picture, DRAWN, "drawn in the picture");
-  } finally {
-    await close();
-  }
-});
 
 it("the pictures a link shows are made without asking for a draft", async () => {
   const from = asked.length;
@@ -214,5 +179,5 @@ it("the pictures a link shows are made without asking for a draft", async () => 
 it("the server never asked for a draft, whatever page it was making", () => {
   assert.ok(asked.some((a) => a.by === "server"), "it did ask for something");
   assert.equal(askedForDrafts("server"), 0);
-  assert.ok(askedForDrafts("browser") > 0, "your own browser did, for your own world");
+  assert.ok(askedForDrafts("browser") > 0, "your own browser did, for your own locus");
 });

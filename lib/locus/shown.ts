@@ -1,12 +1,12 @@
-// What's shown over the world at \locus: nothing, until it's asked for. \show has a box for each, h turns them all on or
-// off, and this browser remembers.
-export type Shown = { labels: boolean; links: boolean; stats: boolean; arrangements: boolean };
+// What's shown over the rings at \locus: nothing, until it's asked for. \show has a box for each, h turns them both on
+// or off, and this browser remembers.
+export type Shown = { months: boolean; legend: boolean };
 export type ShownKey = keyof Shown;
-export const SHOWN_KEYS: ShownKey[] = ["labels", "links", "stats", "arrangements"];
-export const NOTHING: Shown = { labels: false, links: false, stats: false, arrangements: false };
+export const SHOWN_KEYS: ShownKey[] = ["months", "legend"];
+export const NOTHING: Shown = { months: false, legend: false };
 const KEY = "locus-show";
 
-// (only ever these four, each true or false, whatever was kept)
+// (only ever these two, each true or false, whatever was kept)
 export function shownFrom(kept: string | null): Shown {
   try {
     const was = JSON.parse(kept ?? "null") as Partial<Record<ShownKey, unknown>> | null;

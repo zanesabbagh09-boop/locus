@@ -9,7 +9,6 @@ import CompileDemo from "@/components/about/CompileDemo";
 import DesignDemo from "@/components/about/DesignDemo";
 import GraphDemo from "@/components/about/GraphDemo";
 import DotFrame from "@/components/dots/DotFrame";
-import SampleWorld from "@/components/locus/SampleWorld";
 import DotRose from "@/components/dots/DotRose";
 import DotGlyph, { GlyphKey } from "@/components/dots/DotGlyph";
 import DotTimeline from "@/components/dots/DotTimeline";
@@ -22,7 +21,7 @@ import { ebGaramond, firaSans } from "./typefaces";
 
 // /about: what locus is, told as one story in seven numbered steps. A point becomes a locus (the dot rose at the
 // top); you write it (\compile, \design, \graphs: the editor's own demos); you let it out, and it gets a page with
-// a map, a place in the feed, things built on it, and a place in your own locus: a curve for each subject. Every
+// a map, a place in the feed, things built on it, and a place in your own locus. Every
 // picture is drawn with the dot kit, the way the product itself draws that thing; what is made up for the page says
 // "(sample)", and nothing here states a real number about the site. One live canvas: the rose at the top.
 
@@ -68,7 +67,7 @@ const STEPS = [
   { id: "publish", cmd: "\\publish", title: "then let it out into the world." },
   { id: "discover", cmd: "\\discover", title: "it lands where people are looking." },
   { id: "build", cmd: "\\cite", title: "and people build on it." },
-  { id: "locus", cmd: "\\locus", title: "every paper draws a line." },
+  { id: "locus", cmd: "\\locus", title: "and it all adds up." },
 ] as const;
 type StepId = (typeof STEPS)[number]["id"];
 const numberOf = (id: StepId) => String(STEPS.findIndex((s) => s.id === id) + 1).padStart(2, "0");
@@ -184,14 +183,14 @@ function Words({ id, children, more, extra }: { id: StepId; children: ReactNode;
 }
 
 // A step whose picture is one of the editor's own demos: the words, then the demo across the page.
-function Shown({ id, children, more, extra, demo }: { id: StepId; children: ReactNode; more?: ReactNode; extra?: ReactNode; demo: ReactNode }) {
+function Shown({ id, children, more, extra, demo }: { id: StepId; children: ReactNode; more?: ReactNode; extra?: ReactNode; demo?: ReactNode }) {
   return (
     <section id={id} aria-labelledby={`${id}-title`} className={PART}>
       <div className="locus-hair pt-10">
         <Words id={id} more={more} extra={extra}>
           {children}
         </Words>
-        <div className="mt-12">{demo}</div>
+        {demo && <div className="mt-12">{demo}</div>}
       </div>
     </section>
   );
@@ -380,21 +379,13 @@ export default function AboutPage() {
           a paper here isn&apos;t the end of a thought. others cite it, and post ideas that build on it, and each one is joined to it for good.
         </Drawn>
 
-        <Drawn
-          id="locus"
-          picture={
-            <DotFrame caption={<span className="bg-black px-1.5 py-0.5">a sample world</span>} bare className="locus-night">
-              <SampleWorld />
-            </DotFrame>
-          }
-          more={<span>others see it made from what you&apos;ve published, and your ideas. your drafts are in your own, dimmer, and nowhere else.</span>}
-        >
+        <Shown id="locus">
           your{" "}
           <Link href="/locus" prefetch={false} className={`${CMD} ${LINK}`}>
             \locus
           </Link>{" "}
-          is everything you&apos;ve written. each subject is its own curve, and it fills in as you publish.
-        </Drawn>
+          is everything you&apos;ve written.
+        </Shown>
 
         {/* the rooms */}
         <section id="more" aria-labelledby="more-title" className={PART}>

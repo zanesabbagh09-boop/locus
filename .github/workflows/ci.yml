@@ -41,10 +41,10 @@ jobs:
         run: npm run taste
       - name: database (migrations + row-level security)
         run: npm run test:db
-      - name: unit (the locus's levels and its world)
+      - name: unit (the locus's levels and its rings)
         run: |
           npm run test:levels
-          npm run test:map
+          npm run test:rings
       - name: build
         run: npm run build
       - name: browser (Playwright's Chromium)

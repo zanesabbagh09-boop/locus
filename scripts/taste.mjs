@@ -35,8 +35,6 @@ for (const file of files) {
     }
   });
 }
-const gl = readFileSync("lib/locus/worldGl.ts", "utf8") + readFileSync("lib/locus/scene.ts", "utf8");
-if (/blendFunc\([^)]*gl\.ONE\s*\)/.test(gl)) found.push("lib/locus/worldGl.ts  \\locus never adds light up: plain dots, normal blending");
 
 if (found.length) {
   console.error(found.join("\n"));

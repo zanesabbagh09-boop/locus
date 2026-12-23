@@ -2,7 +2,7 @@
 // (fieldModel.ts) and /about's rose (roseModel.ts) are made of these. The same points can be set out in more than one
 // way (its shapes): the first is the one it opens in, and every point travels from one to the next.
 import { FOCAL } from "@/lib/locus/gl";
-import type { V3 } from "@/lib/locus/map/space";
+import type { V3 } from "@/lib/locus/space";
 
 export const CLOUD_DIST = 6; // how far back a cloud is seen from…
 export const CLOUD_HALF = CLOUD_DIST / FOCAL; // …so what's in view is ±CLOUD_HALF high, and ±CLOUD_HALF × aspect wide

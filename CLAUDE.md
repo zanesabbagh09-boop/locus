@@ -10,7 +10,7 @@ A LaTeX writing and publishing site (locus.pub, once "theorem"). Next.js 16 App 
 - **Never push. Never touch `main`.** Work on a branch, one commit a stage, tagged like `[locus] …`, authored as Zane Sabbagh <zanesabbagh09@gmail.com>.
 - **localhost uses the LIVE database.** No writes, no migrations, no test accounts, papers or drafts. Look at things with `?demo=N` (made up in memory).
 - **SQL is written down, never run**: a file in `supabase/migrations/` and an entry in MIGRATIONS-TODO.md. He runs it.
-- **Drafts are private.** They show on their writer's own pages and nowhere else. `visible()` in `lib/locus/map/sources.ts` is the gate; `npm run test:privacy` tries to get past it.
+- **Drafts are private.** They show on their writer's own pages and nowhere else. `visible()` in `lib/locus/sources.ts` is the gate; `npm run test:privacy` tries to get past it.
 - Never delete his files or a feature he didn't name. Say what you'd remove instead.
 
 ## How to talk to him
@@ -23,7 +23,7 @@ Short, blunt, casual. What changed, what to open first, what he has to decide. N
 - NEXT.md: what's in progress. Read it first, keep it current, keep it under a page.
 - REPORT.md: the last piece of work only. Older ones go in `docs/archive/`.
 - `lib/features.ts`: things built and switched off (gazette, journals, problems, seminars). Leave them off.
-- `/dev/kit` and `/dev/curves` in development: every dot graphic, every curve.
+- `/dev/kit` in development: every dot graphic.
 
 ## Working
 
@@ -36,7 +36,7 @@ Short, blunt, casual. What changed, what to open first, what he has to decide. N
 
 | | |
 |---|---|
-| `npm run check` | types, lint, taste, `test:levels`, `test:map` |
+| `npm run check` | types, lint, taste, `test:levels`, `test:rings` |
 | `npm run test:db` | the migrations and row rules, in memory (safe) |
 | `npm run test:e2e` · `test:api` | a running site (`LOCUS_URL`), reads only |
 | `npm run test:privacy` | needs a build against `http://127.0.0.1:54321` (see the file) |

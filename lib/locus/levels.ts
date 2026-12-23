@@ -1,5 +1,5 @@
 // The level ladder: counts of what someone has published, as rungs. Kept, tested (lib/locus/levels.test.mjs), and
-// no longer drawn: \locus is now a world of what you write (lib/locus/map/). Plain arithmetic, no imports.
+// no longer drawn. Plain arithmetic, no imports.
 //
 //   lv 1 \sprout     1 paper        lv 4 \branch     25        lv 7 \grove     the first tree (paper 101 on)
 //   lv 2 \bloom      5              lv 5 \crown      50        lv 8 \forest    a second tree (paper 201 on)

@@ -4,7 +4,6 @@ import { Suspense, useCallback, useEffect, useMemo, useState, type ReactNode } f
 import Link from "next/link";
 import { VoteTally } from "@/components/PostActions";
 import { useParams, useRouter } from "next/navigation";
-import dynamic from "next/dynamic";
 import LoadError from "@/components/LoadError";
 import type { PersonSnapshot } from "@/lib/locus/server";
 import SiteHeader from "@/components/SiteHeader";
@@ -41,21 +40,9 @@ import { FEATURES } from "@/lib/features";
 import Rose from "@/components/Rose";
 import Waiting from "@/components/Waiting";
 
-// Their world, small: loaded only here and on \locus (it brings the renderer and the reader). While its code comes, its
-// own box (WorldPanel: a line for its heading, then the frame), so the calendar below doesn't jump down when it lands.
-const WorldPanel = dynamic(() => import("@/components/locus/WorldPanel"), {
-  ssr: false,
-  loading: () => (
-    <div aria-hidden="true">
-      <p className="locus-eyebrow">&nbsp;</p>
-      <div className="mt-4 h-[clamp(350px,52vw,520px)] border border-rule bg-black" />
-    </div>
-  ),
-});
-
 // Someone's page. Who they are (photo, name, bio, where they work, their site and ORCID) beside their year: a dot
 // for each paper and idea, in its field's row. Then what they've done in numbers (dots, while they can be counted),
-// their world (the page's one canvas), who they build on, and their papers, ideas and people as hairline lists.
+// who they build on, and their papers, ideas and people as hairline lists.
 //
 // Scale: the page holds one page of rows (the newest 100 papers and ideas, 200 followers) and shows ten at a time;
 // everything past that is a number. ?demo=N (development) is a made-up person with N papers.
@@ -152,7 +139,6 @@ function ProfileContent({ person, id: resolved }: { person: PersonSnapshot | nul
   const router = useRouter();
   // In development: ?demo=<papers> shows a made-up person.
   const asked = useDemo(); // ?demo=N: a made-up person with N papers (null: the real one)
-  const demo = Math.min(400, asked ?? 0);
   const [now] = useState(() => Math.ceil(Date.now() / DAY) * DAY); // (the end of today: the same on the server and here)
   const [made, setMade] = useState<SampleProfile | null>(null);
   useEffect(() => {
@@ -475,7 +461,7 @@ function ProfileContent({ person, id: resolved }: { person: PersonSnapshot | nul
                         edit profile
                       </Link>
                     )}
-                    <Link prefetch={false} href={`/locus?who=${id}`} className="locus-link locus-meta ml-3" title="Their locus: a world made of what they write">
+                    <Link prefetch={false} href={`/locus?who=${id}`} className="locus-link locus-meta ml-3" title="Their locus: everything they've published, by month">
                       {"\\locus"}
                     </Link>
                     {data.papers.length > 0 && (
@@ -551,15 +537,6 @@ function ProfileContent({ person, id: resolved }: { person: PersonSnapshot | nul
                 </div>
               </div>
             </header>
-
-            {/* their world, small (public papers and ideas only); the page's one canvas */}
-            {(data.papers.length + data.ideas.length > 0 || demo > 0) && (
-              <section aria-label="Their locus" className="locus-wrap mt-[72px] lg:mt-[104px]">
-                <div className="locus-hair pt-10">
-                  <WorldPanel who={id} name={data.name} demo={demo} />
-                </div>
-              </section>
-            )}
 
             {/* what they did, day by day, this past year */}
             {(mine || prefs.showCalendar) && !sample && (

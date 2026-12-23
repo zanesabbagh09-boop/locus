@@ -1,5 +1,5 @@
 // The locus's two kinds of point, and the few things every drawing of them needs (WebGL): a point of light, for Discover's
-// cloud and /about's rose (components/dots/Cloud.tsx), and a plain dot, for the world at \locus (lib/locus/worldGl.ts).
+// cloud and /about's rose (components/dots/Cloud.tsx), and a plain dot, for \locus.
 
 export const FOCAL = 2.4; // the lens: how much bigger a thing is, one unit nearer
 
