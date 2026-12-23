@@ -67,5 +67,5 @@ export function demoWriting(name: string): Writing | null {
   if (name === "sample") return writingOf(56, { months: 26, ideas: 0.1, drafts: 0, seed: "sample" });
   const n = Math.min(2000, Math.round(Number(name)));
   if (!name.trim() || !Number.isFinite(n) || n < 0) return null;
-  return writingOf(n, { months: n < 2 ? 1 : Math.round(1.3 * n ** 0.72) });
+  return writingOf(n, { months: n < 2 ? 1 : Math.round(1.3 * n ** 0.72), drafts: n < 5 ? 0 : 2 });
 }
