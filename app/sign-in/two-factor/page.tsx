@@ -46,7 +46,7 @@ export default function TwoFactorPage() {
   }
 
   return (
-    <main className="flex-1 bg-ink text-paper">
+    <main className="min-h-dvh flex-1 bg-ink text-paper">
       <SiteHeader />
       <section className="mx-auto max-w-[560px] px-6 pb-24 pt-16">
         <h1 className="text-5xl leading-none">one more step.</h1>
