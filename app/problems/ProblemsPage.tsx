@@ -360,7 +360,7 @@ function Composer({ onPosed }: { onPosed: (p: Problem, idea: Idea) => void }) {
   }
   return (
     <div className="mt-12 max-w-3xl border-t border-rule pt-8">
-      <p className="locus-meta text-muted">{"\\begin{problem}"}</p>
+      <p className="locus-meta font-mono text-muted">{"\\begin{problem}"}</p>
       <textarea
         value={body}
         onChange={(e) => {

@@ -9,7 +9,7 @@ export default function LoadError({ what, onRetry, className = "" }: { what: str
         <span className="text-error">%</span> {what} couldn&apos;t be read just now.
       </p>
       {onRetry && (
-        <button type="button" onClick={onRetry} className="locus-link locus-meta min-h-10 text-paper">
+        <button type="button" onClick={onRetry} className="locus-link locus-meta font-mono min-h-10 text-paper">
           {"\\retry"}
         </button>
       )}

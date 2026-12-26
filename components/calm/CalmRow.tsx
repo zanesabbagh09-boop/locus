@@ -13,7 +13,6 @@ import { useGlyph } from "@/lib/dots/useGlyph";
 import { fieldColor, fieldHex, fieldMark } from "@/lib/fields";
 import { useFieldColors } from "@/lib/fieldColors";
 import type { PublicationSummary } from "@/lib/publications";
-import { stay, type Calm } from "@/lib/useCalm";
 
 // One line of summary: its first sentence, or as many whole words as fit, never cut inside its math.
 export function firstLine(text: string, most = 170) {
@@ -100,12 +99,12 @@ export function SmallPicture({ p, glyph: given, width = 136, height = 96 }: { p:
   );
 }
 
-type RowProps = { v: Calm; face?: string; note: string | null; attrs: Record<string, unknown>; sparked: ReactNode; folded: ReactNode };
+type RowProps = { face?: string; note: string | null; attrs: Record<string, unknown>; sparked: ReactNode; folded: ReactNode };
 
-export function CalmPaperRow({ post, glyph, v, face, note, attrs, sparked, folded }: RowProps & { post: PaperPost; glyph?: Glyph }) {
+export function CalmPaperRow({ post, glyph, face, note, attrs, sparked, folded }: RowProps & { post: PaperPost; glyph?: Glyph }) {
   const p = post.p;
   const line = p.abstract || p.excerpt;
-  const href = stay(`/p/${p.slug}`, v);
+  const href = `/p/${p.slug}`;
   return (
     <article {...attrs} className="scroll-mt-24 py-7 first:pt-5">
       <Byline post={post} face={face} note={note} />
@@ -130,8 +129,8 @@ export function CalmPaperRow({ post, glyph, v, face, note, attrs, sparked, folde
   );
 }
 
-export function CalmIdeaRow({ post, v, face, note, attrs, sparked, folded }: RowProps & { post: IdeaPost }) {
-  const on = post.parent ? { href: stay(`/p/${post.parent.slug}`, v), text: post.parent.title } : post.from ? { href: `#post-${post.from.id}`, text: post.from.body ?? "an idea" } : null;
+export function CalmIdeaRow({ post, face, note, attrs, sparked, folded }: RowProps & { post: IdeaPost }) {
+  const on = post.parent ? { href: `/p/${post.parent.slug}`, text: post.parent.title } : post.from ? { href: `#post-${post.from.id}`, text: post.from.body ?? "an idea" } : null;
   return (
     <article {...attrs} className="scroll-mt-24 py-7 first:pt-5">
       <Byline post={post} face={face} note={note} />

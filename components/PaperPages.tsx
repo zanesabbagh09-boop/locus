@@ -5,7 +5,6 @@ import type { PDFDocumentProxy, RenderTask } from "pdfjs-dist";
 import { openForPreview } from "@/lib/pdf/preview";
 import { useMuted } from "@/lib/settings/useMuted";
 import PageMargin, { type MarginActions } from "@/components/MarginNotes";
-import OneTimeHint from "@/components/OneTimeHint";
 import { addMarginNote, deleteMarginNote, listMarginNotes, type MarginNote } from "@/lib/social/margin";
 import Rose from "@/components/Rose";
 import CitedMarks, { type Spot } from "@/components/CitedMarks";
@@ -13,8 +12,8 @@ import { citedNumbers, citedSpots, ownLinks } from "@/lib/pdf/cited";
 import type { PublicationSummary } from "@/lib/publications";
 
 // The paper, as part of the page. Its pages flow down the reading page like any other content: scrolling
-// the page scrolls the paper, with no box to scroll inside. A bar follows you down it (which page you're on,
-// zoom, wide, full screen, download) with a line along its bottom edge showing how far through you are.
+// the page scrolls the paper, with no box to scroll inside. A small box at the foot of the screen says which page
+// you're on; "view" opens the zoom, full screen and the margin notes.
 //   · Pages are drawn as they come near the screen and let go once they're far behind, so a long paper
 //     costs no more than a short one. The file itself loads in pieces (lib/pdf/preview.ts).
 //   · Each page has its real text laid over it, invisibly: you can select and copy, and the browser's
@@ -185,28 +184,16 @@ const TOOL = "flex h-8 min-w-8 pointer-coarse:h-10 pointer-coarse:min-w-10 shrin
 
 export default function PaperPages({
   url,
-  title,
-  download,
   sections = [],
-  wide,
-  onWide,
   onPages,
   onSectionPages,
   finds,
   onFinds,
   margin,
   cited = NO_CITED,
-  quiet = false,
-  tools,
 }: {
-  quiet?: boolean; // the calmer page: one small bar at the foot of the screen, with only what's needed
-  tools?: React.ReactNode; // …and what the page puts in it
   url: string;
-  title: string; // shown in the bar once you've scrolled past the page's own title
-  download: string;
   sections?: { title: string; number: string }[]; // the paper's headings: each is looked up in the text
-  wide: boolean; // the paper takes the whole width (the page hides what's beside it)
-  onWide: (wide: boolean) => void;
   onPages?: (count: number) => void;
   onSectionPages?: (places: (Place | null)[]) => void; // where each section starts, where it could be found
   finds?: string[]; // more to look up in the text, in the order it appears ("Lemma 2", "Theorem 3"…)
@@ -214,7 +201,7 @@ export default function PaperPages({
   margin?: { paperId: string; paperAuthorId: string; me: string | null }; // given: readers can leave notes in the margins
   cited?: PublicationSummary[]; // the papers on locus it cites
 }) {
-  const [viewing, setViewing] = useState(false); // (quiet: the zoom and the rest, asked for)
+  const [viewing, setViewing] = useState(false); // the zoom and the rest are out
   const rootRef = useRef<HTMLDivElement>(null);
   const fitRef = useRef<HTMLDivElement>(null);
   const [doc, setDoc] = useState<PDFDocumentProxy | null>(null);
@@ -225,7 +212,6 @@ export default function PaperPages({
   const [text, setText] = useState<{ from: number; to: number } | null>(null); // where the words are across a page, 0 to 1
   const zoom = picked ?? (text && fit > 0 && fit < NARROW ? Math.min(2, Math.max(1, 1 / (text.to - text.from + 0.05))) : 1);
   const [page, setPage] = useState(1);
-  const [progress, setProgress] = useState(0);
   const [full, setFull] = useState(false);
   const [jump, setJump] = useState<string | null>(null); // what's typed in the page box, while typing
 
@@ -338,16 +324,13 @@ export default function PaperPages({
       const mark = window.innerHeight * 0.4;
       const els = root.querySelectorAll<HTMLElement>("[data-page]");
       let on = 1;
-      let through = 0;
       for (const el of els) {
         const r = el.getBoundingClientRect();
         if (r.top <= mark) {
           on = Number(el.dataset.page);
-          through = Math.min(1, Math.max(0, (mark - r.top) / Math.max(1, r.height)));
         } else break;
       }
       setPage(on);
-      setProgress(Math.min(1, (on - 1 + through) / count));
     };
     const onScroll = () => {
       if (!frame) frame = requestAnimationFrame(measure);
@@ -478,11 +461,10 @@ export default function PaperPages({
 
   return (
     <div ref={rootRef} className="locus-reader">
-      {quiet && (
-        <div className={`calm-reader-bar ${tools ? "" : "calm-corner"}`}>
-          <div className={`flex min-h-12 items-center ${tools && viewing ? "max-sm:flex-wrap" : ""}`}>
-            {tools}
-            <span className={`flex items-center gap-1 px-2 ${tools ? "border-l border-rule" : ""}`}>
+        {/* One small box at the corner of the screen while the paper is on it: the page you're on, and how to look at it. */}
+        <div className="calm-reader-bar">
+          <div className="flex min-h-12 items-center">
+            <span className="flex items-center gap-1 px-2">
               <label className="flex shrink-0 items-center gap-1 text-[14px] tabular-nums text-muted">
                 <span className="sr-only">page</span>
                 <input
@@ -526,84 +508,13 @@ export default function PaperPages({
             </span>
           </div>
         </div>
-      )}
-      {/* The bar that follows you down the paper. */}
-      {!quiet && <div className="sticky top-[var(--reader-top,0px)] z-20 max-sm:-mx-6 max-sm:px-4 border-y border-rule bg-ink">
-        <div className="flex h-11 items-center gap-1 px-2 sm:px-3">
-          <span className="hidden shrink-0 font-mono text-[12.5px] text-soft sm:inline">\pdf</span>
-          <span className={`ml-2 hidden min-w-0 flex-1 truncate text-[15px] text-paper transition-opacity duration-300 motion-reduce:transition-none md:block ${page > 1 || progress > 0.02 ? "" : "opacity-0"}`}>{title}</span>
-          <span className="flex-1 md:hidden" />
-          <label className="flex shrink-0 items-center gap-1.5 font-mono text-[12.5px] text-muted">
-            <span className="sr-only">page</span>
-            <input
-              inputMode="numeric"
-              aria-label="Go to page"
-              value={jump ?? String(page)}
-              onChange={(e) => setJump(e.target.value.replace(/\D/g, "").slice(0, 4))}
-              onFocus={(e) => e.target.select()}
-              onBlur={() => setJump(null)}
-              onKeyDown={(e) => {
-                if (e.key !== "Enter") return;
-                if (jump) go(Number(jump));
-                setJump(null);
-                e.currentTarget.blur();
-              }}
-              className="h-7 w-10 border border-rule bg-transparent text-center text-[12.5px] text-paper focus:border-accent pointer-coarse:h-9"
-            />
-            <span className="text-muted">/ {count || <Rose />}</span>
-          </label>
-          <span aria-hidden="true" className="mx-1 h-5 w-px shrink-0 bg-rule" />
-          <button type="button" className={TOOL} disabled={!smaller} onClick={() => smaller && setZoom(smaller)} aria-label="Zoom out" title="Zoom out">
-            −
-          </button>
-          <button type="button" className={`${TOOL} w-12 tabular-nums max-sm:hidden`} onClick={() => setZoom(1)} title="Fit the width">
-            {Math.round(zoom * 100)}%
-          </button>
-          <button type="button" className={TOOL} disabled={!bigger} onClick={() => bigger && setZoom(bigger)} aria-label="Zoom in" title="Zoom in">
-            +
-          </button>
-          <span aria-hidden="true" className="mx-1 h-5 w-px shrink-0 bg-rule" />
-          {!full && (
-            <button type="button" className={`${TOOL} hidden lg:flex`} aria-label="Give the paper the whole width" aria-pressed={wide} onClick={() => onWide(!wide)} title={wide ? "Bring the side notes back" : "Give the paper the whole width"}>
-              {wide ? "→ ←" : "← →"}
-            </button>
-          )}
-          {canFull && (
-            <button type="button" className={TOOL} aria-label="Full screen" aria-pressed={full} onClick={toggleFull} title={full ? "Leave full screen (esc)" : "Full screen"}>
-              {full ? "exit ⤡" : "full ⤢"}
-            </button>
-          )}
-          {notes !== null && (
-            <button
-              type="button"
-              className={`${TOOL} ${notesShown ? "text-accent" : ""}`}
-              aria-label={`Notes in the margins, ${notes.length}`}
-              aria-pressed={notesShown}
-              onClick={() => setNotesShown(!notesShown)}
-              title={notesShown ? "Hide the notes in the margins" : "Show the notes in the margins. Press a page's right edge to leave one."}
-            >
-              ✎{notes.length > 0 ? ` ${notes.length}` : ""}
-            </button>
-          )}
-          <a href={download} className={TOOL} title="Download the PDF" aria-label="Download the PDF">
-            ↓
-          </a>
-        </div>
-        <span aria-hidden="true" className="absolute -bottom-px left-0 h-px bg-accent transition-[width] duration-150 motion-reduce:transition-none" style={{ width: `${progress * 100}%` }} />
-      </div>}
 
-      {/* the margins are open: said once, and only where they are */}
-      {marginsOpen && !full && !quiet && (
-        <OneTimeHint id="margins" className="mt-4">
-          % margins open: press a page&apos;s right edge to write
-        </OneTimeHint>
-      )}
       <div ref={fitRef} className="max-sm:-mx-6 sm:mx-auto sm:w-full sm:max-w-full">
         <div ref={pan} className={`pt-6 ${zoom > 1 ? "overflow-x-auto" : ""}`}>
           {failed ? (
             <p className="py-16 text-center font-mono text-[13px] text-muted">
               the pdf couldn&apos;t be shown here.{" "}
-              <a href={download} className="text-accent underline-offset-4 hover:underline">
+              <a href={url} className="text-accent underline-offset-4 hover:underline">
                 download it instead
               </a>
             </p>

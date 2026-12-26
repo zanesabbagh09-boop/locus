@@ -14,16 +14,26 @@ import PageFooter from "@/components/PageFooter";
 import SiteFooter from "@/components/SiteFooter";
 import Toast from "@/components/Toast";
 
-// The interface face is Fira Sans, as on the live site: headlines, titles and running text (--font-ui in
-// globals.css). The weights the site sets: 400 (text), 500 (a few labels), 600 and 700 (titles, headlines), each
-// with its italic. IBM Plex Mono is for \commands, eyebrows, meta lines, numbers and captions.
-// (subsets: the files every page fetches before anything else. Accented letters beyond Latin-1 come when a page has them.)
+// The interface face is Alte Haas Grotesk (Yann Le Coroller): headlines, titles and running text (--font-ui in
+// globals.css). It has two weights: 400 is also what 500 gets, 700 what 600 gets, and its italic is slanted by the
+// browser. Letters it lacks (ő, č, Greek) come from the Arial next/font fits to it. Freeware, passed on with its license,
+// which is beside it in app/fonts. IBM Plex Mono is for \commands and code.
+// (subsets: the files every page fetches before anything else.)
+const haas = localFont({
+  variable: "--font-haas",
+  display: "swap",
+  src: [
+    { path: "./fonts/alte-haas-grotesk-400.woff2", weight: "400 500", style: "normal" },
+    { path: "./fonts/alte-haas-grotesk-700.woff2", weight: "600 900", style: "normal" },
+  ],
+});
+// Fira Sans, only for the poster covers that are set in it (lib/cover/posterFonts.ts): fetched when one is drawn.
 const fira = Fira_Sans({
   variable: "--font-fira",
   subsets: ["latin"],
-  weight: ["400", "500", "600", "700"],
-  style: ["normal", "italic"],
+  weight: ["400", "500", "700"],
   display: "swap",
+  preload: false,
 });
 const plex = IBM_Plex_Mono({
   variable: "--font-plex",
@@ -82,7 +92,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
       lang="en"
-      className={`${fira.variable} ${plex.variable} ${cmSerif.variable} ${cmMono.variable} h-full`}
+      className={`${haas.variable} ${fira.variable} ${plex.variable} ${cmSerif.variable} ${cmMono.variable} h-full`}
       suppressHydrationWarning
     >
       <head>

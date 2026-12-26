@@ -4,24 +4,18 @@ import { useState, type ReactNode, type Ref } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import MathText from "@/components/MathText";
-import TexPreview from "@/components/TexPreview";
 import When from "@/components/When";
-import type { FeedPost } from "@/components/Feed";
-import type { Asked, LastSpark } from "@/components/Sparked";
 import { startPaperOn } from "@/lib/documents/buildOn";
-import { FIELDS, fieldColor, fieldMark } from "@/lib/fields";
+import { FIELDS } from "@/lib/fields";
 import { say } from "@/lib/say";
 import type { Idea } from "@/lib/ideas";
 import { texToPlain } from "@/lib/tex/plain";
-import { stay } from "@/lib/useCalm";
-import { Byline, firstLine } from "./CalmRow";
-import Fonts from "./Fonts";
-import "./calm.css";
 
-// Discover, calmer (?v=a or ?v=b in development). The page (app/page.tsx) reads and decides everything; this only
-// lays it out.
-//   a  one column: a low band of the cloud with the headline and \create in it, one line of filters, the posts.
-//   b  the best paper of the week opens the page, over the cloud; under it the posts, and beside them a quiet rail.
+// Discover, laid out. The page (app/page.tsx) reads and decides everything. One column: a low band of the cloud with
+// the headline and \\create in it, one line of filters, the posts; the open questions after the third, the last two
+// weeks after the seventh.
+export type Asked = { idea: Idea; about: string | null }; // a question nobody has answered (about: what it was asked of)
+export type LastSpark = { by: string; on: string; what: "paper" | "idea" | "question"; how: "built on" | "cited" | "answered"; title: string; at: number; href: string }; // the last time somebody built on somebody else's work
 type Filters = {
   modes: { key: string; label: string }[];
   mode: string;
@@ -31,7 +25,6 @@ type Filters = {
   onField: (field: string) => void;
 };
 type Props = {
-  v: "a" | "b";
   cloud: ReactNode;
   heading: string;
   filters: Filters;
@@ -41,8 +34,7 @@ type Props = {
   onSpark?: () => void;
   onOpen: (id: string) => void;
   notices: ReactNode;
-  lead: { post: FeedPost; face?: string; note: string | null } | null; // b
-  feed: (after: { at: number; node: ReactNode }[], skip: string | null) => ReactNode;
+  feed: (after: { at: number; node: ReactNode }[]) => ReactNode;
   between: ReactNode; // the fortnight, drawn
   signedOut: boolean;
 };
@@ -80,7 +72,7 @@ function FieldPick({ field, yours, onField, className = "" }: Filters & { classN
 }
 
 // Questions nobody has answered, a few at a time; and \spark, which picks one.
-function Questions({ questions, last, onSpark, onOpen, narrow }: Pick<Props, "questions" | "last" | "onSpark" | "onOpen"> & { narrow?: boolean }) {
+function Questions({ questions, last, onSpark, onOpen }: Pick<Props, "questions" | "last" | "onSpark" | "onOpen">) {
   const router = useRouter();
   const [all, setAll] = useState(false);
   const [starting, setStarting] = useState(false);
@@ -95,18 +87,18 @@ function Questions({ questions, last, onSpark, onOpen, narrow }: Pick<Props, "qu
     }
   }
   return (
-    <section aria-label="Open questions" className={narrow ? "" : "py-8"}>
-      <h2 className={narrow ? "text-[17px] font-bold text-paper" : "calm-h2"}>questions waiting for an answer</h2>
+    <section aria-label="Open questions" className="py-8">
+      <h2 className="calm-h2">questions waiting for an answer</h2>
       <ul className="mt-3 flex flex-col gap-4">
         {questions.slice(0, all ? undefined : 3).map(({ idea, about }) => (
           <li key={idea.id}>
-            <button type="button" onClick={() => onOpen(idea.id)} className={`block max-w-full text-left text-paper underline-offset-4 hover:underline ${narrow ? "text-[15.5px] leading-[1.4]" : "text-[18px] leading-[1.4]"}`}>
+            <button type="button" onClick={() => onOpen(idea.id)} className="block max-w-full text-left text-[18px] leading-[1.4] text-paper underline-offset-4 hover:underline">
               <MathText inline text={idea.body} className="line-clamp-3 [overflow-wrap:anywhere]" />
             </button>
             <p className="calm-small flex flex-wrap items-center gap-x-3">
               <span className="min-w-0 truncate">
                 {idea.authorName}
-                {about && !narrow && (
+                {about && (
                   <>
                     , on <MathText inline text={about} />
                   </>
@@ -157,12 +149,11 @@ const End = ({ signedOut }: { signedOut: boolean }) => (
 );
 
 export default function CalmDiscover(props: Props) {
-  const { v, cloud, heading, filters, sectionRef, questions, last, onSpark, onOpen, notices, lead, feed, between, signedOut } = props;
+  const { cloud, heading, filters, sectionRef, questions, last, onSpark, onOpen, notices, feed, between, signedOut } = props;
   const asks = { questions, last, onSpark, onOpen };
   const fortnight = between && { at: 7, node: <div className="py-8">{between}</div> };
 
-  if (v === "a")
-    return (
+  return (
       <>
         <section className="calm-cloud h-[196px] sm:h-[224px]">
           <div className="locus-cloud-field">{cloud}</div>
@@ -181,63 +172,9 @@ export default function CalmDiscover(props: Props) {
             <FieldPick {...filters} className="text-right" />
           </div>
           {notices}
-          {feed([{ at: 3, node: <Questions {...asks} /> }, ...(fortnight ? [fortnight] : [])], null)}
+          {feed([{ at: 3, node: <Questions {...asks} /> }, ...(fortnight ? [fortnight] : [])])}
         </section>
         <End signedOut={signedOut} />
-        <Fonts />
       </>
     );
-
-  const p = lead?.post.kind === "paper" ? lead.post.p : null;
-  return (
-    <>
-      <section className="calm-cloud calm-front pt-[var(--bar-h)] sm:min-h-[460px]">
-        <div className="locus-cloud-field">{cloud}</div>
-        <h1 className="sr-only">{heading}</h1>
-        <div className="calm-wide pointer-events-none relative flex flex-col justify-end pb-8 max-sm:pt-[96px] sm:min-h-[396px]">
-          {lead && p && (
-            <article id={`post-${lead.post.id}`} data-post={lead.post.id} data-post-key={`paper:${lead.post.id}`} data-shown-paper={lead.post.id} data-shown-author={lead.post.authorId} tabIndex={-1} className="pointer-events-auto flex w-fit max-w-[36rem] flex-col">
-              <Byline post={lead.post} face={lead.face} note={lead.note} size={32} />
-              <h2 className="calm-h1 mt-2 line-clamp-3 pb-[0.1em]">
-                <Link data-open href={stay(`/p/${p.slug}`, v)} className="decoration-2 underline-offset-[6px] hover:underline">
-                  <MathText inline text={p.title} />
-                </Link>
-              </h2>
-              {(p.abstract || p.excerpt) && <TexPreview text={firstLine(p.abstract || p.excerpt)} className="calm-sum mt-2 block text-[18px]! [&_.katex]:text-[1em]" />}
-              <div className="mt-2">{lead.post.bar}</div>
-              {lead.post.thread && <div className="pt-2">{lead.post.thread}</div>}
-            </article>
-          )}
-        </div>
-      </section>
-      <section ref={sectionRef} id="feed" tabIndex={-1} className="calm-wide grid gap-x-20 outline-none lg:grid-cols-[minmax(0,1fr)_17rem]">
-        <div className="min-w-0">
-          <Create className="mb-2 flex w-full lg:hidden" />
-          <div className="flex items-center justify-between gap-4">
-            <Tabs {...filters} />
-            <FieldPick {...filters} className="text-right lg:hidden" />
-          </div>
-          {notices}
-          {feed([{ at: 3, node: <div className="lg:hidden"><Questions {...asks} /></div> }, ...(fortnight ? [fortnight] : [])], p ? lead!.post.id : null)}
-        </div>
-        <aside aria-label="Fields and questions" className="max-lg:hidden">
-          <div className="sticky top-[calc(var(--bar-h)+1rem)] flex flex-col gap-10 pb-10">
-            <Create className="flex w-full" />
-            <div role="group" aria-label="Field" className="-mt-3 flex flex-col">
-              {[...(filters.yours ? ["YOURS"] : []), "ALL", ...FIELDS].map((f) => (
-                <button key={f} type="button" aria-pressed={filters.field === f} onClick={() => filters.onField(f)} className="calm-tab flex min-h-9! items-center gap-3 text-left text-[15px]!" style={filters.field === f && f !== "ALL" && f !== "YOURS" ? { color: fieldColor(f) } : undefined}>
-                  <span aria-hidden="true" className="h-2 w-2 rounded-full" style={{ background: f === "ALL" || f === "YOURS" ? "var(--color-muted)" : fieldMark(f) }} />
-                  {fieldName(f)}
-                </button>
-              ))}
-            </div>
-            <Questions {...asks} narrow />
-          </div>
-        </aside>
-      </section>
-      <End signedOut={signedOut} />
-      <Fonts />
-    </>
-  );
 }
-

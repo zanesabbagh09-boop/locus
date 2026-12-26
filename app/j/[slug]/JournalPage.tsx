@@ -254,7 +254,7 @@ function Content() {
       {/* the editor's desk */}
       {editor && (
         <div className="mt-12 border-t border-rule pt-6">
-          <p className="locus-meta text-paper">
+          <p className="locus-meta font-mono text-paper">
             {"\\desk"} <span className="text-muted">% only you see this. {waiting.length === 0 ? "nothing is waiting." : `${waiting.length} waiting.`}</span>
           </p>
           <ul className="mt-2 divide-y divide-rule">
@@ -298,7 +298,7 @@ function Content() {
       {/* submit one of yours */}
       {me ? (
         <div className="mt-12 flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-rule pt-6">
-          <span className="locus-meta text-paper">{"\\submit"}</span>
+          <span className="locus-meta font-mono text-paper">{"\\submit"}</span>
           {canSubmit.length > 0 ? (
             <>
               <select value={pick} onChange={(e) => setPick(e.target.value)} aria-label="One of your papers" className="min-w-0 max-w-full flex-1 border border-rule bg-ink px-2.5 py-2 text-[15px] text-paper outline-none focus:border-accent">

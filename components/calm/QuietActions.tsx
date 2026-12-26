@@ -24,7 +24,6 @@ export async function copyText(text: string, what: string) {
 
 // What you can do with a post, in one grey row: upvote, comment, save. Everything rarer is under "more", in plain
 // words: downvote (with its own count, never a net score), build on it, cite it, copy its link, report, edit, delete.
-// `words`: each action says its name; otherwise it's an icon and a count.
 export default function QuietActions({
   endorse,
   signedIn,
@@ -38,7 +37,6 @@ export default function QuietActions({
   report,
   onEdit,
   onDelete,
-  words = false,
   extra,
   menuClass,
 }: {
@@ -54,16 +52,13 @@ export default function QuietActions({
   report?: { kind: ReportKind; targetId: string };
   onEdit?: () => void;
   onDelete?: () => Promise<void> | void;
-  words?: boolean;
   extra?: (close: () => void) => ReactNode; // more of them, first in the menu (the paper page's)
   menuClass?: string;
 }) {
   const saved = isSaved(useSaves(), later.kind, later.id);
-  const says = (word: string) => (words ? <span>{word}</span> : null);
   const up = (
     <>
       <Icon.upvote on={endorse.vote === 1} />
-      {says(endorse.vote === 1 ? "upvoted" : "upvote")}
       {endorse.up > 0 && shortCount(endorse.up)}
     </>
   );
@@ -80,15 +75,12 @@ export default function QuietActions({
       )}
       <button type="button" className="calm-act" aria-label={`comments, ${discuss.count}`} title="comments" aria-expanded={discuss.open} onClick={discuss.onToggle}>
         <Icon.comment />
-        {says(discuss.count === 1 ? "comment" : "comments")}
         {discuss.count > 0 && shortCount(discuss.count)}
       </button>
-      <button type="button" className="calm-act" aria-label="save for later" title={saved ? "saved, in \\later" : "save for later"} aria-pressed={saved} onClick={() => void toggleSaved(later.kind, later.id)}>
+      <button type="button" className="calm-act" aria-label="read later" title={saved ? "saved, in \\later" : "save for later"} aria-pressed={saved} onClick={() => void toggleSaved(later.kind, later.id)}>
         <Icon.readLater on={saved} />
-        {says(saved ? "saved" : "save")}
       </button>
       <PostMenu
-        calm
         className={menuClass}
         signedIn={signedIn}
         report={report}

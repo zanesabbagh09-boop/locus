@@ -37,8 +37,8 @@
 /* Votes and controls (night; day below). Every value at least 4.5:1 on the page and on a hover fill (--vote-*), or
    3:1 for an edge (--control-edge), and kept apart from the error red and the template kinds' green. */
 :root {
-  /* The interface face: Fira Sans (self-hosted by next/font, app/layout.tsx), as on the live site. */
-  --font-ui: var(--font-fira), system-ui, sans-serif;
+  /* The interface face: Alte Haas Grotesk (app/fonts, app/layout.tsx). */
+  --font-ui: var(--font-haas), "Helvetica Neue", Helvetica, Arial, sans-serif;
   --bar-h: 4rem;            /* the top bar's height: it never changes, so nothing shifts on scroll */
   --wrap: 1160px;           /* the content column */
   color-scheme: dark;
@@ -299,7 +299,7 @@ body {
 
 /* Sharper paper type. Computer Modern has very thin hairlines, and light text on a dark page
    renders thinner still, so it looks grainy. A hair of stroke fills the strokes back in.
-   Only where CM is set (paper content); Fira needs none. Raise to 0.3px for bolder, 0 to turn off. */
+   Only where CM is set (paper content); the interface face needs none. Raise to 0.3px for bolder, 0 to turn off. */
 .font-serif {
   -webkit-text-stroke: 0.2px currentColor;
 }
@@ -511,20 +511,20 @@ html { scrollbar-color: var(--color-rule-strong) var(--color-ink); scroll-paddin
   overflow-wrap: anywhere; /* (a title with no spaces breaks rather than running off the page) */
   color: var(--color-head);
 }
-.locus-hero { font-size: clamp(48px, 9vw, 168px); line-height: 1.03; }        /* one a page: the headline over the cloud (Fira's long descenders: 0.95 let "papers" touch "lately") */
+.locus-hero { font-size: clamp(48px, 9vw, 168px); line-height: 1; }           /* one a page: /about's headline over its cloud */
 .locus-statement { font-size: clamp(44px, 8vw, 152px); line-height: 0.95; }   /* one sentence filling the screen */
-.locus-head { font-size: clamp(40px, 1.6rem + 2.6vw, 64px); line-height: 1; } /* a section's headline; a day in the feed */
-.locus-title { font-size: clamp(28px, 1.1rem + 1.8vw, 44px); line-height: 1.02; } /* a row's title: a paper, a link in a contents index */
+.locus-head { font-size: clamp(34px, 1.4rem + 2.2vw, 54px); line-height: 1.04; } /* a page's headline, or a section's */
+.locus-title { font-size: clamp(24px, 1.2rem + 0.75vw, 30px); line-height: 1.15; letter-spacing: -0.025em; } /* a row's title: a paper, a link in a contents index */
 .locus-title[class*="line-clamp"], .locus-head[class*="line-clamp"] { padding-bottom: 0.16em; } /* (clamped, its last line's g and y were cut off) */
 .locus-eyebrow {
-  font-family: var(--font-mono);
-  font-size: 12px;
-  line-height: 1.5;
+  font-family: var(--font-ui);
+  font-size: 14px;
+  line-height: 1.45;
   color: var(--color-muted);
 }
 .locus-copy { font-size: clamp(16px, 0.95rem + 0.1vw, 17px); line-height: 1.45; max-width: 60ch; color: var(--color-soft); }
 .locus-copy.locus-narrow { max-width: 45ch; }
-.locus-meta { font-family: var(--font-mono); font-size: 12.5px; line-height: 1.5; font-variant-numeric: tabular-nums; }
+.locus-meta { font-family: var(--font-ui); font-size: 14px; line-height: 1.45; font-variant-numeric: tabular-nums; }
 }
 /* The one gradient word a page may have: the eight field colors, in the legend's order. */
 .locus-gradient {
@@ -541,11 +541,11 @@ html { scrollbar-color: var(--color-rule-strong) var(--color-ink); scroll-paddin
 /* ---------- layout ---------- */
 .locus-wrap { width: 100%; max-width: calc(var(--wrap) + 3rem); margin-inline: auto; padding-inline: 1.5rem; }
 .locus-grid { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); column-gap: 1.5rem; }
-.locus-section { padding-block: 72px; }
+.locus-section { padding-block: 56px; }
 .locus-hair { border-top: 1px solid var(--color-rule); }
 @media (min-width: 64rem) {
   .locus-wrap { max-width: calc(var(--wrap) + 6rem); padding-inline: 3rem; }
-  .locus-section { padding-block: 136px; }
+  .locus-section { padding-block: 88px; }
 }
 
 /* ---------- the top bar (components/SiteHeader.tsx) ---------- */
@@ -700,8 +700,8 @@ html { scrollbar-color: var(--color-rule-strong) var(--color-ink); scroll-paddin
   gap: 0.45rem;
   min-height: 2.75rem;
   padding-inline: 0.6rem;
-  font-family: var(--font-mono);
-  font-size: 13px;
+  font-family: var(--font-ui);
+  font-size: 15.5px;
   line-height: 1;
   white-space: nowrap;
   color: var(--color-muted);
@@ -758,7 +758,7 @@ html { scrollbar-color: var(--color-rule-strong) var(--color-ink); scroll-paddin
 .locus-field-canvas[data-ready] { opacity: 1; }
 @media (prefers-reduced-motion: reduce) { .locus-field-canvas { transition: none; } }
 /* A \command at title size (a contents index, a statement's link): the mono face, a little lighter and looser. */
-.locus-title.locus-command { font-family: var(--font-mono); font-weight: 500; letter-spacing: -0.03em; font-size: clamp(24px, 1rem + 1.5vw, 38px); }
+.locus-title.locus-command { font-family: var(--font-mono); font-weight: 500; letter-spacing: -0.03em; font-size: clamp(20px, 1rem + 0.5vw, 24px); }
 
 /* ---------- a cloud hero: the headline bottom left over a full-bleed field (Discover, /about) ----------
    72vh; Discover's is 44vh for someone signed in, so the first row of the feed is in view on a laptop (the page
@@ -792,3 +792,67 @@ html[data-signed="in"] .locus-if-out { display: none; }
 .locus-title .katex,
 .locus-head .katex,
 .locus-idea .katex { font-size: 1em; line-height: 0; } /* (0: KaTeX's own 1.2 would make a line with math taller than its neighbours) */
+
+/* ================= The calm pages (DESIGN.md, "The column") =================
+   One centered column. The writer first, then a heavy title, one line of summary, a row of small grey actions. Space
+   does the separating: few hairlines, no boxes, no labels over things. */
+:root { --column: 42.5rem; --page: 55rem; } /* the column text is read in; a paper's own page on it */
+@layer components {
+.calm-h1 { font-family: var(--font-ui); font-size: var(--h1, clamp(34px, 1.3rem + 2.4vw, 56px)); line-height: 1.04; font-weight: 700; letter-spacing: -0.035em; color: var(--color-head); text-wrap: balance; }
+.calm-title { font-family: var(--font-ui); font-size: var(--h2, clamp(25px, 1.25rem + 0.75vw, 31px)); line-height: 1.15; font-weight: 700; letter-spacing: -0.025em; color: var(--color-head); text-wrap: pretty; overflow-wrap: anywhere; }
+.calm-sum { font-size: 16.5px; line-height: 1.5; color: var(--color-soft); }
+.calm-small { font-size: 14px; line-height: 1.45; color: var(--color-muted); }
+.calm-h2 { font-family: var(--font-ui); font-size: 22px; line-height: 1.2; font-weight: 700; letter-spacing: -0.025em; color: var(--color-head); }
+}
+.calm-col { width: 100%; max-width: calc(var(--column) + 3rem); margin-inline: auto; padding-inline: 1.5rem; }
+/* A page that is a list or a form sits on the same column: its wraps narrow to it and its grids become one column. */
+.calm-page .locus-wrap { max-width: calc(var(--calm-width, 46rem) + 3rem); padding-inline: 1.5rem; }
+.calm-page .locus-section { padding-block: 48px; }
+
+/* on Discover \create is said once, large: the bar's own steps aside */
+.calm-home .locus-bar nav a.locus-control[href="/create"] { display: none; }
+.calm-create { min-height: 3rem; padding-inline: 1.5rem; font-size: 15px; }
+
+/* the cloud: a band, not a screen */
+.calm-cloud { position: relative; overflow: hidden; }
+.calm-cloud .locus-cloud-field { position: absolute; inset: 0; }
+
+/* quiet actions: small, grey, one row */
+.calm-acts { display: flex; flex-wrap: wrap; align-items: center; gap: 0 1.25rem; }
+.calm-act { display: inline-flex; align-items: center; gap: 0.4rem; min-height: 2.5rem; font-size: 14px; line-height: 1; font-variant-numeric: tabular-nums; color: var(--color-muted); white-space: nowrap; cursor: pointer; transition: color 0.12s; }
+.calm-act:hover, .calm-act[aria-expanded="true"], .calm-act[aria-pressed="true"] { color: var(--color-paper); }
+.calm-act[data-up][aria-pressed="true"] { color: var(--vote-up); }
+.calm-act:disabled { cursor: default; color: var(--color-muted); }
+@media (pointer: coarse) { .calm-act { min-height: 2.75rem; } }
+
+/* one set of filters: words, the chosen one bright */
+.calm-tab { min-height: 2.75rem; font-size: 16px; font-weight: 500; color: var(--color-muted); transition: color 0.12s; }
+.calm-tab:hover { color: var(--color-paper); }
+.calm-tab[aria-pressed="true"] { color: var(--color-head); font-weight: 700; }
+.calm-pick { appearance: none; padding-right: 1.1rem; background-image: linear-gradient(45deg, transparent 50%, currentColor 50%), linear-gradient(-45deg, transparent 50%, currentColor 50%); background-size: 5px 5px; background-position: right 5px center, right 0 center; background-repeat: no-repeat; min-height: 2.75rem; max-width: 12rem; background-color: var(--color-ink); color: var(--color-soft); font-size: 15px; cursor: pointer; }
+.calm-pick:hover { color: var(--color-paper); }
+
+/* a row that opens: contents, versions, what links here */
+.calm-fold > summary { display: flex; align-items: baseline; justify-content: space-between; gap: 1rem; min-height: 3.25rem; padding-block: 0.8rem; cursor: pointer; list-style: none; font-size: 17px; font-weight: 500; color: var(--color-paper); }
+.calm-fold > summary::-webkit-details-marker { display: none; }
+.calm-fold > summary::after { content: "+"; font-family: var(--font-mono); color: var(--color-muted); order: 3; }
+.calm-fold[open] > summary::after { content: "\2212"; }
+.calm-fold > summary > span:last-child { margin-left: auto; font-weight: 400; }
+.calm-fold > summary:hover { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 5px; }
+.calm-fold > div { padding-bottom: 2rem; }
+/* (the sections keep their insides; here they lose the frame of a section of their own) */
+.calm-fold .locus-wrap { max-width: none; padding-inline: 0; }
+.calm-fold section, .calm-fold .locus-section { padding-block: 0; }
+.calm-fold .locus-hair { border-top: 0; padding-top: 0; }
+.calm-fold .locus-frame { border: 0; padding: 0; }
+.calm-fold :is(#cite-head, #links-head, #links-head + .locus-head) { display: none; }
+.calm-fold .locus-grid > [class*="col-span"] { grid-column: 1 / -1; }
+
+/* the paper's own controls: one small bar at the foot of the screen while the paper is on it */
+.calm .locus-reader { display: flex; flex-direction: column; }
+.calm .locus-reader > .calm-reader-bar { order: 9; position: sticky; bottom: 1rem; top: auto; z-index: 20; width: fit-content; max-width: 100%; margin: 1rem 0 0 auto; border: 1px solid var(--color-rule-strong); background: var(--color-ink); }
+.calm .locus-reader:fullscreen > .calm-reader-bar { bottom: 1rem; }
+
+@media (max-width: 639px) {
+  .calm-acts { gap: 0 0.95rem; }
+}

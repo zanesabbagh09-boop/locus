@@ -497,7 +497,7 @@ function ProfileContent({ person, id: resolved }: { person: PersonSnapshot | nul
                       {copied ? "copied ✓" : "\\share"}
                     </button>
                     {data.papers.length > 0 && (
-                      <a href={`/feed/${id}`} className="locus-link locus-meta" title="Their new papers, for a feed reader">
+                      <a href={`/feed/${id}`} className="locus-link locus-meta font-mono" title="Their new papers, for a feed reader">
                         {"\\feed"}
                       </a>
                     )}
@@ -568,7 +568,7 @@ function ProfileContent({ person, id: resolved }: { person: PersonSnapshot | nul
                         {papers.slice(0, shown).map((x) => {
                           const row = (
                             <>
-                              <span className="locus-meta block" style={{ color: fieldColor(x.field) }}>
+                              <span className="locus-meta font-mono block" style={{ color: fieldColor(x.field) }}>
                                 {"\\paper"}
                                 <span aria-hidden="true" className="mx-2 inline-block h-[7px] w-[7px] rounded-full align-[0.08em]" style={{ background: fieldMark(x.field) }} />
                                 {x.field.toLowerCase()}, <When at={x.publishedAt} />

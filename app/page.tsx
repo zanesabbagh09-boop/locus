@@ -5,28 +5,21 @@ import { flushSync } from "react-dom";
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import Statement from "@/components/Statement";
-import ContentsIndex from "@/components/ContentsIndex";
-import DotFrame from "@/components/dots/DotFrame";
-import FilterRow from "@/components/FilterRow";
 import DotTimeline from "@/components/dots/DotTimeline";
 import type { FieldPoint } from "@/components/dots/Field";
 import type { Glyph } from "@/lib/dots/glyph";
 import type { Room } from "@/lib/dots/fieldModel";
 import SiteHeader from "@/components/SiteHeader";
-import PostMenu from "@/components/PostMenu";
 import { say } from "@/lib/say";
 import Writers from "@/components/Writers";
 import BuildOnBox from "@/components/BuildOnBox";
 import EditBox from "@/components/EditBox";
-import Sparked, { type LastSpark } from "@/components/Sparked";
 import { ideaOfRef, isQuestion, sparksOf } from "@/lib/ideas/sparks";
 import Feed, { type FeedHandle, type FeedPost } from "@/components/Feed";
 import { listCitations, listPublications, listPublicationsBySlugs, PUBLICATIONS_PAGE, type PublicationSummary } from "@/lib/publications";
 import { getIdeasByIds, listIdeas, deleteIdea, editIdea, ideasCanBeEdited, IDEAS_PAGE, IDEA_MAX_LENGTH, IDEA_ON_IDEA_MAX, type Idea } from "@/lib/ideas";
 import { createClient } from "@/lib/supabase/client";
 import { FIELDS, fieldColor, fieldMark } from "@/lib/fields";
-import PostActions from "@/components/PostActions";
 import Discussion from "@/components/Discussion";
 import { commentCountsFor } from "@/lib/social/comments";
 import { myFollowees } from "@/lib/social/follow";
@@ -34,9 +27,8 @@ import { listProblems, type ProblemStatus } from "@/lib/social/problems";
 import { endorsementsFor, postKey, setVote, type EndorseState, type PostKind, type Vote } from "@/lib/social/endorse";
 import { FEATURES } from "@/lib/features";
 import Rose from "@/components/Rose";
-import CalmDiscover from "@/components/calm/CalmDiscover";
+import CalmDiscover, { type LastSpark } from "@/components/calm/CalmDiscover";
 import QuietActions from "@/components/calm/QuietActions";
-import { useCalm } from "@/lib/useCalm";
 import { useSettings } from "@/lib/settings/useSettings";
 import { useHidden } from "@/lib/settings/useMuted";
 import { hiddenAuthors } from "@/lib/settings/hidden";
@@ -78,15 +70,12 @@ function headline(mode: FeedMode, field: string, view: { newest: number | null; 
 // The cloud over the feed (components/dots/Field.tsx): every post in the feed one bright dot, in its field's color.
 // It's loaded after the page, and drawn again only when what it shows changes (`sig`), not each time the page does.
 const Field = dynamic(() => import("@/components/dots/Field"), { ssr: false });
-const ROOM: Room = [0.47, 0.12, 0.955, 0.8]; // the headline has the bottom left: the clusters of "top" keep right of it
-const ROOM_NARROW: Room = [0.04, 0.14, 0.96, 0.5]; // …and above it, on a phone
-const FRONT: [number, number, number, number] = [0, 0.24, 0.6, 1]; // the calmer page that opens on a paper: it has the bottom left
-const BAND = { keepOut: [0.22, 0.52, 0.78, 1] as [number, number, number, number], room: [0.03, 0.12, 0.97, 0.9] as Room }; // the calmer page's low band: the headline is in the middle
+const BAND = { keepOut: [0.22, 0.52, 0.78, 1] as [number, number, number, number], room: [0.03, 0.12, 0.97, 0.9] as Room }; // a low band: the headline is in the middle
 type CloudPoint = FieldPoint & { href: string };
-type CloudProps = { band?: boolean; front?: boolean; sig: string; things: CloudPoint[]; lit: string[] | null; arrange: "time" | "ranked"; focus: string | null; hot: string | null; onHot: (id: string | null) => void };
+type CloudProps = { sig: string; things: CloudPoint[]; lit: string[] | null; arrange: "time" | "ranked"; focus: string | null; hot: string | null; onHot: (id: string | null) => void };
 const Cloud = memo(
   function Cloud(props: CloudProps) {
-    const { band, front, sig, arrange, focus, hot, onHot } = props;
+    const { sig, arrange, focus, hot, onHot } = props;
     const router = useRouter();
     // (the page makes its lists anew at every render, so at every row pointed at: the same ones are kept while they say the same)
     const [kept, setKept] = useState(props);
@@ -108,9 +97,9 @@ const Cloud = memo(
           if (href.startsWith("#")) window.location.hash = href; // an idea: its row, further down this page
           else router.push(href);
         }}
-        keepOut={band ? BAND.keepOut : front ? FRONT : [0, 0.3, 0.54, 1]}
-        room={band ? BAND.room : ROOM}
-        roomNarrow={band ? BAND.room : ROOM_NARROW}
+        keepOut={BAND.keepOut}
+        room={BAND.room}
+        roomNarrow={BAND.room}
         label={`A cloud of the ${papers} ${papers === 1 ? "paper" : "papers"} and ${things.length - papers} ideas in the feed below, each one a dot in its field's color. Everything in it is also in the list.`}
         className="h-full"
       />
@@ -453,7 +442,6 @@ export default function Home() {
     setAll((items) => items?.filter((item) => item.id !== id) ?? null);
   }
 
-  const calm = useCalm(); // ?v=a, ?v=b in development: the calmer page (components/calm/)
   const [editing, setEditing] = useState<string | null>(null); // the idea of yours whose words you're changing
   const editIdeaBox = (idea: Idea) =>
     editing === idea.id && (
@@ -479,7 +467,6 @@ export default function Home() {
     const key = postKey(kind, x.id);
     return (
       <QuietActions
-        words={calm === "b"}
         endorse={endorsements[key] ?? NO_ENDORSE}
         signedIn={myUserId !== null}
         isMine={myUserId === x.authorId}
@@ -491,20 +478,7 @@ export default function Home() {
       />
     );
   };
-  const paperBar = (p: PublicationSummary) => calm ? quiet("paper", p, { cite: p, link: `/p/${p.slug}`, report: myUserId === p.authorId || demo ? undefined : { kind: "publication", targetId: p.id } }) : (
-    <PostActions
-      bare
-      endorse={endorsements[postKey("paper", p.id)] ?? NO_ENDORSE}
-      signedIn={myUserId !== null}
-      isMine={myUserId === p.authorId}
-      onVote={(v) => castVote("paper", p.id, v)}
-      discuss={{ count: commentCounts[postKey("paper", p.id)] ?? 0, open: openThread === postKey("paper", p.id), onToggle: () => toggleThread(postKey("paper", p.id)) }}
-      buildOn={{ count: buildCounts[p.id] ?? 0, open: openThread === `build:${p.id}`, onToggle: () => toggleThread(`build:${p.id}`) }}
-      cite={p}
-      later={{ kind: "paper", id: p.id }}
-      field={p.field}
-    />
-  );
+  const paperBar = (p: PublicationSummary) => quiet("paper", p, { cite: p, link: `/p/${p.slug}`, report: myUserId === p.authorId || demo ? undefined : { kind: "publication", targetId: p.id } });
   const paperThread = (p: PublicationSummary) =>
     openThread === postKey("paper", p.id) ? (
       <Discussion opened kind="paper" targetId={p.id} me={myUserId} postAuthorId={p.authorId} onCount={(n) => setCommentCounts((c) => ({ ...c, [postKey("paper", p.id)]: n }))} />
@@ -516,22 +490,8 @@ export default function Home() {
         onPosted={builtOn}
       />
     ) : null;
-  const ideaActions = (idea: Idea) => calm ? quiet("idea", idea, { link: `/#post-${idea.id}`, ...(demo ? {} : myUserId === idea.authorId ? { onEdit: ideasCanBeEdited() ? () => setEditing(idea.id) : undefined, onDelete: () => removeIdea(idea.id) } : { report: { kind: "idea" as const, targetId: idea.id } }) }) : (
-    <PostActions
-      bare
-      endorse={endorsements[postKey("idea", idea.id)] ?? NO_ENDORSE}
-      signedIn={myUserId !== null}
-      isMine={myUserId === idea.authorId}
-      onVote={(v) => castVote("idea", idea.id, v)}
-      discuss={{ count: commentCounts[postKey("idea", idea.id)] ?? 0, open: openThread === postKey("idea", idea.id), onToggle: () => toggleThread(postKey("idea", idea.id)) }}
-      buildOn={{ count: buildCounts[idea.id] ?? 0, open: openThread === `build:${idea.id}`, onToggle: () => toggleThread(`build:${idea.id}`) }}
-      later={{ kind: "idea", id: idea.id }}
-      field={idea.field}
-    />
-  );
-  // The ⋯ at an idea's top right: delete it (yours), or report it (anyone else's).
-  const ideaMenu = (idea: Idea) =>
-    myUserId === idea.authorId ? <PostMenu signedIn onEdit={ideasCanBeEdited() ? () => setEditing(idea.id) : undefined} onDelete={() => removeIdea(idea.id)} /> : <PostMenu signedIn={myUserId !== null} report={{ kind: "idea", targetId: idea.id }} />;
+  // (yours: change it or delete it. Anyone else's: report it.)
+  const ideaActions = (idea: Idea) => quiet("idea", idea, { link: `/#post-${idea.id}`, ...(demo ? {} : myUserId === idea.authorId ? { onEdit: ideasCanBeEdited() ? () => setEditing(idea.id) : undefined, onDelete: () => removeIdea(idea.id) } : { report: { kind: "idea" as const, targetId: idea.id } }) });
 
   const ideaThread = (idea: Idea) =>
     openThread === `build:${idea.id}` ? (
@@ -573,74 +533,7 @@ export default function Home() {
     return !paper || !sameDay(paper.publishedAt, item.date);
   };
   const lines = headline(feedMode, activeField, { newest: feed?.find(ownRow)?.date ?? null, now: feed === null ? null : loadedAt, count: feed?.length ?? null, failed });
-  const longest = Math.max(...lines.flatMap((line) => line.split(" ").map((word) => word.length)));
-  const tally = feed === null || feed.length === 0 ? null : { papers: feed.filter((item) => item.kind === "article").length, ideas: feed.filter((item) => item.kind === "idea").length };
-  const count = (n: number, one: string) => `${n} ${n === 1 ? one : `${one}s`}`;
-
-  const hero = (
-    <section className="locus-cloud" data-short="">
-      <div className="locus-cloud-field">
-        {source === null ? (
-          <div className="flex h-full items-center justify-center">
-            <Rose size="page" pad={false} />
-          </div>
-        ) : (
-          <Cloud sig={sig} things={things} lit={lit} arrange={feedMode === "top" ? "ranked" : "time"} focus={oneField} hot={rowHot} onHot={setDotHot} />
-        )}
-      </div>
-      <div className="pointer-events-none absolute inset-x-0 bottom-0">
-        <div className="locus-wrap pb-5 lg:pb-7">
-          <p role="status" className="mb-3 min-h-[1.5em]">
-            {tally && (
-              <span className="locus-eyebrow -ml-1 bg-ink px-1 text-soft">
-                {demo && "(sample) "}
-                {[tally.papers && count(tally.papers, "paper"), tally.ideas && count(tally.ideas, "idea")].filter(Boolean).join(", ")}
-                {!demo && (older.papers || older.ideas) && " so far"}
-              </span>
-            )}
-          </p>
-          <h1 className="locus-hero" style={{ "--word": longest } as React.CSSProperties}>
-            {lines.map((line, i) => (
-              <span key={i} className="block">
-                {line}{" "}
-              </span>
-            ))}
-          </h1>
-          {/* what this is, for someone who has just come (someone signed in knows) */}
-          <p className="locus-if-out pointer-events-auto mt-4 max-w-[46ch] text-[17px] leading-[1.4] text-soft lg:text-[20px]">
-            <span className="bg-ink">papers and ideas, open to anyone. write one here, or build on someone else&apos;s.</span>
-          </p>
-        </div>
-      </div>
-    </section>
-  );
-
-  // Under the hero, on hairlines: how the feed is ordered; then the fields. Each line scrolls sideways
-  // on a narrow screen rather than wrapping.
   const modes = (myUserId ? ["all", "top", "following"] : ["all", "top"]) as FeedMode[];
-  const bar = (
-    <div>
-      <div className="border-y border-rule">
-      <div role="group" aria-label="Order the feed" className="locus-filter">
-        {modes.map((m) => (
-          <button key={m} type="button" aria-pressed={feedMode === m} onClick={() => setFeedMode(m)}>
-            {m === "following" ? `following (${followees.size})` : MODE_NAME[m]}
-          </button>
-        ))}
-      </div>
-      </div>
-      <div className="border-b border-rule">
-      <FilterRow label="Field" chosen={activeField} className="locus-fields">
-        {[...(yourFields.length ? ["YOURS"] : []), "ALL", ...FIELDS].map((field) => (
-          <button key={field} type="button" aria-pressed={activeField === field} onClick={() => setActiveField(field)} style={field === "ALL" || field === "YOURS" ? undefined : ({ "--on": fieldColor(field) } as React.CSSProperties)} title={field === "YOURS" ? "the fields you picked in \\settings" : undefined}>
-            {field !== "ALL" && field !== "YOURS" && <span aria-hidden="true" className="h-[7px] w-[7px] shrink-0 rounded-full" style={{ background: fieldMark(field) }} />}
-            {field === "ALL" ? "all" : field === "YOURS" ? "yours" : field.toLowerCase()}
-          </button>
-        ))}
-      </FilterRow>
-      </div>
-    </div>
-  );
 
   // The loading shape and the empty states: one line each.
   const nothing = failed
@@ -688,7 +581,7 @@ export default function Home() {
               {"\\retry"}
             </button>
           ) : (
-            <Link href="/create" className="locus-link locus-meta">
+            <Link href="/create" className="locus-link locus-meta font-mono">
               {"\\create"}
             </Link>
           )}
@@ -699,7 +592,6 @@ export default function Home() {
 
   // After the newest day's rows, when there's enough to draw: the last fourteen days, a row for each field
   // and a dot for each paper.
-  let week: React.ReactNode = null;
   let fortnight: React.ReactNode = null;
   if (feed && loadedAt !== null) {
     const end = new Date(loadedAt);
@@ -720,13 +612,6 @@ export default function Home() {
               ]}
               label={`Papers in the last fourteen days, by field: ${recent.length}`}
             />
-      );
-      week = (
-        <div className="locus-grid border-t border-rule py-14">
-          <DotFrame className="col-span-12 lg:col-span-8" caption={`papers by field, the last 14 days${demo ? " (sample)" : ""}`} word="week" line={`${count(recent.length, "paper")}, this week and last.`}>
-            {fortnight}
-          </DotFrame>
-        </div>
       );
     }
   }
@@ -781,145 +666,68 @@ export default function Home() {
     window.addEventListener("hashchange", sparkLinked);
     return () => window.removeEventListener("hashchange", sparkLinked);
   }, [loaded]);
-  const sparked = feedMode === "all" && feed !== null && feed.length > 0 && loadedAt !== null && (
-    <Sparked last={last} questions={questions.slice(0, 10).map((idea) => ({ idea, about: about(idea) }))} now={loadedAt} onSpark={thoughts.length > 0 ? spark : undefined} onOpen={pickPost} />
-  );
-
   // The posts as plain records, for the feed (components/Feed.tsx).
   const posts: FeedPost[] = (feed ?? []).map((item) => {
     if (item.kind === "article") {
       const p = item.publication;
-      const menu = myUserId !== p.authorId ? <PostMenu signedIn={myUserId !== null} report={{ kind: "publication", targetId: item.id }} /> : null;
-      return { kind: "paper", id: item.id, when: item.date, field: p.field, author: p.authorName, authorId: p.authorId, p, sparks: sparksFor(p.id), bar: paperBar(p), menu: demo ? null : menu, thread: paperThread(p) };
+      return { kind: "paper", id: item.id, when: item.date, field: p.field, author: p.authorName, authorId: p.authorId, p, sparks: sparksFor(p.id), bar: paperBar(p), thread: paperThread(p) };
     }
     const idea = item.idea;
-    return { kind: "idea", id: item.id, when: item.date, field: idea.field, author: idea.authorName, authorId: idea.authorId, idea, parent: (idea.buildsOn && papersById.get(idea.buildsOn)) || null, from: idea.buildsOnIdea ? { id: idea.buildsOnIdea, body: ideasById.get(idea.buildsOnIdea)?.body ?? null } : null, editing: editIdeaBox(idea), problem: problems[idea.id] ?? null, sparks: sparksFor(idea.id), bar: ideaActions(idea), menu: demo ? null : ideaMenu(idea), thread: ideaThread(idea) };
+    return { kind: "idea", id: item.id, when: item.date, field: idea.field, author: idea.authorName, authorId: idea.authorId, idea, parent: (idea.buildsOn && papersById.get(idea.buildsOn)) || null, from: idea.buildsOnIdea ? { id: idea.buildsOnIdea, body: ideasById.get(idea.buildsOnIdea)?.body ?? null } : null, editing: editIdeaBox(idea), problem: problems[idea.id] ?? null, sparks: sparksFor(idea.id), bar: ideaActions(idea), thread: ideaThread(idea) };
   });
 
-  if (calm) {
-    // what the page opens with: the week's best paper, or the newest (a paper, so there's something to read at once)
-    const opening = (lead && posts.find((post) => post.id === lead!.item.id && post.kind === "paper")) || posts.find((post) => post.kind === "paper") || null;
-    const ordered = calm === "a" && opening && feedMode !== "top" ? [opening, ...posts.filter((post) => post.id !== opening.id)] : posts;
-    return (
-      <main className="calm calm-home flex-1 bg-ink text-paper">
-        <SiteHeader active="discover" over skips={feed === null ? SKIP_FEED : SKIPS} />
-        <Suspense fallback={null}>
-          <AddressWatch onChange={addressMoved} />
-        </Suspense>
-        <CalmDiscover
-          v={calm}
-          heading={lines.join(" ").trim()}
-          cloud={source === null ? <div className="flex h-full items-center justify-center"><Rose size="page" pad={false} /></div> : <Cloud key={calm} band={calm === "a"} front={calm === "b"} sig={sig} things={things} lit={lit} arrange={feedMode === "top" ? "ranked" : "time"} focus={oneField} hot={rowHot} onHot={setDotHot} />}
-          filters={{ modes: modes.map((m) => ({ key: m, label: m === "following" ? "following" : MODE_NAME[m] })), mode: feedMode, onMode: (m) => setFeedMode(m as FeedMode), field: activeField, yours: yourFields.length > 0, onField: setActiveField }}
-          sectionRef={feedSection}
-          questions={feedMode === "all" ? questions.slice(0, 10).map((idea) => ({ idea, about: about(idea) })) : []}
-          last={feedMode === "all" ? last : null}
-          onSpark={feedMode === "all" && thoughts.length > 0 ? spark : undefined}
-          onOpen={pickPost}
-          notices={notices}
-          lead={opening && { post: opening, note: lead?.item.id === opening.id ? lead.badge : null }}
-          between={
-            feedMode !== "top" && fortnight ? (
-              <section aria-label="The last two weeks">
-                <h2 className="calm-h2 mb-5">the last two weeks, a dot a paper</h2>
-                {fortnight}
-              </section>
-            ) : null
-          }
-          signedOut={sessionRead && myUserId === null}
-          feed={(after, skip) =>
-            posts.length > 0 && (
-              <Feed
-                ref={feedRef}
-                key={`${feedMode}|${activeField}`}
-                calm={calm}
-                after={after}
-                posts={skip ? ordered.filter((post) => post.id !== skip) : ordered}
-                leadId={lead?.item.id ?? null}
-                badge={lead?.badge ?? null}
-                byDate={feedMode !== "top"}
-                glyphs={demo?.glyphs}
-                hot={dotHot}
-                onHot={setRowHot}
-                footer={
-                  !demo && (older.papers || older.ideas) ? (
-                    <button type="button" onClick={loadOlder} disabled={loadingOlder} className="locus-control my-8 w-full">
-                      {loadingOlder ? <><Rose label={null} /> loading</> : "show older"}
-                    </button>
-                  ) : null
-                }
-              />
-            )
-          }
-        />
-      </main>
-    );
-  }
-
+  // what the page opens with: the week's best paper, or the newest (a paper, so there's something to read at once)
+  const opening = (lead && posts.find((post) => post.id === lead!.item.id && post.kind === "paper")) || posts.find((post) => post.kind === "paper") || null;
+  const ordered = opening && feedMode !== "top" ? [opening, ...posts.filter((post) => post.id !== opening.id)] : posts;
   return (
-    <main className="flex-1 bg-ink text-paper">
-      <SiteHeader
-        active="discover"
-        over
-        skips={feed === null ? SKIP_FEED : SKIPS}
-      />
+    <main className="calm calm-home flex-1 bg-ink text-paper">
+      <SiteHeader active="discover" over skips={feed === null ? SKIP_FEED : SKIPS} />
       <Suspense fallback={null}>
         <AddressWatch onChange={addressMoved} />
       </Suspense>
-      {hero}
-
-      <section ref={feedSection} id="feed" tabIndex={-1} className="locus-feed locus-wrap overflow-x-clip pb-10 outline-none">
-        {bar}
-        {sparked}
-        {notices}
-        {posts.length > 0 && (
-          <Feed
-            ref={feedRef}
-            key={`${feedMode}|${activeField}`} // new filters: back to the first few
-            posts={posts}
-            leadId={lead?.item.id ?? null}
-            badge={lead?.badge ?? null}
-            byDate={feedMode !== "top"}
-            between={week}
-            glyphs={demo?.glyphs}
-            hot={dotHot}
-            onHot={setRowHot}
-            footer={
-              demo ? null : older.papers || older.ideas ? (
-                <div className="flex items-center justify-between gap-6 border-b border-rule py-4">
-                  <span className="locus-eyebrow">{posts.length} so far</span>
-                  <button type="button" onClick={loadOlder} disabled={loadingOlder} className="locus-link locus-title disabled:opacity-60">
-                    {loadingOlder ? (
-                      <>
-                        <Rose label={null} /> loading
-                      </>
-                    ) : (
-                      <>
-                        older
-                      </>
-                    )}
+      <CalmDiscover
+        heading={lines.join(" ").trim()}
+        cloud={source === null ? <div className="flex h-full items-center justify-center"><Rose size="page" pad={false} /></div> : <Cloud sig={sig} things={things} lit={lit} arrange={feedMode === "top" ? "ranked" : "time"} focus={oneField} hot={rowHot} onHot={setDotHot} />}
+        filters={{ modes: modes.map((m) => ({ key: m, label: m === "following" ? "following" : MODE_NAME[m] })), mode: feedMode, onMode: (m) => setFeedMode(m as FeedMode), field: activeField, yours: yourFields.length > 0, onField: setActiveField }}
+        sectionRef={feedSection}
+        questions={feedMode === "all" ? questions.slice(0, 10).map((idea) => ({ idea, about: about(idea) })) : []}
+        last={feedMode === "all" ? last : null}
+        onSpark={feedMode === "all" && thoughts.length > 0 ? spark : undefined}
+        onOpen={pickPost}
+        notices={notices}
+        between={
+          feedMode !== "top" && fortnight ? (
+            <section aria-label="The last two weeks">
+              <h2 className="calm-h2 mb-5">the last two weeks, a dot a paper</h2>
+              {fortnight}
+            </section>
+          ) : null
+        }
+        signedOut={sessionRead && myUserId === null}
+        feed={(after) =>
+          posts.length > 0 && (
+            <Feed
+              ref={feedRef}
+              key={`${feedMode}|${activeField}`}
+              after={after}
+              posts={ordered}
+              leadId={lead?.item.id ?? null}
+              badge={lead?.badge ?? null}
+              byDate={feedMode !== "top"}
+              glyphs={demo?.glyphs}
+              hot={dotHot}
+              onHot={setRowHot}
+              footer={
+                !demo && (older.papers || older.ideas) ? (
+                  <button type="button" onClick={loadOlder} disabled={loadingOlder} className="locus-control my-8 w-full">
+                    {loadingOlder ? <><Rose label={null} /> loading</> : "show older"}
                   </button>
-                </div>
-              ) : null
-            }
-          />
-        )}
-      </section>
-
-      {/* the end of the feed: a statement for someone new, then where else to go */}
-      {feed !== null && sessionRead && myUserId === null && (
-        <Statement label="start here" href="/create" action={"\\create"}>
-          every idea starts as a <span className="locus-gradient">point.</span>
-        </Statement>
-      )}
-      {feed !== null && (
-        <ContentsIndex
-          items={[
-            { title: "\\write", line: "latex in the browser, compiled as you type.", href: "/library" },
-            { title: "\\about", line: "what locus is and how it works.", href: "/about" },
-          ]}
-        />
-      )}
+                ) : null
+              }
+            />
+          )
+        }
+      />
     </main>
   );
 }

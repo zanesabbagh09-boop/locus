@@ -1,21 +1,16 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState, type CSSProperties, type MouseEvent as Press, type ReactNode } from "react";
+import { useCallback, useEffect, useMemo, useState, type CSSProperties, type MouseEvent as Press } from "react";
 import Link from "next/link";
 import SiteHeader from "@/components/SiteHeader";
 import PaperPages, { type Place } from "@/components/PaperPages";
-import PostMenu from "@/components/PostMenu";
-import Avatar from "@/components/Avatar";
 import GraphView from "@/components/GraphView";
 import MathText from "@/components/MathText";
-import TexPreview from "@/components/TexPreview";
 import Discussion from "@/components/Discussion";
 import CiteBox from "@/components/CiteBox";
 import BuildOnBox from "@/components/BuildOnBox";
-import PostActions from "@/components/PostActions";
 import PaperReplay from "@/components/PaperReplay";
 import PaperPresent from "@/components/PaperPresent";
-import PaperExtras from "@/components/PaperExtras";
 import SeminarBar from "@/components/SeminarBar";
 import { FEATURES } from "@/lib/features";
 import ReadingNow from "@/components/ReadingNow";
@@ -25,10 +20,8 @@ import PaperHistory from "@/components/PaperHistory";
 import DotFrame from "@/components/dots/DotFrame";
 import CalmPaper, { type Fold } from "@/components/calm/CalmPaper";
 import QuietActions, { copyText, MENU_ITEM } from "@/components/calm/QuietActions";
-import { useCalm } from "@/lib/useCalm";
 import DotGlyph, { GlyphKey } from "@/components/dots/DotGlyph";
 import LinksHere from "./LinksHere";
-import type { Hit } from "@/lib/searchResults";
 import { glyphOfSummary, sectionCount, tally, type Glyph, type Mark } from "@/lib/dots/glyph";
 import { abstractFrom } from "@/lib/tex/abstract";
 import { say } from "@/lib/say";
@@ -40,14 +33,12 @@ import { journalsOfPaper, volumeOf, type Journal } from "@/lib/social/journals";
 import { mapName, proofMap, type MapNode } from "@/lib/tex/proofmap";
 import { paperNumber } from "@/lib/publications/number";
 import { markOpened } from "@/lib/social/opened";
-import { fieldColor, fieldHex, fieldMark, fieldSlug } from "@/lib/fields";
-import { getPaperPage, getPaperSource, type PaperPage, type PublicationSummary, getPaperOrigin, getPaperLicense } from "@/lib/publications";
+import { fieldColor, fieldHex, fieldMark } from "@/lib/fields";
+import { getPaperPage, getPaperSource, type PaperPage, getPaperOrigin, getPaperLicense } from "@/lib/publications";
 import { LINKS_SHOWN, MORE_SHOWN, NO_LINKS, NO_NEXT, paperLinks, paperNext, type PaperLinks, type PaperNext } from "@/lib/publications/links";
 import type { PaperVersion } from "@/lib/publications/versions";
 import { licenseOf } from "@/lib/settings";
 import { trackDownload, trackPaperPage } from "@/lib/track/client";
-import FollowAuthor from "@/components/FollowAuthor";
-import ReadLater from "@/components/ReadLater";
 import { texToPlain } from "@/lib/tex/plain";
 import { countWords, readingMinutes } from "@/lib/tex/words";
 import type { Idea } from "@/lib/ideas";
@@ -61,12 +52,9 @@ import Waiting from "@/components/Waiting";
 import When from "@/components/When";
 import { whatWentWrong } from "@/lib/wrong";
 
-// The reading page. From the top: what the paper is (its field's line, its title, who wrote it, its abstract) beside
-// its map, a large glyph with a row for each section and a mark for each statement, equation, figure and citation,
-// where pressing a mark goes to it in the paper. Then the same actions as on Discover and the other ways in, the
-// paper itself as part of the page (components/PaperPages.tsx) with its contents beside it, what links here (what it
-// cites, what cites it, the ideas built on it: LinksHere.tsx), its history, the referees' reports, the discussion,
-// and what to read next.
+// The reading page: everything a paper's page knows and does. How it's laid out is components/calm/CalmPaper.tsx: the
+// paper opens like an article, and what's known about it (its contents and map, how to cite it, what links here:
+// LinksHere.tsx, its versions, the referees' reports) sits in rows under it.
 // The server reads the paper first (page.tsx) and hands it over as `initial`, so the page arrives with the paper in
 // it; here it's read again in the browser (in case it changed a moment ago) and everything that moves wakes up.
 // However much links to a paper, the page asks for counts and the first few rows (lib/publications/links.ts).
@@ -74,8 +62,6 @@ import { whatWentWrong } from "@/lib/wrong";
 
 const NO_ENDORSE: EndorseState = { count: 0, mine: false, up: 0, down: 0, vote: 0 };
 
-const QUIET = "locus-meta inline-flex min-h-10 items-center text-soft underline-offset-4 transition-colors hover:text-paper hover:underline";
-const CARDS = 8; // statements with a card of their own that are listed before "and n more"
 const smooth = (): ScrollBehavior => (window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth");
 const tidy = (s: string) => texToPlain(s).toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
 
@@ -166,7 +152,7 @@ export default function ReadingPage({ slug, initial, glyph, words }: { slug: str
             <h1 className="locus-head mt-4">{loadError ? "this paper couldn't be loaded." : "no paper here."}</h1>
             <p className="locus-copy mt-4">{loadError || "unpublished, or a mistyped link."}</p>
             <p className="mt-4">
-              <Link href="/" className="locus-link locus-meta">
+              <Link href="/" className="locus-link locus-meta font-mono">
                 {"\\discover"}
               </Link>
             </p>
@@ -205,7 +191,6 @@ function Paper({
   useHeldHash(/^page-/); // (a page of the PDF finds its own place: components/PaperPages.tsx)
   useFieldColors(); // (redraw in someone's own field colors when they change them)
   const color = fieldColor(p.field);
-  const calm = useCalm(); // ?v=a, ?v=b in development: the calmer page (components/calm/CalmPaper.tsx)
   const demo = useDemo(); // ?demo=<n>, in development: made-up links, neighbours and versions
   const sample = demo !== null;
   const mine = me !== null && me === p.authorId;
@@ -229,15 +214,12 @@ function Paper({
   const updated = p.updatedAt - p.publishedAt > 60_000;
   const download = `${p.pdfUrl}&download=${p.slug}.pdf`;
   const [pages, setPages] = useState<number | null>(null);
-  const [wide, setWide] = useState(false); // the paper takes the whole width; the side notes step aside
   const [places, setPlaces] = useState<(Place | null)[]>([]); // where each section starts, once found in the text
   const sectionPages = useMemo(() => places.map((at) => at?.page ?? null), [places]);
   // Its headings, numbered as LaTeX does: read from its source, and until that's here, the titles kept with it.
   const [heads, setHeads] = useState<Heading[] | null>(null);
   const sections = useMemo(() => heads ?? p.sections.map((title) => ({ title, level: 1, number: "" })), [heads, p.sections]);
-  const [copied, setCopied] = useState(""); // which link was just copied: "page", "replay", "embed"
   const [building, setBuilding] = useState<"top" | "end" | null>(null); // the box to build on it: under its actions, or at its end, wherever it was asked for
-  const [allCards, setAllCards] = useState(false);
   const [number, setNumber] = useState<number | null>(null); // "no. 143"
   const [origin, setOrigin] = useState<PaperOrigin | null>(null); // imported from arXiv: its license, and the original
   const [license, setLicense] = useState<string | null>(null); // the license its author published it under (\settings → \writing)
@@ -345,7 +327,6 @@ function Paper({
   const read = useGlyph(p.id, p.updatedAt);
   const glyph = useMemo(() => read ?? served ?? glyphOfSummary(p.sections ?? [], p.fragments ?? []), [read, served, p.sections, p.fragments]);
   const mapped = glyph.rows.length > 1 || (glyph.rows[0]?.marks.length ?? 0) > 0; // (one unnamed row with nothing in it is no map)
-  const marked = glyph.rows.some((row) => row.marks.length > 0);
   // Which of the paper's sections each row of the glyph is. They are the same titles read two ways: by place when the
   // two lists line up, otherwise by name.
   const rowSection = useMemo(() => {
@@ -410,14 +391,6 @@ function Paper({
   // Its abstract: the stored one, or the one in its source (the server reads that too: lib/publications/server.ts).
   const abstract = p.abstract.trim() || written;
 
-  const copy = (what: string, text: string) =>
-    navigator.clipboard
-      ?.writeText(text)
-      .then(() => {
-        setCopied(what);
-        window.setTimeout(() => setCopied((c) => (c === what ? "" : c)), 1600);
-      })
-      .catch(() => {});
   // The contents: each section a link to where it starts, once that's been found in the text.
   const numbered = sections.some((s) => s.number);
   const deep = sections.some((s) => s.number.length > 1);
@@ -428,12 +401,10 @@ function Paper({
     e.preventDefault();
     if (window.location.hash !== `#page-${at.page}`) window.history.pushState(null, "", `#page-${at.page}`);
     const box = page.getBoundingClientRect();
-    const bar = page.closest(".locus-reader")?.firstElementChild as HTMLElement | null; // (it stays at the top, over the page)
-    const under = calm ? 64 : bar ? (parseFloat(getComputedStyle(bar).top) || 0) + bar.offsetHeight : 0;
-    window.scrollTo({ top: window.scrollY + box.top + box.height * at.y - under - 24 });
+    window.scrollTo({ top: window.scrollY + box.top + box.height * at.y - 88 });
   };
   const contents = (
-    <ol className="border-b border-rule lg:mt-3">
+    <ol className="border-b border-rule">
       {sections.map((s, i) => {
         const at = places[i] ?? null;
         const inner = (
@@ -457,7 +428,6 @@ function Paper({
       })}
     </ol>
   );
-  const uses = results.reduce((sum, r) => sum + r.uses.length, 0);
   // Its ★ figure, drawn at the size it's shown at (so its numbers stay readable).
   const figure = p.featuredGraph && (
     <DotFrame caption="figure ★">
@@ -480,502 +450,156 @@ function Paper({
     )
   );
 
-  if (calm) {
-    const present = () => {
-      document.documentElement.requestFullscreen?.().catch(() => {});
-      setPresenting(true);
-    };
-    const linked = links.citesCount + links.citedByCount + links.ideasCount;
-    const plural = (n: number, one: string, many = `${one}s`) => `${n.toLocaleString()} ${n === 1 ? one : many}`;
-    const folds: Fold[] = [
-      ...(sections.length > 0 || mapped
-        ? [{
-            id: "contents",
-            title: "contents and map",
-            note: sections.length > 0 ? plural(sections.length, "section") : null,
-            body: (
-              <>
-                {sections.length > 0 && <nav aria-label="Contents">{contents}</nav>}
-                {mapped && (
-                  <div className="mt-8">
-                    <p className="calm-small mb-4">each dot is something in the paper. press one to go to it.</p>
-                    <DotGlyph large glyph={glyph} color={fieldMark(p.field)} label={`The map of ${texToPlain(p.title)}: ${mapSays}`} onPick={pick} where={where} />
-                    <GlyphKey glyph={{ ...glyph, pages: null }} color={fieldMark(p.field)} className="mt-4" />
-                    <p role="status" className="calm-small mt-2 min-h-[1.5em]">{went && `went to ${went}.`}</p>
-                  </div>
-                )}
-              </>
-            ),
-          }]
-        : []),
-      { id: "cite", title: "cite this paper", note: null, body: <CiteBox paper={number !== null ? { ...p, number } : p} citedBy={links.citedByCount} /> },
-      {
-        id: "links",
-        title: "citations and family tree",
-        note: linked > 0 ? plural(linked, "link") : "none yet",
-        body: (
-          <>
-            <LinksHere paper={p} links={links} sample={sample} onBuild={openBuild} />
-            <Link href={`/p/${p.slug}/tree`} className="calm-act underline underline-offset-4">
-              see the whole tree
-            </Link>
-          </>
-        ),
-      },
-      { id: "versions", title: "versions", note: updated ? <>updated <When at={p.updatedAt} /></> : "the first", body: <PaperHistory paperId={p.id} updatedAt={p.updatedAt} color={fieldMark(p.field)} sample={versions} /> },
-      ...(showMap ? [{ id: "results", title: "how its results fit together", note: plural(results.length, "result"), body: <div className="overflow-x-auto"><ProofMap nodes={results} pages={resultPages} onPick={(i) => resultPages[i] && jump(resultPages[i])} /></div> }] : []),
-      ...(p.fragments.length > 0
-        ? [{
-            id: "cards",
-            title: "statements to share",
-            note: p.fragments.length,
-            body: (
-              <ul className="columns-1 gap-8 sm:columns-2">
-                {p.fragments.map((f, i) => (
-                  <li key={i}>
-                    <Link href={`/p/${p.slug}/card/${i + 1}`} className="calm-act max-w-full underline decoration-rule-strong underline-offset-4">
-                      <span className="truncate leading-normal">{f.kind === "theorem" ? `${f.env.toLowerCase()}${f.title ? `: ${texToPlain(f.title)}` : ""}` : `equation ${i + 1}`}</span>
-                    </Link>
-                  </li>
-                ))}
-              </ul>
-            ),
-          }]
-        : []),
-      ...(p.featuredGraph ? [{ id: "figure", title: "its figure", note: null, body: figure }] : []),
-      { id: "referee", title: "referee reports", note: reportCount > 0 ? reportCount : "none yet", body: <RefereeReports paperId={p.id} paperAuthorId={p.authorId} me={me} onCount={setReportCount} /> },
-      {
-        id: "more",
-        title: "source, license and sharing",
-        note: null,
-        body: (
-          <div className="calm-sum flex flex-col items-start">
-            {licensed && <p>{licensed}</p>}
-            {number !== null && <p>no. {number} on locus</p>}
-            {words !== undefined && <p>{plural(words, "word")}</p>}
-            {inJournals.map(({ journal, issue, decidedAt }) => (
-              <p key={journal.id}>
-                in <Link href={`/j/${journal.slug}`} className="underline underline-offset-4">{journal.name}</Link>, vol. {volumeOf(journal, decidedAt)}, no. {issue}
-              </p>
-            ))}
-            <a href={`/p/${p.slug}/source`} className="calm-act underline underline-offset-4">its latex source</a>
-            <button type="button" className="calm-act underline underline-offset-4" onClick={() => void copyText(`${window.location.origin}/p/${p.slug}?replay`, "the replay's link")}>copy a link to the replay</button>
-            <button type="button" className="calm-act underline underline-offset-4" onClick={() => void copyText(`<iframe src="${window.location.origin}/embed/p/${p.slug}" width="560" height="250" style="border:0;max-width:100%" loading="lazy" title="${texToPlain(p.title).replace(/"/g, "&quot;")}"></iframe>`, "embed")}>copy an embed for another site</button>
-          </div>
-        ),
-      },
-    ];
-    return (
-      <article data-page-key={`paper:${p.id}`} className="calm" style={{ "--field": color, "--tone": color } as CSSProperties}>
-        <CalmPaper
-          v={calm}
-          p={p}
-          me={me}
-          mine={mine}
-          avatar={avatar}
-          color={color}
-          abstract={abstract || p.excerpt.replace(/\s+\S*…$/, "…")}
-          facts={[...(words !== undefined ? [`${readingMinutes(words)} min read`] : [])]}
-          origin={
-            origin && (
-              <p className="calm-small mt-4">
-                imported from{" "}
-                <a href={`https://arxiv.org/abs/${origin.arxiv}`} target="_blank" rel="noopener noreferrer" className="text-soft underline underline-offset-4">
-                  arXiv:{origin.arxiv}
-                </a>
-                , under{" "}
-                {origin.licenseUrl ? <a href={origin.licenseUrl} target="_blank" rel="noopener noreferrer license" className="text-soft underline underline-offset-4">{origin.license}</a> : origin.license}
-              </p>
-            )
-          }
-          actions={
-            <QuietActions
-              endorse={endorse}
-              signedIn={me !== null}
-              isMine={mine}
-              onVote={onVote}
-              cite={number !== null ? { ...p, number } : p}
-              discuss={{ count: comments, open: false, onToggle: toDiscussion }}
-              buildOn={{ count: links.ideasCount, open: building !== null, onToggle: openBuild }}
-              later={{ kind: "paper", id: p.id }}
-              link={`/p/${p.slug}`}
-              report={mine ? undefined : { kind: "publication", targetId: p.id }}
-              extra={(close) => (
-                <>
-                  <button type="button" role="menuitem" className={MENU_ITEM} onClick={() => (close(), setReplaying(true))}>watch it being written</button>
-                  <button type="button" role="menuitem" className={MENU_ITEM} onClick={() => (close(), present())}>present it as a talk</button>
-                  <Link role="menuitem" href={`/p/${p.slug}/tree`} className={MENU_ITEM}>see its family tree</Link>
-                </>
-              )}
-            />
-          }
-          buildBox={building !== null && (
-            <div id="build" className="scroll-mt-24">
-              <BuildOnBox paper={p} signedIn={me !== null} onPosted={onIdea} onClose={() => setBuilding(null)} />
-            </div>
-          )}
-          pages={(tools) => <PaperPages quiet tools={tools} url={p.pdfUrl} title={texToPlain(p.title)} download={download} sections={sections} wide={false} onWide={setWide} onPages={setPages} onSectionPages={setPlaces} finds={resultNames} onFinds={setResultPages} margin={margin} cited={links.cited} />}
-          folds={folds}
-          edit={mine && p.documentId ? `/documents/${p.documentId}` : undefined}
-          download={download}
-          onBuild={openBuild}
-          discussion={<Discussion kind="paper" targetId={p.id} me={me} postAuthorId={p.authorId} onCount={onComments} />}
-          comments={comments}
-          next={next}
-          sample={sample}
-          over={
+  const present = () => {
+    document.documentElement.requestFullscreen?.().catch(() => {});
+    setPresenting(true);
+  };
+  const linked = links.citesCount + links.citedByCount + links.ideasCount;
+  const plural = (n: number, one: string, many = `${one}s`) => `${n.toLocaleString()} ${n === 1 ? one : many}`;
+  const folds: Fold[] = [
+    ...(sections.length > 0 || mapped
+      ? [{
+          id: "contents",
+          title: "contents and map",
+          note: sections.length > 0 ? plural(sections.length, "section") : null,
+          body: (
             <>
-              {replaying && <PaperReplay slug={p.slug} title={texToPlain(p.title)} pdfUrl={p.pdfUrl} onClose={() => setReplaying(false)} />}
-              {presenting && <PaperPresent title={texToPlain(p.title)} pdfUrl={p.pdfUrl} stops={stops} onClose={() => setPresenting(false)} />}
-              <ReadingNow paperId={p.id} me={me} className="calm-col" />
-              {FEATURES.seminars && <SeminarBar paper={{ id: p.id, slug: p.slug, title: texToPlain(p.title), pdfUrl: p.pdfUrl }} stops={stops} me={me} className="calm-col" />}
-            </>
-          }
-        />
-      </article>
-    );
-  }
-
-  const cards = allCards ? p.fragments : p.fragments.slice(0, CARDS);
-
-  return (
-    <article data-page-key={`paper:${p.id}`} style={{ "--field": color, "--tone": color } as CSSProperties}>
-      {/* what it is, beside its map */}
-      <header className="locus-wrap pt-8 lg:pt-12">
-        <div className="locus-grid gap-y-10">
-          <div className={`col-span-12 ${mapped ? "lg:col-span-7" : "lg:col-span-9"}`}>
-            <div className="locus-bell-clear flex items-start justify-between gap-3">
-              <p className="locus-meta" style={{ color }}>
-                {"\\paper"}
-                <span aria-hidden="true" className="mx-2 inline-block h-[7px] w-[7px] rounded-full align-[0.08em]" style={{ background: fieldMark(p.field) }} />
-                <Link href={`/f/${fieldSlug(p.field)}`} className="underline decoration-current/40 underline-offset-4 hover:decoration-current">
-                  {p.field.toLowerCase()}
-                </Link>,{" "}
-               <When at={p.publishedAt} />
-                {/* What comes after the page does (its number, its page count): on a phone, a line of its own that's
-                    there from the start, so the title doesn't move down when they arrive and the line wraps. */}
-                <span className="max-sm:block max-sm:min-h-[1lh] max-sm:[&>span:first-child>.sep]:hidden">
-                  {number !== null && (
-                    <span className="whitespace-nowrap">
-                      <span className="sep">, </span>no. {number}
-                    </span>
-                  )}
-                  {pages !== null && (
-                    <span className="whitespace-nowrap">
-                      <span className="sep">, </span>
-                      {pages} {pages === 1 ? "page" : "pages"}
-                    </span>
-                  )}
-                  {updated && (
-                    <span className="whitespace-nowrap">
-                      <span className="sep">, </span>
-                      <a href="#history" className="underline decoration-current/40 underline-offset-4 hover:decoration-current">
-                        updated <When at={p.updatedAt} />
-                      </a>
-                    </span>
-                  )}
-                </span>
-              </p>
-              {!mine && <PostMenu signedIn={me !== null} report={{ kind: "publication", targetId: p.id }} className="-mr-3 -mt-2.5 shrink-0 sm:-mr-2 sm:-mt-2" />}
-            </div>
-            <h1 className="locus-head mt-4 text-[clamp(34px,1.2rem+2.4vw,58px)]">
-              <MathText inline text={p.title} />
-            </h1>
-            <div className="mt-4 flex items-center gap-2">
-              <Link href={`/u/${p.authorId}`} style={{ color }} className="inline-flex min-h-10 items-center gap-2.5 text-[17px] underline decoration-current/40 underline-offset-4 transition-[text-decoration-color] hover:decoration-current">
-                <Avatar url={avatar} name={p.authorName} size={26} color={color} seed={p.authorId} />
-                {p.authorName}
-              </Link>
-              <FollowAuthor authorId={p.authorId} me={me} paperId={p.id} />
-              {words !== undefined && (
-                <span className="locus-meta ml-auto whitespace-nowrap text-muted" title={`${words.toLocaleString()} words`}>
-                  {readingMinutes(words)} min read
-                </span>
-              )}
-            </div>
-            {/* where it came from, its license, the journals it's in, its reports */}
-            {(origin || shownLicense || inJournals.length > 0 || reportCount > 0) && (
-              <div className="locus-meta mt-2 flex flex-col gap-1 text-muted">
-                {origin && (
-                  <p>
-                    % imported from{" "}
-                    <a href={`https://arxiv.org/abs/${origin.arxiv}`} target="_blank" rel="noopener noreferrer" className="text-soft underline underline-offset-4 hover:text-paper">
-                      arXiv:{origin.arxiv}
-                    </a>,{" "}
-                    under{" "}
-                    {origin.licenseUrl ? (
-                      <a href={origin.licenseUrl} target="_blank" rel="noopener noreferrer license" className="text-soft underline underline-offset-4 hover:text-paper">
-                        {origin.license}
-                      </a>
-                    ) : (
-                      <span className="text-soft">{origin.license}</span>
-                    )}
-                  </p>
-                )}
-                {shownLicense && (
-                  <p>
-                    %{" "}
-                    {shownLicense.url ? (
-                      <a href={shownLicense.url} target="_blank" rel="noopener noreferrer license" className="text-soft underline underline-offset-4 hover:text-paper">
-                        {shownLicense.label}
-                      </a>
-                    ) : (
-                      <span className="text-soft">
-                        © {new Date(p.publishedAt).getUTCFullYear()} {p.authorName}, {shownLicense.label}
-                      </span>
-                    )}
-                  </p>
-                )}
-                {inJournals.map(({ journal, issue, decidedAt }) => (
-                  <p key={journal.id}>
-                    % in{" "}
-                    <Link href={`/j/${journal.slug}`} className="text-soft underline underline-offset-4 hover:text-paper">
-                      {journal.name}
-                    </Link>,{" "}
-                    vol. {volumeOf(journal, decidedAt)}, no. {issue}
-                  </p>
-                ))}
-                {reportCount > 0 && (
-                  <p>
-                    %{" "}
-                    <a href="#referee" className="text-soft underline underline-offset-4 hover:text-paper">
-                      {reportCount === 1 ? "1 referee report" : `${reportCount} referee reports`}
-                    </a>
-                  </p>
-                )}
-              </div>
-            )}
-            {/* its abstract; a paper without one opens with its own first lines (cut from its source: lib/publications/excerpts.ts) */}
-            {abstract ? (
-              <div className="mt-8">
-                <p className="locus-eyebrow">abstract</p>
-                <TexPreview text={abstract} className="locus-copy mt-3 block leading-[1.55] [&_.katex]:text-[1em]" />
-              </div>
-            ) : (
-              p.excerpt && (
+              {sections.length > 0 && <nav aria-label="Contents">{contents}</nav>}
+              {mapped && (
                 <div className="mt-8">
-                  <p className="locus-eyebrow">it opens</p>
-                  {/* (an excerpt is cut by length: here it ends on a whole word) */}
-                  <TexPreview text={p.excerpt.replace(/\s+\S*…$/, "…")} className="locus-copy mt-3 block leading-[1.55] [&_.katex]:text-[1em]" />
+                  <p className="calm-small mb-4">each dot is something in the paper. press one to go to it.</p>
+                  <DotGlyph large glyph={glyph} color={fieldMark(p.field)} label={`The map of ${texToPlain(p.title)}: ${mapSays}`} onPick={pick} where={where} />
+                  <GlyphKey glyph={{ ...glyph, pages: null }} color={fieldMark(p.field)} className="mt-4" />
+                  <p role="status" className="calm-small mt-2 min-h-[1.5em]">{went && `went to ${went}.`}</p>
                 </div>
-              )
-            )}
-          </div>
-
-          {mapped && (
-            <div className="col-span-12 lg:col-span-5">
-              <DotFrame caption={marked ? "the map: press a mark" : "the map"}>
-                <DotGlyph large glyph={glyph} color={fieldMark(p.field)} label={`The map of ${texToPlain(p.title)}: ${mapSays}`} onPick={pick} where={where} />
-                {/* (no page count in the key: the line above the title says it, and it comes late, so it would grow the frame) */}
-                <GlyphKey glyph={{ ...glyph, pages: null }} color={fieldMark(p.field)} className="mt-4" />
-              </DotFrame>
-              <p role="status" className="locus-meta mt-3 min-h-[1.5em] text-muted">
-                {went && `% went to ${went}.`}
-              </p>
-            </div>
-          )}
+              )}
+            </>
+          ),
+        }]
+      : []),
+    { id: "cite", title: "cite this paper", note: null, body: <CiteBox paper={number !== null ? { ...p, number } : p} citedBy={links.citedByCount} /> },
+    {
+      id: "links",
+      title: "citations and family tree",
+      note: linked > 0 ? plural(linked, "link") : "none yet",
+      body: (
+        <>
+          <LinksHere paper={p} links={links} sample={sample} onBuild={openBuild} />
+          <Link href={`/p/${p.slug}/tree`} className="calm-act underline underline-offset-4">
+            see the whole tree
+          </Link>
+        </>
+      ),
+    },
+    { id: "versions", title: "versions", note: updated ? <>updated <When at={p.updatedAt} /></> : "the first", body: <PaperHistory paperId={p.id} updatedAt={p.updatedAt} color={fieldMark(p.field)} sample={versions} /> },
+    ...(showMap ? [{ id: "results", title: "how its results fit together", note: plural(results.length, "result"), body: <div className="overflow-x-auto"><ProofMap nodes={results} pages={resultPages} onPick={(i) => resultPages[i] && jump(resultPages[i])} /></div> }] : []),
+    ...(p.fragments.length > 0
+      ? [{
+          id: "cards",
+          title: "statements to share",
+          note: p.fragments.length,
+          body: (
+            <ul className="columns-1 gap-8 sm:columns-2">
+              {p.fragments.map((f, i) => (
+                <li key={i}>
+                  <Link href={`/p/${p.slug}/card/${i + 1}`} className="calm-act max-w-full underline decoration-rule-strong underline-offset-4">
+                    <span className="truncate leading-normal">{f.kind === "theorem" ? `${f.env.toLowerCase()}${f.title ? `: ${texToPlain(f.title)}` : ""}` : `equation ${i + 1}`}</span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          ),
+        }]
+      : []),
+    ...(p.featuredGraph ? [{ id: "figure", title: "its figure", note: null, body: figure }] : []),
+    { id: "referee", title: "referee reports", note: reportCount > 0 ? reportCount : "none yet", body: <RefereeReports paperId={p.id} paperAuthorId={p.authorId} me={me} onCount={setReportCount} /> },
+    {
+      id: "more",
+      title: "source, license and sharing",
+      note: null,
+      body: (
+        <div className="calm-sum flex flex-col items-start">
+          {licensed && <p>{licensed}</p>}
+          {number !== null && <p>no. {number} on locus</p>}
+          {words !== undefined && <p>{plural(words, "word")}</p>}
+          {inJournals.map(({ journal, issue, decidedAt }) => (
+            <p key={journal.id}>
+              in <Link href={`/j/${journal.slug}`} className="underline underline-offset-4">{journal.name}</Link>, vol. {volumeOf(journal, decidedAt)}, no. {issue}
+            </p>
+          ))}
+          <a href={`/p/${p.slug}/source`} className="calm-act underline underline-offset-4">its latex source</a>
+          <button type="button" className="calm-act underline underline-offset-4" onClick={() => void copyText(`${window.location.origin}/p/${p.slug}?replay`, "the replay's link")}>copy a link to the replay</button>
+          <button type="button" className="calm-act underline underline-offset-4" onClick={() => void copyText(`<iframe src="${window.location.origin}/embed/p/${p.slug}" width="560" height="250" style="border:0;max-width:100%" loading="lazy" title="${texToPlain(p.title).replace(/"/g, "&quot;")}"></iframe>`, "embed")}>copy an embed for another site</button>
         </div>
-
-        {/* the same actions as on Discover; the pdf, and (for the author) a way back into the editor */}
-        <div className="mt-8 flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-y border-rule py-1.5">
-          <PostActions
+      ),
+    },
+  ];
+  return (
+    <article data-page-key={`paper:${p.id}`} className="calm" style={{ "--field": color, "--tone": color } as CSSProperties}>
+      <CalmPaper
+        p={p}
+        me={me}
+        mine={mine}
+        avatar={avatar}
+        color={color}
+        abstract={abstract || p.excerpt.replace(/\s+\S*…$/, "…")}
+        facts={[...(words !== undefined ? [`${readingMinutes(words)} min read`] : [])]}
+        origin={
+          origin && (
+            <p className="calm-small mt-4">
+              imported from{" "}
+              <a href={`https://arxiv.org/abs/${origin.arxiv}`} target="_blank" rel="noopener noreferrer" className="text-soft underline underline-offset-4">
+                arXiv:{origin.arxiv}
+              </a>
+              , under{" "}
+              {origin.licenseUrl ? <a href={origin.licenseUrl} target="_blank" rel="noopener noreferrer license" className="text-soft underline underline-offset-4">{origin.license}</a> : origin.license}
+            </p>
+          )
+        }
+        actions={
+          <QuietActions
             endorse={endorse}
             signedIn={me !== null}
             isMine={mine}
             onVote={onVote}
-            discuss={{ count: comments, open: false, onToggle: toDiscussion }}
-            buildOn={{ count: links.ideasCount, open: building === "top", onToggle: () => setBuilding(building === "top" ? null : "top") }}
             cite={number !== null ? { ...p, number } : p}
+            discuss={{ count: comments, open: false, onToggle: toDiscussion }}
+            buildOn={{ count: links.ideasCount, open: building !== null, onToggle: openBuild }}
             later={{ kind: "paper", id: p.id }}
-            field={p.field}
-            citedBy={links.citedByCount}
-          />
-          <div className="flex items-center gap-2">
-            {mine && p.documentId && (
-              <Link href={`/documents/${p.documentId}`} className="locus-control" title="Open it in the editor">
-                {"\\edit"}
-              </Link>
+            link={`/p/${p.slug}`}
+            report={mine ? undefined : { kind: "publication", targetId: p.id }}
+            extra={(close) => (
+              <>
+                <button type="button" role="menuitem" className={MENU_ITEM} onClick={() => (close(), setReplaying(true))}>watch it being written</button>
+                <button type="button" role="menuitem" className={MENU_ITEM} onClick={() => (close(), present())}>present it as a talk</button>
+                <Link role="menuitem" href={`/p/${p.slug}/tree`} className={MENU_ITEM}>see its family tree</Link>
+              </>
             )}
-            <button type="button" onClick={() => copy("page", window.location.href.split(/[?#]/)[0])} className="locus-control" title="Copy a link to this paper">
-              {copied === "page" ? "copied ✓" : "\\share"}
-            </button>
-            <a href={`/p/${p.slug}/source`} className="locus-control" title="Its LaTeX">
-              .tex
-            </a>
-            <a href={download} className="locus-control locus-primary" title="Download the PDF">
-              ↓ .pdf
-            </a>
-          </div>
-        </div>
-        {building === "top" && (
-          <div id="build" className="max-w-2xl scroll-mt-24">
+          />
+        }
+        buildBox={building !== null && (
+          <div id="build" className="scroll-mt-24">
             <BuildOnBox paper={p} signedIn={me !== null} onPosted={onIdea} onClose={() => setBuilding(null)} />
           </div>
         )}
-
-        {/* other ways in: watch it being written, give it as a talk, its family, the lists it's on */}
-        <div className="mt-4 flex flex-wrap items-center gap-x-6 gap-y-1">
-          <span className="flex items-center gap-2">
-            <button type="button" onClick={() => setReplaying(true)} title="Watch this paper write itself" className="locus-control gap-3">
-              <span aria-hidden="true" className="text-[12px]">
-                ▶
-              </span>
-              {"\\replay"}
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                document.documentElement.requestFullscreen?.().catch(() => {}); // asked for here, while it's still your click
-                setPresenting(true);
-              }}
-              title="Give this paper as a talk: full screen, arrow keys, a clock and a laser"
-              className="locus-control"
-            >
-              {"\\present"}
-            </button>
-          </span>
-          <PaperExtras paper={p} />
-          <button type="button" className={QUIET} onClick={() => copy("replay", `${window.location.origin}/p/${p.slug}?replay`)}>
-            {copied === "replay" ? "copied ✓" : "copy the replay's link"}
-          </button>
-          <button
-            type="button"
-            title="Copy a snippet that shows this paper on another site"
-            className={QUIET}
-            onClick={() => copy("embed", `<iframe src="${window.location.origin}/embed/p/${p.slug}" width="560" height="250" style="border:0;max-width:100%" loading="lazy" title="${texToPlain(p.title).replace(/"/g, "&quot;")}"></iframe>`)}
-          >
-            {copied === "embed" ? "copied ✓" : "copy an embed"}
-          </button>
-        </div>
-        {FEATURES.seminars && <SeminarBar paper={{ id: p.id, slug: p.slug, title: texToPlain(p.title), pdfUrl: p.pdfUrl }} stops={stops} me={me} className="mt-4" />}
-        {/* the statements inside it, each with a card (a link and a picture) of its own */}
-        {p.fragments.length > 0 && (
-          <p className="locus-meta mt-2 flex flex-wrap items-center gap-x-5 gap-y-0 text-muted">
-            <span>{"\\cards"}</span>
-            {cards.map((f, i) => (
-              <Link key={i} href={`/p/${p.slug}/card/${i + 1}`} title="This statement by itself, with a link and a picture of its own" className={QUIET}>
-                {f.kind === "theorem" ? `${f.env.toLowerCase()}${f.title ? `: ${texToPlain(f.title).slice(0, 28)}` : ""}` : `equation ${i + 1}`}
-              </Link>
-            ))}
-            {p.fragments.length > CARDS && (
-              <button type="button" onClick={() => setAllCards(!allCards)} aria-expanded={allCards} className={QUIET}>
-                {allCards ? "fewer" : `and ${p.fragments.length - CARDS} more`}
-              </button>
-            )}
-          </p>
-        )}
-        {replaying && <PaperReplay slug={p.slug} title={texToPlain(p.title)} pdfUrl={p.pdfUrl} onClose={() => setReplaying(false)} />}
-        {presenting && <PaperPresent title={texToPlain(p.title)} pdfUrl={p.pdfUrl} stops={stops} onClose={() => setPresenting(false)} />}
-        <ReadingNow paperId={p.id} me={me} className="mt-3" />
-        {/* the proof map: its results, and which lean on which */}
-        {showMap && (
-          <details className="group/fold mt-4 border-y border-rule py-1">
-            <summary className="locus-meta flex min-h-10 cursor-pointer list-none flex-wrap items-center gap-x-3 gap-y-1 text-muted [&::-webkit-details-marker]:hidden">
-              <span aria-hidden="true" className="inline-block text-paper transition-transform group-open/fold:rotate-90 motion-reduce:transition-none">
-                ›
-              </span>
-              <span className="text-paper">{"\\proofmap"}</span>
-              <span>
-                % {results.length} {results.length === 1 ? "result" : "results"}, {uses} {uses === 1 ? "dependency" : "dependencies"}
-              </span>
-            </summary>
-            <div className="-mx-1.5 overflow-x-auto px-1.5 pb-3 pt-2">
-              <ProofMap nodes={results} pages={resultPages} onPick={(i) => resultPages[i] && jump(resultPages[i])} />
-            </div>
-          </details>
-        )}
-      </header>
-
-      {/* the paper itself, part of the page; its contents and ★ figure keep you company beside it */}
-      <div id="paper" className={`locus-wrap mt-8 grid scroll-mt-20 gap-x-10 gap-y-6 [--reader-top:var(--bar-h)] ${wide ? "" : "lg:grid-cols-[minmax(0,1fr)_250px]"}`}>
-        {/* Its contents come first for the keyboard and on a phone; on a wide screen they stand to the right. */}
-        <aside aria-label="Contents and figure" className={`flex flex-col gap-9 lg:sticky lg:top-20 lg:order-last lg:self-start ${wide ? "lg:hidden" : ""} ${sections.length === 0 ? "max-lg:hidden" : ""}`}>
-          {sections.length > 0 && (
-            <>
-              <nav aria-label="Contents" className="max-lg:hidden">
-                <p className="locus-eyebrow">contents</p>
-                {contents}
-              </nav>
-              {/* on a phone the map above already names the sections: the list folds away under one line */}
-              <details className="group/fold lg:hidden">
-                <summary className="locus-meta flex min-h-11 cursor-pointer list-none items-center gap-3 border-y border-rule text-paper group-open/fold:border-b-0 [&::-webkit-details-marker]:hidden">
-                  <span aria-hidden="true" className="inline-block transition-transform group-open/fold:rotate-90 motion-reduce:transition-none">
-                    ›
-                  </span>
-                  contents
-                  <span className="text-muted">
-                    % {sections.length} {sections.length === 1 ? "section" : "sections"}
-                  </span>
-                </summary>
-                <nav aria-label="Contents">{contents}</nav>
-              </details>
-            </>
-          )}
-          {p.featuredGraph && <div className="max-lg:hidden">{figure}</div>}
-        </aside>
-
-        <section aria-label="The paper" className="min-w-0">
-          <PaperPages url={p.pdfUrl} title={texToPlain(p.title)} download={download} sections={sections} wide={wide} onWide={setWide} onPages={setPages} onSectionPages={setPlaces} finds={resultNames} onFinds={setResultPages} margin={margin} cited={links.cited} />
-          <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-rule pt-4">
-            <span id="paper-end" className="locus-meta mr-2 text-muted">
-              % the end{pages !== null && `, ${pages} ${pages === 1 ? "page" : "pages"}`}
-            </span>
-            <button type="button" onClick={() => window.scrollTo({ top: 0, behavior: smooth() })} className="locus-control">
-              ↑ top
-            </button>
-            <button type="button" onClick={toDiscussion} className="locus-control">
-              {"\\discussion"} ↓
-            </button>
-            <span className="sm:ml-auto">
-              <ReadLater kind="paper" id={p.id} />
-            </span>
-          </div>
-          {/* what a reader does next */}
-          <div className="mt-6 flex flex-wrap items-center justify-between gap-x-8 gap-y-3 border-t border-rule pt-6">
-            <p className="locus-title">% {mine ? "what comes next?" : "what would you add?"}</p>
-            <button type="button" onClick={openBuild} aria-expanded={building === "end"} className="locus-control locus-primary">
-              {"\\buildon"}
-            </button>
-          </div>
-          {building === "end" && (
-            <div id="build" className="max-w-2xl scroll-mt-24">
-              <BuildOnBox paper={p} signedIn={me !== null} onPosted={onIdea} onClose={() => setBuilding(null)} />
-            </div>
-          )}
-          {!sample && <Related paperId={p.id} />}
-          {/* (on a phone its ★ figure follows the paper rather than standing in front of it) */}
-          {p.featuredGraph && <div className="mt-10 lg:hidden">{figure}</div>}
-        </section>
-      </div>
-
-      <CiteBox paper={number !== null ? { ...p, number } : p} citedBy={links.citedByCount} />
-
-      {/* what it cites, what cites it, what was built on it */}
-      <LinksHere paper={p} links={links} sample={sample} onBuild={openBuild} />
-
-      {/* every version it's had */}
-      <PaperHistory paperId={p.id} updatedAt={p.updatedAt} color={fieldMark(p.field)} sample={versions} className="locus-wrap pb-[72px] lg:pb-[136px]" />
-
-      <div className="locus-wrap">
-        {/* the referees' reports */}
-        <RefereeReports paperId={p.id} paperAuthorId={p.authorId} me={me} onCount={setReportCount} />
-
-        {/* the discussion, always open here */}
-        <section id="discussion" aria-labelledby="discussion-head" className="locus-hair scroll-mt-8 pt-10">
-          <div className="max-w-3xl">
-            <h2 id="discussion-head" className="locus-title locus-command mt-3">
-              {"\\discussion"}
-            </h2>
-            <p className="locus-meta mt-3 text-muted">% {comments === 0 ? "no comments yet" : comments === 1 ? "1 comment" : `${comments.toLocaleString()} comments`}</p>
-            <div className="mt-2">
-              <Discussion kind="paper" targetId={p.id} me={me} postAuthorId={p.authorId} onCount={onComments} />
-            </div>
-          </div>
-        </section>
-      </div>
-
-      {/* where to go from here */}
-      <Onward p={p} next={next} sample={sample} />
+        pages={<PaperPages url={p.pdfUrl} sections={sections} onPages={setPages} onSectionPages={setPlaces} finds={resultNames} onFinds={setResultPages} margin={margin} cited={links.cited} />}
+        folds={folds}
+        edit={mine && p.documentId ? `/documents/${p.documentId}` : undefined}
+        download={download}
+        onBuild={openBuild}
+        discussion={<Discussion kind="paper" targetId={p.id} me={me} postAuthorId={p.authorId} onCount={onComments} />}
+        comments={comments}
+        next={next}
+        sample={sample}
+        over={
+          <>
+            {replaying && <PaperReplay slug={p.slug} title={texToPlain(p.title)} pdfUrl={p.pdfUrl} onClose={() => setReplaying(false)} />}
+            {presenting && <PaperPresent title={texToPlain(p.title)} pdfUrl={p.pdfUrl} stops={stops} onClose={() => setPresenting(false)} />}
+            <ReadingNow paperId={p.id} me={me} className="calm-col" />
+            {FEATURES.seminars && <SeminarBar paper={{ id: p.id, slug: p.slug, title: texToPlain(p.title), pdfUrl: p.pdfUrl }} stops={stops} me={me} className="calm-col" />}
+          </>
+        }
+      />
     </article>
   );
 }
@@ -986,120 +610,4 @@ function toDiscussion() {
   const section = document.getElementById("discussion");
   section?.scrollIntoView({ behavior: smooth(), block: "start" });
   if (!window.matchMedia("(pointer: coarse)").matches) section?.querySelector<HTMLElement>("[data-comment-box]")?.focus({ preventScroll: true });
-}
-
-// The papers closest to this one by topic (app/api/related), three of them.
-function Related({ paperId }: { paperId: string }) {
-  const [papers, setPapers] = useState<Hit[]>([]);
-  useEffect(() => {
-    let cancelled = false;
-    fetch(`/api/related?paper=${paperId}`)
-      .then((r) => (r.ok ? r.json() : { papers: [] }))
-      .then((read: { papers: Hit[] }) => !cancelled && setPapers(read.papers))
-      .catch(() => {});
-    return () => {
-      cancelled = true;
-    };
-  }, [paperId]);
-  if (papers.length === 0) return null;
-  return (
-    <nav aria-label="Papers close to this one" className="mt-10">
-      <p className="locus-meta text-muted">% close to this one</p>
-      <ul className="mt-3 border-b border-rule">
-        {papers.map((x) => (
-          <li key={x.id} className="border-t border-rule">
-            <Link href={`/p/${x.slug}`} className="locus-link-row flex items-center gap-4 py-3.5">
-              <span aria-hidden="true" className="h-[7px] w-[7px] shrink-0 rounded-full" style={{ background: fieldMark(x.field) }} />
-              <span className="min-w-0">
-                <span className="block truncate text-[17px] font-bold tracking-[-0.02em] text-paper">
-                  <MathText inline text={x.title} />
-                </span>
-                <span className="locus-meta block truncate text-muted">
-                  {x.authorName}, <When at={x.at} />
-                </span>
-              </span>
-            </Link>
-          </li>
-        ))}
-      </ul>
-    </nav>
-  );
-}
-
-// The page's last word: the next paper to read, large, then a few more by the same author.
-// (What it's close to stands right under the paper: Related.)
-function Onward({ p, next, sample }: { p: PaperPage; next: PaperNext; sample: boolean }) {
-  if (!next.next && next.byAuthor.length === 0 && next.inField.length === 0) return <div className="pb-24" />;
-  // (a made-up paper has no page of its own to open)
-  const go = (href: string, className: string, children: ReactNode) =>
-    sample ? (
-      <div className={className}>{children}</div>
-    ) : (
-      <Link href={href} className={className}>
-        {children}
-      </Link>
-    );
-  // (own: the author's list. Its rows say their field, not a name: a paper keeps the name it was signed with.)
-  const lists: { label: string; all: string; href: string; papers: PublicationSummary[]; own: boolean }[] = [
-    { label: `more by ${p.authorName.toLowerCase()}`, all: "all of their papers", href: `/u/${p.authorId}`, papers: next.byAuthor, own: true },
-    ...(next.byAuthor.length ? [] : [{ label: `more in ${p.field.toLowerCase()}`, all: `all of ${p.field.toLowerCase()}`, href: `/f/${fieldSlug(p.field)}`, papers: next.inField, own: false }]),
-  ].filter((list) => list.papers.length > 0);
-  return (
-    <section aria-label="What to read next" className="locus-wrap locus-section">
-      <div className="locus-hair pt-10">
-        <h2 className="locus-eyebrow">next{sample && " (sample)"}</h2>
-        {next.next &&
-          go(
-            `/p/${next.next.slug}`,
-            "locus-link-row mt-5 flex min-w-0 items-end justify-between gap-6 text-paper",
-            <>
-              <span className="min-w-0">
-                <span className="locus-meta block" style={{ color: fieldColor(next.next.field) }}>
-                  {"\\paper"}
-                  <span aria-hidden="true" className="mx-2 inline-block h-[7px] w-[7px] rounded-full align-[0.08em]" style={{ background: fieldMark(next.next.field) }} />
-                  {next.next.field.toLowerCase()}, {next.next.authorName}, <When at={next.next.publishedAt} />
-                </span>
-                <span className="locus-head mt-3 block max-w-[18ch]">
-                  <MathText inline text={next.next.title || "Untitled"} />
-                </span>
-              </span>
-            </>,
-          )}
-        {lists.length > 0 && (
-          <div className={`mt-16 grid grid-cols-[minmax(0,1fr)] gap-x-6 gap-y-12 ${lists.length > 1 ? "md:grid-cols-2" : ""}`}>
-            {lists.map((list) => (
-              <nav key={list.label} aria-label={list.label} className="min-w-0">
-                <p className="locus-eyebrow">{list.label}</p>
-                <ul className="mt-4 border-b border-rule">
-                  {list.papers.map((x) => (
-                    <li key={x.id} className="border-t border-rule">
-                      {go(
-                        `/p/${x.slug}`,
-                        "locus-link-row flex items-baseline justify-between gap-4 py-3.5",
-                        <>
-                          <span className="min-w-0">
-                            <span className="block truncate text-[17px] font-bold tracking-[-0.02em] text-paper">
-                              <MathText inline text={x.title || "Untitled"} />
-                            </span>
-                            <span className="locus-meta block text-muted">
-                              {list.own ? x.field.toLowerCase() : x.authorName}, <When at={x.publishedAt} />
-                            </span>
-                          </span>
-                        </>,
-                      )}
-                    </li>
-                  ))}
-                </ul>
-                <p className="mt-2">
-                  <Link href={list.href} className="locus-link locus-meta">
-                    {list.all}
-                  </Link>
-                </p>
-              </nav>
-            ))}
-          </div>
-        )}
-      </div>
-    </section>
-  );
 }

@@ -38,7 +38,8 @@ const SECTIONS: LegalSection[] = [
     id: "type",
     title: "the typefaces.",
     items: [
-      ["\\fira", <>Fira Sans, for the site&apos;s words. SIL Open Font License.</>],
+      ["\\haas", <>Alte Haas Grotesk, by Yann Le Coroller, for the site&apos;s words. Freeware.</>],
+      ["\\fira", <>Fira Sans, on cover pages and in papers set in it. SIL Open Font License.</>],
       ["\\plex", <>IBM Plex Mono, for its commands. SIL Open Font License.</>],
       ["\\cmu", <>Computer Modern Unicode, for its name. SIL Open Font License.</>],
       ["\\covers", <>Cormorant Garamond, Playfair Display and League Gothic, on cover pages. SIL Open Font License.</>],
