@@ -167,7 +167,7 @@ function Content() {
     return (
       <section className="locus-wrap py-20 lg:py-28">
         <h1 className="locus-head">no journal here.</h1>
-        <Link href="/journals" className="locus-link mt-6 text-paper">
+        <Link href="/journals" className="locus-link mt-6 text-paper font-mono">
           {"\\journals"}
         </Link>
       </section>

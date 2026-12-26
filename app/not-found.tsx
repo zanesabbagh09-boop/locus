@@ -6,9 +6,9 @@ export default function NotFound() {
   return (
     <>
       <SiteHeader />
-      <main className="min-h-dvh flex-1 bg-ink text-paper">
+      <main className="calm-page min-h-dvh flex-1 bg-ink text-paper">
         <section className="locus-wrap pb-[72px] pt-8 lg:pb-[136px] lg:pt-12">
-          <h1 className="locus-head mt-4">nothing here.</h1>
+          <h1 className="locus-head">nothing here.</h1>
           <p className="locus-meta mt-4 text-soft">! LaTeX Error: File not found.</p>
           <div className="mt-10 max-w-[60ch] border-t border-rule pt-8 text-[19px] leading-[1.6] text-soft">
             <p>
@@ -23,10 +23,10 @@ export default function NotFound() {
             </p>
           </div>
           <div className="locus-meta mt-10 flex flex-wrap gap-x-8 gap-y-3">
-            <Link href="/" className="locus-link text-paper">
+            <Link href="/" className="locus-link text-paper font-mono">
               {"\\discover"}
             </Link>
-            <Link href="/library" className="locus-link text-muted hover:text-paper">
+            <Link href="/library" className="locus-link text-muted hover:text-paper font-mono">
               {"\\library"}
             </Link>
           </div>

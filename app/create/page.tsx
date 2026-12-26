@@ -43,7 +43,7 @@ export default function CreatePage() {
   return (
     <>
       <SiteHeader active="write" />
-      <main className="flex-1 bg-ink text-paper">
+      <main className="calm-page flex-1 bg-ink text-paper">
         <section className="locus-wrap py-20 lg:py-28">
           <Waiting>% opening a fresh page…</Waiting>
         </section>

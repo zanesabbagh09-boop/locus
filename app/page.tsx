@@ -577,7 +577,7 @@ export default function Home() {
         <div className="flex flex-wrap items-center justify-between gap-x-8 gap-y-2 border-b border-rule py-10">
           <p role="status" className="locus-meta text-soft">% {nothing}</p>
           {failed ? (
-            <button type="button" onClick={() => window.location.reload()} className="locus-link locus-meta">
+            <button type="button" onClick={() => window.location.reload()} className="locus-link locus-meta font-mono">
               {"\\retry"}
             </button>
           ) : (

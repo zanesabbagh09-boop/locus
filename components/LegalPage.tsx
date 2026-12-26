@@ -3,7 +3,7 @@ import Link from "next/link";
 import SiteHeader from "@/components/SiteHeader";
 
 // The house style for the site's rules (privacy, terms, copyright, licenses): a title, what it comes to "in short" (four
-// to six plain sentences, in a box; the full text under it is what counts), a \tableofcontents, then numbered sections, each a LaTeX description list: the term in the left column, plain words beside it, a rule between.
+// to six plain sentences, the full text under it is what counts), a \tableofcontents, then numbered sections, each a LaTeX description list: the term in the left column, plain words beside it, a rule between.
 export type LegalItem = [term: string, body: ReactNode];
 export type LegalSection = { id: string; title: string; lead?: ReactNode; items?: LegalItem[] };
 
@@ -27,12 +27,12 @@ export default function LegalPage({ title, short, updated, sections }: { title: 
   return (
     <>
     <SiteHeader />
-    <main className="flex-1 bg-ink text-paper">
-      <header className="locus-wrap max-w-[960px]! pb-10 pt-8 lg:pt-12">
-        <h1 className="locus-head mt-4">{title}</h1>
+    <main className="calm-page flex-1 bg-ink text-paper">
+      <header className="locus-wrap pb-10 pt-8 lg:pt-12">
+        <h1 className="locus-head">{title}</h1>
         <p className="locus-meta mt-4 text-muted">% last updated {updated}</p>
-        <section aria-labelledby="in-short" className="mt-8 border border-rule-strong px-5 py-6 sm:px-8 sm:py-7">
-          <h2 id="in-short" className="locus-meta text-muted">
+        <section aria-labelledby="in-short" className="mt-8">
+          <h2 id="in-short" className="calm-h2">
             in short
           </h2>
           <ul className="mt-4 grid gap-y-3.5">
@@ -46,9 +46,9 @@ export default function LegalPage({ title, short, updated, sections }: { title: 
         </section>
       </header>
 
-      <div className="locus-wrap max-w-[960px]! pb-[72px] lg:pb-[136px]">
+      <div className="locus-wrap pb-[72px] lg:pb-[136px]">
         <nav aria-label="Contents" className="pb-10 pt-4">
-          <p className="locus-eyebrow mb-4">
+          <p className="calm-small mb-4 font-mono">
             <span className="normal-case tracking-normal">\tableofcontents</span>
           </p>
           <ol className="grid gap-1.5">
@@ -76,7 +76,7 @@ export default function LegalPage({ title, short, updated, sections }: { title: 
               <dl className="mt-8 border-t border-rule [&>div:last-child]:border-b-0 [&>div:last-child]:pb-0">
                 {s.items.map(([term, body]) => (
                   <div key={term} className="grid gap-x-8 gap-y-1.5 border-b border-rule py-5 md:grid-cols-[11rem_minmax(0,1fr)]">
-                    <dt className="locus-meta pt-1 text-paper">{term}</dt>
+                    <dt className={`locus-meta pt-1 text-paper ${term.startsWith("\\") ? "font-mono" : ""}`}>{term}</dt>
                     <dd className="max-w-[65ch] text-[16px] leading-[1.6] text-soft">{body}</dd>
                   </div>
                 ))}
