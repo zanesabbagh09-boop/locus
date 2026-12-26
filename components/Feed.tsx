@@ -45,7 +45,7 @@ type Common = {
   thread: ReactNode; // the open discussion, if it's open
 };
 export type PaperPost = Common & { kind: "paper"; p: PublicationSummary };
-export type IdeaPost = Common & { kind: "idea"; idea: Idea; parent: PublicationSummary | null; problem?: { no: number; status: ProblemStatus } | null }; // problem: it hangs on \problems
+export type IdeaPost = Common & { kind: "idea"; idea: Idea; parent: PublicationSummary | null; from?: { id: string; body: string | null } | null; editing?: ReactNode; problem?: { no: number; status: ProblemStatus } | null }; // from: the idea it builds on (body: null when it isn't in the feed); editing: the box its words are being changed in; problem: it hangs on \problems
 export type FeedPost = PaperPost | IdeaPost;
 
 // (a paper's row also says which paper, for its author's dashboard: "shown", lib/track/useImpressions.ts)
@@ -61,6 +61,7 @@ function Meta({ n, post, kind }: { n: number; post: FeedPost; kind: string }) {
         [{n}] {"\\" + kind}
         <span aria-hidden="true" className="mx-2 inline-block h-[7px] w-[7px] rounded-full align-[0.08em]" style={{ background: fieldMark(post.field) }} />
         {post.field.toLowerCase()}, <span className="whitespace-nowrap">{post.date}</span>
+        {post.kind === "idea" && post.idea.editedAt && ", edited"}
       </p>
       {post.menu && <div className="-mr-3 -mt-2.5 shrink-0 sm:-mr-2 sm:-mt-2">{post.menu}</div>}
     </div>
@@ -188,11 +189,12 @@ function Reply({ post, elsewhere }: { post: IdeaPost; elsewhere: boolean }) {
           <Link href={`/u/${post.authorId}`} className="text-soft underline-offset-4 hover:underline">
             {post.author}
           </Link>,{" "}
-         {post.date}
+          {post.date}
+          {post.idea.editedAt && ", edited"}
         </p>
         {post.menu && !elsewhere && <div className="-mr-3 -mt-3 shrink-0 sm:-mr-2 sm:-mt-1.5">{post.menu}</div>}
       </div>
-      <MathText text={post.idea.body} className="mt-1.5 max-w-[60ch] text-[16px] leading-[1.45] text-paper [overflow-wrap:anywhere]" />
+      {(!elsewhere && post.editing) || <MathText text={post.idea.body} className="mt-1.5 max-w-[60ch] text-[16px] leading-[1.45] text-paper [overflow-wrap:anywhere]" />}
       {elsewhere ? (
         <a href={`#post-${post.id}`} className="locus-link locus-meta mb-3 mt-2 text-soft hover:text-paper">
           open it
@@ -215,7 +217,7 @@ function IdeaEntry({ n, post, badge, ...hot }: { n: number; post: IdeaPost; badg
       <div className="locus-grid">
         <div className="col-span-12 lg:col-span-9">
           <Meta n={n} post={post} kind={question ? "question" : "idea"} />
-          <MathText text={post.idea.body} className="mt-3 max-w-[34ch] text-[clamp(20px,1rem+0.8vw,27px)] font-medium leading-[1.18] tracking-[-0.02em] text-paper locus-idea [overflow-wrap:anywhere]" />
+          {post.editing || <MathText text={post.idea.body} className="mt-3 max-w-[34ch] text-[clamp(20px,1rem+0.8vw,27px)] font-medium leading-[1.18] tracking-[-0.02em] text-paper locus-idea [overflow-wrap:anywhere]" />}
           <Badge badge={badge} />
           <Author post={post} />
           {post.problem && (
@@ -233,6 +235,18 @@ function IdeaEntry({ n, post, badge, ...hot }: { n: number; post: IdeaPost; badg
                   <MathText inline text={post.parent.title} />
                 </span>
               </Link>
+            </p>
+          )}
+          {post.from && (
+            <p className="mt-2 min-w-0">
+              <a href={`/#post-${post.from.id}`} className="locus-link locus-meta max-w-full text-soft hover:text-paper">
+                <span className="shrink-0">builds on{post.from.body === null && " an idea"}</span>
+                {post.from.body !== null && (
+                  <span className="truncate font-sans text-[15px] font-bold tracking-[-0.02em] text-paper">
+                    <MathText inline text={post.from.body} />
+                  </span>
+                )}
+              </a>
             </p>
           )}
           <div className="-ml-2.5 mt-3">{post.bar}</div>

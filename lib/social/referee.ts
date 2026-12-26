@@ -85,6 +85,21 @@ export async function fileReport(paperId: string, verdict: Verdict, summary: str
   sendPulse("report", paperId);
   return toReport(data as Row);
 }
+// The referee changes their report: until the author has answered it (after that, what was answered stays).
+export async function changeReport(id: string, verdict: Verdict, summary: string, concerns: string): Promise<RefereeReport> {
+  const text = summary.trim();
+  if (text.length < REPORT_LIMITS.summaryMin) throw new Error("Say what the paper claims, in a sentence or two at least.");
+  const { data, error } = await createClient()
+    .from("referee_reports")
+    .update({ verdict, summary: text.slice(0, REPORT_LIMITS.summary), concerns: concerns.trim().slice(0, REPORT_LIMITS.concerns) })
+    .eq("id", id)
+    .is("reply", null)
+    .select(COLUMNS)
+    .maybeSingle();
+  if (error) throw error;
+  if (!data) throw new Error("The author has answered this report, so it stays as it is.");
+  return toReport(data as Row);
+}
 // The author's reply under a report (the database lets an author change nothing else).
 export async function replyToReport(id: string, reply: string): Promise<RefereeReport> {
   const { data, error } = await createClient().from("referee_reports").update({ reply: reply.trim().slice(0, REPORT_LIMITS.reply) }).eq("id", id).select(COLUMNS).single();

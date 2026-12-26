@@ -1,6 +1,6 @@
 // Notifications: what happened to your work. Comments on your posts, replies to your comments, upvotes
 // (counted, never named: votes on locus are anonymous), ideas built on your papers, new followers, referee reports
-// on your papers and papers citing yours. Which kinds show is yours to choose (\settings → \notifications), and
+// on your papers, notes in their margins, authors' answers to your reports, and papers citing yours. Which kinds show is yours to choose (\settings → \notifications), and
 // people you've muted or blocked never show.
 // Worked out from the activity itself, so there's no notifications table to keep in step. When you last
 // looked is kept on your account (auth user metadata), so it follows you from device to device.
@@ -11,6 +11,7 @@ import { loadMuted } from "@/lib/settings/people";
 import { profilesFor } from "@/lib/profile/avatar";
 import { texToPlain } from "@/lib/tex/plain";
 import { noFunction } from "@/lib/supabase/missing";
+import { splitIdea } from "@/lib/ideas";
 
 export type PostRef = { kind: "paper" | "idea"; id: string; title: string; href: string };
 export type Person = { id: string; name: string; avatarUrl: string | null };
@@ -21,6 +22,8 @@ export type Note =
   | { kind: "buildon"; key: string; at: number; who: Person; paper: PostRef; text: string; href: string }
   | { kind: "follow"; key: string; at: number; who: Person }
   | { kind: "referee"; key: string; at: number; who: Person; paper: PostRef; verdict: string }
+  | { kind: "margin"; key: string; at: number; who: Person; paper: PostRef; text: string }
+  | { kind: "answer"; key: string; at: number; who: Person; paper: PostRef; text: string }
   | { kind: "cite"; key: string; at: number; who: Person; paper: PostRef; by: PostRef };
 
 // Before names are looked up (and, for replies, before the post they're under is).
@@ -30,6 +33,7 @@ type Raw =
   | { kind: "buildon"; key: string; at: number; whoId: string; whoName: string; paper: PostRef; text: string; href: string }
   | { kind: "follow"; key: string; at: number; whoId: string }
   | { kind: "referee"; key: string; at: number; whoId: string; whoName: string; paper: PostRef; verdict: string }
+  | { kind: "margin" | "answer"; key: string; at: number; whoId: string; whoName: string; paper: PostRef; text: string }
   | { kind: "cite"; key: string; at: number; whoId: string; whoName: string; paper: PostRef; by: PostRef };
 
 const SEEN = "notifications_seen_at";
@@ -39,7 +43,7 @@ const shorten = (text: string, max: number) => {
   return plain.length > max ? `${plain.slice(0, max - 1).trimEnd()}…` : plain;
 };
 const paperRef = (p: { id: string; slug: string; title: string }): PostRef => ({ kind: "paper", id: p.id, title: shorten(p.title, 90) || "Untitled", href: `/p/${p.slug}` });
-const ideaRef = (i: { id: string; body: string }): PostRef => ({ kind: "idea", id: i.id, title: shorten(i.body, 70) || "an idea", href: `/#post-${i.id}` });
+const ideaRef = (i: { id: string; body: string }): PostRef => ({ kind: "idea", id: i.id, title: shorten(splitIdea(i.body).text, 70) || "an idea", href: `/#post-${i.id}` });
 
 // When you last opened your notifications, and who you are. The first time ever the clock starts now
 // (so you don't open to a wall of old news), and that's saved.
@@ -77,7 +81,7 @@ export async function loadNotifications(
   // 1) What's yours: papers, ideas, comments.
   const [papers, ideas, mine] = await Promise.all([
     supabase.from("publications").select("id, slug, title, published_at").eq("author_id", me).limit(500),
-    supabase.from("ideas").select("id, body").eq("author_id", me).limit(500),
+    supabase.from("ideas").select("id, body").eq("author_id", me).order("created_at", { ascending: false }).limit(500),
     supabase.from("comments").select("id").eq("author_id", me).order("created_at", { ascending: false }).limit(500),
   ]);
   const posts = new Map<string, PostRef>();
@@ -85,6 +89,7 @@ export async function loadNotifications(
   for (const i of ideas.data ?? []) posts.set(i.id, ideaRef(i));
   const postIds = [...posts.keys()];
   const paperIds = (papers.data ?? []).map((p) => p.id);
+  const ideaIds = (ideas.data ?? []).map((i) => i.id as string);
   const commentIds = (mine.data ?? []).map((c) => c.id);
 
   // 2) What others did with it.
@@ -112,6 +117,24 @@ export async function loadNotifications(
     if (after) q = q.gt("created_at", after);
     return q.order("created_at", { ascending: false }).limit(100);
   };
+  // …and on your ideas: those name the idea in their own text (lib/ideas: splitIdea). Your newest sixty, one pattern each.
+  const onIdeas = () => {
+    const names = ideaIds.slice(0, 60).map((id) => `body.like."*buildson{${id}}*"`);
+    let q = supabase.from("ideas").select("id, author_id, author_name, body, created_at").or(names.join(",")).neq("author_id", me);
+    if (after) q = q.gt("created_at", after);
+    return q.order("created_at", { ascending: false }).limit(100);
+  };
+  // Notes in your papers' margins (they come with your comments), and authors' answers to your reports (with your replies).
+  const inMargins = () => {
+    let q = supabase.from("margin_notes").select("id, publication_id, author_id, author_name, body, created_at").in("publication_id", paperIds).neq("author_id", me);
+    if (after) q = q.gt("created_at", after);
+    return q.order("created_at", { ascending: false }).limit(100);
+  };
+  const answers = () => {
+    let q = supabase.from("referee_reports").select("id, publication_id, reply, replied_at").eq("referee_id", me).not("reply", "is", null).not("replied_at", "is", null);
+    if (after) q = q.gt("replied_at", after);
+    return q.order("replied_at", { ascending: false }).limit(50);
+  };
   const followers = () => {
     let q = supabase.from("follows").select("follower_id, created_at").eq("followee_id", me);
     if (after) q = q.gt("created_at", after);
@@ -131,7 +154,7 @@ export async function loadNotifications(
     return q.order("published_at", { ascending: false }).limit(100);
   };
   const quiet = <T,>(p: PromiseLike<T>) => Promise.resolve(p).catch(() => null); // (a table not made yet: nothing of that kind)
-  const [onPosts, replies, votes, builds, follows, refs, cited] = await Promise.all([
+  const [onPosts, replies, votes, builds, follows, refs, cited, threads, margins, answered] = await Promise.all([
     postIds.length && want("comments") ? commentsOnPosts() : null,
     commentIds.length && want("replies") ? repliesToMe() : null,
     postIds.length && want("upvotes") ? upvotes() : null,
@@ -139,6 +162,9 @@ export async function loadNotifications(
     want("follows") ? followers() : null,
     paperIds.length && want("referee") ? quiet(reports()) : null,
     mySlugs.length && want("cites") ? quiet(citing()) : null,
+    ideaIds.length && want("buildon") ? quiet(onIdeas()) : null,
+    paperIds.length && want("comments") ? quiet(inMargins()) : null,
+    want("replies") ? quiet(answers()) : null,
   ]);
   const gone = (id: string | null | undefined) => !!id && !!hidden?.has(id);
 
@@ -171,7 +197,22 @@ export async function loadNotifications(
   for (const i of builds?.data ?? []) {
     if (gone(i.author_id)) continue;
     const paper = posts.get(i.builds_on);
-    if (paper) raw.push({ kind: "buildon", key: `b:${i.id}`, at: Date.parse(i.created_at), whoId: i.author_id, whoName: i.author_name, paper, text: shorten(i.body, 140), href: `/#post-${i.id}` });
+    if (paper) raw.push({ kind: "buildon", key: `b:${i.id}`, at: Date.parse(i.created_at), whoId: i.author_id, whoName: i.author_name, paper, text: shorten(splitIdea(i.body).text, 140), href: `/#post-${i.id}` });
+  }
+  for (const i of threads?.data ?? []) {
+    const { text, on } = splitIdea(i.body);
+    const idea = on && !gone(i.author_id) ? posts.get(on) : undefined;
+    if (idea) raw.push({ kind: "buildon", key: `b:${i.id}`, at: Date.parse(i.created_at), whoId: i.author_id, whoName: i.author_name, paper: idea, text: shorten(text, 140), href: `/#post-${i.id}` });
+  }
+  for (const m of margins?.data ?? []) {
+    const paper = posts.get(m.publication_id);
+    if (paper && !gone(m.author_id)) raw.push({ kind: "margin", key: `m:${m.id}`, at: Date.parse(m.created_at), whoId: m.author_id, whoName: m.author_name, paper, text: shorten(m.body, 140) });
+  }
+  // (the paper is somebody else's: looked up here, and its author is who answered)
+  const refereed = answered?.data?.length ? await quiet(supabase.from("publications").select("id, slug, title, author_id, author_name").in("id", answered.data.map((a) => a.publication_id))) : null;
+  for (const a of answered?.data ?? []) {
+    const p = refereed?.data?.find((x) => x.id === a.publication_id);
+    if (p && !gone(p.author_id)) raw.push({ kind: "answer", key: `a:${a.id}`, at: Date.parse(a.replied_at), whoId: p.author_id, whoName: p.author_name, paper: paperRef(p), text: shorten(a.reply, 140) });
   }
   for (const f of follows?.data ?? []) if (!gone(f.follower_id)) raw.push({ kind: "follow", key: `f:${f.follower_id}`, at: Date.parse(f.created_at), whoId: f.follower_id });
   for (const r of (refs?.data ?? []) as { id: string; publication_id: string; referee_id: string; referee_name: string; verdict: string; created_at: string }[]) {
@@ -217,6 +258,9 @@ export async function loadNotifications(
         return [{ kind: "follow", key: r.key, at: r.at, who: person(r.whoId) }];
       case "referee":
         return [{ kind: "referee", key: r.key, at: r.at, who: person(r.whoId, r.whoName), paper: r.paper, verdict: r.verdict }];
+      case "margin":
+      case "answer":
+        return [{ kind: r.kind, key: r.key, at: r.at, who: person(r.whoId, r.whoName), paper: r.paper, text: r.text }];
       case "cite":
         return [{ kind: "cite", key: r.key, at: r.at, who: person(r.whoId, r.whoName), paper: r.paper, by: r.by }];
     }

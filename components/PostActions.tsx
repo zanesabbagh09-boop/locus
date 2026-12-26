@@ -29,6 +29,7 @@ export const Icon = {
   cite: () => line(<><path d="M4.2 2.4h6.4l3.2 3.2v10H4.2Z" /><path d="M10.6 2.4v3.2h3.2M6.6 9h4.8M6.6 12h3" /></>), // a page with a folded corner and lines: a reference (quotation marks read as "55" in the mono face)
   readLater: ({ on }: { on?: boolean } = {}) => line(<path fill={solid(on)} d="M4.6 2.6h8.8a.6.6 0 0 1 .6.6v12.2L9 12.2l-5 3.2V3.2a.6.6 0 0 1 .6-.6Z" />), // a bookmark
   buildOn: () => line(<><circle cx="4.8" cy="3.8" r="1.6" /><circle cx="13.2" cy="3.8" r="1.6" /><circle cx="9" cy="14.2" r="1.6" /><path d="M4.8 5.4v1.2c0 1.7 1.1 2.8 2.8 2.8h2.8c1.7 0 2.8-1.1 2.8-2.8V5.4M9 9.4v3.2" /></>), // a fork: two branches joining
+  edit: () => svg(<path d="M4 20l1-4.5L16.5 4 20 7.5 8.5 19zM14 6.5l3.5 3.5" />), // a pencil
   trash: () => svg(<path d="M4 7h16M9 7V4.5h6V7M6.5 7l1 12.5h9l1-12.5M10 11v5M14 11v5" />),
   close: () => svg(<path d="M6 6l12 12M18 6L6 18" />),
   flag: () => svg(<><path fill="currentColor" d="M12 4l9 16H3z" /><path stroke="var(--color-ink)" d="M12 10v4M12 17v.3" /></>), // warning triangle, filled, with its ! cut out

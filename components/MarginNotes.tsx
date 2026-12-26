@@ -4,6 +4,7 @@ import { useEffect, useRef, useState, type MouseEvent, type PointerEvent } from 
 import Link from "next/link";
 import CrestMark from "@/components/Crest";
 import MathText from "@/components/MathText";
+import ReportLink from "@/components/ReportLink";
 import { MARGIN_MAX, type MarginNote } from "@/lib/social/margin";
 import Rose from "@/components/Rose";
 import NameFirst from "@/components/NameFirst";
@@ -149,6 +150,11 @@ export default function PageMargin({ page, notes, actions }: { page: number; not
               </Link>,{" "}
               {shortDate(reading.createdAt)}
             </span>
+            {actions.me && actions.me !== reading.authorId && (
+              <span className="[--color-muted:#5b6b70] [--color-paper:#073642] [--color-rule:#c9c9c9]">
+                <ReportLink small kind="margin note" targetId={reading.id} paperId={reading.paperId} />
+              </span>
+            )}
             {actions.canErase(reading) && (
               <button type="button" onClick={() => erase(reading.id)} disabled={busy} className="ml-auto text-[#5b6b70] underline-offset-2 transition-colors hover:text-error hover:underline">
                 erase

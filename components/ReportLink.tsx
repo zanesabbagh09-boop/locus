@@ -8,8 +8,8 @@ import { say } from "@/lib/say";
 import { limitMessage } from "@/lib/rateLimit";
 import Rose from "@/components/Rose";
 
-// Report a paper or idea: a 🚩 square, then an optional reason and Send / Cancel squares.
-export default function ReportLink({ kind, targetId, small }: { kind: ReportKind; targetId: string; small?: boolean }) {
+// Report a comment, a margin note or a referee report (`paperId`: the paper those two are on): a 🚩 square, then an optional reason and Send / Cancel squares.
+export default function ReportLink({ kind, targetId, paperId, small }: { kind: ReportKind; targetId: string; paperId?: string; small?: boolean }) {
   const [signedIn, setSignedIn] = useState<boolean | null>(null);
   const [step, setStep] = useState<"idle" | "asking" | "sending" | "sent">("idle");
   const [reason, setReason] = useState("");
@@ -59,7 +59,7 @@ export default function ReportLink({ kind, targetId, small }: { kind: ReportKind
           setStep("sending");
           setFailed(false);
           try {
-            await reportItem(kind, targetId, reason);
+            await reportItem(kind, targetId, reason, paperId);
             setStep("sent");
             say("reported. thank you");
           } catch (e) {

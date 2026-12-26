@@ -30,6 +30,10 @@ function lineOf(n: Note): { text: string; href: string } {
       return { text: `${n.who.name} followed you`, href: at(`/u/${n.who.id}`) };
     case "referee":
       return { text: `${n.who.name} refereed "${n.paper.title}"`, href: at(`${n.paper.href}#referee`) };
+    case "margin":
+      return { text: `${n.who.name} wrote in the margin of "${n.paper.title}": ${n.text}`, href: at(n.paper.href) };
+    case "answer":
+      return { text: `${n.who.name} answered your report on "${n.paper.title}": ${n.text}`, href: at(`${n.paper.href}#referee`) };
     case "cite":
       return { text: `${n.who.name} cited "${n.paper.title}" in "${n.by.title}"`, href: at(n.by.href) };
   }

@@ -55,6 +55,11 @@ A copy of the site on this machine against a made-up database (`qa/world/`), wit
 - **C17 to C20. Phones**: \present has its way out. The editor keeps its height for writing (one tool button, and with the keyboard up or on its side the rest steps aside). A paper opens on its text edge to edge, and zooms to 400%. \menu closes on a tap outside; tooltips don't stick.
 - **C23, C26. Loading**: the TeX engine waits until the editor is up, and your words show while it comes. On a phone or a slow line it isn't fetched until you change something or press \compile.
 - **C24. Offline** says "you're offline", keeps what you typed, and doesn't take you for signed out.
+- **B13. Ideas build on ideas.** The same button as on a paper. It works today: the link is a last line in the idea's own text, taken off before anyone sees it.
+- **C14. Margin notes and referee reports can be reported.** Until you run SQL number 9 it reaches you as a report on the paper, with the note named in the reason.
+- **C15. Notices** when somebody writes in your margins, and when an author answers your report. No SQL needed.
+- **C16. Editing.** A referee can change their report until the author has answered. Comments and ideas get an edit button **once you run `20261226000200_editing_and_threads.sql`** (number 9, needs number 3); until then it stays hidden.
+- **C27. Your draft's id can't be used against you**: the site only looks at your own papers now. The same SQL stops the fake row itself.
 
 ## decisions for me
 

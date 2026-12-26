@@ -7,9 +7,10 @@ import MathText from "@/components/MathText";
 import { BUTTON, ERROR, HINT, PRIMARY, SMALL } from "@/components/panelUi";
 import NameFirst from "@/components/NameFirst";
 import { NeedsName } from "@/lib/profile/name";
-import { fileReport, listReports, replyToReport, withdrawReport, REPORT_LIMITS, VERDICTS, type RefereeReport, type Verdict } from "@/lib/social/referee";
+import { changeReport, fileReport, listReports, replyToReport, withdrawReport, REPORT_LIMITS, VERDICTS, type RefereeReport, type Verdict } from "@/lib/social/referee";
 import { hueVar } from "@/lib/locus/dayColor";
 import Rose from "@/components/Rose";
+import ReportLink from "@/components/ReportLink";
 import InfoTip from "@/components/InfoTip";
 import { fullDate } from "@/lib/date";
 import { whatWentWrong } from "@/lib/wrong";
@@ -28,7 +29,7 @@ function Stamp({ verdict }: { verdict: Verdict }) {
   );
 }
 
-function Report({ report, n, me, paperAuthorId, onChange, onGone }: { report: RefereeReport; n: number; me: string | null; paperAuthorId: string; onChange: (r: RefereeReport) => void; onGone: (id: string) => void }) {
+function Report({ report, n, me, paperAuthorId, onEdit, onChange, onGone }: { report: RefereeReport; n: number; me: string | null; paperAuthorId: string; onEdit: () => void; onChange: (r: RefereeReport) => void; onGone: (id: string) => void }) {
   const [replying, setReplying] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -53,7 +54,7 @@ function Report({ report, n, me, paperAuthorId, onChange, onGone }: { report: Re
           <Link href={`/u/${report.refereeId}`} className="text-paper underline-offset-4 hover:underline">
             {report.refereeName}
           </Link>
-         <span className="font-mono text-[12px] text-muted">, {fullDate(report.createdAt)}</span>
+          <span className="font-mono text-[12px] text-muted">{fullDate(report.createdAt)}</span>
         </p>
       </header>
       <p className="mt-4 font-mono text-[12px] text-muted">% what the paper claims</p>
@@ -94,11 +95,17 @@ function Report({ report, n, me, paperAuthorId, onChange, onGone }: { report: Re
           </div>
         </div>
       )}
-      {(me === paperAuthorId || me === report.refereeId) && replying === null && (
+      {me && replying === null && (
         <p className="mt-4 flex flex-wrap items-center gap-4 border-t border-rule pt-3">
           {me === paperAuthorId && (
             <button type="button" onClick={() => setReplying(report.reply ?? "")} className={BUTTON}>
               {report.reply ? "change your reply" : "reply to this referee"}
+            </button>
+          )}
+          {me !== report.refereeId && <ReportLink small kind="referee report" targetId={report.id} paperId={report.paperId} />}
+          {me === report.refereeId && !report.reply && (
+            <button type="button" disabled={busy} className={BUTTON} onClick={onEdit}>
+              change your report
             </button>
           )}
           {me === report.refereeId && (
@@ -116,6 +123,7 @@ function Report({ report, n, me, paperAuthorId, onChange, onGone }: { report: Re
 export default function RefereeReports({ paperId, paperAuthorId, me, onCount }: { paperId: string; paperAuthorId: string; me: string | null; onCount?: (n: number) => void }) {
   const [reports, setReports] = useState<RefereeReport[] | null>(null); // null: not set up, or still loading
   const [writing, setWriting] = useState(false);
+  const [changing, setChanging] = useState<RefereeReport | null>(null); // the form holds the report they already filed
   const [verdict, setVerdict] = useState<Verdict>("minor");
   const [summary, setSummary] = useState("");
   const [concerns, setConcerns] = useState("");
@@ -146,10 +154,11 @@ export default function RefereeReports({ paperId, paperAuthorId, me, onCount }: 
     setBusy(true);
     setError(null);
     try {
-      const report = await fileReport(paperId, verdict, summary, concerns);
-      setReports([...reports, report]);
-      onCount?.(reports.length + 1);
+      const report = await (changing ? changeReport(changing.id, verdict, summary, concerns) : fileReport(paperId, verdict, summary, concerns));
+      setReports(changing ? reports.map((r) => (r.id === report.id ? report : r)) : [...reports, report]);
+      onCount?.(reports.length + (changing ? 0 : 1));
       setWriting(false);
+      setChanging(null);
       setSummary("");
       setConcerns("");
     } catch (e) {
@@ -184,12 +193,12 @@ export default function RefereeReports({ paperId, paperAuthorId, me, onCount }: 
         )}
       </div>
       {reports.length > 0 && <div className="mt-4 flex flex-col gap-5">
-        {reports.map((r, i) => (
-          <Report key={r.id} report={r} n={i + 1} me={me} paperAuthorId={paperAuthorId} onChange={(next) => setReports(reports.map((x) => (x.id === next.id ? next : x)))} onGone={(id) => (setReports(reports.filter((x) => x.id !== id)), onCount?.(reports.length - 1))} />
+        {reports.map((r, i) => r.id === changing?.id ? null : (
+          <Report key={r.id} report={r} n={i + 1} me={me} paperAuthorId={paperAuthorId} onEdit={() => (setChanging(r), setWriting(true), setVerdict(r.verdict), setSummary(r.summary), setConcerns(r.concerns))} onChange={(next) => setReports(reports.map((x) => (x.id === next.id ? next : x)))} onGone={(id) => (setReports(reports.filter((x) => x.id !== id)), onCount?.(reports.length - 1))} />
         ))}
       </div>}
 
-      {!me || isAuthor || mine || !writing ? null : (
+      {!me || isAuthor || (mine && !changing) || !writing ? null : (
         <div className="locus-box locus-still mt-4 px-5 py-5 sm:px-7">
           <p className="font-mono text-[13px] text-muted">{"\\begin{report}"}</p>
           <label className="mt-3 block">
@@ -210,9 +219,9 @@ export default function RefereeReports({ paperId, paperAuthorId, me, onCount }: 
           </div>
           <div className="mt-4 flex flex-wrap items-center gap-3">
             <button type="button" onClick={file} disabled={busy || summary.trim().length < REPORT_LIMITS.summaryMin} className={PRIMARY}>
-              {busy ? <><Rose label={null} /> filing</> : "file the report"}
+              {busy ? <><Rose label={null} /> filing</> : changing ? "keep the change" : "file the report"}
             </button>
-            <button type="button" onClick={() => setWriting(false)} className={SMALL}>
+            <button type="button" onClick={() => (setWriting(false), changing && (setChanging(null), setSummary(""), setConcerns("")))} className={SMALL}>
               cancel
             </button>
             <span className={HINT}>% signed and public</span>

@@ -18,9 +18,10 @@ import Avatar from "@/components/Avatar";
 import { say } from "@/lib/say";
 import SearchBox from "@/components/SearchBox";
 import BuildOnBox from "@/components/BuildOnBox";
+import EditBox from "@/components/EditBox";
 import Feed, { type FeedHandle, type FeedPost } from "@/components/Feed";
 import { listPublications, searchPublications, PUBLICATIONS_PAGE, type PublicationSummary } from "@/lib/publications";
-import { getIdeasByIds, listIdeas, deleteIdea, searchIdeas, IDEAS_PAGE, type Idea } from "@/lib/ideas";
+import { getIdeasByIds, listIdeas, deleteIdea, editIdea, ideasCanBeEdited, searchIdeas, IDEAS_PAGE, IDEA_MAX_LENGTH, IDEA_ON_IDEA_MAX, type Idea } from "@/lib/ideas";
 import { fold, searchable, searchScore, searchTerms, serverTerm } from "@/lib/search";
 import { createClient } from "@/lib/supabase/client";
 import { FIELDS, fieldColor, fieldMark } from "@/lib/fields";
@@ -382,10 +383,14 @@ export default function Home() {
   }, [loaded]);
 
   // Papers by id (for quote cards), and how many ideas build on each one.
+  const ideasById = useMemo(() => new Map((all ?? []).flatMap((it) => (it.kind === "idea" ? [[it.id, it.idea] as const] : []))), [all]);
   const papersById = useMemo(() => new Map((all ?? []).flatMap((it) => (it.kind === "article" ? [[it.id, it.publication] as const] : []))), [all]);
   const buildCounts = useMemo(() => {
     const m: Record<string, number> = {};
-    for (const it of all ?? []) if (it.kind === "idea" && it.idea.buildsOn) m[it.idea.buildsOn] = (m[it.idea.buildsOn] ?? 0) + 1;
+    for (const it of all ?? []) {
+      const on = it.kind === "idea" ? (it.idea.buildsOn ?? it.idea.buildsOnIdea) : null;
+      if (on) m[on] = (m[on] ?? 0) + 1;
+    }
     return m;
   }, [all]);
 
@@ -515,6 +520,26 @@ export default function Home() {
     setAll((items) => items?.filter((item) => item.id !== id) ?? null);
   }
 
+  const [editing, setEditing] = useState<string | null>(null); // the idea of yours whose words you're changing
+  const editIdeaBox = (idea: Idea) =>
+    editing === idea.id && (
+      <EditBox
+        text={idea.body}
+        max={idea.buildsOnIdea ? IDEA_ON_IDEA_MAX : IDEA_MAX_LENGTH}
+        label="Your idea"
+        onSave={async (text) => {
+          const next = await editIdea(idea, text);
+          setAll((items) => items?.map((item) => (item.kind === "idea" && item.id === next.id ? { ...item, idea: next } : item)) ?? null);
+        }}
+        onClose={() => setEditing(null)}
+      />
+    );
+  const builtOn = (idea: Idea) => {
+    setAll((items) => [{ kind: "idea" as const, id: idea.id, date: idea.createdAt, idea }, ...(items ?? [])]); // new idea at the top
+    setOpenThread(null);
+    say("shared", { label: "see it", run: () => requestAnimationFrame(() => pickPost(idea.id)) });
+  };
+
   // Each post's row of actions and its open thread: the same for the lead story and the mosaic.
   const paperBar = (p: PublicationSummary) => (
     <PostActions
@@ -537,11 +562,7 @@ export default function Home() {
       <BuildOnBox
         paper={p}
         signedIn={myUserId !== null}
-        onPosted={(idea) => {
-          setAll((items) => [{ kind: "idea" as const, id: idea.id, date: idea.createdAt, idea }, ...(items ?? [])]); // new idea at the top
-          setOpenThread(null);
-          say("shared", { label: "see it", run: () => requestAnimationFrame(() => pickPost(idea.id)) });
-        }}
+        onPosted={builtOn}
       />
     ) : null;
   const ideaActions = (idea: Idea) => (
@@ -552,16 +573,19 @@ export default function Home() {
       isMine={myUserId === idea.authorId}
       onVote={(v) => castVote("idea", idea.id, v)}
       discuss={{ count: commentCounts[postKey("idea", idea.id)] ?? 0, open: openThread === postKey("idea", idea.id), onToggle: () => toggleThread(postKey("idea", idea.id)) }}
+      buildOn={{ count: buildCounts[idea.id] ?? 0, open: openThread === `build:${idea.id}`, onToggle: () => toggleThread(`build:${idea.id}`) }}
       later={{ kind: "idea", id: idea.id }}
       field={idea.field}
     />
   );
   // The ⋯ at an idea's top right: delete it (yours), or report it (anyone else's).
   const ideaMenu = (idea: Idea) =>
-    myUserId === idea.authorId ? <PostMenu signedIn onDelete={() => removeIdea(idea.id)} /> : <PostMenu signedIn={myUserId !== null} report={{ kind: "idea", targetId: idea.id }} />;
+    myUserId === idea.authorId ? <PostMenu signedIn onEdit={ideasCanBeEdited() ? () => setEditing(idea.id) : undefined} onDelete={() => removeIdea(idea.id)} /> : <PostMenu signedIn={myUserId !== null} report={{ kind: "idea", targetId: idea.id }} />;
 
   const ideaThread = (idea: Idea) =>
-    openThread === postKey("idea", idea.id) ? (
+    openThread === `build:${idea.id}` ? (
+      <BuildOnBox idea={idea} signedIn={myUserId !== null} onPosted={builtOn} />
+    ) : openThread === postKey("idea", idea.id) ? (
       <Discussion opened kind="idea" targetId={idea.id} me={myUserId} postAuthorId={idea.authorId} onCount={(n) => setCommentCounts((c) => ({ ...c, [postKey("idea", idea.id)]: n }))} />
     ) : null;
   // The lead story: the best-received post of the last week, or of the month when the week was quiet.
@@ -770,7 +794,7 @@ export default function Home() {
       return { kind: "paper", id: item.id, when: item.date, date: shortDate(item.date), field: p.field, author: p.authorName, authorId: p.authorId, p, bar: paperBar(p), menu: demo ? null : menu, thread: paperThread(p) };
     }
     const idea = item.idea;
-    return { kind: "idea", id: item.id, when: item.date, date: shortDate(item.date), field: idea.field, author: idea.authorName, authorId: idea.authorId, idea, parent: (idea.buildsOn && papersById.get(idea.buildsOn)) || null, problem: problems[idea.id] ?? null, bar: ideaActions(idea), menu: demo ? null : ideaMenu(idea), thread: ideaThread(idea) };
+    return { kind: "idea", id: item.id, when: item.date, date: shortDate(item.date), field: idea.field, author: idea.authorName, authorId: idea.authorId, idea, parent: (idea.buildsOn && papersById.get(idea.buildsOn)) || null, from: idea.buildsOnIdea ? { id: idea.buildsOnIdea, body: ideasById.get(idea.buildsOnIdea)?.body ?? null } : null, editing: editIdeaBox(idea), problem: problems[idea.id] ?? null, bar: ideaActions(idea), menu: demo ? null : ideaMenu(idea), thread: ideaThread(idea) };
   });
 
   return (

@@ -7,7 +7,8 @@ import MathText from "@/components/MathText";
 import { Icon, IconButton } from "@/components/PostActions";
 import ReportLink from "@/components/ReportLink";
 import { getMyName, profilesFor, type PublicProfile } from "@/lib/profile/avatar";
-import { MAX_COMMENT, addComment, deleteComment, listComments, type Comment } from "@/lib/social/comments";
+import { MAX_COMMENT, addComment, commentsCanBeEdited, deleteComment, editComment, listComments, type Comment } from "@/lib/social/comments";
+import EditBox from "@/components/EditBox";
 import type { PostKind } from "@/lib/social/endorse";
 import Waiting from "@/components/Waiting";
 import Rose from "@/components/Rose";
@@ -33,6 +34,7 @@ export default function Discussion({ kind, targetId, me, postAuthorId, onCount, 
   const [body, setBody] = useState("");
   const [replyTo, setReplyTo] = useState<Comment | null>(null);
   const [confirming, setConfirming] = useState<string | null>(null);
+  const [editing, setEditing] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [naming, setNaming] = useState(false); // pressed post without a public name: asked for one
@@ -122,48 +124,69 @@ export default function Discussion({ kind, targetId, me, postAuthorId, onCount, 
   const row = (c: Comment, parent: Comment) => {
     const under = (comments ?? []).filter((x) => x.replyTo === c.id).length;
     return (
-    <div key={c.id} className="flex gap-3">
-      <Link href={`/u/${c.authorId}`} tabIndex={-1} aria-hidden="true" className="shrink-0">
-        <Avatar url={people[c.authorId]?.avatarUrl} name={nameOf(c.authorId)} size={28} seed={c.authorId} />
-      </Link>
-      <div className="min-w-0 flex-1">
-        <p className="flex flex-wrap items-baseline gap-x-2 text-[14px]">
-          <Link href={`/u/${c.authorId}`} className="text-paper underline-offset-4 hover:underline">
-            {nameOf(c.authorId)}
-          </Link>
-          <span className="font-mono text-[11.5px] text-muted">{ago(c.createdAt, undefined, "ago")}</span>
-        </p>
-        <MathText links text={c.body} className="mt-1 text-[15.5px] leading-7 text-soft" />
-        <div className="mt-2 flex gap-2">
-          {me && (
-            <IconButton small label="reply" onClick={() => {
-              setReplyTo(parent);
-              box.current?.focus();
-            }}>
-              <Icon.comment />
-            </IconButton>
+      <div key={c.id} className="flex gap-3">
+        <Link href={`/u/${c.authorId}`} tabIndex={-1} aria-hidden="true" className="shrink-0">
+          <Avatar url={people[c.authorId]?.avatarUrl} name={nameOf(c.authorId)} size={28} seed={c.authorId} />
+        </Link>
+        <div className="min-w-0 flex-1">
+          <p className="flex flex-wrap items-baseline gap-x-2 text-[14px]">
+            <Link href={`/u/${c.authorId}`} className="text-paper underline-offset-4 hover:underline">
+              {nameOf(c.authorId)}
+            </Link>
+            <span className="font-mono text-[12px] text-muted">
+                {ago(c.createdAt, undefined, "ago")}
+                {c.editedAt && ", edited"}
+              </span>
+          </p>
+          {editing === c.id ? (
+            <EditBox
+              text={c.body}
+              max={MAX_COMMENT}
+              label="Your comment"
+              onSave={async (text) => {
+                const next = await editComment(c.id, text);
+                setComments((all) => all?.map((x) => (x.id === c.id ? next : x)) ?? null);
+              }}
+              onClose={() => setEditing(null)}
+            />
+          ) : (
+            <MathText links text={c.body} className="mt-1 text-[15.5px] leading-7 text-soft" />
           )}
-          {(me === c.authorId || me === postAuthorId) &&
-            (confirming === c.id ? (
-              <>
-                {/* (keep it first: it's where the bin was, so a double click on the bin deletes nothing) */}
-                <IconButton small label="Keep it" onClick={() => setConfirming(null)}>
-                  <Icon.close />
-                </IconButton>
-                <IconButton small danger label={under ? `Delete it and ${under === 1 ? "the reply" : `the ${under} replies`} under it` : "Delete permanently"} onClick={() => remove(c)}>
+          <div className={`mt-2 flex gap-2 ${editing === c.id ? "hidden" : ""}`}>
+            {me && (
+              <IconButton small label="reply" onClick={() => {
+                setReplyTo(parent);
+                box.current?.focus();
+              }}>
+                <Icon.comment />
+              </IconButton>
+            )}
+            {me === c.authorId && commentsCanBeEdited() && confirming !== c.id && (
+              <IconButton small label="Edit" onClick={() => setEditing(c.id)}>
+                <Icon.edit />
+              </IconButton>
+            )}
+            {(me === c.authorId || me === postAuthorId) &&
+              (confirming === c.id ? (
+                <>
+                  {/* (keep it first: it's where the bin was, so a double click on the bin deletes nothing) */}
+                  <IconButton small label="Keep it" onClick={() => setConfirming(null)}>
+                    <Icon.close />
+                  </IconButton>
+                  <IconButton small danger label={under ? `Delete it and ${under === 1 ? "the reply" : `the ${under} replies`} under it` : "Delete permanently"} onClick={() => remove(c)}>
+                    <Icon.trash />
+                  </IconButton>
+                  {under > 0 && <span className="self-center font-mono text-[12px] text-soft">% {under === 1 ? "its reply goes" : `its ${under} replies go`} too</span>}
+                </>
+              ) : (
+                <IconButton small label={me === c.authorId ? "Delete" : "Remove from your post"} onClick={() => setConfirming(c.id)}>
                   <Icon.trash />
                 </IconButton>
-                {under > 0 && <span className="self-center font-mono text-[12px] text-soft">% {under === 1 ? "its reply goes" : `its ${under} replies go`} too</span>}
-              </>
-            ) : (
-              <IconButton small label={me === c.authorId ? "Delete" : "Remove from your post"} onClick={() => setConfirming(c.id)}>
-                <Icon.trash />
-              </IconButton>
-            ))}
-          {me && me !== c.authorId && <ReportLink kind="comment" targetId={c.id} small />}
+              ))}
+            {me && me !== c.authorId && <ReportLink kind="comment" targetId={c.id} small />}
+          </div>
         </div>
       </div>
-    </div>
     );
   };
 

@@ -38,7 +38,7 @@ const KINDS: { key: Kind; label: string; icon: () => ReactNode }[] = [
   { key: "referees", label: "referee reports", icon: Icon.comment },
   { key: "cites", label: "cites", icon: Icon.cite },
 ];
-const KIND_OF: Record<Note["kind"], Kind> = { comment: "comments", reply: "replies", upvotes: "endorsements", buildon: "buildons", follow: "followers", referee: "referees", cite: "cites" };
+const KIND_OF: Record<Note["kind"], Kind> = { comment: "comments", reply: "replies", upvotes: "endorsements", buildon: "buildons", follow: "followers", referee: "referees", margin: "comments", answer: "replies", cite: "cites" };
 const kindOf = (note: Note): Kind => KIND_OF[note.kind];
 
 const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`;
@@ -322,6 +322,26 @@ function Row({ note, now, isNew, sample }: { note: Note; now: number; isNew: boo
           <Name>{note.who.name}</Name> refereed <Title>{note.paper.title}</Title> <span className="text-muted">({note.verdict === "minor" ? "minor revision" : note.verdict === "major" ? "major revision" : note.verdict})</span>
         </>
       );
+      break;
+    case "margin":
+      href = note.paper.href;
+      who = note.who;
+      line = (
+        <>
+          <Name>{note.who.name}</Name> wrote in the margin of <Title>{note.paper.title}</Title>
+        </>
+      );
+      quote = note.text;
+      break;
+    case "answer":
+      href = `${note.paper.href}#referee`;
+      who = note.who;
+      line = (
+        <>
+          <Name>{note.who.name}</Name> answered your report on <Title>{note.paper.title}</Title>
+        </>
+      );
+      quote = note.text;
       break;
     case "cite":
       href = note.by.href;

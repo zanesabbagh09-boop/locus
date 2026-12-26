@@ -9,16 +9,18 @@ import { limitMessage } from "@/lib/rateLimit";
 import Rose from "@/components/Rose";
 
 // The ⋯ at the top right of a paper or an idea: what you'd rarely do to a post. Report it (someone else's), or
-// delete it (your own idea). Opens a small list under the ⋯; Escape or a click elsewhere puts it away.
+// edit or delete it (your own idea). Opens a small list under the ⋯; Escape or a click elsewhere puts it away.
 // Renders nothing when there's nothing in it.
 export default function PostMenu({
   report,
   signedIn,
+  onEdit,
   onDelete,
   className = "",
 }: {
   report?: { kind: ReportKind; targetId: string }; // someone else's post
   signedIn: boolean;
+  onEdit?: () => void; // your own idea: change its words
   onDelete?: () => Promise<void> | void; // your own idea
   className?: string;
 }) {
@@ -104,6 +106,11 @@ export default function PostMenu({
               </span>
               {failed && <span className="font-mono text-[12px] text-error">{failed}</span>}
             </form>
+          )}
+          {onEdit && step === "menu" && (
+            <button type="button" role="menuitem" className={ITEM} onClick={() => (close(), onEdit())}>
+              edit
+            </button>
           )}
           {onDelete && step === "menu" && (
             <button type="button" role="menuitem" className={ITEM} onClick={() => setStep("deleting")}>

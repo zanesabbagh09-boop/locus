@@ -340,12 +340,19 @@ export async function getPublicationBySlug(slug: string): Promise<Publication | 
   return data ? (await withNames([toPublication(data)]))[0] : undefined;
 }
 
+// Your paper made from this draft. (Yours only: somebody else's row could claim your draft's id.)
 export async function getPublicationForDocument(documentId: string): Promise<Publication | undefined> {
+  const { data: session } = await createClient().auth.getSession();
+  if (!session.session) return undefined;
+  const me = session.session.user.id;
   const ask = () =>
     createClient()
       .from("publications")
       .select(photosColumn ? `${FULL_COLUMNS}, photos` : FULL_COLUMNS) // its photos: which is featured, what to tidy away
       .eq("document_id", documentId)
+      .eq("author_id", me)
+      .order("published_at", { ascending: true })
+      .limit(1)
       .maybeSingle();
   let { data, error } = await ask();
   while (photosColumn && dropMissing(error)) ({ data, error } = await ask());
