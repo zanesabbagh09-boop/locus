@@ -40,6 +40,12 @@ function shortDate(ms: number) {
   return new Date(ms).toLocaleDateString("en-US", { month: "short", day: "numeric" }).toLowerCase();
 }
 
+// "shared." appears where the form was: bring it into view and hand it the focus, once.
+const arrive = (el: HTMLElement | null) => {
+  el?.scrollIntoView({ block: "center" });
+  el?.focus({ preventScroll: true });
+};
+
 export default function PublishPage() {
   const [signedIn, setSignedIn] = useState<boolean | null>(null); // null = still checking
   const [me, setMe] = useState<{ id: string; name: string } | null>(null); // for the preview's byline
@@ -191,7 +197,7 @@ export default function PublishPage() {
             </h2>
 
             {posted ? (
-              <div className="mt-6 border-t border-rule pt-5">
+              <div ref={arrive} tabIndex={-1} role="status" className="mt-6 border-t border-rule pt-5 outline-none">
                 <p className="locus-title">shared. it&apos;s on discover now.</p>
                 <MathText text={posted.body} className="locus-copy mt-3 line-clamp-3" />
                 <div className="mt-6 flex flex-wrap items-center gap-2">

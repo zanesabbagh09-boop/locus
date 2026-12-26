@@ -27,8 +27,8 @@ import { hueVar } from "@/lib/locus/dayColor";
 //                 the action icons
 //   columns 9–12  a thin frame: its figure, drawn in points, or else its glyph (components/dots/DotGlyph.tsx)
 // On a phone the frame goes under the abstract at full width. No boxes round rows, no pdf or source buttons.
-// Ideas that build on a paper here sit under it (opened from "N ideas build on it"); an idea that builds on nothing
-// here is a row of its own. Every row carries id="post-…" and data-post, so a link to /#post-… can find it.
+// An idea that builds on a paper of the same day sits under it (opened from "N ideas build on it"). On a later day it's
+// a row of its own, that day, or nobody would see it's new; the paper still lists it. An idea on nothing here is a row too. Every row carries id="post-…" and data-post, so a link to /#post-… can find it.
 // Pointing at a row tells the page (`onHot`), which lights its dot in the cloud; a dot pointed at in the cloud
 // lights its row's hairline (`hot`). Only the first few rows are drawn; more are added as you scroll near the end.
 
@@ -137,9 +137,8 @@ const pointing = (post: FeedPost, { hot, onHot }: Hot) => ({
   onPointerLeave: () => onHot?.(null),
 });
 
-function Paper({ n, post, badge, ideas, glyph, legend, onMarked, ...hot }: { n: number; post: PaperPost; badge: string | null; ideas: IdeaPost[]; glyph?: Glyph; legend: boolean; onMarked: (id: string) => void } & Hot) {
+function Paper({ n, post, badge, ideas, open, onFold, glyph, legend, onMarked, ...hot }: { n: number; post: PaperPost; badge: string | null; ideas: { post: IdeaPost; elsewhere: boolean }[]; open: boolean; onFold: (id: string) => void; glyph?: Glyph; legend: boolean; onMarked: (id: string) => void } & Hot) {
   const p = post.p;
-  const [open, setOpen] = useState(false);
   const opening = p.abstract || p.excerpt; // (an excerpt with math in it was cut from the paper's source: lib/publications/excerpts.ts)
   return (
     <article {...ident(post)} {...pointing(post, hot)} className={ROW}>
@@ -156,7 +155,7 @@ function Paper({ n, post, badge, ideas, glyph, legend, onMarked, ...hot }: { n: 
           {opening && <TexPreview text={opening} className="locus-copy mt-4 line-clamp-2 [&_.katex]:text-[1em]" />}
           {ideas.length > 0 && (
             <p className="mt-4">
-              <button type="button" aria-expanded={open} onClick={() => setOpen((o) => !o)} className="locus-link locus-meta text-soft hover:text-paper">
+              <button type="button" aria-expanded={open} onClick={() => onFold(p.id)} className="locus-link locus-meta text-soft hover:text-paper">
                 {plural(ideas.length, "idea builds", "ideas build")} on it <span aria-hidden="true">{open ? "−" : "+"}</span>
               </button>
             </p>
@@ -170,8 +169,8 @@ function Paper({ n, post, badge, ideas, glyph, legend, onMarked, ...hot }: { n: 
       <Thread post={post} />
       {open && ideas.length > 0 && (
         <div className="mt-4 border-l border-rule-strong pl-5">
-          {ideas.map((idea) => (
-            <Reply key={idea.id} post={idea} />
+          {ideas.map(({ post: idea, elsewhere }) => (
+            <Reply key={idea.id} post={idea} elsewhere={elsewhere} />
           ))}
         </div>
       )}
@@ -179,10 +178,10 @@ function Paper({ n, post, badge, ideas, glyph, legend, onMarked, ...hot }: { n: 
   );
 }
 
-// An idea under the paper it builds on.
-function Reply({ post }: { post: IdeaPost }) {
+// An idea under the paper it builds on. One with a row of its own further up is only quoted here, and leads there.
+function Reply({ post, elsewhere }: { post: IdeaPost; elsewhere: boolean }) {
   return (
-    <article {...ident(post)} className="scroll-mt-24 border-t border-rule pb-1 pt-4 first-of-type:border-t-0">
+    <article {...(elsewhere ? {} : ident(post))} className="scroll-mt-24 border-t border-rule pb-1 pt-4 first-of-type:border-t-0">
       <div className="flex items-start justify-between gap-3">
         <p className="locus-meta text-muted">
           <Link href={`/u/${post.authorId}`} className="text-soft underline-offset-4 hover:underline">
@@ -190,11 +189,19 @@ function Reply({ post }: { post: IdeaPost }) {
           </Link>,{" "}
          {post.date}
         </p>
-        {post.menu && <div className="-mr-3 -mt-3 shrink-0 sm:-mr-2 sm:-mt-1.5">{post.menu}</div>}
+        {post.menu && !elsewhere && <div className="-mr-3 -mt-3 shrink-0 sm:-mr-2 sm:-mt-1.5">{post.menu}</div>}
       </div>
       <MathText text={post.idea.body} className="mt-1.5 max-w-[60ch] text-[16px] leading-[1.45] text-paper [overflow-wrap:anywhere]" />
-      <div className="-ml-2.5 mt-1">{post.bar}</div>
-      <Thread post={post} />
+      {elsewhere ? (
+        <a href={`#post-${post.id}`} className="locus-link locus-meta mb-3 mt-2 text-soft hover:text-paper">
+          open it
+        </a>
+      ) : (
+        <>
+          <div className="-ml-2.5 mt-1">{post.bar}</div>
+          <Thread post={post} />
+        </>
+      )}
     </article>
   );
 }
@@ -236,11 +243,12 @@ function IdeaEntry({ n, post, badge, ...hot }: { n: number; post: IdeaPost; badg
 }
 
 // "sat, dec 12" for a day heading.
-const dayKey = (ms: number) => new Date(ms).toDateString();
+export const dayKey = (ms: number) => new Date(ms).toDateString();
 const dayLabel = (ms: number) => new Date(ms).toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" }).toLowerCase();
 
 const STEP = 10; // rows drawn at first, and added each time you near the end
-export type FeedHandle = { showAll: () => void }; // draw every row now (to scroll to one that isn't out yet)
+// showAll: draw every row now (to scroll to one that isn't out yet). unfold: open the paper an idea is tucked under.
+export type FeedHandle = { showAll: () => void; unfold: (ideaId: string) => void };
 
 // byDay: newest first, under day headings. Off (top, a search): one numbered list, in the given order.
 // `between`: what goes after the first day's rows (the fortnight's timeline). `glyphs`: glyphs already at hand (the demo's).
@@ -269,15 +277,26 @@ export default function Feed({
 }) {
   const [count, setCount] = useState(STEP);
   const end = useRef<HTMLDivElement>(null);
-  useImperativeHandle(ref, () => ({ showAll: () => flushSync(() => setCount(Number.MAX_SAFE_INTEGER)) }), []);
+  const [unfolded, setUnfolded] = useState<ReadonlySet<string>>(new Set()); // papers whose ideas are open
+  const fold = (id: string) => setUnfolded((was) => new Set(was.has(id) ? [...was].filter((x) => x !== id) : [...was, id]));
 
-  const here = new Set(posts.filter((x) => x.kind === "paper").map((x) => x.id));
-  const under = (post: FeedPost) => (post.kind === "idea" && post.parent && here.has(post.parent.id) ? post.parent.id : null); // the paper this idea sits under
-  const replies = new Map<string, IdeaPost[]>(); // newest first, as the posts come
+  const here = new Map(posts.filter((x) => x.kind === "paper").map((x) => [x.id, x.when]));
+  // the paper this idea sits under
+  const under = (post: FeedPost) => {
+    const paper = post.kind === "idea" ? post.parent?.id : undefined;
+    return paper && here.has(paper) && (!byDay || dayKey(here.get(paper)!) === dayKey(post.when)) ? paper : null;
+  };
+  const replies = new Map<string, { post: IdeaPost; elsewhere: boolean }[]>(); // newest first, as the posts come; elsewhere: it has a row of its own
   posts.forEach((post) => {
-    const root = under(post);
-    if (root && post.kind === "idea") replies.set(root, [...(replies.get(root) ?? []), post]);
+    if (post.kind === "idea" && post.parent && here.has(post.parent.id)) replies.set(post.parent.id, [...(replies.get(post.parent.id) ?? []), { post, elsewhere: under(post) === null }]);
   });
+  useImperativeHandle(ref, () => ({
+    showAll: () => flushSync(() => setCount(Number.MAX_SAFE_INTEGER)),
+    unfold: (ideaId) => {
+      const paper = [...replies].find(([, ideas]) => ideas.some((x) => x.post.id === ideaId && !x.elsewhere))?.[0];
+      if (paper && !unfolded.has(paper)) flushSync(() => fold(paper));
+    },
+  }));
   const roots = posts.filter((post) => under(post) === null);
   const shown = roots.slice(0, count);
 
@@ -298,7 +317,7 @@ export default function Feed({
   const keyed = shown.find((post) => post.kind === "paper" && marked.has(post.id))?.id;
   const entry = (post: FeedPost, n: number) =>
     post.kind === "paper" ? (
-      <Paper key={post.id} n={n} post={post} legend={post.id === keyed} onMarked={onMarked} badge={post.id === leadId ? badge : null} ideas={replies.get(post.id) ?? []} glyph={given?.[post.id]} hot={hot} onHot={onHot} />
+      <Paper key={post.id} n={n} post={post} legend={post.id === keyed} onMarked={onMarked} badge={post.id === leadId ? badge : null} ideas={replies.get(post.id) ?? []} open={unfolded.has(post.id)} onFold={fold} glyph={given?.[post.id]} hot={hot} onHot={onHot} />
     ) : (
       <IdeaEntry key={post.id} n={n} post={post} badge={post.id === leadId ? badge : null} hot={hot} onHot={onHot} />
     );

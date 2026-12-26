@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { PRIMARY, SMALL } from "@/components/panelUi";
 import { createClient } from "@/lib/supabase/client";
@@ -18,6 +18,7 @@ import { referencedImages } from "@/lib/images/figure";
 import { loadImage } from "@/lib/images/store";
 import { captionFor, MAX_PHOTOS } from "@/lib/publications/photos";
 import Rose from "@/components/Rose";
+import { say } from "@/lib/say";
 import { coverFromSource } from "@/lib/cover/cover";
 import { isPoster } from "@/lib/cover/poster";
 
@@ -39,7 +40,7 @@ export default function PublishBar({ getDocument, getPdf, getSync, onClose }: Pu
   const [signedIn, setSignedIn] = useState<boolean | null>(null); // null = still checking
   const [publication, setPublication] = useState<Publication | null | undefined>(undefined); // undefined = loading
   const [busy, setBusy] = useState(false);
-  const [message, setMessage] = useState<{ text: string; error?: boolean } | null>(null);
+  const [message, setMessage] = useState<{ text: string; error?: boolean; about?: string } | null>(null); // about: the source it was said of; edited since, it goes
   const [confirmingUnpublish, setConfirmingUnpublish] = useState(false);
   const [note, setNote] = useState(""); // updating: one line on what changed, kept with the new version
   const [featured, setFeatured] = useState<string | null>(null); // the image name ticked "feature this photo"
@@ -74,20 +75,29 @@ export default function PublishBar({ getDocument, getPdf, getSync, onClose }: Pu
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  // (asked for as they are when it goes out: the PDF is waited for, and typing may go on meanwhile)
+  const latest = useRef({ getDocument, getSync });
+  useEffect(() => {
+    latest.current = { getDocument, getSync };
+  });
+  const answer = useRef<HTMLParagraphElement>(null);
+
   async function publish() {
     setBusy(true);
     setMessage(null);
     const isUpdate = !!publication;
     try {
-      const pdf = await getPdf(); // refuses if the preview is stale or has errors
-      const result = await publishDocument(getDocument(), pdf, getSync?.(), isUpdate ? note : "", featured);
+      const pdf = await getPdf(); // waits for the preview to have the last edit in it; refuses if the paper has errors
+      const result = await publishDocument(latest.current.getDocument(), pdf, latest.current.getSync?.(), isUpdate ? note : "", featured);
       setNote("");
       setPublication(result);
-      setMessage({ text: isUpdate ? "updated: the public copy matches your draft now." : "published. it's on discover now." });
+      setMessage({ text: isUpdate ? "updated: the public copy matches your draft now." : "published. it's on discover now.", about: latest.current.getDocument().source });
+      say(isUpdate ? "updated" : "published", { label: "see it", href: `/p/${result.slug}` });
     } catch (err) {
-      setMessage({ text: err instanceof Error ? err.message : "Publishing failed.", error: true });
+      setMessage({ text: err instanceof Error ? err.message : "Publishing failed.", error: true, about: latest.current.getDocument().source });
     } finally {
       setBusy(false);
+      requestAnimationFrame(() => answer.current?.focus()); // (the button that was pressed has gone or changed)
     }
   }
 
@@ -234,8 +244,8 @@ export default function PublishBar({ getDocument, getPdf, getSync, onClose }: Pu
 
       {photos}
 
-      {message && (
-        <p className={`w-full ${message.error ? "text-error" : "text-soft"}`}>
+      {message && (message.about === undefined || message.about === getDocument().source) && (
+        <p ref={answer} tabIndex={-1} role={message.error ? "alert" : "status"} className={`w-full outline-none ${message.error ? "text-error" : "text-soft"}`}>
           {/* the end-of-proof mark: it's done */}
           {!message.error && /^(published|updated)/.test(message.text) && <span className="locus-pop mr-2.5 inline-block text-[22px] leading-none text-accent">∎</span>}
           {message.text}

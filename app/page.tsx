@@ -15,11 +15,12 @@ import type { Room } from "@/lib/dots/fieldModel";
 import SiteHeader from "@/components/SiteHeader";
 import PostMenu from "@/components/PostMenu";
 import Avatar from "@/components/Avatar";
+import { say } from "@/lib/say";
 import SearchBox from "@/components/SearchBox";
 import BuildOnBox from "@/components/BuildOnBox";
-import Feed, { type FeedHandle, type FeedPost } from "@/components/Feed";
+import Feed, { dayKey, type FeedHandle, type FeedPost } from "@/components/Feed";
 import { listPublications, searchPublications, PUBLICATIONS_PAGE, type PublicationSummary } from "@/lib/publications";
-import { listIdeas, deleteIdea, searchIdeas, IDEAS_PAGE, type Idea } from "@/lib/ideas";
+import { getIdeasByIds, listIdeas, deleteIdea, searchIdeas, IDEAS_PAGE, type Idea } from "@/lib/ideas";
 import { fold, searchable, searchScore, searchTerms, serverTerm } from "@/lib/search";
 import { createClient } from "@/lib/supabase/client";
 import { FIELDS, fieldColor, fieldMark } from "@/lib/fields";
@@ -40,7 +41,7 @@ import { useImpressions } from "@/lib/track/useImpressions";
 // One feed, two kinds of item.
 type FeedItem =
   | { kind: "article"; id: string; date: number; publication: PublicationSummary }
-  | { kind: "idea"; id: string; date: number; idea: Idea };
+  | { kind: "idea"; id: string; date: number; idea: Idea; linked?: true }; // linked: older than what's loaded, fetched because a link led to it
 
 function fieldOf(item: FeedItem) {
   return item.kind === "article" ? item.publication.field : item.idea.field;
@@ -329,6 +330,7 @@ export default function Home() {
     let el = document.getElementById(`post-${id}`);
     if (!el) {
       feedRef.current?.showAll(); // it may be further down than the feed has drawn yet
+      feedRef.current?.unfold(id); // or tucked under the paper it builds on
       el = document.getElementById(`post-${id}`);
     }
     if (!el && (feedMode !== "all" || activeField !== "ALL")) {
@@ -337,6 +339,7 @@ export default function Home() {
         setActiveField("ALL");
       });
       feedRef.current?.showAll();
+      feedRef.current?.unfold(id);
       el = document.getElementById(`post-${id}`);
     }
     if (!el) return false;
@@ -359,8 +362,22 @@ export default function Home() {
       end?.focus({ preventScroll: true });
       return;
     }
-    const id = /^#post-(.+)$/.exec(window.location.hash)?.[1];
-    if (id) requestAnimationFrame(() => pickPost(decodeURIComponent(id)));
+    const link = /^#post-([^/]+)(\/comments)?$/.exec(decodeURIComponent(window.location.hash)); // (…/comments: with its discussion open)
+    if (!link) return;
+    const [, id, talk] = link;
+    const show = () => {
+      const kind = (all ?? []).find((item) => item.id === id)?.kind === "article" ? "paper" : "idea";
+      if (talk) setOpenThread(postKey(kind, id));
+      return pickPost(id);
+    };
+    requestAnimationFrame(async () => {
+      if (show() || !/^[0-9a-f-]{36}$/.test(id)) return;
+      // an idea from before the posts that are loaded
+      const [idea] = await getIdeasByIds([id]).catch(() => []);
+      if (!idea) return say("that idea isn't here any more", undefined, true);
+      flushSync(() => setAll((items) => (items?.some((item) => item.id === id) ? items : [...(items ?? []), { kind: "idea" as const, id, date: idea.createdAt, idea, linked: true as const }].sort((a, b) => b.date - a.date))));
+      show();
+    });
   });
   const loaded = all !== null;
   useEffect(() => {
@@ -437,7 +454,7 @@ export default function Home() {
   async function loadOlder() {
     if (!all || loadingOlder || demo) return;
     setLoadingOlder(true);
-    const oldest = (kind: FeedItem["kind"]) => Math.min(...all.filter((item) => item.kind === kind).map((item) => item.date));
+    const oldest = (kind: FeedItem["kind"]) => Math.min(...all.filter((item) => item.kind === kind && !("linked" in item)).map((item) => item.date));
     try {
       const [publications, ideas] = await Promise.all([older.papers ? listPublications(undefined, oldest("article")) : [], older.ideas ? listIdeas(undefined, oldest("idea")) : []]);
       const more: FeedItem[] = [
@@ -529,6 +546,7 @@ export default function Home() {
         onPosted={(idea) => {
           setAll((items) => [{ kind: "idea" as const, id: idea.id, date: idea.createdAt, idea }, ...(items ?? [])]); // new idea at the top
           setOpenThread(null);
+          say("shared", { label: "see it", run: () => requestAnimationFrame(() => pickPost(idea.id)) });
         }}
       />
     ) : null;
@@ -581,7 +599,10 @@ export default function Home() {
   const sig = `${things.map((t) => `${t.id}:${t.weight}`).join("|")}/${lit ? lit.join("|") : "*"}`;
   const oneField = activeField !== "ALL" && activeField !== "YOURS" ? activeField : null;
   // (the newest row of its own: an idea tucked under the paper it builds on doesn't make the feed "today")
-  const ownRow = (item: FeedItem) => !(item.kind === "idea" && item.idea.buildsOn && papersById.has(item.idea.buildsOn));
+  const ownRow = (item: FeedItem) => {
+    const paper = item.kind === "idea" && item.idea.buildsOn ? papersById.get(item.idea.buildsOn) : undefined;
+    return !paper || dayKey(paper.publishedAt) !== dayKey(item.date);
+  };
   const lines = headline(feedMode, activeField, searching ? deferredQuery.trim() : "", { newest: feed?.find(ownRow)?.date ?? null, now: feed === null ? null : loadedAt, count: feed?.length ?? null, failed });
   const longest = Math.max(...lines.flatMap((line) => line.split(" ").map((word) => word.length)));
   const tally = feed === null || feed.length === 0 ? null : { papers: feed.filter((item) => item.kind === "article").length, ideas: feed.filter((item) => item.kind === "idea").length };

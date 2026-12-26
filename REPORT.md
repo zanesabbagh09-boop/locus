@@ -36,6 +36,10 @@ A copy of the site on this machine against a made-up database (`qa/world/`), wit
 - **A8. Enter ends the line.** Ordinary words aren't suggested any more, only LaTeX.
 - **A10. A compile that never ends** gets a `\stop` after 8 seconds, and fixing the text is enough by itself.
 - **A9. A published abstract keeps its maths**: the paper's own macros are spelled out, and theorems that use them get their cards again (C25). Papers already out fix themselves the next time they're updated.
+- **B1, B2. Links land.** A link to an idea opens the paper it's folded under, or fetches it if it's older than the feed. Notifications open the discussion, and a paper's `#discussion` stays put while its pages load.
+- **B3. "update publication" waits for the preview**, so pressing it right after an edit works. Old messages go once they stop being true.
+- **B4. Publishing, sharing and building on a paper say so**, with a link to it.
+- **B12. An idea on an older paper shows on its own day** in Discover, not hidden under the old paper.
 - **B8. `\texttt`, `\url` and verbatim** compile in Times, Charter and Helvetica.
 
 ## decisions for me

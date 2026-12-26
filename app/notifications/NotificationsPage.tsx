@@ -292,7 +292,7 @@ function Row({ note, now, isNew, sample }: { note: Note; now: number; isNew: boo
   switch (note.kind) {
     case "comment":
     case "reply":
-      href = note.post.kind === "paper" ? `${note.post.href}#discussion` : note.post.href;
+      href = note.post.kind === "paper" ? `${note.post.href}#discussion` : `${note.post.href}/comments`;
       who = note.who;
       line = (
         <>

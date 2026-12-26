@@ -26,6 +26,8 @@ import DotGlyph, { GlyphKey } from "@/components/dots/DotGlyph";
 import LinksHere from "./LinksHere";
 import { glyphOfSummary, tally, type Glyph, type Mark } from "@/lib/dots/glyph";
 import { abstractFrom } from "@/lib/tex/abstract";
+import { say } from "@/lib/say";
+import { useHeldHash } from "@/lib/useHeldHash";
 import { useGlyph } from "@/lib/dots/useGlyph";
 import { useDemo } from "@/lib/dots/useDemo";
 import { journalsOfPaper, volumeOf, type Journal } from "@/lib/social/journals";
@@ -196,6 +198,7 @@ function Paper({
   onComments: (n: number) => void;
   avatar: string | undefined;
 }) {
+  useHeldHash(/^page-/); // (a page of the PDF finds its own place: components/PaperPages.tsx)
   useFieldColors(); // (redraw in someone's own field colors when they change them)
   const color = fieldColor(p.field);
   const local = useLocalDates();
@@ -320,6 +323,7 @@ function Paper({
   const onIdea = (idea: Idea) => {
     setLinks((l) => ({ ...l, ideas: [idea, ...l.ideas].slice(0, LINKS_SHOWN), ideasCount: l.ideasCount + 1 }));
     setBuilding(false);
+    say("shared. it's under this paper now", { label: "see it", href: `/#post-${idea.id}` });
   };
   const openBuild = () => {
     setBuilding(true);

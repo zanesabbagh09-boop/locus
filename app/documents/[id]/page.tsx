@@ -483,6 +483,7 @@ const monacoRef = useRef<Monaco | null>(null);
 // Live preview bookkeeping (refs: remembered between renders, never redraw the screen)
 const compilingRef = useRef(false); // is a compile running right now?
 const compileStartRef = useRef(0);
+const lastTriedRef = useRef(""); // the input of the last compile, whether it worked or not
 const firstDoneRef = useRef(false); // has any compile finished (a PDF or a TeX error)? until then, compiles don't wait for typing to pause
 const pendingRef = useRef(false); // did something change while it was running?
 const latestCompileRef = useRef<() => void>(() => {}); // always points at the newest handleCompile
@@ -584,15 +585,24 @@ function inputKey(input: CompileInput) {
   return JSON.stringify(input, (_, v) => (v instanceof Uint8Array ? `bytes:${v.length}` : v));
 }
 
-// The preview PDF, but only if it matches what is on screen and has no errors.
-async function getPublishablePdf(): Promise<Blob> {
-  if (compileError) throw new Error("Fix the LaTeX errors shown in the preview first.");
-  if (drafting) throw new Error("The graphs are still being finished. Try again in a moment.");
+// The preview PDF, but only if it matches what is on screen and has no errors. null: it's still catching up.
+async function pdfIfCurrent(): Promise<Blob | null> {
   const current = inputKey(await buildInput());
-  if (!pdfUrl || isCompiling || current !== lastGoodInputRef.current) {
-    throw new Error("The preview is still updating. Try again in a moment.");
-  }
+  if (compileError && !isCompiling && current === lastTriedRef.current) throw new Error("Fix the LaTeX errors shown in the preview first.");
+  if (!pdfUrl || isCompiling || drafting || current !== lastGoodInputRef.current) return null;
   return (await fetch(pdfUrl)).blob();
+}
+const pdfIfCurrentRef = useRef(pdfIfCurrent);
+useEffect(() => {
+  pdfIfCurrentRef.current = pdfIfCurrent;
+});
+// The same, waited for: publishing right after an edit means "with that edit in it".
+async function getPublishablePdf(): Promise<Blob> {
+  for (const until = Date.now() + 120_000; Date.now() < until; await new Promise((r) => setTimeout(r, 300))) {
+    const pdf = await pdfIfCurrentRef.current();
+    if (pdf) return pdf;
+  }
+  throw new Error("The preview hasn't finished. Try again when it has.");
 }
 
 // Where each line of the source landed in the PDF on screen: [page, points down the page], for \replay.
@@ -633,6 +643,7 @@ async function handleCompile() {
     const prepared = prepareGraphs(code, graphs.list, designSettings, compileMeta());
     const input = await buildInput(prepared);
 
+    lastTriedRef.current = inputKey(input);
     const result = await compiler.compile(input);
 
     if (!result.ok) {
@@ -1131,7 +1142,7 @@ useEffect(() => {
         />
       )}
       {draftLoaded && (
-        <LiveBar documentId={documentId} getDocument={getPublishDocument} getPdf={getPublishablePdf} getSync={getPublishableSync} stamp={publishOpen} />
+        <LiveBar documentId={documentId} getDocument={getPublishDocument} getPdf={getPublishablePdf} getSync={getPublishableSync} publishOpen={publishOpen} />
       )}
 
       {publishOpen && (
