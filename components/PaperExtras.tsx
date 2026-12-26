@@ -5,11 +5,11 @@ import Link from "next/link";
 import { ERROR, SMALL } from "@/components/panelUi";
 import { addToList, listReadingLists, listsWith, removeFromList, startReadingList, type ReadingList } from "@/lib/social/lists";
 
-// More ways into a paper, in one quiet row on its page: its family tree, where it grows on its author's \locus,
-// the reading lists it's on, and a way to put it on one of yours.
+// More ways into a paper, in one quiet row on its page: its family tree, the reading lists it's on, and a way to
+// put it on one of yours.
 
 
-export default function PaperExtras({ paper, me, className = "" }: { paper: { id: string; slug: string; publishedAt: number; authorId?: string | null }; me: string | null; className?: string }) {
+export default function PaperExtras({ paper, me, className = "" }: { paper: { id: string; slug: string }; me: string | null; className?: string }) {
   const [on, setOn] = useState<ReadingList[]>([]); // the lists this paper is on
   const [mine, setMine] = useState<ReadingList[] | null>(null); // your lists (null: lists aren't set up, or you're not signed in)
   const [open, setOpen] = useState(false);
@@ -80,11 +80,6 @@ export default function PaperExtras({ paper, me, className = "" }: { paper: { id
       <Link href={`/p/${paper.slug}/tree`} className="locus-link locus-meta" title="What this paper stands on, and what has grown from it">
         {"\\lineage"}
       </Link>
-      {paper.authorId && (
-        <Link prefetch={false} href={`/locus?who=${paper.authorId}&at=paper:${paper.id}`} className="locus-link locus-meta" title="This paper in its author's locus">
-          {"\\locus"}
-        </Link>
-      )}
       {on.length > 0 && (
         <span className="locus-meta text-muted">
           on {on.length === 1 ? "the reading list" : "reading lists"}{" "}

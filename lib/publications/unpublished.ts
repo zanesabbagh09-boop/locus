@@ -4,7 +4,7 @@
 import { knownMissing, rememberMissing } from "@/lib/supabase/missing";
 
 let column = true;
-export const isNoUnpublished = (error: { code?: string; message?: string } | null) => !!error && /unpublished_at/.test(error.message ?? "");
+const isNoUnpublished = (error: { code?: string; message?: string } | null) => !!error && /unpublished_at/.test(error.message ?? "");
 // Only what's up: true while the database is known (or believed) to have the column.
 export const hasUnpublished = () => column;
 // A read asks about the column unless the database said, a moment ago in this tab, that it isn't there (so each

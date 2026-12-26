@@ -7,7 +7,7 @@ Every table, policy, function and storage bucket locus uses is in `migrations/`,
 | `20261201000000_core_tables.sql` | profiles, drafts, papers, ideas, follows, comments, votes, reports (first made by hand in the dashboard; written down here) |
 | `20261202000000_rooms.sql` | problems, margin notes, writing sessions, read later, paper numbers |
 | `20261203000000_academy.sql` | journals, referee reports, credence, paper versions, citations |
-| `20261204000000_garden.sql` | reading lists, seminars |
+| `20261204000000_lists.sql` | reading lists, seminars |
 | `20261205000000_gazette.sql` | the gazette's mailing list |
 | `20261206000000_photos.sql` | photos on papers |
 | `20261207000000_field_colors.sql` | each person's field colors |
@@ -18,7 +18,7 @@ Every table, policy, function and storage bucket locus uses is in `migrations/`,
 | `20261211000400_delete_account.sql` | `delete_account(uid)`: the real erasing of an account (now only the purge job's; see `lib/account/purge.ts`) |
 | `20261211000500_paper_origin.sql` | where an imported paper came from, and its license |
 | `20261211000600_draft_print.sql` | what a draft was when last published, for "unpublished changes" |
-| `20261211000700_page_reads.sql` | indexes for the pages the server reads (map, fields, profiles, family trees) |
+| `20261211000700_page_reads.sql` | indexes for the pages the server reads (fields, profiles, family trees) |
 | `20261213000000_settings.sql` | settings, muted words and accounts, blocks (checked on comments, votes, follows, build-ons), usernames, a license on papers, soft account deletion |
 | `20261213000100_paper_stats.sql` | the dashboard: paper events written by the server, where a follow came from, aggregates for authors |
 | `20261213000200_unpublish.sql` | unpublishing without deleting (`unpublished_at`) |

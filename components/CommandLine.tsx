@@ -20,7 +20,6 @@ type Command = { name: string; arg?: string; what: string; run: Run };
 
 const PLACES: Record<string, string> = {
   discover: "/",
-  locus: "/locus",
   book: "/book",
   thebook: "/book",
   ...(FEATURES.problems ? { problems: "/problems" } : {}),
@@ -96,7 +95,6 @@ export default function CommandLine() {
         },
       },
       { name: "idea", what: "share an idea or a question", run: () => go("/publish") },
-      { name: "locus", what: "your locus: everything you write, by month", run: () => go("/locus") },
       { name: "thebook", what: "the theorems readers have upvoted", run: () => go("/book") },
       ...(FEATURES.problems ? [{ name: "problems", what: "the wall of open problems", run: () => go("/problems") }] : []),
       ...(FEATURES.journals ? [{ name: "journals", what: "journals founded here", run: () => go("/journals") }] : []),

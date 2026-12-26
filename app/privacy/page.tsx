@@ -5,7 +5,7 @@ export const metadata = { title: "Privacy", description: "What locus keeps about
 
 // Keep this page in step with the code. Every line here should be true of what the site does today: when a
 // feature starts keeping something new, or sends it somewhere new, change this page in the same commit.
-const UPDATED = "December 22, 2026";
+const UPDATED = "December 26, 2026";
 const mail = <A href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</A>;
 
 const SECTIONS: LegalSection[] = [
@@ -73,7 +73,7 @@ const SECTIONS: LegalSection[] = [
       ],
       [
         "\\writing",
-        <>While you&apos;re signed in and writing, we note how many minutes you wrote and about how many words. This draws the rings on your profile, which are public. The words themselves aren&apos;t kept.</>,
+        <>While you&apos;re signed in and writing, we note how many minutes you wrote and about how many words. These are public, and count toward the honors on your profile. The words themselves aren&apos;t kept.</>,
       ],
       [
         "\\live",
@@ -119,7 +119,7 @@ const SECTIONS: LegalSection[] = [
       [
         "\\browser",
         <>
-          This browser keeps your theme, your field colors, the editor&apos;s layout, which papers and people you&apos;ve already opened, and that you said you&apos;re 13 or older. That stays on your device. The only cookies keep you signed in, plus one that, for ten minutes while you sign in, remembers which page to bring you back to.
+          This browser keeps your theme, your field colors, the editor&apos;s layout, which papers you&apos;ve already opened, and that you said you&apos;re 13 or older. That stays on your device. The only cookies keep you signed in, plus one that, for ten minutes while you sign in, remembers which page to bring you back to.
         </>,
       ],
     ],

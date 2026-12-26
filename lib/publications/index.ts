@@ -627,7 +627,7 @@ export async function unpublish(publication: Publication): Promise<void> {
   }
   const { error } = await supabase.from("publications").delete().eq("id", publication.id);
   if (error) throw error;
-  markStale(); // (it's gone from \locus, its field and its author's page)
+  markStale(); // (it's gone from its field and its author's page)
 }
 // Which of my drafts are published? One query for the whole library: documentId → slug.
 export async function getPublishedSlugsByDocument(): Promise<Map<string, string>> {

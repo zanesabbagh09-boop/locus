@@ -1,6 +1,6 @@
--- \locus, the field pages, the profiles and the family trees used to read the whole site in the browser. Now the
--- server reads one snapshot for the map and, for the others, just what each page shows (lib/locus/server.ts):
--- one field's papers and ideas, one person's, one paper's relatives. These are the indexes those reads use.
+-- The field pages, the profiles and the family trees used to read the whole site in the browser. Now the server
+-- reads just what each page shows (lib/locus/server.ts): one field's papers and ideas, one person's, one paper's
+-- relatives. These are the indexes those reads use.
 -- (A paper by slug already has one: the column is unique. What cites a paper uses publications_cites.)
 
 -- A field's papers and ideas, newest first.

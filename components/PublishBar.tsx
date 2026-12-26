@@ -2,7 +2,6 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { PRIMARY, SMALL } from "@/components/panelUi";
 import { createClient } from "@/lib/supabase/client";
 import { VERSION_NOTE_MAX } from "@/lib/publications/versions";
@@ -42,7 +41,6 @@ export default function PublishBar({ getDocument, getPdf, getSync, onClose }: Pu
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<{ text: string; error?: boolean } | null>(null);
   const [confirmingUnpublish, setConfirmingUnpublish] = useState(false);
-  const router = useRouter();
   const [note, setNote] = useState(""); // updating: one line on what changed, kept with the new version
   const [featured, setFeatured] = useState<string | null>(null); // the image name ticked "feature this photo"
   const [thumbs, setThumbs] = useState<Record<string, string>>({}); // image name → a picture of it, to choose by
@@ -85,9 +83,7 @@ export default function PublishBar({ getDocument, getPdf, getSync, onClose }: Pu
       const result = await publishDocument(getDocument(), pdf, getSync?.(), isUpdate ? note : "", featured);
       setNote("");
       setPublication(result);
-      setMessage({ text: isUpdate ? "updated: the public copy matches your draft now." : "published. going to find it in your world…" });
-      // the first time, go and see it where it lands: \locus opens on the new paper
-      if (!isUpdate) router.push(`/locus?at=paper:${result.id}`);
+      setMessage({ text: isUpdate ? "updated: the public copy matches your draft now." : "published. it's on discover now." });
     } catch (err) {
       setMessage({ text: err instanceof Error ? err.message : "Publishing failed.", error: true });
     } finally {

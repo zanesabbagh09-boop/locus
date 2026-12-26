@@ -19,11 +19,11 @@ import { SITE_NAME } from "@/lib/site";
 import { FEATURES } from "@/lib/features";
 import { ebGaramond, firaSans } from "./typefaces";
 
-// /about: what locus is, told as one story in seven numbered steps. A point becomes a locus (the dot rose at the
+// /about: what locus is, told as one story in six numbered steps. A point becomes a locus (the dot rose at the
 // top); you write it (\compile, \design, \graphs: the editor's own demos); you let it out, and it gets a page with
-// a map, a place in the feed, things built on it, and a place in your own locus. Every
-// picture is drawn with the dot kit, the way the product itself draws that thing; what is made up for the page says
-// "(sample)", and nothing here states a real number about the site. One live canvas: the rose at the top.
+// a map, a place in the feed, and things built on it. Every picture is drawn with the dot kit, the way the product
+// itself draws that thing; what is made up for the page says "(sample)", and nothing here states a real number about
+// the site. One live canvas: the rose at the top.
 
 const DESCRIPTION =
   "locus typesets your LaTeX in the browser as you write, lets you design every page, draws your graphs for you, and publishes your work where people can find it and build on it.";
@@ -67,7 +67,6 @@ const STEPS = [
   { id: "publish", cmd: "\\publish", title: "then let it out into the world." },
   { id: "discover", cmd: "\\discover", title: "it lands where people are looking." },
   { id: "build", cmd: "\\cite", title: "and people build on it." },
-  { id: "locus", cmd: "\\locus", title: "and it all adds up." },
 ] as const;
 type StepId = (typeof STEPS)[number]["id"];
 const numberOf = (id: StepId) => String(STEPS.findIndex((s) => s.id === id) + 1).padStart(2, "0");
@@ -118,7 +117,7 @@ const QUESTIONS: { q: string; a: ReactNode }[] = [
       </>
     ),
   },
-  { q: "how will people find my work?", a: "on discover, on \\locus, and through search engines and Google Scholar." },
+  { q: "how will people find my work?", a: "on discover, and through search engines and Google Scholar." },
   { q: "who is locus for?", a: "anyone with something worth writing down properly." },
 ];
 
@@ -183,14 +182,14 @@ function Words({ id, children, more, extra }: { id: StepId; children: ReactNode;
 }
 
 // A step whose picture is one of the editor's own demos: the words, then the demo across the page.
-function Shown({ id, children, more, extra, demo }: { id: StepId; children: ReactNode; more?: ReactNode; extra?: ReactNode; demo?: ReactNode }) {
+function Shown({ id, children, more, extra, demo }: { id: StepId; children: ReactNode; more?: ReactNode; extra?: ReactNode; demo: ReactNode }) {
   return (
     <section id={id} aria-labelledby={`${id}-title`} className={PART}>
       <div className="locus-hair pt-10">
         <Words id={id} more={more} extra={extra}>
           {children}
         </Words>
-        {demo && <div className="mt-12">{demo}</div>}
+        <div className="mt-12">{demo}</div>
       </div>
     </section>
   );
@@ -379,14 +378,6 @@ export default function AboutPage() {
           a paper here isn&apos;t the end of a thought. others cite it, and post ideas that build on it, and each one is joined to it for good.
         </Drawn>
 
-        <Shown id="locus">
-          your{" "}
-          <Link href="/locus" prefetch={false} className={`${CMD} ${LINK}`}>
-            \locus
-          </Link>{" "}
-          is everything you&apos;ve written.
-        </Shown>
-
         {/* the rooms */}
         <section id="more" aria-labelledby="more-title" className={PART}>
           <div className="locus-hair pt-10">
@@ -401,7 +392,7 @@ export default function AboutPage() {
                 <div key={cmd} className="items-baseline gap-x-4 border-t border-rule py-2 sm:grid sm:grid-cols-[8.5rem_minmax(0,1fr)]">
                   <dt className="locus-meta flex min-h-10 items-center text-paper">
                     {href ? (
-                      <Link href={href} prefetch={href.startsWith("/locus") ? false : undefined} className={`inline-flex min-h-10 items-center ${LINK}`}>
+                      <Link href={href} className={`inline-flex min-h-10 items-center ${LINK}`}>
                         {cmd}
                       </Link>
                     ) : (

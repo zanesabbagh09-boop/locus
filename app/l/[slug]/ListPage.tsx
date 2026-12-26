@@ -13,7 +13,7 @@ import { createClient } from "@/lib/supabase/client";
 import { fieldMark } from "@/lib/fields";
 import DotPath from "@/components/dots/DotPath";
 import { useDemo } from "@/lib/dots/useDemo";
-import { markSeen, seenSet } from "@/lib/locus/seen";
+import { seenSet } from "@/lib/locus/seen";
 import { getPaperPage, getPublicationsByIds, type PublicationSummary } from "@/lib/publications";
 import { LIST_LIMITS, addToList, deleteReadingList, getReadingList, noteOnList, removeFromList, reorderList, updateReadingList, type ReadingList } from "@/lib/social/lists";
 import { slugFromLink } from "@/lib/social/problems";
@@ -73,7 +73,6 @@ function Content() {
       setList(found);
       setRead(seenSet());
       if (!found) return;
-      markSeen(`list:${found.id}`);
       const all = found.paperIds.length ? await getPublicationsByIds(found.paperIds).catch(() => []) : [];
       if (!cancelled) setPapers(Object.fromEntries(all.map((p) => [p.id, p])));
     })().catch(() => !cancelled && setFailed(true));

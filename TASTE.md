@@ -4,12 +4,11 @@ His own calls, newest first where they conflict. This beats DESIGN.md, any skill
 
 ## No
 
+- **The `\locus` page.** Deleted for good, after being redrawn many times: "not redesigning it again". No picture of everything someone has written, no levels, no share pictures of either. Don't bring it back or pitch a new one. "locus" is the site's name. (dec 26)
 - **Clip art.** A picture of the subject (a brain for psychology, a chip for CS, a tree, scales, a heart). Even made well, even in dots. (dec 22)
-- **A shape for each subject** on `\locus`, sculpture or curve, and what came with it: a core with links, `\constellation` `\timeline` `\shelves`, 2d/3d, a stats table. (dec 23)
 - **Things drawn in different styles side by side.** One rule draws everything, or it looks like seven icon sets. (dec 22)
-- **Glow** on `\locus`: additive light, halos, bloom, soft dots. No stars, dust or anything in the background: pure black. (dec 22)
-- **Scenery**: grass, sky, sun, cottage, garden, levels, seasons, sprites. The world got out of hand twice. Don't bring any of it back. (dec 19, 21)
-- **A finished picture at one paper.** It has to visibly grow. (dec 22)
+- **Glow** anywhere but the two clouds he likes (Discover's, /about's rose): additive light, halos, bloom, soft dots. No stars or dust in a background. (dec 22)
+- **Scenery**: grass, sky, sun, seasons, sprites. (dec 19, 21)
 - **Everything on screen at once.** Labels, panels, stats and links are off until asked for. (dec 22)
 - **AI-slop patterns** (dec 15):
   - arrows on buttons or links
@@ -30,7 +29,6 @@ His own calls, newest first where they conflict. This beats DESIGN.md, any skill
 - **mindcorpus.org's look**: black, small crisp points, thin lines, mono labels, lots of empty space. The look only: never its text, images, wordmark or code. (dec 13)
 - **Pictures made from real data.** A dot is a real thing. Graphs drawn in small points. (dec 13)
 - **The rose, r = cos 5θ**, as the mark; the old dense dot rose on /about. (dec 12, 21)
-- **\locus as a tree's cross-section**: a ring a month, a colored arc a paper, tiny plain dots, one shape and nothing else. "Final one." (dec 23)
 - **Fira Sans** for UI, CMU Serif for the wordmark. (dec 21)
 - Black and white, day and night, both finished. (dec 12)
 - Huge type. The clearness of /about's demos. PDFs that scroll with the page. (dec 7 to 13)

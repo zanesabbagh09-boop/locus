@@ -254,7 +254,7 @@ function Paper({
     };
   }, [p]);
   const margin = useMemo(() => ({ paperId: p.id, paperAuthorId: p.authorId, me }), [p.id, p.authorId, me]); // the notes in the paper's margins
-  useEffect(() => markSeen(`paper:${p.id}`), [p.id]); // (opened: explored, for the fog on \locus)
+  useEffect(() => markSeen(`paper:${p.id}`), [p.id]); // (a reading list fills in its dot)
   const [replaying, setReplaying] = useState(false); // \replay: the paper performing itself
   // The proof map (its results and which lean on which, read from the source) and where each is in the pages.
   const [results, setResults] = useState<MapNode[]>([]);
@@ -632,7 +632,7 @@ function Paper({
           </div>
         )}
 
-        {/* other ways in: watch it being written, give it as a talk, its family, its place in its author's locus */}
+        {/* other ways in: watch it being written, give it as a talk, its family, the lists it's on */}
         <div className="mt-4 flex flex-wrap items-center gap-x-6 gap-y-1">
           <span className="flex items-center gap-2">
             <button type="button" onClick={() => setReplaying(true)} title="Watch this paper write itself" className="locus-control gap-3">

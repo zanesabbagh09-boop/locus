@@ -1,5 +1,5 @@
 // Discover with ?demo=<n>, in development only: the feed filled with n made-up papers (and ideas, votes and comments
-// in proportion), to see the page as it would look on a busy site. Made in memory from the locus's own demo
+// in proportion), to see the page as it would look on a busy site. Made in memory from a made-up site
 // (lib/locus/demo.ts), squeezed into the last ten weeks so that days have several papers; nothing is read from or
 // written to the database. The page imports this file only behind a NODE_ENV check, so a production build leaves
 // it out, and demoLocus refuses to run there anyway.

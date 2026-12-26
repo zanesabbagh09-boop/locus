@@ -12,11 +12,9 @@
     "test:api": "node --test tests/api.test.mjs tests/meta.test.mjs",
     "test:e2e": "node --test --test-concurrency=1 tests/e2e.test.mjs",
     "test:privacy": "node --test --test-concurrency=1 tests/privacy.test.mjs",
-    "test:levels": "node --test lib/locus/levels.test.mjs",
-    "test:rings": "node --no-warnings --test lib/locus/sources.test.mjs lib/locus/rings.test.mjs lib/locus/shown.test.mjs",
     "typecheck": "next typegen && tsc --noEmit -p .",
     "taste": "node scripts/taste.mjs",
-    "check": "npm run typecheck && npm run lint && npm run taste && npm run test:levels && npm run test:rings"
+    "check": "npm run typecheck && npm run lint && npm run taste"
   },
   "dependencies": {
     "@monaco-editor/react": "^4.7.0",

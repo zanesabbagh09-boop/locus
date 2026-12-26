@@ -3,6 +3,7 @@
 //
 // - every page answers, has its one h1, logs no error to the console and fits a 375px phone;
 // - a crawl from the front pages: every link to this site it finds (a few of each kind) opens, and isn't a not-found;
+// - the addresses of the \locus page, which is gone, open Discover (signed in, your profile: tests/privacy.test.mjs);
 // - the keys: ? opens the sheet of them, / goes to the search.
 // It passes on an empty site too (CI builds without the database's keys): what isn't there is skipped, not failed.
 // LOCUS_PAPER=<a published paper's slug> adds that paper's own pages to the list.
@@ -15,7 +16,7 @@ const BASE = (process.env.LOCUS_URL ?? "http://localhost:3000").replace(/\/$/, "
 const CHANNEL = process.env.PW_CHANNEL ?? (process.env.CI ? undefined : "chrome");
 const PAPER = process.env.LOCUS_PAPER;
 const PAGES = [
-  "/", "/about", "/locus", "/library", "/create", "/templates", "/lists", "/seminars", "/book", "/privacy", "/terms",
+  "/", "/about", "/library", "/create", "/templates", "/lists", "/seminars", "/book", "/privacy", "/terms",
   "/copyright", "/sign-in", "/publish", "/settings", "/notifications", "/f/mathematics",
   ...(PAPER ? [`/p/${PAPER}`, `/p/${PAPER}/tree`, `/p/${PAPER}/card/1`, `/embed/p/${PAPER}`, `/embed/card/${PAPER}/1`] : []),
 ];
@@ -75,7 +76,7 @@ it("every page fits a 375px phone (nothing wider than the screen outside a scrol
 
 it("links: every page a crawl from the front pages reaches opens, and none is a not-found", async () => {
   const origin = new URL(BASE).origin;
-  const queue = ["/", "/about", "/locus", "/templates", "/lists", "/book"];
+  const queue = ["/", "/about", "/templates", "/lists", "/book"];
   const seen = new Set(queue);
   const perShape = new Map();
   const shape = (p) => p.replace(/\?.*$/, "").replace(/\/[0-9a-f-]{36}/g, "/:id").replace(/\/p\/[^/]+/, "/p/:slug").replace(/\/(f|feed|j|l|gazette)\/[^/]+/, "/$1/:x");
@@ -110,6 +111,20 @@ it("links: every page a crawl from the front pages reaches opens, and none is a 
   }
   console.log(`# opened ${opened} pages, ${seen.size} addresses seen`);
   assert.deepEqual(broken, []);
+});
+
+it("old links to \\locus open Discover, with nothing left of the link", async () => {
+  for (const path of ["/locus", "/locus?who=00000000-0000-4000-8000-000000000000&at=paper:1", "/locus?view=map&field=Physics", "/garden", "/garden?day=2026-12-01"]) {
+    const { page, res, errors, close } = await open(path);
+    try {
+      assert.equal(page.url(), `${BASE}/`, path);
+      assert.equal(res?.status(), 200, path);
+      assert.equal(res.request().redirectedFrom()?.redirectedFrom() ?? null, null, `${path} took more than one step`);
+      assert.deepEqual(errors, [], `${path} logged errors`);
+    } finally {
+      await close();
+    }
+  }
 });
 
 it("keys: ? opens the sheet of keys and esc closes it; / goes to the search", async () => {

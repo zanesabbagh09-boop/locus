@@ -5,7 +5,7 @@ import { knownMissing, noTable, rememberMissing } from "@/lib/supabase/missing";
 
 // Reading lists: a public, ordered syllabus of papers on locus that anyone signed in can make ("start here,
 // then this, then this"), each paper with an optional line on why it's there. Two tables
-// (supabase/migrations/20261204000000_garden.sql); until they exist, lists are off.
+// (supabase/migrations/20261204000000_lists.sql); until they exist, lists are off.
 
 export type ReadingList = {
   id: string;

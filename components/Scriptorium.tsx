@@ -7,7 +7,7 @@ import { MIN_SESSION, localSessions, recordSession, spanOf } from "@/lib/social/
 
 // The scriptorium: what focus mode becomes when you light a candle. Pick how long (25 or 50 minutes) and write
 // until it burns down. The bar shows the candle, the time left, the words you've added, and how many other
-// people are writing by candlelight right now. When it burns out, the sitting is sealed (∎) and kept as a ring.
+// people are writing by candlelight right now. When it burns out, the sitting is sealed (∎) and kept.
 // Leaving focus mode puts the candle out; a sitting of five minutes or more is still sealed.
 // While it burns, the editor dims everything around the page (onBurning).
 
@@ -42,7 +42,7 @@ export default function Scriptorium({ words, onBurning }: { words: number; onBur
   const [sealed, setSealed] = useState<Sealed | null>(null);
   const [tooShort, setTooShort] = useState(false);
   const [writers, setWriters] = useState(0); // people with a candle lit right now, you included
-  const [rings, setRings] = useState<{ count: number; minutes: number } | null>(null); // what this browser has kept
+  const [sittings, setSittings] = useState<{ count: number; minutes: number } | null>(null); // what this browser has kept
   const latest = useRef({ burning, words });
   const latestBurning = useRef(false);
   useEffect(() => {
@@ -54,7 +54,7 @@ export default function Scriptorium({ words, onBurning }: { words: number; onBur
   useEffect(() => {
     const frame = requestAnimationFrame(() => {
       const kept = localSessions();
-      setRings({ count: kept.length, minutes: kept.reduce((sum, s) => sum + s.minutes, 0) });
+      setSittings({ count: kept.length, minutes: kept.reduce((sum, s) => sum + s.minutes, 0) });
     });
     return () => cancelAnimationFrame(frame);
   }, [sealed]);
@@ -191,7 +191,7 @@ export default function Scriptorium({ words, onBurning }: { words: number; onBur
             <span className="locus-pop mr-1.5 inline-block text-[17px] leading-none text-accent">∎</span>
             sealed: {spanOf(sealed.minutes)}, +{sealed.words.toLocaleString()} words
           </span>
-          <span className="text-muted">% {sealed.kept === "profile" ? "a new ring on your profile" : "a new ring, kept in this browser"}</span>
+          <span className="text-muted">% {sealed.kept === "profile" ? "kept on your profile" : "kept in this browser"}</span>
           <button type="button" onClick={() => light(sealed.minutes >= 40 ? 50 : 25)} className="locus-control">
             light another
           </button>
@@ -215,9 +215,9 @@ export default function Scriptorium({ words, onBurning }: { words: number; onBur
             {others} {others === 1 ? "other is" : "others are"} writing now
           </span>
         )}
-        {rings && rings.count > 0 && !burning && (
+        {sittings && sittings.count > 0 && !burning && (
           <span className="hidden md:inline" title="Sittings sealed in this browser">
-            ∎ {rings.count}, {spanOf(rings.minutes)}
+            ∎ {sittings.count}, {spanOf(sittings.minutes)}
           </span>
         )}
       </span>

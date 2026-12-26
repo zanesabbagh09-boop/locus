@@ -1,9 +1,9 @@
 import { createClient } from "@/lib/supabase/client";
 import { knownMissing, noTable, rememberMissing } from "@/lib/supabase/missing";
 
-// The scriptorium: sittings in the editor's focus mode, timed by a candle. Each sealed sitting is kept as a
-// ring (how long it was, how many words it added, when it ended) and drawn on the writer's profile like the
-// rings of a tree. Nothing about what was written is kept.
+// The scriptorium: sittings in the editor's focus mode, timed by a candle. Each sealed sitting is kept (how long
+// it was, how many words it added, when it ended) and counts toward the honors on the writer's profile. Nothing
+// about what was written is kept.
 // One table (run once in Supabase's SQL editor):
 //
 //   create table if not exists writing_sessions (

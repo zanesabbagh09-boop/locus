@@ -2,8 +2,8 @@
 -- accounts, usernames, a license on papers, and deleting an account softly (hidden at once, purged later).
 --
 --   user_settings      owner-only. The few settings other people's actions depend on (who may comment, whether
---                      upvotes and the calendar show, whether you're on discover and the map, whether others may
---                      build on your papers, whether search engines index your profile) are read through
+--                      upvotes and the calendar show, whether you're on discover, whether others may build on
+--                      your papers, whether search engines index your profile) are read through
 --                      public_prefs(), which hands back only those, never the rest of the row.
 --   mutes, blocks      owner-only. Blocks are also checked by the database on every comment, reply, vote, follow
 --                      and idea that builds on a paper (restrictive policies, so they hold whatever else is there).
@@ -263,8 +263,8 @@ create policy "ideas: not while being deleted" on ideas as restrictive for selec
 drop policy if exists "comments: not while being deleted" on comments;
 create policy "comments: not while being deleted" on comments as restrictive for select using (not is_deleted(author_id));
 
--- Who discover and the map leave out: people who turned "show me on discover and the map" off, and accounts
--- being deleted. (Their papers still open from a link, unless the account is being deleted: see above.)
+-- Who discover leaves out: people who turned "show you on discover" off, and accounts being deleted. (Their papers
+-- still open from a link, unless the account is being deleted: see above.)
 create or replace function hidden_authors()
 returns setof uuid
 language sql stable security definer set search_path = public as $$

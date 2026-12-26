@@ -6,7 +6,7 @@ import { FOCAL, pointOf, programOf } from "@/lib/locus/gl";
 import type { V3 } from "@/lib/locus/space";
 import { isDay } from "@/lib/useTheme";
 
-// A cloud of points, drawn (WebGL, one draw call, the locus's own point of light: lib/locus/gl.ts). Discover's cloud
+// A cloud of points, drawn (WebGL, one draw call, the point of light in lib/locus/gl.ts). Discover's cloud
 // (Field.tsx) and /about's rose (DotRose.tsx) are this.
 // It's seen flat from the front and never dragged, so it leaves the page's scrolling alone. It leans a little toward
 // the pointer, its dust drifts, and the dust near the pointer stirs. Changing its shape sends every point to its new

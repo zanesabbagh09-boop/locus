@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 
 // The site's keys. "?" shows them on a hairline sheet; Esc closes it. "/" goes to Discover's search (on Discover,
-// SearchBox takes it itself); g then d, l or w goes to \discover, \locus or \write; c starts a new document.
+// SearchBox takes it itself); g then d or w goes to \discover or \write; c starts a new document.
 // None of them fires while you're typing (a text box, the LaTeX editor, the command line), with a modifier held,
 // or inside another site's frame (/embed).
 
@@ -12,17 +12,16 @@ const KEYS: { keys: string[]; what: string }[] = [
   { keys: ["?"], what: "these keys" },
   { keys: ["/"], what: "search" },
   { keys: ["g", "d"], what: "\\discover" },
-  { keys: ["g", "l"], what: "\\locus" },
   { keys: ["g", "w"], what: "\\write" },
   { keys: ["c"], what: "\\create, a new document" },
   { keys: ["\\"], what: "the command line (or ⌘K)" },
   { keys: ["esc"], what: "close" },
 ];
-const GO: Record<string, string> = { d: "/", l: "/locus", w: "/library" };
+const GO: Record<string, string> = { d: "/", w: "/library" };
 export const FOCUS_SEARCH = "locus-focus-search"; // (sessionStorage: SearchBox focuses itself when it finds this)
 
 // Is the reader typing somewhere? (The same test the command line uses.)
-export function typingIn(el: Element | null): boolean {
+function typingIn(el: Element | null): boolean {
   const e = el as HTMLElement | null;
   if (!e) return false;
   return !!e.closest?.(".monaco-editor") || /^(INPUT|TEXTAREA|SELECT)$/.test(e.tagName) || e.isContentEditable || !!e.closest?.('[role="textbox"], [role="combobox"], [role="searchbox"]');

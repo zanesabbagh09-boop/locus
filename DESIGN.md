@@ -157,7 +157,6 @@ Field color appears in three places only:
 - **error** text, and the bell's red **badge**.
 - an author's own **figure** keeps the colors its author gave its series. A graph has no background color and no grid in any theme (the blueprint sheet is gone).
 - the editor's **blueprint** ground (below).
-- **the locus** (`\locus`): **black in both themes**, the one exception to the day theme (`.locus-night` in app/globals.css holds the night tokens inside it). Its colors are the field colors (The Locus, below).
 
 ## Typography
 
@@ -182,7 +181,7 @@ Math inside a headline class (`.locus-title`, `.locus-head`) is set at the headl
 
 ## Layout
 
-- **The top bar** (`components/SiteHeader.tsx`, `.locus-bar`), on every page but the editor: fixed, 64px, transparent until the page has scrolled 80px, then the ground and a hairline. Left: the rose and "locus"; the word folds away after 80px and the rose stays. Right: `\discover`, `\locus`, `\write` as small mono links (their rooms in a menu under each, `\locus` a plain link with no menu, opened by hover or focus), `\create` as the one outlined button, the bell and the theme toggle as solid squares, the avatar. On a phone the links collapse into `\menu`. Its height never changes, so nothing shifts on scroll. A page with a cloud hero passes `over` and sits under the bar; every other page gets a 64px spacer.
+- **The top bar** (`components/SiteHeader.tsx`, `.locus-bar`), on every page but the editor: fixed, 64px, transparent until the page has scrolled 80px, then the ground and a hairline. Left: the rose and "locus"; the word folds away after 80px and the rose stays. Right: `\discover` and `\write` as small mono links (their rooms in a menu under each, opened by hover or focus), `\create` as the one outlined button, the bell and the theme toggle as solid squares, the avatar. On a phone the links collapse into `\menu`. Its height never changes, so nothing shifts on scroll. A page with a cloud hero passes `over` and sits under the bar; every other page gets a 64px spacer.
 - **The column**: `.locus-wrap`, 1160px with 24px sides. `.locus-grid`: 12 columns, 24px gutters.
 - **Sections**: `.locus-section`, 136px above and below on a desktop, 72px on a phone. `.locus-hair`: a hairline above.
 - **A cloud hero** (`.locus-cloud`): full-bleed, 72vh (Discover: 44vh signed in, so the first row is in view on a laptop; 50vh on a phone). The cloud fades into the ground at its bottom edge. The headline sits bottom left in the column, 9vw (15vw on a phone), capped by the hero's height and by the screen's width so three lines always fit.
@@ -198,11 +197,11 @@ Between words: a comma, a colon or a line of its own. Never " · ".
 
 Tabs and filters are `.locus-filter`: mono words on a hairline, the chosen one in full color with a 1px line under it; the row scrolls sideways on a narrow screen instead of wrapping. Every control is at least 40px tall and shows a 2px focus ring; `\search{…}` shows it round the whole command. The first Tab stops of a page are its skip links (`SiteHeader`'s `skips`).
 
-Small `\words` that act (`\show`, `\share`, `\locus`) are a line at least 24px tall to tap, even in a corner. A link inside running prose is exempt; so is a dot in a chart (every chart has a list of the same things). A hint over an action (`.locus-tip`) is centered over it, except for the first action in a row, where it starts at the action's left edge so it can't leave the screen. At 375px nothing is wider than the screen except inside a scroller (a filter row, an equation, the calendar); `npm run test:e2e` checks every page for it.
+Small `\words` that act (`\share`, `\lineage`) are a line at least 24px tall to tap, even in a corner. A link inside running prose is exempt; so is a dot in a chart (every chart has a list of the same things). A hint over an action (`.locus-tip`) is centered over it, except for the first action in a row, where it starts at the action's left edge so it can't leave the screen. At 375px nothing is wider than the screen except inside a scroller (a filter row, an equation, the calendar); `npm run test:e2e` checks every page for it.
 
 Every page has one h1 (a page whose title is a word in its bar, like the editor, has a screen-reader-only one). Contrast is checked with axe on every page, night and day, at 1440 and 390: text on the theorem card's white paper uses its own darker greys and the field's day color (`dayText`), never the night tokens.
 
-Keys (`components/Shortcuts.tsx`): `?` shows them on a hairline sheet, `/` search, `g d` / `g l` / `g w` the three pillars, `c` a new document, `\` or ⌘K the command line, Esc closes. None fires while typing (a text box, the LaTeX editor, the command line), with a modifier, or in /embed.
+Keys (`components/Shortcuts.tsx`): `?` shows them on a hairline sheet, `/` search, `g d` / `g w` the two pillars, `c` a new document, `\` or ⌘K the command line, Esc closes. None fires while typing (a text box, the LaTeX editor, the command line), with a modifier, or in /embed.
 
 ## Motion
 
@@ -215,7 +214,7 @@ Keys (`components/Shortcuts.tsx`): `?` shows them on a hairline sheet, `/` searc
 
 Every graph, illustration and decoration on the site is one of these. No bar charts, no area fills, no chart library.
 
-- **`<Field>`**: the big point cloud. Each real thing is one bright dot in its field's color; a faint dust around them gives the cloud its body, so it looks full however few things there are. The dust is nothing: it has no name and can't be pointed at. Two arrangements of the same points: by time (a stream for each field, oldest left) and ranked (a cluster for each field, the best received in the middle, bigger and brighter). Choosing a field dims the others and brings it to the middle. A few dots are named unasked at the end of a 1px leader line; pointing at any dot names it; pressing it opens it. Drawn by `components/dots/Cloud.tsx` with the locus's own point of light (`lib/locus/gl.ts`; the model is `lib/dots/fieldModel.ts`): one WebGL canvas a page at most, paused off screen, 26k dust points (13k on a phone). It is always an extra: everything in it is also an ordinary link on the page. With few things the real dots are drawn larger (12 or fewer: 1.45×) and every one of up to eight is named; a thing with no title of its own is never called out. Cluster names in "top" are full-strength text on the ground, in the text version of the field's color.
+- **`<Field>`**: the big point cloud. Each real thing is one bright dot in its field's color; a faint dust around them gives the cloud its body, so it looks full however few things there are. The dust is nothing: it has no name and can't be pointed at. Two arrangements of the same points: by time (a stream for each field, oldest left) and ranked (a cluster for each field, the best received in the middle, bigger and brighter). Choosing a field dims the others and brings it to the middle. A few dots are named unasked at the end of a 1px leader line; pointing at any dot names it; pressing it opens it. Drawn by `components/dots/Cloud.tsx` with one kind of point, a point of light (`lib/locus/gl.ts`; the model is `lib/dots/fieldModel.ts`): one WebGL canvas a page at most, paused off screen, 26k dust points (13k on a phone). It is always an extra: everything in it is also an ordinary link on the page. With few things the real dots are drawn larger (12 or fewer: 1.45×) and every one of up to eight is named; a thing with no title of its own is never called out. Cluster names in "top" are full-strength text on the ground, in the text version of the field's color.
 - **`<DotFrame>`**: a thin-bordered frame with a tiny mono caption at its top left; under it, when given, one big word and one line. Wraps any of the others.
 - **`<DotGlyph>`**: one paper's fingerprint. A row for each section in reading order; in it one mark for each statement, equation, figure and citation, read from the paper's LaTeX (`lib/dots/glyph.ts`), so it is the same every time. The kinds differ by shape and tone inside the paper's one field color: a statement is a large dot in the field color, an equation a smaller dot in the text color, a figure a ring, a citation a speck. `<GlyphKey>` is its legend.
 - **`<DotTimeline>`**: rows are categories, x is time, one dot for each thing. Two drawings, not one scaled: a wide one with the row names in a left gutter, and from 640px down a narrow one with each name above its line, so its words stay readable. A dot with a link opens it on a press; the dots are not Tab stops (the same things are always links in a list nearby).
@@ -262,9 +261,8 @@ Every list and picture is made to look right empty, small and enormous.
 Every page has the same shell: `<SiteHeader>` outside `<main>` (in a fragment), `.locus-wrap`, a heavy lowercase title ending in a period (`.locus-head`, or `.locus-hero` once) with nothing over it (a page inside another has the link back up there), any count or date as a `%` line under it, then hairlines. One signature picture a page, made from that page's real data; at most one `<Field>` canvas; every dot is also an ordinary link in a list on the same page.
 
 - **The paper** (`/p/<slug>`): opens on the paper's map, its glyph drawn large; press a mark and the reader goes to it. Under the paper: what links here (counts, then the newest five of each as an `<ArcList>`), its versions as a `<DotTimeline>`, reports, discussion, what to read next. The reader's bar sticks under the site bar (`--reader-top`).
-- **/about**: the dot rose (the page's one live canvas), then seven steps. `\compile`, `\design` and `\graphs` keep the editor's own demos; `\publish`, `\discover` and `\cite` are drawn with the kit on a sample paper.
+- **/about**: the dot rose (the page's one live canvas), then six steps. `\compile`, `\design` and `\graphs` keep the editor's own demos; `\publish`, `\discover` and `\cite` are drawn with the kit on a sample paper.
 - **A profile** (`/u/<id>`): who they are beside "their year" (a dot timeline, a row a field) and four dot counts (papers, ideas, followers, upvotes); the calendar; "who they build on" as an arc list; then tabs on the filter row and hairline rows ten at a time.
-- **`\locus`**: The Locus, below.
 - **The library** (`/library`): the shelf (`<DotShelf>`: the first 24 documents) beside the title, with three counts (drafts as rings); "where you left off"; then the filter row and one hairline row a document, 24 at a time. A status is words and a shape (`components/StatusMark.tsx`), in the text color.
 - **The dashboard** (`/dashboard`, `/dashboard/<slug>`): numbers on hairlines, each with a `<DotSpark>`; "what they did" as dot counts; the funnel as four rows of dots; the day chart in points with round axis ticks; papers fifty at a time. No bars.
 - **A field** (`/f/<field>`): a portal. Its own slice of the cloud under its name in the field color (the one canvas), dot counts, then newest, most upvoted, most cited, people, and every field along the bottom.
@@ -282,13 +280,13 @@ Every page has the same shell: `<SiteHeader>` outside `<main>` (in a fragment), 
 
 Every page is on the system. (`/p/<slug>/source` is the raw .tex, not a page.)
 
-## The Locus (`/locus`, `lib/locus/`, `components/locus/`)
+## There is no `\locus` page
 
-Everything someone has written, by month.
+"locus" is the site's name and nothing else. The page called `\locus` (a picture of everything someone had written) was drawn many ways and deleted on 26 dec 2026, with its levels and its share pictures. Don't add it back. Its addresses still answer: `/locus`, whatever is after the `?`, and `/garden` open your own profile, or Discover signed out (`lib/supabase/proxy.ts`).
 
-### Privacy, the rule
+## Drafts are private, the rule
 
-A draft is seen by its writer, in their own `/locus`, and nowhere else. Every other view is made from published papers and ideas alone: `visible()` in `lib/locus/sources.ts` is the one gate, and outside your own locus drafts aren't even read (`lib/locus/writing.ts`). `npm run test:rings` checks the gate; `npm run test:privacy` opens the built site against a made-up database that hands a draft to whoever asks, and looks for it everywhere anyone else could see it.
+A draft is seen by its writer, on their own pages (`\write`, `/publish`, the editor, the bar's `\write` menu), and nowhere else. The database gives a draft to its owner only (`npm run test:db` tries to get past that), and no page anyone else can open asks for one: `npm run test:privacy` runs the built site against a made-up database that hands a draft to whoever asks, and looks for it everywhere anyone else could see it.
 
 ## What carries over unchanged
 
@@ -348,7 +346,7 @@ Cite and build on are for papers only. A small tooltip (Plex Mono 11px, `ink` on
 **The Character First Rule.** Where a character will do (`\`, `%`, `›`, a dotted leader), use it instead of an icon. Drawn SVG icons are kept for what no character can say, like the post row's actions and the bell. Arrows appear only where they mean a real direction: back and next, moving something up or down, back to the top, a keyboard key. (The editor's downloads are one `\download` menu, with no arrows.)
 
 ### Graphs (points)
-A graph is drawn the way the locus is: thousands of small points instead of solid lines (`lib/graphs/points.ts`), in the editor's preview, on the paper page, on Discover and in the about demo. Each graph is drawn as `points` or `lines` (its `\style`): new graphs are points; graphs made before points have no style and keep their lines until their author switches; published papers are frozen snapshots and are never redrawn.
+A graph is drawn the way Discover's cloud is: thousands of small points instead of solid lines (`lib/graphs/points.ts`), in the editor's preview, on the paper page, on Discover and in the about demo. Each graph is drawn as `points` or `lines` (its `\style`): new graphs are points; graphs made before points have no style and keep their lines until their author switches; published papers are frozen snapshots and are never redrawn.
 - **Curves** are a dense trail, about 1,500 points a curve, each nudged a little sideways, so the line reads as a stream of dots, not a dotted line. Dashed and dotted lines (envelopes, guides) are quieter rows of evenly spaced points.
 - **Surfaces** are a cloud of about 4,000 points (wire surfaces: rows of points along the mesh), nearer points bigger and brighter, those behind fainter. Drag to turn; a points graph turns slowly by itself until someone takes hold of it, and only while it is on screen.
 - **Data** is a dot per value with a faint flat halo (never a blur); a fit line is a fine gray trail of evenly spaced points. Shaded areas and bars are scattered points, with a close row along each bar's top.

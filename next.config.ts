@@ -25,7 +25,6 @@ const nextConfig: NextConfig = {
       { source: "/embed/:path*", headers: [{ key: "Content-Security-Policy", value: csp("*") }] },
     ];
   },
-  // (Old \locus links, /garden and /locus?view=…, are sent on by proxy.ts.)
   partialPrefetching: true,
   // Crawlers that read a page's <head> as it arrives get the metadata there, not streamed in after it:
   // Next's own list, plus Googlebot (which Google Scholar crawls with) and more link-preview bots.

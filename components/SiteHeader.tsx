@@ -7,12 +7,12 @@ import NotificationBell from "@/components/NotificationBell";
 import { RecentDrafts } from "@/components/SidebarExtras";
 import { FEATURES, type Feature } from "@/lib/features";
 // What a page can say it is, so the bar can show where you are.
-export type NavKey = "discover" | "paper" | "book" | "problems" | "journals" | "lists" | "gazette" | "locus" | "write" | "library" | "templates" | "about" | "settings" | "profile" | "notifications" | "dashboard";
+export type NavKey = "discover" | "paper" | "book" | "problems" | "journals" | "lists" | "gazette" | "write" | "library" | "templates" | "about" | "settings" | "profile" | "notifications" | "dashboard";
 
-// locus is three things: what's been made (\discover), your own locus, growing (\locus), and making it (\write).
-// Everything else is a room off one of them, and opens under it.
+// locus is two things: what's been made (\discover), and making it (\write). Everything else is a room off one of
+// them, and opens under it.
 type Room = { key: NavKey; label: string; href: string; feature?: Feature }; // feature: shown only while it's on (lib/features.ts)
-const PILLARS: { key: "discover" | "locus" | "write"; label: string; href: string; rooms: Room[]; also?: NavKey[] }[] = [
+const PILLARS: { key: "discover" | "write"; label: string; href: string; rooms: Room[]; also?: NavKey[] }[] = [
   {
     key: "discover",
     label: "\\discover",
@@ -27,12 +27,6 @@ const PILLARS: { key: "discover" | "locus" | "write"; label: string; href: strin
       { key: "about", label: "about locus", href: "/about" },
     ] satisfies Room[] as Room[]).filter((room) => !room.feature || FEATURES[room.feature]),
     also: ["paper"], // reading a paper, a field's page: in \discover, but in none of its rooms
-  },
-  {
-    key: "locus",
-    label: "\\locus",
-    href: "/locus",
-    rooms: [{ key: "locus", label: "my locus", href: "/locus" }], // (one room: on a big screen \locus is just the link)
   },
   {
     key: "write",
@@ -53,7 +47,7 @@ function Rooms({ pillar, active }: { pillar: (typeof PILLARS)[number]; active?: 
   return (
     <>
       {pillar.rooms.map((room) => (
-        <Link key={room.href} href={room.href} prefetch={pillar.key === "locus" ? false : undefined} aria-current={room.key === active && room.key !== "paper" ? "page" : undefined} className="locus-drop-row">
+        <Link key={room.href} href={room.href} aria-current={room.key === active && room.key !== "paper" ? "page" : undefined} className="locus-drop-row">
           {room.label}
         </Link>
       ))}
@@ -63,7 +57,7 @@ function Rooms({ pillar, active }: { pillar: (typeof PILLARS)[number]; active?: 
 }
 
 // The top bar, on every page but the editor. Nearly invisible: the rose and "locus" on the left (after 80px of
-// scroll, just the rose); on the right \discover \locus \write as small text links, each opening its rooms (the
+// scroll, just the rose); on the right \discover and \write as small text links, each opening its rooms (the
 // drafts you were last in are under \write), \create as the one outlined button, the bell and the theme as solid
 // squares, then you. On a narrow screen the links fold into \menu.
 // `active` = the page you're on. `over`: the page's own first section sits under the bar (a full-bleed hero);
@@ -92,15 +86,12 @@ export default function SiteHeader({ active, over = false, skips = SKIP }: { act
             const on = inPillar(pillar, active);
             return (
               <div key={pillar.key} className="locus-menu">
-                {/* (\locus isn't fetched ahead: its page carries the site's snapshot, and every page shows this link) */}
-                <Link href={pillar.href} prefetch={pillar.key === "locus" ? false : undefined} aria-current={on ? (pillar.key === active ? "page" : "true") : undefined} aria-haspopup={pillar.rooms.length > 1 ? "true" : undefined} className="locus-bar-link">
+                <Link href={pillar.href} aria-current={on ? (pillar.key === active ? "page" : "true") : undefined} aria-haspopup="true" className="locus-bar-link">
                   {pillar.label}
                 </Link>
-                {pillar.rooms.length > 1 && (
-                  <div className="locus-drop">
-                    <Rooms pillar={pillar} active={active} />
-                  </div>
-                )}
+                <div className="locus-drop">
+                  <Rooms pillar={pillar} active={active} />
+                </div>
               </div>
             );
           })}

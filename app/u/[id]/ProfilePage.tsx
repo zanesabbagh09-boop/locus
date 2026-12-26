@@ -13,7 +13,6 @@ import MathText from "@/components/MathText";
 import TexPreview from "@/components/TexPreview";
 import { primeOf } from "@/lib/profile/crest";
 import CrestMark from "@/components/Crest";
-import { markSeen } from "@/lib/locus/seen";
 import Honors from "@/components/Honors";
 import WritingCalendar from "@/components/WritingCalendar";
 import { useImpressions } from "@/lib/track/useImpressions";
@@ -162,9 +161,6 @@ function ProfileContent({ person, id: resolved }: { person: PersonSnapshot | nul
   );
   const [picked, setTab] = useState<Tab | null>(null);
   const tab: Tab = picked ?? (data && data.papers.length === 0 && data.ideas.length > 0 ? "ideas" : "papers"); // (someone with only ideas opens on those)
-  useEffect(() => {
-    if (data) markSeen(`person:${id}`);
-  }, [data, id]);
   const [field, setField] = useState<string | null>(null); // the field picked to filter by
   const [sort, setSort] = useState<"newest" | "endorsed">("newest");
   const [shown, setShown] = useState(STEP); // rows of the list on screen
@@ -258,8 +254,8 @@ function ProfileContent({ person, id: resolved }: { person: PersonSnapshot | nul
     };
   }, [slugs]);
 
-  // Their rings: one for each sitting sealed in the editor's scriptorium (yours fall back to this browser's).
-  const [rings, setRings] = useState<WritingSession[] | null>(null); // null: nothing to show
+  // Their sittings, sealed in the editor's scriptorium (yours fall back to this browser's).
+  const [sittings, setSittings] = useState<WritingSession[] | null>(null); // null: nothing to show
   useEffect(() => {
     let cancelled = false;
     listSessions(id)
@@ -267,7 +263,7 @@ function ProfileContent({ person, id: resolved }: { person: PersonSnapshot | nul
       .then((kept) => {
         if (cancelled) return;
         const here = me === id ? localSessions() : [];
-        setRings(kept?.length ? kept : here.length ? here : kept ? [] : null);
+        setSittings(kept?.length ? kept : here.length ? here : kept ? [] : null);
       });
     return () => {
       cancelled = true;
@@ -461,9 +457,6 @@ function ProfileContent({ person, id: resolved }: { person: PersonSnapshot | nul
                         edit profile
                       </Link>
                     )}
-                    <Link prefetch={false} href={`/locus?who=${id}`} className="locus-link locus-meta ml-3" title="Their locus: everything they've published, by month">
-                      {"\\locus"}
-                    </Link>
                     {data.papers.length > 0 && (
                       <a href={`/feed/${id}`} className="locus-link locus-meta ml-3" title="Their new papers, for a feed reader">
                         {"\\feed"}
@@ -565,7 +558,7 @@ function ProfileContent({ person, id: resolved }: { person: PersonSnapshot | nul
             {/* what they've earned here */}
             {!sample && (
               <div className="locus-wrap">
-                <Honors userId={id} name={data.name} papers={data.papers} votes={data.votes} rings={rings?.length ?? 0} citations={citations} mine={mine} />
+                <Honors userId={id} name={data.name} papers={data.papers} votes={data.votes} sittings={sittings?.length ?? 0} citations={citations} mine={mine} />
               </div>
             )}
 

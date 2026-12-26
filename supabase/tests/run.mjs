@@ -393,7 +393,7 @@ const paper = (id, extra = "") =>
   await touches("delete (soft): B's paper still shows", tryAs(db, "anon", `select id from publications where author_id = '${B}'`), 1);
   check("delete (soft): A's rows are all still there", (await db.query(`select count(*)::int n from publications where author_id = '${A}'`)).rows[0].n === 1);
   const hidden = await tryAs(db, "anon", `select * from hidden_authors()`);
-  check("delete (soft): discover and the map leave A out", hidden.ok && hidden.rows.length === 1, JSON.stringify(hidden.rows ?? hidden.error));
+  check("delete (soft): discover leaves A out", hidden.ok && hidden.rows.length === 1, JSON.stringify(hidden.rows ?? hidden.error));
 
   // Unpublishing without deleting
   await touches("unpublish: B takes their paper down", tryAs(db, B, `update publications set unpublished_at = now() where id = '${PAPER_B}'`), 1);

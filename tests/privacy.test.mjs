@@ -1,9 +1,11 @@
 // Drafts are yours alone: `npm run test:privacy` (LOCUS_URL=http://localhost:3000 by default; a running `next start`).
 //
 // A writer has one published paper, one idea and one draft. The draft has a word in its title, its tags and its text that
-// is nowhere else. Their own \locus shows it; the test then looks for that word and for "draft" everywhere anyone else could
-// see it: \locus?who=, their profile, \locus signed out (with a draft waiting in that very browser), and the pictures a link
-// shows.
+// is nowhere else. Their own \write shows it; the test then looks for that word everywhere anyone else could see it: their
+// profile, Discover (signed out too, with a draft waiting in that very browser), and the pictures a link shows.
+//
+// It can sign in, so it's also where the old addresses of the \locus page are followed (lib/supabase/proxy.ts): to your
+// profile, or to Discover signed out.
 //
 // The database is made up and runs here, on the address CI builds the site with. It keeps no secrets: whoever asks for
 // drafts gets them, so what is shown below is what the site itself chose to ask for and show. (That the real one hands a
@@ -28,7 +30,6 @@ const ME = crypto.randomUUID();
 const day = (n) => new Date(Date.UTC(2026, 5, n)).toISOString();
 const SECRET = "zugzwang";
 const OF_IT = /zugzwang|galax|44444444-4444/i; // the draft's own word, what it's about, its address
-const ANY = new RegExp(`${OF_IT.source}|\\bdrafts?\\b`, "i"); // (a public locus never says the word)
 const PAPER = {
   id: crypto.randomUUID(), slug: `privacy-test-${ME.slice(0, 8)}`, author_id: ME, author_name: "Test Writer", document_id: null,
   title: "Reliability of short scales in psychometrics", abstract: "How reliable are short psychometric scales?", field: "Psychology",
@@ -83,7 +84,7 @@ before(async () => {
   if (!why) {
     // (no real GPU in CI: Chromium's own software one)
     browser = await chromium.launch({ channel: CHANNEL, headless: true, args: process.env.CI ? ["--enable-unsafe-swiftshader"] : [] });
-    const { close } = await visit("/locus"); // (signed out: a read of public papers, whichever database it goes to)
+    const { close } = await visit(`/u/${ME}`); // (signed out: a read of one person's public papers, whichever database it goes to)
     await close();
     if (!asked.some((a) => a.table === "publications")) why = `${BASE} isn't built against http://127.0.0.1:${PORT}`;
   }
@@ -97,9 +98,10 @@ after(async () => {
 });
 const it = (name, fn) => test(name, { timeout: 120_000 }, (t) => (why ? t.skip(why) : fn(t)));
 
-// Opens a page and waits until what it's about is read. all(): everything on the page, or in one part of it, words and
-// addresses alike; sent: the page as the server sent it.
-async function visit(path, { signed = false, waiting = false } = {}) {
+// Opens a page and waits until what it's about is there (their paper, or the words given). at: the address it ended on;
+// there: whether it's on the page; all(): the whole page, words and addresses alike; under(): the same without the site's
+// own bar; sent: the page as the server sent it.
+async function visit(path, { signed = false, waiting = false, until = PAPER.title } = {}) {
   const context = await browser.newContext({ viewport: { width: 1200, height: 800 }, reducedMotion: "reduce", acceptDownloads: true });
   if (signed) await context.addCookies([signedIn()]);
   const page = await context.newPage();
@@ -119,9 +121,15 @@ async function visit(path, { signed = false, waiting = false } = {}) {
   }
   const from = asked.length;
   const res = await page.goto(BASE + path, { waitUntil: "load", timeout: 90_000 });
-  // (until its paper is there; if it never is, the test says so)
-  if (browser && !why && /locus|\/u\//.test(path)) await page.getByText(PAPER.title).first().waitFor({ state: "attached", timeout: 45_000 }).catch(() => {});
-  return { page, from, sent: await res.text(), all: (where = "html") => page.locator(where).first().evaluate((e) => e.outerHTML), close: () => context.close() };
+  const about = page.locator("main").getByText(until).first();
+  await about.waitFor({ state: "attached", timeout: 45_000 }).catch(() => {}); // (if it never is, the test says so)
+  const read = (bar) =>
+    page.evaluate((bar) => {
+      const copy = document.documentElement.cloneNode(true);
+      if (!bar) copy.querySelectorAll("header.locus-bar").forEach((e) => e.remove());
+      return copy.outerHTML;
+    }, bar);
+  return { from, at: page.url().replace(BASE, ""), there: (await about.count()) > 0, sent: await res.text(), all: () => read(true), under: () => read(false), close: () => context.close() };
 }
 
 // Says where it is, not the whole page it's in.
@@ -131,33 +139,37 @@ function none(text, of, where) {
 }
 
 // --- the tests ----------------------------------------------------------------------------------------------------
-it("your own \\locus has your draft, and says it's one", async () => {
-  const { all, close } = await visit("/locus", { signed: true });
+it("your own \\write has your draft", async () => {
+  const { there, close } = await visit("/library", { signed: true, until: DRAFT.metadata.title });
   try {
-    assert.match(await all("main"), OF_IT);
-    assert.match(await all("main"), /a draft, only yours/);
-    assert.ok((await all("main")).includes(PAPER.title), "beside your paper");
+    assert.ok(there);
   } finally {
     await close();
   }
 });
 
-for (const [name, path, options] of [
-  ["\\locus?who= you, as everyone sees it", `/locus?who=${ME}`, {}],
-  ["\\locus?who= you, signed in as you", `/locus?who=${ME}`, { signed: true }],
-  ["your profile, as everyone sees it", `/u/${ME}`, {}],
-  ["your profile, signed in as you", `/u/${ME}`, { signed: true }],
-  ["\\locus signed out, with a draft waiting in this browser", "/locus", { waiting: true }],
+const PROFILE = `/u/${ME}`;
+for (const [name, path, options, lands] of [
+  ["your profile, as everyone sees it", PROFILE, {}, PROFILE],
+  ["your profile, signed in as you", PROFILE, { signed: true }, PROFILE],
+  ["Discover, signed in as you", "/", { signed: true }, "/"],
+  ["Discover, signed out, with a draft waiting in this browser", "/", { waiting: true }, "/"],
+  ["/locus, signed in: your profile", "/locus", { signed: true }, PROFILE],
+  ["/locus with an old query, signed in: your profile", `/locus?who=${crypto.randomUUID()}&at=paper:${PAPER.id}`, { signed: true }, PROFILE],
+  ["/garden, signed in: your profile", "/garden", { signed: true }, PROFILE],
+  ["/locus, signed out, with a draft waiting in this browser: Discover", "/locus", { waiting: true }, "/"],
+  ["/locus with an old query, signed out: Discover", `/locus?who=${ME}&at=paper:${PAPER.id}`, {}, "/"],
+  ["/garden, signed out: Discover", "/garden?view=garden", {}, "/"],
 ]) {
-  it(`${name}: the paper, and no trace of the draft`, async () => {
-    const { all, sent, from, close } = await visit(path, options);
+  it(`${name}; the paper, and no trace of the draft`, async () => {
+    const { all, under, there, at, sent, from, close } = await visit(path, options);
     try {
-      assert.ok((await all("main")).includes(PAPER.title), "the paper is there");
-      if (path.startsWith("/locus")) none(await all("main"), ANY, "written on the page");
+      assert.equal(at, lands, "where it opened");
+      assert.ok(there, "the paper is there");
       none(sent, OF_IT, "sent by the server");
       // (where the draft is within reach, signed in or in this browser, the site's own bar has it in its \write menu, for
       // you alone: there, it's what's under the bar that's asked about)
-      none(await all(options.signed || options.waiting ? "main" : "html"), OF_IT, "written on the page");
+      none(await (options.signed || options.waiting ? under() : all()), OF_IT, "written on the page");
       if (!options.signed) assert.equal(askedForDrafts("browser", from), 0, "drafts were asked for");
     } finally {
       await close();
@@ -179,5 +191,5 @@ it("the pictures a link shows are made without asking for a draft", async () => 
 it("the server never asked for a draft, whatever page it was making", () => {
   assert.ok(asked.some((a) => a.by === "server"), "it did ask for something");
   assert.equal(askedForDrafts("server"), 0);
-  assert.ok(askedForDrafts("browser") > 0, "your own browser did, for your own locus");
+  assert.ok(askedForDrafts("browser") > 0, "your own browser did, for your own \\write");
 });

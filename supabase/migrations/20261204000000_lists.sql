@@ -1,7 +1,6 @@
 -- locus, part three: reading lists and seminars.
 -- Paste the whole file into Supabase's SQL editor and run it. Safe to run more than once.
--- (Everything else added with it — the tour, constellations, paths, the gazette, family trees, field pages,
--- live sparks on the map — needs no SQL.)
+-- (Everything else added with it, the gazette, family trees and field pages, needs no SQL.)
 -- Each table ends with its GRANT lines: the site can't see a new table until it has been granted.
 
 -- 1. Reading lists ----------------------------------------------------------------------------

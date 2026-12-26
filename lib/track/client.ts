@@ -101,7 +101,7 @@ export function noteLeaving() {
 
 const fromPath = (path: string): Source => {
   if (/[?&]q=/.test(path)) return "search";
-  if (path === "/" || path.startsWith("/?") || path.startsWith("/f/") || path.startsWith("/locus")) return "discover";
+  if (path === "/" || path.startsWith("/?") || path.startsWith("/f/")) return "discover";
   if (path.startsWith("/u/")) return "profile";
   return "other";
 };

@@ -2,7 +2,7 @@
 // site to draw one of them: a field's page reads that field; a person's page, that person; a paper's family tree,
 // that paper's relatives. Each is read once and kept, and read again only when something is published, changed or
 // deleted (app/actions/site.ts), or at the latest an hour on. All are tagged "locus", so one change anywhere
-// refreshes them all. (\locus itself reads one person's writing, in their browser: lib/locus/writing.ts.)
+// refreshes them all.
 import { cacheLife, cacheTag } from "next/cache";
 import { pages, or, type LocusData } from "./data";
 import { FEATURES } from "@/lib/features";

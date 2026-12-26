@@ -18,7 +18,6 @@ import Avatar from "@/components/Avatar";
 import SearchBox from "@/components/SearchBox";
 import BuildOnBox from "@/components/BuildOnBox";
 import Feed, { type FeedHandle, type FeedPost } from "@/components/Feed";
-import { markSeen } from "@/lib/locus/seen";
 import { listPublications, searchPublications, PUBLICATIONS_PAGE, type PublicationSummary } from "@/lib/publications";
 import { listIdeas, deleteIdea, searchIdeas, IDEAS_PAGE, type Idea } from "@/lib/ideas";
 import { fold, searchable, searchScore, searchTerms, serverTerm } from "@/lib/search";
@@ -345,7 +344,6 @@ export default function Home() {
   }
   const toggleThread = (key: string) => {
     if (demo) return; // (made-up posts have no discussion to read)
-    if (key.startsWith("idea:")) markSeen(key); // (an idea whose discussion you've opened is one you've explored, on \locus)
     setOpenThread((k) => (k === key ? null : key));
   };
 
@@ -850,7 +848,6 @@ export default function Home() {
       {feed !== null && (
         <ContentsIndex
           items={[
-            { title: "\\locus", line: "your own locus, growing as you write and publish.", href: "/locus" },
             { title: "\\write", line: "latex in the browser, compiled as you type.", href: "/library" },
             { title: "\\about", line: "what locus is and how it works.", href: "/about" },
           ]}

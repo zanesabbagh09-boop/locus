@@ -4,7 +4,6 @@ import { useCallback, useEffect, useMemo, useState, type CSSProperties } from "r
 import { texToPlain } from "@/lib/tex/plain";
 import Ceremony from "@/components/Ceremony";
 import { FEATURES } from "@/lib/features";
-import { markSeen } from "@/lib/locus/seen";
 import Link from "next/link";
 import SiteHeader from "@/components/SiteHeader";
 import MathText from "@/components/MathText";
@@ -444,7 +443,6 @@ export default function ProblemsPage() {
       setPapers(Object.fromEntries(settledBy.map((p) => [p.id, p])));
       setAvatars(faces);
       setProblems(list);
-      markSeen(...list.map((x) => `problem:${x.no}`));
     })().catch(() => !cancelled && setFailed(true));
     return () => {
       cancelled = true;

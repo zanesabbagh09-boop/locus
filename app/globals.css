@@ -295,23 +295,6 @@ body {
 .locus-still .locus-draw { animation: none; stroke-dashoffset: 0; }
 .locus-still .locus-pop, .locus-still .locus-fade, .locus-still .locus-fade-fast, .locus-still .locus-rise { animation: none; }
 .locus-fade-fast { animation: locus-fade 0.35s ease-out both; }
-/* \locus is light on black in both themes (DESIGN.md, The Locus): inside it the night tokens hold,
-   so its words read the same whichever theme the rest of the site is in. */
-.locus-night, [data-theme="white"] .locus-night {
-  --color-ink: #000000;
-  --color-panel: #121212;
-  --color-paper: #ffffff;
-  --color-accent: #ffffff;
-  --color-soft: #c7c7c7;
-  --color-muted: #9e9e9e;
-  --color-faint: #616161;
-  --color-rule: #242424;
-  --color-rule-strong: #5a5a5a;
-  --color-bright: #ffffff;
-  color-scheme: dark;
-  background: #000;
-  color: #fff;
-}
 
 /* A text cursor's blink. */
 @keyframes locus-blink { 50% { opacity: 0; } }

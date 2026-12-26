@@ -103,7 +103,7 @@ export default function Honors({
   name,
   papers,
   votes,
-  rings,
+  sittings,
   citations,
   mine,
 }: {
@@ -111,7 +111,7 @@ export default function Honors({
   name: string;
   papers: PublicationSummary[];
   votes: Record<string, number>; // post → endorsements
-  rings: number; // sittings sealed in the scriptorium
+  sittings: number; // sealed in the scriptorium
   citations: number;
   mine: boolean;
 }) {
@@ -168,10 +168,10 @@ export default function Honors({
         : []),
       ...(FEATURES.journals ? [{ key: "editor", title: "Editor", why: extra?.journal ? `for founding ${extra.journal}` : "for founding a journal", earned: !!extra?.journal }] : []),
       { key: "referee", title: "Referee", why: "for refereeing a paper", earned: (extra?.reports ?? 0) >= 1 },
-      { key: "ten-sittings", title: "Ten Sittings", why: "for ten sittings by candlelight", earned: rings >= 10 },
-      { key: "fifty-sittings", title: "Fifty Sittings", why: "for fifty sittings by candlelight", earned: rings >= 50 },
+      { key: "ten-sittings", title: "Ten Sittings", why: "for ten sittings by candlelight", earned: sittings >= 10 },
+      { key: "fifty-sittings", title: "Fifty Sittings", why: "for fifty sittings by candlelight", earned: sittings >= 50 },
     ];
-  }, [papers, votes, extra, citations, rings]);
+  }, [papers, votes, extra, citations, sittings]);
 
   const earned = honors.filter((h) => h.earned);
   if (earned.length === 0 && !mine) return null;
