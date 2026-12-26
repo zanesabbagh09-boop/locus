@@ -74,6 +74,15 @@ A copy of the site on this machine against a made-up database (`qa/world/`), wit
 - **ⓘ** on publish, compile, cite and build on, one sentence each.
 - **Signed out**, the front page says what locus is in one line, and \about is in the bar.
 
+## 6. findable
+
+- **Search in the bar, on every page.** "/" puts the cursor there. People, papers and ideas show as you type; ↵ opens all of them. On a phone it's a magnifying glass beside \menu.
+- **`/search`**: sort (relevance, newest, top), papers or ideas, field with counts, and under \filters a date range, an author, has figures, has code. All of it is in the address, so a search can be sent to someone.
+- It reads titles, authors, abstracts, cover keywords, fields, dates ("may 2026") and each paper's whole text. A typo finds the nearest word. Quotes, commas, hyphens, accents and the spaces in a formula don't matter.
+- **Field pages**: a line on what the field is, this week's papers, every month with its count, and its ideas.
+- **Papers**: a citation box at the end (bibtex, apa, in words), `.tex` beside `.pdf`, "updated" leads to the versions.
+- The index is in the server's memory: the newest 1,000 papers and their text. Past that it should move into the database.
+
 ## decisions for me
 
 - **Dates are UTC everywhere** (like arXiv), so a paper has one date for everybody. Posting at 8pm in New York shows as the next day.
@@ -89,3 +98,4 @@ A copy of the site on this machine against a made-up database (`qa/world/`), wit
 - Follow is a word on a profile and in lists, and still the small icon beside an author's name on their paper.
 - Until `user_settings` exists (SQL number 3), the fields picked in the welcome are kept in that browser only.
 - An address that doesn't exist shows the 404 page, but answers with status 200 on the pages that are built ahead. Fixing that means giving up the instant first paint, so I left it.
+- Discover had its own search box; now that search is in the bar, I took that one out. Old `/?q=` links open `/search`.

@@ -191,7 +191,6 @@ it("keys: ? opens the sheet of keys and esc closes it; / goes to the search", as
     await page.keyboard.press("Escape");
     await page.locator("[data-keys]").waitFor({ state: "hidden", timeout: 5000 });
     await page.keyboard.press("/");
-    await page.waitForURL((url) => url.pathname === "/", { timeout: 30_000 });
     await page.waitForFunction(() => document.activeElement?.matches("input[type=search], input[role=searchbox], input[name=q]"), null, { timeout: 15_000 });
   } finally {
     await close();
