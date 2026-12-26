@@ -3,11 +3,13 @@
 import { Suspense, useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { VoteTally } from "@/components/PostActions";
-import ReadLater from "@/components/ReadLater";
+import PostMenu from "@/components/PostMenu";
+import { copyText, MENU_ITEM } from "@/components/calm/QuietActions";
+import { firstLine } from "@/components/calm/CalmRow";
+import ListRow, { Fact, fieldOptions, ListBar, Pick, Save } from "@/components/calm/ListRow";
 import { useParams, useRouter } from "next/navigation";
 import LoadError from "@/components/LoadError";
 import type { PersonSnapshot } from "@/lib/locus/server";
-import FilterRow from "@/components/FilterRow";
 import SiteHeader from "@/components/SiteHeader";
 import Avatar from "@/components/Avatar";
 import FollowButton from "@/components/FollowButton";
@@ -22,7 +24,6 @@ import { journalsEditedBy, type Journal } from "@/lib/social/journals";
 import { listSessions, localSessions, type WritingSession } from "@/lib/social/sessions";
 import DotFrame from "@/components/dots/DotFrame";
 import DotTimeline from "@/components/dots/DotTimeline";
-import DotCount from "@/components/dots/DotCount";
 import ArcList, { type ArcEntry } from "@/components/dots/ArcList";
 import { useDemo } from "@/lib/dots/useDemo";
 import type { SampleProfile } from "@/lib/dots/demo";
@@ -43,9 +44,9 @@ import { monthYear } from "@/lib/date";
 import When from "@/components/When";
 import { whatWentWrong } from "@/lib/wrong";
 
-// Someone's page. Who they are (photo, name, bio, where they work, their site and ORCID) beside their year: a dot
-// for each paper and idea, in its field's row. Then what they've done in numbers (dots, while they can be counted),
-// who they build on, and their papers, ideas and people as hairline lists.
+// Someone's page, down one column: who they are (photo, name, where they work, bio) and the one thing to do about it,
+// their papers, ideas and people as one list, then what can be opened: their year, the numbers and small facts, who
+// they build on, what they've earned.
 //
 // Scale: the page holds one page of rows (the newest 100 papers and ideas, 200 followers) and shows ten at a time;
 // everything past that is a number. ?demo=N (development) is a made-up person with N papers.
@@ -54,7 +55,6 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const LINK = "underline decoration-current/40 underline-offset-4 hover:decoration-current";
 const DAY = 86_400_000;
 const STEP = 10; // rows a list shows, and how many more one press adds
-const COUNTED = 30; // a count this small is drawn as dots
 const YEAR_DOTS = 240; // the most dots their year is drawn with
 
 
@@ -93,11 +93,11 @@ function People({ ids, total }: { ids: string[] | null; total: number }) {
   if (ids.length === 0) return <p className="locus-meta py-6 text-muted">% no one yet</p>;
   return (
     <>
-      <ul className="grid gap-x-6 border-b border-rule sm:grid-cols-2">
+      <ul className="py-3">
         {ids.slice(0, shown).map((id) => (
-          <li key={id} className="border-t border-rule">
+          <li key={id}>
             <Link href={`/u/${id}`} className="locus-link-row flex min-h-14 items-center gap-3 py-2">
-              <Avatar url={people[id]?.avatarUrl ?? undefined} name={people[id]?.name ?? "?"} size={30} seed={id} />
+              <Avatar url={people[id]?.avatarUrl ?? undefined} name={people[id]?.name ?? "?"} size={36} seed={id} />
               <span className="min-w-0 flex-1 truncate text-[17px] font-bold tracking-[-0.02em] text-paper">{people[id]?.name ?? "someone"}</span>
             </Link>
           </li>
@@ -115,7 +115,7 @@ function More({ shown, loaded, total, onMore, what }: { shown: number; loaded: n
     <p className="locus-meta mt-1 flex flex-wrap items-center gap-x-6 text-muted">
       {shown < loaded && (
         <button type="button" onClick={onMore} className="locus-link">
-          {Math.min(STEP, loaded - shown)} more <span aria-hidden="true">↓</span>
+          {Math.min(STEP, loaded - shown)} more
         </button>
       )}
       <span>
@@ -164,7 +164,6 @@ function ProfileContent({ person, id: resolved }: { person: PersonSnapshot | nul
   const [me, setMe] = useState<string | null>(null);
   const [followers, setFollowers] = useState<string[] | null>(null);
   const [following, setFollowing] = useState<string[] | null>(null);
-  const [copied, setCopied] = useState(false);
 
   useEffect(() => {
     createClient()
@@ -277,15 +276,6 @@ function ProfileContent({ person, id: resolved }: { person: PersonSnapshot | nul
     link.click();
     setTimeout(() => URL.revokeObjectURL(link.href), 2000);
   };
-  const share = () =>
-    navigator.clipboard
-      ?.writeText(window.location.href)
-      .then(() => {
-        setCopied(true);
-        window.setTimeout(() => setCopied(false), 1600);
-      })
-      .catch(() => {});
-
   // Everything worked out from their posts.
   const all = data ? [...data.papers.map((p) => ({ field: p.field, date: p.publishedAt })), ...data.ideas.map((i) => ({ field: i.field, date: i.createdAt }))] : [];
   const counts: Record<string, number> = {};
@@ -304,26 +294,28 @@ function ProfileContent({ person, id: resolved }: { person: PersonSnapshot | nul
   const best = data?.papers.reduce<PublicationSummary | null>((top, p) => (voteOf("paper", p.id) > (top ? voteOf("paper", top.id) : 0) ? p : top), null);
   const d = data?.details;
   const site = d?.website ? d.website.replace(/^https?:\/\//, "").replace(/\/$/, "") : "";
+  const upvotesCount = made?.upvotesCount ?? (data ? sum(data.upvotes) : 0);
   const facts: [string, ReactNode][] = d
     ? ([
-        d.location && ["\\location", d.location],
+        d.location && ["where", d.location],
         site && [
-          "\\website",
+          "website",
           <a key="w" href={d.website} target="_blank" rel="noopener noreferrer nofollow" className={`text-accent ${LINK}`}>
             {site}
           </a>,
         ],
         d.orcid && [
-          "\\orcid",
+          "orcid",
           <a key="o" href={`https://orcid.org/${d.orcid}`} target="_blank" rel="noopener noreferrer" className={`text-accent ${LINK}`}>
             {d.orcid}
           </a>,
         ],
-        first !== null && whole && ["\\since", monthYear(first)],
-        latest !== null && ["\\lastpost", <When key="l" at={latest} />],
-        citations > 0 && ["\\citations", <span key="ci" title="Times papers on locus cite theirs">{citations}</span>],
+        first !== null && whole && ["here since", monthYear(first)],
+        latest !== null && ["last post", <When key="l" at={latest} />],
+        upvotesCount > 0 && ["upvotes", upvotesCount.toLocaleString()],
+        citations > 0 && ["cited here", <span key="ci" title="Times papers on locus cite theirs">{citations}</span>],
         edits.length > 0 && [
-          "\\editor",
+          "edits",
           <span key="ed">
             {edits.map((j, i) => (
               <span key={j.id}>
@@ -335,9 +327,9 @@ function ProfileContent({ person, id: resolved }: { person: PersonSnapshot | nul
             ))}
           </span>,
         ],
-        ["\\prime", <span key="p" title="A prime of their own, from their account: everyone on locus has one.">{primeOf(id).toLocaleString()}</span>],
+        ["their prime", <span key="p" title="A prime of their own, from their account: everyone on locus has one.">{primeOf(id).toLocaleString()}</span>],
         [
-          "\\crest",
+          "their crest",
           <span key="c" data-crest className="flex items-center gap-2.5" title="Their crest: drawn from their account, the same wherever their name appears.">
             <CrestMark seed={id} size={24} />
             {mine && (
@@ -355,7 +347,6 @@ function ProfileContent({ person, id: resolved }: { person: PersonSnapshot | nul
   const ideasCount = made?.ideasCount ?? data?.ideasCount ?? 0;
   const followersCount = made?.followers ?? follows?.followers ?? followers?.length ?? null;
   const followingCount = made?.following ?? follows?.following ?? following?.length ?? null;
-  const upvotesCount = made?.upvotesCount ?? (data ? sum(data.upvotes) : 0);
   const tabs: [Tab, number | null][] = [
     ["papers", papersCount],
     ["ideas", ideasCount],
@@ -422,7 +413,7 @@ function ProfileContent({ person, id: resolved }: { person: PersonSnapshot | nul
     <>
       <SiteHeader active={mine ? "profile" : undefined} />
       {/* a screen tall while it loads: the footer waits below the fold instead of jumping down when the page comes */}
-      <main className="min-h-dvh flex-1 bg-ink text-paper">
+      <main className="calm-page min-h-dvh flex-1 bg-ink text-paper">
         {data === undefined && !failed && (
           <section className="locus-wrap py-24">
             <Waiting>% loading the profile…</Waiting>
@@ -448,149 +439,100 @@ function ProfileContent({ person, id: resolved }: { person: PersonSnapshot | nul
 
         {data && d && (
           <>
-            {/* who they are, beside their year */}
-            <header className="locus-wrap pt-8 lg:pt-12">
-              <div className="locus-grid gap-y-10">
-                <div className="col-span-12 min-w-0 lg:col-span-7">
-                  <div className="mt-4 flex items-center gap-4 sm:gap-5">
-                    <Avatar url={data.avatarUrl ?? undefined} name={data.name} size={64} seed={id} />
-                    <h1 className="locus-head min-w-0 [overflow-wrap:anywhere]">{data.name}</h1>
-                  </div>
-                  {d.affiliation && <p className="locus-copy mt-4">{d.affiliation}</p>}
-                  {data.bio && <p className="locus-copy mt-3 whitespace-pre-wrap [overflow-wrap:anywhere]">{data.bio}</p>}
-                  {/* what they write about: a dot and a name a field, most written first */}
-                  {theirFields.length > 0 && (
-                    <p className="locus-meta mt-4 flex flex-wrap items-center gap-x-4 gap-y-1">
-                      {theirFields.map((f) => (
-                        <Link key={f} href={`/f/${fieldSlug(f)}`} className="inline-flex min-h-6 items-center gap-2 text-soft hover:text-paper">
-                          <span aria-hidden="true" className="h-[7px] w-[7px] rounded-full" style={{ background: fieldMark(f) }} />
-                          {f.toLowerCase()}
-                        </Link>
-                      ))}
-                    </p>
-                  )}
-                  <div className="mt-7 flex flex-wrap items-center gap-x-5 gap-y-3">
-                    {!sample && !mine && <FollowButton id={id} me={me} name={data.name} onChange={(on) => {
+            {/* who they are */}
+            <header className="locus-wrap pt-10 lg:pt-14">
+              <div className="flex items-start justify-between gap-6">
+                <h1 className="calm-h1 min-w-0 pt-1 [overflow-wrap:anywhere]">{data.name}</h1>
+                <Avatar url={data.avatarUrl ?? undefined} name={data.name} size={88} seed={id} />
+              </div>
+              {d.affiliation && <p className="calm-sum mt-3">{d.affiliation}</p>}
+              {data.bio && <p className="mt-3 whitespace-pre-wrap text-[18px] leading-[1.5] text-paper [overflow-wrap:anywhere]">{data.bio}</p>}
+              {/* what they write about, most written first */}
+              {theirFields.length > 0 && (
+                <p className="mt-3 flex flex-wrap items-center gap-x-4">
+                  {theirFields.map((f) => (
+                    <Link key={f} href={`/f/${fieldSlug(f)}`} className="inline-flex min-h-8 items-center text-[15px] underline-offset-4 hover:underline" style={{ color: fieldColor(f) }}>
+                      {f.toLowerCase()}
+                    </Link>
+                  ))}
+                </p>
+              )}
+              <div className="mt-5 flex flex-wrap items-center gap-x-5 gap-y-2">
+                {!sample && !mine && <FollowButton id={id} me={me} name={data.name} onChange={(on) => {
                           setFollows((c) => c && { ...c, followers: Math.max(0, c.followers + (on ? 1 : -1)) });
                           if (me) setFollowers((list) => list && (on ? [me, ...list.filter((x) => x !== me)] : list.filter((x) => x !== me)));
-                        }} className="h-12! min-w-36! text-[15px]!" />}
-                    {mine && (
-                      <Link href="/settings" className="locus-control">
-                        edit profile
-                      </Link>
-                    )}
-                    {/* (its place is kept while the count comes) */}
-                    <button type="button" onClick={() => showTab("followers")} className="locus-link min-h-10 text-[17px] text-soft">
-                      <span className="font-bold tabular-nums text-paper">{followersCount === null ? "\u2007" : shortCount(followersCount)}</span> {followersCount === 1 ? "follower" : "followers"}
-                    </button>
-                  </div>
-                  {missing.length > 0 && (
-                    <p className="locus-meta mt-4 text-muted">
-                      % still blank: {missing.join(", ")}.{" "}
-                      <Link href="/settings" className={`text-paper ${LINK}`}>
-                        add in \settings
-                      </Link>
-                    </p>
+                        }} className="h-11! min-w-32! text-[15px]!" />}
+                {mine && (
+                  <Link href="/settings" className="locus-control">
+                    edit profile
+                  </Link>
+                )}
+                {/* (its place is kept while the count comes) */}
+                <button type="button" onClick={() => showTab("followers")} className="calm-act text-[15px]">
+                  <span className="font-bold text-paper">{followersCount === null ? "\u2007" : shortCount(followersCount)}</span> {followersCount === 1 ? "follower" : "followers"}
+                </button>
+                <PostMenu
+                  signedIn={me !== null}
+                  extra={(close) => (
+                    <>
+                      <button type="button" role="menuitem" className={MENU_ITEM} onClick={() => (close(), void copyText(window.location.href, "link"))}>
+                        copy link
+                      </button>
+                      {data.papers.length > 0 && (
+                        <a role="menuitem" href={`/feed/${id}`} className={MENU_ITEM}>
+                          feed for a reader
+                        </a>
+                      )}
+                      {me && !mine && (
+                        <>
+                          <button type="button" role="menuitem" className={MENU_ITEM} title="Hide their posts from you. They aren't told." onClick={() => (close(), toggle(() => muteAccount(id, !isMuted)))}>
+                            {isMuted ? "unmute" : "mute"}
+                          </button>
+                          <button type="button" role="menuitem" className={MENU_ITEM} title="They can't comment, reply, vote, follow you or build on your papers, and you don't see them." onClick={() => (close(), toggle(() => setBlocked(id, !isBlocked)))}>
+                            {isBlocked ? "unblock" : "block"}
+                          </button>
+                        </>
+                      )}
+                    </>
                   )}
-                  <div className="mt-5 flex flex-wrap items-center gap-x-5 gap-y-2">
-                    <button type="button" onClick={share} className="locus-link locus-meta" title="Copy a link to this profile">
-                      {copied ? "copied ✓" : "\\share"}
-                    </button>
-                    {data.papers.length > 0 && (
-                      <a href={`/feed/${id}`} className="locus-link locus-meta font-mono" title="Their new papers, for a feed reader">
-                        {"\\feed"}
-                      </a>
-                    )}
-                    {me && !mine && (
-                      <>
-                        <button type="button" className="locus-link locus-meta" aria-pressed={isMuted} title="Hide their posts from you. They aren't told." onClick={() => toggle(() => muteAccount(id, !isMuted))}>
-                          {isMuted ? "muted" : "mute"}
-                        </button>
-                        <button
-                          type="button"
-                          className="locus-link locus-meta"
-                          aria-pressed={isBlocked}
-                          title="They can't comment, reply, vote, follow you or build on your papers, and you don't see them."
-                          onClick={() => toggle(() => setBlocked(id, !isBlocked))}
-                        >
-                          {isBlocked ? "blocked" : "block"}
-                        </button>
-                      </>
-                    )}
-                  </div>
-                  {safety && <p className="locus-meta mt-3 text-error">{safety}</p>}
-                </div>
-
-                <div className="col-span-5 max-lg:hidden">{theirYear}</div>
+                />
               </div>
+              {(isMuted || isBlocked) && <p className="calm-small mt-2">{isBlocked ? "you blocked them" : "you muted them"}</p>}
+              {missing.length > 0 && (
+                <p className="calm-small mt-3">
+                  still blank: {missing.join(", ")}.{" "}
+                  <Link href="/settings" className={`text-paper ${LINK}`}>
+                    add it
+                  </Link>
+                </p>
+              )}
+              {safety && <p className="calm-small mt-3 text-error!">{safety}</p>}
             </header>
 
             {/* everything of theirs, as lists */}
-            <section id="posts" aria-label="Their papers, ideas and people" className="locus-wrap mt-10 scroll-mt-20 lg:mt-14">
-              <div className="sticky top-[var(--bar-h)] z-20 flex flex-wrap items-center gap-x-6 border-y border-rule bg-ink">
-                <FilterRow label="What to show" role="tablist" chosen={tab} className="min-w-0">
-                  {tabs.map(([t, n]) => (
-                    <button key={t} type="button" role="tab" aria-selected={tab === t} onClick={() => pickTab(t)}>
-                      {t} {n !== null && <span className="tabular-nums text-muted">{shortCount(n)}</span>}
-                    </button>
-                  ))}
-                </FilterRow>
-                {(tab === "papers" || tab === "ideas") && (
-                  <div role="group" aria-label="Sort" className="locus-filter ml-auto">
-                    {(["newest", "endorsed"] as const).map((x) => (
-                      <button key={x} type="button" aria-pressed={sort === x} onClick={() => setSort(x)}>
-                        {x === "endorsed" ? "most upvoted" : x}
-                      </button>
-                    ))}
-                  </div>
+            <section id="posts" aria-label="Their papers, ideas and people" className="locus-wrap mt-8 scroll-mt-20">
+              <ListBar label="What to show" role="tablist" chosen={tab} onPick={(t) => pickTab(t as Tab)} tabs={tabs.map(([key, n]) => ({ key, name: key, count: n === null ? "" : shortCount(n) }))}>
+                {(tab === "papers" || tab === "ideas") && all.length > 1 && (
+                  <>
+                    {theirFields.length > 1 && <Pick label="Field" value={field ?? ""} onPick={(f) => (setField(f || null), setShown(STEP))} options={fieldOptions((f) => (field === f ? inTab(f) || null : inTab(f)))} />}
+                    <Pick label="Sort" value={sort} onPick={(x) => setSort(x as typeof sort)} options={[["newest", "newest"], ["endorsed", "most upvoted"]]} />
+                  </>
                 )}
-              </div>
-              {/* their fields: pick one to see just that field */}
-              {(tab === "papers" || tab === "ideas") && all.length > 0 && (
-                <FilterRow label="Field" chosen={field} className="border-b border-rule">
-                  <button type="button" aria-pressed={field === null} onClick={() => setField(null)}>
-                    all fields
-                  </button>
-                  {FIELDS.filter((f) => inTab(f) || field === f).map((f) => (
-                    <button key={f} type="button" aria-pressed={field === f} onClick={() => setField(field === f ? null : f)}>
-                      <span aria-hidden="true" className="h-[7px] w-[7px] rounded-full" style={{ background: fieldMark(f) }} />
-                      {f.toLowerCase()} {!capped && <span className="tabular-nums text-muted">{inTab(f)}</span>}
-                    </button>
-                  ))}
-                </FilterRow>
-              )}
-
+              </ListBar>
               <div>
                 {tab === "papers" &&
                   (papers.length ? (
                     <>
-                      <ol ref={paperRows} className="border-b border-rule">
+                      <ol ref={paperRows}>
                         {papers.slice(0, shown).map((x) => {
-                          const row = (
-                            <>
-                              <span className="locus-meta font-mono block" style={{ color: fieldColor(x.field) }}>
-                                {"\\paper"}
-                                <span aria-hidden="true" className="mx-2 inline-block h-[7px] w-[7px] rounded-full align-[0.08em]" style={{ background: fieldMark(x.field) }} />
-                                {x.field.toLowerCase()}, <When at={x.publishedAt} />
-                                {best?.id === x.id && <span className="text-paper">, ★ most upvoted</span>}
-                              </span>
-                              <span className="locus-title mt-2 block">
-                                <MathText inline text={x.title || "Untitled"} />
-                              </span>
-                              {(x.abstract || x.excerpt) && <TexPreview text={x.abstract || x.excerpt} className="mt-2 line-clamp-2 block max-w-[72ch] text-[16px] leading-[1.5] text-soft" />}
-                            </>
-                          );
+                          const line = x.abstract || x.excerpt;
+                          const talk = talkOf("paper", x.id);
                           return (
-                            <li key={x.id} data-post-key={`paper:${x.id}`} tabIndex={-1} data-shown-paper={x.id} data-shown-author={x.authorId} className="border-t border-rule py-5">
-                              {sample ? <div>{row}</div> : <Link data-open href={`/p/${x.slug}`} className="block">{row}</Link>}
-                              <div className="locus-meta mt-2 flex flex-wrap items-center gap-x-5 text-muted">
-                                <VoteTally up={upvotesOf("paper", x.id)} down={downvotesOf("paper", x.id)} />
-                                <span>
-                                  {talkOf("paper", x.id)} {talkOf("paper", x.id) === 1 ? "comment" : "comments"}
-                                </span>
-                                <ReadLater bare kind="paper" id={x.id} />
-                              </div>
-                            </li>
+                            <ListRow key={x.id} kind="paper" id={x.id} href={sample ? undefined : `/p/${x.slug}`} title={x.title} at={x.publishedAt} field={x.field} note={best?.id === x.id && papers.length > 1 && "their most upvoted"} line={line && <TexPreview text={firstLine(line)} />} picture={x} shown={x.authorId}>
+                              <VoteTally up={upvotesOf("paper", x.id)} down={downvotesOf("paper", x.id)} />
+                              {talk > 0 && <Fact>{talk} {talk === 1 ? "comment" : "comments"}</Fact>}
+                              <Save kind="paper" id={x.id} />
+                            </ListRow>
                           );
                         })}
                       </ol>
@@ -605,45 +547,38 @@ function ProfileContent({ person, id: resolved }: { person: PersonSnapshot | nul
                 {tab === "ideas" &&
                   (ideas.length ? (
                     <>
-                      <ol className="border-b border-rule">
+                      <ol>
                         {ideas.slice(0, shown).map((i) => {
-                          const question = i.body.trim().endsWith("?");
                           const on = i.buildsOn ? data.titles.get(i.buildsOn) : undefined;
+                          const talk = talkOf("idea", i.id);
                           return (
-                            <li key={i.id} data-post-key={`idea:${i.id}`} tabIndex={-1} className="border-t border-rule py-5">
-                              <p className="locus-meta" style={{ color: fieldColor(i.field) }}>
-                                {question ? "\\question" : "\\idea"}
-                                <span aria-hidden="true" className="mx-2 inline-block h-[7px] w-[7px] rounded-full align-[0.08em]" style={{ background: fieldMark(i.field) }} />
-                                {i.field.toLowerCase()}, <When at={i.createdAt} />
-                              </p>
-                              <MathText text={i.body} className="mt-2 max-w-[72ch] text-[19px] leading-[1.45] text-paper" />
-                              {on && (
-                                <p className="locus-meta mt-2 truncate text-muted">
-                                  ↳ builds on{" "}
-                                  {sample ? (
-                                    <span className="text-soft">
+                            <ListRow
+                              key={i.id}
+                              kind="idea"
+                              id={i.id}
+                              href={sample ? undefined : `/#post-${i.id}`}
+                              title={i.body}
+                              at={i.createdAt}
+                              field={i.field}
+                              line={
+                                on && (
+                                  <span className="calm-small">
+                                    on{" "}
+                                    {sample ? (
                                       <MathText inline text={on.title} />
-                                    </span>
-                                  ) : (
-                                    <Link href={`/p/${on.slug}`} className={`text-soft ${LINK}`}>
-                                      <MathText inline text={on.title} />
-                                    </Link>
-                                  )}
-                                </p>
-                              )}
-                              <div className="locus-meta mt-1 flex flex-wrap items-center gap-x-5 text-muted">
-                                <VoteTally up={upvotesOf("idea", i.id)} down={downvotesOf("idea", i.id)} />
-                                <span>
-                                  {talkOf("idea", i.id)} {talkOf("idea", i.id) === 1 ? "comment" : "comments"}
-                                </span>
-                                <ReadLater bare kind="idea" id={i.id} />
-                                {!sample && (
-                                  <Link data-open href={`/#post-${i.id}`} className="locus-link">
-                                    see it in the feed
-                                  </Link>
-                                )}
-                              </div>
-                            </li>
+                                    ) : (
+                                      <Link href={`/p/${on.slug}`} className={`text-soft ${LINK}`}>
+                                        <MathText inline text={on.title} />
+                                      </Link>
+                                    )}
+                                  </span>
+                                )
+                              }
+                            >
+                              <VoteTally up={upvotesOf("idea", i.id)} down={downvotesOf("idea", i.id)} />
+                              {talk > 0 && <Fact>{talk} {talk === 1 ? "comment" : "comments"}</Fact>}
+                              <Save kind="idea" id={i.id} />
+                            </ListRow>
                           );
                         })}
                       </ol>
@@ -662,21 +597,9 @@ function ProfileContent({ person, id: resolved }: { person: PersonSnapshot | nul
                     <p className="locus-meta py-6 text-muted">% no upvotes yet</p>
                   ) : (
                     <>
-                      <ul className="border-b border-rule">
+                      <ul>
                         {upvoted.slice(0, shown).map((x) => (
-                          <li key={x.id} className="border-t border-rule">
-                            <Link href={`/p/${x.slug}`} className="locus-link-row flex items-baseline justify-between gap-4 py-3.5">
-                              <span className="min-w-0">
-                                <span className="block truncate text-[17px] font-bold tracking-[-0.02em] text-paper">
-                                  <MathText inline text={x.title || "Untitled"} />
-                                </span>
-                                <span className="locus-meta block text-muted">
-                                  <span aria-hidden="true" className="mr-2 inline-block h-[7px] w-[7px] rounded-full align-[0.08em]" style={{ background: fieldMark(x.field) }} />
-                                  {x.field.toLowerCase()}, {x.authorName}
-                                </span>
-                              </span>
-                            </Link>
-                          </li>
+                          <ListRow key={x.id} kind="paper" id={x.id} href={`/p/${x.slug}`} title={x.title} by={{ id: x.authorId, name: x.authorName }} at={x.publishedAt} field={x.field} picture={x} />
                         ))}
                       </ul>
                       <More shown={Math.min(shown, upvoted.length)} loaded={upvoted.length} total={upvoted.length} onMore={() => setShown(shown + STEP)} what="papers" />
@@ -687,77 +610,47 @@ function ProfileContent({ person, id: resolved }: { person: PersonSnapshot | nul
               </div>
             </section>
 
-            {/* the rest of it: the numbers, and the small facts */}
-            <section aria-label="More about them" className="locus-wrap mt-[72px] lg:mt-[104px]">
-              <div className="locus-grid gap-y-10">
-                {/* (on a phone their papers come before their year) */}
-                <div className="col-span-12 lg:hidden">{theirYear}</div>
-                <div className="col-span-12 lg:col-span-7">
-                  {/* in numbers: dots while they can be counted */}
-                  <dl className="grid grid-cols-4 gap-x-4">
-                    {(
-                      [
-                        [papersCount, "paper", "papers"],
-                        [ideasCount, "idea", "ideas"],
-                        [followersCount, "follower", "followers"],
-                        [upvotesCount, "upvote", "upvotes"],
-                      ] as [number | null, string, string][]
-                    ).map(([n, one, many]) => (
-                      <div key={one} className="flex flex-col-reverse justify-end gap-3">
-                        <dt className="locus-eyebrow">
-                          {n !== null && n <= COUNTED && <span className="text-paper">{n} </span>}
-                          {n === 1 ? one : many}
-                        </dt>
-                        <dd className="flex h-12 items-end">{n === null ? <Rose /> : <DotCount n={n} label={one} max={COUNTED} cols={8} dot={6} gap={4} className="[&]:text-[clamp(24px,0.9rem+1vw,34px)]" />}</dd>
-                      </div>
-                    ))}
-                  </dl>
-                </div>
-                {facts.length > 0 && (
-                  <dl className="locus-meta col-span-12 grid grid-cols-[auto_minmax(0,1fr)] gap-x-6 border-b border-rule lg:col-span-5">
+            {/* the rest of it, each opened when it's wanted */}
+            <section aria-label="More about them" className="locus-wrap mb-24 mt-16">
+              <div className="divide-y divide-rule border-y border-rule">
+                <details className="calm-fold" open>
+                  <summary>
+                    <span>{mine ? "your" : "their"} year</span>
+                  </summary>
+                  <div>
+                    {theirYear}
+                    {/* what they did, day by day */}
+                    {(mine || prefs.showCalendar) && !sample && <WritingCalendar userId={id} own={mine} className="mt-8" />}
+                  </div>
+                </details>
+                <details className="calm-fold">
+                  <summary>
+                    <span>about {mine ? "you" : "them"}</span>
+                  </summary>
+                  <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-8 pb-8 text-[15px]">
                     {facts.map(([k, v]) => (
-                      <div key={k} className="col-span-2 grid min-h-10 grid-cols-subgrid items-center border-t border-rule">
+                      <div key={k} className="col-span-2 grid min-h-10 grid-cols-subgrid items-center">
                         <dt className="text-muted">{k}</dt>
                         <dd className="min-w-0 truncate text-soft">{v}</dd>
                       </div>
                     ))}
                   </dl>
+                </details>
+                {builtEntries.length > 0 && (
+                  <details className="calm-fold">
+                    <summary>
+                      <span>who {mine ? "you" : "they"} build on{sample && " (sample)"}</span>
+                      <span className="calm-small tabular-nums">{buildsOnCount > built.length ? `the newest ${built.length} of ${buildsOnCount.toLocaleString()}` : built.length}</span>
+                    </summary>
+                    <div>
+                      <ArcList label={`Papers ${data.name}'s ideas build on, each joined to the idea`} entries={builtEntries} arcs={builtArcs} />
+                    </div>
+                  </details>
                 )}
               </div>
+              {/* what they've earned here */}
+              {!sample && <Honors userId={id} name={data.name} papers={data.papers} votes={data.votes} sittings={sittings?.length ?? 0} citations={citations} mine={mine} />}
             </section>
-
-            <div className="pb-[72px] lg:pb-[136px]">
-            {/* what they did, day by day, this past year */}
-            {(mine || prefs.showCalendar) && !sample && (
-              <div className="locus-wrap">
-                <WritingCalendar userId={id} own={mine} className="mt-12" />
-              </div>
-            )}
-
-            {/* who they build on */}
-            {builtEntries.length > 0 && (
-              <section aria-labelledby="builds-head" className="locus-wrap mt-[72px] lg:mt-[104px]">
-                <div className="locus-hair pt-10">
-                  <h2 id="builds-head" className="locus-eyebrow">
-                    who they build on{sample && " (sample)"}
-                  </h2>
-                  <ArcList className="mt-6" label={`Papers ${data.name}'s ideas build on, each joined to the idea`} entries={builtEntries} arcs={builtArcs} />
-                  {buildsOnCount > built.length && (
-                    <p className="locus-meta mt-4 text-muted">
-                      % the newest {built.length} of {buildsOnCount.toLocaleString()} ideas that build on a paper
-                    </p>
-                  )}
-                </div>
-              </section>
-            )}
-
-            {/* what they've earned here */}
-            {!sample && (
-              <div className="locus-wrap">
-                <Honors userId={id} name={data.name} papers={data.papers} votes={data.votes} sittings={sittings?.length ?? 0} citations={citations} mine={mine} />
-              </div>
-            )}
-            </div>
           </>
         )}
       </main>
@@ -786,7 +679,7 @@ export default function ProfilePage({ person, id }: { person: PersonSnapshot | n
       fallback={
         <>
           <SiteHeader />
-          <main className="min-h-dvh flex-1 bg-ink text-paper">
+          <main className="calm-page min-h-dvh flex-1 bg-ink text-paper">
             <Rose size="page" className="mt-24" />
           </main>
         </>
