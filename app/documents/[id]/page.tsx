@@ -4,7 +4,7 @@
 import { snapshotOf } from "@/lib/documents/snapshot";
 import { namedIn } from "@/lib/documents/named";
 import { OPENINGS } from "@/lib/templates";
-import { Suspense, useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { Suspense, useCallback, useEffect, useEffectEvent, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import Link from "next/link";
 import Editor, { type Monaco } from "@monaco-editor/react";
 import type { editor as MonacoEditor } from "monaco-editor";
@@ -524,6 +524,19 @@ const [drafting, setDrafting] = useState(false); // the PDF on screen has draft 
 // ---------- Publishing ----------
 const [publishOpen, setPublishOpen] = useState(false);
 const lastGoodInputRef = useRef(""); // the compile input behind the PDF currently on screen
+const [cutOff, setCutOff] = useState(false); // the connection went before the paper had ever compiled: part of LaTeX is missing
+const latestCutOffRef = useRef(false);
+const droppedAtRef = useRef(-1); // when the connection last went
+useEffect(() => {
+  const gone = () => (droppedAtRef.current = performance.now());
+  const back = () => latestCutOffRef.current && latestCompileRef.current();
+  window.addEventListener("offline", gone);
+  window.addEventListener("online", back);
+  return () => {
+    window.removeEventListener("offline", gone);
+    window.removeEventListener("online", back);
+  };
+}, []);
 
 const designSettings = {
   backgroundColor,
@@ -664,6 +677,8 @@ async function handleCompile() {
   const slow = setTimeout(() => setSlowCompile(true), 8000);
   setIsCompiling(true);
   setCompileError("");
+  setCutOff(false);
+  latestCutOffRef.current = false;
   const started = performance.now();
 
   try {
@@ -676,6 +691,12 @@ async function handleCompile() {
 
     if (!result.ok) {
       if (getEngineStatus().phase === "failed") return; // the engine didn't download: the preview says so, with \retry
+      if (!lastGoodInputRef.current && (!navigator.onLine || droppedAtRef.current > compileStartRef.current)) {
+        setCutOff(true);
+        latestCutOffRef.current = true;
+        if (navigator.onLine) pendingRef.current = true; // it's back already: once more
+        return;
+      }
       firstDoneRef.current = true;
       setCompileError(`${result.error}\n${result.log}`);
       return;
@@ -770,6 +791,16 @@ const retryEngine = () => {
     () => {},
   );
 };
+// (it had failed for want of a connection: by itself, once there is one)
+const onBackOnline = useEffectEvent(() => {
+  const now = getEngineStatus();
+  if (now.phase === "failed" && now.offline) retryEngine();
+});
+useEffect(() => {
+  const back = () => onBackOnline();
+  window.addEventListener("online", back);
+  return () => window.removeEventListener("online", back);
+}, []);
 
 // LIVE PREVIEW: when the source or any design setting changes,
 // wait until changes pause for 1 second, then compile. (The very first compile doesn't wait.)
@@ -1292,21 +1323,21 @@ useEffect(() => {
           <div className="flex flex-col gap-5 px-5 py-5">
             <p className="font-mono text-[12px] leading-5 text-muted">% fills \maketitle</p>
             <Meta label={<span className={CMD}>\title</span>}>
-              <input value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Untitled Article" className={META_INPUT} />
+              <input disabled={!draftLoaded} value={draftLoaded ? title : ""} onChange={(e) => setTitle(e.target.value)} placeholder="Untitled Article" className={META_INPUT} />
             </Meta>
             <Meta label={<span className={CMD}>\author</span>}>
-              <input value={author} onChange={(e) => setAuthor(e.target.value)} placeholder="Your Name" className={META_INPUT} />
+              <input disabled={!draftLoaded} value={draftLoaded ? author : ""} onChange={(e) => setAuthor(e.target.value)} placeholder="Your Name" className={META_INPUT} />
             </Meta>
             <Meta
               label={<><span className="text-hue-green">\begin</span><span className="text-muted">{"{"}</span><span className="text-hue-violet">abstract</span><span className="text-muted">{"}"}</span></>}
               after={<><span className="text-hue-green">\end</span><span className="text-muted">{"{"}</span><span className="text-hue-violet">abstract</span><span className="text-muted">{"}"}</span></>}
             >
-              <textarea value={abstract} onChange={(e) => setAbstract(e.target.value)} placeholder="Summarize your article..." rows={5} className={`${META_INPUT} resize-y text-[14px] leading-6`} />
+              <textarea disabled={!draftLoaded} value={draftLoaded ? abstract : ""} onChange={(e) => setAbstract(e.target.value)} placeholder="Summarize your article..." rows={5} className={`${META_INPUT} resize-y text-[14px] leading-6`} />
             </Meta>
             <Meta label={<><span className={CMD}>\field</span><span className="text-muted"> % where it shows up on discover</span></>}>
               <span className="relative block">
                 <span aria-hidden="true" className="pointer-events-none absolute left-3 top-1/2 h-2 w-2 -translate-y-1/2 rounded-full" style={{ background: field ? fieldColor(field) : "transparent", border: field ? "none" : "1px solid var(--color-faint)" }} />
-                <select value={field} onChange={(e) => setField(e.target.value)} className="w-full appearance-none border border-rule bg-ink py-2 pl-8 pr-8 font-mono text-[13px] text-paper outline-none transition-colors focus:border-accent">
+                <select disabled={!draftLoaded} value={field} onChange={(e) => setField(e.target.value)} className="w-full appearance-none border border-rule bg-ink py-2 pl-8 pr-8 font-mono text-[13px] text-paper outline-none transition-colors focus:border-accent">
                   <option value="">choose a field</option>
                   <option value="Mathematics">mathematics</option>
                   <option value="Physics">physics</option>
@@ -1664,6 +1695,12 @@ useEffect(() => {
               <Meaning of="compile" className="max-lg:hidden" />
             </span>
           </div>
+
+          {cutOff && (
+            <p role="status" className="shrink-0 border-b border-rule bg-panel px-4 py-3 font-mono text-[12.5px] leading-5 text-soft">
+              % you&apos;re offline, and part of LaTeX hasn&apos;t arrived. it compiles when you&apos;re back.
+            </p>
+          )}
 
           {/* The latest compile failed: what went wrong, in plain words, and where. */}
           {problem && (

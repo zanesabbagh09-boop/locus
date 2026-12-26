@@ -91,3 +91,32 @@ How far to trust it. "Warm" is a stand-in: the test browser turns its own cache 
 ## Fine
 
 Titles paint fast everywhere, even cold. Search answers in 0.7 s once the page is awake. Opening a paper from the feed and going back lands on the same spot. A paper already loaded can be read offline. \later keeps its list offline. Publishing shows a rose and then says it's done. A paper opened from the feed offline is the browser's own error page, and it came back by itself with the line. Not tried: the whole engine download at this speed (it was at 8 of 60 MB after 45 s, so about five minutes); compiling and publishing were done with the download at full speed, and the publish itself on the slow line.
+
+## Last run
+
+Dec 26, the finished branch, same line and processor (the loop took 97 ms instead of 22). Seconds; two runs each unless it says once. The old paper is gone from the test world: the new one's PDF is 233 KB, not 440, so its row flatters a little.
+
+| | old | new |
+|---|---|---|
+| reacts, cold: / · paper · sign-in · /later · /about · /f/physics · profile | 11.6 · 11.8 · 11.0 · 11.3 · 11.7 · 11.5 · 11.5 | 3.8 · 4.4 · 3.1 · 3.6 · 3.7 · 4.0 · 3.9 |
+| theme button first answers | 12.1 | 4.0 |
+| KB on /, fonts in it | 2474, 1751 | 970, 210 |
+| a paper's first page drawn | 19 to 24 | 10.9, 11.0 |
+| a draft: reacts, its words, the editor | 12.0, 29.6, 29.6 | 5.1, 5.5, 10.7 |
+| first PDF, engine downloaded on this line (once) | not tried | 217; 262 in a private window |
+| frames over 50 ms, pointer on the feed; at the edge | 13 to 13.6%; 0.6 to 0.9% | 13 to 13.8%; 0.6% |
+
+**Fixed:** 1 (says "no connection", saved 0.2 s after the line was back, asks before leaving), 2 (4 s, not 11), 3, 6, 7 (published 3.5 s after), 8, 9, 10, 11, 12, 13.
+**Partly:** 4: the words stay, but nothing is searched and an early Enter is lost; you have to type again. `BarSearch.tsx`: the early words are taken, `open` stays false. 14: the date and "sign in" hold still; \create still moves 13 px as a paper wakes, and the footer jumps on a cold /f/physics (0.13).
+**Still there:** 5, unchanged: 30 long tasks in 6 s. `app/page.tsx` 534 still makes a new `things` on every render, so each row crossed rebuilds the cloud.
+
+New, worst first:
+1. **A save whose answer gets lost turns into "a newer copy of this draft was saved in another tab"** (broken; high). There is no other tab. Saving stops until you choose, and "open the newer one" throws away what you typed since. Four of four, by letting the save through and dropping its answer in the browser. Cutting the throttled line just after a save (eight tries) didn't do it: the answer still got in. Cause: `lib/documents/openDraft.ts`, `write()`: the retry looks for the old stamp, finds its own save, calls it a conflict.
+2. **A title or abstract typed before the draft arrives is wiped** (broken; medium). Cold draft, type in the side panel at 2 to 3 s; at 5.5 s it's "Untitled Article" and empty again. Twice. `app/documents/[id]/page.tsx` 297 to 299.
+3. **Lose the line during the first compile and the paper gets the blame** (confusing; medium). "Package xcolor Error: No dThis is pdfTeX…", still there 10 s after the line is back. Twice. \compile clears it.
+4. **The preview can stay empty under "compiles"** (broken; medium). If pdf.js can't be fetched for the first draw, the pane is blank and stays so 10 s after the line is back. Twice. \compile fixes it. `components/PdfViewer.tsx` 125 only logs it.
+5. Small: your photo is a blue "Y" for 0.3 to 2.2 s on most pages, and the whole time offline. A draft's words vanish for 0.8 s as the editor takes over. \later opened offline for the first time doesn't try again by itself (it has \retry). A paper still asks for most of its lists twice, and who you are 8 times.
+
+Fine: search as you type (0.55 s), /search (0.9 s), a comment and an upvote sent again once back, going back to Discover (same spot, within 26 px), reading a loaded paper offline, \later offline once visited.
+
+Not tested: a real phone or a real bad line, day theme, 390 px, Safari or Firefox, a long paper or a long draft, pictures and \cover, a publish whose answer is lost, an upvote or a comment whose answer is lost, HTTP/2.

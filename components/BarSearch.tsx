@@ -27,7 +27,10 @@ export default function BarSearch({ asked }: { asked?: Asked }) {
   const [open, setOpen] = useState(false); // the results are showing
   const [out, setOut] = useState(false); // narrow: the box is out
   const [at, setAt] = useState(-1);
-  useTypedEarly(input, typed, setTyped);
+  useTypedEarly(input, typed, (q: string) => {
+    setTyped(q);
+    if (document.activeElement === input.current) setOpen(true);
+  });
   const { results, failed } = useSearch(open && !asked && typed.trim() ? { q: typed.trim() } : null, ROWS);
   const shown = useShown();
 

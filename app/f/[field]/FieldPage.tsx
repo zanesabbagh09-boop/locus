@@ -234,7 +234,7 @@ function Content({ data }: { data: LocusData | null | undefined }) {
               {field.toLowerCase()}.
             </h1>
             <p className="mt-2 max-w-[60ch] text-[17px] leading-[1.4] text-soft lg:text-[20px]">{FIELD_SAYS[field]}</p>
-            <p className="locus-meta mt-3 text-muted" role="status">
+            <p className="locus-meta mt-3 min-h-[1lh] text-muted" role="status">
               {view && `${shortCount(view.papersCount)} ${view.papersCount === 1 ? "paper" : "papers"}, ${shortCount(view.ideasCount)} ${view.ideasCount === 1 ? "idea" : "ideas"}`}
               {sample && " (sample)"}
             </p>
@@ -254,7 +254,7 @@ function Content({ data }: { data: LocusData | null | undefined }) {
             </Link>
           </p>
 
-          {waiting && <Waiting className="mt-12">% lighting the field…</Waiting>}
+          {waiting && <Waiting className="mt-12 min-h-[70vh]">% lighting the field…</Waiting>}
           {data === null && !sample && <LoadError what="this field" onRetry={retry} className="mt-12" />}
           {view && (
             <>

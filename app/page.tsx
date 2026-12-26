@@ -79,8 +79,13 @@ const ROOM_NARROW: Room = [0.04, 0.14, 0.96, 0.5]; // …and above it, on a phon
 type CloudPoint = FieldPoint & { href: string };
 type CloudProps = { sig: string; things: CloudPoint[]; lit: string[] | null; arrange: "time" | "ranked"; focus: string | null; hot: string | null; onHot: (id: string | null) => void };
 const Cloud = memo(
-  function Cloud({ things, lit, arrange, focus, hot, onHot }: CloudProps) {
+  function Cloud(props: CloudProps) {
+    const { sig, arrange, focus, hot, onHot } = props;
     const router = useRouter();
+    // (the page makes its lists anew at every render, so at every row pointed at: the same ones are kept while they say the same)
+    const [kept, setKept] = useState(props);
+    if (kept.sig !== sig) setKept(props);
+    const { things, lit } = kept;
     const shown = useMemo(() => (lit ? new Set(lit) : null), [lit]);
     const papers = things.filter((t) => !t.small).length;
     return (

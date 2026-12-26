@@ -41,6 +41,7 @@ export class DraftSaver {
   private timer: ReturnType<typeof setTimeout> | undefined;
   private busy = false;
   private tries = 0;
+  private sent = new Set<number>(); // the copies this tab has sent, by when they were made
   private halted = false; // a newer copy exists: nothing is saved until the writer chooses
   onState: (s: SaveState) => void = () => {};
 
@@ -73,7 +74,7 @@ export class DraftSaver {
   async isBehind(): Promise<boolean> {
     if (this.unsaved || (this.home !== "browser" && (await whoIsHere()) !== this.home.account)) return false;
     const now = await stampOf(this.home, this.id);
-    return !this.unsaved && now !== undefined && now !== this.stamp;
+    return !this.unsaved && now !== undefined && now !== this.stamp && !this.sent.has(Date.parse(now));
   }
   // "keep this one": what's here goes over the newer copy.
   async keepMine() {
@@ -128,10 +129,17 @@ export class DraftSaver {
     const table = () => createClient().from("documents");
     // only over the copy this one started from
     if (this.stamp !== undefined) {
+      this.sent.add(doc.updatedAt);
       const { data, error } = await table().update(toRow(doc)).eq("id", this.id).eq("updated_at", this.stamp).select("updated_at");
       if (error) throw error;
       if (data?.length) return data[0].updated_at as string;
-      if ((await stampOf(this.home, this.id)) !== undefined) throw new Conflict();
+      const there = await stampOf(this.home, this.id);
+      if (there !== undefined && there !== this.stamp && this.sent.has(Date.parse(there))) {
+        // an earlier save of this tab's own: it arrived, and only its answer was lost. Go on from there.
+        this.stamp = there;
+        return this.write(doc);
+      }
+      if (there !== undefined) throw new Conflict();
     }
     const { data, error } = await table().upsert(toRow(doc)).select("updated_at").single(); // it isn't there (any more)
     if (error) throw error;
