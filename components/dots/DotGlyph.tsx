@@ -1,3 +1,4 @@
+import type { KeyboardEvent } from "react";
 import { MARK_NAME, type Glyph, type Mark } from "@/lib/dots/glyph";
 
 // A paper's fingerprint (lib/dots/glyph.ts): a row for each section in reading order, and in each row one mark for
@@ -36,12 +37,40 @@ const WIDE: Shape = { W: 520, rowH: 26, left: 150, step: 12, rows: 24, scale: 1.
 const MID: Shape = { W: 440, rowH: 30, left: 176, step: 12.5, rows: 24, scale: 1.3, text: 11, named: 23 };
 const NARROW: Shape = { W: 340, rowH: 46, left: 18, step: 13, rows: 24, scale: 1.35, text: 12, named: 40, above: true };
 
+// One stop for Tab; from there the arrows go along the marks and from row to row, Home and End to either end.
+function walk(e: KeyboardEvent<SVGGElement>) {
+  const marks = [...(e.currentTarget.ownerSVGElement?.querySelectorAll<SVGGElement>(".locus-dot-link") ?? [])];
+  const at = marks.indexOf(e.currentTarget);
+  const row = (el: SVGGElement) => Number(el.dataset.row);
+  const along = at - marks.findIndex((m) => row(m) === row(marks[at]));
+  const inRow = (r: number | undefined) => {
+    const its = marks.filter((m) => row(m) === r);
+    return its[Math.min(along, its.length - 1)];
+  };
+  const to = {
+    ArrowRight: () => marks[at + 1],
+    ArrowLeft: () => marks[at - 1],
+    ArrowDown: () => inRow(marks.map(row).find((r) => r > row(marks[at]))),
+    ArrowUp: () => inRow(marks.map(row).findLast((r) => r < row(marks[at]))),
+    Home: () => marks[0],
+    End: () => marks.at(-1),
+  } as Record<string, () => SVGGElement | undefined>;
+  if (!to[e.key]) return;
+  e.preventDefault();
+  const next = to[e.key]();
+  if (!next) return;
+  e.currentTarget.setAttribute("tabindex", "-1");
+  next.setAttribute("tabindex", "0");
+  next.focus();
+}
+
 function Drawing({ glyph, color, label, large = false, onPick, where, className = "", shape }: Props & { shape: Shape }) {
   const { W, left, step, scale, above = false } = shape;
   const room = Math.floor((W - left - 6) / step);
   const rows = glyph.rows.slice(0, shape.rows);
   const bare = rows.every((row) => !row.marks); // nothing to mark: the sections are named instead of left as empty lines
   const rowH = bare ? Math.min(shape.rowH, 26) : shape.rowH;
+  const firstMarked = rows.findIndex((row) => row.marks);
   const cut = glyph.rows.length - rows.length; // sections past the last row drawn: counted in a line under the rows
   const height = Math.max(1, rows.length) * rowH + 6 + (cut > 0 ? 18 : 0);
   const fill = (mark: Mark) => (mark === "t" ? color : mark === "e" ? "var(--color-paper)" : mark === "c" ? "var(--color-muted)" : "none");
@@ -85,7 +114,7 @@ function Drawing({ glyph, color, label, large = false, onPick, where, className 
               const said = `${MARK_NAME[mark]} in ${name(row, r)}${at ? `, ${at}` : ""}`;
               const reach = Math.min(rowH, 28); // how tall the part of the row that takes a press is
               return (
-                <g key={i} role="button" tabIndex={-1} aria-label={said} className="locus-dot-link" onClick={() => onPick(r, i, mark)} onKeyDown={(e) => (e.key === "Enter" || e.key === " ") && (e.preventDefault(), onPick(r, i, mark))}>
+                <g key={i} role="button" tabIndex={r === firstMarked && i === 0 ? 0 : -1} data-row={r} aria-label={said} className="locus-dot-link" onClick={() => onPick(r, i, mark)} onKeyDown={(e) => (e.key === "Enter" || e.key === " " ? (e.preventDefault(), onPick(r, i, mark)) : walk(e))}>
                   <rect x={cx - step / 2} y={y - reach / 2} width={step} height={reach} fill="transparent" />
                   <circle className="locus-mark-ring" cx={cx} cy={y} r={Math.max(spot.r * scale + 2.6, 5)} fill="none" stroke="var(--color-paper)" strokeWidth="1" />
                   {dot}

@@ -9,6 +9,7 @@ import { documentStore } from "@/lib/documents";
 import { listPublications } from "@/lib/publications";
 import { primeOf } from "@/lib/profile/crest";
 import { TEMPLATES, documentFromTemplate } from "@/lib/templates";
+import { useModal } from "@/lib/keyboard";
 import { setTheme } from "@/lib/useTheme";
 
 // The command line. Press \ anywhere (outside a text box), or ⌘K, and the whole site is a command away:
@@ -47,6 +48,8 @@ export default function CommandLine() {
   const [said, setSaid] = useState<string | null>(null);
   const [me, setMe] = useState<string | null>(null);
   const input = useRef<HTMLInputElement>(null);
+  const root = useRef<HTMLDivElement>(null);
+  useModal(root, open);
 
   const close = useCallback(() => {
     setOpen(false);
@@ -180,7 +183,7 @@ export default function CommandLine() {
 
   if (!open) return null;
   return (
-    <div role="dialog" aria-modal="true" aria-label="Command line" className="fixed inset-0 z-[80] flex items-start justify-center bg-black/55 px-4 pt-[14vh]-[2px]" onMouseDown={(e) => e.target === e.currentTarget && close()}>
+    <div ref={root} role="dialog" aria-modal="true" aria-label="Command line" className="fixed inset-0 z-[80] flex items-start justify-center bg-black/55 px-4 pt-[14vh]-[2px]" onMouseDown={(e) => e.target === e.currentTarget && close()}>
       <div className="locus-fade-fast w-full max-w-[600px] border border-rule-strong bg-ink shadow-[0_24px_80px_rgba(0,0,0,0.6)]">
         <div className="flex items-center gap-3 border-b border-rule px-4">
           <span aria-hidden="true" className="font-mono text-[13px] text-muted">
@@ -206,12 +209,17 @@ export default function CommandLine() {
             spellCheck={false}
             autoComplete="off"
             aria-label="A command"
+            role="combobox"
+            aria-expanded={!said}
+            aria-controls="command-list"
+            aria-autocomplete="list"
+            aria-activedescendant={!said && chosen ? `command-${chosen.name}` : undefined}
             className="h-12 min-w-0 flex-1 bg-transparent font-mono text-[16px] text-paper outline-none placeholder:text-muted"
           />
           <kbd className="font-mono text-[11px] text-muted">esc</kbd>
         </div>
         {said ? (
-          <p className="flex items-center gap-3 px-4 py-4 font-mono text-[13.5px] leading-6 text-soft">
+          <p role="status" className="flex items-center gap-3 px-4 py-4 font-mono text-[13.5px] leading-6 text-soft">
             {me && /crest/.test(said) && <CrestMark seed={me} size={34} />}
             <span>
               <span className="text-accent">! </span>
@@ -219,11 +227,12 @@ export default function CommandLine() {
             </span>
           </p>
         ) : (
-          <ul role="listbox" aria-label="Commands" className="max-h-[46vh] overflow-y-auto py-1.5">
+          <ul id="command-list" role="listbox" aria-label="Commands" className="max-h-[46vh] overflow-y-auto py-1.5">
             {matches.map((c, i) => (
-              <li key={c.name} role="option" aria-selected={c === chosen}>
+              <li key={c.name} id={`command-${c.name}`} role="option" aria-selected={c === chosen}>
                 <button
                   type="button"
+                  tabIndex={-1}
                   onMouseEnter={() => setAt(i)}
                   onClick={() => {
                     if (!c.arg || arg) return void run(c);

@@ -118,6 +118,7 @@ export default function Discussion({ kind, targetId, me, postAuthorId, onCount, 
     try {
       await deleteComment(c.id);
       update(comments.filter((x) => x.id !== c.id && x.replyTo !== c.id)); // its replies go too
+      say("deleted");
     } catch (e) {
       setError(e instanceof Error ? e.message : "Couldn't delete that");
     }
@@ -127,7 +128,7 @@ export default function Discussion({ kind, targetId, me, postAuthorId, onCount, 
   // One comment: photo, name, time, words, and its actions. `parent` = the thread it belongs to.
   const row = (c: Comment, parent: Comment) => (
     <div key={c.id} className="flex gap-3">
-      <Link href={`/u/${c.authorId}`} className="shrink-0">
+      <Link href={`/u/${c.authorId}`} tabIndex={-1} aria-hidden="true" className="shrink-0">
         <Avatar url={people[c.authorId]?.avatarUrl} name={nameOf(c.authorId)} size={28} seed={c.authorId} />
       </Link>
       <div className="min-w-0 flex-1">

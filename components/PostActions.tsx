@@ -1,10 +1,11 @@
 "use client";
 
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { apa, bibtex, type Citable } from "@/lib/social/cite";
 import { shortCount } from "@/lib/count";
 import type { EndorseState, PostKind, Vote } from "@/lib/social/endorse";
+import { useMenu } from "@/lib/keyboard";
 import ReadLater from "@/components/ReadLater";
 
 // Line drawings in the current color (24 box: the icons outside the post row).
@@ -121,8 +122,10 @@ export function Action({
   count,
   bare,
   fills,
+  opens,
   children,
 }: {
+  opens?: boolean; // it opens something (a list, a box) rather than being on or off
   fills?: boolean; // on, its icon fills (read later), rather than the whole button inverting
   bare?: boolean; // no edge (Discover's rows): a faint fill on hover instead
   name: string;
@@ -150,7 +153,7 @@ export function Action({
           {inside}
         </Link>
       ) : (
-        <button type="button" aria-label={label ?? (count != null ? `${name}, ${count}` : name)} aria-pressed={on} disabled={disabled} onClick={onClick} className={cls}>
+        <button type="button" aria-label={label ?? (count != null ? `${name}, ${count}` : name)} aria-pressed={opens ? undefined : on} aria-expanded={opens ? !!on : undefined} disabled={disabled} onClick={onClick} className={cls}>
           {inside}
         </button>
       )}
@@ -190,17 +193,7 @@ export default function PostActions({
   const [citing, setCiting] = useState(false);
   const [copied, setCopied] = useState("");
   const citeBox = useRef<HTMLSpanElement>(null);
-  useEffect(() => {
-    if (!citing) return;
-    const away = (e: PointerEvent) => !citeBox.current?.contains(e.target as Node) && setCiting(false);
-    const key = (e: KeyboardEvent) => e.key === "Escape" && setCiting(false);
-    document.addEventListener("pointerdown", away);
-    document.addEventListener("keydown", key);
-    return () => {
-      document.removeEventListener("pointerdown", away);
-      document.removeEventListener("keydown", key);
-    };
-  }, [citing]);
+  useMenu(citeBox, citing, () => setCiting(false));
   const copy = async (what: string, text: string) => {
     try {
       await navigator.clipboard.writeText(text);
@@ -221,17 +214,17 @@ export default function PostActions({
         <Icon.downvote on={endorse.vote === -1} />
       </Action>
       {discuss && (
-        <Action bare={bare} name="comment" on={discuss.open} onClick={discuss.onToggle} count={discuss.count > 0 ? discuss.count : null}>
+        <Action bare={bare} name="comment" opens on={discuss.open} onClick={discuss.onToggle} count={discuss.count > 0 ? discuss.count : null}>
           <Icon.comment />
         </Action>
       )}
       {cite && (
         <span ref={citeBox} className="relative inline-flex">
-          <Action bare={bare} name="cite" on={citing} onClick={() => setCiting((c) => !c)} count={citedBy ? citedBy : null}>
+          <Action bare={bare} name="cite" opens on={citing} onClick={() => setCiting((c) => !c)} count={citedBy ? citedBy : null}>
             <Icon.cite />
           </Action>
           {citing && (
-            <span className="absolute left-0 top-full z-30 mt-1 flex min-w-[170px] flex-col border border-rule-strong bg-ink py-1 font-mono text-[12.5px]">
+            <span data-menu="" className="absolute left-0 top-full z-30 mt-1 flex min-w-[170px] flex-col border border-rule-strong bg-ink py-1 font-mono text-[12.5px]">
               {copied ? (
                 <span role="status" className="flex min-h-10 items-center px-3 py-2 text-paper">
                   {copied}
@@ -252,7 +245,7 @@ export default function PostActions({
       )}
       <ReadLater bare={bare} kind={later.kind} id={later.id} />
       {buildOn && (
-        <Action bare={bare} name="build on" on={buildOn.open} onClick={buildOn.onToggle} count={buildOn.count > 0 ? buildOn.count : null}>
+        <Action bare={bare} name="build on" opens on={buildOn.open} onClick={buildOn.onToggle} count={buildOn.count > 0 ? buildOn.count : null}>
           <Icon.buildOn />
         </Action>
       )}

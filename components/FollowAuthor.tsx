@@ -22,7 +22,7 @@ export default function FollowAuthor({ authorId, me, paperId }: { authorId: stri
   return (
     <IconButton
       small
-      label={on ? "Unfollow" : "Follow"}
+      label={on ? "following" : "follow"}
       pressed={on}
       onClick={async () => {
         const next = !on;

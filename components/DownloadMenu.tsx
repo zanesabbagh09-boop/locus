@@ -1,7 +1,8 @@
 "use client";
 // \download: the paper as a PDF, its pages as pictures (as printed, or made for a phone screen), its LaTeX, or
 // everything in one .zip. In the editor's top bar (a dropdown) and in its phone menu (the same list, inline).
-import { useState } from "react";
+import { useRef, useState } from "react";
+import { useMenu } from "@/lib/keyboard";
 import { zip } from "@/lib/documents/exportZip";
 import Rose from "@/components/Rose";
 
@@ -58,6 +59,8 @@ export default function DownloadMenu({
   onPicked?: () => void;
 }) {
   const [open, setOpen] = useState(false);
+  const box = useRef<HTMLDivElement>(null);
+  useMenu(box, open, () => setOpen(false));
   const [busy, setBusy] = useState(""); // what's being made, shown on the button
   const [error, setError] = useState("");
   const [handOver, setHandOver] = useState<{ files: File[]; zipName: string } | null>(null); // pictures ready, waiting for a tap to share
@@ -129,7 +132,7 @@ export default function DownloadMenu({
   ];
 
   const list = (
-    <div role="menu" className={inline ? "flex flex-col border-l border-rule pl-2" : "absolute right-0 top-full z-40 mt-1 flex w-48 flex-col border border-rule-strong bg-ink p-1.5"}>
+    <div role="menu" data-menu="" className={inline ? "flex flex-col border-l border-rule pl-2" : "absolute right-0 top-full z-40 mt-1 flex w-48 flex-col border border-rule-strong bg-ink p-1.5"}>
       {items.map((it) => (
         <button key={it.label} role="menuitem" type="button" disabled={it.needsPdf && !pdfUrl} onClick={it.act} className={ITEM}>
           {it.label}
@@ -148,8 +151,7 @@ export default function DownloadMenu({
   return (
     <div
       className={inline ? "flex flex-col" : "relative"}
-      onBlur={(e) => !inline && !e.currentTarget.contains(e.relatedTarget as Node | null) && setOpen(false)}
-      onKeyDown={(e) => e.key === "Escape" && setOpen(false)}
+      ref={box}
     >
       {handOver ? (
         <button type="button" className={inline ? ITEM : BAR} onClick={async () => {

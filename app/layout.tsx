@@ -5,6 +5,7 @@ import { Fira_Sans, IBM_Plex_Mono } from "next/font/google";
 import "./globals.css";
 import { SITE_DESCRIPTION, SITE_NAME, SITE_URL } from "@/lib/site";
 import Shortcuts from "@/components/Shortcuts";
+import FocusKeeper from "@/components/FocusKeeper";
 import CommandLine from "@/components/CommandLine";
 import RememberPage from "@/components/RememberPage";
 import PageTrail from "@/components/PageTrail";
@@ -108,6 +109,8 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <CommandLine />
         {/* press ? anywhere: the site's keys (/ search, j and k, l, g d, g l, g w, c) */}
         <Shortcuts />
+        {/* the keyboard's place on the page isn't lost when what it was on goes */}
+        <FocusKeeper />
         {/* what just happened, in one line */}
         <Toast />
       </body>

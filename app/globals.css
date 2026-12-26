@@ -195,7 +195,7 @@
 .locus-control:hover { border-color: var(--color-accent); background-color: var(--color-panel); }
 .locus-control:active { background-color: color-mix(in oklab, var(--color-paper) 16%, var(--color-ink)); }
 .locus-control:focus-visible { position: relative; z-index: 1; }
-.locus-control:is([aria-pressed="true"], [aria-current]:not([aria-current="false"]), [aria-selected="true"]) {
+.locus-control:is([aria-pressed="true"], .locus-icon[aria-expanded="true"], [aria-current]:not([aria-current="false"]), [aria-selected="true"]) {
   border-color: var(--color-paper);
   background-color: var(--color-paper);
   color: var(--color-ink);
@@ -235,8 +235,8 @@
 /* Bare (Discover's post rows): no edge, so a list of posts doesn't read as a wall of boxes. Still 40px, still the
    same colors; pointing at one fills it faintly, and keyboard focus gets the ring above. */
 .locus-control.locus-bare { border-color: transparent; }
-.locus-control.locus-bare:not([aria-pressed="true"]):hover { border-color: transparent; background-color: var(--color-panel); }
-.locus-control.locus-bare[aria-pressed="true"]:not(.locus-vote, .locus-fills):hover { border-color: var(--color-paper); background-color: var(--color-paper); }
+.locus-control.locus-bare:not([aria-pressed="true"], [aria-expanded="true"]):hover { border-color: transparent; background-color: var(--color-panel); }
+.locus-control.locus-bare:is([aria-pressed="true"], [aria-expanded="true"]):not(.locus-vote, .locus-fills):hover { border-color: var(--color-paper); background-color: var(--color-paper); }
 .locus-control.locus-bare.locus-vote[aria-pressed="true"] { border-color: transparent; }
 .locus-control.locus-bare.locus-vote:disabled:hover { background-color: transparent; }
 /* A keyboard key, as a hint ("/" jumps to search): not a button. */

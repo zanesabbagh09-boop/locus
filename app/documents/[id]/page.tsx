@@ -132,8 +132,10 @@ const fileName = (title: string) => title.trim().toLowerCase().replace(/[^a-z0-9
 function Meta({ label, after, children }: { label: ReactNode; after?: ReactNode; children: ReactNode }) {
   return (
     <div>
-      <p className="mb-1.5 font-mono text-[12.5px]">{label}</p>
-      {children}
+      <label className="block">
+        <span className="mb-1.5 block font-mono text-[12.5px]">{label}</span>
+        {children}
+      </label>
       {after && <p className="mt-1.5 font-mono text-[12.5px]">{after}</p>}
     </div>
   );
@@ -161,6 +163,7 @@ const EDITOR_KEYS: [string, string][] = [
   ["⌘⇧F", "focus mode: just the source, and a candle to write by"],
   ["drag the divider", "more room for the source, or for the pdf"],
   ["‹", "puts the project panel away"],
+  ["esc, then tab", "leaves the source for the next button"],
 ];
 const LAYOUT = "locus-editor-layout"; // where the panel sizes are remembered (this browser)
 const PDF_WIDTH = 42; // the PDF's share of the width, in percent, until the divider is dragged
@@ -1081,7 +1084,14 @@ useEffect(() => {
           </button>
           <div className="hidden items-center gap-2 md:flex">
             {/* what the editor can do, at a glance */}
-            <details className="relative">
+            <details
+              className="relative"
+              onKeyDown={(e) => {
+                if (e.key !== "Escape") return;
+                e.currentTarget.open = false;
+                e.currentTarget.querySelector("summary")?.focus();
+              }}
+            >
               <summary title="What the editor can do" className={`${HEAD_BTN} cursor-pointer list-none [&::-webkit-details-marker]:hidden`}>
                 \keys
               </summary>
@@ -1279,6 +1289,8 @@ useEffect(() => {
                 return (
                   <button
                     key={key}
+                    type="button"
+                    aria-pressed={on}
                     onClick={() => setActiveEditorTab(key)}
                     className={`h-full shrink-0 border-b-2 px-3 font-mono text-[13px] transition-colors ${on ? "border-accent text-paper" : "border-transparent text-muted hover:text-soft"}`}
                   >
@@ -1460,8 +1472,17 @@ useEffect(() => {
         // Measure the typewriter font again once it has loaded, so the cursor lines up with the letters.
         document.fonts?.ready.then(() => monaco.editor.remeasureFonts());
         markProblemRef.current();
+        // Tab indents, so there's another way out: Escape, then Tab (or shift Tab). \keys and the box's name say so.
+        let leaving = false;
+        editor.onKeyDown((e) => {
+          const key = e.browserEvent.key;
+          if (key === "Tab" && leaving) e.stopPropagation(); // the browser's own Tab then goes on to the next thing
+          else if (key !== "Shift") leaving = key === "Escape";
+        });
+        editor.onDidFocusEditorText(() => (leaving = false));
       }}
       options={{
+        ariaLabel: "The paper's LaTeX. Press Escape, then Tab, to leave",
         minimap: { enabled: false },
         // text size and wrapping: \settings → \writing (until you've saved settings, the editor's own 14.5px)
         fontSize: editorLook.size,
@@ -1528,6 +1549,18 @@ useEffect(() => {
             aria-orientation="vertical"
             aria-label="Resize the PDF"
             title="Drag to resize. Double-click to reset."
+            tabIndex={0}
+            aria-valuenow={Math.round(pdfWidth)}
+            aria-valuemin={22}
+            aria-valuemax={70}
+            onKeyDown={(e) => {
+              const by = { ArrowLeft: 3, ArrowRight: -3 }[e.key];
+              if (!by) return;
+              e.preventDefault();
+              const width = Math.min(70, Math.max(22, pdfWidth + by));
+              setPdfWidth(width);
+              rememberLayout(width, projectOpen);
+            }}
             className="relative z-10 -mx-[3px] hidden w-[7px] shrink-0 cursor-col-resize touch-none transition-colors hover:bg-accent/40 active:bg-accent/70 lg:block"
             onPointerDown={(e) => e.currentTarget.setPointerCapture(e.pointerId)}
             onPointerMove={(e) => {

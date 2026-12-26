@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import type { PDFDocumentProxy } from "pdfjs-dist";
+import { useModal } from "@/lib/keyboard";
 import Rose from "@/components/Rose";
 
 // \present: a paper as a talk. One page fills the screen at a time, close up (half a page per step, big enough
@@ -84,6 +85,7 @@ export default function PaperPresent({
     };
   }, [pdfUrl]);
 
+  useModal(root);
   // The screen's size; the page behind doesn't scroll; the keys land here.
   useEffect(() => {
     const measure = () => setView({ w: window.innerWidth, h: window.innerHeight });
@@ -189,6 +191,7 @@ export default function PaperPresent({
       const el = e.target as HTMLElement | null;
       if (el && (el.tagName === "INPUT" || el.tagName === "TEXTAREA") && key !== "Escape") return; // (typing a question)
       if (!act[key]) return;
+      if ((key === "Enter" || key === " ") && el?.closest("button, a")) return; // (on a button, they press it)
       e.preventDefault();
       act[key]();
     };

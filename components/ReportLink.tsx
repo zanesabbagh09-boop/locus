@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { reportItem, type ReportKind } from "@/lib/reports";
 import { Icon, IconButton } from "@/components/PostActions";
+import { say } from "@/lib/say";
 import { limitMessage } from "@/lib/rateLimit";
 import Rose from "@/components/Rose";
 
@@ -60,6 +61,7 @@ export default function ReportLink({ kind, targetId, small }: { kind: ReportKind
           try {
             await reportItem(kind, targetId, reason);
             setStep("sent");
+            say("reported. thank you");
           } catch (e) {
             setFailed(limitMessage(e) ?? "couldn't send. try again.");
             setStep("asking");

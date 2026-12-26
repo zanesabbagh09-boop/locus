@@ -1,9 +1,10 @@
 "use client";
 
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useRef, useState, type ReactNode } from "react";
 import { seriesError } from "@/components/GraphsPanel";
 import type { GraphSpec } from "@/lib/graphs/types";
 import { FONTS, LINE_SPACINGS, MARGINS, NUMBER_POSITIONS, ORIENTATIONS, PAGE_SWATCHES, PAPERS, SIZES, TEXT_SWATCHES, type Option, type Swatch } from "@/lib/design/options";
+import { useMenu } from "@/lib/keyboard";
 import { withSource, type InSource } from "@/lib/design/inSource";
 
 // Every toolbar button: a quiet square that lights up gold on hover, and fills in while its menu is open.
@@ -24,21 +25,7 @@ function ToolButton({
 }) {
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    if (!open) return;
-    const onDown = (e: MouseEvent) => {
-      if (!ref.current?.contains(e.target as Node)) setOpen(false);
-    };
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setOpen(false);
-    };
-    document.addEventListener("mousedown", onDown);
-    document.addEventListener("keydown", onKey);
-    return () => {
-      document.removeEventListener("mousedown", onDown);
-      document.removeEventListener("keydown", onKey);
-    };
-  }, [open]);
+  useMenu(ref, open, () => setOpen(false));
   return (
     <div ref={ref} className="relative">
       <button
@@ -52,7 +39,7 @@ function ToolButton({
         {children}
       </button>
       {open && (
-        <div className="absolute left-0 top-full z-30 mt-1 min-w-[210px] border border-rule-strong bg-ink p-1.5">
+        <div data-menu="" className="absolute left-0 top-full z-30 mt-1 min-w-[210px] border border-rule-strong bg-ink p-1.5">
           <p className="px-3 pb-1.5 pt-1 font-mono text-xs lowercase text-muted">% {title.toLowerCase()}</p>
           {menu(() => setOpen(false))}
         </div>

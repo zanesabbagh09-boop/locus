@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
+import { useModal } from "@/lib/keyboard";
 import { toggleSaved } from "@/lib/social/saves";
 
 // The site's keys. "?" shows them on a hairline sheet; Esc closes it. "/" goes to Discover's search (on Discover,
@@ -17,6 +18,7 @@ const KEYS: { keys: string[]; what: string }[] = [
   { keys: ["k"], what: "the one before" },
   { keys: ["↵"], what: "open it" },
   { keys: ["l"], what: "\\readlater" },
+  { keys: ["u"], what: "undo, while it's offered" },
   { keys: ["g", "d"], what: "\\discover" },
   { keys: ["g", "l"], what: "\\later" },
   { keys: ["g", "w"], what: "\\write" },
@@ -25,6 +27,23 @@ const KEYS: { keys: string[]; what: string }[] = [
   { keys: ["esc"], what: "close" },
 ];
 const GO: Record<string, string> = { d: "/", l: "/later", w: "/library" };
+// One-letter keys can be turned off (for speech input, or a keyboard that gets knocked): kept in this browser.
+const OFF = "locus-keys-off";
+const lettersOff = () => {
+  try {
+    return localStorage.getItem(OFF) === "1";
+  } catch {
+    return false;
+  }
+};
+const setLettersOff = (off: boolean) => {
+  try {
+    if (off) localStorage.setItem(OFF, "1");
+    else localStorage.removeItem(OFF);
+  } catch {
+    // no storage: they stay on
+  }
+};
 export const FOCUS_SEARCH = "locus-focus-search"; // (sessionStorage: SearchBox focuses itself when it finds this)
 
 // Is the reader typing somewhere? (The same test the command line uses.)
@@ -52,18 +71,18 @@ export default function Shortcuts() {
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const sheet = useRef<HTMLDivElement>(null);
-  const was = useRef<HTMLElement | null>(null);
+  const [off, setOff] = useState(false); // (as shown on the sheet; the keys read it where it's kept)
 
   useEffect(() => {
     let g = 0; // when "g" was pressed: the next key within a second and a bit says where
     const onKey = (e: KeyboardEvent) => {
       if (e.defaultPrevented || e.metaKey || e.ctrlKey || e.altKey || window.location.pathname.startsWith("/embed")) return;
       if (e.key === "Escape") return setOpen(false);
-      if (typingIn(e.target as Element) || document.querySelector('[role="dialog"][aria-modal="true"]:not([data-keys])')) return;
+      if (typingIn(e.target as Element) || (e.key !== "?" && lettersOff()) || document.querySelector('[role="dialog"][aria-modal="true"]:not([data-keys])')) return;
       const key = e.key;
       if (key === "?") {
         e.preventDefault();
-        was.current = document.activeElement as HTMLElement | null;
+        setOff(lettersOff());
         setOpen((o) => !o);
         return;
       }
@@ -82,6 +101,7 @@ export default function Shortcuts() {
         if (id && (kind === "paper" || kind === "idea")) void toggleSaved(kind, id);
         return;
       }
+      if (key === "u") return document.querySelector<HTMLElement>("[data-toast]")?.click();
       if (key === "Enter" && document.activeElement?.matches(ROW)) return document.activeElement.querySelector<HTMLElement>("[data-open]")?.click();
       if (key === "c") {
         e.preventDefault();
@@ -102,10 +122,10 @@ export default function Shortcuts() {
     return () => window.removeEventListener("keydown", onKey);
   }, [router]);
 
-  // Open: the sheet takes the focus; closed: it goes back where it was.
+  // Open: the sheet takes the focus and keeps it; closed: it goes back where it was.
+  useModal(sheet, open);
   useEffect(() => {
     if (open) sheet.current?.focus();
-    else was.current?.focus?.();
   }, [open]);
 
   if (!open) return null;
@@ -119,9 +139,6 @@ export default function Shortcuts() {
         data-keys
         tabIndex={-1}
         onClick={(e) => e.stopPropagation()}
-        onKeyDown={(e) => {
-          if (e.key === "Tab") e.preventDefault(); // one control: focus stays on the sheet
-        }}
         className="w-full max-w-[420px] border border-rule bg-ink px-6 pb-5 pt-5 text-paper outline-none"
       >
         <div className="flex items-baseline justify-between">
@@ -146,7 +163,12 @@ export default function Shortcuts() {
             </div>
           ))}
         </dl>
-        <p className="locus-meta mt-4 text-muted">% none of them fires while you&apos;re typing.</p>
+        <p className="locus-meta mt-4 flex items-center justify-between gap-4 text-muted">
+          <span>% {off ? "off, but for ? and \\" : "none of them fires while you're typing."}</span>
+          <button type="button" onClick={() => (setLettersOff(!off), setOff(!off))} className="locus-link min-h-10 shrink-0 text-soft hover:text-paper">
+            turn them {off ? "on" : "off"}
+          </button>
+        </p>
       </div>
     </div>
   );
