@@ -1451,6 +1451,7 @@ useEffect(() => {
     <ImagesPanel
       documentId={documentId}
       source={code}
+      cursor={cursorOffsetRef.current}
       onInsert={(latex) => insertSnippet(latex, GRAPHICX)}
       onUpdateInPaper={(id, latex) => setCode((c) => replaceGraphInSource(c, id, latex) ?? c)}
       onRemoveFromPaper={(id) => setCode((c) => removeGraphFromSource(c, id) ?? c)}
