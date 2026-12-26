@@ -273,7 +273,7 @@ export default function PaperPresent({
       {/* the page */}
       <div className="absolute inset-0 flex justify-center overflow-hidden pt-[14px]">
         {failed ? (
-          <p className="self-center font-mono text-[14px] text-[#93a1a1]">the pdf couldn&apos;t be loaded.</p>
+          <p className="self-center font-mono text-[14px] text-[#b3b3b3]">the pdf couldn&apos;t be loaded.</p>
         ) : (
           <canvas
             ref={canvas}
@@ -289,11 +289,11 @@ export default function PaperPresent({
       {dot && <span aria-hidden="true" className="pointer-events-none fixed z-10 h-3.5 w-3.5 -translate-x-1/2 -translate-y-1/2 rounded-full bg-[#ff3b30]" style={{ left: dot.x, top: dot.y }} />}
 
       {/* the bar */}
-      <div className={`absolute inset-x-0 top-0 flex items-center gap-4 bg-black/80 px-4 py-2 pointer-coarse:gap-2 font-mono text-[12.5px] text-[#93a1a1] transition-opacity duration-500 ${bar || help ? "opacity-100" : "pointer-events-none opacity-0"}`}>
-        <span className="text-[#ffc53d] max-sm:hidden">{label}</span>
-        <span className="min-w-0 flex-1 truncate text-[15px] text-[#eee8d5]">
+      <div className={`absolute inset-x-0 top-0 flex items-center gap-4 bg-black/80 px-4 py-2 pointer-coarse:gap-2 font-mono text-[12.5px] text-[#b3b3b3] transition-opacity duration-500 ${bar || help ? "opacity-100" : "pointer-events-none opacity-0"}`}>
+        <span className="text-[#ffffff] max-sm:hidden">{label}</span>
+        <span className="min-w-0 flex-1 truncate text-[15px] text-[#e6e6e6]">
           {title}
-          {here && <span className="ml-3 font-mono text-[12px] text-[#839496]">{here.label}</span>}
+          {here && <span className="ml-3 font-mono text-[12px] text-[#8f8f8f]">{here.label}</span>}
         </span>
         <span className="tabular-nums max-sm:hidden" role="timer" aria-label="Time since you started">
           {mmss(elapsed)}
@@ -302,37 +302,37 @@ export default function PaperPresent({
           {page} / {count || <Rose />}
         </span>
         {following ? (
-          <span className="text-[#839496]">following the host</span>
+          <span className="text-[#8f8f8f]">following the host</span>
         ) : (
           <>
-            <button type="button" onClick={() => setCloseUp(!closeUp)} aria-pressed={closeUp} className="shrink-0 border border-[#586e75] px-2 py-0.5 pointer-coarse:min-h-10 text-[#eee8d5] transition-colors hover:border-[#ffc53d] hover:text-[#ffc53d]" title="Close up (half a page at a time) or the whole page (F)">
+            <button type="button" onClick={() => setCloseUp(!closeUp)} aria-pressed={closeUp} className="shrink-0 border border-[#5a5a5a] px-2 py-0.5 pointer-coarse:min-h-10 text-[#e6e6e6] transition-colors hover:border-[#ffffff] hover:text-[#ffffff]" title="Close up (half a page at a time) or the whole page (F)">
               {closeUp ? "close up" : "whole page"}
             </button>
-            <button type="button" onClick={() => setLaser(!laser)} aria-pressed={laser} className={`border px-2 py-0.5 transition-colors hover:border-[#ffc53d] hover:text-[#ffc53d] pointer-coarse:hidden ${laser ? "border-[#ff3b30] text-[#ff3b30]" : "border-[#586e75] text-[#eee8d5]"}`} title="A laser pointer (L)">
+            <button type="button" onClick={() => setLaser(!laser)} aria-pressed={laser} className={`border px-2 py-0.5 transition-colors hover:border-[#ffffff] hover:text-[#ffffff] pointer-coarse:hidden ${laser ? "border-[#ff3b30] text-[#ff3b30]" : "border-[#5a5a5a] text-[#e6e6e6]"}`} title="A laser pointer (L)">
               laser
             </button>
           </>
         )}
-        <button type="button" onClick={() => setHelp(!help)} aria-pressed={help} className="pointer-coarse:hidden border border-[#586e75] px-2 py-0.5 text-[#eee8d5] transition-colors hover:border-[#ffc53d] hover:text-[#ffc53d]" title="The keys (?)">
+        <button type="button" onClick={() => setHelp(!help)} aria-pressed={help} className="pointer-coarse:hidden border border-[#5a5a5a] px-2 py-0.5 text-[#e6e6e6] transition-colors hover:border-[#ffffff] hover:text-[#ffffff]" title="The keys (?)">
           keys
         </button>
-        <button type="button" onClick={onClose} aria-label="Leave the talk" className="shrink-0 px-1 pointer-coarse:h-10 pointer-coarse:w-10 text-[16px] text-[#eee8d5] transition-colors hover:text-[#ffc53d]">
+        <button type="button" onClick={onClose} aria-label="Leave the talk" className="shrink-0 px-1 pointer-coarse:h-10 pointer-coarse:w-10 text-[16px] text-[#e6e6e6] transition-colors hover:text-[#ffffff]">
           ✕
         </button>
       </div>
       {help && (
-        <dl className="absolute right-4 top-12 grid grid-cols-[auto_auto] gap-x-5 gap-y-1 border border-[#586e75] bg-black/90 px-4 py-3 font-mono text-[12.5px]">
+        <dl className="absolute right-4 top-12 grid grid-cols-[auto_auto] gap-x-5 gap-y-1 border border-[#5a5a5a] bg-black/90 px-4 py-3 font-mono text-[12.5px]">
           {KEYS.map(([keys, what]) => (
             <div key={keys} className="contents">
-              <dt className="text-[#ffc53d]">{keys}</dt>
-              <dd className="text-[#93a1a1]">{what}</dd>
+              <dt className="text-[#ffffff]">{keys}</dt>
+              <dd className="text-[#b3b3b3]">{what}</dd>
             </div>
           ))}
         </dl>
       )}
       {children}
       {/* how far through */}
-      <span aria-hidden="true" className="absolute bottom-0 left-0 h-[3px] bg-[#ffc53d] transition-[width] duration-300" style={{ width: `${progress * 100}%` }} />
+      <span aria-hidden="true" className="absolute bottom-0 left-0 h-[3px] bg-[#ffffff] transition-[width] duration-300" style={{ width: `${progress * 100}%` }} />
     </div>
   );
 }

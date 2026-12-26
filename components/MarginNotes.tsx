@@ -18,7 +18,7 @@ import { whatWentWrong } from "@/lib/wrong";
 // at the height it was written; press a crest to read the note. Press an empty spot to write one of your own,
 // in at most 140 characters (Fermat's margin was too narrow too).
 
-const CARD = "absolute right-8 z-10 w-[min(264px,calc(100vw-5rem))] -translate-y-1/2 border border-[#d9d9d9] bg-white px-3.5 py-3 text-left text-[#073642] shadow-[0_10px_30px_rgba(0,0,0,0.35)]";
+const CARD = "absolute right-8 z-10 w-[min(264px,calc(100vw-5rem))] -translate-y-1/2 border border-[#8f8f8f] bg-white px-3.5 py-3 text-left text-[#000000]";
 const within = (y: number) => `${Math.min(92, Math.max(8, y * 100))}%`; // a card stays on its page
 
 export type MarginActions = {
@@ -123,7 +123,7 @@ export default function PageMargin({ page, notes, actions, inset = 0 }: { page: 
     >
       {/* where a note would go */}
       {ghost !== null && !draft && !reading && (
-        <span aria-hidden="true" className="pointer-events-none absolute right-1 flex h-5 w-5 -translate-y-1/2 items-center justify-center rounded-full border border-dashed border-[#b58900] text-[12px] leading-none text-[#b58900]" style={{ top: `${ghost * 100}%` }}>
+        <span aria-hidden="true" className="pointer-events-none absolute right-1 flex h-5 w-5 -translate-y-1/2 items-center justify-center rounded-full border border-dashed border-[#616161] text-[12px] leading-none text-[#616161]" style={{ top: `${ghost * 100}%` }}>
           +
         </span>
       )}
@@ -142,7 +142,7 @@ export default function PageMargin({ page, notes, actions, inset = 0 }: { page: 
           aria-expanded={open === note.id}
           aria-label={`A note in the margin by ${note.authorName}`}
           title={`${note.authorName}: ${note.body}`}
-          className={`absolute right-1 -translate-y-1/2 cursor-pointer rounded-full transition-transform hover:scale-125 ${open === note.id ? "scale-125 ring-2 ring-[#b58900]" : ""}`}
+          className={`absolute right-1 -translate-y-1/2 cursor-pointer rounded-full transition-transform hover:scale-125 ${open === note.id ? "scale-125 ring-2 ring-[#616161]" : ""}`}
           style={{ top: `${note.y * 100}%` }}
         >
           <CrestMark seed={note.authorId} size={20} />
@@ -159,21 +159,21 @@ export default function PageMargin({ page, notes, actions, inset = 0 }: { page: 
           <p className="text-[16.5px] italic leading-snug [overflow-wrap:anywhere]">
             <MathText inline text={reading.body} />
           </p>
-          <p className="mt-2.5 flex flex-wrap items-center gap-x-2 font-mono text-[12px] text-[#5b6b70]">
+          <p className="mt-2.5 flex flex-wrap items-center gap-x-2 font-mono text-[12px] text-[#616161]">
             <span>
               —{" "}
-              <Link href={`/u/${reading.authorId}`} className="text-[#5b6b70] underline-offset-2 hover:underline">
+              <Link href={`/u/${reading.authorId}`} className="text-[#616161] underline-offset-2 hover:underline">
                 {reading.authorName}
               </Link>,{" "}
               <When at={reading.createdAt} />
             </span>
             {actions.me && actions.me !== reading.authorId && (
-              <span className="[--color-muted:#5b6b70] [--color-paper:#073642] [--color-rule:#c9c9c9]">
+              <span className="[--color-muted:#616161] [--color-paper:#000000] [--color-rule:#c9c9c9]">
                 <ReportLink small kind="margin note" targetId={reading.id} paperId={reading.paperId} />
               </span>
             )}
             {actions.canErase(reading) && (
-              <button type="button" onClick={() => (erasing ? erase(reading.id) : setErasing(true))} disabled={busy} className="ml-auto text-[#5b6b70] underline-offset-2 transition-colors hover:text-error hover:underline">
+              <button type="button" onClick={() => (erasing ? erase(reading.id) : setErasing(true))} disabled={busy} className="ml-auto text-[#616161] underline-offset-2 transition-colors hover:text-error hover:underline">
                 {erasing ? "erase for good" : "erase"}
               </button>
             )}
@@ -212,24 +212,24 @@ export default function PageMargin({ page, notes, actions, inset = 0 }: { page: 
               autoFocus
               placeholder="a note in the margin, for everyone…"
               aria-label={`A note in the margin of page ${page}`}
-              className="w-full resize-none border-0 bg-transparent p-0 text-[16.5px] italic leading-snug text-[#073642] outline-none placeholder:text-[#76705c]"
+              className="w-full resize-none border-0 bg-transparent p-0 text-[16.5px] italic leading-snug text-[#000000] outline-none placeholder:text-[#616161]"
             />
-            <div className="mt-2 flex items-center gap-2.5 border-t border-[#e4dcc4] pt-2 font-mono text-[12px]">
-              <CharCount length={draft.text.length} max={MARGIN_MAX} className="text-[#5b6b70]" />
-              <button type="submit" disabled={busy || !draft.text.trim()} className="ml-auto border border-[#073642] bg-[#073642] px-2 py-1 text-white transition-opacity disabled:opacity-40">
+            <div className="mt-2 flex items-center gap-2.5 border-t border-[#d9d9d9] pt-2 font-mono text-[12px]">
+              <CharCount length={draft.text.length} max={MARGIN_MAX} className="text-[#616161]" />
+              <button type="submit" disabled={busy || !draft.text.trim()} className="ml-auto border border-[#000000] bg-[#000000] px-2 py-1 text-white transition-opacity disabled:opacity-40">
                 {busy ? <Rose /> : "write it"}
               </button>
-              <button type="button" onClick={() => setDraft(null)} className="text-[#5b6b70] underline-offset-2 hover:underline">
+              <button type="button" onClick={() => setDraft(null)} className="text-[#616161] underline-offset-2 hover:underline">
                 cancel
               </button>
             </div>
-            {draft.text.length >= MARGIN_MAX && <p className="mt-1.5 font-mono text-[12px] text-[#5b6b70]">% this margin is too narrow to contain more.</p>}
+            {draft.text.length >= MARGIN_MAX && <p className="mt-1.5 font-mono text-[12px] text-[#616161]">% this margin is too narrow to contain more.</p>}
             {error && <p className="mt-1.5 font-mono text-[12px] text-[#9b1c1c]">{error}</p>}
           </form>
         ) : (
           <div className={`${CARD} cursor-auto`} style={{ top: within(draft.y) }} onClick={(e) => e.stopPropagation()}>
             <p className="mt-2 font-mono text-[12px]">
-              <Link href="/sign-in" className="text-[#7a5c00] underline-offset-2 hover:underline">
+              <Link href="/sign-in" className="text-[#000000] underline-offset-2 hover:underline">
                 sign in to write here
               </Link>
             </p>

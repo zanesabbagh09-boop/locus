@@ -151,7 +151,7 @@ export default function ReadingPage({ slug, initial, glyph, words }: { slug: str
   return (
     <>
       <SiteHeader active="paper" />
-      <main className="locus-read flex-1 bg-ink text-paper">
+      <main className="locus-read min-h-dvh flex-1 bg-ink text-paper">
         {publication === undefined && (
           <section className="locus-wrap py-24">
             <Waiting>% opening the paper…</Waiting>
