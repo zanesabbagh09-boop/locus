@@ -232,11 +232,11 @@ function Row({ h, terms }: { h: Hit; terms: string[] }) {
           {h.field.toLowerCase()}
         </p>
         {h.kind === "paper" ? (
-          <Link data-open href={hrefOf(h)} className="mt-1.5 block w-fit max-w-full text-[22px] font-bold leading-[1.2] tracking-[-0.02em] text-paper underline-offset-[5px] hover:underline lg:text-[26px]">
+          <Link data-open href={hrefOf(h)} className="mt-1.5 block w-fit max-w-full [overflow-wrap:anywhere] text-[22px] font-bold leading-[1.2] tracking-[-0.02em] text-paper underline-offset-[5px] hover:underline lg:text-[26px]">
             <MathText inline text={h.title} />
           </Link>
         ) : (
-          <Link data-open href={hrefOf(h)} onClick={() => markOpened("idea", h.id)} className="mt-1.5 line-clamp-3 max-w-[60ch] text-[19px] leading-[1.4] text-paper underline-offset-4 hover:underline">
+          <Link data-open href={hrefOf(h)} onClick={() => markOpened("idea", h.id)} className="mt-1.5 line-clamp-3 max-w-[60ch] [overflow-wrap:anywhere] text-[19px] leading-[1.4] text-paper underline-offset-4 hover:underline">
             <MathText inline text={h.title} />
           </Link>
         )}
