@@ -1,6 +1,6 @@
 // One statement from inside a paper, for its card (the page and the share image read it the same way).
 import { countBuilds, getPaper, getPaperFragments } from "@/lib/publications/server";
-import { isNamed, resultName } from "@/lib/publications/book";
+import { isNamed, resultName } from "@/lib/publications/named";
 import type { PaperPage } from "@/lib/publications";
 import type { Fragment } from "@/lib/publications/fragments";
 

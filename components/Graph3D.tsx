@@ -6,7 +6,6 @@ import { DEFAULT_VIEW, heightColor, niceTicks, prepare3D, viewOf, type View } fr
 import { boxOf, CLOUD, isPoints, points3D, spins, ZS } from "@/lib/graphs/points";
 import { glPoints, type GLPoints, type PointData } from "@/lib/graphs/glPoints";
 import { seriesColor } from "@/lib/graphs/colors";
-import { BLUEPRINT } from "@/lib/graphs/blueprint";
 import { withParam } from "@/lib/graphs/expr";
 import { dayInk } from "@/lib/locus/dayColor";
 import { useTheme } from "@/lib/useTheme";
@@ -41,7 +40,6 @@ export default function Graph3D({ graph, color: given = "#268bd2", width = 480, 
   const P = useMemo(() => withParam(at, () => prepare3D(graph)), [graph, at]); // (at: what the letter a is worth in this frame, for a moving graph)
   const saved = viewOf(graph);
   // Points: the same seeded cloud as the PDF's, laid out for the graphics card (box coordinates, a color each).
-  const blueLook = graph.look === "blueprint";
   const axesNow = axesOf(graph); // what's drawn of the box and axes (never where the cloud sits)
   const cloud = useMemo((): PointData | null => {
     if (!dots) return null;
@@ -53,7 +51,7 @@ export default function Graph3D({ graph, color: given = "#268bd2", width = 480, 
     let k = 0;
     for (const c of clouds) {
       const { s, slot } = parts[c.part];
-      const hex = blueLook ? seriesColor(s, slot, BLUEPRINT.chalk, BLUEPRINT.extras) : seriesColor(s, slot, color);
+      const hex = seriesColor(s, slot, color);
       const rgb = [1, 3, 5].map((o) => parseInt(hex.slice(o, o + 2), 16) / 255);
       for (let i = 0; i < c.x.length; i++, k++) {
         d.pos.set([B.X(c.x[i]), B.Y(c.y[i]), B.Z(c.z[i])], k * 3);
@@ -63,8 +61,8 @@ export default function Graph3D({ graph, color: given = "#268bd2", width = 480, 
       }
     }
     return d;
-  }, [dots, at, P, graph.id, compact, color, blueLook]);
-  const live = useRef({ az: saved.az, el: saved.el, dragging: false, P, color, compact, start: 0, drawn: false, blue: blueLook, day, cloud, fresh: true, axes: axesNow });
+  }, [dots, at, P, graph.id, compact, color]);
+  const live = useRef({ az: saved.az, el: saved.el, dragging: false, P, color, compact, start: 0, drawn: false, day, cloud, fresh: true, axes: axesNow });
   const [turned, setTurned] = useState(false);
   const paintRef = useRef<() => void>(() => {});
 
@@ -72,14 +70,13 @@ export default function Graph3D({ graph, color: given = "#268bd2", width = 480, 
   useEffect(() => {
     live.current.P = P;
     live.current.color = color;
-    live.current.blue = graph.look === "blueprint";
     live.current.compact = compact;
     live.current.day = day;
     live.current.cloud = cloud;
     live.current.axes = axesNow;
     live.current.fresh = true; // (new points for the graphics card)
     paintRef.current();
-  }, [P, color, compact, graph.look, day, cloud, axesNow]);
+  }, [P, color, compact, day, cloud, axesNow]);
   // (the view is only taken when it changes, not with every new set of numbers: a moving graph gets new
   // numbers thirty times a second, and that mustn't undo the turn you've given it)
   useEffect(() => {
@@ -110,10 +107,9 @@ export default function Graph3D({ graph, color: given = "#268bd2", width = 480, 
       const reveal = calm || dots ? 1 : Math.min(1, (now - live.current.start) / 1100); // it draws itself in, sweeping along x
       const t = calm || !dots ? 1 : Math.min(1, (now - live.current.start) / 600); // points drift into place instead
       const drift = 1 - (1 - t) ** 3;
-      const css = getComputedStyle(canvas); // (from the canvas, not the page: a blueprint sheet around it sets its own colors)
-      const blue = live.current.blue;
+      const css = getComputedStyle(canvas);
       const axes = live.current.axes;
-      const colorOf = (s: { color?: string }, slot: number) => (blue ? seriesColor(s, slot, BLUEPRINT.chalk, BLUEPRINT.extras) : seriesColor(s, slot, live.current.color));
+      const colorOf = (s: { color?: string }, slot: number) => seriesColor(s, slot, live.current.color);
       const v = (name: string, fallback: string) => css.getPropertyValue(name).trim() || fallback;
       const FAINT = v("--color-faint", "#616161");
       const MUTED = v("--color-muted", "#9e9e9e");
@@ -149,7 +145,7 @@ export default function Graph3D({ graph, color: given = "#268bd2", width = 480, 
       const ny = (y: number) => (2 * (y - P.y[0])) / (P.y[1] - P.y[0]) - 1;
       const nz = (z: number) => ((2 * (Math.min(P.z[1], Math.max(P.z[0], z)) - P.z[0])) / (P.z[1] - P.z[0]) - 1) * ZS;
 
-      // The box: its three far sides carry the grid; the numbers run along the near bottom edges.
+      // The box: its far edges, no grid on its sides; the numbers run along the near bottom edges.
       const xN = sa >= 0 ? 1 : -1; // the side of the box nearest you
       const yN = ca < 0 ? 1 : -1;
       const zF = (se >= 0 ? -1 : 1) * ZS; // the floor (or, seen from below, the ceiling)
@@ -176,18 +172,6 @@ export default function Graph3D({ graph, color: given = "#268bd2", width = 480, 
         line(ox, oy, -ZS, ox, oy, ZS);
       }
       if (axes === "full") {
-      for (const t of xt) {
-        line(nx(t), -1, zF, nx(t), 1, zF);
-        line(nx(t), -yN, -ZS, nx(t), -yN, ZS);
-      }
-      for (const t of yt) {
-        line(-1, ny(t), zF, 1, ny(t), zF);
-        line(-xN, ny(t), -ZS, -xN, ny(t), ZS);
-      }
-      for (const t of zt) {
-        line(-xN, -1, nz(t), -xN, 1, nz(t));
-        line(-1, -yN, nz(t), 1, -yN, nz(t));
-      }
       ctx.globalAlpha = 0.75;
       // the far sides' outlines
       line(-1, -1, zF, 1, -1, zF);
@@ -243,7 +227,7 @@ export default function Graph3D({ graph, color: given = "#268bd2", width = 480, 
             const facing = Math.abs(near(nxv, nyv, nzv)) / Math.hypot(nxv, nyv, nzv);
             const shade = 0.58 + 0.42 * Math.pow(facing, 0.7);
             const f = (mid / ZS + 1) / 2;
-            const rgb = look === "height" && !blue ? heightColor(f) : solid; // (on a blueprint a surface is one color: a sheet of chalk)
+            const rgb = look === "height" ? heightColor(f) : solid;
             const fill = `rgb(${Math.round(rgb[0] * shade)},${Math.round(rgb[1] * shade)},${Math.round(rgb[2] * shade)})`;
             const xs = [px(X[i], Y[j]), px(X[i + 1], Y[j]), px(X[i + 1], Y[j + 1]), px(X[i], Y[j + 1])];
             const ys = [py(X[i], Y[j], Z00), py(X[i + 1], Y[j], Z10), py(X[i + 1], Y[j + 1], Z11), py(X[i], Y[j + 1], Z01)];
@@ -260,15 +244,6 @@ export default function Graph3D({ graph, color: given = "#268bd2", width = 480, 
                   ctx.globalAlpha = 0.9;
                   ctx.strokeStyle = `rgb(${rgb[0]},${rgb[1]},${rgb[2]})`;
                   ctx.lineWidth = 0.9;
-                  ctx.stroke();
-                } else if (blue) {
-                  // a see-through sheet with its mesh showing, brighter where it faces you
-                  ctx.globalAlpha = 0.1 + 0.2 * shade;
-                  ctx.fillStyle = `rgb(${rgb[0]},${rgb[1]},${rgb[2]})`;
-                  ctx.fill();
-                  ctx.globalAlpha = 0.5;
-                  ctx.strokeStyle = `rgb(${rgb[0]},${rgb[1]},${rgb[2]})`;
-                  ctx.lineWidth = 0.7;
                   ctx.stroke();
                 } else {
                   ctx.globalAlpha = 0.94;
@@ -317,7 +292,7 @@ export default function Graph3D({ graph, color: given = "#268bd2", width = 480, 
 
       // Points: on the graphics card, or (small previews, no WebGL) here, faint far ones first.
       const { cloud, day } = live.current;
-      const night = !day || blue;
+      const night = !day;
       const size = compact ? 1.4 : night ? 1.6 : 1.8;
       if (cloud && gl) {
         if (live.current.fresh) gl.set(cloud);
@@ -503,7 +478,7 @@ export default function Graph3D({ graph, color: given = "#268bd2", width = 480, 
       {dots && !compact && <canvas ref={glRef} aria-hidden="true" className="absolute inset-0 h-full w-full" />}
       {dots && <canvas ref={topRef} aria-hidden="true" className="absolute inset-0 h-full w-full" />}
       {!compact && (
-        <p className={`pointer-events-none absolute bottom-0 right-1 font-mono text-[11px] text-muted transition-opacity duration-700 ${turned ? "opacity-0" : ""}`}>% drag to turn it</p>
+        <p className={`pointer-events-none absolute bottom-0 right-1 font-mono text-[12px] text-muted transition-opacity duration-700 ${turned ? "opacity-0" : ""}`}>% drag to turn it</p>
       )}
     </div>
   );

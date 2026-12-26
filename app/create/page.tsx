@@ -4,9 +4,8 @@ import { useEffect, useRef } from "react";
 import { useRouter } from "next/navigation";
 import SiteHeader from "@/components/SiteHeader";
 import { DEFAULT_METADATA, documentStore, newDocument, STARTER_SOURCE, type TheoremDocument } from "@/lib/documents";
-import { warmEngine } from "@/lib/compiler";
-import { myPublicName } from "@/lib/publications";
-import { DEFAULTS, loadSettings } from "@/lib/settings";
+import { engineIsHere, warmEngine } from "@/lib/compiler";
+import { myStart } from "@/lib/documents/fresh";
 import Waiting from "@/components/Waiting";
 
 // A draft nobody has written in yet: the starter, untouched. /create opens that one again rather than making
@@ -26,17 +25,14 @@ export default function CreatePage() {
   useEffect(() => {
     if (startedRef.current) return;
     startedRef.current = true;
-    // Start downloading the TeX engine now, before the editor has even opened (it carries on across the move to
-    // the draft: same tab, same app). On a device that has it already, this just starts it from disk.
-    warmEngine().catch(() => {}); // (a failure shows in the editor, with \retry)
+    // On a device that has the TeX engine, it starts from disk now. Otherwise its download waits for the editor to have
+    // opened (it would hold it up), and on a phone for something to typeset.
+    if (engineIsHere()) warmEngine().catch(() => {}); // (a failure shows in the editor, with \retry)
 
     (async () => {
-      // New papers carry your author name (\settings → \account), else the account's name, not "Your Name", and
-      // start with your default design and field (\settings → \writing).
-      const [{ settings }, name] = await Promise.all([loadSettings().catch(() => ({ settings: DEFAULTS })), myPublicName().catch(() => "")]);
-      const me = settings.defaultAuthor || name;
-      const blank = (await documentStore.list().catch(() => [])).find((d) => untouched(d, me, settings.defaultField));
-      const doc = blank ?? newDocument(me, { design: settings.defaultDesign, field: settings.defaultField });
+      const { me, ...start } = await myStart();
+      const blank = (await documentStore.list().catch(() => [])).find((d) => untouched(d, me, start.field));
+      const doc = blank ?? newDocument(me, start);
       if (!blank) await documentStore.save(doc);
       // replace (not push): pressing Back from the editor skips /create
       // instead of landing here and creating ANOTHER document.
@@ -45,11 +41,13 @@ export default function CreatePage() {
   }, [router]);
 
   return (
-    <main className="min-h-screen bg-ink text-paper">
+    <>
       <SiteHeader active="write" />
-      <section className="mx-auto max-w-[1500px] px-6 py-20 lg:px-12 lg:py-28">
-        <Waiting>% opening a fresh page…</Waiting>
-      </section>
-    </main>
+      <main className="flex-1 bg-ink text-paper">
+        <section className="locus-wrap py-20 lg:py-28">
+          <Waiting>% opening a fresh page…</Waiting>
+        </section>
+      </main>
+    </>
   );
 }

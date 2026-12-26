@@ -2,8 +2,7 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import { HINT, PRIMARY } from "@/components/panelUi";
-import { fillDays, totals, type Range } from "@/lib/stats";
+import { bucketDays, fillDays, totals, type Range } from "@/lib/stats";
 import DayChart from "./DayChart";
 import { Frame, PapersTable, Totals, useStats } from "./parts";
 
@@ -11,29 +10,38 @@ import { Frame, PapersTable, Totals, useStats } from "./parts";
 // (each links to its own page, /dashboard/<slug>).
 export default function Overview() {
   const [range, setRange] = useState<Range>("30d");
-  const { loaded, retry } = useStats(range);
+  const { loaded, retry, sample } = useStats(range);
   const stats = loaded?.status === "ready" ? loaded.stats : null;
-  const days = stats ? fillDays(stats.days, range, stats.since) : [];
+  // (a long range is drawn in runs of days: never more than about ninety points)
+  const { days, per } = bucketDays(stats ? fillDays(stats.days, range, stats.since) : []);
   const counted = days.some((d) => d.opened + d.read > 0);
   return (
-    <Frame kicker="\dashboard" title="how your papers are read." range={range} onRange={setRange} loaded={loaded} onRetry={retry}>
+    <Frame title="how your papers are read." range={range} onRange={setRange} loaded={loaded} onRetry={retry} sample={sample}>
       {stats && stats.papers.length === 0 ? (
-        <div className="mt-10 flex flex-wrap items-center gap-x-8 gap-y-3">
-          <p className="text-[17px] text-soft">nothing published yet.</p>
-          <Link href="/create" className={PRIMARY}>
-            write something
+        <p className="locus-meta mt-8 flex flex-wrap items-center gap-x-5 gap-y-2 text-muted">
+          % nothing published yet.
+          <Link href="/create" className="locus-link text-paper">
+            {"\\create"}
           </Link>
-        </div>
+        </p>
       ) : (
         stats && (
           <>
-            <Totals t={totals(stats.papers)} />
-            <h2 className="mt-12 font-mono text-[12.5px] text-muted">% opened and read, by day</h2>
-            <div className="mt-4">{counted ? <DayChart days={days} /> : <p className={HINT}>% no readers counted in this range yet.</p>}</div>
-            <h2 className="mt-12 font-mono text-[12.5px] text-muted">% each paper</h2>
-            <div className="mt-4">
-              <PapersTable papers={stats.papers} />
-            </div>
+            <section aria-labelledby="days-head" className="mt-10">
+              <h2 id="days-head" className="locus-eyebrow">
+                opened and read, by {per === 1 ? "day" : `${per} days`}
+              </h2>
+              <div className="mt-5">{counted ? <DayChart days={days} per={per} /> : <p className="locus-meta text-muted">% no readers counted in this range yet.</p>}</div>
+            </section>
+            <Totals t={stats.all ?? totals(stats.papers)} days={days} />
+            <section aria-labelledby="each-head" className="locus-hair mt-14 pt-8">
+              <h2 id="each-head" className="locus-eyebrow">
+                each paper
+              </h2>
+              <div className="mt-5">
+                <PapersTable papers={stats.papers} count={stats.count} sample={sample} />
+              </div>
+            </section>
           </>
         )
       )}

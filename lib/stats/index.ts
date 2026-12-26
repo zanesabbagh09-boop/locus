@@ -34,7 +34,9 @@ export type PaperStats = {
 };
 export type Day = { day: string; shown: number; opened: number; read: number; followed: number; up: number };
 export type SourceRow = { source: "discover" | "profile" | "search" | "other" | "direct"; domain: string | null; opened: number };
-export type Stats = { since: number | null; papers: PaperStats[]; days: Day[]; sources: SourceRow[] };
+export type Totals = Omit<PaperStats, "id" | "slug" | "title" | "publishedAt">;
+// (`count` and `all`: set when `papers` is only a page of them, so the page can say how many there are and total them all)
+export type Stats = { since: number | null; papers: PaperStats[]; days: Day[]; sources: SourceRow[]; count?: number; all?: Totals };
 
 export type Loaded = { status: "ready"; stats: Stats } | { status: "signed-out" } | { status: "unavailable" } | { status: "failed" };
 
@@ -87,7 +89,7 @@ export async function loadStats(range: Range, paper: string | null = null): Prom
 }
 
 // Totals over some papers (depth: weighted by opens).
-export function totals(papers: PaperStats[]): Omit<PaperStats, "id" | "slug" | "title" | "publishedAt"> {
+export function totals(papers: PaperStats[]): Totals {
   const sum = (k: keyof PaperStats) => papers.reduce((s, p) => s + (p[k] as number), 0);
   const weighted = papers.filter((p) => p.depth !== null && p.opened + p.read > 0);
   const w = weighted.reduce((s, p) => s + p.opened + p.read, 0);
@@ -126,9 +128,23 @@ export function fillDays(days: Day[], range: Range, since: number | null, now = 
   return out;
 }
 
+// At most `most` points however long the range: past that, days are added together in equal runs (each named by
+// its first day). `per` is how many days a point stands for.
+export function bucketDays(days: Day[], most = 92): { days: Day[]; per: number } {
+  const per = Math.max(1, Math.ceil(days.length / most));
+  if (per === 1) return { days, per };
+  const out: Day[] = [];
+  days.forEach((d, i) => {
+    if (i % per === 0) return void out.push({ ...d });
+    const b = out[out.length - 1];
+    b.shown += d.shown;
+    b.opened += d.opened;
+    b.read += d.read;
+    b.followed += d.followed;
+    b.up += d.up;
+  });
+  return { days: out, per };
+}
+
 const MONTHS = ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"];
 export const shortDay = (iso: string) => `${MONTHS[Number(iso.slice(5, 7)) - 1]} ${Number(iso.slice(8, 10))}`;
-export const shortDate = (t: number) => {
-  const d = new Date(t);
-  return `${MONTHS[d.getMonth()]} ${d.getDate()}, ${d.getFullYear()}`;
-};

@@ -2,6 +2,8 @@
 // without it, and the counts agree with the list.
 import { draftFromPublished, libraryCounts, libraryEntries, type PublishedCopy } from "../lib/documents/library";
 import { newDocument } from "../lib/documents";
+import { graphToLatex, PGFPLOTS_PREAMBLE } from "../lib/graphs/pgf";
+import { documentFromTemplate, TEMPLATES } from "../lib/templates";
 
 let failed = 0;
 const check = (name: string, ok: boolean) => {
@@ -15,6 +17,12 @@ const copy = (documentId: string, title: string, at: number): PublishedCopy => (
 });
 const draft = (id: string, at: number) => ({ ...newDocument(), id, updatedAt: at });
 const same = () => false;
+
+// A template that comes with a graph: its LaTeX is what the graphs panel would write, and the panel has the graph.
+for (const t of TEMPLATES.filter((t) => t.graph)) {
+  check(`${t.name}: the graph in its LaTeX is the graph in its panel`, t.source.includes(graphToLatex(t.graph!)) && t.source.includes(PGFPLOTS_PREAMBLE));
+  check(`${t.name}: …and the document made from it has that graph, starred`, documentFromTemplate(t).graphs?.featuredId === t.graph!.id);
+}
 
 // The reported case: four papers published, and none of their drafts among your documents.
 const four = ["Untitled Article", "himoth", "lon 2", "looney"].map((t, i) => copy(`doc-${i}`, t, 1000 + i));

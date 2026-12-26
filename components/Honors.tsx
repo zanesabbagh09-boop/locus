@@ -1,12 +1,13 @@
 "use client";
 
+import { fullDate } from "@/lib/date";
 import { useEffect, useMemo, useRef, useState } from "react";
 import CrestMark from "@/components/Crest";
 import { SMALL } from "@/components/panelUi";
 import { buildCounts } from "@/lib/ideas";
 import { primeOf } from "@/lib/profile/crest";
 import type { PublicationSummary } from "@/lib/publications";
-import { isNamed, resultName } from "@/lib/publications/book";
+import { isNamed, resultName } from "@/lib/publications/named";
 import { postKey } from "@/lib/social/endorse";
 import { journalsEditedBy } from "@/lib/social/journals";
 import { listProblems } from "@/lib/social/problems";
@@ -19,7 +20,6 @@ import { FEATURES } from "@/lib/features";
 // the ones you haven't earned yet, and what each takes.
 
 type Honor = { key: string; title: string; why: string; earned: boolean; when?: number };
-const shortDate = (ms: number) => new Date(ms).toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" });
 
 function Certificate({ honor, name, userId, onClose }: { honor: Honor; name: string; userId: string; onClose: () => void }) {
   const sheet = useRef<SVGSVGElement>(null);
@@ -77,7 +77,7 @@ function Certificate({ honor, name, userId, onClose }: { honor: Honor; name: str
           <CrestMark seed={userId} size={88} />
         </g>
         <text x="88" y="618" fontSize="19" fill="#586e75">
-          {honor.when ? shortDate(honor.when) : ""}
+          {honor.when ? fullDate(honor.when) : ""}
         </text>
         <text x="912" y="618" textAnchor="end" fontSize="19" fill="#586e75">
           no. {primeOf(userId).toLocaleString()}
@@ -103,7 +103,7 @@ export default function Honors({
   name,
   papers,
   votes,
-  rings,
+  sittings,
   citations,
   mine,
 }: {
@@ -111,7 +111,7 @@ export default function Honors({
   name: string;
   papers: PublicationSummary[];
   votes: Record<string, number>; // post → endorsements
-  rings: number; // sittings sealed in the scriptorium
+  sittings: number; // sealed in the scriptorium
   citations: number;
   mine: boolean;
 }) {
@@ -143,14 +143,14 @@ export default function Honors({
     const byDate = [...papers].sort((a, b) => a.publishedAt - b.publishedAt);
     const endorsements = papers.reduce((sum, p) => sum + (votes[postKey("paper", p.id)] ?? 0), 0);
     const theorems = papers.filter((p) => p.fragments.some((f) => f.kind === "theorem"));
-    const inBook = theorems.find((p) => (votes[postKey("paper", p.id)] ?? 0) > 0);
+    const upvoted = theorems.find((p) => (votes[postKey("paper", p.id)] ?? 0) > 0);
     const named = extra ? theorems.find((p) => isNamed(extra.builds[p.id] ?? 0)) : undefined;
     const namedEnv = named?.fragments.find((f) => f.kind === "theorem");
     return [
       { key: "first-paper", title: "A First Paper", why: "for publishing a first paper", earned: papers.length >= 1, when: byDate[0]?.publishedAt },
       { key: "five-papers", title: "Five Papers", why: "for publishing five papers", earned: papers.length >= 5, when: byDate[4]?.publishedAt },
       { key: "endorsed", title: "Ten Upvotes", why: "for work ten readers upvoted", earned: endorsements >= 10 },
-      { key: "the-book", title: "A Page in The Book", why: "for a theorem readers upvoted", earned: !!inBook, when: inBook?.publishedAt },
+      { key: "upvoted-theorem", title: "An Upvoted Theorem", why: "for a theorem readers upvoted", earned: !!upvoted, when: upvoted?.publishedAt },
       {
         key: "named",
         title: named && namedEnv?.kind === "theorem" ? resultName(named.authorName, namedEnv.env) : "A Named Result",
@@ -168,16 +168,16 @@ export default function Honors({
         : []),
       ...(FEATURES.journals ? [{ key: "editor", title: "Editor", why: extra?.journal ? `for founding ${extra.journal}` : "for founding a journal", earned: !!extra?.journal }] : []),
       { key: "referee", title: "Referee", why: "for refereeing a paper", earned: (extra?.reports ?? 0) >= 1 },
-      { key: "ten-sittings", title: "Ten Sittings", why: "for ten sittings by candlelight", earned: rings >= 10 },
-      { key: "fifty-sittings", title: "Fifty Sittings", why: "for fifty sittings by candlelight", earned: rings >= 50 },
+      { key: "ten-sittings", title: "Ten Sittings", why: "for ten sittings by candlelight", earned: sittings >= 10 },
+      { key: "fifty-sittings", title: "Fifty Sittings", why: "for fifty sittings by candlelight", earned: sittings >= 50 },
     ];
-  }, [papers, votes, extra, citations, rings]);
+  }, [papers, votes, extra, citations, sittings]);
 
   const earned = honors.filter((h) => h.earned);
   if (earned.length === 0 && !mine) return null;
   const shown = all ? honors : earned;
   return (
-    <section id="honors" aria-label="Honors" className="mt-8 scroll-mt-24 border border-rule px-5 py-5 sm:px-7">
+    <section id="honors" aria-label="Honors" className="locus-hair mt-[72px] scroll-mt-24 pt-10 lg:mt-[104px]">
       <p className="flex flex-wrap items-baseline gap-x-3 gap-y-1 font-mono text-[13px] text-muted">
         {"\\honors"}
         <span className="text-muted">
@@ -196,7 +196,7 @@ export default function Honors({
               <span className="text-[19px] italic leading-tight text-paper">
                 {h.title}
               </span>
-              <span className="mt-1 font-mono text-[11.5px] leading-5 text-muted">{h.earned ? h.why : `% not yet: ${h.why.replace(/^for /, "")}`}</span>
+              <span className="mt-1 font-mono text-[12px] leading-5 text-muted">{h.earned ? h.why : `% not yet: ${h.why.replace(/^for /, "")}`}</span>
             </button>
           </li>
         ))}

@@ -139,7 +139,7 @@ export function sanitizeGraph(raw: unknown): GraphSpec | null {
     yLog: g.yLog === true ? true : undefined,
     notes,
     glow: g.glow === true ? true : undefined,
-    look: g.look === "blueprint" ? "blueprint" : undefined,
+    look: g.look === "blueprint" ? "blueprint" : undefined, // (kept as stored; nothing draws it)
     motion: motionOf(g.motion),
     spin: typeof g.spin === "boolean" ? g.spin : undefined,
     style: g.style === "points" || g.style === "lines" ? g.style : undefined,

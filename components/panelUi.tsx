@@ -14,9 +14,9 @@ export const CODE = `${INPUT} font-mono`;
 export const BUTTON = "locus-control lowercase";
 export const PRIMARY = "locus-control locus-primary lowercase";
 export const SMALL =
-  "font-mono text-[12px] lowercase text-muted underline-offset-4 transition-colors hover:text-paper hover:underline disabled:opacity-40 disabled:hover:text-muted disabled:hover:no-underline";
+  "font-mono text-[12px] lowercase pointer-coarse:min-h-10 text-muted underline-offset-4 transition-colors hover:text-paper hover:underline disabled:opacity-40 disabled:hover:text-muted disabled:hover:no-underline";
 export const ERROR = "font-mono text-[12px] leading-5 text-error";
-export const HINT = "font-mono text-[11.5px] leading-5 text-muted";
+export const HINT = "font-mono text-[12px] leading-5 text-muted";
 export const NOTICE = "font-mono text-[12px] text-muted";
 export const SLIDER = "w-full accent-[var(--color-accent)]";
 
@@ -135,7 +135,7 @@ export function Sheet({ rows, codeWidth = "w-40", show, wide = false }: { rows: 
         <div key={code} className="flex flex-wrap items-baseline gap-x-3 gap-y-0.5 border-b border-rule py-2">
           <code className={`${codeWidth} shrink-0 whitespace-pre font-mono text-[12.5px] text-soft`}>{code}</code>
           {show?.(code)}
-          <span className={`font-mono text-[11.5px] leading-5 text-muted ${wide ? "" : "ml-auto text-right"}`}>{meaning}</span>
+          <span className={`font-mono text-[12px] leading-5 text-muted ${wide ? "" : "ml-auto text-right"}`}>{meaning}</span>
         </div>
       ))}
     </div>
@@ -181,7 +181,7 @@ export function InPaper({
   return (
     <div className={`py-2 pl-4 pr-1 transition-colors ${active ? "bg-panel" : ""}`}>
       <div className="flex items-baseline justify-between gap-3">
-        <span className="min-w-0 truncate font-mono text-[11px] text-muted">{label}</span>
+        <span className="min-w-0 truncate font-mono text-[12px] text-muted">{label}</span>
         <div className="flex shrink-0 items-center gap-3">
           {confirming ? (
             <>

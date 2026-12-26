@@ -1,4 +1,4 @@
--- locus: the tables behind \problems, the margins of papers, the scriptorium's rings, saved posts,
+-- locus: the tables behind \problems, the margins of papers, the scriptorium's sittings, saved posts,
 -- and permanent paper numbers. Paste the whole file into Supabase's SQL editor and run it.
 -- Safe to run more than once. Until it has been run, those features stay switched off and nothing breaks.
 -- Each table ends with its GRANT lines: Supabase no longer shows a new table to the site (the Data API)
@@ -50,7 +50,7 @@ create policy "margin notes: erase your own, or any on your paper" on margin_not
 grant select on margin_notes to anon, authenticated;
 grant insert, delete on margin_notes to authenticated;
 
--- 3. Sittings in the scriptorium (the rings on a profile) -----------------------------------
+-- 3. Sittings in the scriptorium ----------------------------------------------------------
 create table if not exists writing_sessions (
   id uuid primary key default gen_random_uuid(),
   user_id uuid not null default auth.uid() references auth.users on delete cascade,

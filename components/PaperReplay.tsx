@@ -2,6 +2,7 @@
 
 import { memo, useEffect, useMemo, useRef, useState } from "react";
 import { getPublicationBySlug, syncUrlFor, type SyncLine } from "@/lib/publications";
+import { useModal } from "@/lib/keyboard";
 import Rose from "@/components/Rose";
 import Waiting from "@/components/Waiting";
 
@@ -182,6 +183,7 @@ export default function PaperReplay({ slug, title, pdfUrl, onClose }: { slug: st
     return () => cancelAnimationFrame(frame);
   }, [plan, source, playing, speed]);
 
+  useModal(root);
   // Keys, and the page behind stays put.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {

@@ -1,9 +1,13 @@
 "use client";
 
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useRef, useState, type ReactNode } from "react";
+import Meaning from "@/components/Meaning";
 import Link from "next/link";
-import { apa, bibtex, type Citable } from "@/lib/social/cite";
-import type { EndorseState, Vote } from "@/lib/social/endorse";
+import { apa, bibtex, plainCitation, type Citable } from "@/lib/social/cite";
+import { shortCount } from "@/lib/count";
+import type { EndorseState, PostKind, Vote } from "@/lib/social/endorse";
+import { useMenu } from "@/lib/keyboard";
+import ReadLater from "@/components/ReadLater";
 
 // Line drawings in the current color (24 box: the icons outside the post row).
 const svg = (d: ReactNode) => (
@@ -26,6 +30,7 @@ export const Icon = {
   cite: () => line(<><path d="M4.2 2.4h6.4l3.2 3.2v10H4.2Z" /><path d="M10.6 2.4v3.2h3.2M6.6 9h4.8M6.6 12h3" /></>), // a page with a folded corner and lines: a reference (quotation marks read as "55" in the mono face)
   readLater: ({ on }: { on?: boolean } = {}) => line(<path fill={solid(on)} d="M4.6 2.6h8.8a.6.6 0 0 1 .6.6v12.2L9 12.2l-5 3.2V3.2a.6.6 0 0 1 .6-.6Z" />), // a bookmark
   buildOn: () => line(<><circle cx="4.8" cy="3.8" r="1.6" /><circle cx="13.2" cy="3.8" r="1.6" /><circle cx="9" cy="14.2" r="1.6" /><path d="M4.8 5.4v1.2c0 1.7 1.1 2.8 2.8 2.8h2.8c1.7 0 2.8-1.1 2.8-2.8V5.4M9 9.4v3.2" /></>), // a fork: two branches joining
+  edit: () => svg(<path d="M4 20l1-4.5L16.5 4 20 7.5 8.5 19zM14 6.5l3.5 3.5" />), // a pencil
   trash: () => svg(<path d="M4 7h16M9 7V4.5h6V7M6.5 7l1 12.5h9l1-12.5M10 11v5M14 11v5" />),
   close: () => svg(<path d="M6 6l12 12M18 6L6 18" />),
   flag: () => svg(<><path fill="currentColor" d="M12 4l9 16H3z" /><path stroke="var(--color-ink)" d="M12 10v4M12 17v.3" /></>), // warning triangle, filled, with its ! cut out
@@ -71,8 +76,8 @@ export function IconButton({
           {children}
         </button>
       )}
-      {count !== undefined && count > 0 && <span className="-ml-2.5 pr-1.5 font-mono text-[13px] tabular-nums text-muted sm:-ml-1">{count}</span>}
-      <Tip>{label}</Tip>
+      {count !== undefined && count > 0 && <span className="-ml-2.5 pr-1.5 font-mono text-[13px] tabular-nums text-muted sm:-ml-1">{shortCount(count)}</span>}
+      <Tip below={small}>{label}</Tip>
     </span>
   );
 }
@@ -96,8 +101,11 @@ export function VoteTally({ up, down }: { up: number; down: number }) {
 }
 
 // The name of an action, above it, while it's pointed at or focused from the keyboard (see .locus-tip in globals.css).
-const Tip = ({ children }: { children: ReactNode }) => (
-  <span role="tooltip" className="locus-tip pointer-events-none absolute bottom-full left-1/2 z-20 mb-2 -translate-x-1/2 whitespace-nowrap bg-paper px-1.5 py-0.5 font-mono text-[11px] lowercase leading-4 text-ink">
+// Centered over it; the first action in a row starts it at its own left edge instead, or on a phone it hung off the
+// screen's ("sign in to upvote", "sign in to follow").
+// `below`: under it, where above it are the words it acts on (a comment's own row).
+const Tip = ({ below = false, children }: { below?: boolean; children: ReactNode }) => (
+  <span role="tooltip" className={`locus-tip pointer-events-none absolute left-1/2 z-20 ${below ? "top-full mt-1" : "bottom-full mb-2"} -translate-x-1/2 whitespace-nowrap [.flex-wrap>.group:first-child>&]:left-0 [.flex-wrap>.group:first-child>&]:translate-x-0 bg-paper px-1.5 py-0.5 font-mono text-[12px] lowercase leading-4 text-ink`}>
     {children}
   </span>
 );
@@ -105,8 +113,9 @@ const Tip = ({ children }: { children: ReactNode }) => (
 // One action in the post row: a bordered icon button (.locus-control in globals.css), its count inside it beside the
 // icon. The votes are always in their own color (.locus-vote: --vote-up green, --vote-down red), their triangle
 // filled once you've voted; every other action fills (inverted) while it's open.
-function Action({
+export function Action({
   name,
+  tip,
   label,
   on,
   vote,
@@ -115,10 +124,15 @@ function Action({
   onClick,
   count,
   bare,
+  fills,
+  opens,
   children,
 }: {
+  opens?: boolean; // it opens something (a list, a box) rather than being on or off
+  fills?: boolean; // on, its icon fills (read later), rather than the whole button inverting
   bare?: boolean; // no edge (Discover's rows): a faint fill on hover instead
   name: string;
+  tip?: string; // what shows over it, if not its name ("\readlater")
   label?: string; // what a screen reader hears, if more than the name ("upvote, 12")
   on?: boolean;
   vote?: "up" | "down";
@@ -128,25 +142,25 @@ function Action({
   count?: number | null; // null: none shown
   children: ReactNode;
 }) {
-  const cls = `locus-control locus-icon${bare ? " locus-bare" : ""}${vote ? ` locus-vote locus-vote-${vote}` : ""}`;
+  const cls = `locus-control locus-icon${bare ? " locus-bare" : ""}${fills ? " locus-fills" : ""}${vote ? ` locus-vote locus-vote-${vote}` : ""}`;
   const inside = (
     <>
       {children}
-      {count !== undefined && count !== null && <span className="font-mono text-[13px] leading-none tabular-nums">{count}</span>}
+      {count !== undefined && count !== null && <span className="font-mono text-[13px] leading-none tabular-nums">{shortCount(count)}</span>}
     </>
   );
   return (
     <span className="group relative inline-flex">
       {href ? (
-        <Link href={href} aria-label={`sign in to ${name}`} className={cls}>
+        <Link href={href} aria-label={count != null ? `${name}, ${count}. sign in to ${name}` : `sign in to ${name}`} className={cls}>
           {inside}
         </Link>
       ) : (
-        <button type="button" aria-label={label ?? name} aria-pressed={on} disabled={disabled} onClick={onClick} className={cls}>
+        <button type="button" data-action={name} aria-label={label ?? (count != null ? `${name}, ${count}` : name)} aria-pressed={opens ? undefined : on} aria-expanded={opens ? !!on : undefined} disabled={disabled} onClick={onClick} className={cls}>
           {inside}
         </button>
       )}
-      <Tip>{disabled && vote ? "not on your own work" : href ? `sign in to ${name}` : name}</Tip>
+      <Tip>{disabled && vote ? "not on your own work" : href ? `sign in to ${name}` : (tip ?? name)}</Tip>
     </span>
   );
 }
@@ -163,7 +177,7 @@ export default function PostActions({
   cite,
   discuss,
   buildOn,
-  save,
+  later,
   citedBy,
   bare,
 }: {
@@ -175,24 +189,14 @@ export default function PostActions({
   cite?: Citable; // papers only
   discuss?: { count: number; open: boolean; onToggle: () => void };
   buildOn?: { count: number; open: boolean; onToggle: () => void }; // papers only
-  save?: { on: boolean; onToggle: () => void }; // read later: kept in your library (private)
+  later: { kind: PostKind; id: string }; // which post this is, for its read-later button
   field?: string; // the post's field (kept for callers; the votes have their own colors now)
   citedBy?: number; // papers here that cite it, where the page knows
 }) {
   const [citing, setCiting] = useState(false);
   const [copied, setCopied] = useState("");
   const citeBox = useRef<HTMLSpanElement>(null);
-  useEffect(() => {
-    if (!citing) return;
-    const away = (e: PointerEvent) => !citeBox.current?.contains(e.target as Node) && setCiting(false);
-    const key = (e: KeyboardEvent) => e.key === "Escape" && setCiting(false);
-    document.addEventListener("pointerdown", away);
-    document.addEventListener("keydown", key);
-    return () => {
-      document.removeEventListener("pointerdown", away);
-      document.removeEventListener("keydown", key);
-    };
-  }, [citing]);
+  useMenu(citeBox, citing, () => setCiting(false));
   const copy = async (what: string, text: string) => {
     try {
       await navigator.clipboard.writeText(text);
@@ -213,42 +217,50 @@ export default function PostActions({
         <Icon.downvote on={endorse.vote === -1} />
       </Action>
       {discuss && (
-        <Action bare={bare} name="comment" on={discuss.open} onClick={discuss.onToggle} count={discuss.count > 0 ? discuss.count : null}>
+        <Action bare={bare} name="comment" opens on={discuss.open} onClick={discuss.onToggle} count={discuss.count > 0 ? discuss.count : null}>
           <Icon.comment />
         </Action>
       )}
       {cite && (
         <span ref={citeBox} className="relative inline-flex">
-          <Action bare={bare} name="cite" on={citing} onClick={() => setCiting((c) => !c)} count={citedBy ? citedBy : null}>
+          <Action bare={bare} name="cite" opens on={citing} onClick={() => setCiting((c) => !c)} count={citedBy ? citedBy : null}>
             <Icon.cite />
           </Action>
           {citing && (
-            <span className="absolute left-0 top-full z-30 mt-1 flex min-w-[170px] flex-col border border-rule-strong bg-ink py-1 font-mono text-[12.5px] shadow-[0_8px_24px_rgb(0_0_0/0.25)]">
+            <span data-menu="" className="absolute left-0 top-full z-30 mt-1 flex min-w-[170px] flex-col border border-rule-strong bg-ink py-1 font-mono text-[12.5px]">
               {copied ? (
-                <span role="status" className="px-3 py-2 text-paper">
+                <span role="status" className="flex min-h-10 items-center px-3 py-2 text-paper">
                   {copied}
                 </span>
               ) : (
                 <>
-                  <button type="button" onClick={() => copy("bibtex", bibtex(cite, window.location.origin))} className="px-3 py-2 text-left text-soft transition-colors hover:bg-panel hover:text-paper">
+                  <button type="button" onClick={() => copy("bibtex", bibtex(cite, window.location.origin))} className="flex min-h-10 items-center px-3 py-2 text-left text-soft transition-colors hover:bg-panel hover:text-paper">
                     copy bibtex
                   </button>
-                  <button type="button" onClick={() => copy("apa", apa(cite, window.location.origin))} className="px-3 py-2 text-left text-soft transition-colors hover:bg-panel hover:text-paper">
+                  <button type="button" onClick={() => copy("apa", apa(cite, window.location.origin))} className="flex min-h-10 items-center px-3 py-2 text-left text-soft transition-colors hover:bg-panel hover:text-paper">
                     copy apa
                   </button>
+                  <button type="button" onClick={() => copy("citation", plainCitation(cite, window.location.origin))} className="flex min-h-10 items-center px-3 py-2 text-left text-soft transition-colors hover:bg-panel hover:text-paper">
+                    copy in words
+                  </button>
+                  <span className="flex min-h-10 items-center gap-2 border-t border-rule px-3 text-muted">
+                    citing
+                    <Meaning of="cite" />
+                  </span>
+                  {citedBy ? (
+                    <Link href="#links" onClick={() => setCiting(false)} className="flex min-h-10 items-center border-t border-rule px-3 py-2 text-soft transition-colors hover:bg-panel hover:text-paper">
+                      cited by {citedBy}
+                    </Link>
+                  ) : null}
                 </>
               )}
             </span>
           )}
         </span>
       )}
-      {save && (
-        <Action bare={bare} name="read later" {...(signedIn ? { on: save.on, onClick: save.onToggle } : { href: "/sign-in" })}>
-          <Icon.readLater on={save.on} />
-        </Action>
-      )}
+      <ReadLater bare={bare} kind={later.kind} id={later.id} />
       {buildOn && (
-        <Action bare={bare} name="build on" on={buildOn.open} onClick={buildOn.onToggle} count={buildOn.count > 0 ? buildOn.count : null}>
+        <Action bare={bare} name="build on" opens on={buildOn.open} onClick={buildOn.onToggle} count={buildOn.count > 0 ? buildOn.count : null}>
           <Icon.buildOn />
         </Action>
       )}

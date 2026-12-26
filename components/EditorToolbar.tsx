@@ -1,9 +1,11 @@
 "use client";
 
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useRef, useState, type ReactNode } from "react";
 import { seriesError } from "@/components/GraphsPanel";
 import type { GraphSpec } from "@/lib/graphs/types";
 import { FONTS, LINE_SPACINGS, MARGINS, NUMBER_POSITIONS, ORIENTATIONS, PAGE_SWATCHES, PAPERS, SIZES, TEXT_SWATCHES, type Option, type Swatch } from "@/lib/design/options";
+import { useMenu } from "@/lib/keyboard";
+import { withSource, type InSource } from "@/lib/design/inSource";
 
 // Every toolbar button: a quiet square that lights up gold on hover, and fills in while its menu is open.
 const BTN = "flex h-8 min-w-8 items-center justify-center gap-1.5 border px-2 font-mono text-xs lowercase transition-colors";
@@ -16,30 +18,18 @@ function ToolButton({
   title,
   children,
   menu,
+  wide = true,
 }: {
+  wide?: boolean; // only where there's room: on a phone the row is one line, and ⋯ has all of these
   title: string;
   children: ReactNode;
   menu: (close: () => void) => ReactNode;
 }) {
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    if (!open) return;
-    const onDown = (e: MouseEvent) => {
-      if (!ref.current?.contains(e.target as Node)) setOpen(false);
-    };
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setOpen(false);
-    };
-    document.addEventListener("mousedown", onDown);
-    document.addEventListener("keydown", onKey);
-    return () => {
-      document.removeEventListener("mousedown", onDown);
-      document.removeEventListener("keydown", onKey);
-    };
-  }, [open]);
+  useMenu(ref, open, () => setOpen(false));
   return (
-    <div ref={ref} className="relative">
+    <div ref={ref} className={`relative ${wide ? "max-md:hidden" : ""}`}>
       <button
         type="button"
         title={title}
@@ -51,7 +41,7 @@ function ToolButton({
         {children}
       </button>
       {open && (
-        <div className="absolute left-0 top-full z-30 mt-1 min-w-[210px] border border-rule bg-ink p-1.5 shadow-[0_12px_40px_rgba(0,0,0,0.4)]">
+        <div data-menu="" className="absolute left-0 top-full z-30 mt-1 min-w-[210px] border border-rule-strong bg-ink p-1.5">
           <p className="px-3 pb-1.5 pt-1 font-mono text-xs lowercase text-muted">% {title.toLowerCase()}</p>
           {menu(() => setOpen(false))}
         </div>
@@ -73,6 +63,9 @@ function OptionList({ options, value, onPick }: { options: Option[]; value: stri
   );
 }
 
+// What the paper's LaTeX says itself wins (lib/design/inSource.ts): the menu says so instead of offering it.
+const Own = ({ value }: { value: string }) => <p className="px-3 py-2 text-xs lowercase text-soft">{value}, set in your LaTeX</p>;
+
 function ColorMenu({ swatches, value, onPick }: { swatches: Swatch[]; value: string; onPick: (v: string) => void }) {
   return (
     <div className="px-3 pb-2">
@@ -83,7 +76,7 @@ function ColorMenu({ swatches, value, onPick }: { swatches: Swatch[]; value: str
               className={`h-8 w-full border ${s.value.toLowerCase() === value.toLowerCase() ? "border-2 border-accent" : "border-rule-strong"}`}
               style={{ background: s.value }}
             />
-            <span className="text-[10px] lowercase text-muted">{s.name}</span>
+            <span className="text-[12px] lowercase text-muted">{s.name}</span>
           </button>
         ))}
       </div>
@@ -117,6 +110,9 @@ function graphIsReady(g: GraphSpec) {
 }
 
 export type EditorToolbarProps = {
+  onList: () => void;
+  onFormula: () => void;
+  own: InSource;
   fontFamily: string;
   setFontFamily: (v: string) => void;
   fontSize: string;
@@ -146,14 +142,23 @@ export type EditorToolbarProps = {
 
 // The row of square buttons above the LaTeX editor: document design + insert a graph at the cursor.
 export default function EditorToolbar(p: EditorToolbarProps) {
-  const sizeLabel = p.fontSize.replace("pt", "");
+  const { own } = p;
+  const shown = withSource(p, own);
+  const sizeLabel = shown.fontSize.replace("pt", "");
   return (
-    <div className="flex shrink-0 flex-wrap items-center gap-1.5 border-b border-rule px-3 py-2">
+    <div className="flex shrink-0 flex-wrap items-center gap-1 border-b border-rule px-3 py-2 group-data-[short]/ed:hidden">
+      <button type="button" title="Make a list" aria-label="Make a list" onClick={p.onList} className={`${BTN} ${OFF}`}>
+        <Svg><path d="M9 6h11M9 12h11M9 18h11M4.5 6h.01M4.5 12h.01M4.5 18h.01" strokeLinecap="square" /></Svg>
+      </button>
+      <button type="button" title="Put it in math: $…$" aria-label="Formula" onClick={p.onFormula} className={`${BTN} ${OFF}`}>
+        <span className="font-serif text-[15px] italic normal-case">x²</span>
+      </button>
+
       <ToolButton title="Font" menu={(close) => <OptionList options={FONTS} value={p.fontFamily} onPick={(v) => { p.setFontFamily(v); close(); }} />}>
         <span className="text-sm normal-case">Aa</span>
       </ToolButton>
 
-      <ToolButton title="Font size" menu={(close) => <OptionList options={SIZES} value={p.fontSize} onPick={(v) => { p.setFontSize(v); close(); }} />}>
+      <ToolButton title="Font size" menu={(close) => own.size ? <Own value={own.size} /> : <OptionList options={SIZES} value={p.fontSize} onPick={(v) => { p.setFontSize(v); close(); }} />}>
         <span className="font-mono">{sizeLabel}</span>
       </ToolButton>
 
@@ -168,22 +173,22 @@ export default function EditorToolbar(p: EditorToolbarProps) {
         <span className="h-4 w-3.5 border border-current" style={{ background: p.backgroundColor }} />
       </ToolButton>
 
-      <span className="mx-1 h-6 w-px bg-rule" aria-hidden="true" />
+      <span className="mx-1 h-6 w-px bg-rule max-md:hidden" aria-hidden="true" />
 
       <ToolButton title="Line spacing" menu={(close) => <OptionList options={LINE_SPACINGS} value={p.lineSpacing} onPick={(v) => { p.setLineSpacing(v); close(); }} />}>
         <Svg><path d="M10 6h10M10 12h10M10 18h10M5 4v16M3 6l2-2 2 2M3 18l2 2 2-2" /></Svg>
       </ToolButton>
 
-      <ToolButton title="Margins" menu={(close) => <OptionList options={MARGINS} value={p.pageMargin} onPick={(v) => { p.setPageMargin(v); close(); }} />}>
+      <ToolButton title="Margins" menu={(close) => own.margins ? <Own value={own.margins} /> : <OptionList options={MARGINS} value={p.pageMargin} onPick={(v) => { p.setPageMargin(v); close(); }} />}>
         <Svg><rect x="5" y="3" width="14" height="18" /><rect x="8.5" y="6.5" width="7" height="11" strokeDasharray="2 2" /></Svg>
       </ToolButton>
 
-      <ToolButton title="Paper size" menu={(close) => <OptionList options={PAPERS} value={p.paperSize} onPick={(v) => { p.setPaperSize(v); close(); }} />}>
-        <span className="font-mono">{p.paperSize === "a4paper" ? "A4" : "LTR"}</span>
+      <ToolButton title="Paper size" menu={(close) => own.paper ? <Own value={own.paper.replace(/paper$/, "")} /> : <OptionList options={PAPERS} value={p.paperSize} onPick={(v) => { p.setPaperSize(v); close(); }} />}>
+        <span className="font-mono">{shown.paperSize === "a4paper" ? "A4" : shown.paperSize === "letterpaper" ? "LTR" : shown.paperSize.replace(/paper$/, "").slice(0, 3).toUpperCase()}</span>
       </ToolButton>
 
-      <ToolButton title="Orientation" menu={(close) => <OptionList options={ORIENTATIONS} value={p.pageOrientation} onPick={(v) => { p.setPageOrientation(v); close(); }} />}>
-        <Svg>{p.pageOrientation === "landscape" ? <rect x="3" y="6" width="18" height="12" /> : <rect x="6" y="3" width="12" height="18" />}</Svg>
+      <ToolButton title="Orientation" menu={(close) => own.landscape ? <Own value="landscape" /> : <OptionList options={ORIENTATIONS} value={p.pageOrientation} onPick={(v) => { p.setPageOrientation(v); close(); }} />}>
+        <Svg>{shown.pageOrientation === "landscape" ? <rect x="3" y="6" width="18" height="12" /> : <rect x="6" y="3" width="12" height="18" />}</Svg>
       </ToolButton>
 
       <ToolButton
@@ -203,10 +208,11 @@ export default function EditorToolbar(p: EditorToolbarProps) {
         <span className="font-mono text-sm">#</span>
       </ToolButton>
 
-      <span className="mx-1 h-6 w-px bg-rule" aria-hidden="true" />
+      <span className="mx-1 h-6 w-px bg-rule max-md:hidden" aria-hidden="true" />
 
       <ToolButton
         title="Insert graph at cursor"
+        wide={false}
         menu={(close) =>
           p.graphs.length === 0 ? (
             <button type="button" className={MENU_ITEM} onClick={() => { p.onOpenGraphs(); close(); }}>
@@ -237,7 +243,6 @@ export default function EditorToolbar(p: EditorToolbarProps) {
         }
       >
         <Svg><path d="M4 20V4M4 20h16M7 15l4-5 3 3 5-7" /></Svg>
-        graph
       </ToolButton>
 
       <button type="button" title="All settings" aria-label="All settings" onClick={p.onAllSettings} className={`${BTN} ${OFF} ml-auto`}>

@@ -24,6 +24,22 @@ export function warmEngine(): Promise<SiglumCompiler> {
   return enginePromise;
 }
 
+// Whether this device has the engine already (forgetOldReleases writes it down once one has run here).
+export function engineIsHere(): boolean {
+  try {
+    return localStorage.getItem("locus-tex-release") !== null;
+  } catch {
+    return false;
+  }
+}
+// On a phone, or a line that's slow or paid for by the byte, 40 MB and more isn't fetched for a look: it waits for
+// something to typeset (the first change, or \compile).
+export function engineShouldWait(): boolean {
+  if (engineIsHere()) return false;
+  const line = (navigator as Navigator & { connection?: { saveData?: boolean; effectiveType?: string; type?: string } }).connection;
+  return !!line?.saveData || line?.type === "cellular" || /2g|3g/.test(line?.effectiveType ?? "") || window.matchMedia("(pointer: coarse)").matches;
+}
+
 async function startEngine(): Promise<SiglumCompiler> {
   if (getEngineStatus().phase !== "ready") setEngineStatus({ phase: "starting" });
   try {
@@ -221,9 +237,13 @@ function forgetOldReleases(baseUrl: string) {
   });
 }
 
-// ---------- PDF memory cleanup ----------
+// ---------- Stopping ----------
 
-let previousPdfUrl: string | null = null;
+// TeX can run forever (a \loop that never ends), and the engine's worker answers nothing until it's done. Stopping puts
+// that worker away; the next compile starts a new one from what's on this device, in about a second.
+let stopRunning: ((why: string) => void) | null = null;
+export const stopCompile = () => stopRunning?.("The compile was stopped. If it never finishes, look for a \\loop or a macro that calls itself.");
+const LONGEST = 115_000; // the engine gives up on an answer at 120 s, and would leave its worker running
 
 // ---------- The compiler itself ----------
 
@@ -238,11 +258,23 @@ export const siglumCompiler: Compiler = {
       const { [input.mainFile]: mainSource, ...otherFiles } = input.files;
       if (typeof mainSource !== "string") throw new Error("The main file must be text");
 
-      const result = await engine.compile(mainSource, {
+      const running = engine.compile(mainSource, {
         engine: "pdflatex",
         mainFile: input.mainFile,
         additionalFiles: otherFiles,
       });
+      const stopped = new Promise<string>((resolve) => (stopRunning = resolve));
+      const limit = setTimeout(() => stopRunning?.("This took more than two minutes, so it was stopped. Look for a \\loop or a macro that calls itself."), LONGEST);
+      const result = await Promise.race([running, stopped]).finally(() => {
+        clearTimeout(limit);
+        stopRunning = null;
+      });
+      if (typeof result === "string") {
+        running.catch(() => {});
+        engine.terminate();
+        enginePromise = null;
+        return { ok: false, error: result, log: "" };
+      }
 
       if (!result.success) {
         return { ok: false, error: result.error, log: result.log ?? "" };
@@ -250,8 +282,7 @@ export const siglumCompiler: Compiler = {
       const blob = new Blob([result.pdf], { type: "application/pdf" });
       const pdfUrl = URL.createObjectURL(blob);
 
-      // Old links are freed by whoever asked for them: several PDFs (the paper, molecule previews) can be on screen at once.
-      previousPdfUrl = pdfUrl;
+      // (old links are freed by whoever asked for them: several PDFs, the paper and molecule previews, can be on screen at once)
 
       return { ok: true, pdfUrl, pages: null, log: result.log ?? "", synctex: result.syncTexData ?? null };
     } catch (err) {

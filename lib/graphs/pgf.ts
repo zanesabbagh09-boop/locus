@@ -3,7 +3,6 @@ import { parse, toPgf, withParam } from "./expr";
 import { restParam, settled } from "./motion";
 import { prepareGraph } from "./range";
 import { HEIGHT_COLORS, is3D, prepare3D, viewOf } from "./three";
-import { BLUEPRINT } from "./blueprint";
 import { SPECTRUM, spectrumAt } from "./colors";
 import { boxOf, CLOUD, isPoints, nearness, PDF_CAP_2D, PDF_CAP_3D, points2D, points3D, thin, TRAIL, type Cloud2D } from "./points";
 
@@ -42,7 +41,7 @@ function toLatex(asked: GraphSpec): string {
 // graphs still compiles quickly.
 const INK = "locusink";
 const PROVIDE_INK = "  \\providecolor{locusink}{HTML}{000000}"; // (the design file defines it first when it's set to the field's color)
-// The axes, ticks, labels, legend and grid are drawn in the paper's text color (locustext, from the design file),
+// The axes, ticks, labels and legend are drawn in the paper's text color (locustext, from the design file),
 // so they read on any background; black where the figure is compiled without it (the .tex download).
 const TEXT = "locustext";
 const PROVIDE_TEXT = `  \\providecolor{${TEXT}}{HTML}{000000}`;
@@ -156,12 +155,8 @@ function graph2DToLatex(g: GraphSpec): string {
     for (let i = 0; i < c.x.length; i++) if (every(i) && c.a[i] >= lo && c.a[i] < hi) out.push(`(${tx(c.x[i])},${ty(c.y[i])})`);
     return out;
   };
-  // The blueprint look: the plot area is a sheet of blue, ruled in white, and unpicked colors are chalk.
-  const bp = g.look === "blueprint";
-  const [sheet, edge] = bp ? [colorName(BLUEPRINT.blue), colorName(BLUEPRINT.deep)] : [null, null]; // (named now, so they're defined before the axis uses them)
-  const chalk = (k: number) => colorName(k === 0 ? BLUEPRINT.chalk : BLUEPRINT.extras[(k - 1) % BLUEPRINT.extras.length])!;
   for (const s of eg.series) {
-    const c = colorName(s.color) ?? (bp ? chalk(s.slot ?? 0) : null); // (on a blueprint, a line with no color picked is chalk)
+    const c = colorName(s.color);
     const line = [
       c ? `color=${c}` : "",
       typeof s.width === "number" ? `line width=${num(Math.min(6, Math.max(1, s.width)) * 0.6)}pt` : "thick",
@@ -344,8 +339,8 @@ function graph2DToLatex(g: GraphSpec): string {
   // notes: text at (x, y); the arrow starts at the text's edge (the node's name) and points at "to"
   const notes = (g.notes ?? []).flatMap((n, j) => {
     const name = `n${g.id}${j}`;
-    const out = [`      \\node[font=\\small, inner sep=2pt${bp ? ", text=white" : ""}] (${name}) at (axis cs:${num(n.x)},${num(n.y)}) {${escapeText(n.text)}};`];
-    if (n.to) out.push(`      \\draw[->, thick${bp ? ", white" : ""}] (${name}) -- (axis cs:${num(n.to[0])},${num(n.to[1])});`);
+    const out = [`      \\node[font=\\small, inner sep=2pt] (${name}) at (axis cs:${num(n.x)},${num(n.y)}) {${escapeText(n.text)}};`];
+    if (n.to) out.push(`      \\draw[->, thick] (${name}) -- (axis cs:${num(n.to[0])},${num(n.to[1])});`);
     return out;
   });
 
@@ -354,7 +349,7 @@ function graph2DToLatex(g: GraphSpec): string {
   const axes = axesOf(g);
   const full = axes === "full";
   const [ox, oy] = [originIn(eg.xMin, eg.xMax, g.xLog), originIn(P.yMin, P.yMax, g.yLog)];
-  const axisInk = bp ? "white" : TEXT;
+  const axisInk = TEXT;
   const minimal2D = axisEnds([
     [`${lim(eg.xMin)},${lim(oy)}`, `${lim(eg.xMax)},${lim(oy)}`],
     [`${lim(ox)},${lim(P.yMin)}`, `${lim(ox)},${lim(P.yMax)}`],
@@ -375,7 +370,7 @@ function graph2DToLatex(g: GraphSpec): string {
     "      width=0.8\\linewidth, height=6cm,",
     ...(spectral ? [`      point meta min=${metaEnd(eg.xMin)}, point meta max=${metaEnd(eg.xMax)},`] : []),
     "      label style={font=\\large}, tick label style={font=\\normalsize},", // bigger axis text, in the paper's own font
-    ...(bp ? [] : [TEXT_STYLE]),
+    TEXT_STYLE,
     ...(yLabelUpright(g) ? ["      ylabel style={rotate=-90},"] : []), // short y labels stand upright, halfway up, left of the numbers
     full ? `      xlabel={${escapeText(g.xLabel)}}, ylabel={${escapeText(g.yLabel)}},` : `      xlabel={${PHANTOM(escapeText(g.xLabel))}}, ylabel={${PHANTOM(escapeText(g.yLabel))}},`,
     ...(full ? [] : quietAxes([{ name: "x", log: g.xLog, listed: !!cats }, { name: "y", log: g.yLog }])),
@@ -387,8 +382,7 @@ function graph2DToLatex(g: GraphSpec): string {
     ...(P.equal ? ["      axis equal image,"] : []), // one unit as long across as up: circles stay round
     ...(hasLegend ? ["      legend pos=outer north east,"] : []),
     ...(hasLegend && dots ? ["      legend image post style={mark size=1.5pt, mark options={fill opacity=1}},"] : []), // (a 0.3pt point is too small to see in a legend)
-    ...(bp ? [full ? `      axis background/.style={fill=${sheet}}, grid=major, grid style={white, opacity=0.22}, axis line style={draw=${edge}},` : `      axis background/.style={fill=${sheet}},`] : []),
-    ...(hasLegend ? [bp ? `      legend style={fill=${sheet}, text=white, draw=white},` : LEGEND_STYLE] : []),
+    ...(hasLegend ? [LEGEND_STYLE] : []),
     "    ]",
     ...plots,
     ...notes,
@@ -417,9 +411,6 @@ function graph3DToLatex(g: GraphSpec): string {
     return colorNames.get(h)!;
   };
   const named = [...P.surfaces, ...P.curves].some((x) => x.s.label.trim() !== "");
-  const bp = g.look === "blueprint"; // a sheet of blue, ruled in white; surfaces are see-through chalk
-  const sheet = bp ? colorName(BLUEPRINT.blue) : null;
-  const chalk = (k: number) => colorName(k === 0 ? BLUEPRINT.chalk : BLUEPRINT.extras[(k - 1) % BLUEPRINT.extras.length])!;
   const plots: string[] = [];
   const entry = (label: string) => {
     if (named) plots.push(label.trim() ? `      \\addlegendentry{${escapeText(label)}}` : "      \\addlegendentry{}");
@@ -435,8 +426,7 @@ function graph3DToLatex(g: GraphSpec): string {
     const parts = [...P.surfaces, ...P.curves];
     const [tx, ty, tz] = [coordText(P.x[0], P.x[1]), coordText(P.y[0], P.y[1]), coordText(P.z[0], P.z[1])];
     const inkOf = (part: number) => {
-      const { s, slot } = parts[part];
-      return colorName(s.color) ?? (bp ? chalk(slot) : INK);
+      return colorName(parts[part].s.color) ?? INK;
     };
     const bands: [number, number, number][] = [[-Infinity, -0.45, 0.35], [-0.45, 0.45, 0.65], [0.45, Infinity, 1]];
     for (const [lo, hi, opacity] of bands) {
@@ -469,19 +459,17 @@ function graph3DToLatex(g: GraphSpec): string {
       }
       rows.push("        " + row.join(" "));
     }
-    const c = colorName(s.color) ?? (bp ? chalk(k) : "black");
+    const c = colorName(s.color) ?? "black";
     const look = s.look ?? "height";
     const style =
       look === "wire"
         ? ["mesh", `draw=${c}`]
-        : bp
-          ? ["surf", "shader=faceted", `faceted color=${c}`, `colormap={sheet${k}}{color=(${c}) color=(${c})}`, "fill opacity=0.28"] // a see-through sheet with its mesh showing
-          : ["surf", "shader=faceted", "faceted color=black!50", look === "solid" ? `colormap={solid${k}}{color=(${c}!20) color=(${c}!90)}` : "colormap name=locusheight"];
+        : ["surf", "shader=faceted", "faceted color=black!50", look === "solid" ? `colormap={solid${k}}{color=(${c}!20) color=(${c}!90)}` : "colormap name=locusheight"];
     plots.push(`      \\addplot3[${[...style, `mesh/rows=${n + 1}`, "z buffer=sort", "unbounded coords=jump", "line width=0.15pt"].join(", ")}] coordinates {\n${rows.join("\n")}\n      };`);
     entry(s.label);
   });
-  for (const { s, slot, pts } of dots ? [] : P.curves) {
-    const c = colorName(s.color) ?? (bp ? chalk(slot) : null);
+  for (const { s, pts } of dots ? [] : P.curves) {
+    const c = colorName(s.color);
     const opts = [
       c ? `color=${c}` : "",
       typeof s.width === "number" ? `line width=${num(Math.min(6, Math.max(1, s.width)) * 0.6)}pt` : "very thick",
@@ -496,7 +484,7 @@ function graph3DToLatex(g: GraphSpec): string {
   const full = axes === "full";
   const [ox, oy, oz] = [originIn(P.x[0], P.x[1]), originIn(P.y[0], P.y[1]), originIn(P.z[0], P.z[1])].map(lim);
   const [x0, x1, y0, y1, z0, z1] = [P.x[0], P.x[1], P.y[0], P.y[1], P.z[0], P.z[1]].map(lim);
-  const axisInk = bp ? "white" : TEXT;
+  const axisInk = TEXT;
   const minimal3D = axisEnds([
     [`${x0},${oy},${oz}`, `${x1},${oy},${oz}`],
     [`${ox},${y0},${oz}`, `${ox},${y1},${oz}`],
@@ -515,16 +503,15 @@ function graph3DToLatex(g: GraphSpec): string {
     `      view={${num(view.az)}}{${num(view.el)}},`, // the angle you left it at on screen
     `      colormap={locusheight}{${HEIGHT_COLORS.map(rgb).join(" ")}},`,
     "      label style={font=\\large}, tick label style={font=\\normalsize},",
-    ...(bp ? [] : [TEXT_STYLE]),
+    TEXT_STYLE,
     full
       ? `      xlabel={${escapeText(g.xLabel)}}, ylabel={${escapeText(g.yLabel)}}, zlabel={${escapeText(g.zLabel ?? "$z$")}},`
       : `      xlabel={${PHANTOM(escapeText(g.xLabel))}}, ylabel={${PHANTOM(escapeText(g.yLabel))}}, zlabel={${PHANTOM(escapeText(g.zLabel ?? "$z$"))}},`,
-    ...(full ? [] : quietAxes([{ name: "x" }, { name: "y" }, { name: "z" }])), // (minimal and off: no box, no grid)
+    ...(full ? [] : quietAxes([{ name: "x" }, { name: "y" }, { name: "z" }])), // (minimal and off: no box)
     `      xmin=${lim(P.x[0])}, xmax=${lim(P.x[1])}, ymin=${lim(P.y[0])}, ymax=${lim(P.y[1])}, zmin=${lim(P.z[0])}, zmax=${lim(P.z[1])},`,
     `      restrict z to domain*=${lim(P.z[0])}:${lim(P.z[1])},`, // taller than the window: cut off flat, as on screen
-    ...(full ? [bp ? `      grid=major, grid style={white, opacity=0.25}, axis background/.style={fill=${sheet}},` : `      grid=major, grid style={${TEXT}, opacity=0.15},`] : bp ? [`      axis background/.style={fill=${sheet}},`] : []),
     ...(named ? ["      legend pos=outer north east,"] : []),
-    ...(named ? [bp ? `      legend style={fill=${sheet}, text=white, draw=white},` : LEGEND_STYLE] : []),
+    ...(named ? [LEGEND_STYLE] : []),
     "    ]",
     ...plots,
     ...(axes === "minimal" ? minimal3D.marks : []),

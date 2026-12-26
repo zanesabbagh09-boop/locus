@@ -33,8 +33,6 @@ export type Crest = {
   slim: number; // how narrow the petals are (0.7 to 1.25)
   dots: number; // points around the heart (6 to 12)
   turn: number; // degrees the whole thing is turned
-  curl: number; // for the 3D flower: how much its petals bend (0.75 to 1.35)
-  plump: number; // …and how wide they are (0.8 to 1.3)
 };
 const PALETTE = Object.values(FIELD_COLORS);
 
@@ -50,7 +48,5 @@ export function crestOf(id: string): Crest {
     slim: 0.7 + pick(12, 12) * 0.05,
     dots: 6 + pick(16, 7),
     turn: pick(19, 72),
-    curl: 0.75 + pick(22, 13) * 0.05,
-    plump: 0.8 + pick(26, 11) * 0.05,
   };
 }

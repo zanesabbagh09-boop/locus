@@ -10,5 +10,5 @@ drop policy if exists "papers: not while unpublished" on publications;
 create policy "papers: not while unpublished" on publications as restrictive for select
   using (unpublished_at is null or author_id = auth.uid());
 
--- Discover's and the map's list of authors to leave out is unchanged; unpublished papers are simply not readable.
+-- Discover's list of authors to leave out is unchanged; unpublished papers are simply not readable.
 -- The dashboard still counts them for their author (paper_stats reads as the definer, by author_id).

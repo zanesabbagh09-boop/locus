@@ -4,11 +4,12 @@ import { useEffect, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { reportItem, type ReportKind } from "@/lib/reports";
 import { Icon, IconButton } from "@/components/PostActions";
+import { say } from "@/lib/say";
 import { limitMessage } from "@/lib/rateLimit";
 import Rose from "@/components/Rose";
 
-// Report a paper or idea: a 🚩 square, then an optional reason and Send / Cancel squares.
-export default function ReportLink({ kind, targetId, small }: { kind: ReportKind; targetId: string; small?: boolean }) {
+// Report a comment, a margin note or a referee report (`paperId`: the paper those two are on): a 🚩 square, then an optional reason and Send / Cancel squares.
+export default function ReportLink({ kind, targetId, paperId, small }: { kind: ReportKind; targetId: string; paperId?: string; small?: boolean }) {
   const [signedIn, setSignedIn] = useState<boolean | null>(null);
   const [step, setStep] = useState<"idle" | "asking" | "sending" | "sent">("idle");
   const [reason, setReason] = useState("");
@@ -30,6 +31,20 @@ export default function ReportLink({ kind, targetId, small }: { kind: ReportKind
     );
   }
 
+  const send = async () => {
+    if (step === "sending") return;
+    setStep("sending");
+    setFailed(false);
+    try {
+      await reportItem(kind, targetId, reason, paperId);
+      setStep("sent");
+      say("reported. thank you");
+    } catch (e) {
+      setFailed(limitMessage(e) ?? "couldn't send. try again.");
+      setStep("asking");
+    }
+  };
+
   if (step === "sent") return <span className="font-mono text-[12px] text-soft">reported. thank you.</span>;
 
   if (step === "idle") {
@@ -45,6 +60,8 @@ export default function ReportLink({ kind, targetId, small }: { kind: ReportKind
       <input
         value={reason}
         onChange={(e) => setReason(e.target.value)}
+        onKeyDown={(e) => e.key === "Enter" && !e.nativeEvent.isComposing && (e.preventDefault(), send())}
+        aria-label="Why? (optional)"
         maxLength={500}
         placeholder="why? (optional)"
         autoFocus
@@ -54,17 +71,7 @@ export default function ReportLink({ kind, targetId, small }: { kind: ReportKind
         small={small}
         label={step === "sending" ? "Sending…" : "Send report"}
         disabled={step === "sending"}
-        onClick={async () => {
-          setStep("sending");
-          setFailed(false);
-          try {
-            await reportItem(kind, targetId, reason);
-            setStep("sent");
-          } catch (e) {
-            setFailed(limitMessage(e) ?? "couldn't send. try again.");
-            setStep("asking");
-          }
-        }}
+        onClick={send}
       >
         {step === "sending" ? <Rose label={null} /> : <Icon.send />}
       </IconButton>

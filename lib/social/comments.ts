@@ -1,13 +1,14 @@
-// Discussion under papers and ideas. One level of replies (reply_to), like Substack.
+// Discussion under papers and ideas. A reply (reply_to) can answer a comment or another reply; they are shown one level deep, like Substack.
 import { createClient } from "@/lib/supabase/client";
 import { knownMissing, noFunction, rememberMissing } from "@/lib/supabase/missing";
+import { withoutInvisible } from "@/lib/tex/plainText";
 import { sendPulse } from "@/lib/social/pulse";
 import { postKey, type PostKind } from "@/lib/social/endorse";
 
-export type Comment = { id: string; kind: PostKind; targetId: string; authorId: string; replyTo: string | null; body: string; createdAt: number };
+export type Comment = { id: string; kind: PostKind; targetId: string; authorId: string; replyTo: string | null; body: string; createdAt: number; editedAt: number | null };
 export const MAX_COMMENT = 2000;
 
-type Row = { id: string; kind: string; target_id: string; author_id: string; reply_to: string | null; body: string; created_at: string };
+type Row = { id: string; kind: string; target_id: string; author_id: string; reply_to: string | null; body: string; created_at: string; edited_at?: string | null };
 const toComment = (r: Row): Comment => ({
   id: r.id,
   kind: r.kind as PostKind,
@@ -16,6 +17,7 @@ const toComment = (r: Row): Comment => ({
   replyTo: r.reply_to,
   body: r.body,
   createdAt: Date.parse(r.created_at),
+  editedAt: r.edited_at ? Date.parse(r.edited_at) : null,
 });
 
 // Every comment count on the feed, in one query.
@@ -43,31 +45,43 @@ export async function commentCountsFor(posts: { kind: PostKind; id: string }[]):
   return out;
 }
 
+// edited_at came later (supabase/migrations/20261226000200_editing_and_threads.sql), and with it the right to edit.
+const COLUMNS = "id, kind, target_id, author_id, reply_to, body, created_at";
+const EDITED = "comments.edited_at";
+export const commentsCanBeEdited = () => !knownMissing(EDITED); // (known once a discussion has been read)
+
 export async function listComments(kind: PostKind, id: string): Promise<Comment[]> {
-  const { data, error } = await createClient()
-    .from("comments")
-    .select("id, kind, target_id, author_id, reply_to, body, created_at")
-    .eq("kind", kind)
-    .eq("target_id", id)
-    .order("created_at", { ascending: true })
-    .limit(500);
+  const ask = (columns: string) => createClient().from("comments").select(columns).eq("kind", kind).eq("target_id", id).order("created_at", { ascending: true }).limit(500);
+  let { data, error } = await ask(knownMissing(EDITED) ? COLUMNS : `${COLUMNS}, edited_at`);
+  if (error && /edited_at/.test(error.message ?? "")) {
+    rememberMissing(EDITED);
+    ({ data, error } = await ask(COLUMNS));
+  }
   if (error) throw new Error(error.message);
-  return (data ?? []).map(toComment);
+  return ((data ?? []) as unknown as Row[]).map(toComment);
 }
 
 // author_id is filled in by the database (it's always you).
 export async function addComment(kind: PostKind, id: string, body: string, replyTo: string | null): Promise<Comment> {
-  const text = body.trim();
+  const text = withoutInvisible(body).trim();
   if (!text) throw new Error("Write something first.");
   if (text.length > MAX_COMMENT) throw new Error(`Comments can be up to ${MAX_COMMENT} characters.`);
   const { data, error } = await createClient()
     .from("comments")
     .insert({ kind, target_id: id, body: text, reply_to: replyTo })
-    .select("id, kind, target_id, author_id, reply_to, body, created_at")
+    .select(COLUMNS)
     .single();
   if (error) throw new Error(error.message);
   sendPulse("comment", `${kind}:${id}`);
   return toComment(data as Row);
+}
+
+export async function editComment(id: string, body: string): Promise<Comment> {
+  const text = withoutInvisible(body).trim();
+  if (!text) throw new Error("Write something first.");
+  const { data, error } = await createClient().from("comments").update({ body: text.slice(0, MAX_COMMENT) }).eq("id", id).select(`${COLUMNS}, edited_at`).single();
+  if (error) throw new Error(error.message);
+  return toComment(data as unknown as Row);
 }
 
 export async function deleteComment(id: string) {

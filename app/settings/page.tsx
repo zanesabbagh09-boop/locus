@@ -89,10 +89,11 @@ export default function SettingsPage() {
   };
 
   return (
-    <main className="flex-1 bg-ink text-paper">
-      <SiteHeader active="settings" />
-      <section className="mx-auto max-w-[1080px] px-6 pb-24 pt-12 lg:px-12 lg:pt-16">
-        <h1 className="text-5xl leading-none md:text-7xl">settings.</h1>
+    <>
+    <SiteHeader active="settings" />
+    <main className="min-h-[100svh] flex-1 bg-ink text-paper">
+      <section className="locus-wrap pb-[72px] pt-8 lg:pb-[136px] lg:pt-12">
+        <h1 className="locus-head mt-4">settings.</h1>
         {me && status === "unavailable" && <p className={`mt-4 ${HINT}`}>% settings aren&apos;t set up on this server yet. the rows show the defaults.</p>}
 
         {me === undefined ? (
@@ -102,7 +103,7 @@ export default function SettingsPage() {
         ) : (
           <div className="mt-8 grid gap-6 lg:mt-10 lg:grid-cols-[10.5rem_minmax(0,1fr)] lg:gap-8">
             {/* phones: a drop-down that stays at the top */}
-            <div className="sticky top-0 z-20 -mx-6 border-b border-rule bg-ink px-6 py-2.5 lg:hidden">
+            <div className="sticky top-[var(--bar-h)] z-20 -mx-6 border-b border-rule bg-ink px-6 py-2.5 lg:hidden">
               <label className="sr-only" htmlFor="settings-section">
                 section
               </label>
@@ -115,7 +116,7 @@ export default function SettingsPage() {
               </select>
             </div>
             <nav aria-label="Sections" className="hidden lg:block">
-              <ul className="sticky top-8 flex flex-col font-mono text-[13.5px]">
+              <ul className="sticky top-[calc(var(--bar-h)+32px)] flex flex-col font-mono text-[13.5px]">
                 {sections.map(([id, name]) => (
                   <li key={id} className={id === "danger" ? "mt-3" : ""}>
                     <a
@@ -130,9 +131,9 @@ export default function SettingsPage() {
               </ul>
             </nav>
 
-            <div className="flex min-w-0 flex-col gap-6">
+            <div className="flex min-w-0 flex-col border-b border-rule">
               {me === null && (
-                <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3 border-b border-rule pb-6">
+                <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3 border-t border-rule py-6">
                   <p className="text-[16px] leading-7 text-soft">sign in for your account, notifications, feed and privacy.</p>
                   <Link href="/sign-in" className={PRIMARY}>
                     sign in
@@ -179,5 +180,6 @@ export default function SettingsPage() {
         )}
       </section>
     </main>
+    </>
   );
 }

@@ -109,6 +109,12 @@ const paper = (id, extra = "") =>
   await touches("papers: A keeps their draft's fingerprint", tryAs(db, A, `update publications set draft_print = 'v1:abc' where id = '${PAPER}'`), 1);
   await touches("papers: B can't change A's fingerprint", tryAs(db, B, `update publications set draft_print = 'v1:x' where id = '${PAPER}'`), 0);
   await refused("papers: A can't give theirs to B", tryAs(db, A, `update publications set author_id = '${B}' where id = '${PAPER}'`));
+  // Size limits (20261221000000_limits.sql)
+  await refused("limits: a title over 500 characters", tryAs(db, A, `update publications set title = repeat('x', 501) where id = '${PAPER}'`));
+  await refused("limits: LaTeX over 4M characters", tryAs(db, A, `update publications set source = repeat('x', 4000001) where id = '${PAPER}'`));
+  await refused("limits: a slug that isn't one", tryAs(db, A, `update publications set slug = '../x' where id = '${PAPER}'`));
+  await touches("limits: a real-sized paper is fine", tryAs(db, A, `update publications set source = repeat('x', 300000), abstract = repeat('y', 2000) where id = '${PAPER}'`), 1);
+  await refused("limits: a draft over 4M characters", tryAs(db, A, `insert into documents (id, source) values (gen_random_uuid(), repeat('x', 4000001))`));
 
   // Profiles
   await allowed("profiles: A makes theirs", tryAs(db, A, `insert into profiles (id, display_name) values ('${A}', 'A')`));
@@ -387,7 +393,7 @@ const paper = (id, extra = "") =>
   await touches("delete (soft): B's paper still shows", tryAs(db, "anon", `select id from publications where author_id = '${B}'`), 1);
   check("delete (soft): A's rows are all still there", (await db.query(`select count(*)::int n from publications where author_id = '${A}'`)).rows[0].n === 1);
   const hidden = await tryAs(db, "anon", `select * from hidden_authors()`);
-  check("delete (soft): discover and the map leave A out", hidden.ok && hidden.rows.length === 1, JSON.stringify(hidden.rows ?? hidden.error));
+  check("delete (soft): discover leaves A out", hidden.ok && hidden.rows.length === 1, JSON.stringify(hidden.rows ?? hidden.error));
 
   // Unpublishing without deleting
   await touches("unpublish: B takes their paper down", tryAs(db, B, `update publications set unpublished_at = now() where id = '${PAPER_B}'`), 1);
@@ -395,6 +401,132 @@ const paper = (id, extra = "") =>
   await touches("unpublish: B still sees it", tryAs(db, B, `select id from publications where id = '${PAPER_B}'`), 1);
   await touches("unpublish: B publishes it again", tryAs(db, B, `update publications set unpublished_at = null where id = '${PAPER_B}'`), 1);
   await touches("unpublish: back for everyone", tryAs(db, "anon", `select id from publications where id = '${PAPER_B}'`), 1);  await db.close();
+}
+
+// ---------- names are signed by the database (20261226000000_signed_names.sql) ----------
+{
+  const db = await build();
+  const P = "33333333-3333-4333-8333-333333333333";
+  const file = readFileSync(join(dir, "20261226000000_signed_names.sql"), "utf8");
+  const name = async (table, col = "author_name") => (await db.query(`select ${col} n from ${table} order by created_at desc limit 1`)).rows[0]?.n;
+  await db.exec(`insert into publications (id, author_id, author_name, document_id, slug, title, field, source, pdf_path) values ('${P}', '${A}', 'A', gen_random_uuid(), 'a-paper', 'T', 'Other', 's', 'p')`);
+  await allowed("names: an idea can be posted", tryAs(db, B, `insert into ideas (author_name, field, body) values ('Terence Tao', 'Other', 'mine')`));
+  check("names: not under somebody else's name; nor the email's", (await name("ideas")) === "Anonymous", await name("ideas"));
+  await db.exec(`insert into profiles (id, display_name) values ('${B}', 'Bea') on conflict (id) do update set display_name = 'Bea'`);
+  await allowed("names: a margin note", tryAs(db, B, `insert into margin_notes (publication_id, author_name, page, y, body) values ('${P}', 'b', 1, 0.5, 'hm')`));
+  check("names: a note carries the profile's name", (await name("margin_notes")) === "Bea", await name("margin_notes"));
+  await allowed("names: a report", tryAs(db, B, `insert into referee_reports (publication_id, referee_name, verdict, summary) values ('${P}', 'b', 'minor', '${"It claims a thing and shows it. ".repeat(4)}')`));
+  check("names: a report carries the profile's name", (await name("referee_reports", "referee_name")) === "Bea", await name("referee_reports", "referee_name"));
+  await tryAs(db, B, `update referee_reports set referee_name = 'Emmy Noether'`);
+  check("names: a report's name can't be changed after", (await name("referee_reports", "referee_name")) === "Bea");
+  await refused("names: nobody can ask the database for somebody's name", tryAs(db, B, `select public_name('${A}')`));
+  // rows signed before it was run: only the ones carrying the front of the email are signed again
+  await db.exec(`drop trigger signed_by_author on ideas; drop trigger signed_by_referee on referee_reports; alter table referee_reports disable trigger referee_reports_guard;
+    update ideas set author_name = 'b'; update referee_reports set referee_name = 'b'; alter table referee_reports enable trigger referee_reports_guard;
+    insert into ideas (author_id, author_name, field, body, created_at) values ('${A}', 'Ada L.', 'Other', 'signed by hand', now() + interval '1 hour');`);
+  await db.exec(file);
+  check("names: old ideas lose the email's front half", (await db.query(`select author_name n from ideas where author_id = '${B}'`)).rows[0].n === "Bea");
+  check("names: old reports too", (await name("referee_reports", "referee_name")) === "Bea", await name("referee_reports", "referee_name"));
+  check("names: a name that wasn't the email's stays", (await name("ideas")) === "Ada L.", await name("ideas"));
+  await db.close();
+}
+
+// ---------- a block covers reports and margin notes (20261226000100_blocks_everywhere.sql) ----------
+{
+  const db = await build({ twice: true });
+  const P = "33333333-3333-4333-8333-333333333333";
+  const words = "It claims a thing and shows it. ".repeat(4);
+  await db.exec(`insert into publications (id, author_id, author_name, document_id, slug, title, field, source, pdf_path) values ('${P}', '${A}', 'A', gen_random_uuid(), 'a-paper', 'T', 'Other', 's', 'p')`);
+  const note = (who) => tryAs(db, who, `insert into margin_notes (publication_id, author_name, page, y, body) values ('${P}', 'x', 1, 0.5, 'hm')`);
+  await allowed("blocks: B can write in A's margins", note(B));
+  await allowed("blocks: B can referee A's paper", tryAs(db, B, `insert into referee_reports (publication_id, referee_name, verdict, summary) values ('${P}', 'x', 'minor', '${words}')`));
+  await allowed("blocks: A blocks B", tryAs(db, A, `insert into blocks (blocked_id) values ('${B}')`));
+  await refused("blocks: then B can't write in A's margins", note(B));
+  await refused("blocks: nor change the report into something worse", tryAs(db, B, `update referee_reports set verdict = 'reject'`));
+  await touches("blocks: A can still answer it", tryAs(db, A, `update referee_reports set reply = 'thank you'`), 1);
+  await allowed("blocks: A can write in their own margins", note(A));
+  await touches("blocks: B can withdraw it", tryAs(db, B, `delete from referee_reports`), 1);
+  await refused("blocks: but not file another", tryAs(db, B, `insert into referee_reports (publication_id, referee_name, verdict, summary) values ('${P}', 'x', 'reject', '${words}')`));
+  await db.close();
+}
+
+// ---------- editing, ideas on ideas, reporting notes, whose draft (20261226000200_editing_and_threads.sql) ----------
+{
+  const db = await build({ twice: true });
+  const P = "33333333-3333-4333-8333-333333333333";
+  const DRAFT = "44444444-4444-4444-8444-444444444444";
+  const words = "It claims a thing and shows it. ".repeat(4);
+  const one = async (sql) => (await db.query(sql)).rows[0];
+  await db.exec(`insert into publications (id, author_id, author_name, document_id, slug, title, field, source, pdf_path) values ('${P}', '${A}', 'A', gen_random_uuid(), 'a-paper', 'T', 'Other', 's', 'p')`);
+
+  // editing
+  const c = (await allowed("edit: B comments", tryAs(db, B, `insert into comments (kind, target_id, body) values ('paper', '${P}', 'first') returning id`))).rows[0].id;
+  await touches("edit: B changes the words", tryAs(db, B, `update comments set body = 'second', target_id = gen_random_uuid(), created_at = now() - interval '1 year' where id = '${c}'`), 1);
+  const now = await one(`select body, target_id, edited_at, created_at > now() - interval '1 hour' as fresh from comments where id = '${c}'`);
+  check("edit: only the words changed, and it says so", now.body === "second" && now.target_id === P && now.fresh && now.edited_at !== null, JSON.stringify(now));
+  await touches("edit: A can't put words in B's mouth", tryAs(db, A, `update comments set body = 'I was wrong' where id = '${c}'`), 0);
+  await refused("edit: signed out can't", tryAs(db, "anon", `update comments set body = 'x'`));
+  await refused("edit: a comment can't be emptied", tryAs(db, B, `update comments set body = '' where id = '${c}'`));
+  const idea = (await allowed("edit: A posts an idea", tryAs(db, A, `insert into ideas (author_name, field, body) values ('A', 'Other', 'what if') returning id`))).rows[0].id;
+  await touches("edit: A changes it", tryAs(db, A, `update ideas set body = 'what if not', field = 'Physics' where id = '${idea}'`), 1);
+  const i1 = await one(`select body, field, edited_at from ideas where id = '${idea}'`);
+  check("edit: the idea's words, nothing else", i1.body === "what if not" && i1.field === "Other" && i1.edited_at !== null, JSON.stringify(i1));
+  await touches("edit: B can't change A's idea", tryAs(db, B, `update ideas set body = 'mine'`), 0);
+
+  // reports: until they're answered
+  await allowed("edit: B files a report", tryAs(db, B, `insert into referee_reports (publication_id, referee_name, verdict, summary) values ('${P}', 'x', 'minor', '${words}')`));
+  await touches("edit: B changes the verdict", tryAs(db, B, `update referee_reports set verdict = 'accept'`), 1);
+  await touches("edit: A answers", tryAs(db, A, `update referee_reports set reply = 'thank you'`), 1);
+  await refused("edit: an answered report stays", tryAs(db, B, `update referee_reports set verdict = 'reject'`), /answered/);
+  await touches("edit: A can still change the answer", tryAs(db, A, `update referee_reports set reply = 'thank you, really'`), 1);
+
+  // ideas on ideas
+  const on = (who, id, text = "and then") => tryAs(db, who, `insert into ideas (author_name, field, body) values ('x', 'Other', $1) returning id`, [`${text}\n\\buildson{${id}}`]);
+  const child = (await allowed("threads: B builds on A's idea", on(B, idea))).rows?.[0]?.id;
+  await touches("threads: B can edit it", tryAs(db, B, `update ideas set body = $1 where id = '${child}'`, [`and so\n\\buildson{${idea}}`]), 1);
+  await refused("threads: but not hang it somewhere else", tryAs(db, B, `update ideas set body = $1 where id = '${child}'`, [`and so\n\\buildson{${child}}`]), /builds on/);
+  await allowed("threads: A blocks B", tryAs(db, A, `insert into blocks (blocked_id) values ('${B}')`));
+  await refused("threads: then B can't build on A's idea", on(B, idea));
+  const free = (await allowed("threads: B can still post", tryAs(db, B, `insert into ideas (author_name, field, body) values ('x', 'Other', 'alone') returning id`))).rows?.[0]?.id;
+  await refused("threads: nor by adding the line afterwards", tryAs(db, B, `update ideas set body = $1 where id = '${free}'`, [`alone\n\\buildson{${idea}}`]), /builds on/);
+  await refused("threads: nor change a comment on A's paper", tryAs(db, B, `update comments set body = 'worse' where id = '${c}'`));
+  await allowed("threads: A can build on their own", on(A, idea));
+  await allowed("threads: A unblocks B", tryAs(db, A, `delete from blocks`));
+  await allowed("threads: A stops anyone building on their work", tryAs(db, A, `insert into user_settings (user_id, allow_build_on) values ('${A}', false) on conflict (user_id) do update set allow_build_on = false`));
+  await refused("threads: which covers ideas", on(B, idea));
+
+  // reporting
+  for (const kind of ["margin note", "referee report", "comment"]) await allowed(`reports: a ${kind}`, tryAs(db, B, `insert into reports (kind, target_id) values ('${kind}', gen_random_uuid())`));
+  await refused("reports: not something else", tryAs(db, B, `insert into reports (kind, target_id) values ('weather', gen_random_uuid())`), /violates|check/i);
+
+  // whose draft
+  await allowed("drafts: A has one", tryAs(db, A, `insert into documents (id, source) values ('${DRAFT}', 'mine')`));
+  const row = (who, doc, slug) => tryAs(db, who, `insert into publications (id, author_name, document_id, slug, title, field, pdf_path) values (gen_random_uuid(), 'x', '${doc}', '${slug}', 'T', 'Other', 'x/y.pdf')`);
+  await refused("drafts: B can't publish a row that claims it", row(B, DRAFT, "claimed"), /isn't yours/);
+  await allowed("drafts: A can publish it", row(A, DRAFT, "real"));
+  await allowed("drafts: B can publish their own, saved or not", row(B, "55555555-5555-4555-8555-555555555555", "bs-own"));
+  await refused("drafts: nor claim it afterwards", tryAs(db, B, `update publications set document_id = '${DRAFT}' where slug = 'bs-own'`), /isn't yours/);
+  await touches("drafts: A can still change their paper", tryAs(db, A, `update publications set title = 'Better' where slug = 'real'`), 1);
+  await db.close();
+}
+
+// ---------- a thing is dated when it arrives (20261226000300_real_dates.sql) ----------
+{
+  const db = await build({ twice: true });
+  const P = "33333333-3333-4333-8333-333333333333";
+  const day = async (table, col = "created_at") => (await db.query(`select abs(extract(epoch from now() - ${col})) < 60 as today, extract(year from ${col}) as year from ${table} limit 1`)).rows[0];
+  await allowed("dates: A publishes, dated 2099", tryAs(db, A, `insert into publications (id, author_name, document_id, slug, title, field, pdf_path, published_at) values ('${P}', 'A', gen_random_uuid(), 'a-paper', 'T', 'Other', 'x/y.pdf', '2099-01-01')`));
+  check("dates: the paper is from today", (await day("publications", "published_at")).today === true);
+  await touches("dates: A changes the title and the date", tryAs(db, A, `update publications set title = 'Better', published_at = '2001-01-01'`), 1);
+  check("dates: only the title changed", (await day("publications", "published_at")).today === true && (await db.query("select title from publications")).rows[0].title === "Better");
+  await allowed("dates: an idea dated 2099", tryAs(db, B, `insert into ideas (author_name, field, body, created_at) values ('B', 'Other', 'from the future', '2099-01-01')`));
+  await allowed("dates: a comment dated 2001", tryAs(db, B, `insert into comments (kind, target_id, body, created_at) values ('paper', '${P}', 'first', '2001-01-01')`));
+  await allowed("dates: a margin note dated 2001", tryAs(db, B, `insert into margin_notes (publication_id, author_name, page, y, body, created_at) values ('${P}', 'B', 1, 0.5, 'hm', '2001-01-01')`));
+  await allowed("dates: a report dated 2001", tryAs(db, B, `insert into referee_reports (publication_id, referee_name, verdict, summary, created_at) values ('${P}', 'B', 'minor', '${"It claims a thing and shows it. ".repeat(4)}', '2001-01-01')`));
+  for (const table of ["ideas", "comments", "margin_notes", "referee_reports"]) check(`dates: ${table} are from today`, (await day(table)).today === true);
+  await db.exec(`update ideas set created_at = '2020-05-05'`);
+  check("dates: you can still set one by hand", Number((await day("ideas")).year) === 2020);
+  await db.close();
 }
 
 console.log(`database checks: ${passed} passed, ${failed.length} failed`);

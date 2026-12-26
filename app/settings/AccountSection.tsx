@@ -12,6 +12,7 @@ import { getMyUsername, profileHref, setMyUsername, usernameFree, usernameProble
 import { saveSettings } from "@/lib/settings";
 import { useSettings } from "@/lib/settings/useSettings";
 import { FIELD, Row, Section, TextRow, useSaver } from "./ui";
+import { whatWentWrong } from "@/lib/wrong";
 
 const tellChips = () => window.dispatchEvent(new Event("locus:profile")); // every sidebar chip refreshes
 
@@ -87,7 +88,7 @@ function UsernameRow({ me }: { me: string }) {
     const timer = window.setTimeout(() => {
       usernameFree(name, me)
         .then((ok) => !gone && setFree(ok))
-        .catch((e) => !gone && setStatus({ state: "error", message: e instanceof Error ? e.message : "Couldn't check." }));
+        .catch((e) => !gone && setStatus({ state: "error", message: whatWentWrong(e, "Couldn't check.") }));
     }, 400);
     return () => {
       gone = true;
@@ -208,7 +209,7 @@ export function ProfileSection({ me, setMe }: { me: MyProfile; setMe: (p: MyProf
       cleanDetails({ ...me.details, [key]: v });
       return "";
     } catch (e) {
-      return e instanceof Error ? e.message : "Check it.";
+      return whatWentWrong(e, "Check it.");
     }
   };
   return (
@@ -230,7 +231,7 @@ export function ProfileSection({ me, setMe }: { me: MyProfile; setMe: (p: MyProf
           .map(([label]) => label);
         return empty.length > 0 ? <p className={`mt-2 ${HINT}`}>% still empty: {empty.join(", ")}</p> : null;
       })()}
-      <div className="mb-2 mt-3 border border-dashed border-rule-strong px-4 py-4">
+      <div className="mb-2 mt-3 border border-rule px-4 py-4">
         <p className={HINT}>% as others see you</p>
         <div className="mt-3 flex items-start gap-4">
           <Avatar url={me.avatarUrl} name={shownName} size={56} seed={me.id} />
@@ -260,7 +261,7 @@ export function ProfileSection({ me, setMe }: { me: MyProfile; setMe: (p: MyProf
           await setMyBio(v);
           setMe({ ...me, bio: v });
         }}
-        extra={<CharCount length={me.bio.length} max={280} sep=" / " className="mt-1 block text-right font-mono text-[11.5px] text-muted" />}
+        extra={<CharCount length={me.bio.length} max={280} sep=" / " className="mt-1 block text-right font-mono text-[12px] text-muted" />}
       />
       {DETAIL_ROWS.map(([key, label, placeholder, max]) => (
         <TextRow key={key} label={label} value={me.details[key]} maxLength={max} placeholder={placeholder} check={checkDetail(key)} onSave={saveDetail(key)} />

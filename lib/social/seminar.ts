@@ -1,11 +1,12 @@
 import { createClient } from "@/lib/supabase/client";
+import { nameToSign } from "@/lib/profile/name";
 import { knownMissing, noTable, rememberMissing } from "@/lib/supabase/missing";
 import { sendPulse } from "@/lib/social/pulse";
 import type { PresentState } from "@/components/PaperPresent";
 
 // Seminars: a talk on a paper at a set time. The host gives it with \present; everyone in the room sees the
 // host's screen (the same page, the same half, the laser), a count of who's there, and a queue of questions
-// anyone can add to and vote up. The time and the host are a row in a table (supabase/migrations/20261204000000_garden.sql); the room
+// anyone can add to and vote up. The time and the host are a row in a table (supabase/migrations/20261204000000_lists.sql); the room
 // itself is live only (a broadcast: nothing said in it is stored). Until the table exists, seminars are off.
 
 export type Seminar = {
@@ -51,12 +52,6 @@ export async function listSeminars(paperId?: string): Promise<Seminar[] | null> 
   if (error) throw error;
   return ((data ?? []) as Row[]).map(toSeminar);
 }
-export async function getSeminar(id: string): Promise<Seminar | null> {
-  if (knownMissing("seminars")) return null;
-  const { data, error } = await createClient().from("seminars").select(COLUMNS).eq("id", id).maybeSingle();
-  if (error) return off(error), null;
-  return data ? toSeminar(data as Row) : null;
-}
 // Announce a seminar on a paper (anyone signed in can hold one, on anyone's paper: a journal club).
 export async function scheduleSeminar(paperId: string, title: string, startsAt: number, minutes: number): Promise<Seminar> {
   const supabase = createClient();
@@ -64,7 +59,7 @@ export async function scheduleSeminar(paperId: string, title: string, startsAt: 
   const user = userData.user;
   if (!user) throw new Error("Sign in to hold a seminar.");
   if (!Number.isFinite(startsAt)) throw new Error("Say when it starts.");
-  const hostName = (user.user_metadata?.full_name as string | undefined)?.trim() || user.email?.split("@")[0] || "Anonymous";
+  const hostName = await nameToSign();
   const { data, error } = await supabase
     .from("seminars")
     .insert({ publication_id: paperId, host_name: hostName.slice(0, 80), title: title.replace(/\s+/g, " ").trim().slice(0, SEMINAR_LIMITS.title), starts_at: new Date(startsAt).toISOString(), minutes: Math.min(240, Math.max(5, Math.round(minutes))) })

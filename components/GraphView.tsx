@@ -1,22 +1,25 @@
 "use client";
 
-import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from "react";
+import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { axesOf, originIn, type GraphSpec } from "@/lib/graphs/types";
 import { prepareGraph, type PreparedSeries } from "@/lib/graphs/range";
 import { isHexColor, seriesColor, spectrumAt, SPECTRUM } from "@/lib/graphs/colors";
 import { dayInk } from "@/lib/locus/dayColor";
 import { useTheme } from "@/lib/useTheme";
-import { BLUEPRINT, BLUEPRINT_VARS } from "@/lib/graphs/blueprint";
 import { withParam } from "@/lib/graphs/expr";
 import { paramAt, restParam, settled, type Motion } from "@/lib/graphs/motion";
 import { yLabelUpright } from "@/lib/graphs/pgf";
 import { is3D, type View } from "@/lib/graphs/three";
-import Graph3D from "@/components/Graph3D";
+import dynamic from "next/dynamic";
 import { isPoints, points2D, TRAIL, type Cloud2D } from "@/lib/graphs/points";
 import { paint2D, paintErrorDots } from "@/lib/graphs/paintPoints";
 
+// The 3D drawing (WebGL: lib/graphs/glPoints.ts) comes only when a 3D graph is shown: Discover and the paper page
+// mostly hold 2D ones. Its box is kept while it loads (Graph3D's own: the same width and shape), so nothing moves.
+const Graph3D = dynamic(() => import("@/components/Graph3D"), { ssr: false });
+
 // The on-screen look (the PDF is drawn separately, by pgfplots):
-// two thin axis lines, a faint dot at every tick crossing instead of grid lines, crisp lines (glow is an option),
+// two thin axis lines and their ticks, no grid of any kind, crisp lines (glow is an option),
 // each series named at the end of its line (a dot legend underneath when that won't fit), small typewriter labels
 // (written as the author typed them: units like Hz keep their case), and notes as bright labels with a dashed
 // line down to a ring on what they point at. Colors come from the site's theme, so graphs follow night and day.
@@ -85,8 +88,13 @@ type Props = {
 export default function GraphView(props: Props) {
   const graph = useMemo(() => settled(props.graph), [props.graph]); // a moving graph keeps one window while it moves
   const at = useParam(graph.motion) ?? restParam(graph); // what the letter a is worth in this frame
-  const drawn = is3D(graph) ? <Graph3D {...props} graph={graph} at={at} /> : <Graph2D {...props} graph={graph} at={at} />;
-  return graph.look === "blueprint" ? <Sheet {...props}>{drawn}</Sheet> : drawn;
+  if (!is3D(graph)) return <Graph2D {...props} graph={graph} at={at} />;
+  const [width, height] = [props.width ?? 480, props.height ?? 300];
+  return (
+    <div className="mx-auto w-full" style={{ maxWidth: width, aspectRatio: `${width} / ${height}` }}>
+      <Graph3D {...props} graph={graph} at={at} />
+    </div>
+  );
 }
 
 // A moving graph's a, about thirty times a second while the page is showing. Someone who has asked their
@@ -112,38 +120,6 @@ function useParam(motion: Motion | undefined): number | undefined {
   return motion ? a : undefined;
 }
 
-// The blueprint look: the graph on a sheet of cobalt blue, faintly ruled like a screen, with its title set
-// large in outline behind the drawing. (The drawing itself turns white because the sheet sets the theme's
-// colors: see lib/graphs/blueprint.ts.)
-function Sheet({ graph, width = 480, compact = false, children }: Props & { children: ReactNode }) {
-  const title = graph.title.trim();
-  return (
-    <div
-      className={`relative mx-auto w-full overflow-hidden [container-type:inline-size] ${compact ? "p-2" : "px-4 pb-3 pt-4"}`}
-      style={{ ...BLUEPRINT_VARS, maxWidth: width + (compact ? 16 : 32), background: `radial-gradient(120% 120% at 50% 40%, ${BLUEPRINT.blue} 35%, ${BLUEPRINT.deep} 100%)` }}
-    >
-      {!compact && title && (
-        <p
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-x-0 top-1/2 -translate-y-1/2 select-none whitespace-nowrap text-center font-serif leading-none"
-          style={{
-            fontSize: `min(5.4rem, ${Math.min(26, 150 / Math.max(5, title.length))}cqw)`,
-            color: "transparent",
-            WebkitTextStroke: "1.2px rgba(242,246,255,0.5)",
-            backgroundImage: "repeating-linear-gradient(0deg, rgba(242,246,255,0.34) 0 1px, transparent 1px 3px), linear-gradient(180deg, rgba(242,246,255,0.02) 20%, rgba(242,246,255,0.3) 100%)",
-            WebkitBackgroundClip: "text",
-            backgroundClip: "text",
-          }}
-        >
-          {title}
-        </p>
-      )}
-      <div className="relative">{children}</div>
-      <div aria-hidden="true" className="pointer-events-none absolute inset-0" style={{ backgroundImage: "repeating-linear-gradient(0deg, rgba(255,255,255,0.045) 0 1px, transparent 1px 3px)" }} />
-    </div>
-  );
-}
-
 function Graph2D({ graph, color: given = "#268bd2", width = 480, height = 300, compact = false, at = 1 }: Props & { at?: number }) {
   const day = useTheme() === "white";
   const color = day ? dayInk(given) : given; // day: the field's day color, or the color deepened for white
@@ -162,10 +138,9 @@ function Graph2D({ graph, color: given = "#268bd2", width = 480, height = 300, c
   const { xMin, xMax, xLog, yLog, yMin, yMax } = P;
   const categories = P.eg.categories; // box plots: one tick per group
   const ok = (x: number, y: number) => (!xLog || x > 0) && (!yLog || y > 0);
-  const blue = graph.look === "blueprint"; // chalk on blue: white first, then pale tints
   const axes = axesOf(graph); // what's drawn of the axes (the layout below is the same for all three)
   const full = axes === "full";
-  const prepared: Prepared[] = P.series.map((p) => ({ ...p, color: blue ? seriesColor(p.s, p.s.slot, BLUEPRINT.chalk, BLUEPRINT.extras) : seriesColor(p.s, p.s.slot, color) })); // pieces of one series (trend, shading, box parts) share its color
+  const prepared: Prepared[] = P.series.map((p) => ({ ...p, color: seriesColor(p.s, p.s.slot, color) })); // pieces of one series (trend, shading, box parts) share its color
 
   // Series names: one per series the author named (helper pieces like shading stay out).
   // Written at the end of each line when every named series has an end to write at and there's room;
@@ -271,7 +246,7 @@ function Graph2D({ graph, color: given = "#268bd2", width = 480, height = 300, c
       if (p.s.pointColors?.some(isHexColor)) return { base: p.color, at: (_: number, j: number) => (j >= 0 ? pointColor(p, j) : p.color) };
       return { base: p.color };
     };
-    const night = !day || blue;
+    const night = !day;
     paint2D(ctx, {
       clouds,
       sx,
@@ -318,21 +293,9 @@ function Graph2D({ graph, color: given = "#268bd2", width = 480, height = 300, c
         </filter>
       </defs>
 
-      {/* blueprint: the sheet is ruled, a thin line at every tick */}
-      {blue && full && (
-        <g style={{ stroke: C.faint }} strokeWidth={0.6} opacity={0.42}>
-          {xTicks.filter(inX).map((v) => <line key={`rx${v}`} x1={sx(v)} x2={sx(v)} y1={padT} y2={bottom} />)}
-          {yTicks.filter(inY).map((v) => <line key={`ry${v}`} x1={padL} x2={padL + plotW} y1={sy(v)} y2={sy(v)} />)}
-        </g>
-      )}
-      {/* Full axes. No frame, no grid lines: a faint dot where each pair of ticks cross, faint zero lines, one baseline. */}
+      {/* Full axes. No frame and no grid: the two axis lines with their ticks, and faint zero lines where 0 is in the window. */}
       {full && (
         <>
-          <g style={{ fill: C.faint }} opacity={0.6}>
-            {xTicks.filter(inX).flatMap((xv) =>
-              yTicks.filter(inY).map((yv) => <circle key={`g${xv}:${yv}`} cx={sx(xv)} cy={sy(yv)} r={compact ? 0.8 : 1.1} />),
-            )}
-          </g>
           {!yLog && yMin < 0 && yMax > 0 && <line x1={padL} x2={padL + plotW} y1={sy(0)} y2={sy(0)} style={{ stroke: C.faint }} opacity={0.55} />}
           {!xLog && xMin < 0 && xMax > 0 && <line x1={sx(0)} x2={sx(0)} y1={padT} y2={bottom} style={{ stroke: C.faint }} opacity={0.55} />}
           <line x1={padL} x2={padL + plotW} y1={bottom + 0.5} y2={bottom + 0.5} style={{ stroke: C.faint }} />

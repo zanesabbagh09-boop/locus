@@ -17,6 +17,7 @@ type PdfViewerProps = {
 
 export default function PdfViewer({ url, onPageCount, onPage, onPick, mark, onSelectText, className = "absolute inset-0 overflow-auto px-6 py-6" }: PdfViewerProps) {
   const containerRef = useRef<HTMLDivElement>(null);
+  const [attempt, setAttempt] = useState(0); // drawing it failed (its reader didn't download): again in a moment, or once there's a connection
   const [width, setWidth] = useState(0); // the panel's width; 0 while it's hidden
 
   // Watch the panel's width: nothing is drawn while it's hidden (0 wide), and the pages re-fit when it's resized.
@@ -50,8 +51,8 @@ export default function PdfViewer({ url, onPageCount, onPage, onPick, mark, onSe
     const onScroll = () => {
       const mark = el.scrollTop + el.clientHeight / 3;
       let n = 1;
-      Array.from(el.children).forEach((child, i) => {
-        if ((child as HTMLElement).offsetTop <= mark) n = i + 1;
+      el.querySelectorAll<HTMLElement>("[data-page]").forEach((sheet) => {
+        if (sheet.offsetTop <= mark) n = Number(sheet.dataset.page);
       });
       onPage(n);
     };
@@ -99,7 +100,7 @@ export default function PdfViewer({ url, onPageCount, onPage, onPick, mark, onSe
         canvas.style.height = `${viewport.height / pixelRatio}px`;
         canvas.className = "block";
         const wrap = document.createElement("div");
-        wrap.className = "relative mx-auto mb-6 w-fit bg-white shadow-[0_10px_40px_rgba(0,0,0,0.45)]";
+        wrap.className = "relative mx-auto mb-6 w-fit bg-white shadow-[0_0_0_1px_var(--color-rule)]";
         wrap.dataset.page = String(pageNumber);
         wrap.dataset.scale = String(fitScale); // screen pixels per PDF point
         wrap.style.setProperty("--total-scale-factor", String(fitScale));
@@ -122,13 +123,20 @@ export default function PdfViewer({ url, onPageCount, onPage, onPick, mark, onSe
     }
 
     draw().catch((err) => {
-      if (!cancelled) console.error("[PdfViewer] could not draw PDF:", err);
+      if (cancelled) return;
+      console.error("[PdfViewer] could not draw PDF:", err);
+      if (attempt < 5) timer = window.setTimeout(again, 2000 * 2 ** attempt);
+      window.addEventListener("online", again, { once: true });
     });
 
+    let timer: number | undefined;
+    const again = () => setAttempt((n) => n + 1);
     return () => {
       cancelled = true;
+      window.clearTimeout(timer);
+      window.removeEventListener("online", again);
     };
-  }, [url, onPageCount, width]);
+  }, [url, onPageCount, width, attempt]);
 
   // A click on a page: tell the editor where (it finds the line of the source that set it).
   useEffect(() => {

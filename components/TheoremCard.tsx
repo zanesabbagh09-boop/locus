@@ -2,8 +2,9 @@ import Link from "next/link";
 import type { CSSProperties } from "react";
 import MathText from "@/components/MathText";
 import CrestMark from "@/components/Crest";
-import { fieldColor } from "@/lib/fields";
-import { UPRIGHT } from "@/lib/publications/book";
+import { FIELD_COLORS, fieldColor } from "@/lib/fields";
+import { dayText } from "@/lib/locus/dayColor";
+import { UPRIGHT } from "@/lib/publications/named";
 import type { CardData } from "@/app/p/[slug]/card/[n]/load";
 
 // One statement from inside a paper, as a card: paper-colored whatever the theme, set the way the paper sets
@@ -15,20 +16,21 @@ export default function TheoremCard({ card, outside = false }: { card: CardData;
   const away = outside ? { target: "_blank", rel: "noopener" } : {};
   return (
     <article
-      className="mx-auto max-w-[720px] bg-white text-[#073642] shadow-[0_18px_60px_rgba(0,0,0,0.5)]"
+      className="mx-auto w-full max-w-[720px] bg-white text-[#073642] shadow-[0_18px_60px_rgba(0,0,0,0.5)]"
       style={{ "--field": fieldColor(paper.field) } as CSSProperties}
     >
       <div className="h-1.5 bg-[var(--field)]" />
       <div className="px-6 pb-6 pt-5 sm:px-11 sm:pb-9 sm:pt-6">
-        <p className="flex flex-wrap justify-between gap-x-4 font-mono text-[11px] uppercase tracking-[0.24em] text-[#93a1a1]">
+        <p className="flex flex-wrap justify-between gap-x-4 font-mono text-[12px] uppercase tracking-[0.24em] text-[#586e75]">
           <span>
-            locus, <span className="text-[var(--field)]">{paper.field}</span>
+            locus, <span style={{ color: dayText(FIELD_COLORS[paper.field] ?? FIELD_COLORS.Other) }}>{paper.field}</span>
           </span>
           <span>{year}</span>
         </p>
-        {card.named && <p className="mt-6 font-mono text-[12.5px] text-[#b58900]">★ {card.label}</p>}
+        {card.named && <p className="mt-6 font-mono text-[12.5px] text-[#7a5d00]">★ {card.label}</p>}
+        {/* wider than the card (a long display), the statement scrolls sideways: a region the keyboard can reach */}
         {fragment.kind === "theorem" ? (
-          <p className={`${card.named ? "mt-2" : "mt-6"} text-[21px] leading-[1.6] sm:text-[26px] [&_.katex-display]:overflow-x-auto [&_.katex-display]:overflow-y-hidden`}>
+          <p tabIndex={0} role="region" aria-label="the statement" className={`${card.named ? "mt-2" : "mt-6"} overflow-x-auto overflow-y-hidden text-[21px] leading-[1.6] outline-offset-4 sm:text-[26px]`}>
             <b>{fragment.env}</b>
             {fragment.title && (
               <>
@@ -39,7 +41,9 @@ export default function TheoremCard({ card, outside = false }: { card: CardData;
             <b>.</b> <MathText inline text={fragment.tex} className={UPRIGHT.has(fragment.env) ? undefined : "italic"} />
           </p>
         ) : (
-          <MathText text={`$$${fragment.tex}$$`} className="mt-6 overflow-x-auto overflow-y-hidden text-[22px] sm:text-[28px] [&_.katex-display]:my-3" />
+          <div tabIndex={0} role="region" aria-label="the equation" className="mt-6 overflow-x-auto overflow-y-hidden outline-offset-4">
+            <MathText text={`$$${fragment.tex}$$`} className="text-[22px] sm:text-[28px] [&_.katex-display]:my-3" />
+          </div>
         )}
         <div className="mt-8 flex items-center gap-3.5 border-t border-[#e4dcc4] pt-5">
           <CrestMark seed={paper.authorId} size={42} />
@@ -47,7 +51,7 @@ export default function TheoremCard({ card, outside = false }: { card: CardData;
             <Link href={`/u/${paper.authorId}`} {...away} className="underline-offset-4 hover:underline">
               {paper.authorName}
             </Link>
-            <span className="block truncate italic text-[#839496]">
+            <span className="block truncate italic text-[#586e75]">
               in{" "}
               <Link href={`/p/${paper.slug}`} {...away} className="underline-offset-4 hover:underline">
                 <MathText inline text={paper.title || "Untitled"} />

@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import SiteHeader from "@/components/SiteHeader";
 import ReadingPage from "./ReadingPage";
-import { getPaper } from "@/lib/publications/server";
+import { getPaper, getPaperGlyph } from "@/lib/publications/server";
 import { plainSummary, texToPlain } from "@/lib/tex/plain";
 import { SITE_NAME, SITE_URL } from "@/lib/site";
 import type { PaperPage } from "@/lib/publications";
@@ -57,6 +57,7 @@ export async function generateMetadata({ params }: PageProps<"/p/[slug]">): Prom
       citation_abstract_html_url: `${SITE_URL}${path}`,
       citation_pdf_url: `${SITE_URL}${path}.pdf`, // next to the page, as Scholar asks
       citation_language: "en",
+      citation_keywords: p.field,
     },
   };
 }
@@ -79,6 +80,8 @@ function structuredData(p: PaperPage) {
     inLanguage: "en",
     isAccessibleForFree: true,
     genre: p.field,
+    keywords: p.field,
+    image: `${url}/opengraph-image`,
     encoding: { "@type": "MediaObject", contentUrl: `${url}.pdf`, encodingFormat: "application/pdf" },
     publisher: { "@type": "Organization", name: SITE_NAME, url: SITE_URL },
   }).replace(/</g, "\\u003c");
@@ -90,9 +93,10 @@ export default function Page({ params }: PageProps<"/p/[slug]">) {
   return (
     <Suspense
       fallback={
-        <main className="flex-1 bg-ink text-paper">
+        <>
           <SiteHeader active="paper" />
-        </main>
+          <main className="min-h-dvh flex-1 bg-ink text-paper" />
+        </>
       }
     >
       <Reading params={params} />
@@ -102,12 +106,13 @@ export default function Page({ params }: PageProps<"/p/[slug]">) {
 
 async function Reading({ params }: Pick<PageProps<"/p/[slug]">, "params">) {
   const { slug } = await params;
-  const p = await getPaper(slug).catch(() => undefined); // undefined: the server couldn't ask; the browser will try
+  // undefined: the server couldn't ask; the browser will try. (The glyph comes with it, so the map doesn't grow later.)
+  const [p, read] = await Promise.all([getPaper(slug).catch(() => undefined), getPaperGlyph(slug).catch(() => null)]);
   if (p === null) notFound();
   return (
     <>
       {p && <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: structuredData(p) }} />}
-      <ReadingPage slug={slug} initial={p} />
+      <ReadingPage slug={slug} initial={p} glyph={read?.glyph} words={read?.words} />
     </>
   );
 }

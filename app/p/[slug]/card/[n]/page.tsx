@@ -11,10 +11,9 @@ import { loadCard } from "./load";
 
 // A card for one statement from inside a paper: the theorem by itself, set like the paper sets it, sealed with
 // its author's crest. It has its own link and its own picture (opengraph-image.tsx), so a result can be passed
-// around without the whole paper. The Book and Discover link here.
+// around without the whole paper. Discover links here.
 
 type Params = { params: Promise<{ slug: string; n: string }> };
-const HINT = "font-mono text-[11.5px] leading-5 text-muted"; // (panelUi's is for the browser's side)
 
 export async function generateMetadata({ params }: Params): Promise<Metadata> {
   const { slug, n } = await params;
@@ -37,9 +36,10 @@ export default function Page({ params }: Params) {
   return (
     <Suspense
       fallback={
-        <main className="flex-1 bg-ink text-paper">
+        <>
           <SiteHeader />
-        </main>
+          <main className="min-h-dvh flex-1 bg-ink text-paper" />
+        </>
       }
     >
       <Card params={params} />
@@ -53,47 +53,40 @@ async function Card({ params }: Params) {
   if (!card) notFound();
   const { paper, fragment } = card;
   return (
-    <main className="flex-1 bg-ink text-paper">
+    <>
       <SiteHeader />
-      <section className="mx-auto max-w-[980px] px-6 pb-24 pt-10 lg:px-12 lg:pt-14">
-        <p className="font-mono text-[13px] text-muted">
-          {"\\card"}
-          <span className="text-muted">
-            , {card.n} of {card.total} from this paper
-          </span>
-        </p>
-
-        {/* the card, on the desk: paper-colored whatever the theme, like a page */}
-        <div className="locus-desk mt-5 px-3 py-9 sm:px-10 sm:py-14">
-          <TheoremCard card={card} />
-        </div>
-
-        <CardActions slug={paper.slug} n={card.n} fileName={`${paper.slug}-${card.n}`} />
-
-        <p className={`mt-6 max-w-2xl ${HINT}`}>
-          % a card is one statement from inside a paper, with a link and a picture of its own. the proof is in the paper.
-          {card.total > 1 && " the others from this one:"}
-        </p>
-        {card.total > 1 && (
-          <p className="mt-1.5 flex flex-wrap gap-2 font-mono text-[13px]">
-            {Array.from({ length: card.total }, (_, i) => i + 1).map((k) =>
-              k === card.n ? (
-                <span key={k} className="border border-accent px-2.5 py-1 text-accent">
-                  {k}
-                </span>
-              ) : (
-                <Link key={k} href={`/p/${paper.slug}/card/${k}`} className="border border-rule px-2.5 py-1 text-soft transition-colors hover:border-accent hover:text-accent">
-                  {k}
-                </Link>
-              ),
-            )}
-            <Link href="/book" className="ml-2 self-center text-muted underline-offset-4 transition-colors hover:text-accent hover:underline">
-              {"\\thebook"}
-            </Link>
+      <main className="flex-1 bg-ink text-paper">
+        <section className="locus-wrap max-w-[960px]! pb-[72px] pt-8 lg:pb-[136px] lg:pt-12">
+          <h1 className="locus-title mt-4">{(card.label || "an equation").toLowerCase()}.</h1>
+          <p className="locus-meta mt-4 flex flex-wrap items-center gap-x-4 gap-y-1 text-muted">
+            <span className="min-w-0 [overflow-wrap:anywhere]">
+              % {card.n} of {card.total} from <span className="text-soft">{texToPlain(paper.title) || "Untitled"}</span>, by {paper.authorName}
+            </span>
           </p>
-        )}
-        <p className="sr-only">{texToPlain(fragment.tex)}</p>
-      </section>
-    </main>
+
+          {/* the card, on the desk: paper-colored whatever the theme, like a page */}
+          <div className="locus-desk mt-8 px-3 py-9 sm:px-10 sm:py-14">
+            <TheoremCard card={card} />
+          </div>
+
+          <CardActions slug={paper.slug} n={card.n} fileName={`${paper.slug}-${card.n}`} proof={/theorem|lemma|proposition|corollary|claim/i.test(card.label ?? "")} />
+
+          <div className="locus-hair mt-[72px] pt-8">
+            <h2 className="locus-eyebrow">{card.total > 1 ? `the ${card.total} from this paper` : "one statement, with a link and a picture of its own"}</h2>
+            <p className="locus-meta mt-3 max-w-2xl text-muted">% a card is one statement from inside a paper, with a link and a picture of its own. the proof is in the paper.</p>
+            {card.total > 1 && (
+              <nav aria-label="The statements in this paper" className="locus-filter mt-4">
+                {Array.from({ length: card.total }, (_, i) => i + 1).map((k) => (
+                  <Link key={k} href={`/p/${paper.slug}/card/${k}`} aria-current={k === card.n ? "page" : undefined} aria-label={`statement ${k} of ${card.total}`}>
+                    {k}
+                  </Link>
+                ))}
+              </nav>
+            )}
+          </div>
+          <p className="sr-only">{texToPlain(fragment.tex)}</p>
+        </section>
+      </main>
+    </>
   );
 }

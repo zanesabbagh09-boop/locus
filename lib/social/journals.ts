@@ -1,4 +1,5 @@
 import { createClient } from "@/lib/supabase/client";
+import { nameToSign } from "@/lib/profile/name";
 import { sendPulse } from "@/lib/social/pulse";
 import { knownMissing, noTable, rememberMissing } from "@/lib/supabase/missing";
 
@@ -94,7 +95,7 @@ export async function foundJournal(name: string, about: string, field: string): 
   const title = name.replace(/\s+/g, " ").trim();
   const slug = journalSlug(title);
   if (title.length < 3 || slug.length < 3) throw new Error("Give it a name of at least three letters.");
-  const editorName = (user.user_metadata?.full_name as string | undefined)?.trim() || user.email?.split("@")[0] || "Anonymous";
+  const editorName = await nameToSign();
   const { data, error } = await supabase
     .from("journals")
     .insert({ slug, name: title.slice(0, JOURNAL_LIMITS.name), about: about.trim().slice(0, JOURNAL_LIMITS.about), field, editor_name: editorName.slice(0, 80) })
@@ -130,7 +131,7 @@ export async function acceptedCounts(): Promise<Record<string, number>> {
   for (const r of data ?? []) counts[r.journal_id] = (counts[r.journal_id] ?? 0) + 1;
   return counts;
 }
-// Every accepted paper, in every journal (for the map of everything).
+// Every accepted paper, in every journal.
 export async function listAcceptedPapers(): Promise<JournalPaper[]> {
   if (knownMissing("journals")) return [];
   const { data, error } = await createClient().from("journal_papers").select(P).eq("status", "accepted").limit(3000);

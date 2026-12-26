@@ -6,6 +6,7 @@
 import type { DesignSettings } from "@/lib/design/buildCompileInput";
 import { DEFAULT_DESIGN, DEFAULT_METADATA } from "@/lib/documents/defaults";
 import type { TheoremDocument } from "@/lib/documents/types";
+import type { GraphSpec } from "@/lib/graphs/types";
 
 export type TemplateGroup = "papers" | "coursework" | "writing"; // as the templates below are written (kept as is)
 export type Template = {
@@ -19,6 +20,7 @@ export type Template = {
   abstract: string;
   design: Partial<DesignSettings>; // what differs from a blank document's design
   source: string;
+  graph?: GraphSpec; // a graph already in the source, so it's in the graphs panel too (and is the one Discover draws)
 };
 
 // What a reader sees: two kinds (not three). Papers and writing are one kind, "papers"; the old values are mapped here, so the
@@ -38,8 +40,12 @@ export function documentFromTemplate(t: Template, author = DEFAULT_METADATA.auth
     source: t.source,
     metadata: { ...DEFAULT_METADATA, title: t.title, author, abstract: t.abstract, ...(kindOf(t) === "coursework" ? { kind: "coursework" as const } : {}) },
     design: { ...DEFAULT_DESIGN, ...t.design },
+    ...(t.graph ? { graphs: { list: [t.graph], featuredId: t.graph.id } } : {}),
   };
 }
+
+// A paper of your own that still has its starter's abstract.
+export const abstractIsStarters = ({ title, abstract }: { title: string; abstract: string }) => TEMPLATES.some((t) => t.abstract.trim() !== "" && t.abstract.trim() === abstract.trim() && t.title !== title.trim());
 
 // A document's kind, for the library: what it was made as. Documents from before the kind was kept count as
 // coursework when their preamble is exactly a coursework template's; everything else is papers.
@@ -53,7 +59,117 @@ export function kindOfDocument(doc: Pick<TheoremDocument, "source" | "metadata">
   return own && coursePreambles.has(own) && !paperPreambles.includes(own) ? "coursework" : "papers";
 }
 
+// The coffee essay's graph, and the same graph as the LaTeX the graphs panel would write for it (lib/graphs/pgf.ts:
+// written out, so this list doesn't carry the graph code; scripts/test-library.ts checks that they agree).
+const PGFPLOTS_LINES = "\\usepackage{pgfplots}\n\\pgfplotsset{compat=1.18}";
+const COFFEE: GraphSpec = {
+  id: "coffee",
+  title: "What is left of one cup, hour by hour.",
+  xLabel: "hours after the cup",
+  yLabel: "caffeine left (mg)",
+  xMin: 0,
+  xMax: 24,
+  yMin: 0,
+  yMax: 100,
+  style: "lines",
+  series: [{ kind: "function", expr: "95*0.5^(x/5)", label: "", fill: false }],
+};
+const COFFEE_FIGURE = String.raw`\begin{figure}[!htbp]
+  \centering
+  \providecolor{locustext}{HTML}{000000}
+  \begin{tikzpicture}
+    \begin{axis}[
+      width=0.8\linewidth, height=6cm,
+      label style={font=\large}, tick label style={font=\normalsize},
+      axis line style={draw=locustext}, tick style={draw=locustext}, label style={text=locustext}, tick label style={text=locustext},
+      xlabel={hours after the cup}, ylabel={caffeine left (mg)},
+      xmin=0, xmax=24,
+      ymin=0, ymax=100,
+    ]
+      \addplot[thick, domain=0:24, samples=200, restrict y to domain=-500:600] {(95*(0.5^(x/5)))};
+    \end{axis}
+  \end{tikzpicture}
+  \caption{What is left of one cup, hour by hour.}
+  \label{fig:coffee}
+\end{figure}`;
+
 export const TEMPLATES: Template[] = [
+  {
+    id: "note",
+    name: "short note",
+    what: "One idea on one page: what you noticed, why it's true, and what you'd still like to know.",
+    goodFor: "a first paper, something you noticed",
+    group: "papers",
+    title: "The Odd Numbers Add Up to Squares",
+    abstract: "Add the odd numbers in order and every total is a square. A picture says why.",
+    design: {},
+    source: String.raw`\documentclass{article}
+
+\usepackage{amsmath, amssymb}
+
+\begin{document}
+
+\maketitle
+
+% Write over any of this. A blank line starts a new paragraph, and math goes between dollar signs.
+Add the odd numbers in order and look at each total: $1$, then $1 + 3 = 4$, then $1 + 3 + 5 = 9$. They are all squares.
+
+\section{Why}
+
+Draw a square of dots, $n$ across and $n$ down. To make it one bigger you add a row of $n$, a column of $n$ and one dot for the corner. That is $2n + 1$ dots, which is the next odd number. So
+\[
+  1 + 3 + 5 + \cdots + (2n - 1) = n^2 .
+\]
+
+\section{What I still wonder}
+
+\begin{itemize}
+  \item What shape do the even numbers build?
+  \item Is there a picture like this one for cubes?
+\end{itemize}
+
+\end{document}`,
+  },
+  {
+    id: "graph-essay",
+    name: "essay with a graph",
+    what: "An argument in plain paragraphs, built around one graph you can edit.",
+    goodFor: "explaining something, data with a point to it",
+    group: "writing",
+    title: "How Long a Cup of Coffee Lasts",
+    abstract: "Half of a coffee's caffeine is still in you about five hours later. That is why the afternoon cup keeps you up.",
+    design: {},
+    graph: COFFEE,
+    source: String.raw`\documentclass{article}
+
+\usepackage{amsmath, amssymb}
+${PGFPLOTS_LINES}
+
+\begin{document}
+
+\maketitle
+
+% Write over any of this. The graph is in the graphs panel: change it there and it changes here.
+A cup of coffee feels as if it lasts an hour. It lasts most of the day. In a typical adult it takes about five hours to clear half of the caffeine, and another five to clear half of what is left.
+
+\section{The shape of it}
+
+A cup holds roughly $95$ milligrams. After $t$ hours, what is left is
+\[
+  c(t) = 95 \cdot \left(\tfrac{1}{2}\right)^{t/5} ,
+\]
+drawn in Figure~\ref{fig:coffee}. It falls fast at first and then hardly at all.
+
+${COFFEE_FIGURE}
+
+\section{What it means for the afternoon}
+
+A cup at four has seven hours to fade by eleven. That leaves about $36$ milligrams, as much as a cup of tea. The cup you had at eight that morning is down to twelve.
+
+Five hours is an average. For some people it is three, and for others it is nine, so the same cup at four is harmless to one person and a bad night for another.
+
+\end{document}`,
+  },
   {
     id: "article",
     name: "research article",
@@ -748,3 +864,6 @@ Sincerely,
 \end{document}`,
   },
 ];
+
+// A starter's first paragraph, there to be written over (the editor opens with it picked).
+export const OPENINGS = TEMPLATES.flatMap((t) => /\\maketitle\s+(?:%[^\n]*\n)?([^\\%\n][^\n]*)/.exec(t.source)?.[1] ?? []);

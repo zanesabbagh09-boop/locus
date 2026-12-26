@@ -121,13 +121,15 @@ export default function WritingCalendar({ userId, own, className = "" }: { userI
     <section aria-label="Activity in the last year" className={className}>
       <div ref={frame} className="-mt-7 overflow-x-auto overscroll-x-contain pb-1 pt-7">
         <div ref={body} className="relative w-max" onMouseLeave={() => setTip(null)}>
-          <table role="grid" aria-label={`Activity calendar: ${plural(totals.made, "contribution", "contributions")} in the last year`} onKeyDown={move} className="border-separate border-spacing-[3px] font-mono text-[11px] text-muted">
+          <table role="grid" aria-label={`Activity calendar: ${plural(totals.made, "contribution", "contributions")} in the last year`} onKeyDown={move} className="border-separate border-spacing-[3px] font-mono text-[12px] text-muted">
             <thead>
               <tr>
-                <th scope="col" className="sticky left-0 z-[1] bg-ink" />
+                <th scope="col" className="sticky left-0 z-[1] bg-ink">
+                  <span className="sr-only">day</span>
+                </th>
                 {grid.months.map((m, w) => (
                   <th key={w} scope="col" className="h-4 p-0 text-left align-bottom font-normal">
-                    {m && <span className="block w-0 overflow-visible whitespace-nowrap leading-4">{m}</span>}
+                    {m ? <span className="block w-0 overflow-visible whitespace-nowrap leading-4">{m}</span> : <span className="sr-only">week {w + 1}</span>}
                   </th>
                 ))}
               </tr>
@@ -135,8 +137,9 @@ export default function WritingCalendar({ userId, own, className = "" }: { userI
             <tbody>
               {ROW_NAME.map((name, d) => (
                 <tr key={d}>
-                  <th scope="row" aria-label={DAY_NAME[d]} className="sticky left-0 z-[1] bg-ink p-0 pr-1.5 text-left align-middle font-normal leading-[11px] sm:leading-[13px]">
-                    {name}
+                  <th scope="row" className="sticky left-0 z-[1] bg-ink p-0 pr-1.5 text-left align-middle font-normal leading-[11px] sm:leading-[13px]">
+                    <span aria-hidden="true">{name}</span>
+                    <span className="sr-only">{DAY_NAME[d]}</span>
                   </th>
                   {grid.weeks.map((week, w) => {
                     const date = week[d];
@@ -167,7 +170,7 @@ export default function WritingCalendar({ userId, own, className = "" }: { userI
           {tip && (
             <span
               role="tooltip"
-              className={`pointer-events-none absolute z-20 -translate-y-full whitespace-nowrap ${tip.side === "middle" ? "-translate-x-1/2" : tip.side === "right" ? "-translate-x-full" : ""} bg-paper px-1.5 py-0.5 font-mono text-[11px] leading-4 text-ink`}
+              className={`pointer-events-none absolute z-20 -translate-y-full whitespace-nowrap ${tip.side === "middle" ? "-translate-x-1/2" : tip.side === "right" ? "-translate-x-full" : ""} bg-paper px-1.5 py-0.5 font-mono text-[12px] leading-4 text-ink`}
               style={{ left: tip.side === "left" ? tip.x - 6 : tip.side === "right" ? tip.x + 6 : tip.x, top: tip.y - 4 }}
             >
               {tip.text}
@@ -181,7 +184,7 @@ export default function WritingCalendar({ userId, own, className = "" }: { userI
           {activity ? plural(totals.made, "contribution", "contributions") : <Rose />} in the last year
           {own && totals.drafting > 0 && <>, {plural(totals.drafting, "day", "days")} drafting</>}
         </p>
-        <p className="flex items-center gap-1.5 text-[11px]" aria-hidden="true">
+        <p className="flex items-center gap-1.5 text-[12px]" aria-hidden="true">
           less
           {SHADES.map((s) => (
             <span key={s} className={`inline-block h-[11px] w-[11px] sm:h-[13px] sm:w-[13px] ${s}`} />

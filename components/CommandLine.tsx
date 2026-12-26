@@ -9,10 +9,11 @@ import { documentStore } from "@/lib/documents";
 import { listPublications } from "@/lib/publications";
 import { primeOf } from "@/lib/profile/crest";
 import { TEMPLATES, documentFromTemplate } from "@/lib/templates";
+import { useModal } from "@/lib/keyboard";
 import { setTheme } from "@/lib/useTheme";
 
 // The command line. Press \ anywhere (outside a text box), or ⌘K, and the whole site is a command away:
-// \goto book, \find fixed point, \new proof, \night. It reads the way the rest of locus is written.
+// \goto physics, \find fixed point, \new proof, \night. It reads the way the rest of locus is written.
 // Commands are matched as you type; ↵ runs the first (or the chosen) one.
 
 type Run = (arg: string) => void | string | Promise<void | string>; // a string back: something to say, and stay open
@@ -20,16 +21,9 @@ type Command = { name: string; arg?: string; what: string; run: Run };
 
 const PLACES: Record<string, string> = {
   discover: "/",
-  locus: "/locus",
-  map: "/locus",
-  book: "/book",
-  thebook: "/book",
   ...(FEATURES.problems ? { problems: "/problems" } : {}),
   ...(FEATURES.journals ? { journals: "/journals" } : {}),
   ...(FEATURES.gazette ? { gazette: "/gazette" } : {}),
-  garden: "/locus?view=garden",
-  lists: "/lists",
-  tour: "/locus?tour=1",
   mathematics: "/f/mathematics",
   physics: "/f/physics",
   cs: "/f/computer-science",
@@ -37,6 +31,7 @@ const PLACES: Record<string, string> = {
   biology: "/f/biology",
   psychology: "/f/psychology",
   philosophy: "/f/philosophy",
+  later: "/later",
   library: "/library",
   templates: "/templates",
   about: "/about",
@@ -53,6 +48,8 @@ export default function CommandLine() {
   const [said, setSaid] = useState<string | null>(null);
   const [me, setMe] = useState<string | null>(null);
   const input = useRef<HTMLInputElement>(null);
+  const root = useRef<HTMLDivElement>(null);
+  useModal(root, open);
 
   const close = useCallback(() => {
     setOpen(false);
@@ -71,9 +68,7 @@ export default function CommandLine() {
       {
         name: "goto",
         arg: "place",
-        what: `go somewhere: ${Object.keys(PLACES)
-          .filter((p) => p !== "thebook" && p !== "map")
-          .join(", ")}, profile`,
+        what: `go somewhere: ${Object.keys(PLACES).join(", ")}, profile`,
         run: (arg) => {
           const place = arg.toLowerCase().replace(/^\\/, "");
           if (place === "profile") return me ? go(`/u/${me}`) : "sign in first: \\signin";
@@ -81,7 +76,7 @@ export default function CommandLine() {
           return place && path ? go(path) : `no such place. try: ${Object.keys(PLACES).slice(0, 6).join(", ")}…`;
         },
       },
-      { name: "find", arg: "words", what: "search every paper and idea", run: (arg) => (arg ? go(`/?q=${encodeURIComponent(arg)}`) : "find what? \\find fixed point") },
+      { name: "find", arg: "words", what: "search every paper and idea", run: (arg) => (arg ? go(`/search?q=${encodeURIComponent(arg)}`) : "find what? \\find fixed point") },
       {
         name: "new",
         arg: "template",
@@ -92,21 +87,26 @@ export default function CommandLine() {
           if (!arg) return go("/create");
           const t = TEMPLATES.find((x) => x.id === arg.toLowerCase()) ?? TEMPLATES.find((x) => x.id.startsWith(arg.toLowerCase()) || x.name.toLowerCase().startsWith(arg.toLowerCase()));
           if (!t) return `no template called that. there's: ${TEMPLATES.map((x) => x.id).join(", ")}`;
-          const { myPublicName } = await import("@/lib/publications");
+          const { myPublicName } = await import("@/lib/profile/name");
           const doc = documentFromTemplate(t, (await myPublicName().catch(() => "")) || undefined);
           await documentStore.save(doc);
           go(`/documents/${doc.id}`);
         },
       },
-      { name: "idea", what: "share an idea or a question", run: () => go("/publish") },
-      { name: "locus", what: "the map of everything, as one plant", run: () => go("/locus") },
-      { name: "thebook", what: "the theorems readers have upvoted", run: () => go("/book") },
+      { name: "idea", what: "share an idea or a question", run: () => go("/publish#idea") },
       ...(FEATURES.problems ? [{ name: "problems", what: "the wall of open problems", run: () => go("/problems") }] : []),
       ...(FEATURES.journals ? [{ name: "journals", what: "journals founded here", run: () => go("/journals") }] : []),
-      { name: "tour", what: "a walk round the map of everything", run: () => go("/locus?tour=1") },
       ...(FEATURES.gazette ? [{ name: "gazette", what: "this week on locus, as a paper", run: () => go("/gazette") }] : []),
-      { name: "garden", what: "everyone's own plant, in one garden", run: () => go("/locus?view=garden") },
-      { name: "lists", what: "reading lists: papers in order", run: () => go("/lists") },
+      {
+        name: "spark",
+        what: "a question at random, ready to answer",
+        run: () => {
+          if (window.location.pathname !== "/") return go("/#spark");
+          close();
+          window.location.hash = "spark";
+        },
+      },
+      { name: "later", what: "what you kept to read later", run: () => go("/later") },
       { name: "library", what: "your documents", run: () => go("/library") },
       {
         name: "random",
@@ -140,7 +140,7 @@ export default function CommandLine() {
     [close, go, me],
   );
 
-  // What's typed: "\goto book" → the command "goto", the argument "book".
+  // What's typed: "\goto physics" → the command "goto", the argument "physics".
   const typed = text.replace(/^\\+/, "");
   const [word, ...rest] = typed.split(/\s+/);
   const arg = rest.join(" ").trim();
@@ -192,7 +192,7 @@ export default function CommandLine() {
 
   if (!open) return null;
   return (
-    <div role="dialog" aria-modal="true" aria-label="Command line" className="fixed inset-0 z-[80] flex items-start justify-center bg-black/55 px-4 pt-[14vh]-[2px]" onMouseDown={(e) => e.target === e.currentTarget && close()}>
+    <div ref={root} role="dialog" aria-modal="true" aria-label="Command line" className="fixed inset-0 z-[80] flex items-start justify-center bg-black/55 px-4 pt-[14vh]" onMouseDown={(e) => e.target === e.currentTarget && close()}>
       <div className="locus-fade-fast w-full max-w-[600px] border border-rule-strong bg-ink shadow-[0_24px_80px_rgba(0,0,0,0.6)]">
         <div className="flex items-center gap-3 border-b border-rule px-4">
           <span aria-hidden="true" className="font-mono text-[13px] text-muted">
@@ -218,12 +218,17 @@ export default function CommandLine() {
             spellCheck={false}
             autoComplete="off"
             aria-label="A command"
+            role="combobox"
+            aria-expanded={!said}
+            aria-controls="command-list"
+            aria-autocomplete="list"
+            aria-activedescendant={!said && chosen ? `command-${chosen.name}` : undefined}
             className="h-12 min-w-0 flex-1 bg-transparent font-mono text-[16px] text-paper outline-none placeholder:text-muted"
           />
-          <kbd className="font-mono text-[11px] text-muted">esc</kbd>
+          <kbd className="font-mono text-[12px] text-muted">esc</kbd>
         </div>
         {said ? (
-          <p className="flex items-center gap-3 px-4 py-4 font-mono text-[13.5px] leading-6 text-soft">
+          <p role="status" className="flex items-center gap-3 px-4 py-4 font-mono text-[13.5px] leading-6 text-soft">
             {me && /crest/.test(said) && <CrestMark seed={me} size={34} />}
             <span>
               <span className="text-accent">! </span>
@@ -231,11 +236,12 @@ export default function CommandLine() {
             </span>
           </p>
         ) : (
-          <ul role="listbox" aria-label="Commands" className="max-h-[46vh] overflow-y-auto py-1.5">
+          <ul id="command-list" role="listbox" aria-label="Commands" className="max-h-[46vh] overflow-y-auto py-1.5">
             {matches.map((c, i) => (
-              <li key={c.name} role="option" aria-selected={c === chosen}>
+              <li key={c.name} id={`command-${c.name}`} role="option" aria-selected={c === chosen}>
                 <button
                   type="button"
+                  tabIndex={-1}
                   onMouseEnter={() => setAt(i)}
                   onClick={() => {
                     if (!c.arg || arg) return void run(c);
@@ -256,7 +262,7 @@ export default function CommandLine() {
             {matches.length === 0 && <li className="px-4 py-3 font-mono text-[13px] text-muted">! undefined control sequence. \goto, \find, \new…</li>}
           </ul>
         )}
-        <p className="flex flex-wrap gap-x-5 border-t border-rule px-4 py-2 font-mono text-[11.5px] text-muted">
+        <p className="flex flex-wrap gap-x-5 border-t border-rule px-4 py-2 font-mono text-[12px] text-muted">
           <span>↵ run</span>
           <span>↑↓ choose</span>
           <span>tab complete</span>

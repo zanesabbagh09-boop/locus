@@ -1,5 +1,9 @@
-import { splitTex } from "@/lib/tex/abstract";
+import { excerptFrom, needsSource } from "@/lib/tex/abstract";
+import { headings } from "@/lib/tex/headings";
+import { spellOut } from "@/lib/tex/macros";
+import { withTrueExcerpts } from "./excerpts";
 import { createClient } from "@/lib/supabase/client";
+import { myPublicName } from "@/lib/profile/name";
 import { sendPulse } from "@/lib/social/pulse";
 import type { GraphSpec } from "@/lib/graphs/types";
 import { sanitizeGraph } from "@/lib/graphs/sanitize";
@@ -16,6 +20,9 @@ import { referencedImages } from "@/lib/images/figure";
 import { draftPrint, noPrintColumn, printColumnKnownMissing, rememberNoPrintColumn } from "./status";
 import { isPlaceholderAuthor, withAuthorNames } from "./authorName";
 import { forgetUnpublished, hasUnpublished, upOnly } from "./unpublished";
+import { signedInTo } from "@/lib/wrong";
+
+export { excerptFrom };
 
 // ---------- Shapes ----------
 
@@ -112,27 +119,20 @@ function toSummary(row: Row): PublicationSummary {
   };
 }
 
-// The signed-in account's public name: its profile's, else its sign-in name (as ideas and comments sign).
-export async function myPublicName(): Promise<string> {
-  const supabase = createClient();
-  const { data: auth } = await supabase.auth.getUser();
-  const user = auth.user;
-  if (!user) return "";
-  const { data } = await supabase.from("profiles").select("display_name").eq("id", user.id).maybeSingle();
-  return (data?.display_name as string | undefined)?.trim() || (user.user_metadata?.full_name as string | undefined)?.trim() || user.email?.split("@")[0] || "";
-}
-
 // Public names for accounts (for papers stored under the starter's placeholder author): id → name.
 async function accountNames(ids: string[]): Promise<Record<string, string>> {
   const { data } = await createClient().from("profiles").select("id, display_name").in("id", ids.slice(0, 200));
   return Object.fromEntries((data ?? []).filter((r) => r.display_name).map((r) => [r.id as string, r.display_name as string]));
 }
 const withNames = <T extends { authorId: string; authorName: string }>(rows: T[]) => withAuthorNames(rows, accountNames);
+// Rows ready to show: the account's name where the placeholder was stored, and an excerpt cut from the paper itself.
+const ready = async <T extends PublicationSummary>(rows: T[]) => withTrueExcerpts(await withNames(rows));
 
 function toPublication(row: Row): Publication {
   const summary = toSummary(row);
   return {
     ...summary,
+    excerpt: needsSource(summary.abstract, summary.excerpt) && row.source ? excerptFrom(row.source) : summary.excerpt, // (the stored one may be an old, damaged cut)
     authorId: row.author_id,
     documentId: row.document_id,
     source: row.source,
@@ -145,45 +145,7 @@ function toPublication(row: Row): Publication {
 
 // "\\section{Intro} … \\subsection*{Proof}" → ["Intro", "Proof"] (max 60).
 export function extractSections(source: string): string[] {
-  return [...source.matchAll(/\\(?:sub)?section\*?\{([^}]*)\}/g)]
-    .map((m) => m[1].trim())
-    .filter(Boolean)
-    .slice(0, 60);
-}
-
-// The first ~240 characters of the paper's own words: LaTeX structure stripped, inline math kept whole (it's drawn
-// by KaTeX on the card), text escapes like \% kept for the card to read (lib/tex/abstract.ts). Never cut inside math.
-export function excerptFrom(source: string): string {
-  const body = (source.split("\\begin{document}")[1] ?? source).split("\\end{document}")[0];
-  const text = body
-    .replace(/(^|[^\\])%.*$/gm, "$1") // comments
-    .replace(/\\begin\{(figure|table|tikzpicture|axis|equation|align|gather|multline|circuitikz)\*?\}[\s\S]*?\\end\{\1\*?\}/g, " ") // pictures, display math
-    .replace(/\$\$[\s\S]*?\$\$/g, " ")
-    .replace(/\\\[[\s\S]*?\\\]/g, " ")
-    .replace(/\\(?:sub)*section\*?\{[^}]*\}/g, " ") // headings
-    .replace(/\\(?:title|author|date|maketitle|tableofcontents)\b(\{[^}]*\})?/g, " ");
-  // words: their commands go (styled words keep their words); math: untouched
-  const parts = splitTex(text).map((p) =>
-    p.math
-      ? p.raw
-      : p.raw
-          .replace(/\\(?:textbf|textit|emph|underline|text|textsc|texttt)\{([^}]*)\}/g, "$1")
-          .replace(/\\[a-zA-Z]+\*?(\[[^\]]*\])?(\{[^}]*\})?/g, " ")
-          .replace(/(^|[^\\])[{}]/g, "$1 ")
-          .replace(/\s+/g, " ")
-          .replace(/ +([,.;:!?)])/g, "$1"),
-  );
-  let out = "";
-  for (const part of parts) {
-    if (out.length + part.length > 240) {
-      if (part.startsWith("$") || part.startsWith("\\(")) break; // math doesn't get cut
-      out += part.slice(0, 240 - out.length);
-      return out.trim().replace(/\\$/, "") + "…";
-    }
-    out += part;
-  }
-  const whole = parts.join("");
-  return out.length < whole.length ? out.trim() + "…" : out.trim();
+  return headings(source).map((h) => h.title);
 }
 
 // Shrink an image in the browser (max width, JPEG). Re-drawing it also drops hidden data like GPS.
@@ -204,10 +166,9 @@ async function shrinkImage(file: File, maxWidth: number): Promise<Blob> {
 // Add or replace a paper's cover. New file name each time, so no one sees a stale cached cover.
 export async function setCover(publication: Publication, file: File): Promise<string> {
   const supabase = createClient();
-  const { data: userData } = await supabase.auth.getUser();
-  if (!userData.user) throw new Error("Sign in first.");
+  const user = await signedInTo("change a paper");
   const blob = await shrinkImage(file, 1600);
-  const path = `${userData.user.id}/${publication.id}-${crypto.randomUUID().slice(0, 8)}.jpg`;
+  const path = `${user.id}/${publication.id}-${crypto.randomUUID().slice(0, 8)}.jpg`;
   const { error: uploadError } = await supabase.storage.from("covers").upload(path, blob, { contentType: "image/jpeg" });
   if (uploadError) throw uploadError;
   const { error } = await supabase.from("publications").update({ cover_path: path }).eq("id", publication.id);
@@ -217,14 +178,6 @@ export async function setCover(publication: Publication, file: File): Promise<st
   }
   if (publication.coverPath) await supabase.storage.from("covers").remove([publication.coverPath]);
   return path;
-}
-
-export async function removeCover(publication: Publication): Promise<void> {
-  if (!publication.coverPath) return;
-  const supabase = createClient();
-  const { error } = await supabase.from("publications").update({ cover_path: null }).eq("id", publication.id);
-  if (error) throw error;
-  await supabase.storage.from("covers").remove([publication.coverPath]);
 }
 
 // "Why Linear Maps Preserve Structure!\" → "why-linear-maps-preserve-structure-3f2c"
@@ -258,10 +211,19 @@ export async function listPublications(field?: string, before?: number): Promise
   let { data, error } = await ask();
   while (dropMissing(error)) ({ data, error } = await ask()); // a column not added yet: list without it
   if (error) throw error;
-  return withNames(((data ?? []) as Row[]).map(toSummary));
+  return ready(((data ?? []) as Row[]).map(toSummary));
 }
 
 // One author's papers, newest first.
+// How many papers someone has published (a head request: no rows).
+export async function countPublicationsBy(authorId: string): Promise<number> {
+  const ask = () => upOnly(createClient().from("publications").select("id", { count: "exact", head: true }).eq("author_id", authorId));
+  let { count, error } = await ask();
+  if (error && hasUnpublished() && forgetUnpublished(error)) ({ count, error } = await ask());
+  if (error) throw error;
+  return count ?? 0;
+}
+
 export async function listPublicationsBy(authorId: string, limit = 100, includeUnpublished = false): Promise<PublicationSummary[]> {
   // (their own unpublished papers come back to the author: they're left out, as they are for everyone else,
   // except for the export, which takes everything)
@@ -272,14 +234,26 @@ export async function listPublicationsBy(authorId: string, limit = 100, includeU
   let { data, error } = await ask();
   while (forgetUnpublished(error) || dropMissing(error)) ({ data, error } = await ask());
   if (error) throw error;
-  return withNames(((data ?? []) as Row[]).map(toSummary));
+  return ready(((data ?? []) as Row[]).map(toSummary));
 }
 
 // One field's papers, newest first, a page at a time (before: published before this moment). "Other" is
 // every paper whose field isn't one of the named ones, as the field pages have always counted it.
-export async function listPublicationsInField(field: string, named: readonly string[], before?: number): Promise<PublicationSummary[]> {
+// How many papers a field holds (a head request: no rows). "Other" is every paper in none of the named fields.
+export async function countPublicationsInField(field: string, named: readonly string[]): Promise<number> {
   const ask = () => {
-    let query = createClient().from("publications").select(withOptional(SUMMARY_COLUMNS)).order("published_at", { ascending: false }).limit(PUBLICATIONS_PAGE);
+    const query = upOnly(createClient().from("publications").select("id", { count: "exact", head: true }));
+    return field === "Other" ? query.or(`field.is.null,field.not.in.(${named.filter((f) => f !== "Other").map((f) => `"${f}"`).join(",")})`) : query.eq("field", field);
+  };
+  let { count, error } = await ask();
+  if (error && hasUnpublished() && forgetUnpublished(error)) ({ count, error } = await ask());
+  if (error) throw error;
+  return count ?? 0;
+}
+
+export async function listPublicationsInField(field: string, named: readonly string[], before?: number, limit = PUBLICATIONS_PAGE): Promise<PublicationSummary[]> {
+  const ask = () => {
+    let query = createClient().from("publications").select(withOptional(SUMMARY_COLUMNS)).order("published_at", { ascending: false }).limit(limit);
     // (no field at all counts as Other too: "not in" alone would leave those out)
     query = field === "Other" ? query.or(`field.is.null,field.not.in.(${named.filter((f) => f !== "Other").map((f) => `"${f}"`).join(",")})`) : query.eq("field", field);
     if (before) query = query.lt("published_at", new Date(before).toISOString());
@@ -288,7 +262,7 @@ export async function listPublicationsInField(field: string, named: readonly str
   let { data, error } = await ask();
   while (dropMissing(error)) ({ data, error } = await ask());
   if (error) throw error;
-  return withNames(((data ?? []) as Row[]).map(toSummary));
+  return ready(((data ?? []) as Row[]).map(toSummary));
 }
 
 // Papers by slug (a paper's family: what it cites). Ones that are gone are simply missing.
@@ -299,7 +273,7 @@ export async function listPublicationsBySlugs(slugs: string[]): Promise<Publicat
   let { data, error } = await ask();
   while (dropMissing(error)) ({ data, error } = await ask());
   if (error) throw error;
-  return withNames(((data ?? []) as Row[]).map(toSummary));
+  return ready(((data ?? []) as Row[]).map(toSummary));
 }
 
 // Papers by id, in no particular order (for the library's saved list). Ones that are gone are simply missing.
@@ -308,7 +282,7 @@ export async function getPublicationsByIds(ids: string[]): Promise<PublicationSu
   if (unique.length === 0) return [];
   const { data, error } = await createClient().from("publications").select(SUMMARY_COLUMNS).in("id", unique);
   if (error) throw error;
-  return withNames(((data ?? []) as Row[]).map(toSummary));
+  return ready(((data ?? []) as Row[]).map(toSummary));
 }
 
 // What the reading page shows: the summary, plus the draft it came from (for the author's \edit button).
@@ -322,25 +296,7 @@ export async function getPaperPage(slug: string): Promise<PaperPage | undefined>
     .eq("slug", slug)
     .maybeSingle();
   if (error) throw error;
-  return data ? (await withNames([{ ...toSummary(data), documentId: (data as Row).document_id ?? null }]))[0] : undefined;
-}
-
-// Papers whose title, abstract, opening or author contains `term`, newest first. Discover searches what it has
-// loaded itself; this finds older papers past its first page. (`term` comes from serverTerm: no filter syntax in it.)
-export async function searchPublications(term: string): Promise<PublicationSummary[]> {
-  if (term.length < 2) return [];
-  const pattern = `"*${term}*"`; // quoted, so spaces and dots stay part of the word
-  const ask = () =>
-    createClient()
-      .from("publications")
-      .select(withOptional(SUMMARY_COLUMNS))
-      .or(["title", "abstract", "excerpt", "author_name"].map((column) => `${column}.ilike.${pattern}`).join(","))
-      .order("published_at", { ascending: false })
-      .limit(30);
-  let { data, error } = await ask();
-  while (dropMissing(error)) ({ data, error } = await ask());
-  if (error) throw error;
-  return withNames(((data ?? []) as Row[]).map(toSummary));
+  return data ? (await ready([{ ...toSummary(data), documentId: (data as Row).document_id ?? null }]))[0] : undefined;
 }
 
 // Where a paper came from, if it was imported (an arXiv number and its license), else null. Asked separately so
@@ -366,12 +322,19 @@ export async function getPublicationBySlug(slug: string): Promise<Publication | 
   return data ? (await withNames([toPublication(data)]))[0] : undefined;
 }
 
+// Your paper made from this draft. (Yours only: somebody else's row could claim your draft's id.)
 export async function getPublicationForDocument(documentId: string): Promise<Publication | undefined> {
+  const { data: session } = await createClient().auth.getSession();
+  if (!session.session) return undefined;
+  const me = session.session.user.id;
   const ask = () =>
     createClient()
       .from("publications")
       .select(photosColumn ? `${FULL_COLUMNS}, photos` : FULL_COLUMNS) // its photos: which is featured, what to tidy away
       .eq("document_id", documentId)
+      .eq("author_id", me)
+      .order("published_at", { ascending: true })
+      .limit(1)
       .maybeSingle();
   let { data, error } = await ask();
   while (photosColumn && dropMissing(error)) ({ data, error } = await ask());
@@ -393,10 +356,13 @@ async function myLicense(): Promise<string | null> {
 }
 // A paper's license, for its page. Null for papers from before licenses (or before the column exists).
 export async function getPaperLicense(id: string): Promise<string | null> {
-  if (!licenseColumn) return null;
+  if (!licenseColumn || knownMissing("license")) return null;
   const { data, error } = await createClient().from("publications").select("license").eq("id", id).maybeSingle();
   if (error) {
-    if (/license/.test(error.message ?? "")) licenseColumn = false;
+    if (/license/.test(error.message ?? "")) {
+      licenseColumn = false;
+      rememberMissing("license"); // (asked once in this tab, not on every paper)
+    }
     return null;
   }
   return (data?.license as string | null) ?? null;
@@ -423,21 +389,31 @@ export function citedSlugs(source: string, references = ""): string[] {
   for (const host of HOSTS) {
     const link = new RegExp(`${host.replace(/\./g, "\\.")}/p/([a-z0-9-]{1,120})`, "g");
     for (const m of `${source}\n${references}`.matchAll(link)) found.add(m[1]);
+    // …and a question it answers, or an idea it builds on: locus.pub/#post-<id> is kept as "post-<id>" (lib/ideas/sparks.ts)
+    const post = new RegExp(`${host.replace(/\./g, "\\.")}/?\\\\?#(post-[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12})`, "g");
+    for (const m of `${source}\n${references}`.matchAll(post)) found.add(m[1]);
   }
   return [...found].slice(0, 200);
 }
 // The papers that cite this one, newest first. None if the column isn't there yet.
-export async function listCitedBy(slug: string): Promise<PublicationSummary[]> {
+export async function listCitedBy(slug: string, limit = 50): Promise<PublicationSummary[]> {
   if (!citesColumn || knownMissing("cites")) return [];
-  const { data, error } = await createClient().from("publications").select(SUMMARY_COLUMNS).contains("cites", [slug]).order("published_at", { ascending: false }).limit(50);
+  const { data, error } = await createClient().from("publications").select(SUMMARY_COLUMNS).contains("cites", [slug]).order("published_at", { ascending: false }).limit(limit);
   if (error) {
     citesColumn = false;
     rememberMissing("cites");
     return [];
   }
-  return (await withNames(((data ?? []) as Row[]).map(toSummary))).filter((p) => p.slug !== slug);
+  return (await ready(((data ?? []) as Row[]).map(toSummary))).filter((p) => p.slug !== slug);
 }
-// Every citation between papers here: { the citing paper's slug: the slugs it cites } (for the map of everything).
+// How many papers here cite this one: counted by the database, so it's right however many there are (the list above
+// stops at 50). null when it can't be told.
+export async function countCitedBy(slug: string): Promise<number | null> {
+  if (!citesColumn || knownMissing("cites")) return null;
+  const { count, error } = await createClient().from("publications").select("id", { count: "exact", head: true }).contains("cites", [slug]);
+  return error ? null : (count ?? null);
+}
+// Every citation between papers here: { the citing paper's slug: the slugs it cites }.
 export async function listCitations(): Promise<Record<string, string[]>> {
   if (!citesColumn || knownMissing("cites")) return {};
   const { data, error } = await createClient().from("publications").select("slug, cites").neq("cites", "{}").limit(2000);
@@ -473,7 +449,7 @@ export async function listPublicationsCiting(slugs: string[], limit = 200): Prom
     return [];
   }
   const rows = (data ?? []) as Row[];
-  const papers = await withNames(rows.map(toSummary));
+  const papers = await ready(rows.map(toSummary));
   return rows.map((row, i) => ({ paper: papers[i], cites: (row.cites as string[] | null) ?? [] }));
 }
 // How many papers cite each of these: { slug: count }.
@@ -498,9 +474,7 @@ export const syncUrlFor = (pdfUrl: string) => pdfUrl.replace(/\.pdf(\?|$)/, ".sy
 // featuredPhoto: the image name ("i3kd92x.jpg") the author ticked "feature this photo" for, if any.
 export async function publishDocument(doc: TheoremDocument, pdf: Blob, sync?: SyncLine[] | null, note = "", featuredPhoto: string | null = null): Promise<Publication> {
   const supabase = createClient();
-  const { data: userData } = await supabase.auth.getUser();
-  const user = userData.user;
-  if (!user) throw new Error("Sign in to publish.");
+  const user = await signedInTo("publish");
 
   const title = doc.metadata.title.trim();
   if (!title) throw new Error("Add a title before publishing.");
@@ -549,8 +523,9 @@ export async function publishDocument(doc: TheoremDocument, pdf: Blob, sync?: Sy
     slug,
     author_name: (isPlaceholderAuthor(doc.metadata.author) ? await myPublicName() : doc.metadata.author.trim()) || "Anonymous",
     document_id: doc.id,
-    title,
-    abstract: doc.metadata.abstract.trim(),
+    // (with the paper's own macros spelled out: nothing outside its PDF knows them)
+    title: spellOut(title, doc.source),
+    abstract: spellOut(doc.metadata.abstract.trim(), doc.source),
     field: doc.metadata.field,
     source: doc.source,
     design: doc.design,
@@ -614,7 +589,7 @@ export async function publishDocument(doc: TheoremDocument, pdf: Blob, sync?: Sy
   // 3) Keep this state as a version (its own copy of the PDF, the source, what changed).
   await recordVersion({ id, title, source: doc.source }, user.id, pdf, note, !!existing);
 
-  sendPulse("paper", String(data.id)); // (open maps of everything see a spark)
+  sendPulse("paper", String(data.id));
   return toPublication(data);
 }
 
@@ -633,7 +608,7 @@ export async function unpublish(publication: Publication): Promise<void> {
   }
   const { error } = await supabase.from("publications").delete().eq("id", publication.id);
   if (error) throw error;
-  markStale(); // (it's gone from \locus, its field and its author's page)
+  markStale(); // (it's gone from its field and its author's page)
 }
 // Which of my drafts are published? One query for the whole library: documentId → slug.
 export async function getPublishedSlugsByDocument(): Promise<Map<string, string>> {

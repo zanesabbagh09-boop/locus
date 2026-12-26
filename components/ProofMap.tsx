@@ -1,15 +1,15 @@
 "use client";
 
 import { useState } from "react";
-import MathText from "@/components/MathText";
-import { mapColor, mapName, type MapNode } from "@/lib/tex/proofmap";
+import TexPreview from "@/components/TexPreview";
+import { mapName, type MapNode } from "@/lib/tex/proofmap";
 
 // The proof map, drawn: the paper's results down the page in the order they're stated, and an arc from each
 // to every earlier (or later) result its statement or proof cites. Point at one to see what it stands on
-// (gold) and what stands on it (blue). Press one to go to it in the paper.
+// (in the paper's field color) and what stands on it (in the text color). Press one to go to it in the paper.
 
 const ROW = 30; // px per result
-const GUTTER = 108; // px of room for the arcs
+const GUTTER = 64; // px of room for the arcs
 
 export default function ProofMap({ nodes, pages, onPick }: { nodes: MapNode[]; pages?: (number | null)[]; onPick?: (index: number) => void }) {
   const [on, setOn] = useState<number | null>(null);
@@ -20,8 +20,8 @@ export default function ProofMap({ nodes, pages, onPick }: { nodes: MapNode[]; p
     <div className="relative" style={{ paddingLeft: GUTTER }} onMouseLeave={() => setOn(null)}>
       <svg aria-hidden="true" width={GUTTER} height={nodes.length * ROW} className="absolute left-0 top-0 overflow-visible">
         {edges.map((e, i) => {
-          const reach = GUTTER - 10 - Math.min(GUTTER - 22, 13 * Math.abs(e.from - e.to));
-          const tone = on === null ? "var(--color-rule-strong)" : e.from === on ? "var(--color-accent)" : e.to === on ? "#268bd2" : "var(--color-rule)";
+          const reach = GUTTER - 10 - Math.min(GUTTER - 22, 9 * Math.abs(e.from - e.to));
+          const tone = on === null ? "var(--color-rule-strong)" : e.from === on ? "var(--tone, var(--color-paper))" : e.to === on ? "var(--color-paper)" : "var(--color-rule)";
           const lit = on !== null && (e.from === on || e.to === on);
           return (
             <g key={i} opacity={on !== null && !lit ? 0.35 : 1}>
@@ -36,7 +36,7 @@ export default function ProofMap({ nodes, pages, onPick }: { nodes: MapNode[]; p
           const page = pages?.[n.id] ?? null;
           const dim = on !== null && on !== n.id && !nodes[on].uses.includes(n.id) && !n.uses.includes(on);
           return (
-            <li key={n.id} style={{ height: ROW }} className={`flex items-center transition-opacity ${dim ? "opacity-40" : ""}`}>
+            <li key={n.id} style={{ height: ROW }} className={`flex items-center transition-opacity motion-reduce:transition-none ${dim ? "opacity-40" : ""}`}>
               <button
                 type="button"
                 onMouseEnter={() => setOn(n.id)}
@@ -45,22 +45,17 @@ export default function ProofMap({ nodes, pages, onPick }: { nodes: MapNode[]; p
                 onClick={() => onPick?.(n.id)}
                 disabled={!onPick || page === null}
                 title={page === null ? undefined : `Go to it in the paper (p. ${page})`}
-                className="group flex min-w-0 max-w-full items-baseline gap-2.5 text-left font-mono text-[12.5px] enabled:cursor-pointer"
+                className="group/row flex min-w-0 max-w-full items-baseline gap-2.5 py-[3px] text-left font-mono text-[12.5px] enabled:cursor-pointer"
               >
-                <span className="shrink-0 text-paper group-enabled:group-hover:underline" style={{ color: mapColor(n.kind) }}>
+                <span className="shrink-0 text-paper underline-offset-4 group-enabled/row:group-hover/row:underline">
                   {mapName(n)}
                 </span>
                 {n.title && (
-                  <span className="min-w-0 truncate text-[15px] italic text-soft">
-                    <MathText inline text={n.title} />
+                  <span className="min-w-0 truncate font-sans text-[15px] italic text-soft">
+                    <TexPreview text={n.title} />
                   </span>
                 )}
-                <span className="shrink-0 text-[11.5px] text-muted">
-                  {n.uses.length > 0 && `uses ${n.uses.length}`}
-                  {n.uses.length > 0 && usedBy(n.id) > 0 && ", "}
-                  {usedBy(n.id) > 0 && `used by ${usedBy(n.id)}`}
-                  {page !== null && `, p. ${page}`}
-                </span>
+                <span className="shrink-0 text-[12px] text-muted">{[n.uses.length > 0 && `uses ${n.uses.length}`, usedBy(n.id) > 0 && `used by ${usedBy(n.id)}`, page !== null && `p. ${page}`].filter(Boolean).join(", ")}</span>
               </button>
             </li>
           );

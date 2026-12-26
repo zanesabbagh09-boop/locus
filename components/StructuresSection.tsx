@@ -114,7 +114,7 @@ export default function StructuresSection({
             {GALLERY.map((g) => (
               <button key={g.name} type="button" onClick={() => onDraft({ ...s, code: g.code, caption: g.name })} className={chip(s.code === g.code)}>
                 <span>{g.name}</span>
-                <span className="text-[11px] normal-case" dangerouslySetInnerHTML={{ __html: formula(g.formula) }} />
+                <span className="text-[12px] normal-case" dangerouslySetInnerHTML={{ __html: formula(g.formula) }} />
               </button>
             ))}
           </div>

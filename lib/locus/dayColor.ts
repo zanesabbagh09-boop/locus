@@ -1,8 +1,8 @@
-// Day colors for the map and the flowers. Their colors are chosen for night: points of light on black, many of
-// them mixed toward white so they glow. On white that washes out, so in day each color is deepened (more saturated,
-// darker) and capped in lightness: light, grayish things (the stem, the roots, the dust) come out dark, and the field
-// hues keep their color. A field's own color goes straight to day's field palette. The map's shader does the same
-// sums (LocusMap: VERTEX), so the points and everything drawn over them agree.
+// Day colors for drawings made of points. Their colors are chosen for night: points of light on black, many of them
+// mixed toward white so they glow. On white that washes out, so in day each color is deepened (more saturated, darker)
+// and capped in lightness: light, grayish things (the dust) come out dark, and the field hues keep their color. A field's
+// own color goes straight to day's field palette. The cloud's shader does the same sums (components/dots/Cloud.tsx), so
+// the points and everything drawn over them agree.
 import { FIELDS, FIELD_COLORS, fieldPalettes } from "@/lib/fields";
 
 type RGB = [number, number, number];
@@ -42,7 +42,7 @@ export function dayInk(hex: string): string {
   return c ? toHex(deepen(c, DAY_CAP)) : hex;
 }
 
-// Words on white (a label on the map): night's color, for day, at least 4.5:1.
+// Words on white (a label over a drawing): night's color, for day, at least 4.5:1.
 export function dayText(hex: string): string {
   const field = dayField(hex, "dayText");
   if (field) return field;
@@ -54,7 +54,7 @@ export function dayText(hex: string): string {
 }
 
 // A Solarized hue named in code (a stamp's status, the "saved" dot) as its themed token, for page styles: day's is
-// deeper (globals.css, --color-hue-*). Canvases and the map keep the hex. Anything else comes back as it was.
+// deeper (globals.css, --color-hue-*). Canvases keep the hex. Anything else comes back as it was.
 const HUES: Record<string, string> = { "#268bd2": "blue", "#859900": "green", "#6c71c4": "violet", "#2aa198": "cyan", "#cb4b16": "orange", "#d33682": "magenta", "#b58900": "yellow", "#dc322f": "red" };
 export function hueVar(hex: string): string {
   const name = HUES[hex.toLowerCase()];

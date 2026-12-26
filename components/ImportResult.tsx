@@ -5,7 +5,7 @@ import MathText from "@/components/MathText";
 import { HINT, SMALL } from "@/components/panelUi";
 import { listPublications, type PublicationSummary } from "@/lib/publications";
 import { bibtex, citeKey } from "@/lib/social/cite";
-import { lastName, UPRIGHT } from "@/lib/publications/book";
+import { lastName, UPRIGHT } from "@/lib/publications/named";
 import { SITE_URL } from "@/lib/site";
 import Rose from "@/components/Rose";
 
@@ -77,7 +77,7 @@ export default function ImportResult({ onImport }: { onImport: (r: Imported) => 
                     )}
                     <b className="text-paper">.</b> <MathText inline text={r.tex} />
                   </span>
-                  <span className="mt-0.5 block truncate font-mono text-[11.5px] text-muted">
+                  <span className="mt-0.5 block truncate font-mono text-[12px] text-muted">
                     {r.paper.authorName}, {r.paper.title}
                   </span>
                 </p>

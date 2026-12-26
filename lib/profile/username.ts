@@ -5,8 +5,8 @@ import { createClient } from "@/lib/supabase/client";
 import { markStale } from "@/lib/locus/stale";
 
 export const USERNAME = /^[a-z0-9_]{3,30}$/;
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-export const isUuid = (s: string) => UUID.test(s);
+// (names somebody could take for the site itself, or for one of its pages)
+const RESERVED = new Set("about admin administrator api auth comments contact copyright create dashboard discover documents editor embed feed gazette help home journals later legal library license licenses locus mod moderator new notifications null official privacy problems publish root search security seminars settings sign_in signin signup staff support system team templates terms undefined welcome write you".split(" "));
 const missing = (error: { code?: string; message?: string } | null) => !!error && (error.code === "42703" || /username/.test(error.message ?? ""));
 
 // What's wrong with a name as typed, or "" when it's fine to ask about.
@@ -15,6 +15,7 @@ export function usernameProblem(name: string): string {
   if (name.length < 3) return "at least 3 characters.";
   if (name.length > 30) return "at most 30 characters.";
   if (!USERNAME.test(name)) return "lowercase letters, digits and _ only.";
+  if (RESERVED.has(name)) return "that one is taken by the site.";
   return "";
 }
 
@@ -40,12 +41,3 @@ export async function setMyUsername(me: string, name: string | null) {
 // A profile's address, by username when they have one.
 export const profileHref = (id: string, username?: string | null) => `/u/${username || id}`;
 
-// /u/<x>: the account id it names (an id as is; a username looked up), or null.
-export async function resolveProfile(param: string): Promise<string | null> {
-  const x = decodeURIComponent(param);
-  if (isUuid(x)) return x;
-  if (!USERNAME.test(x.toLowerCase())) return null;
-  const { data, error } = await createClient().from("profiles").select("id").eq("username", x.toLowerCase()).maybeSingle();
-  if (error) return null;
-  return (data?.id as string | undefined) ?? null;
-}

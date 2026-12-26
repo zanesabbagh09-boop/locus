@@ -3,6 +3,8 @@
 import { useEffect, useState } from "react";
 import { Icon, IconButton } from "@/components/PostActions";
 import { isFollowing, setFollowing } from "@/lib/social/follow";
+import { whatWentWrong } from "@/lib/wrong";
+import { say } from "@/lib/say";
 
 // Follow a paper's author from the paper itself. The follow remembers this paper (for its author's dashboard:
 // "followers from this paper"); nothing more. Not shown to the author, or signed out.
@@ -22,14 +24,15 @@ export default function FollowAuthor({ authorId, me, paperId }: { authorId: stri
   return (
     <IconButton
       small
-      label={on ? "Unfollow" : "Follow"}
+      label={on ? "following" : "follow"}
       pressed={on}
       onClick={async () => {
         const next = !on;
         setOn(next);
         try {
           await setFollowing(me, authorId, next, paperId);
-        } catch {
+        } catch (e) {
+          say(whatWentWrong(e, "that didn't go through", "you can't follow them"), undefined, true);
           setOn(!next);
         }
       }}

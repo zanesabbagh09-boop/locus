@@ -1,3 +1,4 @@
+import { fullDate } from "@/lib/date";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Suspense, type CSSProperties } from "react";
@@ -5,7 +6,7 @@ import MathText from "@/components/MathText";
 import CrestMark from "@/components/Crest";
 import { getPaper } from "@/lib/publications/server";
 import { fieldColor } from "@/lib/fields";
-import { plainSummary } from "@/lib/tex/plain";
+import TexPreview from "@/components/TexPreview";
 import { SITE_URL } from "@/lib/site";
 import Rose from "@/components/Rose";
 
@@ -26,7 +27,7 @@ async function Embed({ params }: Params) {
   const p = await getPaper(slug).catch(() => null);
   if (!p) notFound();
   const link = `${SITE_URL}/p/${p.slug}`;
-  const date = new Date(p.publishedAt).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" }).toLowerCase();
+  const date = fullDate(p.publishedAt);
   return (
     <main className="min-h-screen bg-ink p-0 text-paper">
       <a href={link} target="_blank" rel="noopener" className="block h-full border border-rule px-5 py-4 transition-colors hover:border-accent" style={{ "--field": fieldColor(p.field) } as CSSProperties}>
@@ -36,14 +37,14 @@ async function Embed({ params }: Params) {
           </span>
           <span>{date}</span>
         </p>
-        <p className="mt-2.5 line-clamp-2 text-[26px] leading-[1.15] text-paper">
+        <h1 className="mt-2.5 line-clamp-2 text-[26px] font-normal leading-[1.15] text-paper">
           <MathText inline text={p.title || "Untitled"} />
-        </p>
+        </h1>
         <p className="mt-2.5 flex items-center gap-2.5 text-[15.5px] text-soft">
           <CrestMark seed={p.authorId} size={22} />
           {p.authorName}
         </p>
-        <p className="mt-2.5 line-clamp-3 text-[15px] leading-6 text-soft">{plainSummary(p.abstract || p.excerpt, 320)}</p>
+        {(p.abstract || p.excerpt) && <TexPreview text={p.abstract || p.excerpt} className="mt-2.5 line-clamp-3 block text-[15px] leading-6 text-soft" />}
         <p className="mt-3 flex items-center justify-between font-mono text-[12px]">
           <span className="text-accent">read it on locus</span>
           <span className="text-muted">locus.pub</span>

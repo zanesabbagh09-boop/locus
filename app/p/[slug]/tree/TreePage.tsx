@@ -1,39 +1,64 @@
 "use client";
 
 import Rose from "@/components/Rose";
-import { Suspense, useMemo } from "react";
+import { Suspense, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import SiteHeader from "@/components/SiteHeader";
 import MathText from "@/components/MathText";
-import { HINT } from "@/components/panelUi";
 import type { LocusData } from "@/lib/locus/data";
 import LoadError from "@/components/LoadError";
 import Waiting from "@/components/Waiting";
-import { familyTree, type Kin } from "@/lib/locus/lineage";
+import DotFrame from "@/components/dots/DotFrame";
+import ArcList from "@/components/dots/ArcList";
+import { familyTree, type FamilyTree, type Kin } from "@/lib/locus/lineage";
+import { useDemo } from "@/lib/dots/useDemo";
+import { fieldMark } from "@/lib/fields";
+import { hiddenBy, useMuted } from "@/lib/settings/useMuted";
+import { texToPlain } from "@/lib/tex/plain";
 import { FEATURES } from "@/lib/features";
+import { monthYear } from "@/lib/date";
 
-// \lineage: a paper's family tree. Above it, what it stands on (the papers it cites, a problem it settled),
-// one generation to a row, oldest at the top; below it, what grew from it (the papers that cite it, the
-// ideas that build on it). Lines run from the older to the newer. Every card is a link.
+// \tree: a paper's idea tree. The picture: a row a generation, oldest at the top, a dot a relative in its field's
+// color (a paper full, an idea or a problem a ring), 1px lines from the older to the newer, the paper itself ringed in
+// the middle row. Under it, every relative as an ordinary row, newest first, joined by the same lines.
 
-const [CARD_W, CARD_H, GAP_X, GAP_Y] = [220, 78, 24, 64];
-const year = (ms: number) => new Date(ms).toLocaleDateString("en-US", { month: "short", year: "numeric" }).toLowerCase();
+const [COL, ROW, PAD] = [92, 64, 36];
+const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 
-function Card({ kin, x, y, self }: { kin: Kin; x: number; y: number; self?: boolean }) {
+function Tree({ rows, lines, selfRow }: { rows: Kin[][]; lines: { from: string; to: string }[]; selfRow: number }) {
+  const widest = Math.max(1, ...rows.map((r) => r.length));
+  const [w, h] = [Math.max(3, widest) * COL + PAD * 2, (rows.length - 1) * ROW + PAD * 2];
+  const at = new Map<string, { x: number; y: number }>();
+  rows.forEach((row, r) => row.forEach((kin, c) => at.set(kin.key, { x: w / 2 + (c - (row.length - 1) / 2) * COL, y: PAD + r * ROW })));
   return (
-    <Link
-      href={kin.href}
-      className={`absolute flex flex-col justify-between border bg-ink px-3 py-2 transition-colors hover:border-accent ${self ? "border-accent" : kin.kind === "paper" ? "border-rule-strong" : "border-dashed border-rule-strong"}`}
-      style={{ left: x, top: y, width: CARD_W, height: CARD_H }}
-    >
-      <span className="line-clamp-2 text-[14.5px] leading-[1.25] text-paper [overflow-wrap:anywhere]">
-        <MathText inline text={kin.title} />
-      </span>
-      <span className="truncate font-mono text-[10.5px] text-muted">
-        {kin.tag}, {kin.by}, {year(kin.date)}
-      </span>
-    </Link>
+    <svg viewBox={`0 0 ${w} ${h}`} className="mx-auto block h-auto w-full" style={{ maxWidth: w * 1.4 }} role="group" aria-label={`The family: ${rows.length} generations, ${rows.flat().length - 1} relatives`}>
+      {rows.map((_, r) => (
+        <line key={r} x1={8} x2={w - 8} y1={PAD + r * ROW} y2={PAD + r * ROW} stroke="var(--color-rule)" strokeWidth="0.5" />
+      ))}
+      {lines.map((line, i) => {
+        const [a, b] = [at.get(line.from), at.get(line.to)];
+        if (!a || !b) return null;
+        const mid = (a.y + b.y) / 2;
+        return <path key={i} d={`M ${a.x} ${a.y} C ${a.x} ${mid}, ${b.x} ${mid}, ${b.x} ${b.y}`} fill="none" stroke="var(--color-rule-strong)" strokeWidth="1" vectorEffect="non-scaling-stroke" />;
+      })}
+      {rows.map((row, r) =>
+        row.map((kin) => {
+          const p = at.get(kin.key)!;
+          const color = fieldMark(kin.field);
+          const self = r === selfRow;
+          return (
+            <a key={kin.key} href={kin.href} aria-label={`${kin.tag}: ${texToPlain(kin.title)}`} className="group">
+              <title>{`${texToPlain(kin.title)}, ${kin.by}, ${monthYear(kin.date)}`}</title>
+              <circle cx={p.x} cy={p.y} r={18} fill="transparent" />
+              {self && <circle cx={p.x} cy={p.y} r={11} fill="none" stroke="var(--color-paper)" strokeWidth="1" />}
+              {kin.kind === "paper" ? <circle cx={p.x} cy={p.y} r={self ? 6 : 4.5} fill={color} /> : <circle cx={p.x} cy={p.y} r={4} fill="none" stroke={color} strokeWidth="1.4" />}
+              <circle cx={p.x} cy={p.y} r={8} fill="none" stroke="var(--color-paper)" strokeWidth="1" className="opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100" />
+            </a>
+          );
+        }),
+      )}
+    </svg>
   );
 }
 
@@ -42,77 +67,93 @@ function Content({ data }: { data: LocusData | null | undefined }) {
   const { slug } = useParams<{ slug: string }>();
   const router = useRouter();
   const retry = () => router.refresh();
-  const tree = useMemo(() => (data ? familyTree(data, slug) : null), [data, slug]);
-  // Where every card goes: the oldest ancestors on the top row, the paper in the middle, its youngest descendants at the bottom.
-  const plan = useMemo(() => {
-    if (!tree) return null;
-    const rows = [...tree.up.slice().reverse(), [tree.self], ...tree.down];
-    const widest = Math.max(...rows.map((r) => r.length));
-    const width = Math.max(CARD_W + 40, widest * CARD_W + (widest - 1) * GAP_X);
-    const at = new Map<string, { x: number; y: number }>();
-    rows.forEach((row, r) => {
-      const span = row.length * CARD_W + (row.length - 1) * GAP_X;
-      row.forEach((kin, c) => at.set(kin.key, { x: (width - span) / 2 + c * (CARD_W + GAP_X), y: r * (CARD_H + GAP_Y) }));
-    });
-    return { rows, width, height: rows.length * CARD_H + (rows.length - 1) * GAP_Y, at, selfRow: tree.up.length };
-  }, [tree]);
+  const { muted } = useMuted();
+  const real = useMemo(() => {
+    if (!data) return null;
+    const hidden = hiddenBy(muted); // (its own paper stays; nobody you muted or blocked is among its relatives)
+    return familyTree({ ...data, papers: data.papers.filter((p) => p.slug === slug || !hidden.person(p.authorId)), ideas: data.ideas.filter((i) => !hidden.person(i.authorId)) }, slug);
+  }, [data, slug, muted]);
+  // ?demo=N (development): a made-up family of N relatives, in place of the real one
+  const asked = useDemo();
+  const [made, setMade] = useState<FamilyTree | null>(null);
+  useEffect(() => {
+    // (the NODE_ENV test is written out here so a production build drops the made-up data altogether)
+    if (process.env.NODE_ENV !== "production" && asked !== null)
+      import("@/lib/dots/demo")
+        .then((m) => setMade(m.sampleFamily(asked, Date.now())))
+        .catch(() => {});
+  }, [asked]);
+  const tree = asked !== null && made ? made : real;
+  const rows = useMemo(() => (tree ? [...tree.up.slice().reverse(), [tree.self], ...tree.down] : []), [tree]);
   const [ancestors, descendants] = [tree?.up.flat().length ?? 0, tree?.down.flat().length ?? 0];
+  const everyone = useMemo(() => (tree ? [...tree.up.flat(), tree.self, ...tree.down.flat()].sort((a, b) => a.date - b.date) : []), [tree]);
 
   return (
-    <main className="flex-1 bg-ink text-paper">
+    <>
       <SiteHeader active="paper" />
-      <section className="mx-auto max-w-[1180px] px-6 pb-24 pt-12 lg:px-12 lg:pt-16">
-        <p className="font-mono text-[13px] text-muted">{"\\lineage"}</p>
-        {data === undefined && (
-          <Waiting className="mt-10">% tracing its family…</Waiting>
-        )}
-        {data === null && <LoadError what="this paper's family" onRetry={retry} className="mt-10" />}
-        {data && !tree && (
-          <>
-            <h1 className="mt-5 text-5xl leading-none">no such paper.</h1>
-            <p className={`mt-4 ${HINT}`}>% it may have been unpublished.</p>
-          </>
-        )}
-        {tree && plan && (
-          <>
-            <h1 className="mt-5 max-w-3xl text-4xl leading-[1.08] md:text-5xl">
-              The family of <MathText inline text={tree.self.title} />
-            </h1>
-            <p className="mt-4 font-mono text-[13px] text-soft">
-              {ancestors} {ancestors === 1 ? "ancestor" : "ancestors"}, {descendants} {descendants === 1 ? "descendant" : "descendants"}
-              {tree.more > 0 && `, ${tree.more} more not shown`}
-            </p>
-            <p className="mt-3 flex flex-wrap gap-x-5 gap-y-1 font-mono text-[13px]">
-              <Link href={tree.self.href} className="text-accent underline-offset-4 hover:underline">
-                ← the paper
-              </Link>
-              <Link prefetch={false} href={`/locus?at=${encodeURIComponent(tree.self.key)}&stars=1`} className="text-accent underline-offset-4 hover:underline">
-                its constellation on \locus
-              </Link>
-            </p>
-            <div className="mt-10 overflow-x-auto pb-4">
-              <div className="relative mx-auto" style={{ width: plan.width, height: plan.height }}>
-                <svg width={plan.width} height={plan.height} className="absolute inset-0" aria-hidden="true">
-                  {tree.lines.map((line, i) => {
-                    const [a, b] = [plan.at.get(line.from), plan.at.get(line.to)];
-                    if (!a || !b) return null;
-                    const [x1, y1, x2, y2] = a.y <= b.y ? [a.x + CARD_W / 2, a.y + CARD_H, b.x + CARD_W / 2, b.y] : [a.x + CARD_W / 2, a.y, b.x + CARD_W / 2, b.y + CARD_H];
-                    const mid = (y1 + y2) / 2;
-                    return <path key={i} d={`M ${x1} ${y1} C ${x1} ${mid}, ${x2} ${mid}, ${x2} ${y2}`} fill="none" stroke="var(--color-rule-strong)" strokeWidth={1.2} pathLength={1} strokeDasharray={1} strokeDashoffset={1} style={{ animation: `locus-draw 0.9s ease-out ${0.15 + i * 0.04}s forwards` }} />;
-                  })}
-                </svg>
-                {plan.rows.map((row, r) => row.map((kin) => <Card key={kin.key} kin={kin} x={plan.at.get(kin.key)?.x ?? 0} y={plan.at.get(kin.key)?.y ?? 0} self={r === plan.selfRow} />))}
+      <main className="flex-1 bg-ink text-paper">
+        <section className="locus-wrap max-w-[960px]! pb-[72px] pt-8 lg:pb-[136px] lg:pt-12">
+          {data === undefined && <Waiting className="mt-10">% drawing its tree…</Waiting>}
+          {data === null && <LoadError what="this paper's tree" onRetry={retry} className="mt-10" />}
+          {data && !tree && (
+            <>
+              <h1 className="locus-head mt-4">no such paper.</h1>
+              <p className="locus-meta mt-4 text-muted">% it may have been unpublished.</p>
+            </>
+          )}
+          {tree && (
+            <>
+              <h1 className="locus-title mt-4 max-w-[24ch] [overflow-wrap:anywhere]">
+                the idea tree of <MathText inline text={tree.self.title} />.
+              </h1>
+              <p className="locus-meta mt-4 flex flex-wrap items-center gap-x-5 gap-y-1 text-muted">
+                <span>
+                  % {plural(ancestors, "ancestor")}, {plural(descendants, "descendant")}
+                  {tree.more > 0 && `, ${tree.more.toLocaleString()} more not shown`}
+                </span>
+                <Link href={tree.self.href} className="locus-link text-paper">
+                  the paper
+                </Link>
+              </p>
+
+              {everyone.length > 1 && (
+                <DotFrame className="mt-10" caption={`what it stands on, above; what grew from it, below`} line={`a dot a paper, a ring an idea${FEATURES.problems ? " or a problem" : ""}. lines run from the older to the newer.`}>
+                  <Tree rows={rows} lines={tree.lines} selfRow={tree.up.length} />
+                </DotFrame>
+              )}
+
+              <div className="locus-hair mt-[72px] pt-8">
+                {everyone.length > 1 && <h2 className="locus-eyebrow">all of it, oldest first</h2>}
+                {everyone.length > 1 ? (
+                  <ArcList
+                    className="mt-4"
+                    label="the family"
+                    entries={everyone.map((k) => ({
+                      id: k.key,
+                      date: monthYear(k.date),
+                      title: <MathText inline text={k.title} />,
+                      href: k.href,
+                      note: k.key === tree.self.key ? "this paper" : `${k.tag}, ${k.by}`,
+                      color: fieldMark(k.field),
+                      ring: k.kind !== "paper",
+                    }))}
+                    arcs={tree.lines}
+                  />
+                ) : (
+                  <p className="locus-meta mt-4 text-muted">
+                    % it stands on nothing here yet, and nothing has been built on it.{" "}
+                    <Link href="/" className="locus-link text-paper">
+                      \discover
+                    </Link>
+                  </p>
+                )}
+                {everyone.length > 1 && (ancestors === 0 || descendants === 0) && <p className="locus-meta mt-4 text-muted">% {ancestors === 0 ? "it stands on nothing here yet." : "nothing has been built on it yet."}</p>}
               </div>
-            </div>
-            <div className={`mt-6 flex flex-col gap-1 ${HINT}`}>
-              <p>% solid: papers. dashed: ideas{FEATURES.problems ? " and problems" : ""}.</p>
-              {ancestors === 0 && <p>% stands on nothing here yet</p>}
-              {descendants === 0 && <p>% nothing built on it yet</p>}
-            </div>
-          </>
-        )}
-      </section>
-    </main>
+            </>
+          )}
+        </section>
+      </main>
+    </>
   );
 }
 

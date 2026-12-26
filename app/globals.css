@@ -8,10 +8,10 @@
   --color-panel: #121212;        /* editor, cards, hover fills */
   --color-paper: #ffffff;        /* primary text */
   --color-accent: #ffffff;       /* logo, \create, filters, links */
-  --color-soft: #bdbdbd;         /* descriptions, longer copy */
-  --color-muted: #9e9e9e;        /* labels, meta */
-  --color-faint: #616161;        /* inactive nav, hints */
-  --color-rule: #262626;         /* thin dividers and boxes */
+  --color-soft: #c7c7c7;         /* descriptions, longer copy (78% white) */
+  --color-muted: #9e9e9e;        /* labels, meta: 62% white, the dimmest text there is (7.9:1) */
+  --color-faint: #616161;        /* marks only, never text */
+  --color-rule: #242424;         /* hairlines: 14% white */
   --color-rule-strong: #5a5a5a;  /* stronger outlines */
   --color-bright: #ffffff;       /* graph highlights */
   --color-error: #ff6b66;        /* something went wrong (5:1), kept apart from Philosophy's red */
@@ -36,6 +36,11 @@
 /* Votes and controls (night; day below). Every value at least 4.5:1 on the page and on a hover fill (--vote-*), or
    3:1 for an edge (--control-edge), and kept apart from the error red and the template kinds' green. */
 :root {
+  /* The interface face: Fira Sans (self-hosted by next/font, app/layout.tsx), as on the live site. */
+  --font-ui: var(--font-fira), system-ui, sans-serif;
+  --bar-h: 4rem;            /* the top bar's height: it never changes, so nothing shifts on scroll */
+  --wrap: 1160px;           /* the content column */
+  color-scheme: dark;
   --vote-up: #3fcf74;       /* an upvote's triangle and count: 10.4:1 on black */
   --vote-down: #ff6378;     /* a downvote's: 7.3:1 */
   --control-edge: #767676;  /* a control's outline at rest: 4.6:1, so it reads as something to press */
@@ -114,7 +119,7 @@
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-fira), system-ui, sans-serif;        /* Fira Sans: the site's UI text */
+  --font-sans: var(--font-ui);                                  /* the interface face (--font-ui, below): headlines and running text */
   --font-mono: var(--font-plex), ui-monospace, monospace;       /* IBM Plex Mono: \commands, % hints, counts */
   --font-serif: var(--font-cm-serif), "Latin Modern Roman", Georgia, serif; /* Computer Modern: paper content only */
 }
@@ -126,10 +131,10 @@
   --color-panel: #ededed;        /* editor, cards, hover fills */
   --color-paper: #000000;        /* primary text */
   --color-accent: #000000;       /* logo, \create, filters, links */
-  --color-soft: #424242;         /* descriptions, longer copy */
-  --color-muted: #616161;        /* labels, meta */
-  --color-faint: #9e9e9e;        /* inactive nav, hints */
-  --color-rule: #d9d9d9;         /* thin dividers and boxes */
+  --color-soft: #383838;         /* descriptions, longer copy (78% black) */
+  --color-muted: #616161;        /* labels, meta: 62% black (6.2:1) */
+  --color-faint: #9e9e9e;        /* marks only, never text */
+  --color-rule: #dbdbdb;         /* hairlines: 14% black */
   --color-rule-strong: #a5a5a5;  /* stronger outlines */
   --color-bright: #000000;       /* graph highlights */
   --color-error: #9b1c1c;        /* something went wrong */
@@ -146,6 +151,7 @@
   --vote-up: #11703a;       /* 6.2:1 on white */
   --vote-down: #c0263a;     /* 5.9:1 */
   --control-edge: #858585;  /* 3.7:1 */
+  color-scheme: light;
   --background: #ffffff;
   --foreground: #000000;
 }
@@ -160,7 +166,7 @@
    Unlayered, so it wins over Tailwind's outline-none; only for keyboard focus (:focus-visible), never a click.
    Text boxes are left out: their border turns to the accent when they have focus. */
 :where(a, button, summary, [role="button"], [role="tab"], [tabindex]:not([tabindex="-1"])):focus-visible {
-  outline: 1px solid var(--color-accent);
+  outline: 2px solid var(--color-accent);
   outline-offset: 3px;
 }
 /* ---------- Controls: one look for everything you can press (DESIGN.md, Components → Controls) ----------
@@ -189,7 +195,7 @@
 .locus-control:hover { border-color: var(--color-accent); background-color: var(--color-panel); }
 .locus-control:active { background-color: color-mix(in oklab, var(--color-paper) 16%, var(--color-ink)); }
 .locus-control:focus-visible { position: relative; z-index: 1; }
-.locus-control:is([aria-pressed="true"], [aria-current]:not([aria-current="false"]), [aria-selected="true"]) {
+.locus-control:is([aria-pressed="true"], .locus-icon[aria-expanded="true"], [aria-current]:not([aria-current="false"]), [aria-selected="true"]) {
   border-color: var(--color-paper);
   background-color: var(--color-paper);
   color: var(--color-ink);
@@ -222,10 +228,15 @@
 .locus-control.locus-vote[aria-pressed="true"] { border-color: var(--vote); background-color: transparent; color: var(--vote); }
 .locus-control.locus-vote:disabled { opacity: 1; cursor: default; }
 .locus-control.locus-vote:disabled:hover { background-color: transparent; }
+/* Read later: on, the bookmark fills; the button itself stays as it was. */
+.locus-control.locus-fills[aria-pressed="true"] { border-color: var(--control-edge); background-color: transparent; color: var(--color-paper); }
+.locus-control.locus-fills[aria-pressed="true"]:hover { border-color: var(--color-accent); background-color: var(--color-panel); }
+.locus-control.locus-fills.locus-bare[aria-pressed="true"], .locus-control.locus-fills.locus-bare[aria-pressed="true"]:hover { border-color: transparent; }
 /* Bare (Discover's post rows): no edge, so a list of posts doesn't read as a wall of boxes. Still 40px, still the
    same colors; pointing at one fills it faintly, and keyboard focus gets the ring above. */
 .locus-control.locus-bare { border-color: transparent; }
-.locus-control.locus-bare:hover { border-color: transparent; background-color: var(--color-panel); }
+.locus-control.locus-bare:not([aria-pressed="true"], [aria-expanded="true"]):hover { border-color: transparent; background-color: var(--color-panel); }
+.locus-control.locus-bare:is([aria-pressed="true"], [aria-expanded="true"]):not(.locus-vote, .locus-fills):hover { border-color: var(--color-paper); background-color: var(--color-paper); }
 .locus-control.locus-bare.locus-vote[aria-pressed="true"] { border-color: transparent; }
 .locus-control.locus-bare.locus-vote:disabled:hover { background-color: transparent; }
 /* A keyboard key, as a hint ("/" jumps to search): not a button. */
@@ -246,9 +257,11 @@
 body {
   background: var(--background);
   color: var(--foreground);
-  font-family: var(--font-fira), system-ui, sans-serif;
+  font-family: var(--font-ui);
   font-size: 1rem;
+  line-height: 1.45;
   text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
 }
 
 /* Sharper paper type. Computer Modern has very thin hairlines, and light text on a dark page
@@ -256,14 +269,6 @@ body {
    Only where CM is set (paper content); Fira needs none. Raise to 0.3px for bolder, 0 to turn off. */
 .font-serif {
   -webkit-text-stroke: 0.2px currentColor;
-}
-
-/* Big screens: when a page shows the sidebar, push its content right by the sidebar width (w-64 = 16rem). */
-@media (min-width: 64rem) {
-  /* Ignore a sidebar inside a page Next.js keeps hidden for instant Back (React marks it display: none). */
-  body:has([data-sidebar]:not([style*="display: none"] [data-sidebar])) {
-    padding-left: 16rem;
-  }
 }
 
 /* The about page's editor demo: a block rising into place as it's typed. Pages themselves don't animate in. */
@@ -294,6 +299,7 @@ body {
 .locus-still .locus-draw { animation: none; stroke-dashoffset: 0; }
 .locus-still .locus-pop, .locus-still .locus-fade, .locus-still .locus-fade-fast, .locus-still .locus-rise { animation: none; }
 .locus-fade-fast { animation: locus-fade 0.35s ease-out both; }
+
 /* A text cursor's blink. */
 @keyframes locus-blink { 50% { opacity: 0; } }
 .locus-caret { animation: locus-blink 1.06s steps(1) infinite; }
@@ -333,20 +339,15 @@ body {
   }
 }
 
-/* ---------- Discover's look: blueprint ----------
-   Outlines, with corner marks in the post's field color (--field). No dots: those are the editor's alone.
-   .locus-feed .locus-card = the mosaic's tiles (the lead story too); .locus-box = any other box drawn the same way. */
-.locus-feed .locus-card,
+/* ---------- The one box left: a referee report (components/RefereeReports.tsx) ----------
+   An outline, with corner marks in the field color (--field). Everything else moved to hairlines. */
 .locus-box {
   position: relative;
   border: 1px solid var(--color-rule-strong);
   background-color: transparent;
   transition: border-color 0.2s, background-color 0.2s;
 }
-.locus-feed .locus-card.border-dashed,
 .locus-box.border-dashed { border-style: dashed; } /* an open question */
-.locus-feed .locus-card::before,
-.locus-feed .locus-card::after,
 .locus-box::before,
 .locus-box::after {
   content: "";
@@ -356,9 +357,8 @@ body {
   pointer-events: none;
   border: 0 solid var(--field, var(--color-accent));
 }
-.locus-feed .locus-card::before, .locus-box::before { left: 0; top: 0; border-left-width: 3px; border-top-width: 3px; }
-.locus-feed .locus-card::after, .locus-box::after { right: 0; bottom: 0; border-right-width: 3px; border-bottom-width: 3px; }
-.locus-feed .locus-card:hover,
+.locus-box::before { left: 0; top: 0; border-left-width: 3px; border-top-width: 3px; }
+.locus-box::after { right: 0; bottom: 0; border-right-width: 3px; border-bottom-width: 3px; }
 .locus-box:hover { border-color: var(--field, var(--color-accent)); background-color: color-mix(in oklab, var(--field, var(--color-accent)) 7%, transparent); }
 
 /* ---------- The reading page: the paper as part of the page (components/PaperPages.tsx) ---------- */
@@ -403,9 +403,15 @@ body {
 
 /* ---------- The post row's tooltips (components/PostActions.tsx) ----------
    An action's name, shown above it while it's pointed at or focused from the keyboard. */
-.locus-tip { opacity: 0; transition: opacity 0.12s; }
-.group:hover > .locus-tip, .group:has(:focus-visible) > .locus-tip { opacity: 1; transition-delay: 0.25s; }
-.group:has(:focus-visible) > .locus-tip { transition-delay: 0s; }
+.monaco-editor .iPadShowKeyboard { display: none; } /* (its keyboard button sits on the text; a tap on the text does the same) */
+/* (not drawn until asked for: a see-through one still makes a narrow page wider than the screen) */
+.locus-tip { display: none; }
+.group:has(:focus-visible) > .locus-tip { display: block; }
+@media (hover: hover) {
+  .group:hover > .locus-tip { display: block; animation: locus-tip-in 0.12s 0.25s both; } /* (a tap counts as a hover that never ends) */
+  .group:has(:focus-visible) > .locus-tip { animation: none; }
+}
+@keyframes locus-tip-in { from { opacity: 0; } }
 
 /* A blueprint box that holds a list or a form: it doesn't light up as a whole when pointed at. */
 .locus-box.locus-still:hover { border-color: var(--color-rule-strong); background-color: transparent; }
@@ -420,13 +426,6 @@ body {
 .locus-flame { animation: locus-flame 1.7s ease-in-out infinite; }
 @media (prefers-reduced-motion: reduce) {
   .locus-flame { animation: none; }
-}
-
-/* The floating bell (top right, from lg up, signed in) sits over the page: rows that reach the top right corner
-   leave it room, and \locus's view panel starts under it. Unlayered, so it wins over utilities. */
-@media (min-width: 64rem) {
-  body:has([data-bell]) .locus-bell-clear { padding-right: 3.5rem; }
-  body:has([data-bell]) .locus-bell-below { top: 4.5rem; }
 }
 
 /* The loader (components/Rose.tsx): the mark drawing itself. The line (pathLength 1, one dash as long as the path)
@@ -461,3 +460,289 @@ body {
 }
 /* Words that go with a loader wait with it. */
 .locus-rose-delay { animation: locus-rose-in 150ms ease-out 300ms both; }
+
+
+/* ================= The field system (DESIGN.md) =================
+   Pages are built from four things: a tiny uppercase eyebrow, a heavy tight headline, one short paragraph and 1px
+   hairlines. No cards, no shadows, no rounded corners. The only color is a field's. */
+html { scrollbar-color: var(--color-rule-strong) var(--color-ink); scroll-padding-top: calc(var(--bar-h) + 1rem); } /* (what's focused or linked to never lands under the bar) */
+
+/* ---------- type ----------
+   In the components layer, so a utility beside one of these (text-soft, text-[12px]) wins, as it reads. */
+@layer components {
+.locus-hero, .locus-statement, .locus-head, .locus-title {
+  font-family: var(--font-ui);
+  font-weight: 700;
+  letter-spacing: -0.035em;
+  text-wrap: balance;
+  overflow-wrap: anywhere; /* (a title with no spaces breaks rather than running off the page) */
+  color: var(--color-paper);
+}
+.locus-hero { font-size: clamp(48px, 9vw, 168px); line-height: 1.03; }        /* one a page: the headline over the cloud (Fira's long descenders: 0.95 let "papers" touch "lately") */
+.locus-statement { font-size: clamp(44px, 8vw, 152px); line-height: 0.95; }   /* one sentence filling the screen */
+.locus-head { font-size: clamp(40px, 1.6rem + 2.6vw, 64px); line-height: 1; } /* a section's headline; a day in the feed */
+.locus-title { font-size: clamp(28px, 1.1rem + 1.8vw, 44px); line-height: 1.02; } /* a row's title: a paper, a link in a contents index */
+.locus-title[class*="line-clamp"], .locus-head[class*="line-clamp"] { padding-bottom: 0.16em; } /* (clamped, its last line's g and y were cut off) */
+.locus-eyebrow {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--color-muted);
+}
+.locus-copy { font-size: clamp(16px, 0.95rem + 0.1vw, 17px); line-height: 1.45; max-width: 60ch; color: var(--color-soft); }
+.locus-copy.locus-narrow { max-width: 45ch; }
+.locus-meta { font-family: var(--font-mono); font-size: 12.5px; line-height: 1.5; font-variant-numeric: tabular-nums; }
+}
+/* The one gradient word a page may have: the eight field colors, in the legend's order. */
+.locus-gradient {
+  background-image: linear-gradient(90deg, var(--field-mathematics), var(--field-physics), var(--field-computer-science), var(--field-economics), var(--field-biology), var(--field-psychology), var(--field-philosophy), var(--field-other));
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+  padding-bottom: 0.08em; /* (descenders stay inside the painted box) */
+}
+@media (forced-colors: active) { .locus-gradient { background: none; color: CanvasText; } }
+
+/* ---------- layout ---------- */
+.locus-wrap { width: 100%; max-width: calc(var(--wrap) + 3rem); margin-inline: auto; padding-inline: 1.5rem; }
+.locus-grid { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); column-gap: 1.5rem; }
+.locus-section { padding-block: 72px; }
+.locus-hair { border-top: 1px solid var(--color-rule); }
+@media (min-width: 64rem) {
+  .locus-wrap { max-width: calc(var(--wrap) + 6rem); padding-inline: 3rem; }
+  .locus-section { padding-block: 136px; }
+}
+
+/* ---------- the top bar (components/SiteHeader.tsx) ---------- */
+.locus-bar {
+  position: fixed;
+  inset: 0 0 auto 0;
+  z-index: 40;
+  height: var(--bar-h);
+  border-bottom: 1px solid transparent;
+  background-color: transparent;
+  transition: background-color 0.2s, border-color 0.2s;
+}
+.locus-bar[data-solid] { background-color: var(--color-ink); } /* (no picture under it: the page mustn't show through) */
+.locus-bar[data-scrolled] { background-color: var(--color-ink); border-bottom-color: var(--color-rule); }
+/* The wordmark beside the rose: after 80px of scroll only the rose is left. The links on the right never move. */
+.locus-wordmark {
+  display: inline-block;
+  max-width: 6em;
+  overflow: hidden;
+  font-size: 26px;
+  line-height: 1.1;
+  letter-spacing: 0;
+  white-space: nowrap;
+  transition: max-width 0.25s cubic-bezier(0.2, 0.7, 0.2, 1), opacity 0.2s;
+}
+.locus-bar[data-scrolled] .locus-wordmark { max-width: 0; opacity: 0; }
+.locus-bar-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.5rem;
+  padding-inline: 0.7rem;
+  font-family: var(--font-mono);
+  font-size: 13px;
+  color: var(--color-soft);
+  white-space: nowrap;
+  transition: color 0.12s;
+}
+.locus-bar-link:hover, .locus-bar-link[aria-current]:not([aria-current="false"]) { color: var(--color-paper); }
+.locus-bar-link[aria-current]:not([aria-current="false"]) { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 7px; }
+/* Search, in the bar (components/BarSearch.tsx): \search{…} between the rose and the links, on a hairline. Under 64rem
+   it's a magnifying glass, and the box takes the bar's place while it's out. */
+.locus-find { position: relative; display: flex; flex: 1 1 0; min-width: 0; max-width: 26rem; margin-right: auto; margin-left: 0.75rem; font-family: var(--font-mono); font-size: 13px; color: var(--color-muted); }
+.locus-find-box { display: flex; align-items: center; width: 100%; min-width: 0; height: 2.5rem; border-bottom: 1px solid var(--color-rule-strong); background-color: var(--color-ink); padding-inline: 0.5rem; transition: border-color 0.12s, color 0.12s; }
+.locus-find-box:hover { border-color: var(--color-muted); }
+.locus-find-box:focus-within { border-color: var(--color-paper); color: var(--color-paper); }
+.locus-find input { flex: 1 1 0; min-width: 0; height: 100%; padding-inline: 0.15rem; background: transparent; color: var(--color-paper); outline: none; }
+.locus-find input::placeholder { color: var(--color-muted); opacity: 1; }
+.locus-find input::-webkit-search-cancel-button { display: none; }
+.locus-find :is(.locus-find-open, .locus-find-shut) { display: none; }
+.locus-find-key { margin-left: 0.5rem; flex: none; }
+.locus-find-box:focus-within .locus-find-key { visibility: hidden; }
+.locus-found { position: absolute; top: calc(100% + 0.5rem); left: 0; width: max(100%, 26rem); max-height: calc(100dvh - var(--bar-h) - 1rem); overflow-y: auto; border: 1px solid var(--color-rule-strong); background-color: var(--color-ink); }
+@media (max-width: 63.99rem) {
+  .locus-find { position: static; flex: none; margin-left: auto; margin-right: -0.25rem; }
+  .locus-find-open { display: inline-flex !important; }
+  .locus-find-box { display: none; position: absolute; inset: 0; z-index: 2; height: 100%; padding-inline: 1.25rem 0.5rem; font-size: 16px; border-color: var(--color-paper); }
+  .locus-find[data-out] .locus-find-box { display: flex; }
+  .locus-find-key { display: none; }
+  .locus-find .locus-find-shut { display: inline-flex; }
+  .locus-found { top: 100%; left: 0; right: 0; width: auto; border-inline: 0; max-height: calc(100dvh - var(--bar-h)); }
+}
+/* A square button, solid: the bell, the theme. */
+.locus-square {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  flex: none;
+  border: 1px solid var(--color-paper);
+  background-color: var(--color-paper);
+  color: var(--color-ink);
+  cursor: pointer;
+  transition: background-color 0.12s, color 0.12s;
+}
+.locus-square:hover { background-color: transparent; color: var(--color-paper); }
+/* What opens under a link in the bar: a hairline list. It opens to the pointer and to the keyboard. */
+.locus-menu { position: relative; display: inline-flex; }
+.locus-drop {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  z-index: 50;
+  min-width: 15rem;
+  max-width: min(22rem, calc(100vw - 2rem));
+  padding: 0.5rem 0;
+  border: 1px solid var(--color-rule-strong);
+  background-color: var(--color-ink);
+  visibility: hidden;
+  opacity: 0;
+  transition: opacity 0.12s, visibility 0s 0.12s;
+}
+.locus-drop.locus-drop-right { left: auto; right: 0; }
+.locus-menu:hover > .locus-drop, .locus-menu:focus-within > .locus-drop { visibility: visible; opacity: 1; transition-delay: 0s; }
+.locus-drop-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 1rem;
+  min-height: 2.5rem;
+  padding: 0.5rem 1rem;
+  font-family: var(--font-mono);
+  font-size: 13px;
+  color: var(--color-soft);
+  transition: color 0.12s, background-color 0.12s;
+}
+.locus-drop-row:hover, .locus-drop-row[aria-current="page"] { color: var(--color-paper); }
+.locus-drop-row:hover { background-color: var(--color-panel); }
+.locus-drop-label { padding: 0.6rem 1rem 0.2rem; }
+@media (prefers-reduced-motion: reduce) {
+  .locus-bar, .locus-wordmark, .locus-drop { transition: none; }
+}
+
+/* ---------- links and rows ---------- */
+/* A link that stands on its own: underlined, thinly, and fully when it's pointed at. No arrows. */
+@layer components {
+  .locus-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5em;
+    min-height: 2.5rem;
+    color: var(--color-paper);
+    text-decoration: underline;
+    text-decoration-thickness: 1px;
+    text-decoration-color: color-mix(in srgb, currentColor 40%, transparent);
+    text-underline-offset: 5px;
+    cursor: pointer;
+  }
+}
+.locus-link:hover { text-decoration-color: currentColor; }
+/* A whole row that's a link: its title is underlined when the row is pointed at. */
+.locus-link-row:is(:hover, :focus-visible) :is(.font-bold, .locus-title, .locus-head) { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 5px; }
+/* The filter row: words on a hairline, the chosen one in full color with a line under it. It scrolls sideways
+   on a narrow screen rather than wrapping. */
+.locus-filter {
+  margin-left: -0.6rem; /* (the first word lines up with the column; its focus ring has room round it) */
+  display: flex;
+  align-items: stretch;
+  gap: 0.25rem;
+  overflow-x: auto;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+}
+.locus-filter::-webkit-scrollbar { display: none; }
+.locus-filter > :is(button, a) {
+  position: relative;
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 0.45rem;
+  min-height: 2.75rem;
+  padding-inline: 0.6rem;
+  font-family: var(--font-mono);
+  font-size: 13px;
+  line-height: 1;
+  white-space: nowrap;
+  color: var(--color-muted);
+  background: none;
+  border: 0;
+  cursor: pointer;
+  transition: color 0.12s;
+}
+.locus-filter > :is(button, a):hover { color: var(--color-paper); }
+.locus-filter > :is(button, a):is([aria-pressed="true"], [aria-current]:not([aria-current="false"]), [aria-selected="true"]) { color: var(--color-paper); }
+.locus-filter > :is(button, a):is([aria-pressed="true"], [aria-current]:not([aria-current="false"]), [aria-selected="true"])::after {
+  content: "";
+  position: absolute;
+  left: 0.6rem;
+  right: 0.6rem;
+  bottom: 0;
+  height: 1px;
+  background: var(--color-paper);
+}
+.locus-filter > :is(button, a):focus-visible { outline-offset: -2px; }
+
+/* ---------- the dot kit (components/dots) ---------- */
+.locus-frame { position: relative; border: 1px solid var(--color-rule-strong); }
+.locus-frame-cap { position: absolute; left: 0.75rem; top: 0.6rem; z-index: 1; pointer-events: none; }
+[data-post-key]:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 4px; }
+.locus-dot-link { cursor: pointer; }
+.locus-dot-link:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 2px; }
+/* A place on a paper's page that leads somewhere: a paper it cites is underlined in that paper's field color. */
+.locus-cited { position: absolute; z-index: 3; cursor: pointer; border-bottom: 1px solid var(--tone, transparent); }
+.locus-cited:hover { background: color-mix(in srgb, var(--tone, var(--color-muted)) 18%, transparent); }
+.locus-cited:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 2px; }
+/* A mark on a paper's map that can be pressed: pointing at it rings it. */
+.locus-mark-ring { opacity: 0; }
+.locus-dot-link:is(:hover, :focus-visible) > .locus-mark-ring { opacity: 1; }
+/* Where a press on the map went: the page it landed on wears the field's color for a moment (ReadingPage.tsx). */
+[data-arrived] { outline: 2px solid var(--tone, var(--color-paper)); outline-offset: 3px; }
+/* The reader's bar sticks under whatever is fixed above it: the page says how far down that is (--reader-top).
+   Full screen, nothing is. */
+.locus-reader:fullscreen { --reader-top: 0px; }
+/* A field's cloud fades in once its first picture is drawn: the page never waits for it. */
+.locus-field-canvas { opacity: 0; transition: opacity 0.7s ease-out; }
+.locus-field-canvas[data-ready] { opacity: 1; }
+@media (prefers-reduced-motion: reduce) { .locus-field-canvas { transition: none; } }
+/* A \command at title size (a contents index, a statement's link): the mono face, a little lighter and looser. */
+.locus-title.locus-command { font-family: var(--font-mono); font-weight: 500; letter-spacing: -0.03em; font-size: clamp(24px, 1rem + 1.5vw, 38px); }
+
+/* ---------- a cloud hero: the headline bottom left over a full-bleed field (Discover, /about) ----------
+   72vh; Discover's is 44vh for someone signed in, so the first row of the feed is in view on a laptop (the page
+   knows before its first paint: data-signed on <html>, set in app/layout.tsx). Half the screen on a phone.
+   The headline is 9vw (15vw on a phone), but never taller than the hero can hold in three lines, and never wider
+   than the screen: --word is its longest word, in letters. */
+.locus-cloud { --hero-h: 72vh; position: relative; height: var(--hero-h); min-height: 400px; overflow: hidden; }
+html[data-signed="in"] .locus-cloud[data-short] { --hero-h: 44vh; --hero-fit: 0.2; min-height: 300px; }
+.locus-cloud-field { position: absolute; inset: 0; }
+/* Only for someone signed out (known before the first paint, as above). */
+html[data-signed="in"] .locus-if-out { display: none; }
+/* (the points fade into the ground; the words drawn over them don't) */
+.locus-cloud-field canvas {
+  -webkit-mask-image: linear-gradient(to bottom, #000 58%, transparent 99%);
+  mask-image: linear-gradient(to bottom, #000 58%, transparent 99%);
+}
+.locus-cloud .locus-hero { font-size: clamp(40px, min(9vw, var(--hero-h) * var(--hero-fit, 0.235), (100vw - 3rem) / (var(--word, 8) * 0.57)), 168px); }
+@media (max-width: 639px) {
+  .locus-cloud, html[data-signed="in"] .locus-cloud[data-short] { --hero-h: 50vh; --hero-h: 50svh; --hero-fit: 0.235; min-height: 340px; }
+  .locus-cloud .locus-hero { font-size: clamp(36px, min(15vw, var(--hero-h) * var(--hero-fit, 0.235), (100vw - 3rem) / (var(--word, 8) * 0.57)), 168px); }
+}
+@media (pointer: coarse) { .locus-drop-row { min-height: 2.75rem; } }
+@media (max-width: 639px) { .locus-statement { font-size: clamp(44px, 14vw, 152px); } } /* a statement fills a phone's screen too */
+/* Skip links: the first stops of the Tab key on a page, shown only while one has the focus. */
+.locus-skip { position: fixed; left: 0.75rem; top: 0.75rem; z-index: 80; display: flex; gap: 0.5rem; }
+.locus-skip a { position: absolute; left: -200vw; white-space: nowrap; }
+.locus-skip a:focus-visible { position: static; }
+
+/* Math set in a headline is the headline's size (KaTeX's own 1.21em is for body text, and it is unlayered, so a
+   utility can't undo it). */
+.locus-title .katex,
+.locus-head .katex,
+.locus-idea .katex { font-size: 1em; line-height: 0; } /* (0: KaTeX's own 1.2 would make a line with math taller than its neighbours) */

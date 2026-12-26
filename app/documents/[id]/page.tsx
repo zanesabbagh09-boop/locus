@@ -1,14 +1,17 @@
 
 "use client";
 
-import { Suspense, useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { snapshotOf } from "@/lib/documents/snapshot";
+import { namedIn } from "@/lib/documents/named";
+import { OPENINGS } from "@/lib/templates";
+import { Suspense, useCallback, useEffect, useEffectEvent, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import Link from "next/link";
 import Editor, { type Monaco } from "@monaco-editor/react";
 import type { editor as MonacoEditor } from "monaco-editor";
 import { setupLatex } from "@/lib/editor/latex";
 import { labelsOf, registerCompletion, setCompletionContext } from "@/lib/editor/complete";
 import { lineExtent, lineToPdf, parseSyncTex, pdfToLine, type PdfSpot, type SyncMap } from "@/lib/editor/synctex";
-import { BIB_FILE, bibAuthors, bibForCompile, bibPlain, bibliographyHooks, parseBibtex } from "@/lib/references/bibtex";
+import { BIB_FILE, bibAuthors, bibForCompile, bibPlain, parseBibtex, withBibliography } from "@/lib/references/bibtex";
 import ReferencesPanel from "@/components/ReferencesPanel";
 import { readTexLog } from "@/lib/compiler/texErrors";
 import LocusMark from "@/components/LocusMark";
@@ -19,6 +22,8 @@ import { analyze, applyFormat, type Analysis, type Format, type FormatKind } fro
 import { sourceRangeFor } from "@/lib/editor/pdfSelection";
 import { createPortal } from "react-dom";
 import { coverFromSource, withCover, type Cover } from "@/lib/cover/cover";
+import { isPoster } from "@/lib/cover/poster";
+import { usePosterPage } from "@/lib/cover/usePosterPage";
 import { ensurePackage, syncFragmentFonts } from "@/lib/latex/fragmentFonts";
 import ChemistryPanel from "@/components/ChemistryPanel";
 import ImagesPanel from "@/components/ImagesPanel";
@@ -26,6 +31,11 @@ import StructuresSection from "@/components/StructuresSection";
 import PhysicsPanel from "@/components/PhysicsPanel";
 import CircuitsSection from "@/components/CircuitsSection";
 import EditorToolbar from "@/components/EditorToolbar";
+import Meaning from "@/components/Meaning";
+import OneTimeHint from "@/components/OneTimeHint";
+import { countWords } from "@/lib/tex/words";
+import { makeFormula, makeList } from "@/lib/editor/insert";
+import { usePicked } from "@/lib/editor/usePicked";
 import DesignPanel from "@/components/DesignPanel";
 import { useSettings } from "@/lib/settings/useSettings";
 import { graphImageName, graphToLatex } from "@/lib/graphs/pgf";
@@ -45,18 +55,22 @@ import { findGraphInSource, replaceGraphInSource, removeGraphFromSource } from "
 import { finishGraphs, prepareGraphs, type Prepared } from "@/lib/compiler/figures";
 import { rebuildFromPublished } from "@/lib/publications/status";
 import { fieldColor, fieldHex } from "@/lib/fields";
-import Wordmark from "@/components/Wordmark";
-import { compiler, warmEngine } from "@/lib/compiler";
+import { compiler, engineIsHere, engineShouldWait, stopCompile, warmEngine } from "@/lib/compiler";
+import { notesOn } from "@/lib/compiler/notes";
 import { getEngineStatus } from "@/lib/compiler/engineStatus";
 import EngineLine, { engineWords, useEngineStatus } from "@/components/EngineLine";
 import PdfViewer from "@/components/PdfViewer";
 import PublishBar from "@/components/PublishBar";
+import UnsavedBar from "@/components/UnsavedBar";
 import LiveBar from "@/components/LiveBar";
+import Wordmark from "@/components/Wordmark";
 import DownloadMenu, { safeTitle } from "@/components/DownloadMenu";
 import Scriptorium from "@/components/Scriptorium";
+import { inSource } from "@/lib/design/inSource";
 import { buildCompileInput, type DesignSettings } from "@/lib/design/buildCompileInput";
 import { useParams } from "next/navigation";
-import { documentStore, type TheoremDocument } from "@/lib/documents";
+import type { TheoremDocument } from "@/lib/documents";
+import { openDraft, type DraftSaver, type SaveState } from "@/lib/documents/openDraft";
 import { useTheme } from "@/lib/useTheme";
 import { useEditorPrefs } from "@/lib/editorPrefs";
 import { useFieldColors } from "@/lib/fieldColors";
@@ -86,30 +100,15 @@ Begin writing your article here.
 
 \end{document}`;
 
-// Words in the paper's body: comments, commands and markup left out, each formula counted as one word.
-function countWords(source: string) {
-  const start = source.indexOf("\\begin{document}");
-  const end = source.lastIndexOf("\\end{document}");
-  const body = source.slice(Math.max(0, start), end >= 0 ? end : undefined);
-  const text = body
-    .replace(/%.*$/gm, " ")
-    .replace(/\\begin\{(tikzpicture|circuitikz|pgfpicture)\}[\s\S]*?\\end\{\1\}/g, " ") // drawing code (graphs, diagrams) isn't prose
-    .replace(/\\(?:label|ref|eqref|autoref|cite|citep|citet|includegraphics|definecolor|usepackage)\*?(?:\[[^\]]*\])?(?:\{[^}]*\})+/g, " ") // keys, file names, colors
-    .replace(/\$\$[\s\S]*?\$\$|\\\[[\s\S]*?\\\]|\$[^$]*\$/g, " x ")
-    .replace(/\\(?:begin|end)\{[^}]*\}/g, " ")
-    .replace(/\\[a-zA-Z@]+\*?/g, " ")
-    .replace(/[{}[\]\\&~^_]/g, " ");
-  return (text.match(/[A-Za-zÀ-ÿ0-9][A-Za-zÀ-ÿ0-9'’-]*/g) ?? []).length;
-}
-
 // The paper's outline: every \part … \subsubsection, with its line, for the side panel.
+const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
 const HEADING = /^\s*\\(part|chapter|section|subsection|subsubsection)\*?\s*(?:\[[^\]]*\])?\s*\{(.*)\}/;
 const LEVEL: Record<string, number> = { part: 0, chapter: 0, section: 0, subsection: 1, subsubsection: 2 };
 function outlineOf(source: string) {
   return source.split("\n").flatMap((text, i) => {
     const m = text.match(HEADING);
     if (!m) return [];
-    const title = m[2].replace(/\\[a-zA-Z@]+\*?\s*/g, "").replace(/[{}$]/g, "").trim();
+    const title = m[2].replace(/\\label\s*\{[^}]*\}?/g, "").replace(/\\[a-zA-Z@]+\*?\s*/g, "").replace(/[{}$]/g, "").trim();
     return [{ level: LEVEL[m[1]] ?? 0, title: title || "untitled", line: i + 1 }];
   });
 }
@@ -126,8 +125,10 @@ const fileName = (title: string) => title.trim().toLowerCase().replace(/[^a-z0-9
 function Meta({ label, after, children }: { label: ReactNode; after?: ReactNode; children: ReactNode }) {
   return (
     <div>
-      <p className="mb-1.5 font-mono text-[12.5px]">{label}</p>
-      {children}
+      <label className="block">
+        <span className="mb-1.5 block font-mono text-[12.5px]">{label}</span>
+        {children}
+      </label>
       {after && <p className="mt-1.5 font-mono text-[12.5px]">{after}</p>}
     </div>
   );
@@ -145,6 +146,18 @@ const EDITOR_TABS = [
   ["images", "\\images"],
   ["references", "\\references"],
 ] as const;
+const bodyLine = (tex: string) => tex.slice(0, Math.max(0, tex.search(/^[^%\n]*\\begin\s*\{document\}/m))).split("\n").length;
+const WRITE_OVER = ["Begin writing your article here.", ...OPENINGS]; // the lines of a fresh paper, or a starter, that are there to be written over
+// What each panel is for, on its tab.
+const TAB_SAYS: Record<(typeof EDITOR_TABS)[number][0], string> = {
+  latex: "What you write",
+  graphs: "Draw a graph and put it in the paper",
+  cover: "A picture for the top of the paper",
+  chemistry: "Reactions and molecules",
+  physics: "Force diagrams and circuits",
+  images: "Photos and pictures for the paper",
+  references: "What the paper cites",
+};
 // The \keys list in the header: [what you press, what it does].
 const EDITOR_KEYS: [string, string][] = [
   ["⌘↵", "compile now (⌘S does too; ctrl on Windows)"],
@@ -155,10 +168,23 @@ const EDITOR_KEYS: [string, string][] = [
   ["⌘⇧F", "focus mode: just the source, and a candle to write by"],
   ["drag the divider", "more room for the source, or for the pdf"],
   ["‹", "puts the project panel away"],
+  ["esc, then tab", "leaves the source for the next button"],
 ];
 const LAYOUT = "locus-editor-layout"; // where the panel sizes are remembered (this browser)
 const PDF_WIDTH = 42; // the PDF's share of the width, in percent, until the divider is dragged
 const NO_PACKAGE = { line: "", test: /^/ }; // for snippets that need nothing loaded (a \cite)
+
+// The paper's words while the editor itself is still on its way: there to be read, where they'll be.
+function SourceWhileLoading({ text, size }: { text: string; size: number }) {
+  return (
+    <div className="flex h-full w-full flex-col self-start overflow-hidden bg-ink">
+      <p role="status" className="sr-only">opening the editor</p>
+      <pre className="min-h-0 flex-1 overflow-auto whitespace-pre-wrap py-5 pl-[58px] pr-4 font-mono text-soft" style={{ fontSize: size, lineHeight: `${Math.round(size * 1.65)}px` }}>
+        {text}
+      </pre>
+    </div>
+  );
+}
 
 function ArticlePage() {
   useFieldColors(); // (redraw in someone's own field colors when they change them)
@@ -166,7 +192,11 @@ function ArticlePage() {
   const prefs = useEditorPrefs(); // which optional tabs (chemistry, physics) are turned on in \settings
   const [code, setCode] = useState(starterCode);
 const [draftLoaded, setDraftLoaded] = useState(false);
-const [saveStatus, setSaveStatus] = useState("Loading draft...");
+const [opened, setOpened] = useState<string | null>(null); // the source as it was when it was opened
+const editorRef = useRef<MonacoEditor.IStandaloneCodeEditor | null>(null);
+const [editorShown, setEditorShown] = useState(false);
+const [editorReady, setEditorReady] = useState(false); // Monaco is up
+const [saveState, setSaveState] = useState<SaveState | null>(null); // null: the draft is still being read
 const [title, setTitle] = useState("Untitled Article");
 const [author, setAuthor] = useState("Your Name");
 const [abstract, setAbstract] = useState("");
@@ -229,23 +259,34 @@ const [notFound, setNotFound] = useState(false);
 const createdAtRef = useRef(Date.now()); // original creation time, kept when saving
 const originRef = useRef<PaperOrigin | undefined>(undefined); // where an imported draft came from (its license), kept when saving
 const kindRef = useRef<"coursework" | undefined>(undefined); // made from a coursework template (for the library), kept when saving
-const lastSavedRef = useRef(""); // last saved content, so just opening a document does not count as an edit
+const lastSavedRef = useRef(""); // last content given to the saver, so just opening a document does not count as an edit
+const saverRef = useRef<DraftSaver | null>(null);
+const [reads, setReads] = useState(0); // one more: read the draft again (a newer copy was saved somewhere else)
+
+// A paper nobody has written in yet opens with its "Begin writing…" line picked: the first thing typed takes its place.
+usePicked(editorRef, WRITE_OVER, draftLoaded && editorReady && editorShown ? documentId : null);
 
 // ---------- Load the document ----------
 useEffect(() => {
+  // (coming back to this page with something still unsaved: what's on screen is the newest there is)
+  if (saverRef.current?.id === documentId && saverRef.current.unsaved) return saverRef.current.flush();
   let cancelled = false;
   (async () => {
+    if (!UUID.test(documentId)) return setNotFound(true); // (a cut-off or mistyped address)
     // A paper you published whose draft is missing: the draft is made again from the published copy.
-    const doc = (await documentStore.get(documentId)) ?? (await rebuildFromPublished(documentId).catch(() => undefined));
+    const opened = (await openDraft(documentId)) ?? ((await rebuildFromPublished(documentId).catch(() => undefined)) && (await openDraft(documentId)));
     if (cancelled) return;
-    if (!doc) {
+    if (!opened) {
       setNotFound(true);
       return;
     }
+    const { doc, saver } = opened;
+    saver.onState = setSaveState;
+    saverRef.current = saver;
     createdAtRef.current = doc.createdAt;
     originRef.current = doc.metadata.origin;
     kindRef.current = doc.metadata.kind;
-    lastSavedRef.current = JSON.stringify({ source: doc.source, metadata: doc.metadata, design: doc.design, graphs: doc.graphs ?? EMPTY_GRAPHS });
+    lastSavedRef.current = snapshotOf({ source: doc.source, metadata: { ...doc.metadata, ...namedIn(doc.source, doc.metadata) }, design: doc.design, graphs: doc.graphs ?? EMPTY_GRAPHS });
 
     setCode(doc.source);
     // The editor is uncontrolled: put the loaded text into it now if it is open, or the moment it mounts
@@ -274,21 +315,47 @@ useEffect(() => {
     setStartingPageNumber(doc.design.startingPageNumber);
     setGraphInk(doc.design.graphInk === "field" ? "field" : "black");
 
+    setOpened(doc.source);
     setDraftLoaded(true);
-    setSaveStatus("Saved");
+    setSaveState({ is: "saved" });
   })();
   return () => {
     cancelled = true;
   };
-}, [documentId]);
+}, [documentId, reads]);
 
-// ---------- Autosave: 0.6 s after the last change ----------
+// Leaving with something unsaved: it's saved on the way out, or (closing the tab) the browser asks first. Coming back
+// to this tab, or to a connection: try again, and if the draft was changed elsewhere meanwhile, show that copy.
+useEffect(() => {
+  const back = () => {
+    if (document.visibilityState !== "visible") return saverRef.current?.flush();
+    const saver = saverRef.current;
+    saver?.flush();
+    saver?.isBehind().then((yes) => yes && saver === saverRef.current && setReads((n) => n + 1), () => {});
+  };
+  const ask = (e: BeforeUnloadEvent) => {
+    if (saverRef.current?.unsaved) e.preventDefault();
+  };
+  window.addEventListener("online", back);
+  window.addEventListener("focus", back);
+  document.addEventListener("visibilitychange", back);
+  window.addEventListener("beforeunload", ask);
+  return () => {
+    window.removeEventListener("online", back);
+    window.removeEventListener("focus", back);
+    document.removeEventListener("visibilitychange", back);
+    window.removeEventListener("beforeunload", ask);
+    saverRef.current?.flush();
+  };
+}, []);
+
+// ---------- Autosave: 0.6 s after the last change (lib/documents/openDraft.ts) ----------
 useEffect(() => {
   if (!draftLoaded) return;
 
   const content = {
     source: code,
-    metadata: { title, author, abstract, field, ...(references.trim() ? { references } : {}), ...(originRef.current ? { origin: originRef.current } : {}), ...(kindRef.current ? { kind: kindRef.current } : {}) },
+    metadata: { ...namedIn(code, { title, author }), abstract, field, ...(references.trim() ? { references } : {}), ...(originRef.current ? { origin: originRef.current } : {}), ...(kindRef.current ? { kind: kindRef.current } : {}) },
     design: {
       backgroundColor,
       textColor,
@@ -307,22 +374,10 @@ useEffect(() => {
     },
     graphs,
   };
-  const snapshot = JSON.stringify(content);
-  if (snapshot === lastSavedRef.current) return; // nothing changed since the last save
-
-  setSaveStatus("Saving...");
-  const timer = setTimeout(async () => {
-    await documentStore.save({
-      id: documentId,
-      createdAt: createdAtRef.current,
-      updatedAt: Date.now(),
-      ...content,
-    });
-    lastSavedRef.current = snapshot;
-    setSaveStatus("Saved");
-  }, 600);
-
-  return () => clearTimeout(timer);
+  const snapshot = snapshotOf(content);
+  if (snapshot === lastSavedRef.current) return; // nothing changed since the last time
+  lastSavedRef.current = snapshot;
+  saverRef.current?.change({ id: documentId, createdAt: createdAtRef.current, updatedAt: Date.now(), ...content });
 }, [
   draftLoaded,
   documentId,
@@ -430,12 +485,16 @@ function insertSnippet(latex: string, pkg: { line: string; test: RegExp }, inlin
 }
 
 const [isCompiling, setIsCompiling] = useState(false);
+const [slowCompile, setSlowCompile] = useState(false); // it has been at it a while: \compile becomes \stop
+const [goodLog, setGoodLog] = useState(""); // what TeX said about the PDF on screen (its warnings)
 const [compileError, setCompileError] = useState("");
 const [pdfUrl, setPdfUrl] = useState<string | null>(null);
 const [pages, setPages] = useState<number | null>(null);
 const [page, setPage] = useState(1); // the PDF page in view
 const [compileMs, setCompileMs] = useState<number | null>(null); // how long the last good compile took
 const [cursor, setCursor] = useState({ line: 1, col: 1 });
+// Monaco's first frames are drawn before it has settled (5px tall, then its text 50-80px low until its fonts are in),
+// so it's kept invisible until its text sits where it will stay: the code appears in place, without a jump.
 // Source ↔ PDF: SyncTeX's map from the latest good compile, and the spot the PDF was last asked to show.
 const syncRef = useRef<SyncMap | null>(null);
 const [canSync, setCanSync] = useState(false);
@@ -443,7 +502,6 @@ const [pdfMark, setPdfMark] = useState<(PdfSpot & { n: number; quiet?: boolean }
 const latestJumpRef = useRef<(line: number) => void>(() => {});
 const latestShowRef = useRef<(line?: number, quiet?: boolean) => void>(() => {});
 const latestFocusRef = useRef<() => void>(() => {});
-const editorRef = useRef<MonacoEditor.IStandaloneCodeEditor | null>(null);
 const loadedSourceRef = useRef<string | null>(null); // a loaded draft waiting for the editor to mount
 // The site's mono (IBM Plex Mono) for the code. Read from the page's CSS once, in the browser.
 const monoFont = useMemo(
@@ -453,6 +511,8 @@ const monoFont = useMemo(
 const monacoRef = useRef<Monaco | null>(null);
 // Live preview bookkeeping (refs: remembered between renders, never redraw the screen)
 const compilingRef = useRef(false); // is a compile running right now?
+const compileStartRef = useRef(0);
+const lastTriedRef = useRef(""); // the input of the last compile, whether it worked or not
 const firstDoneRef = useRef(false); // has any compile finished (a PDF or a TeX error)? until then, compiles don't wait for typing to pause
 const pendingRef = useRef(false); // did something change while it was running?
 const latestCompileRef = useRef<() => void>(() => {}); // always points at the newest handleCompile
@@ -464,6 +524,19 @@ const [drafting, setDrafting] = useState(false); // the PDF on screen has draft 
 // ---------- Publishing ----------
 const [publishOpen, setPublishOpen] = useState(false);
 const lastGoodInputRef = useRef(""); // the compile input behind the PDF currently on screen
+const [cutOff, setCutOff] = useState(false); // the connection went before the paper had ever compiled: part of LaTeX is missing
+const latestCutOffRef = useRef(false);
+const droppedAtRef = useRef(-1); // when the connection last went
+useEffect(() => {
+  const gone = () => (droppedAtRef.current = performance.now());
+  const back = () => latestCutOffRef.current && latestCompileRef.current();
+  window.addEventListener("offline", gone);
+  window.addEventListener("online", back);
+  return () => {
+    window.removeEventListener("offline", gone);
+    window.removeEventListener("online", back);
+  };
+}, []);
 
 const designSettings = {
   backgroundColor,
@@ -506,7 +579,7 @@ function getPublishDocument(): TheoremDocument {
     createdAt: createdAtRef.current,
     updatedAt: Date.now(),
     source: code,
-    metadata: { title, author, abstract, field, ...(references.trim() ? { references } : {}), ...(originRef.current ? { origin: originRef.current } : {}), ...(kindRef.current ? { kind: kindRef.current } : {}) },
+    metadata: { ...namedIn(code, { title, author }), abstract, field, ...(references.trim() ? { references } : {}), ...(originRef.current ? { origin: originRef.current } : {}), ...(kindRef.current ? { kind: kindRef.current } : {}) },
     design: designSettings,
     graphs,
   };
@@ -538,9 +611,8 @@ async function buildInput(prepared?: Prepared): Promise<CompileInput> {
   }
   if (references.trim()) {
     files[`${BIB_FILE}.bib`] = bibForCompile(references); // BibTeX reads it
-    const hooks = bibliographyHooks(code, references); // a style, and the list at the end, unless the source says otherwise
     const main = files["main.tex"];
-    if (hooks && typeof main === "string") files["main.tex"] = main.replace("\\input{source.tex}", () => `${hooks}\\input{source.tex}`);
+    if (typeof main === "string") files["main.tex"] = withBibliography(main, code, references); // a style, and the list at the end, unless the source says otherwise
   }
   if (USES_CHEMFIG.test(code)) {
     const kv = await loadTexHelper("simplekv.tex"); // chemfig needs it; the compiler's bundles don't have it
@@ -554,15 +626,24 @@ function inputKey(input: CompileInput) {
   return JSON.stringify(input, (_, v) => (v instanceof Uint8Array ? `bytes:${v.length}` : v));
 }
 
-// The preview PDF, but only if it matches what is on screen and has no errors.
-async function getPublishablePdf(): Promise<Blob> {
-  if (compileError) throw new Error("Fix the LaTeX errors shown in the preview first.");
-  if (drafting) throw new Error("The graphs are still being finished. Try again in a moment.");
+// The preview PDF, but only if it matches what is on screen and has no errors. null: it's still catching up.
+async function pdfIfCurrent(): Promise<Blob | null> {
   const current = inputKey(await buildInput());
-  if (!pdfUrl || isCompiling || current !== lastGoodInputRef.current) {
-    throw new Error("The preview is still updating. Try again in a moment.");
-  }
+  if (compileError && !isCompiling && current === lastTriedRef.current) throw new Error("Fix the LaTeX errors shown in the preview first.");
+  if (!pdfUrl || isCompiling || drafting || current !== lastGoodInputRef.current) return null;
   return (await fetch(pdfUrl)).blob();
+}
+const pdfIfCurrentRef = useRef(pdfIfCurrent);
+useEffect(() => {
+  pdfIfCurrentRef.current = pdfIfCurrent;
+});
+// The same, waited for: publishing right after an edit means "with that edit in it".
+async function getPublishablePdf(): Promise<Blob> {
+  for (const until = Date.now() + 120_000; Date.now() < until; await new Promise((r) => setTimeout(r, 300))) {
+    const pdf = await pdfIfCurrentRef.current();
+    if (pdf) return pdf;
+  }
+  throw new Error("The preview hasn't finished. Try again when it has.");
 }
 
 // Where each line of the source landed in the PDF on screen: [page, points down the page], for \replay.
@@ -586,22 +667,36 @@ async function handleCompile() {
   // The running compile will start a fresh one when it finishes.
   if (compilingRef.current) {
     pendingRef.current = true;
+    // The text has changed under a compile that's far longer than the last: it may never end, and the new text may be
+    // the fix. (Never within 20 s: an old laptop on a long paper is only slow.)
+    if (performance.now() - compileStartRef.current > Math.max(20_000, (compileMs ?? 15_000) * 3)) stopCompile();
     return;
   }
   compilingRef.current = true;
+  compileStartRef.current = performance.now();
+  const slow = setTimeout(() => setSlowCompile(true), 8000);
   setIsCompiling(true);
   setCompileError("");
+  setCutOff(false);
+  latestCutOffRef.current = false;
   const started = performance.now();
 
   try {
-    // Build the 3-file project: wrapper + untouched source + generated design file.
+    // Build the project: wrapper + untouched source + the two generated files the wrapper loads (symbols, design).
     const prepared = prepareGraphs(code, graphs.list, designSettings, compileMeta());
     const input = await buildInput(prepared);
 
+    lastTriedRef.current = inputKey(input);
     const result = await compiler.compile(input);
 
     if (!result.ok) {
       if (getEngineStatus().phase === "failed") return; // the engine didn't download: the preview says so, with \retry
+      if (!lastGoodInputRef.current && (!navigator.onLine || droppedAtRef.current > compileStartRef.current)) {
+        setCutOff(true);
+        latestCutOffRef.current = true;
+        if (navigator.onLine) pendingRef.current = true; // it's back already: once more
+        return;
+      }
       firstDoneRef.current = true;
       setCompileError(`${result.error}\n${result.log}`);
       return;
@@ -616,12 +711,15 @@ async function handleCompile() {
       return result.pdfUrl;
     });
     setPages(result.pages);
+    setGoodLog(result.log);
     setCompileMs(performance.now() - started);
     syncRef.current = result.synctex ? parseSyncTex(result.synctex) : null;
     setCanSync(syncRef.current !== null);
   } catch {
     setCompileError("Could not connect to the compilation service.");
   } finally {
+    clearTimeout(slow);
+    setSlowCompile(false);
     setIsCompiling(false);
     compilingRef.current = false;
 
@@ -666,23 +764,48 @@ function finishLater() {
   }, 600);
 }
 
-// The TeX engine starts downloading the moment the editor opens (it may already have, from /create), not when
-// the first compile asks for it. Typing works the whole time; the first compile waits for the engine.
+// The TeX engine starts once the words are there to be read: on a first visit it's 40 MB and more, and beside it
+// the editor took half a minute. On a phone or a slow line it waits for the first change, or for \compile.
 const engine = useEngineStatus();
+const [asked, setAsked] = useState(false); // the engine has been started, or may be
 useEffect(() => {
-  warmEngine().catch(() => {}); // (a failure shows in the preview, with \retry)
+  if (asked) return void warmEngine().catch(() => {}); // (a failure shows in the preview, with \retry)
+  if (!editorReady || engineShouldWait()) return;
+  const soon = requestAnimationFrame(() => setAsked(true));
+  return () => cancelAnimationFrame(soon);
+}, [asked, editorReady]);
+useEffect(() => {
+  // (Monaco comes from another server: if it doesn't come at all, the paper is still set)
+  const late = setTimeout(() => !engineShouldWait() && setAsked(true), engineIsHere() ? 0 : 12_000);
+  return () => clearTimeout(late);
 }, []);
+const changed = publishOpen || (draftLoaded && opened !== null && code !== opened); // (publishing needs the pdf)
+useEffect(() => {
+  if (!changed || asked) return;
+  const soon = requestAnimationFrame(() => setAsked(true));
+  return () => cancelAnimationFrame(soon);
+}, [changed, asked]);
 const retryEngine = () => {
   warmEngine().then(
     () => latestCompileRef.current(),
     () => {},
   );
 };
+// (it had failed for want of a connection: by itself, once there is one)
+const onBackOnline = useEffectEvent(() => {
+  const now = getEngineStatus();
+  if (now.phase === "failed" && now.offline) retryEngine();
+});
+useEffect(() => {
+  const back = () => onBackOnline();
+  window.addEventListener("online", back);
+  return () => window.removeEventListener("online", back);
+}, []);
 
 // LIVE PREVIEW: when the source or any design setting changes,
 // wait until changes pause for 1 second, then compile. (The very first compile doesn't wait.)
 useEffect(() => {
-  if (!draftLoaded) return; // don't compile before the saved draft has loaded
+  if (!draftLoaded || !asked) return; // don't compile before the saved draft has loaded, or fetch the engine unasked
 
   const timer = setTimeout(
     () => {
@@ -696,6 +819,7 @@ useEffect(() => {
   return () => clearTimeout(timer);
 }, [
   draftLoaded,
+  asked,
   code,
   references,
   abstract,
@@ -720,16 +844,33 @@ useEffect(() => {
 ]);
   // \cover: the cover's block in the source, written again from the panel's settings (lib/cover/cover.ts), with
   // the packages it needs added once (graphicx for its pictures, a font's package in the fonts block).
+  const own = useMemo(() => inSource(code), [code]); // what its LaTeX says about the page itself: that wins over \design
+  const paperIn = own.paper ?? paperSize;
+  const sideways = own.landscape ? "landscape" : pageOrientation;
   const cover = useMemo(() => coverFromSource(code), [code]);
-  const coverMeta = () => ({ title, author, abstract, pageAspect: pageAspectOf(paperSize, pageOrientation) });
+  const coverMeta = () => ({ title, author, abstract, pageAspect: pageAspectOf(paperIn, sideways) });
   function writeCover(source: string, next: Cover | null) {
     let out = withCover(source, next, coverMeta());
-    if (next && (next.smallImage || next.background)) out = ensurePackage(out, GRAPHICX_PREAMBLE, HAS_GRAPHICX);
+    if (next && (isPoster(next.layout) ? next.page : next.smallImage || next.background)) out = ensurePackage(out, GRAPHICX_PREAMBLE, HAS_GRAPHICX);
     return syncFragmentFonts(out);
   }
   function setCover(next: Cover | null) {
     changeSource((current) => writeCover(current, next));
   }
+  // A poster cover's page 1: drawn here and stored with the paper's images whenever the poster changes.
+  const posterPage = usePosterPage({
+    cover,
+    title,
+    author,
+    pageAspect: pageAspectOf(paperIn, sideways),
+    documentId,
+    ready: draftLoaded,
+    onPage: (page, pageOf) =>
+      changeSource((current) => {
+        const c = coverFromSource(current);
+        return c && isPoster(c.layout) ? writeCover(current, { ...c, page, pageOf }) : current;
+      }),
+  });
   // The paper's title, author or abstract (or its page shape) changed: a cover that uses them follows.
   useEffect(() => {
     if (!draftLoaded) return;
@@ -738,7 +879,7 @@ useEffect(() => {
       return c ? writeCover(current, c) : current;
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps -- only when those change
-  }, [title, author, abstract, paperSize, pageOrientation, draftLoaded]);
+  }, [title, author, abstract, paperIn, sideways, draftLoaded]);
 
   // \download → everything: the paper's LaTeX (as <title>.tex), a main.tex that loads the design file and reads it
   // (so the folder compiles as it is: pdflatex main.tex), the design file, every image the paper uses and its
@@ -757,11 +898,12 @@ useEffect(() => {
 
 
   // What went wrong in the last compile, in plain words (null when it worked).
-  // The paper's text helps point at culprits TeX can't place (a } missing at the very end, a pasted symbol).
-  const problem = useMemo(() => (compileError ? readTexLog(compileError.split("\n")[0], compileError, code) : null), [compileError, code]);
+  // The paper's text helps point at a culprit TeX can't place (a } missing at the very end).
+  const problem = useMemo(() => (compileError ? readTexLog(compileError.split("\n")[0], compileError, code, { title, author, abstract }) : null), [compileError, code, title, author, abstract]);
   const outline = useMemo(() => outlineOf(code), [code]);
   const words = useMemo(() => countWords(code), [code]);
   const currentSection = outline.filter((o) => o.line <= cursor.line).at(-1)?.line ?? null;
+  const notes = useMemo(() => (problem ? [] : notesOn(code, goodLog)), [problem, code, goodLog]);
   const problemLine = problem && problem.file === "source.tex" && problem.line ? problem.line : null;
 
   // A red squiggle under the line the error is on (and its message on hover).
@@ -775,7 +917,9 @@ useEffect(() => {
       "latex",
       line && problem
         ? [{ startLineNumber: line, endLineNumber: line, startColumn: model.getLineFirstNonWhitespaceColumn(line) || 1, endColumn: model.getLineMaxColumn(line), message: problem.friendly, severity: monaco.MarkerSeverity.Error }]
-        : [],
+        : notes
+            .filter((n) => n.line <= model.getLineCount())
+            .map((n) => ({ startLineNumber: n.line, endLineNumber: n.line, startColumn: n.from, endColumn: n.to, message: n.text, severity: monaco.MarkerSeverity.Warning })),
     );
   }
   const markProblemRef = useRef(markProblem);
@@ -805,7 +949,7 @@ useEffect(() => {
   // is switched). The footer's button and ⌥↵ ask outright: they bring the PDF out if it's hidden.
   function showInPdf(line = cursor.line, quiet = false) {
     const map = syncRef.current;
-    const spot = map && lineToPdf(map, line);
+    const spot = map && line >= bodyLine(code) ? lineToPdf(map, line) : null; // (the preamble set nothing)
     if (!spot) return;
     if (!quiet) {
       setFocus(false); // the PDF is hidden in focus mode
@@ -955,8 +1099,26 @@ useEffect(() => {
     return () => window.removeEventListener("keydown", onKey);
   }, []);
 
-  const saving = saveStatus !== "Saved";
-  const saveLabel = saveStatus === "Saved" ? "saved" : saveStatus.startsWith("Saving") ? "saving" : "loading";
+  // Little height (a phone on its side, or with its keyboard up): everything but the text and the top bar steps aside.
+  const shell = useRef<HTMLElement>(null);
+  useEffect(() => {
+    const view = window.visualViewport;
+    const fit = () => {
+      const el = shell.current;
+      const h = view?.height ?? window.innerHeight;
+      if (!el || (view && view.scale > 1.05)) return; // (pinched in: that isn't a smaller screen)
+      el.toggleAttribute("data-short", h < 520);
+      el.style.height = h < window.innerHeight - 80 ? `${h}px` : ""; // (iPhones lay the keyboard over the page)
+    };
+    fit();
+    const target = view ?? window;
+    target.addEventListener("resize", fit);
+    return () => target.removeEventListener("resize", fit);
+  }, [notFound]);
+
+  const saving = saveState === null || saveState.is === "saving";
+  const unsaved = saveState !== null && !saving && saveState.is !== "saved";
+  const saveLabel = saveState === null ? "loading" : unsaved ? "not saved" : saveState.is;
 
   if (notFound) {
     return (
@@ -975,11 +1137,14 @@ useEffect(() => {
   }
 
   return (
-    <main className="flex h-screen flex-col overflow-hidden bg-ink text-paper">
-      <header className={`relative flex h-14 shrink-0 items-center justify-between gap-3 border-b border-rule px-4 transition-opacity duration-700 md:gap-6 md:px-5 ${candle ? "opacity-30 focus-within:opacity-100 hover:opacity-100" : ""}`}>
+    <main ref={shell} data-editor="" className="group/ed flex h-dvh flex-col overflow-hidden bg-ink text-paper">
+      {/* (the page's heading, for a screen reader: the title is shown in the header as a word, not as one) */}
+      <h1 className="sr-only">{title.trim() || "Untitled Article"}, in the editor</h1>
+      <header className={`relative flex h-14 shrink-0 group-data-[short]/ed:h-11 items-center justify-between gap-3 border-b border-rule px-4 transition-opacity duration-700 md:gap-6 md:px-5 ${candle ? "opacity-30 focus-within:opacity-100 hover:opacity-100" : ""}`}>
         <div className="flex min-w-0 items-center gap-3 md:gap-5">
-          <Link href="/" aria-label="locus home">
-            <Wordmark className="text-[28px]" />
+          <Link href="/" aria-label="locus: home" className="flex shrink-0 items-center gap-2 text-paper">
+            <LocusMark size={26} />
+            <Wordmark className="text-[20px]! max-md:hidden!" />
           </Link>
           <nav className="flex min-w-0 items-baseline gap-2 font-mono text-[13px]">
             <Link href="/library" className="hidden text-muted transition-colors hover:text-paper md:inline">
@@ -992,25 +1157,32 @@ useEffect(() => {
 
         <div className="flex shrink-0 items-center gap-2">
           <span className="mr-1 flex items-center gap-2 font-mono text-xs text-muted md:mr-2" aria-live="polite" title={saveLabel}>
-            {saving ? <Rose label={null} /> : <span className="h-1.5 w-1.5 rounded-full bg-hue-green" />}
-            <span className="hidden md:inline">{saveLabel}</span>
+            {saving ? <Rose label={null} /> : <span className={`h-1.5 w-1.5 rounded-full ${unsaved ? "bg-error" : "bg-paper"}`} />}
+            <span className={unsaved ? "text-error" : "hidden md:inline"}>{saveLabel}</span>
           </span>
           <button
-            onClick={handleCompile}
-            disabled={isCompiling}
-            title="Compile now (⌘↵)"
+            onClick={slowCompile ? stopCompile : asked ? handleCompile : () => setAsked(true)}
+            disabled={isCompiling && !slowCompile}
+            title={slowCompile ? "Stop this compile" : "Compile now (⌘↵)"}
             className="flex items-center gap-2 border border-accent bg-accent px-3 py-1.5 font-mono text-[13px] text-ink transition-colors hover:bg-transparent hover:text-accent disabled:opacity-70"
           >
-            {isCompiling ? <><Rose label={null} /> {"\\compiling"}</> : "\\compile"}
-            <kbd className="hidden font-mono text-[11px] opacity-60 md:inline">⌘↵</kbd>
+            {isCompiling ? <><Rose label={null} /> {slowCompile ? "\\stop" : "\\compiling"}</> : "\\compile"}
+            <kbd className="hidden font-mono text-[12px] opacity-60 md:inline">⌘↵</kbd>
           </button>
           <div className="hidden items-center gap-2 md:flex">
             {/* what the editor can do, at a glance */}
-            <details className="relative">
+            <details
+              className="relative"
+              onKeyDown={(e) => {
+                if (e.key !== "Escape") return;
+                e.currentTarget.open = false;
+                e.currentTarget.querySelector("summary")?.focus();
+              }}
+            >
               <summary title="What the editor can do" className={`${HEAD_BTN} cursor-pointer list-none [&::-webkit-details-marker]:hidden`}>
                 \keys
               </summary>
-              <div className="absolute right-0 top-full z-40 mt-1 w-[360px] border border-rule bg-ink p-4 shadow-[0_12px_40px_rgba(0,0,0,0.4)]">
+              <div className="absolute right-0 top-full z-40 mt-1 w-[360px] border border-rule-strong bg-ink p-4">
                 <p className="font-mono text-[12px] text-muted">% the editor, at a glance</p>
                 <dl className="mt-3 grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-2">
                   {EDITOR_KEYS.map(([key, what]) => (
@@ -1035,7 +1207,7 @@ useEffect(() => {
             <summary aria-label="More" title="More" className="flex h-8 w-8 cursor-pointer list-none items-center justify-center border border-rule font-mono text-[15px] text-soft transition-colors hover:border-accent hover:text-accent [&::-webkit-details-marker]:hidden">
               ⋯
             </summary>
-            <div className="absolute right-0 top-full z-40 mt-1 flex w-52 flex-col border border-rule bg-ink p-1.5 shadow-[0_12px_40px_rgba(0,0,0,0.4)]">
+            <div className="absolute right-0 top-full z-40 mt-1 flex w-52 flex-col border border-rule-strong bg-ink p-1.5">
               <button
                 onClick={(e) => {
                   e.currentTarget.closest("details")?.removeAttribute("open");
@@ -1061,8 +1233,18 @@ useEffect(() => {
         {isCompiling && <span aria-hidden="true" className="locus-progress absolute inset-x-0 -bottom-px h-px" />}
       </header>
 
+      {saveState && (
+        <UnsavedBar
+          state={saveState}
+          onTheirs={() => {
+            saverRef.current?.drop();
+            setReads((n) => n + 1);
+          }}
+          onMine={() => void saverRef.current?.keepMine()}
+        />
+      )}
       {draftLoaded && (
-        <LiveBar documentId={documentId} getDocument={getPublishDocument} getPdf={getPublishablePdf} getSync={getPublishableSync} stamp={publishOpen} />
+        <LiveBar documentId={documentId} getDocument={getPublishDocument} getPdf={getPublishablePdf} getSync={getPublishableSync} publishOpen={publishOpen} />
       )}
 
       {publishOpen && (
@@ -1070,6 +1252,7 @@ useEffect(() => {
           getDocument={getPublishDocument}
           getPdf={getPublishablePdf}
           getSync={getPublishableSync}
+          broken={!!problem && !isCompiling}
           onClose={() => setPublishOpen(false)}
         />
       )}
@@ -1099,7 +1282,7 @@ useEffect(() => {
       </div>
 
       <div className="flex min-h-0 flex-1">
-        <aside className={`${pane === "project" && !focus ? "flex w-full" : "hidden"} shrink-0 flex-col overflow-y-auto border-r border-rule ${focus || !projectOpen ? "md:hidden" : "md:flex md:w-[272px]"}`}>
+        <aside className={`${pane === "project" && !focus ? "flex w-full" : "hidden"} shrink-0 flex-col overflow-y-auto border-r border-rule group-data-[short]/ed:md:w-[200px] ${focus || !projectOpen ? "md:hidden" : "md:flex md:w-[272px]"}`}>
           {/* The file, and its outline: click a heading to go to it. */}
           <div className="border-b border-rule px-5 py-5">
             <p className="font-mono text-[12px] text-muted">% project</p>
@@ -1140,21 +1323,21 @@ useEffect(() => {
           <div className="flex flex-col gap-5 px-5 py-5">
             <p className="font-mono text-[12px] leading-5 text-muted">% fills \maketitle</p>
             <Meta label={<span className={CMD}>\title</span>}>
-              <input value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Untitled Article" className={META_INPUT} />
+              <input disabled={!draftLoaded} value={draftLoaded ? title : ""} onChange={(e) => setTitle(e.target.value)} placeholder="Untitled Article" className={META_INPUT} />
             </Meta>
             <Meta label={<span className={CMD}>\author</span>}>
-              <input value={author} onChange={(e) => setAuthor(e.target.value)} placeholder="Your Name" className={META_INPUT} />
+              <input disabled={!draftLoaded} value={draftLoaded ? author : ""} onChange={(e) => setAuthor(e.target.value)} placeholder="Your Name" className={META_INPUT} />
             </Meta>
             <Meta
               label={<><span className="text-hue-green">\begin</span><span className="text-muted">{"{"}</span><span className="text-hue-violet">abstract</span><span className="text-muted">{"}"}</span></>}
               after={<><span className="text-hue-green">\end</span><span className="text-muted">{"{"}</span><span className="text-hue-violet">abstract</span><span className="text-muted">{"}"}</span></>}
             >
-              <textarea value={abstract} onChange={(e) => setAbstract(e.target.value)} placeholder="Summarize your article..." rows={5} className={`${META_INPUT} resize-y text-[14px] leading-6`} />
+              <textarea disabled={!draftLoaded} value={draftLoaded ? abstract : ""} onChange={(e) => setAbstract(e.target.value)} placeholder="Summarize your article..." rows={5} className={`${META_INPUT} resize-y text-[14px] leading-6`} />
             </Meta>
             <Meta label={<><span className={CMD}>\field</span><span className="text-muted"> % where it shows up on discover</span></>}>
               <span className="relative block">
                 <span aria-hidden="true" className="pointer-events-none absolute left-3 top-1/2 h-2 w-2 -translate-y-1/2 rounded-full" style={{ background: field ? fieldColor(field) : "transparent", border: field ? "none" : "1px solid var(--color-faint)" }} />
-                <select value={field} onChange={(e) => setField(e.target.value)} className="w-full appearance-none border border-rule bg-ink py-2 pl-8 pr-8 font-mono text-[13px] text-paper outline-none transition-colors focus:border-accent">
+                <select disabled={!draftLoaded} value={field} onChange={(e) => setField(e.target.value)} className="w-full appearance-none border border-rule bg-ink py-2 pl-8 pr-8 font-mono text-[13px] text-paper outline-none transition-colors focus:border-accent">
                   <option value="">choose a field</option>
                   <option value="Mathematics">mathematics</option>
                   <option value="Physics">physics</option>
@@ -1165,7 +1348,7 @@ useEffect(() => {
                   <option value="Philosophy">philosophy</option>
                   <option value="Other">other</option>
                 </select>
-                <span aria-hidden="true" className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 font-mono text-[11px] text-faint">▾</span>
+                <span aria-hidden="true" className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 font-mono text-[12px] text-faint">▾</span>
               </span>
             </Meta>
           </div>
@@ -1194,6 +1377,9 @@ useEffect(() => {
                 return (
                   <button
                     key={key}
+                    type="button"
+                    aria-pressed={on}
+                    title={TAB_SAYS[key]}
                     onClick={() => setActiveEditorTab(key)}
                     className={`h-full shrink-0 border-b-2 px-3 font-mono text-[13px] transition-colors ${on ? "border-accent text-paper" : "border-transparent text-muted hover:text-soft"}`}
                   >
@@ -1202,7 +1388,7 @@ useEffect(() => {
                 );
               })}
               {/* more tabs (chemistry, physics) are turned on in settings */}
-              <Link href="/settings#editor" title="More tabs (chemistry, physics) in settings" className="mb-2.5 ml-1 flex h-6 w-6 items-center justify-center border border-transparent font-mono text-[14px] text-muted transition-colors hover:border-rule hover:text-accent">
+              <Link href="/settings#editor" title="More tabs (chemistry, physics) in settings" className="mb-2.5 ml-1 flex h-6 w-6 shrink-0 items-center justify-center border border-transparent font-mono text-[14px] text-muted transition-colors hover:border-rule hover:text-accent">
                 +
               </Link>
             </div>
@@ -1259,7 +1445,7 @@ useEffect(() => {
       />
     </ChemistryPanel>
   ) : editorTab === "cover" ? (
-    <CoverPanel cover={cover} defaults={{ title, author, abstract }} documentId={documentId} fieldColor={fieldHex(field || "Mathematics", theme === "white")} onChange={setCover} />
+    <CoverPanel cover={cover} defaults={{ title, author, abstract }} documentId={documentId} fieldColor={fieldHex(field || "Mathematics", theme === "white")} pageAspect={pageAspectOf(paperIn, sideways)} page={posterPage} onChange={setCover} />
   ) : editorTab === "graphs" ? (
     <GraphsPanel
       graphs={graphs}
@@ -1272,7 +1458,14 @@ useEffect(() => {
     />
   ) : editorTab !== "design" ? (
     <div className="flex h-full flex-col">
+    {/* the first time only: where to type, and what \publish does */}
+    <OneTimeHint id="editor" className="border-x-0! border-t-0! group-data-[short]/ed:hidden">
+      % write between \begin{"{document}"} and \end{"{document}"}, and the page follows. \publish puts it on locus.
+    </OneTimeHint>
     <EditorToolbar
+      own={own}
+      onList={() => makeList(editorRef.current)}
+      onFormula={() => makeFormula(editorRef.current)}
       fontFamily={fontFamily} setFontFamily={setFontFamily}
       fontSize={fontSize} setFontSize={setFontSize}
       textColor={textColor} setTextColor={setTextColor}
@@ -1289,7 +1482,7 @@ useEffect(() => {
       onOpenGraphs={() => setActiveEditorTab("graphs")}
       onAllSettings={() => setActiveEditorTab("design")}
     />
-    <div className="min-h-0 flex-1">
+    <div className={`min-h-0 flex-1 ${editorShown ? "" : "[&_.monaco-editor]:invisible"}`}>
     <Editor
       height="100%"
       language="latex"
@@ -1303,8 +1496,23 @@ useEffect(() => {
       // document mid-typing, which threw the cursor to the end; see changeSource for edits from outside.)
       defaultValue={code}
       onChange={(value) => setCode(value ?? "")}
+      loading={<SourceWhileLoading text={draftLoaded ? code : ""} size={editorLook.size} />}
       onMount={(editor, monaco) => {
         editorRef.current = editor;
+        setEditorReady(true);
+        setEditorShown(false);
+        const started = performance.now();
+        const settled = () => {
+          const box = editor.getDomNode();
+          const text = box?.querySelector(".monaco-scrollable-element");
+          if (!box || !text || box.offsetHeight < 10) return false;
+          return Math.abs(text.getBoundingClientRect().top - box.getBoundingClientRect().top) < 2;
+        };
+        const check = () => {
+          if (settled() || performance.now() - started > 1500) requestAnimationFrame(() => setEditorShown(true)); // (whatever happens, not later than that)
+          else requestAnimationFrame(check);
+        };
+        requestAnimationFrame(check);
         if (loadedSourceRef.current !== null) {
           if (editor.getValue() !== loadedSourceRef.current) editor.getModel()?.setValue(loadedSourceRef.current);
           loadedSourceRef.current = null;
@@ -1361,8 +1569,17 @@ useEffect(() => {
         // Measure the typewriter font again once it has loaded, so the cursor lines up with the letters.
         document.fonts?.ready.then(() => monaco.editor.remeasureFonts());
         markProblemRef.current();
+        // Tab indents, so there's another way out: Escape, then Tab (or shift Tab). \keys and the box's name say so.
+        let leaving = false;
+        editor.onKeyDown((e) => {
+          const key = e.browserEvent.key;
+          if (key === "Tab" && leaving) e.stopPropagation(); // the browser's own Tab then goes on to the next thing
+          else if (key !== "Shift") leaving = key === "Escape";
+        });
+        editor.onDidFocusEditorText(() => (leaving = false));
       }}
       options={{
+        ariaLabel: "The paper's LaTeX. Press Escape, then Tab, to leave",
         minimap: { enabled: false },
         // text size and wrapping: \settings → \writing (until you've saved settings, the editor's own 14.5px)
         fontSize: editorLook.size,
@@ -1374,6 +1591,7 @@ useEffect(() => {
         wordWrap: editorLook.wrap ? "on" : "off",
         automaticLayout: true,
         scrollBeyondLastLine: false,
+        wordBasedSuggestions: "off", // (only LaTeX is suggested: guessing at ordinary words took the Enter that ends a line)
         padding: { top: 20, bottom: 20 },
         tabSize: 2,
         fontFamily: monoFont,
@@ -1390,11 +1608,11 @@ useEffect(() => {
     </div>
     </div>
   ) : (
-    <DesignPanel design={designSettings} onChange={setDesign} onBack={() => setActiveEditorTab("latex")} />
+    <DesignPanel own={own} design={designSettings} onChange={setDesign} onBack={() => setActiveEditorTab("latex")} />
   )}
 </div>
 
-          <footer className="flex h-8 shrink-0 items-center justify-between gap-4 overflow-hidden whitespace-nowrap border-t border-rule px-4 font-mono text-[12px] text-muted">
+          <footer className="flex h-8 shrink-0 group-data-[short]/ed:hidden items-center justify-between gap-4 overflow-hidden whitespace-nowrap border-t border-rule px-4 font-mono text-[12px] text-muted">
             <span className="truncate">
               ln {cursor.line}, col {cursor.col}
               <span className="hidden sm:inline">, {words.toLocaleString()} words</span>
@@ -1411,7 +1629,7 @@ useEffect(() => {
                 </button>
               ) : (
                 <span className="flex items-center gap-1.5">
-                  <span className={`h-1.5 w-1.5 shrink-0 rounded-full ${pdfUrl ? "bg-hue-green" : engine.phase === "failed" ? "bg-error" : "bg-rule-strong"}`} />
+                  <span className={`h-1.5 w-1.5 shrink-0 rounded-full ${pdfUrl ? "bg-paper" : engine.phase === "failed" ? "bg-error" : "bg-rule-strong"}`} />
                   {pdfUrl ? "compiles" : engineWords(engine, isCompiling) ? <EngineLine compiling={isCompiling} onRetry={retryEngine} /> : "not compiled yet"}
                 </span>
               )}
@@ -1428,6 +1646,18 @@ useEffect(() => {
             aria-orientation="vertical"
             aria-label="Resize the PDF"
             title="Drag to resize. Double-click to reset."
+            tabIndex={0}
+            aria-valuenow={Math.round(pdfWidth)}
+            aria-valuemin={22}
+            aria-valuemax={70}
+            onKeyDown={(e) => {
+              const by = { ArrowLeft: 3, ArrowRight: -3 }[e.key];
+              if (!by) return;
+              e.preventDefault();
+              const width = Math.min(70, Math.max(22, pdfWidth + by));
+              setPdfWidth(width);
+              rememberLayout(width, projectOpen);
+            }}
             className="relative z-10 -mx-[3px] hidden w-[7px] shrink-0 cursor-col-resize touch-none transition-colors hover:bg-accent/40 active:bg-accent/70 lg:block"
             onPointerDown={(e) => e.currentTarget.setPointerCapture(e.pointerId)}
             onPointerMove={(e) => {
@@ -1462,8 +1692,15 @@ useEffect(() => {
               ) : (
                 "not compiled yet"
               )}
+              <Meaning of="compile" className="max-lg:hidden" />
             </span>
           </div>
+
+          {cutOff && (
+            <p role="status" className="shrink-0 border-b border-rule bg-panel px-4 py-3 font-mono text-[12.5px] leading-5 text-soft">
+              % you&apos;re offline, and part of LaTeX hasn&apos;t arrived. it compiles when you&apos;re back.
+            </p>
+          )}
 
           {/* The latest compile failed: what went wrong, in plain words, and where. */}
           {problem && (
@@ -1485,11 +1722,30 @@ useEffect(() => {
                   <span className="ml-auto shrink-0 text-muted">go to line</span>
                 </button>
               )}
-              <details className="mt-2 font-mono text-[11.5px] text-muted">
+              <details className="mt-2 font-mono text-[12px] text-muted">
                 <summary className="cursor-pointer select-none hover:text-soft">full log</summary>
                 <pre className="mt-2 max-h-56 overflow-auto whitespace-pre-wrap text-muted">{compileError}</pre>
               </details>
             </div>
+          )}
+
+          {/* It compiled, but something in it probably isn't what was meant (lib/compiler/notes.ts). */}
+          {notes.length > 0 && (
+            <ul aria-label="Worth a look" className="max-h-24 shrink-0 overflow-y-auto border-b border-rule bg-panel px-4 py-2 font-mono text-[12.5px]">
+              {notes.map((n) => (
+                <li key={`${n.line}:${n.from}`} className="flex items-baseline gap-3">
+                  <button type="button" onClick={() => jumpTo(n.line)} className="flex min-w-0 flex-1 items-baseline gap-3 py-0.5 text-left text-soft transition-colors hover:text-paper">
+                    <span className="shrink-0 text-paper">l.{n.line}</span>
+                    <span>{n.text}</span>
+                  </button>
+                  {n.fix === "list" && editorTab === "latex" && (
+                    <button type="button" onClick={() => makeList(editorRef.current, n.line)} className="locus-link shrink-0 text-paper">
+                      make it a list
+                    </button>
+                  )}
+                </li>
+              ))}
+            </ul>
           )}
 
           {/* The PDF, on a dark desk. */}
@@ -1502,7 +1758,18 @@ useEffect(() => {
                   {engine.phase !== "failed" && (isCompiling || !draftLoaded) ? <Rose size="page" pad={false} label={null} className="text-accent" /> : <LocusMark size={34} className="text-accent opacity-60" />}
                   <p className="font-mono text-[13px] text-soft">{engine.phase !== "failed" && (isCompiling || !draftLoaded) ? "\\compiling" : "\\pdf"}</p>
                   <p className="font-mono text-[12px] leading-5 text-muted">
-                    {engineWords(engine, isCompiling) ? <EngineLine compiling={isCompiling} onRetry={retryEngine} rose={false} /> : "your pdf shows up here as you write."}
+                    {engineWords(engine, isCompiling) ? (
+                      <EngineLine compiling={isCompiling} onRetry={retryEngine} rose={false} />
+                    ) : draftLoaded && !asked && engineShouldWait() ? (
+                      <>
+                        TeX is 60 MB, once per device. it comes when you change something, or{" "}
+                        <button type="button" onClick={() => setAsked(true)} className="locus-link min-h-6 text-soft">
+                          now
+                        </button>
+                      </>
+                    ) : (
+                      "your pdf shows up here as you write."
+                    )}
                   </p>
                 </div>
               </div>
@@ -1514,7 +1781,7 @@ useEffect(() => {
               {pdfUrl ? `page ${Math.min(page, pages ?? page)} / ${pages ?? 1}` : "page –"}
             </span>
             <span className="truncate">
-              {paperSize === "a4paper" ? "a4" : "letter"}, {fontFamily.toLowerCase()}, {fontSize}
+              {paperIn.replace(/paper$/, "")}, {fontFamily.toLowerCase()}, {own.size ?? fontSize}
             </span>
           </div>
         </aside>

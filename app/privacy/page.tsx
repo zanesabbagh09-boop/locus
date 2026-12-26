@@ -1,11 +1,11 @@
 import LegalPage, { A, type LegalSection } from "@/components/LegalPage";
 import { CONTACT_EMAIL } from "@/lib/site";
 
-export const metadata = { title: "Privacy", description: "What locus keeps about you, why, who else handles it, and how to take it back." };
+export const metadata = { title: "privacy", description: "What locus keeps about you, why, who else handles it, and how to take it back." };
 
 // Keep this page in step with the code. Every line here should be true of what the site does today: when a
 // feature starts keeping something new, or sends it somewhere new, change this page in the same commit.
-const UPDATED = "December 12, 2026";
+const UPDATED = "December 26, 2026";
 const mail = <A href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</A>;
 
 const SECTIONS: LegalSection[] = [
@@ -54,7 +54,7 @@ const SECTIONS: LegalSection[] = [
         "\\published",
         <>
           Publishing makes a paper public: its LaTeX source, its PDF and earlier versions, its title, abstract, field, cover and images, and the name you publish under. Anyone can read and download them, other sites can embed them,
-          and search engines index them. The same goes for ideas, comments, margin notes, reading lists, seminars, journals, referee reports and estimates on open problems.
+          and search engines index them. The same goes for ideas, comments, margin notes, seminars, journals, referee reports and estimates on open problems.
         </>,
       ],
       [
@@ -73,7 +73,7 @@ const SECTIONS: LegalSection[] = [
       ],
       [
         "\\writing",
-        <>While you&apos;re signed in and writing, we note how many minutes you wrote and about how many words. This draws the rings on your profile, which are public. The words themselves aren&apos;t kept.</>,
+        <>While you&apos;re signed in and writing, we note how many minutes you wrote and about how many words. These are public, and count toward the honors on your profile. The words themselves aren&apos;t kept.</>,
       ],
       [
         "\\live",
@@ -119,7 +119,7 @@ const SECTIONS: LegalSection[] = [
       [
         "\\browser",
         <>
-          This browser keeps your theme, your field colors, the editor&apos;s layout, which posts you&apos;ve already seen on the map, and that you said you&apos;re 13 or older. That stays on your device. The only cookies keep you signed in, plus one that, for ten minutes while you sign in, remembers which page to bring you back to.
+          This browser keeps your theme, your field colors, the fields you picked, the editor&apos;s layout, which papers you&apos;ve opened, what you kept to read later while signed out, and that you said you&apos;re 13 or older. That stays on your device. The only cookies keep you signed in, plus one that, for ten minutes while you sign in, remembers which page to bring you back to.
         </>,
       ],
     ],
@@ -186,6 +186,17 @@ const SECTIONS: LegalSection[] = [
   },
 ];
 
+const SHORT = [
+  <>we keep what the site needs: your email, your work and your settings. no ads, no trackers, nothing sold.</>,
+  <>your drafts are private. signed out, they never leave your browser.</>,
+  <>what you publish is public: the paper and its LaTeX, your ideas and comments, and the name on them.</>,
+  <>a few services help run locus (hosting, email, error reports). each sees only what its part needs.</>,
+  <>
+    you can delete a paper, an idea or a draft any time, <A href="/settings#data">download everything</A>, or <A href="/settings#danger">delete your account</A>.
+  </>,
+  <>to ask what we hold about you, or anything else: {mail}.</>,
+];
+
 export default function PrivacyPage() {
-  return <LegalPage title="privacy." lede={<p>What locus keeps about you, why, who else handles it, and how to take it back. In plain words.</p>} updated={UPDATED} sections={SECTIONS} />;
+  return <LegalPage title="privacy." short={SHORT} updated={UPDATED} sections={SECTIONS} />;
 }

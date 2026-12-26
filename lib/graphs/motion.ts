@@ -8,8 +8,6 @@ import { is3D, prepare3D } from "./three";
 // sin(x + a) cos(y) rolls. The PDF can't move, so it's drawn at the end of the sweep (a = "to").
 // A graph that doesn't move but uses a draws it as 1.
 export type Motion = { from: number; to: number; seconds: number };
-export const MOTION_LIMITS = { seconds: [1, 30] as const };
-export const DEFAULT_MOTION: Motion = { from: 0, to: 6.28, seconds: 6 };
 
 // a, when nothing is moving (and in the PDF).
 export const restParam = (g: GraphSpec) => (g.motion ? g.motion.to : 1);

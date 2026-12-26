@@ -1,3 +1,4 @@
+import { fullDate } from "@/lib/date";
 import { ImageResponse } from "next/og";
 import { getPaper } from "@/lib/publications/server";
 import { OG_SIZE, PaperImage, SiteImage, ogFonts } from "@/lib/og/card";
@@ -14,7 +15,7 @@ export default async function Image({ params }: { params: Promise<{ slug: string
   const p = await getPaper(slug).catch(() => null);
   const fonts = await ogFonts();
   if (!p) return new ImageResponse(<SiteImage />, { ...size, fonts }); // no such paper (or no database): the site's card
-  const date = new Date(p.publishedAt).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" }).toLowerCase();
+  const date = fullDate(p.publishedAt);
   return new ImageResponse(
     <PaperImage
       title={texToPlain(p.title)}

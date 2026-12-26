@@ -1,20 +1,30 @@
 "use client";
 
-import { useEffect, useState, type CSSProperties } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import SiteHeader from "@/components/SiteHeader";
 import LoadError from "@/components/LoadError";
 import Waiting from "@/components/Waiting";
 import CrestMark from "@/components/Crest";
-import { ERROR, HINT, PRIMARY, SMALL } from "@/components/panelUi";
+import { ERROR, PRIMARY, SMALL } from "@/components/panelUi";
+import DotPath from "@/components/dots/DotPath";
+import { useDemo } from "@/lib/dots/useDemo";
+import type { SampleJournals } from "@/lib/dots/demo";
 import { createClient } from "@/lib/supabase/client";
-import { FIELDS, fieldColor } from "@/lib/fields";
+import { FIELDS, fieldColor, fieldMark } from "@/lib/fields";
 import { acceptedCounts, foundJournal, listJournals, journalSlug, JOURNAL_LIMITS, type Journal } from "@/lib/social/journals";
 import Rose from "@/components/Rose";
+import { whatWentWrong } from "@/lib/wrong";
 
 // \journals: every journal founded here. A journal is a name, an editor and a run of numbered issues;
 // anyone can found one (three at most), and its editor decides what goes in.
+// Each is drawn as its run: a dot an issue in the journal's field color, and a ring for the one being put together.
+//
+// Scale: the page shows PAGE journals at a time. ?demo=N (development) is N made-up journals: the count, and a page.
+
+const PAGE = 12; // journals shown, and how many more a press adds
+const RUN = 14; // issues of a run drawn (the rest is "+n")
 
 function Found({ onFounded }: { onFounded: (j: Journal) => void }) {
   const [open, setOpen] = useState(false);
@@ -29,33 +39,34 @@ function Found({ onFounded }: { onFounded: (j: Journal) => void }) {
     try {
       onFounded(await foundJournal(name, about, field));
     } catch (e) {
-      setError(e instanceof Error ? e.message : "The journal couldn't be founded.");
+      setError(whatWentWrong(e, "The journal couldn't be founded."));
       setBusy(false);
     }
   };
   if (!open) {
     return (
-      <button type="button" onClick={() => setOpen(true)} className="group mt-8 flex w-full items-center gap-4 border border-dashed border-rule-strong px-5 py-4 text-left transition-colors hover:border-accent">
-        <span className="text-[26px] leading-none text-accent transition-transform group-hover:rotate-90">+</span>
-        <span>
-          <span className="block text-[19px] text-paper">Found a journal</span>
-          <span className={HINT}>% you&apos;ll be its editor</span>
-        </span>
-      </button>
+      <p className="locus-meta mt-[72px] flex flex-wrap items-center gap-x-5 gap-y-2 border-t border-rule pt-6 text-muted">
+        % you&apos;d be its editor.
+        <button type="button" onClick={() => setOpen(true)} className="locus-link text-paper">
+          found a journal
+        </button>
+      </p>
     );
   }
   return (
-    <div className="locus-box locus-still mt-8 px-5 py-5 sm:px-7">
-      <p className="font-mono text-[13px] text-muted">{"\\newjournal"}</p>
+    <div className="mt-[72px] max-w-2xl border-t border-rule pt-8">
+      <p className="locus-eyebrow">
+        <span className="normal-case tracking-normal">{"\\newjournal"}</span>
+      </p>
       <input
         value={name}
         onChange={(e) => setName(e.target.value.slice(0, JOURNAL_LIMITS.name))}
         autoFocus
         placeholder="The Journal of …"
         aria-label="The journal's name"
-        className="mt-3 w-full border-0 border-b border-rule bg-transparent pb-2 text-[30px] leading-tight text-paper outline-none transition-colors placeholder:text-muted focus:border-accent"
+        className="mt-4 w-full border-0 border-b border-rule bg-transparent pb-2 text-[30px] font-bold leading-tight tracking-[-0.03em] text-paper outline-none transition-colors placeholder:text-muted focus:border-paper"
       />
-      {name.trim().length >= 3 && <p className={`mt-1.5 ${HINT}`}>% it will live at /j/{journalSlug(name)}</p>}
+      {name.trim().length >= 3 && <p className="locus-meta mt-1.5 text-muted">% it will live at /j/{journalSlug(name)}</p>}
       <textarea
         value={about}
         onChange={(e) => setAbout(e.target.value.slice(0, JOURNAL_LIMITS.about))}
@@ -65,7 +76,7 @@ function Found({ onFounded }: { onFounded: (j: Journal) => void }) {
         className="mt-4 w-full resize-y border border-rule bg-transparent px-3.5 py-3 text-[17px] leading-7 text-paper outline-none transition-colors placeholder:text-muted focus:border-accent"
       />
       <div className="mt-4 flex flex-wrap items-center gap-3">
-        <label className="flex items-center gap-2 font-mono text-[12.5px] text-muted">
+        <label className="locus-meta flex items-center gap-2 text-muted">
           field
           <select value={field} onChange={(e) => setField(e.target.value)} className="border border-rule bg-ink px-2.5 py-1.5 font-mono text-[12.5px] text-paper outline-none focus:border-accent">
             {FIELDS.map((f) => (
@@ -118,51 +129,97 @@ export default function JournalsPage() {
     };
   }, [attempt]);
   const mine = (journals ?? []).filter((j) => j.editorId === me).length;
+  const [shown, setShown] = useState(PAGE);
+  const asked = useDemo(); // ?demo=N: N made-up journals (null: the real ones)
+  const [made, setMade] = useState<SampleJournals | null>(null);
+  useEffect(() => {
+    // (the NODE_ENV test is written out here so a production build drops the made-up data altogether)
+    if (process.env.NODE_ENV !== "production" && asked !== null) import("@/lib/dots/demo").then((m) => setMade(m.sampleJournals(asked, Date.now(), PAGE))).catch(() => {});
+  }, [asked]);
+  const sample = made !== null;
+  const all: Journal[] | null = made ? made.journals : (journals ?? null);
+  const taken = made ? made.counts : counts;
+  const count = made ? made.count : (journals?.length ?? 0);
 
   return (
-    <main className="flex-1 bg-ink text-paper">
+    <>
       <SiteHeader active="journals" />
-      <section className="mx-auto max-w-[1080px] px-6 pb-24 pt-12 lg:px-12 lg:pt-16">
-        <h1 className="text-6xl leading-none md:text-8xl">Journals.</h1>
-        <p className="mt-6 max-w-xl text-[19px] leading-8 text-soft">Anyone can found one. Its editor decides what goes in.</p>
-
-        {journals && me && mine < JOURNAL_LIMITS.perEditor && <Found onFounded={(j) => router.push(`/j/${j.slug}`)} />}
-        {journals && me && mine >= JOURNAL_LIMITS.perEditor && <p className={`mt-8 ${HINT}`}>% you edit {mine}: the most one editor can run</p>}
-        {journals && !me && (
-          <p className={`mt-8 ${HINT}`}>
-            %{" "}
-            <Link href="/sign-in" className="text-accent underline-offset-4 hover:underline">
-              sign in
-            </Link>{" "}
-            to found one.
+      <main className="flex-1 bg-ink text-paper">
+        <section className="locus-wrap pb-[72px] pt-8 lg:pb-[136px] lg:pt-12">
+          <h1 className="locus-head mt-4">journals.</h1>
+          <p className="locus-meta mt-4 text-muted">
+            {all && `% ${count.toLocaleString()} ${count === 1 ? "journal" : "journals"}`}
+            {sample && " (sample)"}
           </p>
-        )}
+          <p className="locus-copy mt-4">anyone can found one. its editor decides what goes in.</p>
 
-        {journals === undefined && !failed && <Waiting className="mt-12">% fetching the journals…</Waiting>}
-        {failed && <LoadError what="the journals" onRetry={retry} className="mt-12" />}
-        {journals !== undefined && !failed && (journals ?? []).length === 0 && (
-          <div className="mt-12">
-            <p className="text-[19px] text-soft">No journals yet.</p>
-          </div>
-        )}
+          {journals === undefined && !failed && !sample && <Waiting className="mt-12">% fetching the journals…</Waiting>}
+          {failed && !sample && <LoadError what="the journals" onRetry={retry} className="mt-12" />}
+          {all && all.length === 0 && !failed && <p className="locus-meta mt-[72px] border-t border-rule pt-6 text-muted">% no journals yet.</p>}
+          {journals === null && !failed && !sample && <p className="locus-meta mt-[72px] border-t border-rule pt-6 text-muted">% not open yet.</p>}
 
-        <ul className="mt-10 grid gap-5 md:grid-cols-2">
-          {(journals ?? []).map((j) => (
-            <li key={j.id}>
-              <Link href={`/j/${j.slug}`} className="locus-box flex h-full gap-4 px-5 py-5" style={{ "--field": fieldColor(j.field) } as CSSProperties}>
-                <CrestMark seed={j.id} size={56} />
-                <span className="min-w-0 flex-1">
-                  <span className="block text-[25px] leading-[1.15] text-paper">{j.name}</span>
-                  <span className="mt-1.5 block font-mono text-[12px] text-muted">
-                    <span style={{ color: fieldColor(j.field) }}>{j.field.toLowerCase()}</span>, edited by {j.editorName}, no. {j.currentIssue}, {counts[j.id] ?? 0} {counts[j.id] === 1 ? "paper" : "papers"}
+          {all && all.length > 0 && (
+            <>
+              <ul className="mt-[72px] border-b border-rule">
+                {all.slice(0, shown).map((j) => {
+                  const out = j.currentIssue - 1; // issues already out; the current one is still open
+                  const steps = [...Array.from({ length: Math.min(out, RUN - 1) }, (_, i) => ({ id: `${j.id}:${i}`, color: fieldMark(j.field) as string | null })), ...(out < RUN ? [{ id: `${j.id}:open`, color: null }] : [])];
+                  const inside = (
+                    <>
+                      <CrestMark seed={j.id} size={44} />
+                      <span className="min-w-0 flex-1">
+                        <span className="flex flex-wrap items-center justify-between gap-x-8 gap-y-3">
+                          <span className="locus-title min-w-0 underline-offset-[5px] group-hover:underline">{j.name}</span>
+                          <DotPath steps={steps} total={j.currentIssue} label={`no. ${j.currentIssue}: ${out} ${out === 1 ? "issue" : "issues"} out, one being put together`} />
+                        </span>
+                        <span className="locus-meta mt-3 block text-muted">
+                          <span style={{ color: fieldColor(j.field) }}>{j.field.toLowerCase()}</span>, edited by {j.editorName}, no. {j.currentIssue}, {(taken[j.id] ?? 0).toLocaleString()} {taken[j.id] === 1 ? "paper" : "papers"}
+                        </span>
+                        {j.about && <span className="mt-2 line-clamp-2 block max-w-[72ch] text-[16px] leading-[1.5] text-soft">{j.about}</span>}
+                      </span>
+                    </>
+                  );
+                  return (
+                    <li key={j.id} className="border-t border-rule">
+                      {sample ? (
+                        <div className="flex gap-4 py-6">{inside}</div>
+                      ) : (
+                        <Link href={`/j/${j.slug}`} className="group flex gap-4 py-6">
+                          {inside}
+                        </Link>
+                      )}
+                    </li>
+                  );
+                })}
+              </ul>
+              {Math.min(shown, all.length) < count && (
+                <p className="locus-meta mt-1 flex min-h-10 flex-wrap items-center gap-x-6 text-muted">
+                  {shown < all.length && (
+                    <button type="button" onClick={() => setShown(shown + PAGE)} className="locus-link">
+                      {Math.min(PAGE, all.length - shown)} more <span aria-hidden="true">↓</span>
+                    </button>
+                  )}
+                  <span>
+                    % {Math.min(shown, all.length).toLocaleString()} of {count.toLocaleString()}
+                    {all.length < count && shown >= all.length && ": the newest"}
                   </span>
-                  {j.about && <span className="mt-2 line-clamp-2 block text-[15.5px] leading-6 text-soft">{j.about}</span>}
-                </span>
+                </p>
+              )}
+            </>
+          )}
+
+          {journals && me && !sample && mine < JOURNAL_LIMITS.perEditor && <Found onFounded={(j) => router.push(`/j/${j.slug}`)} />}
+          {journals && me && !sample && mine >= JOURNAL_LIMITS.perEditor && <p className="locus-meta mt-12 text-muted">% you edit {mine}: the most one editor can run</p>}
+          {journals && !me && !sample && (
+            <p className="locus-meta mt-12 flex flex-wrap items-center gap-x-5 gap-y-2 text-muted">
+              % sign in to found one.
+              <Link href="/sign-in" className="locus-link text-paper">
+                sign in
               </Link>
-            </li>
-          ))}
-        </ul>
-      </section>
-    </main>
+            </p>
+          )}
+        </section>
+      </main>
+    </>
   );
 }

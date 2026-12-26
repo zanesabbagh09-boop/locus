@@ -1,11 +1,12 @@
 "use client";
 
-import { useEffect, useState, useSyncExternalStore, type FormEvent } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore, type FormEvent } from "react";
+import { useTypedEarly } from "@/lib/useTypedEarly";
 import Link from "next/link";
 import SiteHeader from "@/components/SiteHeader";
 import { BUTTON, ERROR, HINT, LABEL, PRIMARY, SMALL } from "@/components/panelUi";
 import { createClient } from "@/lib/supabase/client";
-import { carryNextThroughGoogle, nextAfterSignIn } from "@/lib/auth/next";
+import { carryNextThroughGoogle, nextAfterSignIn, welcomeFirst } from "@/lib/auth/next";
 import Rose from "@/components/Rose";
 
 // Signing in: with Google, or with a 6-digit code sent to your email (no passwords).
@@ -51,6 +52,7 @@ export default function SignInPage() {
   const [resent, setResent] = useState(false);
   const [done, setDone] = useState(false); // the code was right: on the way to the library
   const [goingBack, setGoingBack] = useState(false); // ...or back to the page the reader came from
+  const [newHere, setNewHere] = useState(false); // ...or, the first time, to the welcome
   const remembered = useSyncExternalStore(never, agreedBefore, () => false);
   const [ticked, setTicked] = useState<boolean | null>(null);
   const agreed = ticked ?? remembered;
@@ -63,6 +65,10 @@ export default function SignInPage() {
       // no storage: it's asked again next time
     }
   }
+  const tick = useRef<HTMLInputElement>(null);
+  const address = useRef<HTMLInputElement>(null);
+  useTypedEarly(tick, agreed, agree);
+  useTypedEarly(address, email, setEmail);
 
   // Count the wait down, a second at a time.
   useEffect(() => {
@@ -115,14 +121,15 @@ export default function SignInPage() {
   async function verify(token: string) {
     setEmailWorking(true);
     setEmailMessage("");
-    const { error } = await createClient().auth.verifyOtp({ email: email.trim(), token, type: "email" });
+    const { data, error } = await createClient().auth.verifyOtp({ email: email.trim(), token, type: "email" });
     if (error) {
       setEmailWorking(false);
       setCode(""); // type the code once more
       setEmailMessage(error.status === 429 ? "Too many attempts. Wait a minute, then try again." : "That code is wrong or has expired.");
       return;
     }
-    const next = nextAfterSignIn();
+    const next = welcomeFirst(nextAfterSignIn(), data.user?.created_at);
+    setNewHere(next.startsWith("/welcome"));
     setGoingBack(next !== "/library");
     setDone(true);
     // Full page load so every part of the site sees the new session.
@@ -146,7 +153,9 @@ export default function SignInPage() {
   const opened = done ? DIGITS : codeSent ? code.length : 0;
   const waiting = done || working || emailWorking; // something is on its way: the rose goes by the caption
   const caption = done
-    ? goingBack
+    ? newHere
+      ? "% you're in."
+      : goingBack
       ? "% you're in. taking you back…"
       : "% you're in. opening your library…"
     : working
@@ -160,18 +169,18 @@ export default function SignInPage() {
           : "";
 
   return (
+    <>
+    <SiteHeader />
     <main className="flex-1 bg-ink text-paper">
-      <SiteHeader />
-
-      <section className="mx-auto grid max-w-[1080px] items-center gap-x-14 gap-y-10 px-6 pb-24 pt-14 lg:grid-cols-[minmax(0,1fr)_320px] lg:px-12 lg:pt-20">
+      <section className="locus-wrap grid items-start gap-x-14 gap-y-12 pb-[72px] pt-8 lg:grid-cols-[minmax(0,1fr)_320px] lg:pb-[136px] lg:pt-12">
         <div className="min-w-0">
-          <h1 className="text-5xl leading-none md:text-7xl">sign in.</h1>
-          <p className="mt-6 max-w-xl text-[17px] leading-8 text-soft">locus is free.</p>
+          <h1 className="locus-head mt-4">sign in.</h1>
+          <p className="locus-copy mt-4">locus is free.</p>
 
-          <div className="locus-box locus-still mt-9 flex max-w-md flex-col gap-6 px-5 py-6 sm:px-6">
+          <div className="mt-10 flex max-w-md flex-col gap-6 border-t border-rule pt-8">
             <div className="flex flex-col gap-2.5">
               <label className="flex cursor-pointer items-center gap-3 text-[15px] text-paper">
-                <input type="checkbox" checked={agreed} onChange={(e) => agree(e.target.checked)} className="h-4 w-4 shrink-0 cursor-pointer accent-[var(--color-accent)]" />
+                <input ref={tick} type="checkbox" checked={agreed} onChange={(e) => agree(e.target.checked)} className="h-4 w-4 shrink-0 cursor-pointer accent-[var(--color-accent)]" />
                 I&apos;m 13 or older
               </label>
               <p className={HINT}>
@@ -191,6 +200,7 @@ export default function SignInPage() {
               <button type="button" onClick={signInWithGoogle} disabled={working || done || !agreed} className={`${PRIMARY} py-3 text-[13.5px]`}>
                 {working ? <><Rose label={null} /> opening google</> : "continue with google"}
               </button>
+              {!agreed && <p className={HINT}>% tick the box above first.</p>}
               {failed && <p className={ERROR}>sign-in didn&apos;t finish. try again, or use an email code below.</p>}
             </div>
 
@@ -204,7 +214,7 @@ export default function SignInPage() {
               <form onSubmit={sendCode} className="flex flex-col gap-3">
                 <label className="block">
                   <span className={LABEL}>email</span>
-                  <input type="email" required autoComplete="email" placeholder="you@school.edu" value={email} onChange={(e) => setEmail(e.target.value)} className={FIELD} />
+                  <input ref={address} type="email" required autoComplete="email" placeholder="you@school.edu" value={email} onChange={(e) => setEmail(e.target.value)} className={FIELD} />
                 </label>
                 <div>
                   <button type="submit" disabled={emailWorking || !agreed} className={BUTTON}>
@@ -284,25 +294,25 @@ export default function SignInPage() {
             )}
           </div>
 
-          <p className={`mt-5 max-w-md ${HINT}`}>
-            % or write without an account:{" "}
-            <Link href="/create" className="text-accent underline-offset-4 hover:underline">
-              \create
+          <p className="locus-meta mt-10 flex max-w-md flex-wrap items-center gap-x-5 gap-y-2 border-t border-rule pt-6 text-muted">
+            % or write without an account.
+            <Link href="/create" className="locus-link text-paper">
+              {"\\create"}
             </Link>
           </p>
         </div>
 
-        <aside className="flex flex-col items-center lg:items-stretch">
+        <aside className="flex flex-col items-start lg:items-stretch lg:pt-[52px]">
           <p aria-live="polite" className={`hidden lg:block ${HINT}`}>
             {waiting && <Rose label={null} className="mr-2" />}
             {caption}
           </p>
           <div className="w-full max-w-md border-t border-rule pt-5 lg:mt-8">
-            <p className="font-mono text-[12.5px] text-muted">% with an account</p>
-            <ul className="mt-2.5 flex flex-col gap-1.5 text-[15.5px] leading-7 text-soft">
+            <p className="locus-eyebrow">with an account</p>
+            <ul className="mt-3 flex flex-col gap-1.5 text-[16px] leading-[1.5] text-soft">
               {WITH_ACCOUNT.map((line) => (
                 <li key={line} className="flex gap-3">
-                  <span aria-hidden="true" className="text-accent">
+                  <span aria-hidden="true" className="text-paper">
                     ✓
                   </span>
                   {line}
@@ -312,7 +322,7 @@ export default function SignInPage() {
           </div>
         </aside>
       </section>
-
     </main>
+    </>
   );
 }

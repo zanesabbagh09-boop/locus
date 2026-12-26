@@ -4,33 +4,41 @@ import localFont from "next/font/local";
 import { Fira_Sans, IBM_Plex_Mono } from "next/font/google";
 import "./globals.css";
 import { SITE_DESCRIPTION, SITE_NAME, SITE_URL } from "@/lib/site";
+import Shortcuts from "@/components/Shortcuts";
+import FocusKeeper from "@/components/FocusKeeper";
 import CommandLine from "@/components/CommandLine";
 import RememberPage from "@/components/RememberPage";
 import PageTrail from "@/components/PageTrail";
 import FieldColorsSync from "@/components/FieldColorsSync";
 import PageFooter from "@/components/PageFooter";
 import SiteFooter from "@/components/SiteFooter";
+import Toast from "@/components/Toast";
 
-// The site's own voice: Fira Sans for everything you read and press, IBM Plex Mono for \commands, % hints and counts.
+// The interface face is Fira Sans, as on the live site: headlines, titles and running text (--font-ui in
+// globals.css). The weights the site sets: 400 (text), 500 (a few labels), 600 and 700 (titles, headlines), each
+// with its italic. IBM Plex Mono is for \commands, eyebrows, meta lines, numbers and captions.
+// (subsets: the files every page fetches before anything else. Accented letters beyond Latin-1 come when a page has them.)
 const fira = Fira_Sans({
   variable: "--font-fira",
-  subsets: ["latin", "latin-ext"],
-  weight: ["400", "600", "700"],
+  subsets: ["latin"],
+  weight: ["400", "500", "600", "700"],
   style: ["normal", "italic"],
   display: "swap",
 });
 const plex = IBM_Plex_Mono({
   variable: "--font-plex",
-  subsets: ["latin", "latin-ext"],
+  subsets: ["latin"],
   weight: ["400", "500"],
   display: "swap",
 });
 
 // Computer Modern (Knuth's LaTeX font), self-hosted from app/fonts. OFL license in app/fonts/OFL.txt.
-// Only inside paper content: first-page previews, typeset statements, sample pages (the font-serif utility).
+// Only inside paper content: first-page previews, typeset statements, sample pages (the font-serif utility). A page that
+// has some fetches it then: these seven files are 1.3 MB, and held up every page's script. (The wordmark is an outline.)
 const cmSerif = localFont({
   variable: "--font-cm-serif",
   display: "swap",
+  preload: false,
   src: [
     { path: "./fonts/cmu-serif-500-roman.woff2", weight: "100 550", style: "normal" },
     { path: "./fonts/cmu-serif-500-italic.woff2", weight: "100 550", style: "italic" },
@@ -43,6 +51,7 @@ const cmSerif = localFont({
 const cmMono = localFont({
   variable: "--font-cm-mono",
   display: "swap",
+  preload: false,
   src: [
     { path: "./fonts/cmu-typewriter-text-500-roman.woff2", weight: "100 550", style: "normal" },
     { path: "./fonts/cmu-typewriter-text-500-italic.woff2", weight: "100 550", style: "italic" },
@@ -63,7 +72,9 @@ export const metadata: Metadata = {
 // Runs before the page paints, so the wrong theme never flashes: night (black) or day (white). A choice made with the
 // toggle is saved ("black" or "white"; older saves of "day" meant night); with none saved, the visitor's system
 // setting decides, and keeps deciding if it changes while the page is open.
-const THEME_SCRIPT = `try{var d=document.documentElement,m=matchMedia("(prefers-color-scheme: light)"),pick=function(){var t=localStorage.getItem("locus-theme");d.dataset.theme=t==="white"?"white":t==="black"||t==="day"?"black":m.matches?"white":"black"};pick();m.addEventListener("change",pick)}catch(e){}`;
+const THEME_SCRIPT = `try{var d=document.documentElement,m=matchMedia("(prefers-color-scheme: light)"),pick=function(){var t=localStorage.getItem("locus-theme");d.dataset.theme=t==="white"?"white":t==="black"||t==="day"?"black":m.matches?"white":"black"};pick();m.addEventListener("change",pick);d.dataset.signed=/(^|; )sb-[^=;]*-auth-token/.test(document.cookie)?"in":"out"}catch(e){}`;
+// It also notes whether this browser is signed in (the session's cookie is there), so a page that's laid out
+// differently for someone signed in (Discover's hero is shorter) is right from the first paint: data-signed on <html>.
 // …and your own field colors, if you chose any in \settings (lib/fieldColors.ts keeps them: [pick, night, day] per field).
 const FIELD_COLORS_SCRIPT = `try{var r=document.documentElement,fc=JSON.parse(localStorage.getItem("locus-field-colors")||"{}"),h=/^#[0-9a-fA-F]{6}$/;for(var k in fc){var v=fc[k];if(/^[a-z-]+$/.test(k)&&v&&h.test(v[1])&&h.test(v[2])){r.style.setProperty("--user-field-"+k+"-night",v[1]);r.style.setProperty("--user-field-"+k+"-day",v[2])}}}catch(e){}`;
 
@@ -77,7 +88,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       <head>
         <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT + FIELD_COLORS_SCRIPT }} />
       </head>
-      {/* One column beside the sidebar, at least the window's height: the page takes the free space and the footer
+      {/* One column under the top bar, at least the window's height: the page takes the free space and the footer
           follows it, so on a short page the footer rests at the bottom of the window, and on a long one after the
           content. (The footer reads the address, so on a page whose address isn't known ahead it streams in.) */}
       <body className="flex min-h-dvh flex-col">
@@ -96,6 +107,12 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <FieldColorsSync />
         {/* press \ anywhere: the whole site by command */}
         <CommandLine />
+        {/* press ? anywhere: the site's keys (/ search, j and k, l, g d, g l, g w, c) */}
+        <Shortcuts />
+        {/* the keyboard's place on the page isn't lost when what it was on goes */}
+        <FocusKeeper />
+        {/* what just happened, in one line */}
+        <Toast />
       </body>
     </html>
   );

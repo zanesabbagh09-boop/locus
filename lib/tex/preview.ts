@@ -1,6 +1,7 @@
 // Live previews of one drawing (a molecule, a circuit): compile a tiny document whose page is just the drawing.
 import { compiler } from "@/lib/compiler";
 import { loadTexHelper } from "@/lib/tex/helpers";
+import { TEXT_SYMBOLS_PREAMBLE } from "@/lib/tex/textSymbols";
 import { readTexLog } from "@/lib/compiler/texErrors";
 
 export type DrawingPreview = { ok: true; pdfUrl: string } | { ok: false; error: string };
@@ -31,9 +32,16 @@ function explain(error: string, log: string, kind: Kind): string {
   return said.charAt(0).toLowerCase() + said.slice(1);
 }
 
-// standalone crops the page to the drawing (plus a 4pt border).
-function previewDocument(preamble: string, body: string, needsSimplekv: boolean, kind: Kind): Promise<DrawingPreview> {
-  const main = `\\documentclass[border=4pt]{standalone}\n${preamble}\n\\begin{document}\n${body}\n\\end{document}\n`;
+// The tiny document a drawing is previewed as. standalone crops the page to the drawing (plus a 4pt border).
+// Text symbols in a label (a degree sign, an ohm) come from the same fonts as in the paper, so a drawing that
+// compiles there compiles here. Those lines sit in the preamble, not in a file beside it: a circuit's preview is
+// compiled alone, which lets the compiler keep its preamble precompiled.
+const drawingSource = (preamble: string, body: string) =>
+  `\\documentclass[border=4pt]{standalone}\n${TEXT_SYMBOLS_PREAMBLE}\n${preamble}\n\\begin{document}\n${body}\n\\end{document}\n`;
+export const structureSource = (code: string) => drawingSource("\\usepackage{chemfig}", `\\chemfig{${code}}`);
+export const circuitSource = (code: string) => drawingSource("\\usepackage[american]{circuitikz}", `\\begin{circuitikz}\n${code}\n\\end{circuitikz}`);
+
+function previewDocument(main: string, needsSimplekv: boolean, kind: Kind): Promise<DrawingPreview> {
   let hit = cache.get(main);
   if (!hit) {
     hit = (async (): Promise<DrawingPreview> => {
@@ -59,6 +67,5 @@ function previewDocument(preamble: string, body: string, needsSimplekv: boolean,
   return hit;
 }
 
-export const previewStructure = (code: string) => previewDocument("\\usepackage{chemfig}", `\\chemfig{${code}}`, true, "structure");
-export const previewCircuit = (code: string) =>
-  previewDocument("\\usepackage[american]{circuitikz}", `\\begin{circuitikz}\n${code}\n\\end{circuitikz}`, false, "circuit");
+export const previewStructure = (code: string) => previewDocument(structureSource(code), true, "structure");
+export const previewCircuit = (code: string) => previewDocument(circuitSource(code), false, "circuit");

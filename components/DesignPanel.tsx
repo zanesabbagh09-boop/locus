@@ -2,6 +2,7 @@
 
 import type { CSSProperties, ReactNode } from "react";
 import type { DesignSettings } from "@/lib/design/buildCompileInput";
+import { withSource, type InSource } from "@/lib/design/inSource";
 import {
   ALIGNMENTS,
   FONTS,
@@ -29,12 +30,13 @@ const GRAPH_INKS: { value: "black" | "field"; label: string }[] = [
 const NUMBER =
   "w-24 border border-rule bg-transparent px-3 py-2 font-mono text-sm text-paper outline-none transition-colors placeholder:text-muted focus:border-accent";
 
-// One setting: its name on the left (above it on a narrow panel), the choice on the right.
-function Row({ label, children }: { label: string; children: ReactNode }) {
+// One setting: its name on the left (above it on a narrow panel), the choice on the right. own: what the paper's LaTeX
+// says itself, which wins, so there's nothing to choose here.
+function Row({ label, own, children }: { label: string; own?: string; children: ReactNode }) {
   return (
     <div className="grid items-center gap-x-4 gap-y-1.5 @md:grid-cols-[8.5rem_minmax(0,1fr)]">
       <span className="font-mono text-[12px] lowercase text-muted">{label}</span>
-      <div className="min-w-0">{children}</div>
+      {own ? <p className="font-mono text-[13px] text-soft">{own}, set in your LaTeX</p> : <div className="min-w-0">{children}</div>}
     </div>
   );
 }
@@ -73,7 +75,7 @@ export function Swatches({ label, swatches, value, onPick }: { label: string; sw
       })}
       <label
         title="Any color"
-        className={`relative ml-1 flex h-7 cursor-pointer items-center gap-2 border px-2 font-mono text-[11.5px] transition-colors ${isSwatch ? "border-rule text-muted hover:border-accent" : "border-accent text-paper"}`}
+        className={`relative ml-1 flex h-7 cursor-pointer items-center gap-2 border px-2 font-mono text-[12px] transition-colors has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-accent ${isSwatch ? "border-rule text-muted hover:border-accent" : "border-accent text-paper"}`}
       >
         <span className="h-3.5 w-3.5 border border-rule-strong" style={{ background: value }} />
         {value.toLowerCase()}
@@ -147,7 +149,7 @@ function PageSketch({ d }: { d: DesignSettings }) {
 
   return (
     <div className="flex flex-col items-center gap-3">
-      <div aria-hidden="true" className="relative shadow-[0_10px_30px_rgba(0,0,0,0.35)]" style={{ width: W, height: H, background: d.backgroundColor }}>
+      <div aria-hidden="true" className="relative shadow-[0_0_0_1px_var(--color-rule)]" style={{ width: W, height: H, background: d.backgroundColor }}>
         {bars.map((b, i) => (
           <span key={i} className="absolute" style={{ left: b.x, top: b.y, width: b.w, height: b.h, background: d.textColor, opacity: b.o }} />
         ))}
@@ -185,10 +187,12 @@ function PageSketch({ d }: { d: DesignSettings }) {
 }
 
 export default function DesignPanel({
+  own,
   design: d,
   onChange,
   onBack,
 }: {
+  own: InSource;
   design: DesignSettings;
   onChange: (patch: Partial<DesignSettings>) => void;
   onBack: () => void;
@@ -199,26 +203,26 @@ export default function DesignPanel({
         <div className="flex flex-wrap items-baseline justify-between gap-3">
           <Heading cmd="\design" note="how the whole pdf looks" />
           <button type="button" onClick={onBack} className={SMALL}>
-            ← back to {"\\latex"}
+            back to {"\\latex"}
           </button>
         </div>
 
         <div className="grid gap-8 @2xl:grid-cols-[minmax(0,1fr)_15rem]">
           <aside className="order-first @2xl:order-none @2xl:col-start-2 @2xl:row-start-1">
             <div className="@2xl:sticky @2xl:top-0">
-              <PageSketch d={d} />
+              <PageSketch d={withSource(d, own)} />
             </div>
           </aside>
 
           <div className="flex min-w-0 flex-col gap-7 @2xl:col-start-1 @2xl:row-start-1">
             <Group cmd="\page" note="paper, margins and numbers">
-              <Row label="paper">
+              <Row label="paper" own={own.paper?.replace(/paper$/, "")}>
                 <Choice options={PAPERS} value={d.paperSize} onPick={(paperSize) => onChange({ paperSize })} />
               </Row>
-              <Row label="orientation">
+              <Row label="orientation" own={own.landscape && "landscape"}>
                 <Choice options={ORIENTATIONS} value={d.pageOrientation} onPick={(pageOrientation) => onChange({ pageOrientation })} />
               </Row>
-              <Row label="margins">
+              <Row label="margins" own={own.margins}>
                 <Choice options={MARGINS} value={d.pageMargin} onPick={(pageMargin) => onChange({ pageMargin })} />
               </Row>
               <Row label="page numbers">
@@ -267,7 +271,7 @@ export default function DesignPanel({
                   ))}
                 </select>
               </Row>
-              <Row label="size">
+              <Row label="size" own={own.size?.replace("pt", " pt")}>
                 <Choice options={SIZES} value={d.fontSize} onPick={(fontSize) => onChange({ fontSize })} />
               </Row>
               <Row label="line spacing">

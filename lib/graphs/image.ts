@@ -179,7 +179,7 @@ function draw3D(ctx: CanvasRenderingContext2D, g: GraphSpec, o: ImageInk, font: 
   const yt = niceTicks(P.y[0], P.y[1], 5);
   const zt = niceTicks(P.z[0], P.z[1], 4);
 
-  // the far sides' grid, faint, then their outlines (minimal: the three axis lines through the origin; off: nothing)
+  // the far sides' outlines, no grid (minimal: the three axis lines through the origin; off: nothing)
   ctx.strokeStyle = o.text;
   ctx.lineWidth = 0.3 * PT;
   ctx.globalAlpha = 0.18;
@@ -193,18 +193,6 @@ function draw3D(ctx: CanvasRenderingContext2D, g: GraphSpec, o: ImageInk, font: 
     line(ox, oy, -ZS, ox, oy, ZS);
   }
   if (axes === "full") {
-  for (const t of xt) {
-    line(B.X(t), -1, zF, B.X(t), 1, zF);
-    line(B.X(t), -yN, -ZS, B.X(t), -yN, ZS);
-  }
-  for (const t of yt) {
-    line(-1, B.Y(t), zF, 1, B.Y(t), zF);
-    line(-xN, B.Y(t), -ZS, -xN, B.Y(t), ZS);
-  }
-  for (const t of zt) {
-    line(-xN, -1, B.Z(t), -xN, 1, B.Z(t));
-    line(-1, -yN, B.Z(t), 1, -yN, B.Z(t));
-  }
   ctx.globalAlpha = 0.7;
   ctx.lineWidth = 0.4 * PT;
   line(-1, -1, zF, 1, -1, zF);

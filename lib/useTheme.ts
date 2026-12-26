@@ -1,7 +1,6 @@
 "use client";
 
 import { useSyncExternalStore } from "react";
-import { dayInk, dayText } from "@/lib/locus/dayColor";
 
 // Two themes: "black" (night) and "white" (day). The names are what data-theme on <html> and the saved choice say.
 // With no choice saved, the visitor's system setting picks one (the layout's script, before the page paints).
@@ -66,9 +65,3 @@ function hasChosenTheme(): boolean {
   }
 }
 
-// Colors chosen for night (gold, cream, a field's hue), as the current theme should show them: unchanged at night;
-// by day deepened for white, as marks (ink: dots, borders, fills) or as words (text: at least 4.5:1). See dayColor.ts.
-export function useTones() {
-  const day = useTheme() === "white";
-  return { day, ink: (c: string) => (day ? dayInk(c) : c), text: (c: string) => (day ? dayText(c) : c) };
-}

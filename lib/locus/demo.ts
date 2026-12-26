@@ -1,15 +1,11 @@
-// /locus?demo=<n>, in development only: the map filled with n made-up papers (and ideas, theorems, problems,
-// people, journals and reading lists in proportion), to see how the plant looks as the site grows. Made here, in
-// memory, from a fixed seed (the same n draws the same plant every time); nothing is read from or written to the
-// database. LocusPage only imports this file behind a NODE_ENV check, so a production build doesn't contain it,
-// and demoLocus refuses to run there anyway.
-// The about page's sample (components/about/Grow.tsx) is the one use in production: sampleLocus, the same made-up
-// papers, made in the visitor's browser and labelled as a sample there.
+// A made-up site, in development only: n papers (and the theorems in them, the people behind them and their ideas, in
+// proportion), to see how Discover looks as the site grows (/?demo=<n>: lib/dots/demoFeed.ts). Made here, in memory,
+// from a fixed seed (the same n makes the same site every time); nothing is read from or written to the database. It's
+// only imported behind a NODE_ENV check, so a production build doesn't contain it, and demoLocus refuses to run there
+// anyway.
 import { FIELDS } from "@/lib/fields";
 import type { Fragment } from "@/lib/publications/fragments";
 import type { LocusData } from "./data";
-
-export const DEMO_MAX = 50_000;
 
 // How the papers fall across the fields: mostly mathematics and computer science, little philosophy.
 const SHARE: Record<(typeof FIELDS)[number], number> = {
@@ -43,26 +39,13 @@ const ENVS = ["Theorem", "Lemma", "Proposition", "Corollary"];
 const SAYS = ["Every finite $G$ admits such a decomposition.", "For all $n \\ge 3$, the bound is sharp.", "The map $f$ is injective on $U$.", "If $x_n \\to x$ then $\\phi(x_n) \\to \\phi(x)$.", "There are infinitely many such $p$.", "The sum $\\sum_k a_k$ converges."];
 const WONDERS = ["what happens when the graph is directed?", "is the constant optimal?", "does this hold in every dimension?", "can the proof be made constructive?", "is there a faster algorithm?"];
 const NOTES = ["a different angle on", "this reminds me of", "a small extension of", "a counterexample idea for", "a cleaner proof of"];
-const JOURNAL = ["Annals", "Letters", "Notes", "Review", "Quarterly", "Transactions"];
 
 const DAY = 86_400_000;
 const SPAN = 548 * DAY; // the last 18 months
 
-export function demoLocus(papersWanted: number, now: number): LocusData {
-  if (process.env.NODE_ENV === "production") throw new Error("the locus demo is for development only");
-  return madeUp(papersWanted, now);
-}
-
-// The about page's sample: the same made-up locus, allowed in production because it's shown as a sample. Give it a
-// fixed `now` and it's the same on every visit.
-export function sampleLocus(papersWanted: number, now: number): LocusData {
-  return madeUp(papersWanted, now);
-}
-// What a view on the about page is handed: the sample, the moment it was made, and how far through its history to show.
-export type LocusSample = { data: LocusData; at: number; until: number };
-
-function madeUp(papersWanted: number, now: number): LocusData {
-  const n = Math.max(1, Math.min(DEMO_MAX, Math.round(papersWanted)));
+export function demoLocus(papersWanted: number, now: number): Pick<LocusData, "papers" | "ideas" | "votes" | "talk"> {
+  if (process.env.NODE_ENV === "production") throw new Error("the made-up site is for development only");
+  const n = Math.max(1, Math.round(papersWanted));
   let seed = 20261210 ^ n;
   const r = () => ((seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296);
   const pick = <T,>(xs: readonly T[]) => xs[Math.floor(r() * xs.length)];
@@ -113,7 +96,7 @@ function madeUp(papersWanted: number, now: number): LocusData {
   }
   papers.sort((a, b) => a.publishedAt - b.publishedAt);
 
-  // Ideas: some build on a paper (posted after it), some are questions; questions can become open problems.
+  // Ideas: some build on a paper (posted after it), some are questions.
   const ideas: LocusData["ideas"] = [];
   for (let i = 0, m = Math.round(n * 0.8); i < m; i++) {
     const on = r() < 0.45 ? pick(papers) : null;
@@ -126,66 +109,5 @@ function madeUp(papersWanted: number, now: number): LocusData {
     votes[`idea:${id}`] = popular();
   }
 
-  const questions = ideas.filter((i) => i.body.endsWith("?"));
-  const problems: LocusData["problems"] = [];
-  const credences: LocusData["credences"] = [];
-  for (let i = 0, m = Math.min(questions.length, Math.max(1, Math.round(n * 0.04))); i < m; i++) {
-    const q = questions[i];
-    const roll = r();
-    const status = roll < 0.7 ? "open" : roll < 0.9 ? "proved" : "refuted";
-    const solver = status === "open" ? null : papers.find((p) => p.publishedAt > q.createdAt && p.field === q.field) ?? null;
-    problems.push({ no: i + 1, ideaId: q.id, authorId: q.authorId, status: solver ? status : "open", solvedBy: solver?.id ?? null, settledAt: solver?.publishedAt ?? null, posedAt: q.createdAt });
-    for (let v = 0, voices = Math.floor(r() * 6); v < voices; v++) credences.push({ problemNo: i + 1, userId: someone().id, credence: Math.round(r() * 100) });
-  }
-
-  const journals: LocusData["journals"] = [];
-  for (let i = 0, m = Math.max(2, Math.round(n * 0.003)); i < m; i++) {
-    const f = field();
-    const editor = someone();
-    journals.push({ id: `demo-journal-${i}`, slug: `demo-journal-${i}`, name: `${pick(JOURNAL)} of ${pick(TOPIC[f])}`, about: "", field: f, editorId: editor.id, editorName: editor.name, currentIssue: 1 + Math.floor(r() * 6), createdAt: date() });
-  }
-  const accepted: LocusData["accepted"] = [];
-  for (const p of papers) {
-    if (r() > 0.05) continue;
-    const j = journals.find((x) => x.field === p.field) ?? pick(journals);
-    const ok = r() < 0.7;
-    accepted.push({ journalId: j.id, paperId: p.id, status: ok ? "accepted" : "declined", issue: ok ? j.currentIssue : null, submittedBy: p.authorId, submittedAt: p.publishedAt, decidedAt: Math.min(now, p.publishedAt + 20 * DAY) });
-  }
-
-  const verdicts = ["accept", "minor", "major", "reject"] as const;
-  const reports: LocusData["reports"] = [];
-  for (let i = 0, m = Math.round(n * 0.1); i < m; i++) {
-    const p = pick(papers);
-    const who = someone();
-    reports.push({ paperId: p.id, refereeId: who.id, refereeName: who.name, verdict: pick(verdicts), createdAt: Math.min(now, p.publishedAt + r() * 30 * DAY) });
-  }
-  const notes: LocusData["notes"] = Array.from({ length: Math.round(n * 0.12) }, () => {
-    const p = pick(papers);
-    return { paperId: p.id, authorId: someone().id, createdAt: Math.min(now, p.publishedAt + r() * 40 * DAY) };
-  });
-  const sittings: LocusData["sittings"] = Array.from({ length: Math.round(n * 0.15) }, () => ({ userId: someone().id, minutes: 10 + Math.floor(r() * 110), words: Math.floor(r() * 2500), endedAt: date() }));
-
-  // Citations: about a third of papers cite one to three earlier ones in their field.
-  const cites: LocusData["cites"] = {};
-  const byField = new Map<string, typeof papers>();
-  for (const p of papers) {
-    const list = byField.get(p.field);
-    if (list) list.push(p);
-    else byField.set(p.field, [p]);
-  }
-  for (const list of byField.values())
-    list.forEach((p, i) => {
-      if (i === 0 || r() > 0.33) return;
-      cites[p.slug] = Array.from({ length: 1 + Math.floor(r() * 3) }, () => list[Math.floor(r() * i)].slug);
-    });
-
-  const lists: NonNullable<LocusData["lists"]> = Array.from({ length: Math.max(1, Math.round(n * 0.015)) }, (_, i) => {
-    const owner = someone();
-    const f = field();
-    const pool = byField.get(f) ?? papers;
-    const ids = [...new Set(Array.from({ length: 3 + Math.floor(r() * 9) }, () => pick(pool).id))];
-    return { id: `demo-list-${i}`, slug: `demo-list-${i}`, title: `reading on ${pick(TOPIC[f])}`, about: "", ownerId: owner.id, ownerName: owner.name, createdAt: date(), paperIds: ids, notes: {} };
-  });
-
-  return { papers, ideas, problems, credences, journals, accepted, reports, notes, sittings, cites, votes, talk, lists };
+  return { papers, ideas, votes, talk };
 }

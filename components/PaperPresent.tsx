@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import type { PDFDocumentProxy } from "pdfjs-dist";
+import { useModal } from "@/lib/keyboard";
 import Rose from "@/components/Rose";
 
 // \present: a paper as a talk. One page fills the screen at a time, close up (half a page per step, big enough
@@ -84,6 +85,7 @@ export default function PaperPresent({
     };
   }, [pdfUrl]);
 
+  useModal(root);
   // The screen's size; the page behind doesn't scroll; the keys land here.
   useEffect(() => {
     const measure = () => setView({ w: window.innerWidth, h: window.innerHeight });
@@ -189,6 +191,7 @@ export default function PaperPresent({
       const el = e.target as HTMLElement | null;
       if (el && (el.tagName === "INPUT" || el.tagName === "TEXTAREA") && key !== "Escape") return; // (typing a question)
       if (!act[key]) return;
+      if ((key === "Enter" || key === " ") && el?.closest("button, a")) return; // (on a button, they press it)
       e.preventDefault();
       act[key]();
     };
@@ -275,7 +278,7 @@ export default function PaperPresent({
           <canvas
             ref={canvas}
             aria-hidden="true"
-            className={`bg-white shadow-[0_0_60px_rgba(0,0,0,0.8)] transition-transform duration-500 ease-out ${shape && drawn === page ? "" : shape ? "opacity-60" : "opacity-0"}`}
+            className={`bg-white transition-transform duration-500 ease-out ${shape && drawn === page ? "" : shape ? "opacity-60" : "opacity-0"}`}
             style={shape ? { width: shape.w, height: shape.h, transform: `translateY(${-offset}px)` } : undefined}
           />
         )}
@@ -286,13 +289,13 @@ export default function PaperPresent({
       {dot && <span aria-hidden="true" className="pointer-events-none fixed z-10 h-3.5 w-3.5 -translate-x-1/2 -translate-y-1/2 rounded-full bg-[#ff3b30]" style={{ left: dot.x, top: dot.y }} />}
 
       {/* the bar */}
-      <div className={`absolute inset-x-0 top-0 flex items-center gap-4 bg-black/80 px-4 py-2 font-mono text-[12.5px] text-[#93a1a1] transition-opacity duration-500 ${bar || help ? "opacity-100" : "pointer-events-none opacity-0"}`}>
-        <span className="text-[#ffc53d]">{label}</span>
+      <div className={`absolute inset-x-0 top-0 flex items-center gap-4 bg-black/80 px-4 py-2 pointer-coarse:gap-2 font-mono text-[12.5px] text-[#93a1a1] transition-opacity duration-500 ${bar || help ? "opacity-100" : "pointer-events-none opacity-0"}`}>
+        <span className="text-[#ffc53d] max-sm:hidden">{label}</span>
         <span className="min-w-0 flex-1 truncate text-[15px] text-[#eee8d5]">
           {title}
           {here && <span className="ml-3 font-mono text-[12px] text-[#839496]">{here.label}</span>}
         </span>
-        <span className="tabular-nums" role="timer" aria-label="Time since you started">
+        <span className="tabular-nums max-sm:hidden" role="timer" aria-label="Time since you started">
           {mmss(elapsed)}
         </span>
         <span className="tabular-nums">
@@ -302,18 +305,18 @@ export default function PaperPresent({
           <span className="text-[#839496]">following the host</span>
         ) : (
           <>
-            <button type="button" onClick={() => setCloseUp(!closeUp)} aria-pressed={closeUp} className="border border-[#586e75] px-2 py-0.5 text-[#eee8d5] transition-colors hover:border-[#ffc53d] hover:text-[#ffc53d]" title="Close up (half a page at a time) or the whole page (F)">
+            <button type="button" onClick={() => setCloseUp(!closeUp)} aria-pressed={closeUp} className="shrink-0 border border-[#586e75] px-2 py-0.5 pointer-coarse:min-h-10 text-[#eee8d5] transition-colors hover:border-[#ffc53d] hover:text-[#ffc53d]" title="Close up (half a page at a time) or the whole page (F)">
               {closeUp ? "close up" : "whole page"}
             </button>
-            <button type="button" onClick={() => setLaser(!laser)} aria-pressed={laser} className={`border px-2 py-0.5 transition-colors hover:border-[#ffc53d] hover:text-[#ffc53d] ${laser ? "border-[#ff3b30] text-[#ff3b30]" : "border-[#586e75] text-[#eee8d5]"}`} title="A laser pointer (L)">
+            <button type="button" onClick={() => setLaser(!laser)} aria-pressed={laser} className={`border px-2 py-0.5 transition-colors hover:border-[#ffc53d] hover:text-[#ffc53d] pointer-coarse:hidden ${laser ? "border-[#ff3b30] text-[#ff3b30]" : "border-[#586e75] text-[#eee8d5]"}`} title="A laser pointer (L)">
               laser
             </button>
           </>
         )}
-        <button type="button" onClick={() => setHelp(!help)} aria-pressed={help} className="border border-[#586e75] px-2 py-0.5 text-[#eee8d5] transition-colors hover:border-[#ffc53d] hover:text-[#ffc53d]" title="The keys (?)">
+        <button type="button" onClick={() => setHelp(!help)} aria-pressed={help} className="pointer-coarse:hidden border border-[#586e75] px-2 py-0.5 text-[#eee8d5] transition-colors hover:border-[#ffc53d] hover:text-[#ffc53d]" title="The keys (?)">
           keys
         </button>
-        <button type="button" onClick={onClose} aria-label="Leave the talk" className="px-1 text-[16px] text-[#eee8d5] transition-colors hover:text-[#ffc53d]">
+        <button type="button" onClick={onClose} aria-label="Leave the talk" className="shrink-0 px-1 pointer-coarse:h-10 pointer-coarse:w-10 text-[16px] text-[#eee8d5] transition-colors hover:text-[#ffc53d]">
           ✕
         </button>
       </div>

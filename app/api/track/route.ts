@@ -1,6 +1,7 @@
 import { createHash } from "node:crypto";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
+import { bodyOf, fromThisSite } from "@/lib/http/guard";
 
 // Where the readers' browsers send what the dashboard counts (lib/track/client.ts). Written with the site's own key
 // into paper_events, which nobody can read directly (supabase/migrations/20261213000100_paper_stats.sql).
@@ -39,10 +40,9 @@ type In = { p?: unknown; k?: unknown; s?: unknown; r?: unknown; d?: unknown };
 export async function POST(request: Request) {
   const ua = request.headers.get("user-agent") ?? "";
   if (!ua || BOTS.test(ua)) return say(204); // (quietly: a robot learns nothing)
-  const origin = request.headers.get("origin");
-  if (origin && new URL(origin).host !== new URL(request.url).host) return say(403);
-  const text = await request.text().catch(() => "");
-  if (text.length > 16_000) return say(413);
+  if (!fromThisSite(request)) return say(403);
+  const text = await bodyOf(request, 16_000);
+  if (text === null) return say(413);
   let body: { sid?: unknown; events?: unknown } | null = null;
   try {
     body = JSON.parse(text);
@@ -54,9 +54,6 @@ export async function POST(request: Request) {
   if (!sid || events.length === 0) return say(400);
   const ip = (request.headers.get("x-forwarded-for") ?? "").split(",")[0].trim() || "unknown";
   if (tooMany(ip, events.length)) return say(429);
-
-  const admin = createAdminClient();
-  if (!admin) return say(204); // (a copy of the site without the key counts nothing)
 
   const rows = events.flatMap((e) => {
     if (typeof e.p !== "string" || !UUID.test(e.p) || typeof e.k !== "string" || !KINDS.has(e.k)) return [];
@@ -75,6 +72,8 @@ export async function POST(request: Request) {
     ];
   });
   if (rows.length === 0) return say(400);
+  const admin = createAdminClient();
+  if (!admin) return say(204); // (a copy of the site without the key counts nothing; what it was sent is checked all the same)
 
   // Only papers that exist, and never the author's own visits. (Who's signed in is read from the cookie, checked
   // locally; nothing about them is stored.)

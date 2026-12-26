@@ -1,7 +1,9 @@
 // Taking fragments out of a paper's LaTeX (see fragments.ts). Each one is checked with KaTeX, which is what
 // Discover draws them with, so a piece that wouldn't draw is never saved. Loaded only when publishing.
+import { uncomment } from "../tex/source";
 import katex from "katex";
 import "katex/contrib/mhchem"; // the same KaTeX Discover draws with (MathText), \ce{…} included
+import { expandMacros, macrosOf } from "../tex/macros";
 import { FRAGMENT_LIMITS, type Fragment } from "./fragments";
 
 // The usual theorem-like environments and what they're called. \newtheorem in the paper adds its own.
@@ -14,7 +16,6 @@ const KNOWN: Record<string, string> = {
 const escapeRe = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
 // Drop LaTeX comments (a % that isn't \%) to the end of the line.
-const uncomment = (s: string) => s.replace(/(^|[^\\])%.*$/gm, "$1");
 
 // "\\[2pt]" is a line break with extra space, not the start of display math. Drop the spacing,
 // so the "\[" inside it can't be read as one. (Reads backslash pairs properly: "\\\[" stays a real "\[".)
@@ -41,37 +42,14 @@ function dropBreakSpacing(s: string) {
   return out;
 }
 
-// Simple macros the paper defines with no arguments (\newcommand{\R}{\mathbb{R}}), so KaTeX can draw them.
-function zeroArgMacros(preamble: string): Record<string, string> {
-  const out: Record<string, string> = {};
-  for (const m of preamble.matchAll(/\\(?:re)?newcommand\*?\s*\{?\\([a-zA-Z]+)\}?\s*\{((?:[^{}]|\{(?:[^{}]|\{[^{}]*\})*\})*)\}/g)) {
-    out[`\\${m[1]}`] = m[2];
-  }
-  for (const m of preamble.matchAll(/\\DeclareMathOperator\*?\s*\{\\([a-zA-Z]+)\}\s*\{([^{}]*)\}/g)) {
-    out[`\\${m[1]}`] = `\\operatorname{${m[2]}}`;
-  }
-  return out;
-}
-
-// Does KaTeX draw this without an error? (With the paper's own simple macros.)
-function draws(tex: string, display: boolean, macros: Record<string, string>) {
+// Does KaTeX draw this without an error? (The paper's own macros are spelled out by now: lib/tex/macros.ts.)
+function draws(tex: string, display: boolean) {
   try {
-    katex.renderToString(tex, { displayMode: display, throwOnError: true, macros: { ...macros }, strict: "ignore" });
+    katex.renderToString(tex, { displayMode: display, throwOnError: true, strict: "ignore" });
     return true;
   } catch {
     return false;
   }
-}
-
-// Spell out the paper's zero-argument macros, so the saved piece draws on its own later.
-function expand(tex: string, macros: Record<string, string>) {
-  let out = tex;
-  for (let pass = 0; pass < 3; pass++) {
-    for (const [name, body] of Object.entries(macros)) {
-      out = out.replace(new RegExp(`${escapeRe(name)}(?![a-zA-Z])`, "g"), () => body);
-    }
-  }
-  return out;
 }
 
 // Labels, references and citations mean nothing outside the paper.
@@ -79,7 +57,10 @@ const unref = (s: string) =>
   s
     .replace(/\\label\{[^}]*\}/g, "")
     .replace(/(?:,?\s*(?:see|cf\.)\s*)?~?\\(?:cite[pt]?|citep|citet|nocite)(?:\[[^\]]*\])?\{[^}]*\}/g, "")
-    .replace(/~?\\(?:eqref|ref|cref|Cref|autoref|pageref)\{[^}]*\}/g, "");
+    // "by Lemma 3" has no 3 out here: it's an earlier lemma, or something in the paper
+    .replace(/\b(Theorem|Lemma|Proposition|Corollary|Definition|Claim|Remark|Example|Section|Figure|Table)[~\s]*\\(?:eq|page)?ref\{[^}]*\}/gi, (_, what: string) => `an earlier ${what.toLowerCase()}`)
+    .replace(/([~\s]?)\(?\\eqref\{[^}]*\}\)?/g, "$1an equation in the paper")
+    .replace(/([~\s]?)\\(?:[cC]ref|autoref|ref|pageref)\*?\{[^}]*\}/g, "$1the paper");
 
 // A statement's words, outside its $math$: keep the words of styled text, drop other commands.
 function plainText(s: string) {
@@ -114,9 +95,9 @@ function statementText(body: string) {
 }
 
 // Every math piece in a statement draws?
-function statementDraws(text: string, macros: Record<string, string>) {
+function statementDraws(text: string) {
   for (const m of text.matchAll(/\$\$([\s\S]*?)\$\$|\$([^$]*)\$/g)) {
-    if (!draws(m[1] ?? m[2] ?? "", m[1] !== undefined, macros)) return false;
+    if (!draws(m[1] ?? m[2] ?? "", m[1] !== undefined)) return false;
   }
   return true;
 }
@@ -125,7 +106,7 @@ export function extractFragments(source: string): Fragment[] {
   const clean = dropBreakSpacing(uncomment(source));
   const [preamble, rest] = clean.includes("\\begin{document}") ? clean.split("\\begin{document}", 2) : ["", clean];
   const body = rest.split("\\end{document}")[0];
-  const macros = zeroArgMacros(preamble);
+  const macros = macrosOf(preamble);
 
   // Theorem-like environments: the usual names, plus the paper's own \newtheorem{name}{Title}.
   const names: Record<string, string> = { ...KNOWN };
@@ -138,10 +119,10 @@ export function extractFragments(source: string): Fragment[] {
   const theoremRe = new RegExp(`\\\\begin\\{(${envPattern})(\\*?)\\}\\s*(?:\\[([^\\]]*)\\])?([\\s\\S]*?)\\\\end\\{\\1\\2\\}`, "g");
   for (const m of body.matchAll(theoremRe)) {
     if (found.length >= 2) break; // enough statements
-    const text = expand(statementText(m[4]), macros);
-    if (!text || text.length > FRAGMENT_LIMITS.statement || !statementDraws(text, macros)) continue;
-    const named = m[3] ? expand(statementText(m[3]), macros) : ""; // its name can have math in it too: "Theorem ($p$-adic bound)"
-    const title = named.length <= FRAGMENT_LIMITS.title && statementDraws(named, macros) ? named : "";
+    const text = statementText(expandMacros(m[4], macros));
+    if (!text || text.length > FRAGMENT_LIMITS.statement || !statementDraws(text)) continue;
+    const named = m[3] ? statementText(expandMacros(m[3], macros)) : ""; // its name can have math in it too: "Theorem ($p$-adic bound)"
+    const title = named.length <= FRAGMENT_LIMITS.title && statementDraws(named) ? named : "";
     found.push({ at: m.index ?? 0, fragment: { kind: "theorem", env: names[m[1]], title, tex: text } });
   }
 
@@ -160,11 +141,11 @@ export function extractFragments(source: string): Fragment[] {
     if (!tex) continue;
     if (m[1] === "align") tex = `\\begin{aligned}${tex}\\end{aligned}`;
     else if (m[1] === "gather" || m[1] === "multline") tex = `\\begin{gathered}${tex}\\end{gathered}`;
-    tex = expand(tex, macros);
+    tex = expandMacros(tex, macros);
     const lines = tex.split("\\\\").length;
     if (tex.length > FRAGMENT_LIMITS.equation || lines > 3 || /\\(?:includegraphics|tikz|begin\{tikzpicture)/.test(tex)) continue;
     if (tex.replace(/[^a-zA-Z0-9]/g, "").length < 3) continue; // too slight to be worth a tile
-    if (!draws(tex, true, macros)) continue;
+    if (!draws(tex, true)) continue;
     found.push({ at: m.index ?? 0, fragment: { kind: "equation", tex } });
     shortOnes++;
   }

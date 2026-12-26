@@ -1,4 +1,10 @@
-Fonts for the link-preview images (app/opengraph-image.tsx, app/p/[slug]/opengraph-image.tsx).
+Fonts for the link-preview images (lib/og/card.tsx).
+
+  og-sans.woff, og-sans-bold.woff, og-sans-bold-ext.woff
+      Fira Sans 400 and 700 (latin, latin-ext), from @fontsource/fira-sans 5.3.1. License: FIRA-SANS-OFL.txt.
+  og-plex.woff
+      IBM Plex Mono 400 (latin), from @fontsource/ibm-plex-mono 5.2.7. License: PLEX-OFL.txt.
+
 The image renderer can't read WOFF2, and a preview needs math symbols, so these are cut-down copies:
 
   og-serif.ttf, og-serif-italic.ttf, og-mono.ttf
@@ -13,4 +19,4 @@ The image renderer can't read WOFF2, and a preview needs math symbols, so these 
       DejaVu Serif's superscript and subscript characters (x², xₙ). License: DEJAVU-LICENSE.txt;
       renamed "Locus OG Scripts".
 
-All were subset with fontTools to the characters a preview can contain.
+The rest were subset with fontTools to the characters a preview can contain.

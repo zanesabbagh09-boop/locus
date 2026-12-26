@@ -4,6 +4,7 @@ import { knownMissing, rememberMissing } from "@/lib/supabase/missing";
 import { documentStore, type TheoremDocument } from "@/lib/documents";
 import { draftFromPublished } from "@/lib/documents/library";
 import { EMPTY_GRAPHS } from "@/lib/graphs/types";
+import { spellOut } from "@/lib/tex/macros";
 
 // Is a draft published, and does the live copy still match it? Both answers come from the database: the
 // publications row for the draft (one query for a whole library), compared with the draft as it is stored.
@@ -171,19 +172,14 @@ export async function getLiveCopy(documentId: string): Promise<LiveCopy | null> 
 export function hasUnpublishedChanges(doc: Pick<TheoremDocument, "source" | "metadata" | "design" | "graphs">, live: LiveCopy): boolean {
   if (live.print) return draftPrint(doc) !== live.print;
   const m = doc.metadata;
+  // (published with the paper's own macros spelled out: lib/publications/index.ts)
+  const same = (mine: string, theirs: string) => mine.trim() === theirs || spellOut(mine.trim(), doc.source) === theirs;
   return (
-    m.title.trim() !== live.title ||
+    !same(m.title, live.title) ||
     (m.author.trim() || "Anonymous") !== live.authorName ||
-    m.abstract.trim() !== live.abstract ||
+    !same(m.abstract, live.abstract) ||
     m.field !== live.field ||
     doc.source !== live.source ||
     stable(savedDesign(doc.design)) !== stable(savedDesign((live.design ?? {}) as TheoremDocument["design"]))
   );
-}
-
-// "dec 6" this year, "dec 6, 2025" before.
-export function shortDate(ms: number) {
-  const d = new Date(ms);
-  const thisYear = d.getFullYear() === new Date().getFullYear();
-  return d.toLocaleDateString("en-US", thisYear ? { month: "short", day: "numeric" } : { month: "short", day: "numeric", year: "numeric" }).toLowerCase();
 }

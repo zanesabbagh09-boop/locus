@@ -1,0 +1,62 @@
+\documentclass{article}
+
+\usepackage{amsmath, amssymb, amsthm}
+
+% A test paper: the text symbols LaTeX keeps in its "TS1" fonts, in every family, weight, shape and size of the
+% default font (Computer Modern). Each one has to print: no font left out, no character missing
+% (scripts/test-papers.ts reads the log for both). lib/tex/textSymbols.ts says where the fonts come from.
+
+% The symbols every family has.
+\newcommand{\everymark}{%
+  \textbullet\ \textasteriskcentered\ \textperiodcentered\ \textdagger\ \textdaggerdbl\ \textsection\ \textparagraph\ \textbardbl\
+  \textdegree\ \textcelsius\ \texteuro\ \textdollar\ \textsterling\ \textcent\ \textyen\ \textcopyright\ \textregistered\
+  \textpm\ \texttimes\ \textdiv\ \textmu\ \textohm\ \textonehalf\ \textonequarter\ \textthreequarters\
+  \textonesuperior\ \texttwosuperior\ \textthreesuperior\ \textordfeminine\ \textordmasculine\ \textperthousand\ \textnumero\
+  \textleftarrow\ \textrightarrow\ \textuparrow\ \textdownarrow\ \textlangle\ \textrangle\ \textminus\ \textquotesingle\
+  \textbrokenbar\ \textlnot\ \textcurrency\ \textopenbullet\ \textreferencemark\ \textinterrobang\ \textestimated\
+  \oldstylenums{0123456789}\ \textcircled{a}}
+% ...and three the typewriter fonts leave out.
+\newcommand{\moremarks}{\texttrademark\ \textservicemark\ \textpertenthousand}
+
+% One line at each size a font file changes at (5 to 25pt), whatever size \design sets the paper in.
+\newcommand{\at}[2]{{\fontsize{#1}{#1}\selectfont #2\par}}
+\newcommand{\everysize}[1]{%
+  \at{5}{#1}\at{6}{#1}\at{7}{#1}\at{8}{#1}\at{9}{#1}\at{10}{#1}\at{10.95}{#1}\at{12}{#1}\at{14.4}{#1}\at{17.28}{#1}\at{20.74}{#1}\at{24.88}{#1}}
+\newcommand{\style}[3]{\subsection*{#1}{\raggedright #2\everysize{#3}}}
+
+\begin{document}
+
+\maketitle
+
+\section{Roman}
+
+\style{upright}{\rmfamily}{\everymark\ \moremarks}
+\style{italic}{\rmfamily\itshape}{\everymark\ \moremarks}
+\style{slanted}{\rmfamily\slshape}{\everymark\ \moremarks}
+\style{bold}{\rmfamily\bfseries}{\everymark\ \moremarks}
+\style{bold italic}{\rmfamily\bfseries\itshape}{\everymark\ \moremarks}
+\style{bold slanted}{\rmfamily\bfseries\slshape}{\everymark\ \moremarks}
+\style{bold, not extended}{\rmfamily\fontseries{b}\selectfont}{\everymark\ \moremarks}
+\style{upright italic}{\rmfamily\fontshape{ui}\selectfont}{\everymark\ \moremarks}
+
+\section{Sans serif}
+
+\style{upright}{\sffamily}{\everymark\ \moremarks}
+\style{slanted}{\sffamily\slshape}{\everymark\ \moremarks}
+\style{italic}{\sffamily\itshape}{\everymark\ \moremarks}
+\style{bold}{\sffamily\bfseries}{\everymark\ \moremarks}
+\style{bold slanted}{\sffamily\bfseries\slshape}{\everymark\ \moremarks}
+\style{bold italic}{\sffamily\bfseries\itshape}{\everymark\ \moremarks}
+
+\section{Typewriter}
+
+\style{upright}{\ttfamily}{\everymark}
+\style{italic}{\ttfamily\itshape}{\everymark}
+\style{slanted}{\ttfamily\slshape}{\everymark}
+\style{variable width}{\fontfamily{cmvtt}\selectfont}{\everymark}
+
+\section{Typed as they are}
+
+Pasted from somewhere else, not written as commands: ° µ € £ ¥ ¢ © ® ™ ± × ÷ • † ‡ § ¶ ½ ¼ ¾ ¹ ² ³ ª º ¬ ¦ ← →.
+
+\end{document}

@@ -1,6 +1,8 @@
 import { createClient } from "@/lib/supabase/client";
+import { nameToSign } from "@/lib/profile/name";
 import { sendPulse } from "@/lib/social/pulse";
 import { knownMissing, noTable, rememberMissing } from "@/lib/supabase/missing";
+import { signedInTo } from "@/lib/wrong";
 
 // Referee reports: a reader's formal review of a paper. A summary of what it claims, the concerns, and a
 // verdict; signed, one per referee per paper, never by the paper's own author. The author can reply once
@@ -51,7 +53,7 @@ export async function listReports(paperId: string): Promise<RefereeReport[] | nu
   if (error) throw error;
   return ((data ?? []) as Row[]).map(toReport);
 }
-// Every report: which paper, who, the verdict, when (for the map of everything).
+// Every report: which paper, who, the verdict, when.
 export async function listAllReports(): Promise<{ paperId: string; refereeId: string; refereeName: string; verdict: Verdict; createdAt: number }[]> {
   if (knownMissing("referee_reports")) return [];
   const { data, error } = await createClient().from("referee_reports").select("publication_id, referee_id, referee_name, verdict, created_at").limit(3000);
@@ -68,21 +70,34 @@ export async function countReportsBy(userId: string): Promise<number> {
 
 export async function fileReport(paperId: string, verdict: Verdict, summary: string, concerns: string): Promise<RefereeReport> {
   const supabase = createClient();
-  const { data: userData } = await supabase.auth.getUser();
-  const user = userData.user;
-  if (!user) throw new Error("Sign in to referee a paper.");
+  await signedInTo("referee a paper");
   const text = summary.trim();
   if (text.length < REPORT_LIMITS.summaryMin) throw new Error("Say what the paper claims, in a sentence or two at least.");
-  const refereeName = (user.user_metadata?.full_name as string | undefined)?.trim() || user.email?.split("@")[0] || "Anonymous";
+  const refereeName = await nameToSign();
   const { data, error } = await supabase
     .from("referee_reports")
     .insert({ publication_id: paperId, referee_name: refereeName.slice(0, 80), verdict, summary: text.slice(0, REPORT_LIMITS.summary), concerns: concerns.trim().slice(0, REPORT_LIMITS.concerns) })
     .select(COLUMNS)
     .single();
   if (error?.code === "23505") throw new Error("You've already refereed this paper.");
-  if (error && /row-level security/i.test(error.message ?? "")) throw new Error("You can't referee your own paper.");
+  if (error && /row-level security/i.test(error.message ?? "")) throw new Error("You can't referee this paper.");
   if (error || !data) throw error ?? new Error("The report couldn't be filed.");
   sendPulse("report", paperId);
+  return toReport(data as Row);
+}
+// The referee changes their report: until the author has answered it (after that, what was answered stays).
+export async function changeReport(id: string, verdict: Verdict, summary: string, concerns: string): Promise<RefereeReport> {
+  const text = summary.trim();
+  if (text.length < REPORT_LIMITS.summaryMin) throw new Error("Say what the paper claims, in a sentence or two at least.");
+  const { data, error } = await createClient()
+    .from("referee_reports")
+    .update({ verdict, summary: text.slice(0, REPORT_LIMITS.summary), concerns: concerns.trim().slice(0, REPORT_LIMITS.concerns) })
+    .eq("id", id)
+    .is("reply", null)
+    .select(COLUMNS)
+    .maybeSingle();
+  if (error) throw error;
+  if (!data) throw new Error("The author has answered this report, so it stays as it is.");
   return toReport(data as Row);
 }
 // The author's reply under a report (the database lets an author change nothing else).

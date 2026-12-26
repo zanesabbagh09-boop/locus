@@ -1,11 +1,15 @@
 // Papers and authors, read on the server: the reading page's first paint, page titles and link previews,
 // the sitemap, the PDF at /p/<slug>.pdf. Plain REST with the public key and no cookies, so the answers
 // are the same for everyone and can be cached (for a few minutes: an update shows up soon after).
+import { coverFromSource } from "@/lib/cover/cover";
+import { countWords } from "@/lib/tex/words";
 import { cacheLife } from "next/cache";
 import { sanitizeGraph } from "@/lib/graphs/sanitize";
 import type { PaperPage } from "@/lib/publications";
 import { sanitizeFragments, type Fragment } from "@/lib/publications/fragments";
 import { isPlaceholderAuthor, withAuthorNames } from "@/lib/publications/authorName";
+import { abstractFrom, excerptFrom, needsSource } from "@/lib/tex/abstract";
+import { glyphOf, type Glyph } from "@/lib/dots/glyph";
 
 const BASE = process.env.NEXT_PUBLIC_SUPABASE_URL ?? "";
 const KEY = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY ?? "";
@@ -28,6 +32,21 @@ async function accountNames(ids: string[]): Promise<Record<string, string>> {
   if (ok.length === 0) return {};
   const rows = await rest<{ id: string; display_name: string | null }[]>(`profiles?select=id,display_name&id=in.(${ok.join(",")})`);
   return Object.fromEntries(rows.filter((r) => r.display_name).map((r) => [r.id, r.display_name as string]));
+}
+
+// A preview with no abstract is the start of the paper's own words, and the stored excerpt can't be trusted once
+// there's math in it (needsSource, lib/tex/abstract.ts): those are cut again from the papers' sources, read here in
+// one request. The stored rows are left alone. If the sources can't be read, the stored excerpts stand.
+async function withTrueExcerpts<T extends { id: string; abstract: string; excerpt: string }>(rows: T[]): Promise<T[]> {
+  const need = rows.filter((r) => UUID.test(r.id) && needsSource(r.abstract, r.excerpt)).slice(0, 100);
+  if (need.length === 0) return rows;
+  try {
+    const sources = await rest<{ id: string; source: string | null }[]>(`publications?select=id,source&id=in.(${need.map((r) => r.id).join(",")})`);
+    const fresh = new Map(sources.filter((r) => r.source).map((r) => [r.id, excerptFrom(r.source as string)]));
+    return rows.map((r) => (fresh.has(r.id) ? { ...r, excerpt: fresh.get(r.id) as string } : r));
+  } catch {
+    return rows;
+  }
 }
 
 type Row = Record<string, unknown> & { pdf_path: string; updated_at: string; published_at: string };
@@ -56,13 +75,40 @@ function toPaper(r: Row): PaperPage {
   };
 }
 
+// The LaTeX of each of these papers, and the keywords set on its cover: for the search index (lib/searchIndex.ts).
+export async function paperTexts(ids: string[]): Promise<Map<string, { source: string; keywords: string }>> {
+  const ok = ids.filter((id) => UUID.test(id));
+  const parts = Array.from({ length: Math.ceil(ok.length / 50) }, (_, i) => ok.slice(i * 50, i * 50 + 50));
+  const found = new Map<string, { source: string; keywords: string }>();
+  for (const part of parts) {
+    const rows = await rest<{ id: string; source: string | null }[]>(`publications?select=id,source&id=in.(${part.join(",")})`);
+    for (const r of rows) found.set(r.id, { source: r.source ?? "", keywords: coverFromSource(r.source ?? "")?.keywords ?? "" });
+  }
+  return found;
+}
+
 // One paper by its slug; null when there's no such paper.
 export async function getPaper(slug: string): Promise<PaperPage | null> {
   "use cache";
   cacheLife("minutes");
   if (!SLUG.test(slug)) return null;
   const rows = await rest<Row[]>(`publications?select=${COLUMNS}&slug=eq.${slug}&limit=1`);
-  return rows[0] ? (await withAuthorNames([toPaper(rows[0])], accountNames))[0] : null;
+  const paper = rows[0] ? (await withTrueExcerpts(await withAuthorNames([toPaper(rows[0])], accountNames)))[0] : null;
+  if (!paper || paper.abstract.trim()) return paper;
+  // No abstract was stored with it: its page shows the one in its source, if it wrote one. (Read, never written back.)
+  const kept = await rest<{ source?: string }[]>(`publications?select=source&slug=eq.${slug}&limit=1`).catch(() => []);
+  const found = abstractFrom(kept[0]?.source ?? "");
+  return found ? { ...paper, abstract: found } : paper;
+}
+
+// A paper's glyph (lib/dots/glyph.ts), read from its LaTeX here, so its page arrives with the map it will keep: the
+// browser's own reading (/api/glyph) only adds the page count, and nothing on the page changes size when it lands.
+export async function getPaperGlyph(slug: string): Promise<{ glyph: Glyph; words: number } | null> {
+  "use cache";
+  cacheLife("minutes");
+  if (!SLUG.test(slug)) return null;
+  const rows = await rest<{ source?: string | null }[]>(`publications?select=source&slug=eq.${slug}&limit=1`);
+  return rows[0] ? { glyph: glyphOf(rows[0].source ?? ""), words: countWords(rows[0].source ?? "") } : null; // (its words: for how long it takes to read)
 }
 
 // The statements and equations taken from inside a paper (for their cards). None if the column isn't there.
@@ -78,7 +124,7 @@ export async function getPaperFragments(slug: string): Promise<Fragment[]> {
   }
 }
 
-// How many ideas build on a paper (its results are named after its author once enough do: lib/publications/book.ts).
+// How many ideas build on a paper (its results are named after its author once enough do: lib/publications/named.ts).
 export async function countBuilds(paperId: string): Promise<number> {
   "use cache";
   cacheLife("minutes");
@@ -110,11 +156,13 @@ export async function listRecentPapers(only: { field?: string; authorId?: string
   cacheLife("minutes");
   if (only.authorId && !UUID.test(only.authorId)) return [];
   const filter = only.authorId ? `&author_id=eq.${only.authorId}` : only.field ? `&field=eq.${encodeURIComponent(only.field)}` : "";
-  const rows = await rest<Record<string, unknown>[]>(`publications?select=slug,title,abstract,excerpt,author_name,author_id,field,published_at,updated_at&order=published_at.desc&limit=50${filter}`);
+  const read = await rest<Record<string, unknown>[]>(`publications?select=id,slug,title,abstract,excerpt,author_name,author_id,field,published_at,updated_at&order=published_at.desc&limit=50${filter}`);
+  type Read = Record<string, unknown> & { id: string; abstract: string; excerpt: string };
+  const rows = await withTrueExcerpts(read.map((r): Read => ({ ...r, id: String(r.id), abstract: String(r.abstract ?? ""), excerpt: String(r.excerpt ?? "") })));
   return withAuthorNames(rows.map((r) => ({
     slug: String(r.slug),
     title: String(r.title ?? ""),
-    summary: String(r.abstract || r.excerpt || ""),
+    summary: r.abstract || r.excerpt,
     authorName: String(r.author_name ?? ""),
     authorId: String(r.author_id ?? ""),
     field: String(r.field ?? "Other"),
@@ -134,15 +182,18 @@ export async function listPaperLinks(): Promise<{ slug: string; updatedAt: numbe
 // Someone's public name, bio and how much they've shared; null when there's no one by that id.
 export async function getAuthor(id: string): Promise<{ name: string; bio: string | null; papers: number; ideas: number } | null> {
   "use cache";
-  cacheLife("hours");
-  if (!UUID.test(id)) return null;
+  if (!UUID.test(id)) return cacheLife("hours"), null;
   const [profiles, papers, ideas] = await Promise.all([
     rest<{ display_name: string | null; bio: string | null }[]>(`profiles?select=display_name,bio&id=eq.${id}&limit=1`),
     rest<{ author_name: string }[]>(`publications?select=author_name&author_id=eq.${id}&order=published_at.desc&limit=500`),
     rest<{ author_name: string }[]>(`ideas?select=author_name&author_id=eq.${id}&order=created_at.desc&limit=500`),
   ]);
   const name = profiles[0]?.display_name?.trim() || papers.find((p) => !isPlaceholderAuthor(p.author_name))?.author_name || ideas[0]?.author_name || "";
-  if (!name && papers.length === 0 && ideas.length === 0) return null;
+  if (!name && papers.length === 0 && ideas.length === 0) {
+    cacheLife({ stale: 60, revalidate: 60, expire: 600 }); // (somebody new: their page shouldn't be titled "no one here" for the next hour)
+    return null;
+  }
+  cacheLife("hours");
   return { name: name || "Anonymous", bio: profiles[0]?.bio?.trim() || null, papers: papers.length, ideas: ideas.length };
 }
 

@@ -3,6 +3,7 @@
 import { createClient } from "@/lib/supabase/client";
 import { safeHttpUrl } from "@/lib/safeUrl";
 import { markStale } from "@/lib/locus/stale";
+import { signedInTo } from "@/lib/wrong";
 
 const BUCKET = "avatars";
 const SIZE = 256;
@@ -40,15 +41,7 @@ export async function prepareAvatar(file: File): Promise<Blob> {
 }
 
 async function myId() {
-  const { data } = await createClient().auth.getUser();
-  if (!data.user) throw new Error("Sign in to set a photo.");
-  return data.user.id;
-}
-
-export async function getMyAvatar(): Promise<string | null> {
-  const id = await myId();
-  const { data } = await createClient().from("profiles").select("avatar_path").eq("id", id).maybeSingle();
-  return data?.avatar_path ? avatarUrl(data.avatar_path) : null;
+  return (await signedInTo("change your profile")).id;
 }
 
 // New file first, then point the profile at it, then delete the old file: a failure never leaves a broken photo.
@@ -104,6 +97,7 @@ export async function getMyName(): Promise<string | null> {
 export async function setMyName(name: string) {
   const id = await myId();
   const clean = name.trim().slice(0, 60);
+  if (clean && !/[\p{L}\p{N}]/u.test(clean)) throw new Error("A name needs a letter in it.");
   const { error } = await createClient().from("profiles").upsert({ id, display_name: clean || null, updated_at: new Date().toISOString() });
   if (error) throw new Error(error.message);
   markStale();

@@ -3,6 +3,9 @@
 // "! message", and TeX often adds a generic "Emergency stop" after the real one: the first real error is
 // the one that matters. An "l.<line> <text>" line shows the source up to the exact spot TeX gave up.
 
+import { isInvisible } from "@/lib/tex/plainText";
+import { TEXT_SYMBOLS_FILE } from "@/lib/tex/textSymbols";
+
 export type TexProblem = {
   file: string; // "source.tex" = the editor's text; anything else is generated (design settings, helpers)
   line: number | null; // line in that file, if known
@@ -163,22 +166,34 @@ const UNICODE: Record<string, string> = {
   "²": "$^2$", "³": "$^3$", "½": "$\\frac{1}{2}$", "€": "\\texteuro{} (with the eurosym package)", "™": "\\texttrademark", "©": "\\copyright", "✓": "$\\checkmark$ (with amssymb)",
 };
 
-function unicodeChar(ch: string, code: string): string {
+function unicodeChar(code: string): string {
+  const ch = String.fromCodePoint(parseInt(code, 16)); // (the log itself writes it as bytes: ^^d7^^a9)
+  if (isInvisible(ch)) return `There's an invisible character here (U+${code}), the kind that comes along when text is pasted. Delete it and retype what's around it.`;
   const fix = UNICODE[ch];
   return fix
     ? `The character ${ch} (often pasted in) can't be printed as typed. Write ${fix} instead.`
     : `The character ${ch} (U+${code}) can't be printed as typed. Retype it, or use its LaTeX command.`;
 }
 
+// A font LaTeX takes list bullets and text symbols from (the "TS1" encoding) isn't among the compiler's files.
+// That's the compiler's shortfall, not a mistake in the paper, so the message names the font and says so.
+// tc…: Computer Modern's own, which the compiler has no shapes for. lib/tex/textSymbols.ts routes every compile
+// around them; this is for when something undoes that. Latin Modern, which a paper can load itself, has them.
+function missingSymbolFont(font: string): string {
+  const cause = `The compiler is missing the font ${font}, which LaTeX uses for list bullets and text symbols (•, †, §, °, €). Nothing in your text is wrong.`;
+  return /^tc/.test(font) ? `${cause} Add \\usepackage{lmodern} before \\begin{document} to use a font it has.` : cause;
+}
+
 // TeX's message → plain words. First match wins.
 const PLAIN: [RegExp, (m: RegExpMatchArray, near: string) => string][] = [
   [/Undefined control sequence/, (_, near) => unknownCommand(near)],
-  [/Missing \$ inserted/, () => "Math is being used outside math mode. Wrap it in $…$ (things like ^, _ and \\alpha only work in math)."],
+  [/Missing \$ inserted/, () => "Math is being used outside math mode. Wrap it in $…$ (things like ^, _ and \\alpha only work in math), and put all that’s raised in braces: $2^{n/3}$."],
   [/Display math should end with \$\$/, () => "A $$ … $$ block isn't closed properly."],
   [/LaTeX Error: File [`'‘](.+?)['’] not found/, (m) => missingFile(m[1])],
-  [/LaTeX Error: Unicode character (\S+) \(U\+([0-9A-Fa-f]+)\)/, (m) => unicodeChar(m[1], m[2].toUpperCase())],
+  [/LaTeX Error: Unicode character (\S+) \(U\+([0-9A-Fa-f]+)\)/, (m) => unicodeChar(m[2].toUpperCase())],
   [/LaTeX Error: Environment (\S+) undefined/, (m) => unknownEnvironment(m[1])],
-  [/LaTeX Error: \\begin\{(\S+?)\} on input line (\d+) ended by \\end\{(\S+?)\}/, (m) => `\\begin{${m[1]}} (line ${m[2]}) is closed by \\end{${m[3]}}. They have to match.`],
+  [/LaTeX Error: \\begin\{(\S+?)\} on input line (\d+) ended by \\end\{(\S+?)\}/, (m) => (m[3] === "document" ? `\\begin{${m[1]}} (line ${m[2]}) is never closed: add \\end{${m[1]}}.` : `\\begin{${m[1]}} (line ${m[2]}) is closed by \\end{${m[3]}}. They have to match.`)],
+  [/LaTeX Error: \\begin\{(\S+?)\} on input line (\d+) ended by/, (m) => `\\begin{${m[1]}} (line ${m[2]}) is never closed: add \\end{${m[1]}}.`],
   [/LaTeX Error: \\begin\{document\} ended by \\end\{(\S+?)\}/, (m) => `There's an \\end{${m[1]}} with no \\begin{${m[1]}}.`],
   [/LaTeX Error: Missing \\begin\{document\}/, () => "There's text before \\begin{document}. Only setup commands can go there."],
   [/LaTeX Error: Can be used only in preamble/, () => "This command only works before \\begin{document}."],
@@ -206,8 +221,10 @@ const PLAIN: [RegExp, (m: RegExpMatchArray, near: string) => string][] = [
   [/Missing number, treated as zero/, () => "A command expected a number here."],
   [/Illegal unit of measure/, () => "A length needs a unit, like 2cm or 10pt."],
   [/You can't use [`'‘]\\?(.+?)['’] in (?:vertical|horizontal|math) mode/, (m) => `\\${m[1].replace(/^\\/, "")} can't be used here (it belongs in a different place: math, a table, or a paragraph).`],
-  [/Font (tc[a-z]+\d*)\S* at \d+ not found/, () => "A symbol in your text (like °, µ, € or →) can't be printed in this font. Write it as a LaTeX command: ° is $^\\circ$, → is $\\rightarrow$, µ is $\\mu$."],
+  [/Font (tc[a-z]+\d+|ts1-[a-z]+\d+) at \d+ not found/, (m) => missingSymbolFont(m[1])], // no shapes for it
+  [/Font TS1\/[^=\s]*=([^=\s]+) at \S+ not loadable/, (m) => missingSymbolFont(m[1])], // no measurements either
   [/Font (ec[a-z]+\d*)\S* at \d+ not found/, () => "\\usepackage[T1]{fontenc} needs fonts this compiler doesn't have. Add \\usepackage{lmodern} right after it."],
+  [/auto expansion is only possib/, () => "microtype needs fonts that can stretch, and the ones \\usepackage[T1]{fontenc} picks here can't. Add \\usepackage{lmodern} right after it."],
   [/File ended while scanning use of (\\[a-zA-Z@]+)/, (m) => `${m[1]}{…} is never closed: a } is missing.`],
   [/File ended while scanning|no legal \\end found|Emergency stop/, () => "The document ended too early. Is a } or \\end{document} missing?"],
   [/Argument of (\\\S+?) has an extra \}/, (m) => `${m[1]} has an extra }.`],
@@ -246,15 +263,16 @@ function findUnclosed(source: string, cmd: string): number | null {
   return null;
 }
 
-// The first pasted symbol pdfLaTeX can't print (→, °, €…): letters, even accented ones, are fine.
-function findSymbol(source: string): number | null {
-  const start = Math.max(0, source.indexOf("\\begin{document}"));
-  const m = source.slice(start).match(/[^\p{L}\p{M}\s\x00-\x7F]/u);
-  return m && m.index !== undefined ? start + m.index : null;
-}
+// The log breaks every line at 79 characters, even in the middle of a word: put back together, a message reads whole.
+const unwrapped = (log: string) => log.replace(/^(.{79})\n(?=.)/gm, "$1");
 
-export function readTexLog(error: string, log: string, source?: string): TexProblem | null {
-  const text = `${log}\n${error}`;
+// `typed`: what's in the title, author and abstract boxes, which reach LaTeX too.
+export function readTexLog(error: string, log: string, source?: string, typed?: Record<string, string>): TexProblem | null {
+  if (source !== undefined && !/\\begin\s*\{document\}/.test(source)) {
+    const friendly = source.trim() ? "There's no \\begin{document}: what you write goes after it, and before \\end{document}." : "The paper is empty. Press ⌘Z to bring back what was here, or start one from \\templates.";
+    return { file: "source.tex", line: null, message: error.trim(), friendly, near: "" };
+  }
+  const text = `${unwrapped(log)}\n${error}`;
   // Every error line in order: "file:line: message" (with --file-line-error) or "! message".
   const found: { file: string | null; line: number | null; message: string; at: number }[] = [];
   for (const m of text.matchAll(/^(?:(?:\.?\/)?([^\s:]+?\.(?:tex|sty|cls|aux|bbl|def|cfg|clo)):(?:(\d+):)?\s*|!\s*)(.+)$/gm)) {
@@ -276,13 +294,19 @@ export function readTexLog(error: string, log: string, source?: string): TexProb
   const context = text.slice(pick.at).match(/^l\.(\d+)\s?(.*)$/m);
   if (context && line === null) line = Number(context[1]);
   let near = (context?.[2] ?? "").trim();
+  // The line right under the message ends at the culprit. Inside a macro that's the macro's own text, not the line it's
+  // used on: "\foo #1->\textbf {\nosuch".
+  // (The message is there twice: alone at the top, and in the log with its lines.)
+  const under = found.filter((f) => f.message === pick.message).map((f) => text.slice(text.indexOf("\n", f.at) + 1).split("\n", 1)[0]);
+  const deep = under.find((l) => /^(?:\\\S+ .*?->|<argument> |<recently read> |\.\.\.)/.test(l));
+  const inside = deep && /Undefined control sequence/.test(pick.message) ? lastCommand(deep) : null;
 
   const message = pick.message.replace(/^LaTeX Error:\s*/, "LaTeX Error: ");
   let friendly = message.replace(/^LaTeX Error:\s*/, "").replace(/\.$/, "");
   for (const [re, say] of PLAIN) {
     const m = message.match(re);
     if (m) {
-      friendly = say(m, near);
+      friendly = say(m, inside ?? near);
       break;
     }
   }
@@ -291,20 +315,40 @@ export function readTexLog(error: string, log: string, source?: string): TexProb
   if (source) {
     const lineAt = (index: number) => source.slice(0, index).split("\n").length;
     const unclosed = message.match(/File ended while scanning use of (\\[a-zA-Z@]+)/);
-    const at = unclosed ? findUnclosed(source, unclosed[1]) : /Font tc[a-z]+\d*\S* at \d+ not found/.test(message) ? findSymbol(source) : null;
-    if (at !== null) {
+    const at = unclosed ? findUnclosed(source, unclosed[1]) : null;
+    const lines = source.split("\n");
+    const go = (n: number) => {
+      if (n < 1 || n > lines.length) return;
       file = "source.tex";
-      line = lineAt(at);
-      near = source.split("\n")[line - 1].trim();
-      if (!unclosed) {
-        const code = source.codePointAt(at) ?? 63;
-        friendly = unicodeChar(String.fromCodePoint(code), code.toString(16).toUpperCase().padStart(4, "0"));
-      }
+      line = n;
+      near = lines[n - 1].trim();
+    };
+    const bare = lines.map((l) => l.replace(/(^|[^\\])%.*$/, "$1"));
+    if (at !== null) go(lineAt(at));
+    // an environment closed by something else: where it was opened
+    const opened = message.match(/\\begin\{\S+?\} on input line (\d+) ended by/);
+    if (opened && file === "source.tex") go(Number(opened[1]));
+    // a package: LaTeX has read on to the next line by the time it says so
+    const load = message.match(/File [`'‘](\S+?)\.(?:sty|cls)['’] not found|for package [`'‘]?([\w-]+)/);
+    if (load) {
+      const name = load[1] ?? load[2];
+      const on = bare.findLastIndex((l, i) => /\\(?:usepackage|RequirePackage|documentclass|LoadClass)\b/.test(l) && new RegExp(`[{,\\s]${name.replace(/[^\w-]/g, "\\$&")}[},\\s]`).test(l) && (line === null || i < line || file !== "source.tex"));
+      if (on >= 0) go(on + 1);
     }
+    // a mistake inside a macro: where the macro says it
+    if (inside && !(line && bare[line - 1]?.includes(inside))) {
+      const on = bare.findIndex((l) => new RegExp(`${inside.replace(/[\\*]/g, "\\$&")}(?![a-zA-Z@])`).test(l));
+      if (on >= 0) go(on + 1);
+    }
+    // it's in a box beside the paper, not in the LaTeX
+    const code = message.match(/Unicode character .*?\(U\+([0-9A-Fa-f]+)\)/)?.[1];
+    const culprit = code ? String.fromCodePoint(parseInt(code, 16)) : /Undefined control sequence/.test(message) ? lastCommand(inside ?? near) : null;
+    const box = culprit && !source.includes(culprit) ? Object.entries(typed ?? {}).find(([, value]) => value.includes(culprit))?.[0] : undefined;
+    if (box) return { file: box, line: null, message, friendly: code && !UNICODE[culprit!] ? `The \\${box} has ${culprit} in it, which LaTeX can't print here. Write it another way, or take it out.` : `In the \\${box}: ${friendly}`, near: culprit! };
   }
   const where = file ?? "source.tex";
   if (where === "theorem-design.sty") friendly = `The design settings couldn't be applied: ${friendly}`;
-  else if ((where === "main.tex" || where.endsWith(".aux")) && !/pdfTeX error|Font \S+ at \d+ not found/.test(message))
+  else if ((where === "main.tex" || where === TEXT_SYMBOLS_FILE || where.endsWith(".aux")) && !/pdfTeX error|Font \S+ at \d+ not found/.test(message))
     friendly = `${friendly} (in locus's own setup, not your text: try compiling again)`;
   return { file: where, line, message, friendly, near };
 }

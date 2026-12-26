@@ -8,8 +8,9 @@ import { deleteImage, listImages, loadImage, uploadImage, type StoredImage } fro
 import { ERROR, HINT, Heading, LABEL, PRIMARY, SLIDER, SMALL } from "@/components/panelUi";
 import Rose from "@/components/Rose";
 import Waiting from "@/components/Waiting";
+import { whatWentWrong } from "@/lib/wrong";
 
-const messageOf = (e: unknown) => (e instanceof Error ? e.message : "Something went wrong");
+const messageOf = (e: unknown) => whatWentWrong(e, "Something went wrong");
 
 // One image, shown the way it will sit in the paper: the picture, its caption typed right under it,
 // how wide it is, and one clear next step.
@@ -66,7 +67,7 @@ function ImageCard({
         />
       </figcaption>
       <div className="flex flex-col gap-3 px-3 pb-3 pt-3">
-        <div className="flex items-baseline justify-between gap-3 font-mono text-[11.5px] text-muted">
+        <div className="flex items-baseline justify-between gap-3 font-mono text-[12px] text-muted">
           <span className="truncate">{image.name}</span>
           <span className="shrink-0">{Math.max(1, Math.round(image.size / 1024))} kb</span>
         </div>
@@ -84,7 +85,7 @@ function ImageCard({
             </button>
           ) : upToDate ? (
             <span className="flex items-center gap-2 px-1 font-mono text-[12.5px] text-soft">
-              <span className="h-1.5 w-1.5 rounded-full bg-hue-green" />
+              <span className="h-1.5 w-1.5 rounded-full bg-paper" />
               in your paper
             </span>
           ) : (
@@ -239,7 +240,7 @@ export default function ImagesPanel({
               e.target.value = ""; // so choosing the same file again still works
             }}
           />
-          <p className={HINT}>png or jpeg · location data removed</p>
+          <p className={HINT}>png or jpeg, location data removed</p>
           {busy && <p className="font-mono text-[12px] text-accent">{busy}</p>}
         </div>
 

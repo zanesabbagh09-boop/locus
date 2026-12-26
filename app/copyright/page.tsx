@@ -1,7 +1,7 @@
 import LegalPage, { A, type LegalSection } from "@/components/LegalPage";
 import { CONTACT_EMAIL } from "@/lib/site";
 
-export const metadata = { title: "Copyright", description: "How to report work on locus that infringes your copyright, what happens next, and how to answer a report." };
+export const metadata = { title: "copyright", description: "How to report work on locus that infringes your copyright, what happens next, and how to answer a report." };
 
 const UPDATED = "December 11, 2026";
 
@@ -88,6 +88,14 @@ const SECTIONS: LegalSection[] = [
   },
 ];
 
+const SHORT = [
+  <>is something here yours, and shared without your permission? write to {mail} with a link to it.</>,
+  <>when a notice has everything it needs, we take the work down, usually within a few days, and tell whoever posted it.</>,
+  <>if it was your work that came down by mistake, you can answer, and it can go back up.</>,
+  <>an account with three valid notices against it is closed.</>,
+  <>quoting with credit is usually fine, and a notice you know is false can cost you.</>,
+];
+
 export default function CopyrightPage() {
-  return <LegalPage title="copyright." lede={<p>How to tell us that something on locus infringes your copyright, what happens next, and how to answer if it was your work that came down.</p>} updated={UPDATED} sections={SECTIONS} />;
+  return <LegalPage title="copyright." short={SHORT} updated={UPDATED} sections={SECTIONS} />;
 }

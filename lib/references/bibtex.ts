@@ -111,11 +111,16 @@ export function bibForCompile(text: string): string {
   return entries.map((e) => `@${e.type}{${e.key},\n${Object.entries(e.fields).map(([name, value]) => `  ${name} = {${value}}`).join(",\n")}\n}`).join("\n\n");
 }
 
+const LETTERS: Record<string, string> = { ss: "ß", ae: "æ", AE: "Æ", oe: "œ", OE: "Œ", o: "ø", O: "Ø", l: "ł", L: "Ł", aa: "å", AA: "Å" };
 // Braces and the commonest accents out, for reading in a list (the PDF is set by BibTeX itself).
 export const bibPlain = (value: string) =>
   value
     .replace(/\\&/g, "&")
-    .replace(/\\['"`^~=.uvHckb]\s*\{?([A-Za-z])\}?/g, "$1")
+    .replace(/\\href\s*\{[^{}]*\}\s*\{([^{}]*)\}/g, "$1")
+    .replace(/\\(?:url|path)\s*\{(?:https?:\/\/)?([^{}]*)\}/g, "$1")
+    .replace(/\\(?:['"`^~=.]\s*|[uvHckbrd](?![A-Za-z])\s*)\{?\\?([A-Za-z])\}?/g, "$1") // (\u is an accent, \url isn't)
+    .replace(/\\(ss|ae|AE|oe|OE|o|O|l|L|aa|AA)(?![A-Za-z])\s*/g, (_, c: string) => LETTERS[c])
+    .replace(/\\[A-Za-z]+\s*/g, "") // any other command: its words
     .replace(/[{}]/g, "")
     .replace(/~/g, " ")
     .replace(/--/g, "–")
@@ -149,12 +154,23 @@ export const placesBibliography = (source: string) => /\\bibliography\s*\{|\\pri
 export const namesBibStyle = (source: string) => /\\bibliographystyle\s*\{/.test(source.replace(/(^|[^\\])%.*$/gm, "$1"));
 
 // The lines added to the compile wrapper so the references work without the author writing any plumbing:
-// a style when the source names none, and the list at the end of the paper when the source doesn't place it.
+// a style when the source names none, the list at the end of the paper when the source doesn't place it, and \url.
 export function bibliographyHooks(source: string, references: string): string {
   if (!references.trim()) return "";
   const hooks: string[] = [];
   const places = placesBibliography(source);
   if (!namesBibStyle(source) && !/\\printbibliography|\\begin\s*\{thebibliography\}/.test(source)) hooks.push("\\AddToHook{begindocument/end}{\\bibliographystyle{plain}}");
   if (!places && citedKeys(source).length > 0) hooks.push(`\\AddToHook{enddocument}{\\bibliography{${BIB_FILE}}}`);
+  // An address in the references is written \url{…} (every citation copied from here is), which LaTeX doesn't know by itself.
+  if (/\\url\b/.test(references) && !/\\(?:usepackage|RequirePackage)\s*(?:\[[^\]]*\])?\s*\{[^}]*\b(?:url|hyperref|xurl)\b[^}]*\}/.test(source)) hooks.push("\\AddToHook{begindocument/before}{\\RequirePackage{url}}");
   return hooks.length ? hooks.join("\n") + "\n" : "";
+}
+
+// The project with those lines in its wrapper. They're part of what the engine tells one paper's leftovers from
+// another's by (the key on the wrapper's first line: lib/design/buildCompileInput.ts): a reference list kept from a
+// compile that had \url would stop the next one that doesn't.
+export function withBibliography(main: string, source: string, references: string): string {
+  const hooks = bibliographyHooks(source, references);
+  if (!hooks) return main;
+  return main.replace("% aux cache key ", () => `% aux cache key ${hooks.length}-`).replace("\\input{source.tex}", () => `${hooks}\\input{source.tex}`);
 }

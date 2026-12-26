@@ -14,6 +14,7 @@ import { documentStore } from "@/lib/documents";
 import { fileName, texOf, zip } from "@/lib/documents/exportZip";
 import { listImages, loadImage } from "@/lib/images/store";
 import { getPaperLicense, getPaperSource, listPublicationsBy } from "@/lib/publications";
+import { splitIdea } from "@/lib/ideas";
 import { SITE_URL } from "@/lib/site";
 import { listVersions, versionSources } from "@/lib/publications/versions";
 
@@ -113,7 +114,7 @@ export async function exportMyWork(onStep: (what: string) => void = () => {}): P
       exported_at: new Date().toISOString(),
       account: { id: user.id, email: user.email, signed_up: user.created_at, signs_in_with: user.app_metadata?.provider ?? "email" },
       profile: profile.data ?? null,
-      ideas: ideas.data ?? [],
+      ideas: (ideas.data ?? []).map(({ body, ...idea }) => ({ ...idea, body: splitIdea(body).text, builds_on_idea: splitIdea(body).on })),
       comments: comments.data ?? [],
     };
     entries.push(text("account.json", JSON.stringify(account, null, 2)));

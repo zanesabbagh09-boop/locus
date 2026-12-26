@@ -47,18 +47,6 @@ export function texOf(doc: TheoremDocument): string {
   return `${lines.join("\n")}\n${doc.source}`;
 }
 
-export function documentsZip(docs: TheoremDocument[]): Blob {
-  const enc = new TextEncoder();
-  const taken = new Set<string>();
-  const files: { name: Uint8Array; data: Uint8Array }[] = [];
-  for (const doc of docs) {
-    const name = fileName(doc.metadata.title, taken);
-    files.push({ name: enc.encode(`${name}.tex`), data: enc.encode(texOf(doc)) });
-    if (doc.metadata.references?.trim()) files.push({ name: enc.encode(`${name}.bib`), data: enc.encode(doc.metadata.references) });
-  }
-  return zipBytes(files);
-}
-
 // Any files, as one .zip (stored, not compressed): names may hold folders ("drafts/euler/euler.tex").
 export function zip(entries: { name: string; data: Uint8Array }[]): Blob {
   const enc = new TextEncoder();

@@ -1,22 +1,26 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import Link from "next/link";
 import { reportItem, type ReportKind } from "@/lib/reports";
+import { useMenu } from "@/lib/keyboard";
+import { say } from "@/lib/say";
 import { limitMessage } from "@/lib/rateLimit";
 import Rose from "@/components/Rose";
 
 // The ⋯ at the top right of a paper or an idea: what you'd rarely do to a post. Report it (someone else's), or
-// delete it (your own idea). Opens a small list under the ⋯; Escape or a click elsewhere puts it away.
+// edit or delete it (your own idea). Opens a small list under the ⋯; Escape or a click elsewhere puts it away.
 // Renders nothing when there's nothing in it.
 export default function PostMenu({
   report,
   signedIn,
+  onEdit,
   onDelete,
   className = "",
 }: {
   report?: { kind: ReportKind; targetId: string }; // someone else's post
   signedIn: boolean;
+  onEdit?: () => void; // your own idea: change its words
   onDelete?: () => Promise<void> | void; // your own idea
   className?: string;
 }) {
@@ -26,17 +30,7 @@ export default function PostMenu({
   const [failed, setFailed] = useState<string | false>(false); // (a rate limit's message, or just "failed")
   const box = useRef<HTMLDivElement>(null);
 
-  useEffect(() => {
-    if (!open) return;
-    const away = (e: PointerEvent) => !box.current?.contains(e.target as Node) && close();
-    const key = (e: KeyboardEvent) => e.key === "Escape" && close();
-    document.addEventListener("pointerdown", away);
-    document.addEventListener("keydown", key);
-    return () => {
-      document.removeEventListener("pointerdown", away);
-      document.removeEventListener("keydown", key);
-    };
-  }, [open]);
+  useMenu(box, open, close);
 
   if (!report && !onDelete) return null;
 
@@ -46,7 +40,7 @@ export default function PostMenu({
     setFailed(false);
   }
 
-  const ITEM = "block w-full px-3 py-2 text-left font-mono text-[12.5px] lowercase text-soft transition-colors hover:bg-panel hover:text-paper focus-visible:bg-panel focus-visible:text-paper";
+  const ITEM = "flex min-h-10 w-full items-center px-3 py-2 text-left font-mono text-[12.5px] lowercase text-soft transition-colors hover:bg-panel hover:text-paper focus-visible:bg-panel focus-visible:text-paper";
 
   return (
     <div ref={box} className={`relative ${className}`}>
@@ -56,12 +50,12 @@ export default function PostMenu({
         aria-haspopup="menu"
         aria-expanded={open}
         onClick={() => (open ? close() : setOpen(true))}
-        className="flex h-11 w-11 items-center justify-center font-mono text-[17px] leading-none text-muted transition-colors hover:text-paper focus-visible:text-paper sm:h-8 sm:w-8"
+        className="flex h-11 w-11 items-center justify-center font-mono text-[17px] leading-none text-muted transition-colors hover:text-paper focus-visible:text-paper sm:h-10 sm:w-10"
       >
         ⋯
       </button>
       {open && (
-        <div role="menu" className="absolute right-0 top-full z-30 mt-1 min-w-[180px] border border-rule-strong bg-ink py-1 shadow-[0_8px_24px_rgb(0_0_0/0.25)]">
+        <div role={step === "menu" ? "menu" : undefined} data-menu="" className="absolute right-0 top-full z-30 mt-1 min-w-[180px] border border-rule-strong bg-ink py-1">
           {report && step === "sent" && <p className="px-3 py-2 font-mono text-[12.5px] text-soft">reported. thank you.</p>}
           {report && step === "menu" &&
             (signedIn ? (
@@ -83,6 +77,8 @@ export default function PostMenu({
                 try {
                   await reportItem(report.kind, report.targetId, reason);
                   setStep("sent");
+                  say("reported. thank you");
+                  setOpen(false);
                 } catch (e) {
                   setFailed(limitMessage(e) ?? "couldn't send. try again.");
                   setStep("asking");
@@ -110,6 +106,11 @@ export default function PostMenu({
               </span>
               {failed && <span className="font-mono text-[12px] text-error">{failed}</span>}
             </form>
+          )}
+          {onEdit && step === "menu" && (
+            <button type="button" role="menuitem" className={ITEM} onClick={() => (close(), onEdit())}>
+              edit
+            </button>
           )}
           {onDelete && step === "menu" && (
             <button type="button" role="menuitem" className={ITEM} onClick={() => setStep("deleting")}>
