@@ -5,6 +5,7 @@ import { texToPlain } from "@/lib/tex/plain";
 import Ceremony from "@/components/Ceremony";
 import { FEATURES } from "@/lib/features";
 import Link from "next/link";
+import FilterRow from "@/components/FilterRow";
 import SiteHeader from "@/components/SiteHeader";
 import MathText from "@/components/MathText";
 import LoadError from "@/components/LoadError";
@@ -512,11 +513,11 @@ export default function ProblemsPage() {
   return (
     <>
       <SiteHeader active="problems" />
-      <main className="flex-1 bg-ink text-paper">
+      <main className="min-h-dvh flex-1 bg-ink text-paper">
         <section className="locus-wrap pb-[72px] pt-8 lg:pb-[136px] lg:pt-12">
           <h1 className="locus-head mt-4">open problems.</h1>
           <p className="locus-meta mt-4 text-muted">
-            {(sample || problems) && `% ${openCount.toLocaleString()} open, ${settledCount.toLocaleString()} settled`}
+            {openCount + settledCount > 0 && `% ${openCount.toLocaleString()} open, ${settledCount.toLocaleString()} settled`}
             {sample && " (sample)"}
           </p>
           <p className="locus-copy mt-4">stated here, not yet settled.</p>
@@ -531,7 +532,7 @@ export default function ProblemsPage() {
 
               {/* one status, one field, or all of them */}
               <div className="sticky top-[var(--bar-h)] z-20 mt-10 border-y border-rule bg-ink">
-                <div className="locus-filter" role="group" aria-label="Which problems">
+                <FilterRow label="Which problems" chosen={`${status} ${field}`}>
                   <button type="button" aria-pressed={status === null && field === null} onClick={() => (setStatus(null), setField(null), setLimit(PAGE))}>
                     all <span className="tabular-nums text-muted">{shortCount(made ? made.count : shown.length)}</span>
                   </button>
@@ -544,11 +545,12 @@ export default function ProblemsPage() {
                   {whole &&
                     fields.length > 1 &&
                     fields.map((f) => (
-                      <button key={f} type="button" aria-pressed={field === f} onClick={() => (setField(field === f ? null : f), setLimit(PAGE))} style={{ color: fieldColor(f) }}>
+                      <button key={f} type="button" aria-pressed={field === f} onClick={() => (setField(field === f ? null : f), setLimit(PAGE))}>
+                        <span aria-hidden="true" className="h-[7px] w-[7px] shrink-0 rounded-full" style={{ background: fieldMark(f) }} />
                         {f.toLowerCase()}
                       </button>
                     ))}
-                </div>
+                </FilterRow>
               </div>
 
               <div className="border-b border-rule [&>article:first-child]:border-t-0">
