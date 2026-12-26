@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import LoadError from "@/components/LoadError";
 import SiteHeader from "@/components/SiteHeader";
 import { HINT, PRIMARY } from "@/components/panelUi";
 import Waiting from "@/components/Waiting";
@@ -68,12 +69,14 @@ function useCurrent(ids: readonly string[]) {
 
 export default function SettingsPage() {
   const [me, setMe] = useState<MyProfile | null | undefined>(undefined); // undefined = loading, null = signed out
+  const [failed, setFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0); // bumped by \retry
   const { status } = useSettings();
   useEffect(() => {
     getMyProfile()
       .then(setMe)
-      .catch(() => setMe(null));
-  }, []);
+      .catch(() => setFailed(true)); // (blank fields would look like yours, and save over them)
+  }, [attempt]);
   const sections = me ? SIGNED_IN : SIGNED_OUT;
   const current = useCurrent(me === undefined ? [] : sections.map(([id]) => id));
   // Arriving at /settings#privacy: there, once the sections are drawn.
@@ -96,7 +99,16 @@ export default function SettingsPage() {
         <h1 className="locus-head mt-4">settings.</h1>
         {me && status === "unavailable" && <p className={`mt-4 ${HINT}`}>% settings aren&apos;t set up on this server yet. the rows show the defaults.</p>}
 
-        {me === undefined ? (
+        {failed ? (
+          <LoadError
+            what="your settings"
+            className="mt-10"
+            onRetry={() => {
+              setFailed(false);
+              setAttempt((a) => a + 1);
+            }}
+          />
+        ) : me === undefined ? (
           <div className="mt-10">
             <Waiting>% loading your settings…</Waiting>
           </div>

@@ -1,5 +1,6 @@
 // Author photos: 256 × 256 JPEGs in the public "avatars" bucket at <user id>/a<8 letters>.jpg.
 // The path lives in profiles.avatar_path (anyone can read it; only the owner can change it).
+import { noTable } from "@/lib/supabase/missing";
 import { createClient } from "@/lib/supabase/client";
 import { safeHttpUrl } from "@/lib/safeUrl";
 import { markStale } from "@/lib/locus/stale";
@@ -131,6 +132,7 @@ async function profileRow(id: string): Promise<ProfileRow> {
   const full = await supabase.from("profiles").select(`display_name, bio, avatar_path, ${DETAILS}`).eq("id", id).maybeSingle();
   if (!full.error) return full.data as ProfileRow;
   const basic = await supabase.from("profiles").select("display_name, bio, avatar_path").eq("id", id).maybeSingle();
+  if (basic.error && !noTable(basic.error)) throw new Error(basic.error.message); // (not read isn't the same as blank)
   return basic.data as ProfileRow;
 }
 
@@ -182,6 +184,6 @@ export async function setMyBio(bio: string) {
 
 // Anyone's public profile (for /u/<id>).
 export async function getPublicProfile(id: string): Promise<{ name: string | null; bio: string | null; avatarUrl: string | null } & ProfileDetails> {
-  const data = await profileRow(id);
+  const data = await profileRow(id).catch(() => null);
   return { name: data?.display_name ?? null, bio: data?.bio ?? null, avatarUrl: data?.avatar_path ? avatarUrl(data.avatar_path) : null, ...detailsOf(data) };
 }
