@@ -2,6 +2,7 @@
 // Read from the source: every theorem-like environment is a result; a \ref inside a result's statement or
 // its proof to another result's \label is a dependency. Numbers follow the paper's own \newtheorem lines
 // (shared counters, numbering within sections), so "Lemma 2.3" here is "Lemma 2.3" on the page.
+import { uncomment } from "./source";
 
 export type MapNode = {
   id: number; // its place in the paper, from 0
@@ -20,7 +21,6 @@ const KNOWN: Record<string, string> = {
 export const mapName = (n: MapNode) => (n.number ? `${n.kind} ${n.number}` : n.kind);
 
 type Env = { title: string; counter: string; within: string | null; numbered: boolean };
-const uncomment = (s: string) => s.replace(/(^|[^\\])%.*$/gm, "$1");
 
 export function proofMap(source: string): MapNode[] {
   return read(source).nodes;
@@ -54,7 +54,6 @@ function read(source: string): { nodes: MapNode[]; places: Map<string, string> }
   const cites: { from: number; label: string }[] = [];
   const places = new Map<string, string>(); // a \label → the number a \ref to it prints
   const counters: Record<string, number> = {};
-  let section = 0;
   let numbered = 0; // sections that carry a number (\section* doesn't), and the parts of the one we're in
   let sub = 0;
   let subsub = 0;
@@ -71,7 +70,6 @@ function read(source: string): { nodes: MapNode[]; places: Map<string, string> }
       if (command === "subsection") [sub, subsub] = [sub + 1, 0];
       else subsub++;
     } else if (command === "section") {
-      section++;
       if (!star) [numbered, sub, subsub] = [numbered + 1, 0, 0];
       for (const [name, env] of Object.entries(envs)) if (env.counter === name && env.within === "section") counters[name] = 0;
     } else if (command === "begin") {
@@ -81,7 +79,7 @@ function read(source: string): { nodes: MapNode[]; places: Map<string, string> }
         let number: string | null = null;
         if (env.numbered) {
           counters[env.counter] = (counters[env.counter] ?? 0) + 1;
-          number = withinOf(env.counter) === "section" ? `${section}.${counters[env.counter]}` : String(counters[env.counter]);
+          number = withinOf(env.counter) === "section" ? `${numbered}.${counters[env.counter]}` : String(counters[env.counter]);
         }
         nodes.push({ id: nodes.length, kind: env.title, number, title: (option ?? "").trim(), uses: [] });
         open = last = nodes.length - 1;

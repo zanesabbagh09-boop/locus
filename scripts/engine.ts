@@ -33,7 +33,7 @@ window.compile = async (input, again) => {
 window.ready = true;
 </script>`;
 
-// The engine's own files, from node_modules (the worker is what scripts/copy-workers.mjs copies into public/).
+// The engine's own files, from node_modules (the worker as scripts/copy-workers.mjs left it in public/).
 export function serve(): Promise<{ origin: string; close: () => void }> {
   const modules = path.join(root, "node_modules");
   const types: Record<string, string> = { ".js": "text/javascript", ".json": "application/json", ".wasm": "application/wasm" };
@@ -41,9 +41,9 @@ export function serve(): Promise<{ origin: string; close: () => void }> {
     const url = new URL(req.url ?? "/", "http://localhost").pathname;
     if (url === "/") return void res.writeHead(200, { "content-type": "text/html" }).end(PAGE);
     if (url === "/blake3.js") return void res.writeHead(200, { "content-type": "text/javascript" }).end('throw new Error("off, as in the app (stubs/blake3-browser.js)");');
-    const file = url === "/siglum/worker.js" ? path.join(modules, "@siglum/engine/src/worker.js") : url.startsWith("/nm/") ? path.normalize(path.join(modules, url.slice(4))) : "";
+    const file = url === "/siglum/worker.js" ? path.join(root, "public/siglum/worker.js") : url.startsWith("/nm/") ? path.normalize(path.join(modules, url.slice(4))) : "";
     try {
-      if (!file.startsWith(modules + path.sep)) throw new Error("not served");
+      if (!file.startsWith(modules + path.sep) && url !== "/siglum/worker.js") throw new Error("not served");
       res.writeHead(200, { "content-type": types[path.extname(file)] ?? "application/octet-stream" }).end(readFileSync(file));
     } catch {
       res.writeHead(404).end();

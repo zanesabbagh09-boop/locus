@@ -2,6 +2,8 @@
 // the editor compiles them (the same wrapper around them, the same engine, in Chrome with no window):
 //   - lists.tex, a plain \begin{itemize} and nested ones, in every \design font and size, and with fix-cm loaded;
 //   - \url, \texttt and verbatim, in every \design font;
+//   - the page as the source says it (geometry, class options, lengths set by hand), and as \design does otherwise;
+//   - script letters in every font, and a \cite nothing answers to;
 //   - symbols.tex, every text symbol in every style and size of the default font, with no character lost;
 //   - a circuit's preview with an ohm and a micro sign in its labels.
 // First come the checks that need no engine: the wrapper carries the fonts the bullets come from, and a compile
@@ -159,6 +161,43 @@ async function withEngine() {
       // (All but the slanted variable-width typewriter: the engine has no letters to set beside it, so no paper reaches it.)
       const unused = fontFiles.filter((f) => f !== "lmvtto10" && !embedded(r.log).has(f));
       check(`…and all ${fontFiles.length - 1} font files the wrapper names are found and used`, unused.length === 0, `not used: ${unused.join(" ")}`);
+    }
+
+    // The page: what the source says wins, what it doesn't say is \design's, and nothing clashes. (\typeout tells.)
+    const measured = (r: Result) => /LOCUS ([\d.]+)pt ([\d.]+)pt ([\d.]+)pt ([\d.]+) ([\d.]+)pt/.exec(r.log.replace(/\n/g, ""))?.slice(1).map(Number) ?? [];
+    const sheet = (cls: string, pre: string) => `\\documentclass${cls}{article}\n${pre}\n\\begin{document}\n\\makeatletter\\typeout{LOCUS \\the\\paperwidth\\space\\the\\paperheight\\space\\the\\textwidth\\space\\f@size\\space\\the\\headwidth}\\makeatother\nWords.\n\\end{document}`;
+    const near = (a: number, b: number) => Math.abs(a - b) < 1.5;
+    const IN = 72.27;
+    const pages: [string, string, string, Partial<typeof DEFAULT_DESIGN>, number, number, number, number][] = [
+      // name, class options, preamble, design, then: paper width, paper height, text width, type size
+      ["nothing said: \\design's page", "", "", { pageMargin: "1.5in", paperSize: "a4paper", fontSize: "11pt" }, 597.5, 845, 597.5 - 3 * IN, 10.95],
+      ["…on its side", "", "", { pageOrientation: "landscape" }, 11 * IN, 8.5 * IN, 9 * IN, 12],
+      ["\\usepackage[margin=2in]{geometry}", "", "\\usepackage[margin=2in]{geometry}", {}, 8.5 * IN, 11 * IN, 4.5 * IN, 12],
+      ["\\usepackage{geometry} and \\geometry{margin=2in}", "", "\\usepackage{geometry}\n\\geometry{margin=2in}", {}, 8.5 * IN, 11 * IN, 4.5 * IN, 12],
+      ["\\usepackage{geometry} alone keeps \\design's margins", "", "\\usepackage{geometry}", { pageMargin: "2in" }, 8.5 * IN, 11 * IN, 4.5 * IN, 12],
+      ["[textwidth=5in]{geometry}", "", "\\usepackage[textwidth=5in]{geometry}", {}, 8.5 * IN, 11 * IN, 5 * IN, 12],
+      ["[a4paper,landscape]{geometry} keeps the margins", "", "\\usepackage[a4paper,landscape]{geometry}", {}, 845, 597.5, 845 - 2 * IN, 12],
+      ["\\documentclass[11pt,a4paper]", "[11pt,a4paper]", "", {}, 597.5, 845, 597.5 - 2 * IN, 10.95],
+      ["\\setlength{\\textwidth}{5in}", "", "\\setlength{\\textwidth}{5in}", {}, 8.5 * IN, 11 * IN, 5 * IN, 12],
+    ];
+    for (const [name, cls, pre, design, ...want] of pages) {
+      const r = await compile(`page ${name}`, wrapped(sheet(cls, pre), { ...DEFAULT_DESIGN, ...design }));
+      const got = measured(r);
+      check(`page: ${name}`, r.success && want.every((x, i) => (i === 3 ? Math.abs(got[3] - x) < 0.06 : near(got[i], x))) && near(got[4], got[2]), why(r) || `wanted ${want.map((x) => x.toFixed(1))}, got ${got}`);
+    }
+    for (const font of FONTS) {
+      const r = await compile(`script ${font.value}`, wrapped("\\documentclass{article}\n\\usepackage{amsmath,amssymb}\n\\begin{document}\n$\\mathcal{A}\\subset\\mathcal{F}$, $\\mathbb{R}$, $\\mathfrak{g}$.\n\\end{document}", { ...DEFAULT_DESIGN, fontFamily: font.value }));
+      check(`script and blackboard letters print in ${font.label}`, r.success && lostCharacters(r.log) === 0, why(r));
+    }
+    // A \cite the bibliography doesn't have prints as [?], and the paper is still set, the one it has included.
+    {
+      const project = wrapped("\\documentclass{article}\n\\begin{document}\nSee \\cite{knuth} and \\cite{nobody}.\n\\bibliographystyle{plain}\n\\bibliography{references}\n\\end{document}");
+      const bib = "@book{knuth, author={Donald E. Knuth}, title={The {\\TeX}book}, publisher={Addison-Wesley}, year={1984}}\n@misc{bare, title={No year}}";
+      const r = await compile("cite unknown", { ...project, files: { ...project.files, "references.bib": bib } });
+      check("a \\cite nothing answers to doesn't stop the paper", r.success, why(r));
+      check("…and the log says which", /Citation `nobody'/.test(r.log.replace(/\n/g, "")) && !/Citation `knuth'/.test(r.log.replace(/\n/g, "")), r.log.slice(-600));
+      const none = await compile("cite none known", { ...project, files: { ...project.files, "references.bib": "@misc{other, title={Else}}" } });
+      check("…even when it knows none of them", none.success, why(none));
     }
 
     // A drawing's preview, twice: the second is set from the precompiled preamble the engine keeps after the first.

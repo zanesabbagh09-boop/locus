@@ -7,6 +7,8 @@
 //   - drawing: ^{…}, _{…}, \approx, \frac and \sqrt each reach KaTeX as written and come back as real math;
 //   - where KaTeX's HTML can't go (a share image, an email, a page's description): the same math as characters.
 import { abstractFrom, excerptFrom, needsSource, previewParts } from "../lib/tex/abstract";
+import { headings } from "../lib/tex/headings";
+import { inSource } from "../lib/design/inSource";
 import { spellOut } from "../lib/tex/macros";
 import { extractFragments } from "../lib/publications/extractFragments";
 import { drawPreview } from "../lib/tex/draw";
@@ -176,7 +178,32 @@ function macros() {
   check("macros: a theorem that uses them gets its card", card?.kind === "theorem" && card.tex.includes(String.raw`\lVert Au`), JSON.stringify(card));
 }
 
+// ---------- a paper's headings, and what it says about its own page ----------
+
+function structure() {
+  const list = headings(String.raw`\documentclass{article}
+\begin{document}
+\section*{Preface}
+\section{Why \emph{bread} rises}\label{s:why}
+\subsection[Short]{Yeast} % \section{not this}
+\subsection{Sugar}
+\section{Ovens}
+\subsubsection{Skipped a level}
+\appendix
+\section{Tables}
+\subsection{More}
+\end{document}`).map((h) => `${h.number}|${h.level}|${h.title}`);
+  check("headings: numbered as LaTeX does, braces inside a title kept", list.join(";") === String.raw`|1|Preface;1|1|Why \emph{bread} rises;1.1|2|Yeast;1.2|2|Sugar;2|1|Ovens;2.0.1|3|Skipped a level;A|1|Tables;A.1|2|More`, list.join(";"));
+  const own = (cls: string, pre = "") => JSON.stringify(inSource(`\\documentclass${cls}{article}\n${pre}\n\\begin{document}\\setlength{\\textwidth}{3in}`));
+  check("the page: nothing said, nothing taken over", own("") === "{}" && own("[twocolumn]", "\\usepackage{geometry}") === "{}", own("[twocolumn]", "\\usepackage{geometry}"));
+  check("the page: class options", own("[11pt, a4paper,landscape]") === '{"size":"11pt","paper":"a4paper","landscape":true}', own("[11pt, a4paper,landscape]"));
+  check("the page: one margin is named, several are by hand", own("", "\\usepackage[margin=2cm]{geometry}") === '{"margins":"2cm"}' && own("", "\\geometry{left=2cm, right=3cm, letterpaper}") === '{"margins":"by hand","paper":"letterpaper"}', own("", "\\geometry{left=2cm, right=3cm, letterpaper}"));
+  check("the page: a comment sets nothing", own("", "% \\usepackage[margin=2cm]{geometry}") === "{}");
+  check("the page: lengths and fullpage", own("", "\\setlength{\\textwidth}{6in}") === '{"margins":"by hand","byHand":true}' && own("", "\\usepackage{amsmath,fullpage}") === '{"margins":"by hand","byHand":true}');
+}
+
 lists().then(() => {
+  structure();
   macros();
   drawing();
   characters();

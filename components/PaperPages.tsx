@@ -23,9 +23,24 @@ const ZOOMS = [0.6, 0.8, 1, 1.25, 1.5, 2]; // × "fit the width"
 const NEAR = "1400px 0px"; // draw a page when it's within about a screen and a half
 const tidy = (s: string) => s.toLowerCase().replace(/\\[a-z]+\*?/g, " ").replace(/[^a-z0-9]+/g, " ").trim();
 
+const squash = (s: string) => tidy(s).replace(/ /g, "");
+// A page's text in lines: what's written one after the other at the same height. y: the line's top, up from the page's foot.
+function linesOf(content: { items: unknown[] }): { text: string; y: number }[] {
+  const lines: { text: string; y: number; base: number }[] = [];
+  for (const it of content.items as { str?: string; transform?: number[]; height?: number }[]) {
+    if (!it.str?.trim() || !it.transform) continue;
+    const base = it.transform[5];
+    const last = lines.at(-1);
+    if (last && Math.abs(last.base - base) < 2) last.text += ` ${it.str}`;
+    else lines.push({ text: it.str, base, y: base + (it.height || 10) });
+  }
+  return lines.map((l) => ({ text: squash(l.text), y: l.y })).filter((l) => l.text);
+}
+
 const never = () => () => {};
 
 type Size = { w: number; h: number }; // a page in PDF points
+export type Place = { page: number; y: number }; // y: how far down the page, 0 to 1
 
 const NO_NOTES: MarginNote[] = [];
 
@@ -148,11 +163,11 @@ export default function PaperPages({
   url: string;
   title: string; // shown in the bar once you've scrolled past the page's own title
   download: string;
-  sections?: string[]; // the paper's section titles: each is looked up in the text
+  sections?: { title: string; number: string }[]; // the paper's headings: each is looked up in the text
   wide: boolean; // the paper takes the whole width (the page hides what's beside it)
   onWide: (wide: boolean) => void;
   onPages?: (count: number) => void;
-  onSectionPages?: (pages: (number | null)[]) => void; // the page each section starts on, where it could be found
+  onSectionPages?: (places: (Place | null)[]) => void; // where each section starts, where it could be found
   finds?: string[]; // more to look up in the text, in the order it appears ("Lemma 2", "Theorem 3"…)
   onFinds?: (pages: (number | null)[]) => void; // the page each was found on
   margin?: { paperId: string; paperAuthorId: string; me: string | null }; // given: readers can leave notes in the margins
@@ -308,27 +323,33 @@ export default function PaperPages({
     if (m) requestAnimationFrame(() => document.getElementById(`page-${m[1]}`)?.scrollIntoView({ block: "start" }));
   }, [count, fit]);
 
-  // Where each section starts: its title (with its number, when it has one) looked up in the pages' text.
+  // Where each section starts: the line that is its number and title and nothing else (in the paper's own table of
+  // contents a page number follows, and in running text more words do). A long title may run over a few lines.
   useEffect(() => {
     if (!doc || sections.length === 0 || !onSectionPages) return;
     let cancelled = false;
     (async () => {
-      const wanted = sections.map(tidy);
-      const found: (number | null)[] = wanted.map(() => null);
-      let next = 0; // sections come in order: look for one at a time
-      for (let n = 1; n <= Math.min(doc.numPages, 80) && next < wanted.length; n++) {
-        const content = await (await doc.getPage(n)).getTextContent();
+      const wanted = sections.map((s) => squash(`${s.number} ${s.title}`));
+      const found: (Place | null)[] = wanted.map(() => null);
+      let from = 0; // sections come in order: each is looked for after the one before it
+      for (let n = 1; n <= Math.min(doc.numPages, 80) && from < wanted.length; n++) {
+        const page = await doc.getPage(n);
+        const lines = linesOf(await page.getTextContent());
         if (cancelled) return;
-        const text = tidy(content.items.map((it) => ("str" in it ? it.str : "")).join(" "));
-        let from = 0;
-        while (next < wanted.length && wanted[next]) {
-          const numbered = text.indexOf(`${next + 1} ${wanted[next]}`, from);
-          const at = numbered >= 0 ? numbered : text.indexOf(wanted[next], from);
-          if (at < 0) break;
-          found[next++] = n;
-          from = at + 1;
-        }
-        if (next < wanted.length && !wanted[next]) next++; // a title with nothing to search for
+        const [, bottom, , top] = page.view;
+        lines.forEach((line, l) => {
+          let text = "";
+          for (let k = l; k < Math.min(lines.length, l + 5); k++) {
+            text += lines[k].text;
+            const at = wanted.findIndex((w, i) => i >= from && w && w.startsWith(text));
+            if (at < 0) return;
+            const whole = wanted.findIndex((w, i) => i >= from && w === text);
+            if (whole < 0) continue;
+            found[whole] = { page: n, y: Math.min(1, Math.max(0, (top - line.y) / (top - bottom))) };
+            from = whole + 1;
+            return;
+          }
+        });
       }
       if (!cancelled) onSectionPages(found);
     })().catch(() => {});

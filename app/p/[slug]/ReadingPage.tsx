@@ -1,9 +1,9 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState, useSyncExternalStore, type CSSProperties, type ReactNode } from "react";
+import { useCallback, useEffect, useMemo, useState, useSyncExternalStore, type CSSProperties, type MouseEvent as Press, type ReactNode } from "react";
 import Link from "next/link";
 import SiteHeader from "@/components/SiteHeader";
-import PaperPages from "@/components/PaperPages";
+import PaperPages, { type Place } from "@/components/PaperPages";
 import PostMenu from "@/components/PostMenu";
 import Avatar from "@/components/Avatar";
 import GraphView from "@/components/GraphView";
@@ -27,6 +27,7 @@ import LinksHere from "./LinksHere";
 import { glyphOfSummary, tally, type Glyph, type Mark } from "@/lib/dots/glyph";
 import { abstractFrom } from "@/lib/tex/abstract";
 import { say } from "@/lib/say";
+import { headings, type Heading } from "@/lib/tex/headings";
 import { useHeldHash } from "@/lib/useHeldHash";
 import { useGlyph } from "@/lib/dots/useGlyph";
 import { useDemo } from "@/lib/dots/useDemo";
@@ -226,7 +227,11 @@ function Paper({
   const download = `${p.pdfUrl}&download=${p.slug}.pdf`;
   const [pages, setPages] = useState<number | null>(null);
   const [wide, setWide] = useState(false); // the paper takes the whole width; the side notes step aside
-  const [sectionPages, setSectionPages] = useState<(number | null)[]>([]); // where each section starts, once found in the text
+  const [places, setPlaces] = useState<(Place | null)[]>([]); // where each section starts, once found in the text
+  const sectionPages = useMemo(() => places.map((at) => at?.page ?? null), [places]);
+  // Its headings, numbered as LaTeX does: read from its source, and until that's here, the titles kept with it.
+  const [heads, setHeads] = useState<Heading[] | null>(null);
+  const sections = useMemo(() => heads ?? p.sections.map((title) => ({ title, level: 1, number: "" })), [heads, p.sections]);
   const [copied, setCopied] = useState(""); // which link was just copied: "page", "replay", "embed"
   const [building, setBuilding] = useState(false); // the "build on this" box is open
   const [allCards, setAllCards] = useState(false);
@@ -270,6 +275,7 @@ function Paper({
       .then((source) => {
         if (cancelled || !source) return;
         setResults(proofMap(source));
+        setHeads(headings(source));
         setWritten(abstractFrom(source));
       })
       .catch(() => {});
@@ -339,17 +345,17 @@ function Paper({
   // two lists line up, otherwise by name.
   const rowSection = useMemo(() => {
     const opening = glyph.rows.length > 1 && glyph.rows[0].title === "" ? 1 : 0;
-    if (glyph.rows.length - opening === p.sections.length) return glyph.rows.map((_, r) => (r - opening >= 0 ? r - opening : null));
+    if (glyph.rows.length - opening === sections.length) return glyph.rows.map((_, r) => (r - opening >= 0 ? r - opening : null));
     const found: (number | null)[] = [];
     let from = 0;
     for (const row of glyph.rows) {
       const want = tidy(row.title);
-      const at = want ? p.sections.findIndex((title, j) => j >= from && tidy(title) === want) : -1;
+      const at = want ? sections.findIndex(({ title }, j) => j >= from && tidy(title) === want) : -1;
       found.push(at >= 0 ? at : null);
       if (at >= 0) from = at + 1;
     }
     return found;
-  }, [glyph, p.sections]);
+  }, [glyph, sections]);
   // The page a mark is on: a statement's own page when the proof map found every statement the glyph counts;
   // otherwise the page its section starts on. null when that isn't known (yet).
   const statementsIn = useMemo(() => glyph.rows.map((row) => [...row.marks].filter((m) => m === "t").length), [glyph]);
@@ -407,22 +413,35 @@ function Paper({
         window.setTimeout(() => setCopied((c) => (c === what ? "" : c)), 1600);
       })
       .catch(() => {});
-  // The contents: each section a link to the page it starts on, once that's been found in the text.
+  // The contents: each section a link to where it starts, once that's been found in the text.
+  const numbered = sections.some((s) => s.number);
+  const deep = sections.some((s) => s.number.length > 1);
+  // (the address says which page, and works as a plain link; pressed here, it goes on down to the heading itself)
+  const goTo = (e: Press, at: Place) => {
+    const page = document.getElementById(`page-${at.page}`);
+    if (!page || e.metaKey || e.ctrlKey || e.shiftKey) return;
+    e.preventDefault();
+    if (window.location.hash !== `#page-${at.page}`) window.history.pushState(null, "", `#page-${at.page}`);
+    const box = page.getBoundingClientRect();
+    const bar = page.closest(".locus-reader")?.firstElementChild as HTMLElement | null; // (it stays at the top, over the page)
+    const under = bar ? (parseFloat(getComputedStyle(bar).top) || 0) + bar.offsetHeight : 0;
+    window.scrollTo({ top: window.scrollY + box.top + box.height * at.y - under - 24 });
+  };
   const contents = (
     <ol className="border-b border-rule lg:mt-3">
-      {p.sections.map((s, i) => {
-        const at = sectionPages[i] ?? null;
+      {sections.map((s, i) => {
+        const at = places[i] ?? null;
         const inner = (
           <>
-            <span className="w-5 shrink-0 tabular-nums text-muted">{i + 1}</span>
-            <span className="min-w-0 flex-1">{texToPlain(s).toLowerCase()}</span>
-            {at !== null && <span className="shrink-0 text-muted">p. {at}</span>}
+            {numbered && <span className={`${deep ? "w-9" : "w-5"} shrink-0 tabular-nums text-muted`}>{s.number}</span>}
+            <span className={`min-w-0 flex-1 ${s.level > 1 ? "text-muted" : ""}`}>{texToPlain(s.title).toLowerCase()}</span>
+            {at !== null && <span className="shrink-0 text-muted">p. {at.page}</span>}
           </>
         );
         return (
           <li key={i} className="locus-meta border-t border-rule leading-5 text-soft">
             {at !== null ? (
-              <a href={`#page-${at}`} className="flex items-baseline gap-2 py-2 transition-colors hover:text-paper max-lg:py-3">
+              <a href={`#page-${at.page}`} onClick={(e) => goTo(e, at)} className="flex items-baseline gap-2 py-2 transition-colors hover:text-paper max-lg:py-3">
                 {inner}
               </a>
             ) : (
@@ -445,7 +464,7 @@ function Paper({
       )}
     </DotFrame>
   );
-  const stops = p.sections.flatMap((label, i) => (sectionPages[i] ? [{ label: texToPlain(label), page: sectionPages[i] as number }] : []));
+  const stops = sections.flatMap(({ title }, i) => (sectionPages[i] ? [{ label: texToPlain(title), page: sectionPages[i] as number }] : []));
   const cards = allCards ? p.fragments : p.fragments.slice(0, CARDS);
 
   return (
@@ -688,8 +707,8 @@ function Paper({
       {/* the paper itself, part of the page; its contents and ★ figure keep you company beside it */}
       <div id="paper" className={`locus-wrap mt-8 grid scroll-mt-20 gap-x-10 gap-y-6 [--reader-top:var(--bar-h)] ${wide ? "" : "lg:grid-cols-[minmax(0,1fr)_250px]"}`}>
         {/* Its contents come first for the keyboard and on a phone; on a wide screen they stand to the right. */}
-        <aside aria-label="Contents and figure" className={`flex flex-col gap-9 lg:sticky lg:top-20 lg:order-last lg:self-start ${wide ? "lg:hidden" : ""} ${p.sections.length === 0 ? "max-lg:hidden" : ""}`}>
-          {p.sections.length > 0 && (
+        <aside aria-label="Contents and figure" className={`flex flex-col gap-9 lg:sticky lg:top-20 lg:order-last lg:self-start ${wide ? "lg:hidden" : ""} ${sections.length === 0 ? "max-lg:hidden" : ""}`}>
+          {sections.length > 0 && (
             <>
               <nav aria-label="Contents" className="max-lg:hidden">
                 <p className="locus-eyebrow">contents</p>
@@ -703,7 +722,7 @@ function Paper({
                   </span>
                   contents
                   <span className="text-muted">
-                    % {p.sections.length} {p.sections.length === 1 ? "section" : "sections"}
+                    % {sections.length} {sections.length === 1 ? "section" : "sections"}
                   </span>
                 </summary>
                 <nav aria-label="Contents">{contents}</nav>
@@ -714,7 +733,7 @@ function Paper({
         </aside>
 
         <section aria-label="The paper" className="min-w-0">
-          <PaperPages url={p.pdfUrl} title={texToPlain(p.title)} download={download} sections={p.sections} wide={wide} onWide={setWide} onPages={setPages} onSectionPages={setSectionPages} finds={resultNames} onFinds={setResultPages} margin={margin} />
+          <PaperPages url={p.pdfUrl} title={texToPlain(p.title)} download={download} sections={sections} wide={wide} onWide={setWide} onPages={setPages} onSectionPages={setPlaces} finds={resultNames} onFinds={setResultPages} margin={margin} />
           <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-rule pt-4">
             <span id="paper-end" className="locus-meta mr-2 text-muted">
               % the end{pages !== null && `, ${pages} ${pages === 1 ? "page" : "pages"}`}

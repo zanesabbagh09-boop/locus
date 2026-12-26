@@ -4,6 +4,7 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { seriesError } from "@/components/GraphsPanel";
 import type { GraphSpec } from "@/lib/graphs/types";
 import { FONTS, LINE_SPACINGS, MARGINS, NUMBER_POSITIONS, ORIENTATIONS, PAGE_SWATCHES, PAPERS, SIZES, TEXT_SWATCHES, type Option, type Swatch } from "@/lib/design/options";
+import { withSource, type InSource } from "@/lib/design/inSource";
 
 // Every toolbar button: a quiet square that lights up gold on hover, and fills in while its menu is open.
 const BTN = "flex h-8 min-w-8 items-center justify-center gap-1.5 border px-2 font-mono text-xs lowercase transition-colors";
@@ -73,6 +74,9 @@ function OptionList({ options, value, onPick }: { options: Option[]; value: stri
   );
 }
 
+// What the paper's LaTeX says itself wins (lib/design/inSource.ts): the menu says so instead of offering it.
+const Own = ({ value }: { value: string }) => <p className="px-3 py-2 text-xs lowercase text-soft">{value}, set in your LaTeX</p>;
+
 function ColorMenu({ swatches, value, onPick }: { swatches: Swatch[]; value: string; onPick: (v: string) => void }) {
   return (
     <div className="px-3 pb-2">
@@ -117,6 +121,7 @@ function graphIsReady(g: GraphSpec) {
 }
 
 export type EditorToolbarProps = {
+  own: InSource;
   fontFamily: string;
   setFontFamily: (v: string) => void;
   fontSize: string;
@@ -146,14 +151,16 @@ export type EditorToolbarProps = {
 
 // The row of square buttons above the LaTeX editor: document design + insert a graph at the cursor.
 export default function EditorToolbar(p: EditorToolbarProps) {
-  const sizeLabel = p.fontSize.replace("pt", "");
+  const { own } = p;
+  const shown = withSource(p, own);
+  const sizeLabel = shown.fontSize.replace("pt", "");
   return (
     <div className="flex shrink-0 flex-wrap items-center gap-1.5 border-b border-rule px-3 py-2">
       <ToolButton title="Font" menu={(close) => <OptionList options={FONTS} value={p.fontFamily} onPick={(v) => { p.setFontFamily(v); close(); }} />}>
         <span className="text-sm normal-case">Aa</span>
       </ToolButton>
 
-      <ToolButton title="Font size" menu={(close) => <OptionList options={SIZES} value={p.fontSize} onPick={(v) => { p.setFontSize(v); close(); }} />}>
+      <ToolButton title="Font size" menu={(close) => own.size ? <Own value={own.size} /> : <OptionList options={SIZES} value={p.fontSize} onPick={(v) => { p.setFontSize(v); close(); }} />}>
         <span className="font-mono">{sizeLabel}</span>
       </ToolButton>
 
@@ -174,16 +181,16 @@ export default function EditorToolbar(p: EditorToolbarProps) {
         <Svg><path d="M10 6h10M10 12h10M10 18h10M5 4v16M3 6l2-2 2 2M3 18l2 2 2-2" /></Svg>
       </ToolButton>
 
-      <ToolButton title="Margins" menu={(close) => <OptionList options={MARGINS} value={p.pageMargin} onPick={(v) => { p.setPageMargin(v); close(); }} />}>
+      <ToolButton title="Margins" menu={(close) => own.margins ? <Own value={own.margins} /> : <OptionList options={MARGINS} value={p.pageMargin} onPick={(v) => { p.setPageMargin(v); close(); }} />}>
         <Svg><rect x="5" y="3" width="14" height="18" /><rect x="8.5" y="6.5" width="7" height="11" strokeDasharray="2 2" /></Svg>
       </ToolButton>
 
-      <ToolButton title="Paper size" menu={(close) => <OptionList options={PAPERS} value={p.paperSize} onPick={(v) => { p.setPaperSize(v); close(); }} />}>
-        <span className="font-mono">{p.paperSize === "a4paper" ? "A4" : "LTR"}</span>
+      <ToolButton title="Paper size" menu={(close) => own.paper ? <Own value={own.paper.replace(/paper$/, "")} /> : <OptionList options={PAPERS} value={p.paperSize} onPick={(v) => { p.setPaperSize(v); close(); }} />}>
+        <span className="font-mono">{shown.paperSize === "a4paper" ? "A4" : shown.paperSize === "letterpaper" ? "LTR" : shown.paperSize.replace(/paper$/, "").slice(0, 3).toUpperCase()}</span>
       </ToolButton>
 
-      <ToolButton title="Orientation" menu={(close) => <OptionList options={ORIENTATIONS} value={p.pageOrientation} onPick={(v) => { p.setPageOrientation(v); close(); }} />}>
-        <Svg>{p.pageOrientation === "landscape" ? <rect x="3" y="6" width="18" height="12" /> : <rect x="6" y="3" width="12" height="18" />}</Svg>
+      <ToolButton title="Orientation" menu={(close) => own.landscape ? <Own value="landscape" /> : <OptionList options={ORIENTATIONS} value={p.pageOrientation} onPick={(v) => { p.setPageOrientation(v); close(); }} />}>
+        <Svg>{shown.pageOrientation === "landscape" ? <rect x="3" y="6" width="18" height="12" /> : <rect x="6" y="3" width="12" height="18" />}</Svg>
       </ToolButton>
 
       <ToolButton

@@ -62,7 +62,7 @@ function Drawing({ glyph, color, label, large = false, onPick, where, className 
         return (
           <g key={r}>
             <text x={0} y={words} className="font-mono" fontSize={shape.text} fill="var(--color-muted)">
-              {r < opening ? "" : r - opening + 1}
+              {row.no ?? (r < opening ? "" : r - opening + 1)}
             </text>
             {shape.named > 0 && !bare && (
               <text x={18} y={words} className="font-mono" fontSize={shape.text} fill="var(--color-soft)">

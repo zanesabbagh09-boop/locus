@@ -1,4 +1,5 @@
 import { excerptFrom, needsSource } from "@/lib/tex/abstract";
+import { headings } from "@/lib/tex/headings";
 import { spellOut } from "@/lib/tex/macros";
 import { withTrueExcerpts } from "./excerpts";
 import { createClient } from "@/lib/supabase/client";
@@ -143,10 +144,7 @@ function toPublication(row: Row): Publication {
 
 // "\\section{Intro} … \\subsection*{Proof}" → ["Intro", "Proof"] (max 60).
 export function extractSections(source: string): string[] {
-  return [...source.matchAll(/\\(?:sub)?section\*?\{([^}]*)\}/g)]
-    .map((m) => m[1].trim())
-    .filter(Boolean)
-    .slice(0, 60);
+  return headings(source).map((h) => h.title);
 }
 
 // Shrink an image in the browser (max width, JPEG). Re-drawing it also drops hidden data like GPS.

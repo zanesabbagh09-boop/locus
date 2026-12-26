@@ -55,8 +55,10 @@ import PdfViewer from "@/components/PdfViewer";
 import PublishBar from "@/components/PublishBar";
 import UnsavedBar from "@/components/UnsavedBar";
 import LiveBar from "@/components/LiveBar";
+import Wordmark from "@/components/Wordmark";
 import DownloadMenu, { safeTitle } from "@/components/DownloadMenu";
 import Scriptorium from "@/components/Scriptorium";
+import { inSource } from "@/lib/design/inSource";
 import { buildCompileInput, type DesignSettings } from "@/lib/design/buildCompileInput";
 import { useParams } from "next/navigation";
 import type { TheoremDocument } from "@/lib/documents";
@@ -769,8 +771,11 @@ useEffect(() => {
 ]);
   // \cover: the cover's block in the source, written again from the panel's settings (lib/cover/cover.ts), with
   // the packages it needs added once (graphicx for its pictures, a font's package in the fonts block).
+  const own = useMemo(() => inSource(code), [code]); // what its LaTeX says about the page itself: that wins over \design
+  const paperIn = own.paper ?? paperSize;
+  const sideways = own.landscape ? "landscape" : pageOrientation;
   const cover = useMemo(() => coverFromSource(code), [code]);
-  const coverMeta = () => ({ title, author, abstract, pageAspect: pageAspectOf(paperSize, pageOrientation) });
+  const coverMeta = () => ({ title, author, abstract, pageAspect: pageAspectOf(paperIn, sideways) });
   function writeCover(source: string, next: Cover | null) {
     let out = withCover(source, next, coverMeta());
     if (next && (isPoster(next.layout) ? next.page : next.smallImage || next.background)) out = ensurePackage(out, GRAPHICX_PREAMBLE, HAS_GRAPHICX);
@@ -784,7 +789,7 @@ useEffect(() => {
     cover,
     title,
     author,
-    pageAspect: pageAspectOf(paperSize, pageOrientation),
+    pageAspect: pageAspectOf(paperIn, sideways),
     documentId,
     ready: draftLoaded,
     onPage: (page, pageOf) =>
@@ -801,7 +806,7 @@ useEffect(() => {
       return c ? writeCover(current, c) : current;
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps -- only when those change
-  }, [title, author, abstract, paperSize, pageOrientation, draftLoaded]);
+  }, [title, author, abstract, paperIn, sideways, draftLoaded]);
 
   // \download → everything: the paper's LaTeX (as <title>.tex), a main.tex that loads the design file and reads it
   // (so the folder compiles as it is: pdflatex main.tex), the design file, every image the paper uses and its
@@ -1049,7 +1054,7 @@ useEffect(() => {
         <div className="flex min-w-0 items-center gap-3 md:gap-5">
           <Link href="/" aria-label="locus: home" className="flex shrink-0 items-center gap-2 text-paper">
             <LocusMark size={26} />
-            <span className="locus-wordmark text-[20px]! max-md:hidden!">locus</span>
+            <Wordmark className="text-[20px]! max-md:hidden!" />
           </Link>
           <nav className="flex min-w-0 items-baseline gap-2 font-mono text-[13px]">
             <Link href="/library" className="hidden text-muted transition-colors hover:text-paper md:inline">
@@ -1339,7 +1344,7 @@ useEffect(() => {
       />
     </ChemistryPanel>
   ) : editorTab === "cover" ? (
-    <CoverPanel cover={cover} defaults={{ title, author, abstract }} documentId={documentId} fieldColor={fieldHex(field || "Mathematics", theme === "white")} pageAspect={pageAspectOf(paperSize, pageOrientation)} page={posterPage} onChange={setCover} />
+    <CoverPanel cover={cover} defaults={{ title, author, abstract }} documentId={documentId} fieldColor={fieldHex(field || "Mathematics", theme === "white")} pageAspect={pageAspectOf(paperIn, sideways)} page={posterPage} onChange={setCover} />
   ) : editorTab === "graphs" ? (
     <GraphsPanel
       graphs={graphs}
@@ -1353,6 +1358,7 @@ useEffect(() => {
   ) : editorTab !== "design" ? (
     <div className="flex h-full flex-col">
     <EditorToolbar
+      own={own}
       fontFamily={fontFamily} setFontFamily={setFontFamily}
       fontSize={fontSize} setFontSize={setFontSize}
       textColor={textColor} setTextColor={setTextColor}
@@ -1484,7 +1490,7 @@ useEffect(() => {
     </div>
     </div>
   ) : (
-    <DesignPanel design={designSettings} onChange={setDesign} onBack={() => setActiveEditorTab("latex")} />
+    <DesignPanel own={own} design={designSettings} onChange={setDesign} onBack={() => setActiveEditorTab("latex")} />
   )}
 </div>
 
@@ -1622,7 +1628,7 @@ useEffect(() => {
               {pdfUrl ? `page ${Math.min(page, pages ?? page)} / ${pages ?? 1}` : "page –"}
             </span>
             <span className="truncate">
-              {paperSize === "a4paper" ? "a4" : "letter"}, {fontFamily.toLowerCase()}, {fontSize}
+              {paperIn.replace(/paper$/, "")}, {fontFamily.toLowerCase()}, {own.size ?? fontSize}
             </span>
           </div>
         </aside>

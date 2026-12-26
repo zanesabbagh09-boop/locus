@@ -1,9 +1,11 @@
+import { braced, uncomment } from "../tex/source";
+
 // A paper's glyph: its fingerprint as dots (components/dots/DotGlyph.tsx). One row for each section in reading
 // order; in a row, one mark for each theorem, display equation, figure and citation in that section, in the order
 // they come. It's read straight from the LaTeX, so the same paper always draws the same glyph.
 
 export type Mark = "t" | "e" | "f" | "c"; // theorem-like statement, display equation, figure, citation
-export type GlyphRow = { title: string; marks: string }; // marks: a string of Mark letters, in order
+export type GlyphRow = { title: string; marks: string; no?: string }; // marks: a string of Mark letters, in order; no: the section's number as LaTeX prints it ("" for a \section*), when the LaTeX was read
 export type Glyph = { rows: GlyphRow[]; pages: number | null }; // pages: the PDF's page count, when it's known
 
 export const MARK_NAME: Record<Mark, string> = { t: "statement", e: "equation", f: "figure", c: "citation" };
@@ -15,18 +17,6 @@ const STATEMENTS = ["theorem", "thm", "lemma", "lem", "proposition", "prop", "co
 const DISPLAYS = ["equation", "align", "gather", "multline", "eqnarray", "displaymath", "flalign", "alignat", "math"];
 const FIGURES = ["figure", "tikzpicture", "wrapfigure", "subfigure"];
 
-const uncomment = (s: string) => s.replace(/(^|[^\\])%.*$/gm, "$1");
-
-// The text inside the braces that open at `from` (which points at "{"), braces inside it kept.
-function braced(s: string, from: number) {
-  let depth = 0;
-  for (let i = from; i < s.length && i < from + 400; i++) {
-    if (s[i] === "\\") i++;
-    else if (s[i] === "{") depth++;
-    else if (s[i] === "}" && --depth === 0) return s.slice(from + 1, i);
-  }
-  return "";
-}
 const plain = (tex: string) =>
   tex
     .replace(/\\[a-zA-Z]+\*?(\[[^\]]*\])?/g, " ")
@@ -51,10 +41,12 @@ export function glyphOf(source: string, pages: number | null = null): Glyph {
     if (row.marks.length < MAX_MARKS) row.marks += mark.repeat(Math.min(times, MAX_MARKS - row.marks.length));
   };
   // One pass, in reading order: a section, an environment's start or end, \[, $$, a picture, a citation.
-  const TOKEN = /\\section\*?\s*(?:\[[^\]]*\])?\s*\{|\\(begin|end)\{([a-zA-Z]+)\*?\}|\\\\|\\\[|\$\$|\\includegraphics|\\(?:[a-zA-Z]*cite[a-zA-Z]*)\*?(?:\[[^\]]*\])*\{([^}]*)\}/g;
+  const TOKEN = /\\appendix\b|\\section\*?\s*(?:\[[^\]]*\])?\s*\{|\\(begin|end)\{([a-zA-Z]+)\*?\}|\\\\|\\\[|\$\$|\\includegraphics|\\(?:[a-zA-Z]*cite[a-zA-Z]*)\*?(?:\[[^\]]*\])*\{([^}]*)\}/g;
   let inFigure = 0; // inside a figure: its pictures are that figure, not more figures
   let inDisplay = 0; // inside display math: nothing in it is counted again
   let dollars = false;
+  let number = 0;
+  let appendix = false;
   let quiet = 0; // inside the bibliography or a verbatim block
   for (let m = TOKEN.exec(tex); m; m = TOKEN.exec(tex)) {
     const token = m[0];
@@ -74,8 +66,11 @@ export function glyphOf(source: string, pages: number | null = null): Glyph {
       continue;
     }
     if (quiet) continue;
-    if (token.startsWith("\\section")) {
-      if (rows.length < MAX_ROWS) rows.push({ title: plain(braced(tex, m.index + token.length - 1)), marks: "" });
+    if (token === "\\appendix") {
+      [number, appendix] = [0, true];
+    } else if (token.startsWith("\\section")) {
+      const no = token.startsWith("\\section*") ? "" : appendix ? String.fromCharCode(64 + ++number) : String(++number);
+      if (rows.length < MAX_ROWS) rows.push({ title: plain(braced(tex, m.index + token.length - 1)), marks: "", no });
     } else if (token === "\\[") {
       if (!inDisplay && !dollars) put("e");
     } else if (token === "$$") {

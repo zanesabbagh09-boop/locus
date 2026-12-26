@@ -1,5 +1,6 @@
 // Taking fragments out of a paper's LaTeX (see fragments.ts). Each one is checked with KaTeX, which is what
 // Discover draws them with, so a piece that wouldn't draw is never saved. Loaded only when publishing.
+import { uncomment } from "../tex/source";
 import katex from "katex";
 import "katex/contrib/mhchem"; // the same KaTeX Discover draws with (MathText), \ce{…} included
 import { expandMacros, macrosOf } from "../tex/macros";
@@ -15,7 +16,6 @@ const KNOWN: Record<string, string> = {
 const escapeRe = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
 // Drop LaTeX comments (a % that isn't \%) to the end of the line.
-const uncomment = (s: string) => s.replace(/(^|[^\\])%.*$/gm, "$1");
 
 // "\\[2pt]" is a line break with extra space, not the start of display math. Drop the spacing,
 // so the "\[" inside it can't be read as one. (Reads backslash pairs properly: "\\\[" stays a real "\[".)
