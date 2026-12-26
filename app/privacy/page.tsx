@@ -186,6 +186,17 @@ const SECTIONS: LegalSection[] = [
   },
 ];
 
+const SHORT = [
+  <>we keep what the site needs: your email, your work and your settings. no ads, no trackers, nothing sold.</>,
+  <>your drafts are private. signed out, they never leave your browser.</>,
+  <>what you publish is public: the paper and its LaTeX, your ideas and comments, and the name on them.</>,
+  <>a few services help run locus (hosting, email, error reports). each sees only what its part needs.</>,
+  <>
+    you can delete a paper, an idea or a draft any time, <A href="/settings#data">download everything</A>, or <A href="/settings#danger">delete your account</A>.
+  </>,
+  <>to ask what we hold about you, or anything else: {mail}.</>,
+];
+
 export default function PrivacyPage() {
-  return <LegalPage title="privacy." lede={<p>What locus keeps about you, why, who else handles it, and how to take it back. In plain words.</p>} updated={UPDATED} sections={SECTIONS} />;
+  return <LegalPage title="privacy." short={SHORT} updated={UPDATED} sections={SECTIONS} />;
 }

@@ -44,6 +44,9 @@ export default function SiteFooter() {
           <Link href="/copyright" className={LINK}>
             \copyright
           </Link>
+          <Link href="/licenses" className={LINK}>
+            \licenses
+          </Link>
           <a href={`mailto:${CONTACT_EMAIL}`} title={CONTACT_EMAIL} className={LINK}>
             \contact
           </a>

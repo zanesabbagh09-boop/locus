@@ -3,7 +3,7 @@ import Link from "next/link";
 // A dot timeline: a row for each category, time left to right, one dot for each thing. Thin lines and dots only.
 // A dot with an `href` is a link (it can be reached and opened from the keyboard, and says what it is).
 export type TimelineRow = { key: string; label: string; color: string; text?: string }; // color: the dots; text: the label, if it needs a deeper version
-export type TimelineItem = { id: string; row: string; at: number; title: string; href?: string };
+export type TimelineItem = { id: string; row: string; at: number; title: string; href?: string; ring?: boolean }; // ring: the one being talked about
 
 const R = 3.4;
 type Shape = { W: number; gutter: number; row: number; above: boolean }; // above: a row's name sits over its line (no gutter)
@@ -80,6 +80,7 @@ function Drawing({ rows, items, from, to, ticks, label, className = "", shape }:
           <>
             <circle cx={cx} cy={cy} r={11} fill="transparent" />
             <circle cx={cx} cy={cy} r={R} fill={row.color} />
+            {it.ring && <circle cx={cx} cy={cy} r={R + 4} fill="none" stroke="var(--color-paper)" strokeWidth="1" />}
             <title>{it.title}</title>
           </>
         );

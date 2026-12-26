@@ -2,8 +2,8 @@ import type { ReactNode } from "react";
 import Link from "next/link";
 import SiteHeader from "@/components/SiteHeader";
 
-// The house style for the site's rules (privacy, terms, copyright): a title, a \tableofcontents, then numbered
-// sections, each a LaTeX description list: the term in the left column, plain words beside it, a rule between.
+// The house style for the site's rules (privacy, terms, copyright, licenses): a title, what it comes to "in short" (four
+// to six plain sentences, in a box; the full text under it is what counts), a \tableofcontents, then numbered sections, each a LaTeX description list: the term in the left column, plain words beside it, a rule between.
 export type LegalItem = [term: string, body: ReactNode];
 export type LegalSection = { id: string; title: string; lead?: ReactNode; items?: LegalItem[] };
 
@@ -23,7 +23,7 @@ export function A({ href, children }: { href: string; children: ReactNode }) {
   );
 }
 
-export default function LegalPage({ title, lede, updated, sections }: { title: string; lede: ReactNode; updated: string; sections: LegalSection[] }) {
+export default function LegalPage({ title, short, updated, sections }: { title: string; short: ReactNode[]; updated: string; sections: LegalSection[] }) {
   return (
     <>
     <SiteHeader />
@@ -31,11 +31,23 @@ export default function LegalPage({ title, lede, updated, sections }: { title: s
       <header className="locus-wrap max-w-[960px]! pb-10 pt-8 lg:pt-12">
         <h1 className="locus-head mt-4">{title}</h1>
         <p className="locus-meta mt-4 text-muted">% last updated {updated}</p>
-        <div className="locus-copy mt-4">{lede}</div>
+        <section aria-labelledby="in-short" className="mt-8 border border-rule-strong px-5 py-6 sm:px-8 sm:py-7">
+          <h2 id="in-short" className="locus-meta text-muted">
+            in short
+          </h2>
+          <ul className="mt-4 grid gap-y-3.5">
+            {short.map((line, i) => (
+              <li key={i} className="flex gap-4 text-[18px] leading-[1.45] text-paper">
+                <span aria-hidden="true" className="mt-[0.62em] h-[5px] w-[5px] shrink-0 rounded-full bg-paper" />
+                <span className="max-w-[60ch]">{line}</span>
+              </li>
+            ))}
+          </ul>
+        </section>
       </header>
 
       <div className="locus-wrap max-w-[960px]! pb-[72px] lg:pb-[136px]">
-        <nav aria-label="Contents" className="border-t border-rule py-8">
+        <nav aria-label="Contents" className="pb-10 pt-4">
           <p className="locus-eyebrow mb-4">
             <span className="normal-case tracking-normal">\tableofcontents</span>
           </p>

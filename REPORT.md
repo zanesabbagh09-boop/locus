@@ -83,6 +83,22 @@ A copy of the site on this machine against a made-up database (`qa/world/`), wit
 - **Papers**: a citation box at the end (bibtex, apa, in words), `.tex` beside `.pdf`, "updated" leads to the versions.
 - The index is in the server's memory: the newest 1,000 papers and their text. Past that it should move into the database.
 
+## 7. /about, and the legal pages
+
+- **/about** is now one line on what locus is and four things to try: compile, graphs, publish, build on. The last two are new and can be pressed (nothing is sent). The rose is bigger and out of its box. \create at the top and the bottom.
+- **Off /about**: the \design demo, the list of rooms, the long foldouts. `components/about/DesignDemo.tsx` (with `app/about/typefaces.ts` and `app/about/fonts`) is still in the repo, unused. Say so and I'll delete it.
+- **Legal pages** open with an "in short" box, then the contents and the full text, word for word as it was. **/licenses** is new: what a paper's license lets people do, and what locus is built from. It's in the footer.
+
+**For you to check on the legal pages** (I changed none of it, and I'm not a lawyer):
+1. Privacy, "\yourname", says someone signed up by email is shown by the part of their address before the @. That isn't true any more: locus asks for a name instead. Suggested: "On ideas, comments, margin notes and reports it's the name on your profile. If you haven't given one, we ask before you post."
+2. Copyright: no agent is registered with the U.S. Copyright Office yet, and the page says it's under way. The protection the page is about depends on that registration.
+3. Nothing says who runs locus: no person's or company's name, no country, no postal address.
+4. Terms: no governing law, and no word on where a dispute would be heard.
+5. Privacy has no part for readers in the EU or UK (legal grounds, where data is stored, how to complain to a regulator).
+6. Backups and logs are kept for "a short time". No number.
+7. Terms and privacy both mention lists. Reading lists are gone, but the ones people made are still in the database.
+8. Terms ask for a parent's agreement under 18. Sign-up only asks if you're 13.
+
 ## decisions for me
 
 - **Dates are UTC everywhere** (like arXiv), so a paper has one date for everybody. Posting at 8pm in New York shows as the next day.

@@ -99,6 +99,17 @@ const SECTIONS: LegalSection[] = [
   },
 ];
 
+const SHORT = [
+  <>what you write is yours. publishing it lets locus show it and pass it on to readers, until you take it down.</>,
+  <>publish only what you have the right to, and credit what comes from others.</>,
+  <>no harassment, spam, made-up results, stolen work or faked votes. we can take those down, and we&apos;ll tell you why.</>,
+  <>you have to be 13 or older.</>,
+  <>
+    leave whenever you like: <A href="/settings#data">download your work</A>, then <A href="/settings#danger">delete your account</A>.
+  </>,
+  <>we do our best, but there are no guarantees: keep your own copies. questions go to {mail}.</>,
+];
+
 export default function TermsPage() {
-  return <LegalPage title="terms." lede={<p>The rules for using locus: what&apos;s yours, what you let locus do with it, and what isn&apos;t allowed.</p>} updated={UPDATED} sections={SECTIONS} />;
+  return <LegalPage title="terms." short={SHORT} updated={UPDATED} sections={SECTIONS} />;
 }

@@ -66,10 +66,10 @@ export default function DotRose({ start = "rose", className = "" }: { start?: st
   const rule = ROSE_RULES.find((r) => r.key === key) ?? ROSE_RULES[1];
   return (
     <div className={className}>
-      <div className="relative mx-auto aspect-square w-full max-w-[520px]">
+      <div className="relative mx-auto aspect-square w-full max-w-[min(720px,74svh)]">
         {rose && <Cloud model={rose} shape={rule.form} label={`A locus of ${DOTS} points, and the dust along them: ${rule.label}. ${rule.says}`} />}
       </div>
-      <div className="mt-2 border-t border-rule">
+      <div className="mx-auto mt-2 max-w-[520px] border-t border-rule">
         <div role="group" aria-label="The rule" className="locus-filter">
           {ROSE_RULES.map((r) => (
             <button key={r.key} type="button" aria-pressed={r.key === rule.key} onClick={() => setKey(r.key)}>
@@ -81,7 +81,7 @@ export default function DotRose({ start = "rose", className = "" }: { start?: st
           ))}
         </div>
       </div>
-      <p aria-live="polite" className="locus-copy mt-3 min-h-[3em]">
+      <p aria-live="polite" className="locus-copy mx-auto mt-3 min-h-[3em] max-w-[520px]">
         {rule.says}
       </p>
     </div>
