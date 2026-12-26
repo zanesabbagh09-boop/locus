@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { reportItem, type ReportKind } from "@/lib/reports";
 import { useMenu } from "@/lib/keyboard";
@@ -17,7 +17,11 @@ export default function PostMenu({
   onEdit,
   onDelete,
   className = "",
+  calm = false,
+  extra,
 }: {
+  calm?: boolean; // the calmer pages: "more" as a grey word's worth of dots, its rows in the text font
+  extra?: (close: () => void) => ReactNode; // rows of its own, before these
   report?: { kind: ReportKind; targetId: string }; // someone else's post
   signedIn: boolean;
   onEdit?: () => void; // your own idea: change its words
@@ -32,7 +36,7 @@ export default function PostMenu({
 
   useMenu(box, open, close);
 
-  if (!report && !onDelete) return null;
+  if (!report && !onDelete && !extra) return null;
 
   function close() {
     setOpen(false);
@@ -40,7 +44,7 @@ export default function PostMenu({
     setFailed(false);
   }
 
-  const ITEM = "flex min-h-10 w-full items-center px-3 py-2 text-left font-mono text-[12.5px] lowercase text-soft transition-colors hover:bg-panel hover:text-paper focus-visible:bg-panel focus-visible:text-paper";
+  const ITEM = calm ? "flex min-h-11 w-full items-center px-4 py-2 text-left text-[15px] text-soft transition-colors hover:bg-panel hover:text-paper focus-visible:bg-panel focus-visible:text-paper" : "flex min-h-10 w-full items-center px-3 py-2 text-left font-mono text-[12.5px] lowercase text-soft transition-colors hover:bg-panel hover:text-paper focus-visible:bg-panel focus-visible:text-paper";
 
   return (
     <div ref={box} className={`relative ${className}`}>
@@ -50,12 +54,13 @@ export default function PostMenu({
         aria-haspopup="menu"
         aria-expanded={open}
         onClick={() => (open ? close() : setOpen(true))}
-        className="flex h-11 w-11 items-center justify-center font-mono text-[17px] leading-none text-muted transition-colors hover:text-paper focus-visible:text-paper sm:h-10 sm:w-10"
+        className={calm ? "calm-act px-1" : "flex h-11 w-11 items-center justify-center font-mono text-[17px] leading-none text-muted transition-colors hover:text-paper focus-visible:text-paper sm:h-10 sm:w-10"}
       >
-        ⋯
+        {calm ? "more" : "⋯"}
       </button>
       {open && (
-        <div role={step === "menu" ? "menu" : undefined} data-menu="" className="absolute right-0 top-full z-30 mt-1 min-w-[180px] border border-rule-strong bg-ink py-1">
+        <div role={step === "menu" ? "menu" : undefined} data-menu="" className={`absolute top-full z-30 mt-1 min-w-[180px] border border-rule-strong bg-ink py-1 ${calm ? "calm-menu right-0 w-[15rem] sm:left-0 sm:right-auto" : "right-0"}`}>
+          {step === "menu" && extra?.(close)}
           {report && step === "sent" && <p className="px-3 py-2 font-mono text-[12.5px] text-soft">reported. thank you.</p>}
           {report && step === "menu" &&
             (signedIn ? (

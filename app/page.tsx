@@ -34,6 +34,9 @@ import { listProblems, type ProblemStatus } from "@/lib/social/problems";
 import { endorsementsFor, postKey, setVote, type EndorseState, type PostKind, type Vote } from "@/lib/social/endorse";
 import { FEATURES } from "@/lib/features";
 import Rose from "@/components/Rose";
+import CalmDiscover from "@/components/calm/CalmDiscover";
+import QuietActions from "@/components/calm/QuietActions";
+import { useCalm } from "@/lib/useCalm";
 import { useSettings } from "@/lib/settings/useSettings";
 import { useHidden } from "@/lib/settings/useMuted";
 import { hiddenAuthors } from "@/lib/settings/hidden";
@@ -77,11 +80,13 @@ function headline(mode: FeedMode, field: string, view: { newest: number | null; 
 const Field = dynamic(() => import("@/components/dots/Field"), { ssr: false });
 const ROOM: Room = [0.47, 0.12, 0.955, 0.8]; // the headline has the bottom left: the clusters of "top" keep right of it
 const ROOM_NARROW: Room = [0.04, 0.14, 0.96, 0.5]; // …and above it, on a phone
+const FRONT: [number, number, number, number] = [0, 0.24, 0.6, 1]; // the calmer page that opens on a paper: it has the bottom left
+const BAND = { keepOut: [0.22, 0.52, 0.78, 1] as [number, number, number, number], room: [0.03, 0.12, 0.97, 0.9] as Room }; // the calmer page's low band: the headline is in the middle
 type CloudPoint = FieldPoint & { href: string };
-type CloudProps = { sig: string; things: CloudPoint[]; lit: string[] | null; arrange: "time" | "ranked"; focus: string | null; hot: string | null; onHot: (id: string | null) => void };
+type CloudProps = { band?: boolean; front?: boolean; sig: string; things: CloudPoint[]; lit: string[] | null; arrange: "time" | "ranked"; focus: string | null; hot: string | null; onHot: (id: string | null) => void };
 const Cloud = memo(
   function Cloud(props: CloudProps) {
-    const { sig, arrange, focus, hot, onHot } = props;
+    const { band, front, sig, arrange, focus, hot, onHot } = props;
     const router = useRouter();
     // (the page makes its lists anew at every render, so at every row pointed at: the same ones are kept while they say the same)
     const [kept, setKept] = useState(props);
@@ -103,9 +108,9 @@ const Cloud = memo(
           if (href.startsWith("#")) window.location.hash = href; // an idea: its row, further down this page
           else router.push(href);
         }}
-        keepOut={[0, 0.3, 0.54, 1]}
-        room={ROOM}
-        roomNarrow={ROOM_NARROW}
+        keepOut={band ? BAND.keepOut : front ? FRONT : [0, 0.3, 0.54, 1]}
+        room={band ? BAND.room : ROOM}
+        roomNarrow={band ? BAND.room : ROOM_NARROW}
         label={`A cloud of the ${papers} ${papers === 1 ? "paper" : "papers"} and ${things.length - papers} ideas in the feed below, each one a dot in its field's color. Everything in it is also in the list.`}
         className="h-full"
       />
@@ -448,6 +453,7 @@ export default function Home() {
     setAll((items) => items?.filter((item) => item.id !== id) ?? null);
   }
 
+  const calm = useCalm(); // ?v=a, ?v=b in development: the calmer page (components/calm/)
   const [editing, setEditing] = useState<string | null>(null); // the idea of yours whose words you're changing
   const editIdeaBox = (idea: Idea) =>
     editing === idea.id && (
@@ -469,7 +475,23 @@ export default function Home() {
   };
 
   // Each post's row of actions and its open thread: the same for the lead story and the mosaic.
-  const paperBar = (p: PublicationSummary) => (
+  const quiet = (kind: PostKind, x: { id: string; authorId: string }, rest: Pick<React.ComponentProps<typeof QuietActions>, "cite" | "link" | "report" | "onEdit" | "onDelete">) => {
+    const key = postKey(kind, x.id);
+    return (
+      <QuietActions
+        words={calm === "b"}
+        endorse={endorsements[key] ?? NO_ENDORSE}
+        signedIn={myUserId !== null}
+        isMine={myUserId === x.authorId}
+        onVote={(v) => castVote(kind, x.id, v)}
+        discuss={{ count: commentCounts[key] ?? 0, open: openThread === key, onToggle: () => toggleThread(key) }}
+        buildOn={{ count: buildCounts[x.id] ?? 0, open: openThread === `build:${x.id}`, onToggle: () => toggleThread(`build:${x.id}`) }}
+        later={{ kind, id: x.id }}
+        {...rest}
+      />
+    );
+  };
+  const paperBar = (p: PublicationSummary) => calm ? quiet("paper", p, { cite: p, link: `/p/${p.slug}`, report: myUserId === p.authorId || demo ? undefined : { kind: "publication", targetId: p.id } }) : (
     <PostActions
       bare
       endorse={endorsements[postKey("paper", p.id)] ?? NO_ENDORSE}
@@ -494,7 +516,7 @@ export default function Home() {
         onPosted={builtOn}
       />
     ) : null;
-  const ideaActions = (idea: Idea) => (
+  const ideaActions = (idea: Idea) => calm ? quiet("idea", idea, { link: `/#post-${idea.id}`, ...(demo ? {} : myUserId === idea.authorId ? { onEdit: ideasCanBeEdited() ? () => setEditing(idea.id) : undefined, onDelete: () => removeIdea(idea.id) } : { report: { kind: "idea" as const, targetId: idea.id } }) }) : (
     <PostActions
       bare
       endorse={endorsements[postKey("idea", idea.id)] ?? NO_ENDORSE}
@@ -678,15 +700,14 @@ export default function Home() {
   // After the newest day's rows, when there's enough to draw: the last fourteen days, a row for each field
   // and a dot for each paper.
   let week: React.ReactNode = null;
+  let fortnight: React.ReactNode = null;
   if (feed && loadedAt !== null) {
     const end = new Date(loadedAt);
     end.setHours(24, 0, 0, 0);
     const [from, to] = [end.getTime() - 14 * DAY, end.getTime()];
     const recent = feed.filter((item) => item.kind === "article" && item.date >= from);
-    if (recent.length >= 5)
-      week = (
-        <div className="locus-grid border-t border-rule py-14">
-          <DotFrame className="col-span-12 lg:col-span-8" caption={`papers by field, the last 14 days${demo ? " (sample)" : ""}`} word="week" line={`${count(recent.length, "paper")}, this week and last.`}>
+    if (recent.length >= 5) {
+      fortnight = (
             <DotTimeline
               rows={FIELDS.map((f) => ({ key: f, label: f.toLowerCase(), color: fieldMark(f), text: fieldColor(f) }))}
               items={recent.flatMap((item) => (item.kind === "article" ? [{ id: item.id, row: item.publication.field, at: item.date, title: item.publication.title, href: `/p/${item.publication.slug}` }] : []))}
@@ -699,9 +720,15 @@ export default function Home() {
               ]}
               label={`Papers in the last fourteen days, by field: ${recent.length}`}
             />
+      );
+      week = (
+        <div className="locus-grid border-t border-rule py-14">
+          <DotFrame className="col-span-12 lg:col-span-8" caption={`papers by field, the last 14 days${demo ? " (sample)" : ""}`} word="week" line={`${count(recent.length, "paper")}, this week and last.`}>
+            {fortnight}
           </DotFrame>
         </div>
       );
+    }
   }
 
   // Over the feed: the last thing somebody built on somebody else's work, and the questions nobody has answered.
@@ -768,6 +795,66 @@ export default function Home() {
     const idea = item.idea;
     return { kind: "idea", id: item.id, when: item.date, field: idea.field, author: idea.authorName, authorId: idea.authorId, idea, parent: (idea.buildsOn && papersById.get(idea.buildsOn)) || null, from: idea.buildsOnIdea ? { id: idea.buildsOnIdea, body: ideasById.get(idea.buildsOnIdea)?.body ?? null } : null, editing: editIdeaBox(idea), problem: problems[idea.id] ?? null, sparks: sparksFor(idea.id), bar: ideaActions(idea), menu: demo ? null : ideaMenu(idea), thread: ideaThread(idea) };
   });
+
+  if (calm) {
+    // what the page opens with: the week's best paper, or the newest (a paper, so there's something to read at once)
+    const opening = (lead && posts.find((post) => post.id === lead!.item.id && post.kind === "paper")) || posts.find((post) => post.kind === "paper") || null;
+    const ordered = calm === "a" && opening && feedMode !== "top" ? [opening, ...posts.filter((post) => post.id !== opening.id)] : posts;
+    return (
+      <main className="calm calm-home flex-1 bg-ink text-paper">
+        <SiteHeader active="discover" over skips={feed === null ? SKIP_FEED : SKIPS} />
+        <Suspense fallback={null}>
+          <AddressWatch onChange={addressMoved} />
+        </Suspense>
+        <CalmDiscover
+          v={calm}
+          heading={lines.join(" ").trim()}
+          cloud={source === null ? <div className="flex h-full items-center justify-center"><Rose size="page" pad={false} /></div> : <Cloud key={calm} band={calm === "a"} front={calm === "b"} sig={sig} things={things} lit={lit} arrange={feedMode === "top" ? "ranked" : "time"} focus={oneField} hot={rowHot} onHot={setDotHot} />}
+          filters={{ modes: modes.map((m) => ({ key: m, label: m === "following" ? "following" : MODE_NAME[m] })), mode: feedMode, onMode: (m) => setFeedMode(m as FeedMode), field: activeField, yours: yourFields.length > 0, onField: setActiveField }}
+          sectionRef={feedSection}
+          questions={feedMode === "all" ? questions.slice(0, 10).map((idea) => ({ idea, about: about(idea) })) : []}
+          last={feedMode === "all" ? last : null}
+          onSpark={feedMode === "all" && thoughts.length > 0 ? spark : undefined}
+          onOpen={pickPost}
+          notices={notices}
+          lead={opening && { post: opening, note: lead?.item.id === opening.id ? lead.badge : null }}
+          between={
+            feedMode !== "top" && fortnight ? (
+              <section aria-label="The last two weeks">
+                <h2 className="calm-h2 mb-5">the last two weeks, a dot a paper</h2>
+                {fortnight}
+              </section>
+            ) : null
+          }
+          signedOut={sessionRead && myUserId === null}
+          feed={(after, skip) =>
+            posts.length > 0 && (
+              <Feed
+                ref={feedRef}
+                key={`${feedMode}|${activeField}`}
+                calm={calm}
+                after={after}
+                posts={skip ? ordered.filter((post) => post.id !== skip) : ordered}
+                leadId={lead?.item.id ?? null}
+                badge={lead?.badge ?? null}
+                byDate={feedMode !== "top"}
+                glyphs={demo?.glyphs}
+                hot={dotHot}
+                onHot={setRowHot}
+                footer={
+                  !demo && (older.papers || older.ideas) ? (
+                    <button type="button" onClick={loadOlder} disabled={loadingOlder} className="locus-control my-8 w-full">
+                      {loadingOlder ? <><Rose label={null} /> loading</> : "show older"}
+                    </button>
+                  ) : null
+                }
+              />
+            )
+          }
+        />
+      </main>
+    );
+  }
 
   return (
     <main className="flex-1 bg-ink text-paper">

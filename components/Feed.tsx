@@ -21,6 +21,9 @@ import { PROBLEM_COLORS, type ProblemStatus } from "@/lib/social/problems";
 import { hueVar } from "@/lib/locus/dayColor";
 import { sameDay } from "@/lib/date";
 import When from "@/components/When";
+import { CalmIdeaRow, CalmPaperRow } from "@/components/calm/CalmRow";
+import { avatarsFor } from "@/lib/profile/avatar";
+import type { Calm } from "@/lib/useCalm";
 
 // Discover's feed: one list, rows between hairlines, each with its own date. A paper's row, on a 12-column grid:
 //   columns 1–7   [1] \paper ● mathematics, dec 12       (mono, in the field's color)
@@ -310,7 +313,11 @@ export default function Feed({
   hot = null,
   onHot,
   ref,
+  calm = null,
+  after,
 }: {
+  calm?: Calm; // the calmer rows (components/calm/)
+  after?: { at: number; node: ReactNode }[]; // …and what stands between them, after so many rows
   posts: FeedPost[];
   leadId: string | null;
   badge: string | null;
@@ -362,6 +369,66 @@ export default function Feed({
   const [marked, setMarked] = useState<ReadonlySet<string>>(new Set());
   const onMarked = useCallback((id: string) => setMarked((was) => (was.has(id) ? was : new Set(was).add(id))), []);
   const keyed = shown.find((post) => post.kind === "paper" && marked.has(post.id))?.id;
+  // The calmer rows show who wrote each: their photos, asked for as the rows come.
+  const [faces, setFaces] = useState<Record<string, string>>({});
+  const authors = calm ? [...new Set(shown.map((post) => post.authorId).filter(Boolean))].join(",") : "";
+  useEffect(() => {
+    if (!authors) return;
+    let cancelled = false;
+    avatarsFor(authors.split(","))
+      .then((found) => !cancelled && setFaces((was) => ({ ...was, ...found })))
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [authors]);
+  const calmEntry = (post: FeedPost) => {
+    const sparks = post.sparks ?? NO_SPARKS;
+    const ideas = replies.get(post.id) ?? [];
+    const open = unfolded.has(post.id);
+    const on = post.kind === "paper" ? sparks.on : NO_SPARKS.on;
+    const links = on.length + sparks.grew.length;
+    const row = {
+      v: calm,
+      face: faces[post.authorId],
+      note: post.id === leadId ? badge : null,
+      attrs: { ...ident(post), ...pointing(post, { hot, onHot }) },
+      sparked: links > 0 && (
+        <button type="button" aria-expanded={open} onClick={() => fold(post.id)} className="calm-act underline decoration-rule-strong underline-offset-4">
+          {sparks.grew.length > 0 ? `${plural(sparks.grew.length, "work")} built on this` : `builds on ${plural(on.length, "work")}`}
+        </button>
+      ),
+      folded: open && links > 0 && (
+        <div className="mt-2 pl-10">
+          <SparkRows label="it builds on" sparks={on} />
+          <SparkRows label="built on it" sparks={sparks.grew.filter((s) => !ideas.some((x) => x.post.id === s.id))} />
+          {ideas.map(({ post: idea, elsewhere }) => (
+            <Reply key={idea.id} post={idea} elsewhere={elsewhere} />
+          ))}
+          {post.kind === "paper" && (
+            <Link href={`/p/${post.p.slug}/tree`} className="calm-act underline underline-offset-4">
+              see the whole family tree
+            </Link>
+          )}
+        </div>
+      ),
+    };
+    return post.kind === "paper" ? <CalmPaperRow post={post} glyph={given?.[post.id]} {...row} /> : <CalmIdeaRow post={post} {...row} />;
+  };
+  if (calm)
+    return (
+      <div>
+        {shown.map((post, i) => (
+          <Fragment key={post.id}>
+            {after?.find((x) => x.at === i)?.node}
+            {calmEntry(post)}
+          </Fragment>
+        ))}
+        {!more && after?.filter((x) => x.at >= shown.length).map((x) => <Fragment key={x.at}>{x.node}</Fragment>)}
+        {more ? <div ref={end} aria-hidden="true" className="h-px" /> : footer}
+      </div>
+    );
+
   const entry = (post: FeedPost, n: number) =>
     post.kind === "paper" ? (
       <Paper n={n} post={post} legend={post.id === keyed} onMarked={onMarked} badge={post.id === leadId ? badge : null} ideas={replies.get(post.id) ?? []} open={unfolded.has(post.id)} onFold={fold} glyph={given?.[post.id]} hot={hot} onHot={onHot} />
