@@ -1,5 +1,6 @@
 "use client";
 
+import { withoutInvisible } from "@/lib/tex/plainText";
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import SiteHeader from "@/components/SiteHeader";
@@ -134,7 +135,7 @@ export default function PublishPage() {
     });
   }
 
-  const written = body.trim() !== "";
+  const written = withoutInvisible(body).trim() !== "";
   const question = body.trim().endsWith("?");
   const next = !written ? "write your idea" : !field ? "choose its field" : null; // what's still missing
   // The post, as Discover's feed will draw it.

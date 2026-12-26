@@ -7,7 +7,7 @@ export const withoutInvisible = (s: string) => s.replace(INVISIBLE, "");
 export const isInvisible = (ch: string) => withoutInvisible(ch) === "";
 
 const MATH = /^(?:\$\$[\s\S]*?\$\$|\$(?:\\[\s\S]|[^$\\])*\$|\\\([\s\S]*?\\\)|\\\[[\s\S]*?\\\]|\\begin\{(equation|align|gather|multline|displaymath|math)(\*?)\}[\s\S]*?\\end\{\1\2\})/;
-const AS_TEXT: Record<string, string> = { "&": "\\&", "#": "\\#", "%": "\\%", _: "\\_", "^": "\\textasciicircum{}", $: "\\$", "{": "\\{", "}": "\\}" };
+const AS_TEXT: Record<string, string> = { "<": "\\textless{}", ">": "\\textgreater{}", "&": "\\&", "#": "\\#", "%": "\\%", _: "\\_", "^": "\\textasciicircum{}", $: "\\$", "{": "\\{", "}": "\\}" };
 // Symbols people paste into a title: the command LaTeX has for each.
 const SYMBOL: Record<string, string> = {
   "→": "\\rightarrow", "←": "\\leftarrow", "↔": "\\leftrightarrow", "⇒": "\\Rightarrow", "⇔": "\\Leftrightarrow", "≤": "\\leq", "≥": "\\geq", "≠": "\\neq", "≈": "\\approx", "≡": "\\equiv", "∞": "\\infty", "√": "\\surd", "∑": "\\sum", "∏": "\\prod", "∫": "\\int",

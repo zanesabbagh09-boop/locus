@@ -1,6 +1,7 @@
 
 "use client";
 
+import { snapshotOf } from "@/lib/documents/snapshot";
 import { namedIn } from "@/lib/documents/named";
 import { OPENINGS } from "@/lib/templates";
 import { Suspense, useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
@@ -285,7 +286,7 @@ useEffect(() => {
     createdAtRef.current = doc.createdAt;
     originRef.current = doc.metadata.origin;
     kindRef.current = doc.metadata.kind;
-    lastSavedRef.current = JSON.stringify({ source: doc.source, metadata: { ...doc.metadata, ...namedIn(doc.source, doc.metadata) }, design: doc.design, graphs: doc.graphs ?? EMPTY_GRAPHS });
+    lastSavedRef.current = snapshotOf({ source: doc.source, metadata: { ...doc.metadata, ...namedIn(doc.source, doc.metadata) }, design: doc.design, graphs: doc.graphs ?? EMPTY_GRAPHS });
 
     setCode(doc.source);
     // The editor is uncontrolled: put the loaded text into it now if it is open, or the moment it mounts
@@ -373,7 +374,7 @@ useEffect(() => {
     },
     graphs,
   };
-  const snapshot = JSON.stringify(content);
+  const snapshot = snapshotOf(content);
   if (snapshot === lastSavedRef.current) return; // nothing changed since the last time
   lastSavedRef.current = snapshot;
   saverRef.current?.change({ id: documentId, createdAt: createdAtRef.current, updatedAt: Date.now(), ...content });

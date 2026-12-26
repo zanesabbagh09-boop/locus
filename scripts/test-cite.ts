@@ -12,7 +12,7 @@ check("key: last name + year + first real word", citeKey(paper) === "lovelace202
 const bib = bibtex(paper, "https://locus.pub");
 check("BibTeX has the link and year", bib.includes("howpublished = {\\url{https://locus.pub/p/quantum-tunneling}}") && bib.includes("year = {2026}"), bib);
 check("BibTeX escapes & % #", bibtex({ ...paper, title: "R&D at 50% #1" }, "x").includes("title = {R\\&D at 50\\% \\#1}"));
-check("BibTeX leaves math alone and says the month", bibtex({ ...paper, title: "On $x_1 & y$ and snake_case" }, "x").includes("title = {On $x_1 & y$ and snake\\_case}") && bib.includes("month = nov") && bib.includes("url = {https://locus.pub/p/quantum-tunneling}"));
+check("BibTeX leaves math alone and says the month", bibtex({ ...paper, title: "On $x_1 + y$ and snake_case" }, "x").includes("title = {On $x_1 + y$ and snake\\_case}") && bib.includes("month = nov") && bib.includes("url = {https://locus.pub/p/quantum-tunneling}"));
 check("APA format", apa(paper, "https://locus.pub") === "Lovelace, A. (2026, November 28). Quantum Tunneling in 1D Wells. locus. https://locus.pub/p/quantum-tunneling", apa(paper, "https://locus.pub"));
 const by = (authorName: string) => apa({ ...paper, authorName }, "x").split(" (")[0];
 for (const [name, want] of [["Maria van der Berg", "van der Berg, M."], ["Jean-Pierre Serre", "Serre, J.-P."], ["Ada Lovelace and Charles Babbage", "Lovelace, A., & Babbage, C."], ["Ann Bell, Bo Cruz, Cy Dunn", "Bell, A., Cruz, B., & Dunn, C."], ["Euclid", "Euclid."], ["Varga, Ivo", "Varga, Ivo."], ["Martin King Jr.", "King, M., Jr."], ["", "Anonymous."]])

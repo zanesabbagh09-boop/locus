@@ -1,5 +1,6 @@
 "use client";
 
+import { withoutInvisible } from "@/lib/tex/plainText";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import MathText from "@/components/MathText";
@@ -67,7 +68,7 @@ export default function BuildOnBox({ paper, idea, signedIn, onPosted, onClose }:
   );
 
   async function post() {
-    if (!body.trim() || busy) return;
+    if (!withoutInvisible(body).trim() || busy) return;
     setBusy(true);
     setError("");
     try {
@@ -122,7 +123,7 @@ export default function BuildOnBox({ paper, idea, signedIn, onPosted, onClose }:
           }}
           className="flex-1 border border-rule bg-transparent px-3 py-2 text-[15px] leading-6 text-paper outline-none transition-colors placeholder:text-muted focus:border-accent"
         />
-        <IconButton label={busy ? "Posting…" : "Post idea (⌘↵)"} disabled={busy || !body.trim()} onClick={post}>
+        <IconButton label={busy ? "Posting…" : "Post idea (⌘↵)"} disabled={busy || !withoutInvisible(body).trim()} onClick={post}>
           {busy ? <Rose label={null} /> : <Icon.send />}
         </IconButton>
       </div>

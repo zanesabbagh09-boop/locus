@@ -9,7 +9,7 @@ import { FIELDS, fieldFromSlug, fieldSlug } from "@/lib/fields";
 export async function generateMetadata({ params }: { params: Promise<{ field: string }> }): Promise<Metadata> {
   const { field: slug } = await params;
   const field = fieldFromSlug(slug);
-  return field ? { title: field.toLowerCase(), description: `${field} on locus: its papers, ideas and the people writing in it.`, alternates: { canonical: `/f/${slug}`, types: { "application/atom+xml": `/feed/${slug}` } } } : { title: "a field" };
+  return field ? { title: field.toLowerCase(), description: `${field} on locus: its papers, ideas and the people writing in it.`, alternates: { canonical: `/f/${slug}`, types: { "application/atom+xml": `/feed/${slug}` } } } : { title: "a field", robots: { index: false } };
 }
 
 // The fields are a fixed list, so each one's page is made ahead of time (any other address is answered

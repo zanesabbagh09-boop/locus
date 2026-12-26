@@ -14,6 +14,7 @@ import ArcList from "@/components/dots/ArcList";
 import { familyTree, type FamilyTree, type Kin } from "@/lib/locus/lineage";
 import { useDemo } from "@/lib/dots/useDemo";
 import { fieldMark } from "@/lib/fields";
+import { hiddenBy, useMuted } from "@/lib/settings/useMuted";
 import { texToPlain } from "@/lib/tex/plain";
 import { FEATURES } from "@/lib/features";
 import { monthYear } from "@/lib/date";
@@ -66,7 +67,12 @@ function Content({ data }: { data: LocusData | null | undefined }) {
   const { slug } = useParams<{ slug: string }>();
   const router = useRouter();
   const retry = () => router.refresh();
-  const real = useMemo(() => (data ? familyTree(data, slug) : null), [data, slug]);
+  const { muted } = useMuted();
+  const real = useMemo(() => {
+    if (!data) return null;
+    const hidden = hiddenBy(muted); // (its own paper stays; nobody you muted or blocked is among its relatives)
+    return familyTree({ ...data, papers: data.papers.filter((p) => p.slug === slug || !hidden.person(p.authorId)), ideas: data.ideas.filter((i) => !hidden.person(i.authorId)) }, slug);
+  }, [data, slug, muted]);
   // ?demo=N (development): a made-up family of N relatives, in place of the real one
   const asked = useDemo();
   const [made, setMade] = useState<FamilyTree | null>(null);

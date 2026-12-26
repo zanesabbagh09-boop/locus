@@ -73,3 +73,34 @@ Pictures are in `../theorem-shots/finetune/personas/troublemaker/`. "By request"
 - Whether a session that simply runs out does the same as finding 1. The code suggests it would.
 - `?next=https://evil.example` on sign-in: the page opened, but I didn't sign in through it.
 - Accounts left in the world: both troublemakers and two of their drafts. My papers, ideas, comments and notes are gone.
+
+## Last run
+Two new accounts, on the older build at :3130. "By request" as above. Pictures and scripts: `scratchpad/last/troublemaker/`.
+
+Old findings:
+- 1 fixed: signed out, the tab says "not saved… sign in again", and nothing is left in the browser. 2 fixed: "That draft isn't yours." 4 fixed.
+- 3 names fixed on ideas ("Terence Tao" came out as my own name; margin notes and reports not retried). **Dates not**: by request a comment still went in as 2001, and an idea as 2099.
+- 5 fixed: the older tab is stopped and asks which copy to keep. But see new 1.
+- 6 fixed with `\stop` (shown after about 9 s). **Partly there**: see new 3.
+- 7 **still there**: a real double click on the bin deleted my comment. See new 2.
+- 8 fixed for comments (1,500 characters, no sideways scroll). The bio wasn't retried.
+- 9 fixed: _ and ^ print, and emoji and Hebrew are named as being in the \title. 10 fixed: "a shorter title (it's 599 characters, and 500 fit)".
+- 11 fixed for comments. The idea button still lights up for invisible characters (the code refuses them; I didn't press it). The name wasn't tested.
+- 12 **still there**, new words: an empty document says "No such file or directory".
+- 13 fixed. 14 fixed: a proper 404 page. 16 fixed: the right title 75 s after naming.
+- 15 **still there**: `/p/nothing`, `/u/nonsense`, `/f/nope`, `/p/nothing/tree` and `/embed/p/nothing` answer 200; `/f/nope` and the tree also have no noindex.
+
+New:
+1. **Only opening a draft saves it again** (broken; medium). Opened one three times, touched nothing: its saved time moved each time, nothing else did. So "last edited" is wrong, and a copy open elsewhere is told "a newer copy was saved in another tab" at the next key, though nobody wrote anything (twice). Coming back to a tab normally reloads it first (I sent that event by hand and there was no warning), so it bites when the first window never lost focus, such as a second device. Likely cause: `app/documents/[id]/page.tsx`, `lastSavedRef` compares JSON text, and the database hands keys back in another order.
+2. **The bin's double-click guard misses** (broken; medium). `components/Discussion.tsx:181`: \edit disappears when the question opens, so "keep it" probably lands where \edit was and the delete button where the bin was.
+3. **An endless loop fixed within 20 s stays stuck** (broken; low). Loop, wait 6 s, paste good text: still compiling 70 s later. `handleCompile` only stops the old run if you type again after 20 s; `\stop` works. Timed once.
+4. **Muting stops at Discover, search and notifications** (confusing; medium). A muted person's idea still shows on `/f/mathematics`, in a paper's "what links here" and in its `\tree`. The strip, the spark lines and `/?order=top` are clean. `FieldPage.tsx`, `LinksHere.tsx` and `TreePage.tsx` don't ask `useHidden`.
+5. **"Answer with a paper" can open on an error you didn't write** (broken; medium). A question with `\href` in its math and an emoji: "nothing to show until this is fixed: \href comes from the hyperref package", without saying it's in \references. One with an unclosed `$\frac{a}{b$` prints [?]. `lib/documents/buildOn.ts` keeps the question's LaTeX when it's under 160 characters. Pictures: `08-q2.png`, `08-q1.png`.
+6. **That paper's author is "Your Name"**, though the account has a name (`\create` gets it right) (broken; low). The uncommitted `freshDocument()` looks like the fix.
+7. **< and > in a title print as ¡ and ¿** in the PDF (broken; low): "p < 0.05" would too. `09-paper.png`.
+8. **An idea can be dated in the future** (broken; medium; by request). 2099 was accepted; newest-first should then keep it on top. Removed at once, so not seen there. Nothing in the database sets `created_at`.
+9. **`/seminars` is open though it's switched off** (broken; low). journals and problems have a `layout.tsx` that answers 404; seminars has none.
+10. **References list shows "rlhttps://…"** for `\url{…}` (ugly; low). The uncommitted `bibtex.ts` looks like the fix. So does `LinksHere.tsx` for "what links here" leaving out the questions a paper answers.
+
+Fine: no draft came back to the other account or signed out (pages, search, API, database address), and changing, deleting or overwriting one did nothing. No script ran. `javascript:` in BibTeX and `\href` makes no link. `\buildson{…}` typed by hand is dropped. A link to a post that doesn't exist says "that idea isn't here any more". `next=//evil.example` stays on the site, through sign-in and the welcome's skip. Real double clicks on share, answer, publish, post and unpublish each did one thing. Back mid-publish published whole.
+Not tested: rate limits, blocking, muted words, a muted person's paper (only ideas and a comment), an invisible name, margin notes and reports, a long bio, phone width, the day theme. Left in the world: three accounts and three drafts; my papers, ideas and comments are gone.

@@ -18,6 +18,7 @@ import Waiting from "@/components/Waiting";
 import { FEATURES } from "@/lib/features";
 import { useDemo } from "@/lib/dots/useDemo";
 import type { SampleField } from "@/lib/dots/demo";
+import { hiddenBy, useMuted } from "@/lib/settings/useMuted";
 import { shortCount } from "@/lib/count";
 import { texToPlain } from "@/lib/tex/plain";
 import Rose from "@/components/Rose";
@@ -73,11 +74,13 @@ function Content({ data }: { data: LocusData | null | undefined }) {
   const month = useSyncExternalStore(onMonth, monthAsked, () => null); // the listing's month ("2026-12"), "week", or null: the newest there is
   const [shown, setShown] = useState(LISTED); // rows of the listing on screen
 
+  const { muted } = useMuted();
   const view = useMemo(() => {
     if (!field || (!data && !made)) return null;
     const known = FIELDS as readonly string[];
-    const papers = made ? made.papers : data!.papers.filter((p) => (known.includes(p.field) ? p.field === field : field === "Other"));
-    const ideas = made ? made.ideas : data!.ideas.filter((i) => i.field === field);
+    const hidden = hiddenBy(muted); // (nothing by people you muted or blocked, or with your muted words)
+    const papers = made ? made.papers : data!.papers.filter((p) => !hidden.person(p.authorId) && !hidden.words(`${p.title} ${p.abstract ?? ""}`) && (known.includes(p.field) ? p.field === field : field === "Other"));
+    const ideas = made ? made.ideas : data!.ideas.filter((i) => i.field === field && !hidden.person(i.authorId) && !hidden.words(i.body));
     const score = made ? made.upvotes : data!.votes; // orders "most upvoted"
     const ups = made ? made.upvotes : (data!.upvotes ?? {}); // what's shown
     const citedBy = made ? made.citedBy : (data!.citedBy ?? {});
@@ -117,7 +120,7 @@ function Content({ data }: { data: LocusData | null | undefined }) {
       journals: made ? [] : data!.journals.filter((j) => j.field === field),
       people: [...by.entries()].sort((a, b) => b[1].papers - a[1].papers).slice(0, 10),
     };
-  }, [data, field, made]);
+  }, [data, field, made, muted]);
 
   // The listing: this week's papers when there are any, and each month that has some, newest first, with its count.
   const now = data?.readAt ?? view?.papers[0]?.publishedAt ?? 0; // (when the server read it, so its page and this browser agree on "this week")

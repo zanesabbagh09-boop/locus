@@ -178,7 +178,7 @@ export default function Discussion({ kind, targetId, me, postAuthorId, onCount, 
                 <Icon.comment />
               </IconButton>
             )}
-            {me === c.authorId && commentsCanBeEdited() && confirming !== c.id && (
+            {me === c.authorId && commentsCanBeEdited() && (
               <IconButton small label="Edit" onClick={() => setEditing(c.id)}>
                 <Icon.edit />
               </IconButton>
@@ -186,7 +186,7 @@ export default function Discussion({ kind, targetId, me, postAuthorId, onCount, 
             {(me === c.authorId || me === postAuthorId) &&
               (confirming === c.id ? (
                 <>
-                  {/* (keep it first: it's where the bin was, so a double click on the bin deletes nothing) */}
+                  {/* (keep it first, and edit still before it: it's where the bin was, so a double click on the bin deletes nothing) */}
                   <IconButton small label="Keep it" onClick={() => setConfirming(null)}>
                     <Icon.close />
                   </IconButton>

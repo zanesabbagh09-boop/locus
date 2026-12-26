@@ -15,6 +15,7 @@ Every file here is checked by `npm run test:db` (PGlite in memory, never the liv
 | 7 | `20261226000000_signed_names.sql` | nothing errors: ideas, margin notes and reports already posted carry the first half of their writer's email, and any name can be sent with one. **Run this one first if you only run one.** It doesn't need the others. | yes |
 | 8 | `20261226000100_blocks_everywhere.sql` | nothing errors: somebody blocked can still file reports and write margin notes. Needs 3. | yes |
 | 9 | `20261226000200_editing_and_threads.sql` | `comments.edited_at` and `ideas.edited_at` 400, once per fresh tab (the site then remembers for 10 minutes). Needs 3. | yes |
+| 10 | `20261226000300_real_dates.sql` | nothing errors: a request made by hand can date an idea 2099, and it then stays at the top of Discover. Doesn't need the others. | yes |
 
 One thing to know before 3 (`settings.sql`): it adds restrictive policies to publications, ideas, comments and profiles. They only hide someone who is in `account_deletions`, which is empty, so nothing disappears when it runs.
 
@@ -784,4 +785,53 @@ end $$;
 revoke all on function own_draft_only() from public, anon, authenticated;
 drop trigger if exists own_draft_only on publications;
 create trigger own_draft_only before insert or update on publications for each row execute function own_draft_only();
+```
+
+## 10. `supabase/migrations/20261226000300_real_dates.sql`
+
+**errors today:** nothing.
+
+**what it fixes:** Papers, ideas, comments, margin notes and referee reports are dated when they arrive, and the date can't be changed afterwards. Today anyone who writes to the database by hand can pick any date.
+
+**safe to re-run:** yes. It doesn't need the others.
+
+```sql
+-- The date on a paper, an idea, a comment, a margin note or a referee report is the day it was really posted.
+--
+-- The database took whatever date it was sent. The site never sends a wrong one, but a request made by hand could post
+-- an idea dated 2099, which then sits at the top of "newest" for good, or a comment from before the paper existed.
+-- Now a new row is dated when it arrives, and its date can't be changed afterwards.
+--
+-- Only for rows sent by a visitor or somebody signed in: you, in the SQL editor, can still set any date. Rows already
+-- there aren't touched. Doesn't need any other migration. Safe to run again: the functions are replaced, and each
+-- trigger is dropped and made again.
+
+create or replace function dated_on_arrival() returns trigger
+language plpgsql set search_path = public, pg_temp as $$
+begin
+  if current_user in ('anon', 'authenticated') then
+    new.created_at := case when tg_op = 'INSERT' then now() else old.created_at end;
+  end if;
+  return new;
+end $$;
+
+create or replace function published_on_arrival() returns trigger
+language plpgsql set search_path = public, pg_temp as $$
+begin
+  if current_user in ('anon', 'authenticated') then
+    new.published_at := case when tg_op = 'INSERT' then now() else old.published_at end;
+  end if;
+  return new;
+end $$;
+
+drop trigger if exists dated_on_arrival on ideas;
+create trigger dated_on_arrival before insert or update on ideas for each row execute function dated_on_arrival();
+drop trigger if exists dated_on_arrival on comments;
+create trigger dated_on_arrival before insert or update on comments for each row execute function dated_on_arrival();
+drop trigger if exists dated_on_arrival on margin_notes;
+create trigger dated_on_arrival before insert or update on margin_notes for each row execute function dated_on_arrival();
+drop trigger if exists dated_on_arrival on referee_reports;
+create trigger dated_on_arrival before insert or update on referee_reports for each row execute function dated_on_arrival();
+drop trigger if exists published_on_arrival on publications;
+create trigger published_on_arrival before insert or update on publications for each row execute function published_on_arrival();
 ```

@@ -12,6 +12,7 @@
 // The engine comes from its own server into a new browser profile on every run (about 40 MB), so this needs the
 // network and takes a minute or two. TEX_PROFILE=<folder> keeps the profile between runs, TEX_OUT=<folder> keeps
 // each PDF and log to look at, and --quick stops after the checks that need no engine.
+import { quotedTex } from "../lib/tex/quoted";
 import { withBibliography } from "../lib/references/bibtex";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
@@ -209,6 +210,13 @@ async function withEngine() {
       const plain = wrapped(source);
       const linked = await compile("cite with a url", { ...plain, files: { ...plain.files, "main.tex": withBibliography(plain.files["main.tex"] as string, source, copied), "refs.bib": copied } });
       check("a citation with an address in it compiles in a paper that loads no packages", linked.success, why(linked));
+      // …and whatever somebody typed as their question
+      const typed = JSON.parse(readFileSync(path.join(root, "scripts/papers", "questions.json"), "utf8")) as string[];
+      const odd = typed.map((t, i) => `@misc{q${i}, author={${quotedTex("A 🎉 {Lin")}}, title={{${quotedTex(t)}}}, year={2026}, howpublished={\\url{https://locus.pub/}}}`).join("\n");
+      const oddSource = source.replace("lin2026loops", typed.map((_, i) => `q${i}`).join(","));
+      const oddInput = wrapped(oddSource);
+      const asked = await compile("cite odd questions", { ...oddInput, files: { ...oddInput.files, "main.tex": withBibliography(oddInput.files["main.tex"] as string, oddSource, odd), "refs.bib": odd } });
+      check("a question typed any old way can be cited", asked.success && lostCharacters(asked.log) === 0 && !/Citation `q\d'/.test(asked.log.replace(/\n/g, "")), `${why(asked)}\n${odd}`);
       const none = await compile("cite none known", { ...project, files: { ...project.files, "references.bib": "@misc{other, title={Else}}" } });
       check("…even when it knows none of them", none.success, why(none));
     }

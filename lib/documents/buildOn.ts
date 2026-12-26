@@ -5,7 +5,7 @@ import type { PublicationSummary } from "@/lib/publications";
 import { fullDate } from "@/lib/date";
 import { bibtex, citeKey } from "@/lib/social/cite";
 import { SITE_URL } from "@/lib/site";
-import { texFromText } from "@/lib/tex/plainText";
+import { quotedTex } from "@/lib/tex/quoted";
 import { texToPlain } from "@/lib/tex/plain";
 
 // The longer way to build on something: write a paper. A new document that already has it in its references and cites
@@ -30,8 +30,8 @@ export async function startPaperOn(on: { paper: PublicationSummary; idea?: undef
     doc.metadata.field = idea.field;
     doc.metadata.references = [
       `@misc{${key},`,
-      `  author = {${texFromText(idea.authorName)}},`,
-      `  title = {{${texFromText(title)}}},`,
+      `  author = {${quotedTex(idea.authorName)}},`,
+      `  title = {{${quotedTex(title)}}},`,
       `  year = {${new Date(idea.createdAt).getUTCFullYear()}},`,
       `  howpublished = {\\url{${SITE_URL}/#post-${idea.id}}},`,
       `  note = {${question ? "A question" : "An idea"} on locus, ${fullDate(idea.createdAt)}}`,

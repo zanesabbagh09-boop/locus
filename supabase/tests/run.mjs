@@ -510,6 +510,25 @@ const paper = (id, extra = "") =>
   await db.close();
 }
 
+// ---------- a thing is dated when it arrives (20261226000300_real_dates.sql) ----------
+{
+  const db = await build({ twice: true });
+  const P = "33333333-3333-4333-8333-333333333333";
+  const day = async (table, col = "created_at") => (await db.query(`select abs(extract(epoch from now() - ${col})) < 60 as today, extract(year from ${col}) as year from ${table} limit 1`)).rows[0];
+  await allowed("dates: A publishes, dated 2099", tryAs(db, A, `insert into publications (id, author_name, document_id, slug, title, field, pdf_path, published_at) values ('${P}', 'A', gen_random_uuid(), 'a-paper', 'T', 'Other', 'x/y.pdf', '2099-01-01')`));
+  check("dates: the paper is from today", (await day("publications", "published_at")).today === true);
+  await touches("dates: A changes the title and the date", tryAs(db, A, `update publications set title = 'Better', published_at = '2001-01-01'`), 1);
+  check("dates: only the title changed", (await day("publications", "published_at")).today === true && (await db.query("select title from publications")).rows[0].title === "Better");
+  await allowed("dates: an idea dated 2099", tryAs(db, B, `insert into ideas (author_name, field, body, created_at) values ('B', 'Other', 'from the future', '2099-01-01')`));
+  await allowed("dates: a comment dated 2001", tryAs(db, B, `insert into comments (kind, target_id, body, created_at) values ('paper', '${P}', 'first', '2001-01-01')`));
+  await allowed("dates: a margin note dated 2001", tryAs(db, B, `insert into margin_notes (publication_id, author_name, page, y, body, created_at) values ('${P}', 'B', 1, 0.5, 'hm', '2001-01-01')`));
+  await allowed("dates: a report dated 2001", tryAs(db, B, `insert into referee_reports (publication_id, referee_name, verdict, summary, created_at) values ('${P}', 'B', 'minor', '${"It claims a thing and shows it. ".repeat(4)}', '2001-01-01')`));
+  for (const table of ["ideas", "comments", "margin_notes", "referee_reports"]) check(`dates: ${table} are from today`, (await day(table)).today === true);
+  await db.exec(`update ideas set created_at = '2020-05-05'`);
+  check("dates: you can still set one by hand", Number((await day("ideas")).year) === 2020);
+  await db.close();
+}
+
 console.log(`database checks: ${passed} passed, ${failed.length} failed`);
 for (const f of failed) console.log(`  ✗ ${f}`);
 process.exit(failed.length ? 1 : 0);

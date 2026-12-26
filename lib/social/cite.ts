@@ -1,5 +1,5 @@
 import { texToPlain } from "@/lib/tex/plain";
-import { texFromText } from "@/lib/tex/plainText";
+import { quotedTex } from "@/lib/tex/quoted";
 
 // Ready-to-paste citations for a paper on locus.
 export type Citable = { title: string; authorName: string; publishedAt: number; slug: string; number?: number | null }; // number: "locus, no. 143"
@@ -49,8 +49,8 @@ export function bibtex(c: Citable, origin: string) {
   const { year, month } = dateOf(c);
   return [
     `@misc{${citeKey(c)},`,
-    `  author = {${people(c.authorName).map(texFromText).join(" and ")}},`,
-    `  title = {${texFromText(c.title.trim())}},`,
+    `  author = {${people(c.authorName).map(quotedTex).join(" and ")}},`,
+    `  title = {${quotedTex(c.title) || "Untitled"}},`,
     `  year = {${year}},`,
     `  month = ${month.slice(0, 3).toLowerCase()},`,
     `  howpublished = {\\url{${url(c, origin)}}},`,
