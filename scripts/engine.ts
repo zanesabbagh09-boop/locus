@@ -27,6 +27,7 @@ window.compile = async (input, again) => {
   if (!again) await engine.clearCache(); // forget the packages earlier compiles fetched: each paper as on a device that has compiled nothing else
   log.length = 0;
   const { [input.mainFile]: main, ...others } = input.files;
+  for (const name in others) if (Array.isArray(others[name])) others[name] = new Uint8Array(others[name]); // (a picture, sent as numbers)
   const r = await engine.compile(main, { engine: "pdflatex", mainFile: input.mainFile, additionalFiles: others });
   return { success: r.success, error: r.error ?? null, log: r.log ?? "", pdf: r.pdf ? Array.from(r.pdf) : null, engineLog: [...log] };
 };

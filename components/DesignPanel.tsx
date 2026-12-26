@@ -159,9 +159,9 @@ export default function DesignPanel({
                 <span className="flex w-full items-center justify-center px-2 py-3">
                   <PageSketch d={withSource(its, own)} small />
                 </span>
-                <span className={`flex w-full items-baseline justify-between gap-2 border-t px-2 py-1.5 text-[13px] leading-4 ${on ? "border-accent text-paper" : "border-rule text-soft group-hover/look:text-paper"}`}>
+                <span className={`flex w-full items-baseline justify-between gap-2 border-t px-2 py-1.5 text-[13px] lowercase leading-4 ${on ? "border-accent text-paper" : "border-rule text-soft group-hover/look:text-paper"}`}>
                   {look.name}
-                  <span aria-hidden="true" className="text-[15px]" style={{ fontFamily: FONT_STACK[its.fontFamily] }}>
+                  <span aria-hidden="true" className="text-[15px] normal-case" style={{ fontFamily: FONT_STACK[its.fontFamily] }}>
                     Aa
                   </span>
                 </span>

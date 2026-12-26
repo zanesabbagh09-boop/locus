@@ -1,3 +1,52 @@
+# panels-simple: report
+
+Branch `panels-simple`, off `cover-colors`, 26 December 2026. Not pushed. Your database was never written to (pictures were tested with a made-up sign-in inside the test browser).
+
+**The tabs**: `\latex`, `\graphs`, `\cover`, `\chemistry`, `\physics`, `\images`, `\references`, and `\design` behind the toolbar's ⋯. The "+" only ever led to a page in settings that switches chemistry and physics on; now it's a small menu that does it there.
+
+**Look first**: `~/Developer/theorem-shots/panels-simple/all-tabs.png`; `phone/` is 375px, `day/` the day theme, `before/` how they were.
+
+## clicks, for someone new, from a new paper
+
+| the job | before | now |
+|---|---|---|
+| a graph | 2 | 2 |
+| a cover | 2 | 2 |
+| a formula in a sentence | not possible in the tab | 5 |
+| a reaction | 7 | 4 |
+| a molecule | 6 | 5 |
+| a force diagram | 6 | 4 |
+| a circuit with your own value | 6, and editing its code | 5 |
+| a source, cited | 3, and you had to have its BibTeX | 4, from a DOI or a title |
+| a picture | 3 | 3 |
+| a whole new look | 5 or more, a setting at a time | 3 |
+
+"Before" is counted from the old code; "now" was clicked through in a browser (for the picture, not counting your computer's file window). Two of the clicks in chemistry and physics are switching the tab on, once.
+
+## moved out of sight
+- **Forces**: exact angles, lengths, the object and the slope are under "more". The four arrows and the names stay out.
+- **Circuits**: the code is under "more". Parts and values are boxes now.
+- **Chemistry**: the arrow kinds and what goes over and under them, and the cheat sheets.
+- **References**: the BibTeX itself, and "state a result from another paper".
+- **Design**: spacing, alignment, paper, orientation, page numbers.
+- **Images**: the file's name, its size, and delete.
+
+Nothing was taken away.
+
+## checked
+- What each tab writes is the same to the byte for the same choices (`scripts/test-panels.ts` and the older tests), and the code that finds old ones in a paper is the same. Reopened, changed and taken out in a browser: a reaction and a picture. Molecules, diagrams and circuits only through the scripts.
+- `scripts/test-papers.ts` compiles everything the tabs insert, in each of `\design`'s four looks.
+- Keyboard only: a reaction added, changed and taken out; a force diagram and a circuit added. The other tabs weren't done by keyboard. 375px and the day theme were looked at in pictures, not worked through.
+- Types, lint, taste, build, 31 API tests, 26 browser tests.
+
+## decisions for me (panels-simple)
+- **Formulas and units in `\physics`** didn't exist, and you said no new kinds of content, so there are none. Searchable formulas with what each letter means would be new: say so if you want them.
+- **Looking up a DOI or title is new**, because the box you asked for needs it. locus's server asks Crossref, DataCite and arXiv (about a second for a DOI, up to 6 for a title). I added a line on it to /privacy: read it before this ships.
+- **The four looks in `\design`** (classic, book, modern, draft) are mine, made only of settings that were there.
+- **A typeset cover** (classic, full-bleed, minimal) still has no preview in the tab before `\insert`; the posters do.
+
+---
+
 # finetune: report
 
 Branch `finetune`, all eleven items, merged into `main` on 26 December 2026. The tag `before-finetune-merge` is `main` as it was before. Your database was never written to.

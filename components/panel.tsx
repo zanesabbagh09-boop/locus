@@ -122,7 +122,7 @@ export function Placed({ names, at, onOpen, onNew, full = false }: { names: stri
     <nav aria-label="In this paper" className="flex flex-wrap gap-1.5">
       {names.map((name, i) =>
         all || names.length <= 7 || i < 6 || i === at ? (
-          <button key={`${i}${name}`} type="button" aria-pressed={at === i} onClick={() => onOpen(i)} className={chip(at === i)}>
+          <button key={`${i}${name}`} type="button" aria-pressed={at === i} onClick={() => onOpen(i)} className={`${chip(at === i)} normal-case!`}>
             {name}
           </button>
         ) : null,
@@ -423,13 +423,13 @@ export function Gallery({ label, items, at, onPick, first = 4 }: { label: string
       }
     >
       {items.length > 6 && (
-        <input type="search" aria-label={`Search: ${label}`} value={query} placeholder="search by name" onChange={(e) => setQuery(e.target.value)} className={`${INPUT} mb-2`} />
+        <input type="search" aria-label={`Search: ${label}`} value={query} placeholder="search by name" onChange={(e) => setQuery(e.target.value)} onKeyDown={(e) => e.key === "Enter" && q && found[0] && onPick(found[0].i)} className={`${INPUT} mb-2`} />
       )}
       <div className="grid grid-cols-2 gap-2 @md:grid-cols-4">
         {few.map(({ item, i }) => (
           <button key={item.name} type="button" aria-pressed={at === i} onClick={() => onPick(i)} className={`group/ready flex flex-col border text-left transition-colors ${at === i ? "border-accent" : "border-rule hover:border-rule-strong"}`}>
             <span className="flex h-20 w-full items-center justify-center overflow-hidden px-2 text-paper">{item.picture}</span>
-            <span className={`w-full border-t px-2 py-1.5 text-[13px] leading-4 ${at === i ? "border-accent text-paper" : "border-rule text-soft group-hover/ready:text-paper"}`}>{item.name}</span>
+            <span className={`w-full border-t px-2 py-1.5 text-[13px] lowercase leading-4 ${at === i ? "border-accent text-paper" : "border-rule text-soft group-hover/ready:text-paper"}`}>{item.name}</span>
           </button>
         ))}
       </div>

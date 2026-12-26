@@ -1417,7 +1417,10 @@ useEffect(() => {
                     type="button"
                     aria-pressed={on}
                     title={TAB_SAYS[key]}
-                    onClick={() => setActiveEditorTab(key)}
+                    onClick={(e) => {
+                      setActiveEditorTab(key);
+                      e.currentTarget.scrollIntoView({ inline: "center", block: "nearest" });
+                    }}
                     className={`h-full shrink-0 border-b-2 px-3 font-mono text-[13px] transition-colors ${on ? "border-accent text-paper" : "border-transparent text-muted hover:text-soft"}`}
                   >
                     {label}
@@ -1426,7 +1429,7 @@ useEffect(() => {
               })}
             </div>
             <MoreTabs prefs={prefs} onOpen={setActiveEditorTab} onClosed={(tab) => editorTab === tab && setActiveEditorTab("latex")} />
-            <span className="ml-auto shrink-0 pb-3 pl-2 font-mono text-[12px] text-muted">{editorTab === "latex" ? "source.tex" : editorTab === "design" ? "\\design" : editorTab === "references" ? `${BIB_FILE}.bib` : ""}</span>
+            <span className="ml-auto shrink-0 pb-3 pl-2 font-mono text-[12px] text-muted max-sm:hidden">{editorTab === "latex" ? "source.tex" : editorTab === "design" ? "\\design" : editorTab === "references" ? `${BIB_FILE}.bib` : ""}</span>
           </div>
 
           <div className="min-h-0 flex-1">
