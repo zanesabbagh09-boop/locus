@@ -148,7 +148,7 @@ function ReadNext({ v, p, next, sample }: Pick<Props, "v" | "p" | "next" | "samp
         {rows.map((x) => {
           const inner = (
             <>
-              <span className="calm-title block text-[22px]!">
+              <span className="calm-title block [--h2:22px]">
                 <MathText inline text={x.title || "Untitled"} />
               </span>
               <span className="calm-small mt-1 flex items-center gap-2">
@@ -268,7 +268,7 @@ export default function CalmPaper(props: Props) {
       <>
         <header className="calm-col pt-8 lg:pt-14">
           {field}
-          <h1 className="calm-h1 mt-1 text-[clamp(38px,1.4rem+3.1vw,66px)]!">
+          <h1 className="calm-h1 mt-1 [--h1:clamp(38px,1.4rem+3.1vw,66px)]">
             <MathText inline text={p.title} />
           </h1>
           {abstract && <Summary text={abstract} />}
@@ -311,7 +311,7 @@ export default function CalmPaper(props: Props) {
     <>
       <header className="mx-auto w-full max-w-[56rem] px-6 pb-4 pt-10 text-center lg:pt-20">
         {field}
-        <h1 className="calm-h1 mt-2 text-[clamp(36px,1.3rem+3.4vw,68px)]!">
+        <h1 className="calm-h1 mt-2 [--h1:clamp(36px,1.3rem+3.4vw,68px)]">
           <MathText inline text={p.title} />
         </h1>
         {abstract && <Summary center text={abstract} />}

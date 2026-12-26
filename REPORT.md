@@ -11,9 +11,11 @@ Menus and folds, opened: `open-*.png` in the same folder. The shots use made-up 
 
 ## Fonts to try
 
-`/?v=a` has a box at the foot of the screen (development only): eight faces and today's. The choice stays as you go from page to page; `?v=a&font=2` opens on one. Side by side: `../theorem-shots/calm/fonts-discover.png`, `fonts-paper.png`.
+The first eight were too alike, so they're gone. These are eight different kinds. `/?v=a` has a box at the foot of the screen (development only); the choice stays from page to page, and `?v=a&font=3` opens on one. Side by side: `../theorem-shots/calm/fonts-discover.png`, `fonts-paper.png`.
 
-1 Fira Sans (now), 2 Figtree, 3 Hanken Grotesk, 4 Instrument Sans, 5 Albert Sans, 6 Schibsted Grotesk, 7 Source Sans, 8 Atkinson Hyperlegible, 9 Newsreader titles with Source Sans text.
+0 Fira Sans (today), 1 Alte Haas Grotesk (what mindcorpus uses), 2 Jost, 3 Instrument Serif titles, 4 Plex Mono titles, 5 Barlow Condensed titles, 6 Unbounded titles, 7 Nunito, 8 Zilla Slab.
+
+Alte Haas comes from its maker's own free download, not from mindcorpus. It is freeware and may be passed on with its license file, which is in `components/calm/fonts/`. It has no italic, and only two weights.
 
 Titles grew too: Discover's headline up to 56px (was 46), a row's title 31 (was 25), a paper's 66 (was 54).
 
@@ -56,6 +58,6 @@ Not done until there's a pick: a full keyboard walk, the signed-out pages, very 
 
 ## Decisions for you
 
-1. Which font, 1 to 9?
+1. Which font, 0 to 8?
 2. Discover a puts one paper first even when ideas are newer (the week's best, or the newest paper), so there's always a paper on the first screen. Keep it, or strictly newest first?
 3. Downvote is under "more", with its count. Fine, or back in the row?
