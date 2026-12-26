@@ -7,7 +7,7 @@ const walk = (dir) => readdirSync(dir).flatMap((f) => (statSync(join(dir, f)).is
 const files = [...walk("app"), ...walk("components")].filter((f) => f.endsWith(".tsx") && !f.startsWith(join("app", "dev")));
 
 // (arrows that mean a direction or a key, not "go here")
-const REAL_ARROWS = ["components/PhysicsPanel.tsx", "components/PaperPages.tsx", "components/PaperPresent.tsx"];
+const REAL_ARROWS = ["components/ChemistryPanel.tsx", "components/PhysicsPanel.tsx", "components/PaperPages.tsx", "components/PaperPresent.tsx"];
 const wordsOf = (line) => line.replace(/\{\/\*.*?\*\/\}/g, "").replace(/(^|\s)\/\/.*$/, "").replace(/^\s*\*.*$/, "");
 
 const found = [];

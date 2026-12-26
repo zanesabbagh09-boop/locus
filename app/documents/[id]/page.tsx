@@ -26,14 +26,13 @@ import { isPoster } from "@/lib/cover/poster";
 import { usePosterPage } from "@/lib/cover/usePosterPage";
 import { insertSpot } from "@/lib/latex/insertSpot";
 import { ensurePackage, syncFragmentFonts } from "@/lib/latex/fragmentFonts";
-import ChemistryPanel from "@/components/ChemistryPanel";
+import ChemistryPanel, { CHEM_START, type ChemDraft } from "@/components/ChemistryPanel";
 import ImagesPanel from "@/components/ImagesPanel";
-import StructuresSection from "@/components/StructuresSection";
-import PhysicsPanel from "@/components/PhysicsPanel";
-import CircuitsSection from "@/components/CircuitsSection";
+import PhysicsPanel, { PHYSICS_START, type PhysicsDraft } from "@/components/PhysicsPanel";
 import EditorToolbar from "@/components/EditorToolbar";
 import Meaning from "@/components/Meaning";
 import OneTimeHint from "@/components/OneTimeHint";
+import { useMenu } from "@/lib/keyboard";
 import { countWords } from "@/lib/tex/words";
 import { makeFormula, makeList } from "@/lib/editor/insert";
 import { usePicked } from "@/lib/editor/usePicked";
@@ -44,12 +43,12 @@ import { graphImage } from "@/lib/graphs/image";
 import { isPoints } from "@/lib/graphs/points";
 import { EMPTY_GRAPHS, type DocumentGraphs } from "@/lib/graphs/types";
 import { PGFPLOTS_PREAMBLE } from "@/lib/graphs/pgf";
-import { EXAMPLE_REACTION, HAS_MHCHEM, MHCHEM_PREAMBLE, type Reaction } from "@/lib/chem/reaction";
+import { HAS_MHCHEM, MHCHEM_PREAMBLE } from "@/lib/chem/reaction";
 import { GRAPHICX_PREAMBLE, HAS_GRAPHICX, referencedImages } from "@/lib/images/figure";
 import { loadImage } from "@/lib/images/store";
-import { CHEMFIG_PREAMBLE, EXAMPLE_STRUCTURE, HAS_CHEMFIG, type Structure } from "@/lib/chem/structure";
-import { EXAMPLE_FBD, HAS_TIKZ, TIKZ_PREAMBLE, type FreeBody } from "@/lib/physics/fbd";
-import { CIRCUITIKZ_PREAMBLE, EXAMPLE_CIRCUIT, HAS_CIRCUITIKZ, type Circuit } from "@/lib/physics/circuit";
+import { CHEMFIG_PREAMBLE, HAS_CHEMFIG } from "@/lib/chem/structure";
+import { HAS_TIKZ, TIKZ_PREAMBLE } from "@/lib/physics/fbd";
+import { CIRCUITIKZ_PREAMBLE, HAS_CIRCUITIKZ } from "@/lib/physics/circuit";
 import { USES_CHEMFIG, loadTexHelper } from "@/lib/tex/helpers";
 import type { CompileInput } from "@/lib/compiler";
 import { findGraphInSource, replaceGraphInSource, removeGraphFromSource } from "@/lib/graphs/paper";
@@ -73,7 +72,7 @@ import { useParams } from "next/navigation";
 import type { TheoremDocument } from "@/lib/documents";
 import { openDraft, type DraftSaver, type SaveState } from "@/lib/documents/openDraft";
 import { useTheme } from "@/lib/useTheme";
-import { useEditorPrefs } from "@/lib/editorPrefs";
+import { setEditorPrefs, useEditorPrefs, type EditorPrefs } from "@/lib/editorPrefs";
 import { useFieldColors } from "@/lib/fieldColors";
 import type { PaperOrigin } from "@/lib/documents/types";
 import Rose from "@/components/Rose";
@@ -159,6 +158,40 @@ const TAB_SAYS: Record<(typeof EDITOR_TABS)[number][0], string> = {
   images: "Photos and pictures for the paper",
   references: "What the paper cites",
 };
+// The + after the tabs: \chemistry and \physics, off until they're wanted. Picking one switches it on and opens it.
+function MoreTabs({ prefs, onOpen, onClosed }: { prefs: EditorPrefs; onOpen: (tab: keyof EditorPrefs) => void; onClosed: (tab: keyof EditorPrefs) => void }) {
+  const [open, setOpen] = useState(false);
+  const ref = useRef<HTMLDivElement>(null);
+  useMenu(ref, open, () => setOpen(false));
+  return (
+    <div ref={ref} className="relative shrink-0 self-center">
+      <button type="button" title="More tabs" aria-label="More tabs" aria-expanded={open} onClick={() => setOpen((o) => !o)} className="flex h-8 w-8 items-center justify-center font-mono text-[15px] text-soft transition-colors hover:text-paper">
+        +
+      </button>
+      {open && (
+        <div data-menu="" className="absolute right-0 top-full z-30 min-w-[230px] border border-rule-strong bg-ink p-1.5">
+          {(["chemistry", "physics"] as const).map((tab) => (
+            <button
+              key={tab}
+              type="button"
+              aria-pressed={prefs[tab]}
+              onClick={() => {
+                setOpen(false);
+                setEditorPrefs({ [tab]: !prefs[tab] });
+                if (prefs[tab]) onClosed(tab);
+                else onOpen(tab);
+              }}
+              className={`flex w-full items-baseline justify-between gap-4 ${MENU_ITEM}`}
+            >
+              {`\\${tab}`}
+              <span className="text-muted">{prefs[tab] ? "take away" : "add"}</span>
+            </button>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
 // The \keys list in the header: [what you press, what it does].
 const EDITOR_KEYS: [string, string][] = [
   ["⌘↵", "compile now (⌘S does too; ctrl on Windows)"],
@@ -229,10 +262,8 @@ const rememberLayout = (pdf: number, project: boolean) => {
 const [pane, setPane] = useState<"project" | "editor" | "pdf">("editor");
 // A tab turned off in \settings while it's open (say, from another window) falls back to the LaTeX editor.
 const editorTab = (activeEditorTab === "chemistry" && !prefs.chemistry) || (activeEditorTab === "physics" && !prefs.physics) ? "latex" : activeEditorTab;
-const [reactionDraft, setReactionDraft] = useState<Reaction>(EXAMPLE_REACTION); // the CHEMISTRY tab's boxes, kept while the page is open
-const [structureDraft, setStructureDraft] = useState<Structure>(EXAMPLE_STRUCTURE); // same, for structures
-const [fbdDraft, setFbdDraft] = useState<FreeBody>(EXAMPLE_FBD); // the PHYSICS tab's diagram
-const [circuitDraft, setCircuitDraft] = useState<Circuit>(EXAMPLE_CIRCUIT); // and its circuit
+const [chemDraft, setChemDraft] = useState<ChemDraft>(CHEM_START); // the \chemistry tab's boxes, kept while the page is open
+const [physicsDraft, setPhysicsDraft] = useState<PhysicsDraft>(PHYSICS_START); // the same for \physics
 const [graphs, setGraphs] = useState<DocumentGraphs>(EMPTY_GRAPHS);
 const cursorOffsetRef = useRef<number | null>(null); // where the cursor last was in the LaTeX (for Insert)
 
@@ -1363,7 +1394,7 @@ useEffect(() => {
         <section className={`${focus || pane === "editor" ? "flex" : pane === "project" ? "hidden md:flex" : "hidden"} min-w-0 flex-1 flex-col bg-panel lg:flex ${focus ? "mx-auto max-w-[940px] border-x border-rule" : ""}`}>
           {/* focus mode is the scriptorium: light a candle, write until it burns down */}
           {focus && <Scriptorium words={words} onBurning={setCandle} />}
-          <div className="flex h-11 shrink-0 items-end justify-between gap-3 overflow-hidden border-b border-rule px-3">
+          <div className="flex h-11 shrink-0 items-end justify-between gap-1 border-b border-rule px-3">
             <div className="flex h-full min-w-0 items-end overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
               {/* the project panel, put away or brought back (remembered) */}
               {!focus && (
@@ -1386,19 +1417,19 @@ useEffect(() => {
                     type="button"
                     aria-pressed={on}
                     title={TAB_SAYS[key]}
-                    onClick={() => setActiveEditorTab(key)}
+                    onClick={(e) => {
+                      setActiveEditorTab(key);
+                      e.currentTarget.scrollIntoView({ inline: "center", block: "nearest" });
+                    }}
                     className={`h-full shrink-0 border-b-2 px-3 font-mono text-[13px] transition-colors ${on ? "border-accent text-paper" : "border-transparent text-muted hover:text-soft"}`}
                   >
                     {label}
                   </button>
                 );
               })}
-              {/* more tabs (chemistry, physics) are turned on in settings */}
-              <Link href="/settings#editor" title="More tabs (chemistry, physics) in settings" className="mb-2.5 ml-1 flex h-6 w-6 shrink-0 items-center justify-center border border-transparent font-mono text-[14px] text-muted transition-colors hover:border-rule hover:text-accent">
-                +
-              </Link>
             </div>
-            <span className="shrink-0 pb-3 font-mono text-[12px] text-muted">{editorTab === "latex" ? "source.tex" : editorTab === "design" ? "\\design" : editorTab === "references" ? `${BIB_FILE}.bib` : ""}</span>
+            <MoreTabs prefs={prefs} onOpen={setActiveEditorTab} onClosed={(tab) => editorTab === tab && setActiveEditorTab("latex")} />
+            <span className="ml-auto shrink-0 pb-3 pl-2 font-mono text-[12px] text-muted max-sm:hidden">{editorTab === "latex" ? "source.tex" : editorTab === "design" ? "\\design" : editorTab === "references" ? `${BIB_FILE}.bib` : ""}</span>
           </div>
 
           <div className="min-h-0 flex-1">
@@ -1412,46 +1443,33 @@ useEffect(() => {
     />
   ) : editorTab === "physics" ? (
     <PhysicsPanel
-      draft={fbdDraft}
-      onDraft={setFbdDraft}
+      draft={physicsDraft}
+      onDraft={setPhysicsDraft}
       source={code}
+      cursor={cursorOffsetRef.current}
       onChangeSource={setCode}
-      onInsert={(latex) => insertSnippet(latex, TIKZ)}
-    >
-      <CircuitsSection
-        draft={circuitDraft}
-        onDraft={setCircuitDraft}
-        source={code}
-        onChangeSource={setCode}
-        onInsert={(latex) => insertSnippet(latex, CIRCUITIKZ)}
-      />
-    </PhysicsPanel>
+      onInsert={(latex) => insertSnippet(latex, latex.includes("{circuitikz}") ? CIRCUITIKZ : TIKZ)}
+    />
   ) : editorTab === "images" ? (
     <ImagesPanel
       documentId={documentId}
       source={code}
+      cursor={cursorOffsetRef.current}
       onInsert={(latex) => insertSnippet(latex, GRAPHICX)}
       onUpdateInPaper={(id, latex) => setCode((c) => replaceGraphInSource(c, id, latex) ?? c)}
       onRemoveFromPaper={(id) => setCode((c) => removeGraphFromSource(c, id) ?? c)}
     />
   ) : editorTab === "chemistry" ? (
     <ChemistryPanel
-      draft={reactionDraft}
-      onDraft={setReactionDraft}
+      draft={chemDraft}
+      onDraft={setChemDraft}
       source={code}
-      onInsert={(latex, inline) => insertSnippet(latex, MHCHEM, inline)}
+      cursor={cursorOffsetRef.current}
       onChangeSource={setCode}
-    >
-      <StructuresSection
-        draft={structureDraft}
-        onDraft={setStructureDraft}
-        source={code}
-        onChangeSource={setCode}
-        onInsert={(latex, inline) => insertSnippet(latex, CHEMFIG, inline)}
-      />
-    </ChemistryPanel>
+      onInsert={(latex, inline) => insertSnippet(latex, latex.includes("\\chemfig") ? CHEMFIG : MHCHEM, inline)}
+    />
   ) : editorTab === "cover" ? (
-    <CoverPanel cover={cover} defaults={{ title, author, abstract, colors: { page: backgroundColor, text: textColor } }} documentId={documentId} fieldColor={fieldHex(field || "Mathematics", theme === "white")} pageAspect={pageAspectOf(paperIn, sideways)} page={posterPage} onChange={setCover} />
+    <CoverPanel cover={cover} defaults={{ title, author, abstract, colors: { page: backgroundColor, text: textColor } }} documentId={documentId} fieldColor={fieldHex(field || "Mathematics", theme === "white")} pageAspect={pageAspectOf(paperIn, sideways)} page={posterPage} onChange={setCover} onDone={() => setActiveEditorTab("latex")} />
   ) : editorTab === "graphs" ? (
     <GraphsPanel
       graphs={graphs}

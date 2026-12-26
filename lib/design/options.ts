@@ -75,3 +75,16 @@ export const PAGE_SWATCHES: Swatch[] = [
   { value: "#E6EEFF", name: "Ice" },
   { value: "#03061C", name: "Navy" },
 ];
+
+// Looks to start from, made of the settings above and nothing else.
+type Look = { fontFamily: string; fontSize: string; lineSpacing: string; paragraphSpacing: string; pageMargin: string; textAlignment: string; backgroundColor: string; textColor: string };
+const look = (name: string, change: Partial<Look>): { name: string; design: Look } => ({
+  name,
+  design: { fontFamily: "Computer Modern", fontSize: "12pt", lineSpacing: "1.0", paragraphSpacing: "0pt", pageMargin: "1in", textAlignment: "left", backgroundColor: "#FFFFFF", textColor: "#111111", ...change },
+});
+export const PRESETS = [
+  look("Classic", {}), // a new paper's
+  look("Book", { fontFamily: "EB Garamond", textAlignment: "justify", pageMargin: "1.5in", backgroundColor: "#FAF7F0" }),
+  look("Modern", { fontFamily: "Fira Sans", fontSize: "11pt", lineSpacing: "1.15", paragraphSpacing: "6pt" }),
+  look("Draft", { fontFamily: "Times", lineSpacing: "2.0" }),
+];

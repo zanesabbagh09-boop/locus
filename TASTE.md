@@ -27,6 +27,7 @@ His own calls, newest first where they conflict. This beats DESIGN.md, any skill
 
 ## Yes
 
+- **Editor tabs feel like one tool**: a plain line on top, few boxes, a live picture, one big `\insert` at the foot with where it goes, the rest under "more", a working example on first open. Plain words first, the command small beside them. (dec 26)
 - **Figures in a paper: one style**, like Figure 3 of *there IS a skill ceiling*: two axis lines with small arrows, small ticks, solid lines, the legend under the plot. No box, grid or looks to pick, and a panel with only what's needed. (dec 26)
 - **Covers in the paper's own colors**, from \design. Posters differ by layout and font, not by color. (dec 26)
 - **The main thing you can do next is a visible button**, not a small grey link: `+ add a line` under a graph's lines. (dec 26)

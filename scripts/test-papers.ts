@@ -27,6 +27,14 @@ import type { GraphSpec } from "../lib/graphs/types";
 import { circuitSource, structureSource } from "../lib/tex/preview";
 import { TEXT_SYMBOLS_FILE, TEXT_SYMBOLS_PACKAGE, TEXT_SYMBOLS_PREAMBLE, TEXT_SYMBOLS_STY } from "../lib/tex/textSymbols";
 import type { CompileInput } from "../lib/compiler";
+import { EXAMPLE_LINE, lineToLatex, MHCHEM_PREAMBLE, type ReactionLayout } from "../lib/chem/reaction";
+import { CHEMFIG_PREAMBLE, GALLERY, structureToLatex } from "../lib/chem/structure";
+import { CIRCUIT_GALLERY, CIRCUITIKZ_PREAMBLE, circuitToLatex } from "../lib/physics/circuit";
+import { fbdToLatex, PRESETS as DIAGRAMS } from "../lib/physics/fbd";
+import { changePart, findParts, PARTS, writeLoop, writeValue } from "../lib/physics/parts";
+import { GRAPHICX_PREAMBLE, imageToLatex } from "../lib/images/figure";
+import { tidyEntry } from "../lib/references/lookup";
+import { PRESETS } from "../lib/design/options";
 
 let failed = 0;
 const check = (name: string, ok: boolean, detail = "") => {
@@ -235,6 +243,32 @@ async function withEngine() {
       check("a question typed any old way can be cited", asked.success && lostCharacters(asked.log) === 0 && !/Citation `q\d'/.test(asked.log.replace(/\n/g, "")), `${why(asked)}\n${odd}`);
       const none = await compile("cite none known", { ...project, files: { ...project.files, "references.bib": "@misc{other, title={Else}}" } });
       check("…even when it knows none of them", none.success, why(none));
+    }
+
+    // What each of the editor's tabs puts in a paper, all of it in one, in each of \\design's looks.
+    {
+      const line = (text: string, layout: ReactionLayout, above = "", below = "") => lineToLatex({ text, above, below, layout });
+      const rc = CIRCUIT_GALLERY[0].code;
+      const loop = writeLoop(PARTS.slice(0, 6).map((p) => `${p.kind}${p.value ? `, l=${p.value}` : ""}`));
+      const entry = tidyEntry("@article{X_1, title={Heat & <i>light</i> at 50%_now}, author={Müller, P. and Ng, A.}, journal={Phys. & Chem.}, pages={1–9}, year={2013}, DOI={10.1/a_b}}")!;
+      const source = [
+        "\\documentclass{article}", GRAPHICX_PREAMBLE, MHCHEM_PREAMBLE, CHEMFIG_PREAMBLE, CIRCUITIKZ_PREAMBLE, "\\begin{document}",
+        `Water, ${line("H2O", "inline")}, and ${line("SO4^2-", "inline")}, cited \\cite{${/\{([^,]+),/.exec(entry)![1]}}.`,
+        lineToLatex(EXAMPLE_LINE), line("N2+3H2=2NH3", "unnumbered"), line("CaCO3 <=> CaO + CO2 ^", "numbered", "\\Delta", "Pt"),
+        ...GALLERY.map((g) => structureToLatex({ code: g.code, caption: g.name, layout: "figure" })), `Benzene, ${structureToLatex({ code: GALLERY[0].code, caption: "", layout: "inline" })}.`, "\\clearpage",
+        ...DIAGRAMS.map((d) => fbdToLatex({ ...d.body, caption: d.name })), "\\clearpage",
+        ...CIRCUIT_GALLERY.map((g) => circuitToLatex({ code: g.code, caption: g.name })), "\\clearpage",
+        ...["10 kΩ", "4.7 µF", "5 V", "R_1", "", "load"].map((v) => circuitToLatex({ code: changePart(rc, findParts(rc)[1], { value: writeValue(v) }), caption: "" })),
+        ...[loop, writeLoop(PARTS.slice(6).map((p) => `${p.kind}${p.value ? `, l=${p.value}` : ""}`))].map((code) => circuitToLatex({ code, caption: "every part" })), "\\clearpage",
+        imageToLatex("iabcdef.png", { caption: "Half of it & 50%", width: 0.5 }), "\\end{document}",
+      ].join("\n");
+      const kv = readFileSync(path.join(root, "public/tex/simplekv.tex"), "utf8");
+      const picture = [...readFileSync(path.join(root, "public/drawings/benzene.png"))] as unknown as string; // (engine.ts makes it a file again)
+      for (const look of PRESETS) {
+        const input = buildCompileInput(source, { ...DEFAULT_DESIGN, ...look.design }, DEFAULT_METADATA);
+        const r = await compile(`tabs ${look.name}`, { ...input, files: { ...input.files, "main.tex": withBibliography(input.files["main.tex"] as string, source, entry), "refs.bib": entry, "simplekv.tex": kv, "iabcdef.png": picture } });
+        check(`everything the tabs insert compiles, in the look ${look.name}`, r.success && lostCharacters(r.log) === 0 && !/Citation `/.test(r.log.replace(/\n/g, "")), why(r));
+      }
     }
 
     // A drawing's preview, twice: the second is set from the precompiled preamble the engine keeps after the first.

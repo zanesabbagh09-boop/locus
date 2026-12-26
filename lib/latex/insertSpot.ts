@@ -131,3 +131,14 @@ export function spotNote(s: InsertSpot): string {
   if (s.end) return `% ${where}, at the end of the paper`;
   return `% ${where}${s.moved ? ` (your cursor is in ${s.moved})` : ""}`;
 }
+
+// The same line for something that goes inside a sentence: exactly at the cursor (or the end of the paper, when the
+// cursor isn't in its text: see insertSnippet in the editor).
+export function inlineNote(source: string, cursor: number | null): string {
+  const begin = source.indexOf(BEGIN);
+  const end = source.lastIndexOf("\\end{document}");
+  if (cursor === null || begin === -1 || cursor < begin + BEGIN.length || (end !== -1 && cursor > end)) return "% goes at the end of the paper";
+  const { section } = insertSpot(source, cursor);
+  return `% goes at your cursor, in line ${source.slice(0, cursor).split("\n").length}${section ? `, in '${section}'` : ""}`;
+}
+export const whereNote = (source: string, cursor: number | null, inline = false) => (inline ? inlineNote(source, cursor) : spotNote(insertSpot(source, cursor)));
