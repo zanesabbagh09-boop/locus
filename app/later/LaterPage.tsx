@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
+import FilterRow from "@/components/FilterRow";
 import SiteHeader from "@/components/SiteHeader";
 import MathText from "@/components/MathText";
 import Waiting from "@/components/Waiting";
@@ -90,7 +91,7 @@ export default function LaterPage() {
   return (
     <>
       <SiteHeader active="later" />
-      <main className={`flex-1 bg-ink text-paper ${rows === null && !cant ? "min-h-dvh" : ""}`}>
+      <main className="min-h-dvh flex-1 bg-ink text-paper">
         <section className="locus-wrap pb-[72px] pt-8 lg:pb-[136px] lg:pt-12">
           <h1 className="locus-head mt-4">read later.</h1>
           <div className="locus-meta mt-3 flex min-h-10 flex-wrap items-center gap-x-6 text-muted">
@@ -130,7 +131,7 @@ export default function LaterPage() {
           ) : (
             <>
               <div className="mt-8 border-y border-rule">
-              <div role="group" aria-label="Field" className="locus-filter">
+              <FilterRow label="Field" chosen={inField}>
                 <button type="button" aria-pressed={inField === null} onClick={() => (setField(null), setShown(PAGE))}>
                   all <span className="tabular-nums text-muted">{rows.length}</span>
                 </button>
@@ -140,7 +141,7 @@ export default function LaterPage() {
                     {f.toLowerCase()} <span className="tabular-nums text-muted">{count(f)}</span>
                   </button>
                 ))}
-              </div>
+              </FilterRow>
               </div>
               <ul aria-label="Saved to read later">
                 {listed.slice(0, shown).map((row) => (
