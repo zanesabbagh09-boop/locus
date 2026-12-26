@@ -50,6 +50,7 @@ Ten files in MIGRATIONS-TODO.md, in order, each safe to run twice. **If you only
 - The editor's panel labels still look like code, and `\prime` and `\crest` on profiles aren't explained.
 - Opening an existing paper in a new browser downloads the 60 MB TeX engine by itself.
 - Papers can't be found by their number ("no. 4").
+- On Discover, "top papers all time" only ranks what has loaded: the newest page of papers and ideas, plus whatever "older" adds. An older favorite is missing until then. `/search` sorted by top looks at the newest 1,000 papers.
 - An endless loop, once fixed, waits for your next key or `\stop`.
 - On a very slow line the first PDF in a new browser took about 4 minutes, nearly all of it TeX downloading (measured once).
 - Your photo shows as a letter for up to 2 seconds on a slow line, and a paper asks the database for some of its lists twice.
