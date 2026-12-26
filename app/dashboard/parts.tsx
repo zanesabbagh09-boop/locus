@@ -55,7 +55,7 @@ export function Frame({ back, title, range, onRange, loaded, onRetry, sample = f
   return (
     <>
       <SiteHeader active="dashboard" />
-      <main className="flex-1 bg-ink text-paper">
+      <main className="min-h-dvh flex-1 bg-ink text-paper">
         <section className="locus-wrap pb-[72px] pt-8 lg:pb-[136px] lg:pt-12">
           {back && <p className="locus-meta text-muted">{back}</p>}
           <h1 className="locus-head mt-4">
