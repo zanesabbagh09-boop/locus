@@ -1,6 +1,7 @@
 // npx -y tsx scripts/test-papers.ts: the test papers in scripts/papers compile with the real TeX engine, the way
 // the editor compiles them (the same wrapper around them, the same engine, in Chrome with no window):
 //   - lists.tex, a plain \begin{itemize} and nested ones, in every \design font and size, and with fix-cm loaded;
+//   - \url, \texttt and verbatim, in every \design font;
 //   - symbols.tex, every text symbol in every style and size of the default font, with no character lost;
 //   - a circuit's preview with an ohm and a micro sign in its labels.
 // First come the checks that need no engine: the wrapper carries the fonts the bullets come from, and a compile
@@ -9,10 +10,9 @@
 // The engine comes from its own server into a new browser profile on every run (about 40 MB), so this needs the
 // network and takes a minute or two. TEX_PROFILE=<folder> keeps the profile between runs, TEX_OUT=<folder> keeps
 // each PDF and log to look at, and --quick stops after the checks that need no engine.
-import http from "node:http";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
-import { chromium, type Browser, type BrowserContext } from "playwright";
+import { openBrowser, serve, type Result } from "./engine";
 import { buildCompileInput } from "../lib/design/buildCompileInput";
 import { FONTS, SIZES } from "../lib/design/options";
 import { DEFAULT_DESIGN, DEFAULT_METADATA } from "../lib/documents/defaults";
@@ -61,8 +61,8 @@ const fontFiles = [...new Set([...TEXT_SYMBOLS_STY.matchAll(/ts1-(lm[a-z]+\d+)/g
 
 // Times takes its bullet from TeX Gyre Termes, which the compiler fetches only if a file it's given names it.
 const designIn = (fontFamily: string) => buildCompileInput(lists, { ...DEFAULT_DESIGN, fontFamily }, DEFAULT_METADATA).files["theorem-design.sty"] as string;
-const named = (sty: string) => sty.split("\n").filter((l) => l.startsWith("%") && l.includes("\\RequirePackage{tgtermes}"));
-check("the Times design names Termes for the compiler to fetch, in a comment that loads nothing", named(designIn("Times")).length === 1, designIn("Times"));
+const named = (sty: string) => sty.split("\n").filter((l) => l.startsWith("%") && l.includes("\\RequirePackage{tgtermes,txfonts}"));
+check("the Times design names Termes and txfonts for the compiler to fetch, in a comment that loads nothing", named(designIn("Times")).length === 1, designIn("Times"));
 check("…and no other design does", FONTS.filter((f) => f.value !== "Times").every((f) => named(designIn(f.value)).length === 0));
 
 const circuit = circuitSource("\\draw (0,0) to[R] (2,0);");
@@ -92,70 +92,6 @@ check("the T1 fonts keep their own message", !!p && p.friendly.startsWith("\\use
 if (process.argv.includes("--quick")) finish();
 
 // ---------- with the engine ----------
-
-type Result = { success: boolean; error: string | null; log: string; pdf: number[] | null; engineLog: string[] };
-
-// The page: the engine as the app loads it (lib/compiler/siglum.ts), and the same compile call.
-const PAGE = `<!doctype html><meta charset="utf-8"><title>tex</title>
-<script type="importmap">{"imports":{"@siglum/engine":"/nm/@siglum/engine/src/index.js","@siglum/filesystem":"/nm/@siglum/filesystem/dist/index.js","blake3-wasm/browser.js":"/blake3.js"}}</script>
-<script src="/nm/xzwasm/dist/package/xzwasm.js"></script>
-<script type="module">
-import { SiglumCompiler, resolveRuntime } from "@siglum/engine";
-const log = [];
-let engine;
-window.startEngine = async () => {
-  const runtime = await resolveRuntime();
-  engine = new SiglumCompiler({ ...runtime, workerUrl: "/siglum/worker.js", onLog: (m) => log.push(m) });
-  await engine.init();
-  return runtime.releaseId;
-};
-window.compile = async (input, again) => {
-  if (!again) await engine.clearCache(); // forget the packages earlier compiles fetched: each paper as on a device that has compiled nothing else
-  log.length = 0;
-  const { [input.mainFile]: main, ...others } = input.files;
-  const r = await engine.compile(main, { engine: "pdflatex", mainFile: input.mainFile, additionalFiles: others });
-  return { success: r.success, error: r.error ?? null, log: r.log ?? "", pdf: r.pdf ? Array.from(r.pdf) : null, engineLog: [...log] };
-};
-window.ready = true;
-</script>`;
-
-// The engine's own files, from node_modules (the worker is what scripts/copy-workers.mjs copies into public/).
-function serve(): Promise<{ origin: string; close: () => void }> {
-  const modules = path.join(root, "node_modules");
-  const types: Record<string, string> = { ".js": "text/javascript", ".json": "application/json", ".wasm": "application/wasm" };
-  const server = http.createServer((req, res) => {
-    const url = new URL(req.url ?? "/", "http://localhost").pathname;
-    if (url === "/") return void res.writeHead(200, { "content-type": "text/html" }).end(PAGE);
-    if (url === "/blake3.js") return void res.writeHead(200, { "content-type": "text/javascript" }).end('throw new Error("off, as in the app (stubs/blake3-browser.js)");');
-    const file = url === "/siglum/worker.js" ? path.join(modules, "@siglum/engine/src/worker.js") : url.startsWith("/nm/") ? path.normalize(path.join(modules, url.slice(4))) : "";
-    try {
-      if (!file.startsWith(modules + path.sep)) throw new Error("not served");
-      res.writeHead(200, { "content-type": types[path.extname(file)] ?? "application/octet-stream" }).end(readFileSync(file));
-    } catch {
-      res.writeHead(404).end();
-    }
-  });
-  return new Promise((resolve) => server.listen(0, "127.0.0.1", () => resolve({ origin: `http://127.0.0.1:${(server.address() as { port: number }).port}`, close: () => server.close() })));
-}
-
-// Chrome if it's installed, else the Chromium that `npx playwright install chromium` fetches.
-async function openBrowser(): Promise<{ context: BrowserContext; close: () => Promise<void> }> {
-  const profile = process.env.TEX_PROFILE;
-  let last: unknown;
-  for (const channel of ["chrome", undefined]) {
-    try {
-      if (profile) {
-        const context = await chromium.launchPersistentContext(path.resolve(profile), { channel, headless: true });
-        return { context, close: () => context.close() };
-      }
-      const browser: Browser = await chromium.launch({ channel, headless: true });
-      return { context: await browser.newContext(), close: () => browser.close() };
-    } catch (err) {
-      last = err;
-    }
-  }
-  throw new Error(`no browser to run the engine in (install Chrome, or run: npx playwright install chromium)\n${String(last).split("\n")[0]}`);
-}
 
 const lostCharacters = (log: string) => (log.match(/Missing character/g) ?? []).length;
 // pdfTeX ends its log with the font files it put in the PDF: <…/lmr12.pfb> (TeX wraps its log, even mid-name).
@@ -196,6 +132,12 @@ async function withEngine() {
       if (!r.success) continue;
       check(`…every label printed, from a font the compiler has`, lostCharacters(r.log) === 0 && !usesMissingFont(r.log), `${lostCharacters(r.log)} characters lost${usesMissingFont(r.log) ? ", a tc… font asked for" : ""}`);
       if (font.value === "Computer Modern") check("…the bullets from Latin Modern, beside Computer Modern's letters", embedded(r.log).has("lmr12") && embedded(r.log).has("cmr12"), [...embedded(r.log)].join(" "));
+    }
+    // Typewriter text in every font: \url, \texttt and verbatim are in most papers with a link or some code in them.
+    const code = "\\documentclass{article}\n\\usepackage{url}\n\\begin{document}\nSome \\texttt{code}, \\textbf{\\texttt{bold}}, \\url{https://locus.pub/a_b}.\n\\begin{verbatim}\nx := 1\n\\end{verbatim}\n\\end{document}";
+    for (const font of FONTS) {
+      const r = await compile(`code ${font.value}`, wrapped(code, { ...DEFAULT_DESIGN, fontFamily: font.value }));
+      check(`typewriter text compiles in ${font.label}`, r.success && lostCharacters(r.log) === 0, why(r));
     }
     for (const size of SIZES.filter((s) => s.value !== DEFAULT_DESIGN.fontSize)) {
       const r = await compile(`lists ${size.value}`, wrapped(lists, { ...DEFAULT_DESIGN, fontSize: size.value }));

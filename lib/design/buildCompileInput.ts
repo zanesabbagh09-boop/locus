@@ -47,20 +47,24 @@ function buildDesignSty(d: DesignSettings, m: DocumentMetadata): string {
     "Kp-Fonts": "\\RequirePackage{kpfonts}",
     Libertinus: "\\RequirePackage{libertinus}\\RequirePackage{libertinust1math}",
     "EB Garamond": "\\RequirePackage{ebgaramond}",
-    Charter: "\\RequirePackage{XCharter}",
+    Charter: "\\RequirePackage{XCharter}\\renewcommand{\\ttdefault}{lmtt}",
     "Fira Sans": "\\RequirePackage[sfdefault]{FiraSans}",
     Times: "\\RequirePackage{newtxtext,newtxmath}",
     Helvetica:
-      "\\RequirePackage[T1]{fontenc}\\RequirePackage{tgheros}\\renewcommand{\\familydefault}{\\sfdefault}",
+      "\\RequirePackage[T1]{fontenc}\\RequirePackage{tgheros}\\renewcommand{\\familydefault}{\\sfdefault}\\renewcommand{\\ttdefault}{lmtt}",
   };
 
   // Files a font's package needs that the compiler wouldn't fetch by itself. It fetches the packages it finds
   // named in the files it's given, even in a comment (which loads nothing), but not what those reach for in turn.
   // newtx takes its text symbols, a list's bullet among them, from TeX Gyre Termes: without Termes's files, a
   // bulleted list in Times stopped with "Font ts1-qtmr not loadable" on any device that hadn't already fetched
-  // them for something else (the Helvetica option, say).
+  // them for something else (the Helvetica option, say). Its typewriter face (\texttt, \url, verbatim) is drawn from
+  // txfonts the same way: "Font ntxtt=txtt not loadable" without it.
   const fontFiles: Record<string, string> = {
-    Times: "\\RequirePackage{tgtermes}",
+    Times: "\\RequirePackage{tgtermes,txfonts}",
+    // (these two are T1, whose usual typewriter face the compiler doesn't have: Latin Modern's stands in, \ttdefault above)
+    Charter: "\\RequirePackage{lmodern}",
+    Helvetica: "\\RequirePackage{lmodern}",
   };
 
   const alignment: Record<string, string> = {
