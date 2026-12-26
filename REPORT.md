@@ -1,71 +1,53 @@
-# final: report
+# calm: report, part 1
 
-Branch `final`, 26 December 2026, off `ship-1226` (main plus softer-night, graphs, covers and panels: the presets and most of what's finished here aren't in main yet). Not pushed. No Supabase writes. The report before this one is `docs/archive/REPORT-2026-12-26.md`.
+Branch `calm`, 26 December 2026, off `final`. Not pushed. No Supabase writes. Two pages, two versions each, waiting for a pick. The current pages are what everyone still gets: `?v=` only works in `npm run dev`. The report before this one is `docs/archive/REPORT-2026-12-26-final.md`.
 
-## A. \design
+| | open | beside the current page |
+|---|---|---|
+| Discover | `/?v=a`, `/?v=b` | `../theorem-shots/calm/compare-discover-desktop.png`, `compare-discover-phone.png` |
+| A paper | any paper with `?v=a` or `?v=b` (links from `/?v=a` stay in a) | `compare-paper-desktop.png`, `compare-paper-phone.png` |
 
-![design](../theorem-shots/final/design/design-1440-black.png)
-![a pair that's hard to read, and the resets](../theorem-shots/final/design/design-warning.png)
-![a navy page: graphs and covers follow](../theorem-shots/final/design/navy.png)
+Menus and folds, opened: `open-*.png` in the same folder. The shots use made-up papers from the test world.
 
-- The four looks are pictures of the paper you're writing. Spacing came out of "more". The sketch in the middle is gone: the PDF is right there.
-- Every option was compiled and the PDF measured (`scripts/test-design-pdf.ts`): the letters' size and font, the gaps, the edges, the colors, the page number. **None did nothing**, so none was removed.
-- Every control was pressed in the editor: the PDF redrew by itself each time, about 2.5 seconds after. A font's first use takes longer (Times: over 15 seconds), as its files are fetched once.
-- "reset to default" on each setting that isn't at its default, and for all of them at the foot (it asks once).
-- "set in your LaTeX" now also covers what's written in the body and wins there: `\pagecolor`, `\linespread`, `\parskip`, `\pagestyle`, `\setcounter{page}`; and a font package you load.
+## What was wrong
 
-## B. Every page
+**Discover**
+1. The first paper was under the fold: a 500px opening, two bars of filters, a "just sparked" bar and a strip of questions came first.
+2. No clear next step: \create was a small outline among \idea, \spark and a dozen filters.
+3. A row opened with `[1] \paper ● field, date`. The writer came after the title, with no photo.
 
-![night](../theorem-shots/final/sheet-night.png)
-![day](../theorem-shots/final/sheet-day.png)
-![phone](../theorem-shots/final/sheet-phone.png)
+**A paper**
+1. More than twenty controls and labels before the paper, which started about 800px down.
+2. Words only we know: \replay, \present, \proofmap, \cards, "press a mark".
+3. The title was squeezed beside the map, follow was an icon with no word, and the extras were in five places.
 
-"fixed" passes now and didn't before. Looked at in the local test world, night and day, at 1440, 1280, 1024 and 375. Column 1 is my own judgment.
+## The versions
 
-| page | 1 main action | 2 nothing extra | 3 same as the rest | 4 states | 5 nothing cut off | 6 keyboard, contrast, motion | 7 no errors, no shift |
-|---|---|---|---|---|---|---|---|
-| discover | yes | yes | yes | yes | yes | yes | **no**: opening or reloading a `?sort=top` link can reorder the list as it loads (0.36). The front page itself is still |
-| paper | yes | yes | fixed: cards, margin notes, the talk and the certificate were still in the old blue and yellow | loading, error and 404 seen in earlier work, not redone | yes | yes | small (up to 0.06, as the page's math and the PDF settle) |
-| paper: idea tree, embeds | yes | yes | fixed: the embed's thin title | one and several | yes | yes | yes |
-| editor, \create | yes | yes | fixed: "document not found" heading | new paper only | yes, 375 included | fixed: line numbers, the cursor under reduced motion. Tab types a tab in the code, as in any editor, so the keyboard can't Tab past it | **no** on a first visit: the one-time hint pushes the code down (0.12 on a phone). Never again after "got it" |
-| profile | yes | counts of papers, ideas and followers show more than once (decision below) | yes | fixed: your own new page said "no one here" | fixed: tabs were cut with no fade | yes | yes |
-| search | yes | yes | yes | yes | fixed: a very long word pushed the page wide on phones | fixed: authors looked like plain text | yes |
-| field pages | yes | yes | yes | full, and a few; an empty field not seen | fixed: same long word, months cut with no fade | yes | yes |
-| \later | yes | yes | yes | yes | yes | yes | fixed: the footer jumped |
-| library | yes | yes | yes | yes; when the database is down it takes about 15 s of retries to say so | yes | yes | tiny on phones (0.02) |
-| publish | yes | yes | yes | yes | fixed: math and field rows cut with no fade | yes | yes |
-| templates | yes | yes | yes | a fixed list: nothing to load | yes | yes | yes |
-| dashboard, and one paper's | yes | yes | yes | yes | yes | yes | fixed: the footer jumped |
-| notifications | yes | fixed: the total was there twice | yes | fixed: a failed read said "nothing yet" | yes | yes | fixed: the footer jumped (0.4) |
-| settings | yes | yes | yes | fixed: a failed read showed blank fields you could have saved over your own | yes | yes | yes |
-| /about | yes | yes | yes | nothing to load | yes | yes | yes |
-| welcome | yes | yes | yes | first step only | yes | yes | yes |
-| sign-in, two-factor | yes | yes | fixed: two-factor's heading | the form only; two-factor's own screen not seen (the test world has none) | yes | yes | yes |
-| gazette, unsubscribe | yes | yes | fixed: unsubscribe's heading | one and a hundred; error not seen | fixed: titles crushed and a row too wide on phones | yes | fixed: the footer jumped |
-| journals | yes | fixed: "0 journals" beside "no journals yet" | yes | empty, one, a hundred; error not seen | yes | yes | yes |
-| problems | yes | fixed: the same | fixed: fields have the site's dots; the settled dialog in black and white | empty, one, a hundred; error not seen | yes | yes | yes |
-| seminars | yes | fixed: the same | fixed: the room in black and white | empty, one, a hundred; the live room not seen | yes | yes | yes |
-| privacy, terms, copyright, licenses | yes | yes | yes | nothing to load | yes | yes | yes |
-| 404 | yes | yes | yes | nothing to load | yes | yes | yes (the browser logs the 404 itself) |
-| error pages | not opened: read in the code only | - | - | - | - | - | - |
+- **Discover a**: one column. A low band of the cloud with the headline and a big \create, one line of filters, then posts.
+- **Discover b**: a paper opens the page, over the cloud. Posts under it; \create, the fields and open questions in a rail.
+- **Paper a**: left-set, like an article. Under the paper: \buildon, discussion, then "about this paper" as rows that open.
+- **Paper b**: a centered title page. One bar at the foot of the screen; "about this paper" opens the same rows at the side.
 
-Not in the table: a journal's own page (only its "no journal here" was opened) and `/dev/kit` (development only).
+**Pick: a and a.** Discover a has one thing to look at and the same shape on a phone. Paper a shows every action where you'd look for it, and nothing sits over the text but a page number. b's bar covers a line of the paper all the way down.
 
-## What changed
+## What moved (both versions)
 
-- **Two that mattered:** with the database down, notifications said "nothing yet" and settings showed blank fields. Both now say they couldn't be read, with `\retry`.
-- One filter row everywhere: it fades where there's more and brings the chosen one into view.
-- The last of the old blue, cream and yellow is out of the cards, margin notes, the talk, the certificate and the dialogs. Four thin headings are now the site's.
-- The footer no longer jumps up when a page finishes loading.
+- Discover: fields are one menu (a) or a list (b). Questions, \spark and the last spark come after three posts (b: in the rail). The fortnight in dots comes after seven. \idea is "ask your own". A row's spark lines open from "2 works built on this".
+- Rows: downvote (with its own count), cite, build on, report, edit and delete are under "more".
+- A paper: the map, contents, citing, citations, versions, the proof map, cards, its figure, referee reports, source, license, number and embed are in "about this paper". Replay, present and the tree are in "more", in plain words. Zoom, full screen and margin notes are under "view". Related papers and the author's others are one list, "read next".
 
-## Checks
+## What was removed (in ?v= only)
 
-check, build, api 31, browser tests 26 (link crawl included), database 213, privacy 14, all 25 scripts: pass. The api and browser tests read the live site's data and wrote nothing.
+- Discover: the row numbers, the frames round pictures, "50 papers, 41 ideas so far", the number beside "following", the big closing headline. On phones, version a has no small pictures.
+- A paper: "wide" (the page is wide already), the line showing how far you've read, the first-visit hint about margins.
+
+## Checked
+
+Types, lint, taste, build, api 31, browser 26 (all on the current pages). Both versions at 375 and 1280: no sideways scroll, no console errors, nothing from axe. Layout shift is 0.002 or less, except Discover b at 1280, 0.05, when its math arrives.
+Not done until there's a pick: a full keyboard walk, the signed-out pages, very long titles, an empty feed.
 
 ## Decisions for you
 
-1. **`final` is cut from `ship-1226`, not main.** Main has none of today's work, the \design presets included. Shipping `final` ships all of it.
-2. **The ship is still waiting on you.** It stopped on one out-of-date test, fixed here. Nothing is pushed, tagged or merged.
-3. **Discover's `?sort=top` jump.** Fixing it means the server has to know the order before it sends the page. Worth it only if people share those links.
-4. **Profile counts.** Papers, ideas and followers are in the tabs and again in the dots lower down. I'd remove the dots. Not touched.
-5. **Times in \design** takes over 15 seconds the first time, while its files are fetched. Keep it, or drop it?
+1. Discover, a or b? The paper, a or b? They mix.
+2. Discover a puts one paper first even when ideas are newer (the week's best, or the newest paper), so there's always a paper on the first screen. Keep it, or strictly newest first?
+3. Downvote is under "more", with its count. Fine, or back in the row?
