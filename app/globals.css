@@ -800,6 +800,7 @@ html[data-signed="in"] .locus-if-out { display: none; }
 @layer components {
 .calm-h1 { font-family: var(--font-ui); font-size: var(--h1, clamp(34px, 1.3rem + 2.4vw, 56px)); line-height: 1.04; font-weight: 700; letter-spacing: -0.035em; color: var(--color-head); text-wrap: balance; }
 .calm-title { font-family: var(--font-ui); font-size: var(--h2, clamp(25px, 1.25rem + 0.75vw, 31px)); line-height: 1.15; font-weight: 700; letter-spacing: -0.025em; color: var(--color-head); text-wrap: pretty; overflow-wrap: anywhere; }
+.calm-row-title { font-family: var(--font-ui); font-size: clamp(20px, 1.1rem + 0.4vw, 23px); line-height: 1.2; font-weight: 700; letter-spacing: -0.02em; color: var(--color-head); text-wrap: pretty; overflow-wrap: anywhere; }
 .calm-sum { font-size: 16.5px; line-height: 1.5; color: var(--color-soft); }
 .calm-small { font-size: 14px; line-height: 1.45; color: var(--color-muted); }
 .calm-h2 { font-family: var(--font-ui); font-size: 22px; line-height: 1.2; font-weight: 700; letter-spacing: -0.025em; color: var(--color-head); }
@@ -808,6 +809,9 @@ html[data-signed="in"] .locus-if-out { display: none; }
 /* A page that is a list or a form sits on the same column: its wraps narrow to it and its grids become one column. */
 .calm-page .locus-wrap { max-width: calc(var(--calm-width, 46rem) + 3rem); padding-inline: 1.5rem; }
 .calm-page .locus-section { padding-block: 48px; }
+.calm-page .locus-grid > [class*="col-span"] { grid-column: 1 / -1; }
+.calm-wide { --calm-width: 60rem; } /* a page of pictures or numbers */
+.calm-form { --calm-width: 28rem; } /* one box to fill in */
 
 /* on Discover \create is said once, large: the bar's own steps aside */
 .calm-home .locus-bar nav a.locus-control[href="/create"] { display: none; }
@@ -828,7 +832,7 @@ html[data-signed="in"] .locus-if-out { display: none; }
 /* one set of filters: words, the chosen one bright */
 .calm-tab { min-height: 2.75rem; font-size: 16px; font-weight: 500; color: var(--color-muted); transition: color 0.12s; }
 .calm-tab:hover { color: var(--color-paper); }
-.calm-tab[aria-pressed="true"] { color: var(--color-head); font-weight: 700; }
+.calm-tab:is([aria-pressed="true"], [aria-selected="true"]) { color: var(--color-head); font-weight: 700; }
 .calm-pick { appearance: none; padding-right: 1.1rem; background-image: linear-gradient(45deg, transparent 50%, currentColor 50%), linear-gradient(-45deg, transparent 50%, currentColor 50%); background-size: 5px 5px; background-position: right 5px center, right 0 center; background-repeat: no-repeat; min-height: 2.75rem; max-width: 12rem; background-color: var(--color-ink); color: var(--color-soft); font-size: 15px; cursor: pointer; }
 .calm-pick:hover { color: var(--color-paper); }
 
@@ -837,7 +841,7 @@ html[data-signed="in"] .locus-if-out { display: none; }
 .calm-fold > summary::-webkit-details-marker { display: none; }
 .calm-fold > summary::after { content: "+"; font-family: var(--font-mono); color: var(--color-muted); order: 3; }
 .calm-fold[open] > summary::after { content: "\2212"; }
-.calm-fold > summary > span:last-child { margin-left: auto; font-weight: 400; }
+.calm-fold > summary > span:last-child:not(:first-child) { margin-left: auto; font-weight: 400; }
 .calm-fold > summary:hover { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 5px; }
 .calm-fold > div { padding-bottom: 2rem; }
 /* (the sections keep their insides; here they lose the frame of a section of their own) */
