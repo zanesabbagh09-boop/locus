@@ -68,3 +68,35 @@ Pictures are in `../theorem-shots/finetune/personas/phone/`.
 No sideways scroll on any page I measured, in portrait or in landscape. Discover, fields, search, contents, jumping to a section, following, voting, saving, comments with math, margin notes, settings that save themselves, and publishing all worked by tap. The share button says "next: choose its field" when it's off. Both themes look finished on Discover, a paper, `/about` and the editor. A second visit to the editor compiled in about a second.
 
 Not covered: a real phone, Safari, a real keyboard, pinch zoom, a long paper (the one I read has 2 pages), notifications with anything in them (mine was empty), sign out, and unpublishing. `/about` and the legal pages were measured from top to bottom, but I only looked at pictures of the top of `/about`.
+
+## Last run
+Dec 26, 375 by 812, taps, white and some black, signed out and as last.phone@example.test. Still Chrome playing a phone. Pictures: `/private/tmp/claude-501/s/767016195587/scratchpad/last/phone/`. Line numbers are the working tree's, which was being edited meanwhile.
+
+Old findings:
+1. Ideas signed with the email: fixed (the preview and the posted idea said "Pat Phone").
+2. `\present` with no way out: fixed, the ✕ is on screen. The title now touches the left edge.
+3. Editor in landscape: fixed, 247px of text.
+4. Editor with the keyboard up: fixed, 348px, published or not.
+5. Big download on opening: fixed for `\create` (1.3 MB until you type). An existing paper in a new browser still starts the 60.4 MB by itself.
+6. Paper too small to read: **partly**. It opens edge to edge on the text, but the text is still about 8px. After three `+` every line is cut at both ends.
+7. Tooltips that stick: fixed for read later. Reply not retried.
+8. `\menu` won't close: fixed, both ways.
+9. "shared" under the bar: fixed.
+10. "share an idea" lands on the choice: fixed, it opens on the box.
+11. arXiv box at 13px: **still there** (`app/library/page.tsx:507`, `!text-[13px]`), and the placeholder is still cut.
+12. Footer squares with no names: fixed.
+13. Small targets: **partly**. Still small: map marks 11 by 25, settings' colors 20 by 20 (96 of them), the editor's "⋯" and tools 32, outline rows 28, "cancel" and "unpublish" 18 tall, contents links on the legal pages 20 tall. "clear" passes now.
+14. Text under 12px: **partly**. Still: the map 10.6 to 11, and new places: section lists in Discover's rows 9.5, field charts on Discover, profiles and /about 10.2. The calendar, `/sign-in` and the notes in `\settings` pass now; comment times not seen.
+15, 16, 17. Search box edge, line through the label, "\readlater" with no icon: fixed.
+
+New:
+1. **`\buildon` on a paper makes the page wider than the phone** (broken; medium). Signed in, open a paper, tap `\buildon`: the page goes from 375 to 385 wide and the top bar shifts. Every time. Signed out it doesn't. It's the invisible tag "Post idea (⌘↵)" on the send button, 272 to 385 (`components/BuildOnBox.tsx:113`, `.locus-tip` in `globals.css:407` is only see-through, it still takes room). `h_build.png`
+2. **The page shows through the top bar for the first 80px of scroll** (ugly; medium). On a paper the date runs behind "locus" and the search button; on `/welcome` "skip" lands on top of `\menu`. `components/BarShell.tsx:16`: no background until 80. `h_bar_paper.png`, `h_bar_wel.png`
+3. **A `\title` typed in the LaTeX doesn't count when publishing** (confusing; medium). The pdf says "Counting Stairs", but `\publish` says "Untitled Article… give it a title" until you fill the project panel, which is another tab on a phone. The starter's own comment says to write `\title{...}` yourself. Two papers out of two. `PublishBar.tsx:131` reads only the panel. `x_title.png`
+4. **Privacy is out of date on names** (confusing; medium). It says ideas and comments carry your Google name or the front of your email (`app/privacy/page.tsx:30`). An idea now carries the name you picked.
+5. **The paper's sticky tool row doesn't cover the page behind it** (ugly; low). The page is edge to edge now and the row is 24px in, so bits of text show beside it. `components/PaperPages.tsx:471`. `w_tip.png`
+6. **More small targets** (confusing; low). /about: demo steps 325 by 32, player buttons 32. `/welcome`: names 28 tall. Dots on the charts 19. ⓘ 26 by 32. "copy" on the citation is 30 wide.
+7. **Search row: "everything" is cut to "eve" by `\filters`** (ugly; low). It does scroll sideways. `a_search.png`
+8. **A cut abstract can end "of size …²"** (ugly; low): the formula goes and its exponent stays. Search results. `a_search.png`
+9. **After following someone, their followers list says "1 of 2 people: the newest"** and you aren't in it (confusing; low). Seen once. `w_fol.png`
+10. **The actions on a paper wrap with one button alone on a second row** when a count shows (ugly; low). `a_paper.png`

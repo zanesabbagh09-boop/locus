@@ -288,6 +288,7 @@ function ProfileContent({ person, id: resolved }: { person: PersonSnapshot | nul
   const all = data ? [...data.papers.map((p) => ({ field: p.field, date: p.publishedAt })), ...data.ideas.map((i) => ({ field: i.field, date: i.createdAt }))] : [];
   const counts: Record<string, number> = {};
   for (const x of all) counts[x.field] = (counts[x.field] ?? 0) + 1;
+  const inTab = (f: string) => (tab === "ideas" ? data?.ideas : data?.papers)?.filter((x) => x.field === f).length ?? 0; // (the chips count the list they filter)
   const first = all.length ? Math.min(...all.map((x) => x.date)) : null;
   const whole = (made?.papersCount ?? data?.papersCount ?? 0) + (made?.ideasCount ?? data?.ideasCount ?? 0) <= all.length; // every post of theirs is here
   const latest = all.length ? Math.max(...all.map((x) => x.date)) : null;
@@ -406,7 +407,7 @@ function ProfileContent({ person, id: resolved }: { person: PersonSnapshot | nul
   const buildsOnCount = sample ? Math.round(ideasCount * 0.66) : (data?.ideas ?? []).filter((i) => i.buildsOn).length;
 
   const theirYear = (
-    <DotFrame caption={capped ? `their newest ${inYear.length} of ${shortCount(total)} posts` : "their year: a dot for each paper and idea"}>
+    <DotFrame caption={capped ? `${mine ? "your" : "their"} newest ${inYear.length} of ${shortCount(total)} posts` : `${mine ? "your" : "their"} year: a dot for each paper and idea`}>
       {inYear.length > 0 ? (
         <DotTimeline rows={yearRows} items={inYear} from={yearFrom} to={now} ticks={yearTicks} label={`${data?.name}'s papers and ideas by field, ${tick(yearFrom)} to today: ${inYear.length} of them`} />
       ) : (
@@ -467,7 +468,10 @@ function ProfileContent({ person, id: resolved }: { person: PersonSnapshot | nul
                     </p>
                   )}
                   <div className="mt-7 flex flex-wrap items-center gap-x-5 gap-y-3">
-                    {!sample && !mine && <FollowButton id={id} me={me} name={data.name} onChange={(on) => setFollows((c) => c && { ...c, followers: Math.max(0, c.followers + (on ? 1 : -1)) })} className="h-12! min-w-36! text-[15px]!" />}
+                    {!sample && !mine && <FollowButton id={id} me={me} name={data.name} onChange={(on) => {
+                          setFollows((c) => c && { ...c, followers: Math.max(0, c.followers + (on ? 1 : -1)) });
+                          if (me) setFollowers((list) => list && (on ? [me, ...list.filter((x) => x !== me)] : list.filter((x) => x !== me)));
+                        }} className="h-12! min-w-36! text-[15px]!" />}
                     {mine && (
                       <Link href="/settings" className="locus-control">
                         edit profile
@@ -545,10 +549,10 @@ function ProfileContent({ person, id: resolved }: { person: PersonSnapshot | nul
                   <button type="button" aria-pressed={field === null} onClick={() => setField(null)}>
                     all fields
                   </button>
-                  {FIELDS.filter((f) => counts[f]).map((f) => (
+                  {FIELDS.filter((f) => inTab(f) || field === f).map((f) => (
                     <button key={f} type="button" aria-pressed={field === f} onClick={() => setField(field === f ? null : f)}>
                       <span aria-hidden="true" className="h-[7px] w-[7px] rounded-full" style={{ background: fieldMark(f) }} />
-                      {f.toLowerCase()} {!capped && <span className="tabular-nums text-muted">{counts[f]}</span>}
+                      {f.toLowerCase()} {!capped && <span className="tabular-nums text-muted">{inTab(f)}</span>}
                     </button>
                   ))}
                 </div>

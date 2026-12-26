@@ -1,4 +1,5 @@
-import { documentStore, newDocument } from "@/lib/documents";
+import { documentStore } from "@/lib/documents";
+import { freshDocument } from "@/lib/documents/fresh";
 import type { Idea } from "@/lib/ideas";
 import type { PublicationSummary } from "@/lib/publications";
 import { fullDate } from "@/lib/date";
@@ -11,7 +12,7 @@ import { texToPlain } from "@/lib/tex/plain";
 // it in its first line. A paper is linked by its page; an idea or a question by its post (locus.pub/#post-<id>), and
 // publishing the paper joins the two: that link is read from its references like any other (citedSlugs, lib/publications).
 export async function startPaperOn(on: { paper: PublicationSummary; idea?: undefined } | { idea: Idea; paper?: undefined }): Promise<string> {
-  const doc = newDocument();
+  const doc = await freshDocument();
   let first: string;
   if (on.paper) {
     const cited = { ...on.paper, title: on.paper.title.trim() || "Untitled" };

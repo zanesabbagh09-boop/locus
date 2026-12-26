@@ -26,7 +26,7 @@ import DotFrame from "@/components/dots/DotFrame";
 import DotGlyph, { GlyphKey } from "@/components/dots/DotGlyph";
 import LinksHere from "./LinksHere";
 import type { Hit } from "@/lib/searchResults";
-import { glyphOfSummary, tally, type Glyph, type Mark } from "@/lib/dots/glyph";
+import { glyphOfSummary, sectionCount, tally, type Glyph, type Mark } from "@/lib/dots/glyph";
 import { abstractFrom } from "@/lib/tex/abstract";
 import { say } from "@/lib/say";
 import { headings, type Heading } from "@/lib/tex/headings";
@@ -400,7 +400,7 @@ function Paper({
   // What the map holds, in words, for whoever can't see it.
   const held = tally(glyph);
   const mapSays = [
-    `${glyph.rows.length} ${glyph.rows.length === 1 ? "section" : "sections"}`,
+    ...(sectionCount(glyph) > 0 ? [`${sectionCount(glyph)} ${sectionCount(glyph) === 1 ? "section" : "sections"}`] : []),
     ...(["t", "e", "f", "c"] as Mark[]).flatMap((m) => (held[m] ? [`${held[m]} ${{ t: "statement", e: "equation", f: "figure", c: "citation" }[m]}${held[m] === 1 ? "" : "s"}`] : [])),
   ].join(", ");
   // Its abstract: the stored one, or the one in its source (the server reads that too: lib/publications/server.ts).
@@ -639,7 +639,7 @@ function Paper({
         </div>
         {building === "top" && (
           <div id="build" className="max-w-2xl scroll-mt-24">
-            <BuildOnBox paper={p} signedIn={me !== null} onPosted={onIdea} />
+            <BuildOnBox paper={p} signedIn={me !== null} onPosted={onIdea} onClose={() => setBuilding(null)} />
           </div>
         )}
 
@@ -762,14 +762,14 @@ function Paper({
           </div>
           {/* what a reader does next */}
           <div className="mt-6 flex flex-wrap items-center justify-between gap-x-8 gap-y-3 border-t border-rule pt-6">
-            <p className="locus-title text-paper">% what would you add?</p>
+            <p className="locus-title text-paper">% {mine ? "what comes next?" : "what would you add?"}</p>
             <button type="button" onClick={openBuild} aria-expanded={building === "end"} className="locus-control locus-primary">
               {"\\buildon"}
             </button>
           </div>
           {building === "end" && (
             <div id="build" className="max-w-2xl scroll-mt-24">
-              <BuildOnBox paper={p} signedIn={me !== null} onPosted={onIdea} />
+              <BuildOnBox paper={p} signedIn={me !== null} onPosted={onIdea} onClose={() => setBuilding(null)} />
             </div>
           )}
           {!sample && <Related paperId={p.id} />}

@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type CSSProperties } from "react";
 import type { PDFDocumentProxy, RenderTask } from "pdfjs-dist";
 import { openForPreview } from "@/lib/pdf/preview";
+import { useMuted } from "@/lib/settings/useMuted";
 import PageMargin, { type MarginActions } from "@/components/MarginNotes";
 import OneTimeHint from "@/components/OneTimeHint";
 import { addMarginNote, deleteMarginNote, listMarginNotes, type MarginNote } from "@/lib/social/margin";
@@ -71,6 +72,7 @@ function PageView({
   onSize,
   notes,
   margin,
+  inset,
   numbers,
 }: {
   doc: PDFDocumentProxy;
@@ -79,6 +81,7 @@ function PageView({
   width: number;
   onSize: (n: number, size: Size) => void;
   notes: MarginNote[]; // the notes in this page's margin
+  inset: number; // how much of the page is off the right of a phone's screen, 0 to 1
   margin: MarginActions | null; // null: the margins are closed
   numbers: Map<string, PublicationSummary>; // the papers on locus it cites, by the number it cites them with
 }) {
@@ -109,6 +112,7 @@ function PageView({
       text.replaceChildren();
       return;
     }
+    if (doc.loadingTask.destroyed) return; // (coming back to this page: the pdf is being opened again)
     let cancelled = false;
     let task: RenderTask | null = null;
     (async () => {
@@ -140,7 +144,7 @@ function PageView({
       const links = await ownLinks(doc, page, scale).catch(() => []);
       if (!cancelled) setLaid({ scale, links });
     })().catch((err) => {
-      if (!cancelled && err?.name !== "RenderingCancelledException") console.error("[PaperPages] page", n, err);
+      if (!cancelled && !doc.loadingTask.destroyed && err?.name !== "RenderingCancelledException") console.error("[PaperPages] page", n, err);
     });
     return () => {
       cancelled = true;
@@ -166,7 +170,7 @@ function PageView({
         <canvas ref={canvasRef} aria-hidden="true" className="absolute inset-0 h-full w-full" />
         <div ref={textRef} className="textLayer" />
         {near && spots.length > 0 && laid?.scale === scale && <CitedMarks spots={spots} width={width} />}
-        {margin && <PageMargin page={n} notes={notes} actions={margin} />}
+        {margin && <PageMargin page={n} notes={notes} actions={margin} inset={inset * width} />}
       </div>
       <p className="mb-4 mt-0.5 text-right">
         <a href={`#page-${n}`} title="A link to this page" className="inline-flex min-h-6 min-w-6 items-center justify-end font-mono text-[12px] text-muted underline-offset-4 transition-colors hover:text-accent hover:underline">
@@ -234,11 +238,13 @@ export default function PaperPages({
       cancelled = true;
     };
   }, [paperId]);
+  const { muted: list } = useMuted(); // (people you muted or blocked: their notes aren't shown to you)
+  const muted = useMemo(() => new Set([...list.accounts.map((a) => a.accountId), ...list.blocked]), [list]);
   const notesByPage = useMemo(() => {
     const by = new Map<number, MarginNote[]>();
-    for (const note of notes ?? []) by.set(note.page, [...(by.get(note.page) ?? []), note]);
+    for (const note of notes ?? []) if (!muted.has(note.authorId)) by.set(note.page, [...(by.get(note.page) ?? []), note]);
     return by;
-  }, [notes]);
+  }, [notes, muted]);
   const me = margin?.me ?? null;
   const paperAuthorId = margin?.paperAuthorId ?? null;
   const marginsOpen = notes !== null && notesShown;
@@ -468,7 +474,7 @@ export default function PaperPages({
   return (
     <div ref={rootRef} className="locus-reader">
       {/* The bar that follows you down the paper. */}
-      <div className="sticky top-[var(--reader-top,0px)] z-20 border-y border-rule bg-ink">
+      <div className="sticky top-[var(--reader-top,0px)] z-20 max-sm:-mx-6 max-sm:px-4 border-y border-rule bg-ink">
         <div className="flex h-11 items-center gap-1 px-2 sm:px-3">
           <span className="hidden shrink-0 font-mono text-[12.5px] text-soft sm:inline">\pdf</span>
           <span className={`ml-2 hidden min-w-0 flex-1 truncate text-[15px] text-paper transition-opacity duration-300 motion-reduce:transition-none md:block ${page > 1 || progress > 0.02 ? "" : "opacity-0"}`}>{title}</span>
@@ -504,12 +510,12 @@ export default function PaperPages({
           </button>
           <span aria-hidden="true" className="mx-1 h-5 w-px shrink-0 bg-rule" />
           {!full && (
-            <button type="button" className={`${TOOL} hidden lg:flex`} aria-pressed={wide} onClick={() => onWide(!wide)} title={wide ? "Bring the side notes back" : "Give the paper the whole width"}>
+            <button type="button" className={`${TOOL} hidden lg:flex`} aria-label="Give the paper the whole width" aria-pressed={wide} onClick={() => onWide(!wide)} title={wide ? "Bring the side notes back" : "Give the paper the whole width"}>
               {wide ? "→ ←" : "← →"}
             </button>
           )}
           {canFull && (
-            <button type="button" className={TOOL} aria-pressed={full} onClick={toggleFull} title={full ? "Leave full screen (esc)" : "Full screen"}>
+            <button type="button" className={TOOL} aria-label="Full screen" aria-pressed={full} onClick={toggleFull} title={full ? "Leave full screen (esc)" : "Full screen"}>
               {full ? "exit ⤡" : "full ⤢"}
             </button>
           )}
@@ -517,6 +523,7 @@ export default function PaperPages({
             <button
               type="button"
               className={`${TOOL} ${notesShown ? "text-accent" : ""}`}
+              aria-label={`Notes in the margins, ${notes.length}`}
               aria-pressed={notesShown}
               onClick={() => setNotesShown(!notesShown)}
               title={notesShown ? "Hide the notes in the margins" : "Show the notes in the margins. Press a page's right edge to leave one."}
@@ -551,7 +558,7 @@ export default function PaperPages({
               <Rose size="page" pad={false} label="loading the paper" />
             </div>
           ) : (
-            sizes.map((size, i) => <PageView key={i} doc={doc} n={i + 1} size={size} width={width} onSize={fixSize} notes={notesByPage.get(i + 1) ?? NO_NOTES} margin={marginActions} numbers={numbers} />)
+            sizes.map((size, i) => <PageView key={i} doc={doc} n={i + 1} size={size} width={width} onSize={fixSize} notes={notesByPage.get(i + 1) ?? NO_NOTES} margin={marginActions} numbers={numbers} inset={picked === null && text && zoom > 1 ? Math.max(0, 1 - text.to - 0.025) : 0} />)
           )}
         </div>
       </div>

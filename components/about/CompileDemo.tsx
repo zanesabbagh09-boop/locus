@@ -322,7 +322,7 @@ function Editor({ s }: { s: State }) {
           </div>
         ))}
         {s.waiting !== null && (
-          <span className="absolute right-3 top-2 border border-dashed border-accent/60 bg-ink px-2 py-1 font-mono text-[12px] text-accent">
+          <span className="absolute bottom-2 right-3 border border-dashed border-accent/60 bg-ink px-2 py-1 font-mono text-[12px] text-accent">
             % paused, compiling in {(s.waiting / 1000).toFixed(1)}s
           </span>
         )}

@@ -8,7 +8,7 @@ import TexPreview from "@/components/TexPreview";
 import GraphView from "@/components/GraphView";
 import DotFrame from "@/components/dots/DotFrame";
 import DotGlyph, { GlyphKey } from "@/components/dots/DotGlyph";
-import { glyphOfSummary, type Glyph } from "@/lib/dots/glyph";
+import { glyphOfSummary, sectionCount, type Glyph } from "@/lib/dots/glyph";
 import { useGlyph } from "@/lib/dots/useGlyph";
 import { fieldColor, fieldHex, fieldMark } from "@/lib/fields";
 import SparkLine, { SparkRows } from "@/components/SparkLine";
@@ -105,11 +105,12 @@ function PaperFrame({ p, glyph: given, legend, onMarked }: { p: PublicationSumma
   const glyph = read ?? glyphOfSummary(p.sections ?? [], p.fragments ?? []);
   const color = fieldColor(p.field);
   const counts = countMarks(glyph);
+  const sections = sectionCount(glyph);
   const marked = !figure && glyph.rows.some((row) => row.marks.length > 0);
   useEffect(() => {
     if (marked) onMarked(p.id);
   }, [marked, onMarked, p.id]);
-  const said = [glyph.pages !== null && plural(glyph.pages, "page"), plural(glyph.rows.length, "section"), ...(Object.keys(counts) as Mark[]).filter((mark) => counts[mark] > 0).map((mark) => plural(counts[mark], MARK_NAME[mark]))].filter(Boolean).join(", ");
+  const said = [glyph.pages !== null && plural(glyph.pages, "page"), sections > 0 && plural(sections, "section"), ...(Object.keys(counts) as Mark[]).filter((mark) => counts[mark] > 0).map((mark) => plural(counts[mark], MARK_NAME[mark]))].filter(Boolean).join(", ");
   return (
     <>
     {!figure && <p className="sr-only">{said}</p>}
@@ -117,7 +118,7 @@ function PaperFrame({ p, glyph: given, legend, onMarked }: { p: PublicationSumma
       {figure ? (
         <DotFrame caption={figure.title ? `figure 1: ${figure.title}` : "figure 1"}>{near && <GraphView graph={figure} color={fieldHex(p.field)} width={320} height={170} compact />}</DotFrame>
       ) : (
-        <DotFrame caption={[glyph.pages !== null ? plural(glyph.pages, "page") : null, plural(glyph.rows.length, "section")].filter(Boolean).join(", ")}>
+        <DotFrame caption={[glyph.pages !== null ? plural(glyph.pages, "page") : null, sections > 0 && plural(sections, "section")].filter(Boolean).join(", ")}>
           <DotGlyph glyph={glyph} color={color} label="" />
           {legend && <GlyphKey all glyph={{ ...glyph, pages: null }} color={color} className="mt-3 [&>span:first-child]:hidden" />}
         </DotFrame>
@@ -194,6 +195,8 @@ function Paper({ n, post, badge, ideas, open, onFold, glyph, legend, onMarked, .
 
 // An idea under the paper it builds on. One with a row of its own further up is only quoted here, and leads there.
 function Reply({ post, elsewhere }: { post: IdeaPost; elsewhere: boolean }) {
+  const [open, setOpen] = useState(false);
+  const grew = post.sparks?.grew ?? NO_SPARKS.grew;
   return (
     <article {...(elsewhere ? {} : ident(post))} className="scroll-mt-24 border-t border-rule pb-1 pt-4 first-of-type:border-t-0">
       <div className="flex items-start justify-between gap-3">
@@ -213,6 +216,16 @@ function Reply({ post, elsewhere }: { post: IdeaPost; elsewhere: boolean }) {
         </a>
       ) : (
         <>
+          {grew.length > 0 && (
+            <p>
+              <SparkLine self={{ kind: "idea", field: post.field }} sparks={{ on: [], grew }} open={open} onToggle={() => setOpen((o) => !o)} />
+            </p>
+          )}
+          {open && (
+            <div className="border-l border-rule-strong pl-5">
+              <SparkRows label="it sparked" sparks={grew} />
+            </div>
+          )}
           <div className="-ml-2.5 mt-1">{post.bar}</div>
           <Thread post={post} />
         </>

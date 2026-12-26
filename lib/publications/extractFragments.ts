@@ -57,7 +57,10 @@ const unref = (s: string) =>
   s
     .replace(/\\label\{[^}]*\}/g, "")
     .replace(/(?:,?\s*(?:see|cf\.)\s*)?~?\\(?:cite[pt]?|citep|citet|nocite)(?:\[[^\]]*\])?\{[^}]*\}/g, "")
-    .replace(/~?\\(?:eqref|ref|cref|Cref|autoref|pageref)\{[^}]*\}/g, "");
+    // "by Lemma 3" has no 3 out here: it's an earlier lemma, or something in the paper
+    .replace(/\b(Theorem|Lemma|Proposition|Corollary|Definition|Claim|Remark|Example|Section|Figure|Table)[~\s]*\\(?:eq|page)?ref\{[^}]*\}/gi, (_, what: string) => `an earlier ${what.toLowerCase()}`)
+    .replace(/([~\s]?)\(?\\eqref\{[^}]*\}\)?/g, "$1an equation in the paper")
+    .replace(/([~\s]?)\\(?:[cC]ref|autoref|ref|pageref)\*?\{[^}]*\}/g, "$1the paper");
 
 // A statement's words, outside its $math$: keep the words of styled text, drop other commands.
 function plainText(s: string) {

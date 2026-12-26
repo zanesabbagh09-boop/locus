@@ -69,7 +69,7 @@ async function Card({ params }: Params) {
             <TheoremCard card={card} />
           </div>
 
-          <CardActions slug={paper.slug} n={card.n} fileName={`${paper.slug}-${card.n}`} />
+          <CardActions slug={paper.slug} n={card.n} fileName={`${paper.slug}-${card.n}`} proof={/theorem|lemma|proposition|corollary|claim/i.test(card.label ?? "")} />
 
           <div className="locus-hair mt-[72px] pt-8">
             <h2 className="locus-eyebrow">{card.total > 1 ? `the ${card.total} from this paper` : "one statement, with a link and a picture of its own"}</h2>

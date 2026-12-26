@@ -224,7 +224,7 @@ const PLAIN: [RegExp, (m: RegExpMatchArray, near: string) => string][] = [
   [/Font (tc[a-z]+\d+|ts1-[a-z]+\d+) at \d+ not found/, (m) => missingSymbolFont(m[1])], // no shapes for it
   [/Font TS1\/[^=\s]*=([^=\s]+) at \S+ not loadable/, (m) => missingSymbolFont(m[1])], // no measurements either
   [/Font (ec[a-z]+\d*)\S* at \d+ not found/, () => "\\usepackage[T1]{fontenc} needs fonts this compiler doesn't have. Add \\usepackage{lmodern} right after it."],
-  [/auto expansion is only possible/, () => "microtype needs fonts that can stretch, and the ones \\usepackage[T1]{fontenc} picks here can't. Add \\usepackage{lmodern} right after it."],
+  [/auto expansion is only possib/, () => "microtype needs fonts that can stretch, and the ones \\usepackage[T1]{fontenc} picks here can't. Add \\usepackage{lmodern} right after it."],
   [/File ended while scanning use of (\\[a-zA-Z@]+)/, (m) => `${m[1]}{…} is never closed: a } is missing.`],
   [/File ended while scanning|no legal \\end found|Emergency stop/, () => "The document ended too early. Is a } or \\end{document} missing?"],
   [/Argument of (\\\S+?) has an extra \}/, (m) => `${m[1]} has an extra }.`],

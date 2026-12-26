@@ -64,3 +64,38 @@ Pictures are in `../theorem-shots/finetune/personas/reader/`.
 - Pressing upvote signed out brings you back to the paper after signing in.
 - Almost nothing moves as desktop pages load (0.0003 at most, on Discover and /f/physics). No sideways scroll on a phone.
 - Day looks as finished as night on the feed, a paper, a profile and a field page.
+
+## Last run
+
+Dec 26, signed out and as two new accounts, 1440 both themes, a look at 390 in white. Pictures: `/private/tmp/claude-501/s/767016195587/scratchpad/last/reader/`.
+
+Old findings:
+1. Links to folded ideas: fixed (three from one paper, pressed and loaded cold; the fold opens and the idea is on screen).
+2. Section numbers in the contents: fixed (1, 1.1, 2, 3, and an unnumbered one has none).
+3. Cut-off letters in titles: fixed.
+4. Contents only going to the page: fixed, each section has its own stop.
+5. Following nobody: fixed, three people to follow.
+6. Faint follow button: fixed.
+7. Papers far down a profile: fixed, they come first.
+8. Field page forgets its list on back: **still there**, now with months. /f/psychology, "nov 2026", open a paper, back: "new this week" again, at the top. Twice of twice. The month is only in memory (`FieldPage.tsx:58`), not in the address.
+9. Console error going back to a field page: **still there**, every time (`fieldFromSlug`, `lib/fields.ts`: the slug is undefined).
+10. Frames changing after they're drawn: not seen (first eight rows on a phone kept their height from 0.5s to 4.5s). Rows further down not measured.
+11. "1 pp": fixed, "1 page".
+
+New:
+1. **A profile's field counts don't match its papers** (confusing; medium)
+   Priya Yilmaz, papers 6: the fields say biology 2, but press it and it's "% no papers in biology yet". The numbers count papers and ideas together (10 in all) on every tab. `ProfilePage.tsx:289`. `u.png`, `u-biology.png`
+2. **Openings have holes where references were** (ugly; medium)
+   With no abstract, "it opens" and Discover show "See Theorem,." and "after and, by. See Section. Done." Graph Then Publish, A Plain Citing Paper. `feed.png`, `ph-cite.png`
+3. **Search results show raw table and bibliography code** (ugly; low)
+   "spin gl" and "spin glasses", last result: "ccc L (m) & T (s) & T²" and "9 ref0 Ivo Varga…". `wordsOf` in `lib/searchIndex.ts` drops `\begin{tabular}` but not its `{ccc}`, nor `&`, nor the keys of `\bibitem`.
+4. **\tree's list disagrees with its drawing** (confusing; low)
+   The drawing puts what a paper stands on above it and draws ideas as rings, and says so. The list under it is newest first, so what it stands on is below, and ideas are full dots. `ArcList` can draw rings; the tree's list shows none. `tree-directed-graphs-0a90.png`
+5. **An empty \tree still draws everything** (ugly; low)
+   Graph Then Publish: "0 ancestors, 0 descendants", one dot in a box, a key to rings and lines that aren't there, and "all of it, newest first" over nothing. `tree-graph-then-publish-80c3.png`
+6. **Console error when leaving a paper by a [2]** (broken; low)
+   A Plain Citing Paper, press [2], back: "[PaperPages] page 1 … reading 'sendWithPromise'", four of four. Nothing looks wrong; the page comes back where it was. Not traced.
+
+Can't judge here: "close to this one" is often the same author on another subject (49 of 90 over 30 papers), and "Toward learned indexes" doesn't list either "Remarks on learned indexes". The seed gives papers the same template text, and by its numbering that goes with the author, so it may only be this world. Worth a look with real papers: body words can outweigh the title (`weights`, `lib/searchIndex.ts`).
+
+Fine: search from the bar with the keyboard, the [2] preview by mouse and by Tab, spark lines, following, /later (read, mark unread, remove, undo), no sideways scroll at 390.

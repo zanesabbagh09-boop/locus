@@ -80,7 +80,7 @@ function Content({ data }: { data: LocusData | null | undefined }) {
   const tree = asked !== null && made ? made : real;
   const rows = useMemo(() => (tree ? [...tree.up.slice().reverse(), [tree.self], ...tree.down] : []), [tree]);
   const [ancestors, descendants] = [tree?.up.flat().length ?? 0, tree?.down.flat().length ?? 0];
-  const everyone = useMemo(() => (tree ? [...tree.up.flat(), tree.self, ...tree.down.flat()].sort((a, b) => b.date - a.date) : []), [tree]);
+  const everyone = useMemo(() => (tree ? [...tree.up.flat(), tree.self, ...tree.down.flat()].sort((a, b) => a.date - b.date) : []), [tree]);
 
   return (
     <>
@@ -110,12 +110,14 @@ function Content({ data }: { data: LocusData | null | undefined }) {
                 </Link>
               </p>
 
-              <DotFrame className="mt-10" caption={`what it stands on, above; what grew from it, below`} line={`a dot a paper, a ring an idea${FEATURES.problems ? " or a problem" : ""}. lines run from the older to the newer.`}>
-                <Tree rows={rows} lines={tree.lines} selfRow={tree.up.length} />
-              </DotFrame>
+              {everyone.length > 1 && (
+                <DotFrame className="mt-10" caption={`what it stands on, above; what grew from it, below`} line={`a dot a paper, a ring an idea${FEATURES.problems ? " or a problem" : ""}. lines run from the older to the newer.`}>
+                  <Tree rows={rows} lines={tree.lines} selfRow={tree.up.length} />
+                </DotFrame>
+              )}
 
               <div className="locus-hair mt-[72px] pt-8">
-                <h2 className="locus-eyebrow">all of it, newest first</h2>
+                {everyone.length > 1 && <h2 className="locus-eyebrow">all of it, oldest first</h2>}
                 {everyone.length > 1 ? (
                   <ArcList
                     className="mt-4"
@@ -127,6 +129,7 @@ function Content({ data }: { data: LocusData | null | undefined }) {
                       href: k.href,
                       note: k.key === tree.self.key ? "this paper" : `${k.tag}, ${k.by}`,
                       color: fieldMark(k.field),
+                      ring: k.kind !== "paper",
                     }))}
                     arcs={tree.lines}
                   />

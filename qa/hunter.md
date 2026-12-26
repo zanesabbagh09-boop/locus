@@ -57,3 +57,34 @@ Not counted: "↓ .pdf" opened the file in the tab instead of saving it. The tes
 ## Fine
 
 Titles, words in any order, surnames, and author plus title ("limits of matching markets jansen") work at once, older papers included; accents typed by mistake don't matter; "/" goes to the search box; people show above the results. Every paper has its date, number and page count at the top. /p/<slug>.pdf works, and citation_title, author, date, pdf_url and the rest are all there: in the `<head>` for Googlebot and Zotero, later in the page for an ordinary browser. Who cites it, \lineage, "more by" the author and the author's page are each one press once you've scrolled to them. The search page and cite menu hold up on a phone.
+
+## Last run
+
+Signed out, 1440 in both themes, search, field and cite also at 390. All five targets found, each in one search. "In the repo" means the code there now already differs from the build I used; I read those changes, I didn't run them.
+Old findings:
+1. typo finds nothing: fixed ("sphere pakcings" and "eliptic" show the near match and say so).
+2. quotes, commas, hyphens: fixed.
+3. maths spacing: fixed.
+4. body text not searched: fixed ("share no common factor" and "contradicts how they were chosen" both find it).
+5. no link to the source: fixed (.tex beside ↓ .pdf).
+6. APA: fixed ("Varga, I. (2026, October 9).").
+7. dates a day apart: fixed (page, APA and tag all say oct 9).
+8. no way to a month: fixed (months on /f/<field>, dates on /search; "may 2026" and "may 15" work).
+9. Discover counts only what's loaded: **still there**. /?field=economics says "5 papers, 6 ideas", /f/economics "7 papers, 8 ideas"; all of Discover says 50 papers. `tally` in `app/page.tsx` counts the loaded feed.
+10. cite's number only copies: fixed (its menu ends in "cited by 1", which goes there).
+11. thin BibTeX: fixed (month and url).
+12. /discover: fixed (goes to /).
+
+New, still in the repo:
+1. **The search page's headline has its descenders cut off** (ugly; medium)
+   /search?q=sphere+packings: the p and g end in a flat edge, at 1440 and 390, both themes. The h1 is `locus-head line-clamp-2`, 63px tall for 69px of text; `globals.css` gives a clamped `.locus-title` room below, not a clamped `.locus-head`.
+2. **An author's ideas come before their papers** (confusing; low)
+   Search "Fontaine": three identical questions, then the two papers. An author match scores the same for both, and the newer goes first. "papers" fixes it, once you think of it.
+3. **A paper can't be found by its number** (missing; low)
+   Every citation says "locus, no. 4", but "no. 4" gives 48 results and "locus no. 4" 13, with that paper first in neither. The number isn't among the words indexed (`lib/searchIndex.ts`).
+4. **"2026-05-15" finds nothing**, though "may 15" does (missing; low). Only the date in words is indexed (`when`, same file).
+5. **Every search has the same tab title, "search | locus"** (confusing; low). Several open, or in history, can't be told apart. Fixed `metadata` in `app/search/page.tsx`.
+New in this build, already changed in the repo (worth one look after the next build):
+6. **Back from a paper to /f/<field> loses the month** (broken; medium). All four times I went back to a field page, the console also had a TypeError from `fieldFromSlug(undefined)`. The month now goes in the address, and the slug may be undefined.
+7. **LaTeX leftovers in a result's line** (ugly; medium): "q² &= 2r²", "chosen. 9 ref0 Priya Yilmaz", "See Theorem~,.", "water \& salt".
+Not tested: "↓ .pdf" saving a file (I fetched /p/<slug>.pdf, which works), names with accents (nobody has one), "has code" with a match (no paper has any), a field or a search with thousands of papers, anything signed in.

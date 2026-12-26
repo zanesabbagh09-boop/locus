@@ -111,11 +111,16 @@ export function bibForCompile(text: string): string {
   return entries.map((e) => `@${e.type}{${e.key},\n${Object.entries(e.fields).map(([name, value]) => `  ${name} = {${value}}`).join(",\n")}\n}`).join("\n\n");
 }
 
+const LETTERS: Record<string, string> = { ss: "ß", ae: "æ", AE: "Æ", oe: "œ", OE: "Œ", o: "ø", O: "Ø", l: "ł", L: "Ł", aa: "å", AA: "Å" };
 // Braces and the commonest accents out, for reading in a list (the PDF is set by BibTeX itself).
 export const bibPlain = (value: string) =>
   value
     .replace(/\\&/g, "&")
-    .replace(/\\['"`^~=.uvHckb]\s*\{?([A-Za-z])\}?/g, "$1")
+    .replace(/\\href\s*\{[^{}]*\}\s*\{([^{}]*)\}/g, "$1")
+    .replace(/\\(?:url|path)\s*\{(?:https?:\/\/)?([^{}]*)\}/g, "$1")
+    .replace(/\\(?:['"`^~=.]\s*|[uvHckbrd](?![A-Za-z])\s*)\{?\\?([A-Za-z])\}?/g, "$1") // (\u is an accent, \url isn't)
+    .replace(/\\(ss|ae|AE|oe|OE|o|O|l|L|aa|AA)(?![A-Za-z])\s*/g, (_, c: string) => LETTERS[c])
+    .replace(/\\[A-Za-z]+\s*/g, "") // any other command: its words
     .replace(/[{}]/g, "")
     .replace(/~/g, " ")
     .replace(/--/g, "–")

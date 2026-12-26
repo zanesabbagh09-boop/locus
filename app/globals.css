@@ -404,10 +404,14 @@ body {
 /* ---------- The post row's tooltips (components/PostActions.tsx) ----------
    An action's name, shown above it while it's pointed at or focused from the keyboard. */
 .monaco-editor .iPadShowKeyboard { display: none; } /* (its keyboard button sits on the text; a tap on the text does the same) */
-.locus-tip { opacity: 0; transition: opacity 0.12s; }
-.group:has(:focus-visible) > .locus-tip { opacity: 1; }
-@media (hover: hover) { .group:hover > .locus-tip { opacity: 1; transition-delay: 0.25s; } } /* (a tap counts as a hover that never ends) */
-.group:has(:focus-visible) > .locus-tip { transition-delay: 0s; }
+/* (not drawn until asked for: a see-through one still makes a narrow page wider than the screen) */
+.locus-tip { display: none; }
+.group:has(:focus-visible) > .locus-tip { display: block; }
+@media (hover: hover) {
+  .group:hover > .locus-tip { display: block; animation: locus-tip-in 0.12s 0.25s both; } /* (a tap counts as a hover that never ends) */
+  .group:has(:focus-visible) > .locus-tip { animation: none; }
+}
+@keyframes locus-tip-in { from { opacity: 0; } }
 
 /* A blueprint box that holds a list or a form: it doesn't light up as a whole when pointed at. */
 .locus-box.locus-still:hover { border-color: var(--color-rule-strong); background-color: transparent; }
@@ -478,7 +482,7 @@ html { scrollbar-color: var(--color-rule-strong) var(--color-ink); scroll-paddin
 .locus-statement { font-size: clamp(44px, 8vw, 152px); line-height: 0.95; }   /* one sentence filling the screen */
 .locus-head { font-size: clamp(40px, 1.6rem + 2.6vw, 64px); line-height: 1; } /* a section's headline; a day in the feed */
 .locus-title { font-size: clamp(28px, 1.1rem + 1.8vw, 44px); line-height: 1.02; } /* a row's title: a paper, a link in a contents index */
-.locus-title[class*="line-clamp"] { padding-bottom: 0.16em; } /* (clamped, its last line's g and y were cut off) */
+.locus-title[class*="line-clamp"], .locus-head[class*="line-clamp"] { padding-bottom: 0.16em; } /* (clamped, its last line's g and y were cut off) */
 .locus-eyebrow {
   font-family: var(--font-mono);
   font-size: 12px;
@@ -521,6 +525,7 @@ html { scrollbar-color: var(--color-rule-strong) var(--color-ink); scroll-paddin
   background-color: transparent;
   transition: background-color 0.2s, border-color 0.2s;
 }
+.locus-bar[data-solid] { background-color: var(--color-ink); } /* (no picture under it: the page mustn't show through) */
 .locus-bar[data-scrolled] { background-color: var(--color-ink); border-bottom-color: var(--color-rule); }
 /* The wordmark beside the rose: after 80px of scroll only the rose is left. The links on the right never move. */
 .locus-wordmark {

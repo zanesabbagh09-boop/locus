@@ -223,6 +223,10 @@ export default function Home() {
       setEndorsements((e) => ({ ...e, [key]: before }));
     }
   }
+  const shutBuild = (id: string) => {
+    setOpenThread((k) => (k === `build:${id}` ? null : k));
+    requestAnimationFrame(() => document.getElementById(`post-${id}`)?.querySelector<HTMLElement>('[data-action="build on"]')?.focus());
+  };
   const toggleThread = (key: string) => {
     if (demo) return; // (made-up posts have no discussion to read)
     setOpenThread((k) => (k === key ? null : key));
@@ -248,6 +252,7 @@ export default function Home() {
       el = document.getElementById(`post-${id}`);
     }
     if (!el) return false;
+    if (!el.contains(document.activeElement)) el.focus({ preventScroll: true }); // (keys and screen readers follow it there)
     const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     el.scrollIntoView({ behavior: still ? "auto" : "smooth", block: "center" }); // center: the sticky filters would cover a tile scrolled to the top
     if (!still) {
@@ -477,6 +482,7 @@ export default function Home() {
       <Discussion opened kind="paper" targetId={p.id} me={myUserId} postAuthorId={p.authorId} onCount={(n) => setCommentCounts((c) => ({ ...c, [postKey("paper", p.id)]: n }))} />
     ) : openThread === `build:${p.id}` ? (
       <BuildOnBox
+        onClose={() => shutBuild(p.id)}
         paper={p}
         signedIn={myUserId !== null}
         onPosted={builtOn}
@@ -501,7 +507,7 @@ export default function Home() {
 
   const ideaThread = (idea: Idea) =>
     openThread === `build:${idea.id}` ? (
-      <BuildOnBox idea={idea} signedIn={myUserId !== null} onPosted={builtOn} />
+      <BuildOnBox idea={idea} signedIn={myUserId !== null} onPosted={builtOn} onClose={() => shutBuild(idea.id)} />
     ) : openThread === postKey("idea", idea.id) ? (
       <Discussion opened kind="idea" targetId={idea.id} me={myUserId} postAuthorId={idea.authorId} onCount={(n) => setCommentCounts((c) => ({ ...c, [postKey("idea", idea.id)]: n }))} />
     ) : null;
@@ -561,6 +567,7 @@ export default function Home() {
               <span className="locus-eyebrow -ml-1 bg-ink px-1 text-soft">
                 {demo && "(sample) "}
                 {[tally.papers && count(tally.papers, "paper"), tally.ideas && count(tally.ideas, "idea")].filter(Boolean).join(", ")}
+                {!demo && (older.papers || older.ideas) && " so far"}
               </span>
             )}
           </p>
@@ -698,17 +705,18 @@ export default function Home() {
     const all = sparks.get(id);
     return all && { on: all.on.filter((s) => seen(s.who)), grew: all.grew.filter((s) => seen(s.who)) }; // (nobody you've muted)
   };
+  const inField = (item: FeedItem) => activeField === "ALL" || (activeField === "YOURS" ? yourFields.includes(fieldOf(item)) : fieldOf(item) === activeField);
   let last: LastSpark | null = null;
   const heard = (spark: LastSpark, authors: string[]) => {
     if (authors[0] !== authors[1] && authors.every(seen) && (!last || spark.at > last.at)) last = spark;
   };
   const bySlug = new Map([...papersById.values(), ...beyond.papers].map((p) => [p.slug, p]));
-  for (const item of source ?? []) {
+  for (const item of (source ?? []).filter(inField)) {
     if (item.kind === "idea") {
       const { idea } = item;
       const [paper, on] = [idea.buildsOn ? papersById.get(idea.buildsOn) : undefined, idea.buildsOnIdea ? ideasById.get(idea.buildsOnIdea) : undefined];
       const from = paper ?? on;
-      if (from) heard({ by: idea.authorName, on: from.authorName, what: paper ? "paper" : isQuestion(on!.body) ? "question" : "idea", how: on && isQuestion(on.body) ? "answered" : "built on", title: idea.body, at: idea.createdAt, href: `#post-${idea.id}` }, [idea.authorId, from.authorId]);
+      if (from) heard({ by: idea.authorName, on: from.authorName, what: paper ? "paper" : isQuestion(on!.body) ? "question" : "idea", how: on && isQuestion(on.body) && !isQuestion(idea.body) ? "answered" : "built on", title: idea.body, at: idea.createdAt, href: `#post-${idea.id}` }, [idea.authorId, from.authorId]);
     } else
       for (const ref of cites[item.publication.slug] ?? []) {
         const p = item.publication;
@@ -717,9 +725,10 @@ export default function Home() {
         if (from) heard({ by: p.authorName, on: from.authorName, what: paper ? "paper" : isQuestion(on!.body) ? "question" : "idea", how: paper ? "cited" : isQuestion(on!.body) ? "answered" : "built on", title: p.title, at: p.publishedAt, href: `/p/${p.slug}` }, [p.authorId, from.authorId]);
       }
   }
-  const inField = (item: FeedItem) => activeField === "ALL" || (activeField === "YOURS" ? yourFields.includes(fieldOf(item)) : fieldOf(item) === activeField);
   const thoughts = (source ?? []).flatMap((item) => (item.kind === "idea" && inField(item) ? [item.idea] : []));
-  const questions = thoughts.filter((idea) => isQuestion(idea.body) && !sparks.get(idea.id)?.grew.length);
+  // (an idea that only asks something back isn't an answer)
+  const questions = thoughts.filter((idea) => isQuestion(idea.body) && !sparks.get(idea.id)?.grew.some((s) => s.kind === "paper" || !isQuestion(s.title)));
+  const about = (idea: Idea) => (idea.buildsOn && papersById.get(idea.buildsOn)?.title) || (idea.buildsOnIdea && ideasById.get(idea.buildsOnIdea)?.body) || null;
   // \spark: one of them at random (or, when every question has its answer, an idea), with the box to build on it open.
   const spark = () => {
     const others = (list: Idea[]) => list.filter((idea) => idea.authorId !== myUserId && openThread !== `build:${idea.id}`);
@@ -741,7 +750,7 @@ export default function Home() {
     return () => window.removeEventListener("hashchange", sparkLinked);
   }, [loaded]);
   const sparked = feedMode === "all" && feed !== null && feed.length > 0 && loadedAt !== null && (
-    <Sparked last={last} questions={questions.slice(0, 10)} now={loadedAt} onSpark={thoughts.length > 0 ? spark : undefined} onOpen={pickPost} />
+    <Sparked last={last} questions={questions.slice(0, 10).map((idea) => ({ idea, about: about(idea) }))} now={loadedAt} onSpark={thoughts.length > 0 ? spark : undefined} onOpen={pickPost} />
   );
 
   // The posts as plain records, for the feed (components/Feed.tsx).

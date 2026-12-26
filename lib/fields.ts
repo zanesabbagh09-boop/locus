@@ -11,7 +11,7 @@ export const FIELDS = [
 ] as const;
 // A field's address: /f/computer-science (and its feed, /feed/computer-science).
 export const fieldSlug = (field: string) => field.toLowerCase().replace(/[^a-z]+/g, "-");
-export const fieldFromSlug = (slug: string) => FIELDS.find((f) => fieldSlug(f) === slug.toLowerCase()) ?? null;
+export const fieldFromSlug = (slug: string | undefined) => FIELDS.find((f) => fieldSlug(f) === slug?.toLowerCase()) ?? null;
 // What each one takes in, on its own page.
 export const FIELD_SAYS: Record<string, string> = {
   Mathematics: "proofs, conjectures and counterexamples, from number theory to geometry.",

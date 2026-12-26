@@ -82,7 +82,7 @@ export default function SiteHeader({ active, over = false, skips = SKIP, asked }
           </a>
         ))}
       </div>
-      <BarShell>
+      <BarShell solid={!over}>
         <Link href="/" aria-label="locus: home" className="flex h-10 items-center gap-2 text-paper">
           <LocusMark size={30} />
           <Wordmark />

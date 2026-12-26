@@ -1,5 +1,5 @@
 import type { KeyboardEvent } from "react";
-import { MARK_NAME, type Glyph, type Mark } from "@/lib/dots/glyph";
+import { MARK_NAME, sectionCount, type Glyph, type Mark } from "@/lib/dots/glyph";
 
 // A paper's fingerprint (lib/dots/glyph.ts): a row for each section in reading order, and in each row one mark for
 // each statement, display equation, figure and citation there, in order. The kinds are told apart by shape and
@@ -32,10 +32,10 @@ export default function DotGlyph(props: Props) {
 }
 
 type Shape = { W: number; rowH: number; left: number; step: number; rows: number; scale: number; text: number; named: number; above?: boolean }; // named: letters of a section's name shown with its row (0: none); above: the name sits over its marks, not beside them
-const SMALL: Shape = { W: 300, rowH: 15, left: 18, step: 8.5, rows: 12, scale: 1, text: 9.5, named: 0 };
+const SMALL: Shape = { W: 300, rowH: 15, left: 18, step: 8.5, rows: 12, scale: 1, text: 11, named: 0 };
 const WIDE: Shape = { W: 520, rowH: 26, left: 150, step: 12, rows: 24, scale: 1.3, text: 10.5, named: 20 };
 const MID: Shape = { W: 440, rowH: 30, left: 176, step: 12.5, rows: 24, scale: 1.3, text: 11, named: 23 };
-const NARROW: Shape = { W: 340, rowH: 46, left: 18, step: 13, rows: 24, scale: 1.35, text: 12, named: 40, above: true };
+const NARROW: Shape = { W: 340, rowH: 46, left: 18, step: 13, rows: 24, scale: 1.35, text: 12.5, named: 40, above: true };
 
 // One stop for Tab; from there the arrows go along the marks and from row to row, Home and End to either end.
 function walk(e: KeyboardEvent<SVGGElement>) {
@@ -69,14 +69,14 @@ function Drawing({ glyph, color, label, large = false, onPick, where, className 
   const room = Math.floor((W - left - 6) / step);
   const rows = glyph.rows.slice(0, shape.rows);
   const bare = rows.every((row) => !row.marks); // nothing to mark: the sections are named instead of left as empty lines
-  const rowH = bare ? Math.min(shape.rowH, 26) : shape.rowH;
+  const rowH = bare ? Math.max(17, Math.min(shape.rowH, 26)) : shape.rowH;
   const firstMarked = rows.findIndex((row) => row.marks);
   const cut = glyph.rows.length - rows.length; // sections past the last row drawn: counted in a line under the rows
   const height = Math.max(1, rows.length) * rowH + 6 + (cut > 0 ? 18 : 0);
   const fill = (mark: Mark) => (mark === "t" ? color : mark === "e" ? "var(--color-paper)" : mark === "c" ? "var(--color-muted)" : "none");
   // What comes before the first section is a row of its own with no number, so the numbers match the paper's.
-  const opening = glyph.rows.length > 1 && glyph.rows[0].title === "" ? 1 : 0;
-  const name = (row: { title: string }, r: number) => row.title || (r < opening ? "opening" : `section ${r - opening + 1}`);
+  const opening = glyph.rows[0]?.title === "" ? 1 : 0;
+  const name = (row: { title: string }, r: number) => row.title || (r < opening ? (glyph.rows.length > 1 ? "opening" : "one piece, no sections") : `section ${r - opening + 1}`);
   const short = (s: string, most: number) => (s.length > most ? `${s.slice(0, most - 1)}…` : s);
   return (
     // (a picture, unless its marks can be pressed: then a group, so they aren't hidden inside an image)
@@ -99,8 +99,8 @@ function Drawing({ glyph, color, label, large = false, onPick, where, className 
               </text>
             )}
             {bare ? (
-              <text x={shape.named ? 18 : left} y={words} className="font-mono" fontSize={large ? shape.text : 9.5} fill="var(--color-soft)">
-                {short(name(row, r).toLowerCase(), large ? Math.floor((W - 24) / (shape.text * 0.62)) : 44)}
+              <text x={shape.named ? 18 : left} y={words} className="font-mono" fontSize={shape.text} fill="var(--color-soft)">
+                {short(name(row, r).toLowerCase(), large ? Math.floor((W - 24) / (shape.text * 0.62)) : 38)}
               </text>
             ) : (
               <line x1={line0} x2={W - 2} y1={y} y2={y} stroke="var(--color-rule)" strokeWidth="1" />
@@ -147,14 +147,16 @@ export function GlyphKey({ glyph, color, all = false, className = "" }: { glyph:
       <circle r={SHAPE[mark].r} fill={mark === "t" ? color : mark === "e" ? "var(--color-paper)" : mark === "c" ? "var(--color-muted)" : "none"} stroke={SHAPE[mark].ring ? color : undefined} strokeWidth={SHAPE[mark].ring ? 1.3 : undefined} />
     </svg>
   );
+  const sections = sectionCount(glyph);
   const kinds = (["t", "e", "f", "c"] as Mark[]).filter((mark) => all || glyph.rows.some((row) => row.marks.includes(mark)));
   return (
     <p className={`locus-meta flex flex-wrap gap-x-3 text-[11px] text-muted ${className}`}>
       {glyph.pages !== null && <span>
           {glyph.pages} {glyph.pages === 1 ? "page" : "pages"}
         </span>}
-      <span>
-        {glyph.rows.length} {glyph.rows.length === 1 ? "section" : "sections"}
+      {/* (Discover hides this one: its frame's caption has the count) */}
+      <span className={sections === 0 ? "hidden" : ""}>
+        {sections} {sections === 1 ? "section" : "sections"}
       </span>
       {kinds.map((mark) => (
         <span key={mark} className="whitespace-nowrap">

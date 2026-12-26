@@ -12,8 +12,11 @@ import { profilesFor } from "@/lib/profile/avatar";
 import { texToPlain } from "@/lib/tex/plain";
 import { noFunction } from "@/lib/supabase/missing";
 import { splitIdea } from "@/lib/ideas";
+import { ideaOfRef, isQuestion, postRef } from "@/lib/ideas/sparks";
 
-export type PostRef = { kind: "paper" | "idea"; id: string; title: string; href: string };
+export type PostRef = { kind: "paper" | "idea"; id: string; title: string; href: string; question?: boolean };
+// What a paper that names your post in its references did with it.
+export const citedHow = (post: PostRef) => (post.question ? "answered" : post.kind === "idea" ? "built on" : "cited");
 export type Person = { id: string; name: string; avatarUrl: string | null };
 
 export type Note =
@@ -43,7 +46,7 @@ const shorten = (text: string, max: number) => {
   return plain.length > max ? `${plain.slice(0, max - 1).trimEnd()}…` : plain;
 };
 const paperRef = (p: { id: string; slug: string; title: string }): PostRef => ({ kind: "paper", id: p.id, title: shorten(p.title, 90) || "Untitled", href: `/p/${p.slug}` });
-const ideaRef = (i: { id: string; body: string }): PostRef => ({ kind: "idea", id: i.id, title: shorten(splitIdea(i.body).text, 70) || "an idea", href: `/#post-${i.id}` });
+const ideaRef = (i: { id: string; body: string }): PostRef => ({ kind: "idea", id: i.id, title: shorten(splitIdea(i.body).text, 70) || "an idea", href: `/#post-${i.id}`, question: isQuestion(splitIdea(i.body).text) });
 
 // When you last opened your notifications, and who you are. The first time ever the clock starts now
 // (so you don't open to a wall of old news), and that's saved.
@@ -146,10 +149,10 @@ export async function loadNotifications(
     if (after) q = q.gt("created_at", after);
     return q.order("created_at", { ascending: false }).limit(100);
   };
-  // Papers citing yours (a paper's cites are the locus papers it links to).
+  // Papers citing yours (a paper's cites are the locus papers it links to), or answering your questions ("post-<id>").
   const mySlugs = (papers.data ?? []).map((p) => p.slug as string);
   const citing = () => {
-    let q = supabase.from("publications").select("id, slug, title, author_id, author_name, published_at, cites").overlaps("cites", mySlugs).neq("author_id", me);
+    let q = supabase.from("publications").select("id, slug, title, author_id, author_name, published_at, cites").overlaps("cites", [...mySlugs, ...ideaIds.slice(0, 60).map(postRef)]).neq("author_id", me);
     if (after) q = q.gt("published_at", after);
     return q.order("published_at", { ascending: false }).limit(100);
   };
@@ -161,7 +164,7 @@ export async function loadNotifications(
     paperIds.length && want("buildon") ? buildOns() : null,
     want("follows") ? followers() : null,
     paperIds.length && want("referee") ? quiet(reports()) : null,
-    mySlugs.length && want("cites") ? quiet(citing()) : null,
+    mySlugs.length + ideaIds.length && want("cites") ? quiet(citing()) : null,
     ideaIds.length && want("buildon") ? quiet(onIdeas()) : null,
     paperIds.length && want("comments") ? quiet(inMargins()) : null,
     want("replies") ? quiet(answers()) : null,
@@ -222,7 +225,7 @@ export async function loadNotifications(
   const bySlug = new Map((papers.data ?? []).map((p) => [p.slug as string, posts.get(p.id)!]));
   for (const c of (cited?.data ?? []) as { id: string; slug: string; title: string; author_id: string; author_name: string; published_at: string; cites: string[] }[]) {
     if (gone(c.author_id)) continue;
-    const paper = (c.cites ?? []).map((slug) => bySlug.get(slug)).find(Boolean);
+    const paper = (c.cites ?? []).map((ref) => bySlug.get(ref) ?? posts.get(ideaOfRef(ref) ?? "")).find(Boolean);
     if (paper) raw.push({ kind: "cite", key: `x:${c.id}:${paper.id}`, at: Date.parse(c.published_at), whoId: c.author_id, whoName: c.author_name, paper, by: paperRef(c) });
   }
 

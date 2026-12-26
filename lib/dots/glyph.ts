@@ -87,6 +87,9 @@ export function glyphOf(source: string, pages: number | null = null): Glyph {
   return { rows: kept, pages };
 }
 
+// How many sections it has: what comes before the first one isn't one.
+export const sectionCount = (glyph: Glyph) => glyph.rows.length - (glyph.rows[0]?.title === "" ? 1 : 0);
+
 // When the LaTeX isn't at hand: what the feed already knows about a paper (its section titles and the statements
 // taken from it), set out the same way. Less than the real glyph, never more: nothing is made up.
 export function glyphOfSummary(sections: string[], fragments: { kind: "theorem" | "equation" }[]): Glyph {

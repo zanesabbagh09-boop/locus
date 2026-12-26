@@ -50,8 +50,8 @@ export default function PdfViewer({ url, onPageCount, onPage, onPick, mark, onSe
     const onScroll = () => {
       const mark = el.scrollTop + el.clientHeight / 3;
       let n = 1;
-      Array.from(el.children).forEach((child, i) => {
-        if ((child as HTMLElement).offsetTop <= mark) n = i + 1;
+      el.querySelectorAll<HTMLElement>("[data-page]").forEach((sheet) => {
+        if (sheet.offsetTop <= mark) n = Number(sheet.dataset.page);
       });
       onPage(n);
     };

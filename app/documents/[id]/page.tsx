@@ -1,6 +1,8 @@
 
 "use client";
 
+import { namedIn } from "@/lib/documents/named";
+import { OPENINGS } from "@/lib/templates";
 import { Suspense, useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import Link from "next/link";
 import Editor, { type Monaco } from "@monaco-editor/react";
@@ -143,7 +145,8 @@ const EDITOR_TABS = [
   ["images", "\\images"],
   ["references", "\\references"],
 ] as const;
-const WRITE_HERE = "Begin writing your article here."; // the starter's line that's there to be written over
+const bodyLine = (tex: string) => tex.slice(0, Math.max(0, tex.search(/^[^%\n]*\\begin\s*\{document\}/m))).split("\n").length;
+const WRITE_OVER = ["Begin writing your article here.", ...OPENINGS]; // the lines of a fresh paper, or a starter, that are there to be written over
 // What each panel is for, on its tab.
 const TAB_SAYS: Record<(typeof EDITOR_TABS)[number][0], string> = {
   latex: "What you write",
@@ -260,7 +263,7 @@ const saverRef = useRef<DraftSaver | null>(null);
 const [reads, setReads] = useState(0); // one more: read the draft again (a newer copy was saved somewhere else)
 
 // A paper nobody has written in yet opens with its "Begin writing…" line picked: the first thing typed takes its place.
-usePicked(editorRef, WRITE_HERE, draftLoaded && editorReady && editorShown ? documentId : null);
+usePicked(editorRef, WRITE_OVER, draftLoaded && editorReady && editorShown ? documentId : null);
 
 // ---------- Load the document ----------
 useEffect(() => {
@@ -282,7 +285,7 @@ useEffect(() => {
     createdAtRef.current = doc.createdAt;
     originRef.current = doc.metadata.origin;
     kindRef.current = doc.metadata.kind;
-    lastSavedRef.current = JSON.stringify({ source: doc.source, metadata: doc.metadata, design: doc.design, graphs: doc.graphs ?? EMPTY_GRAPHS });
+    lastSavedRef.current = JSON.stringify({ source: doc.source, metadata: { ...doc.metadata, ...namedIn(doc.source, doc.metadata) }, design: doc.design, graphs: doc.graphs ?? EMPTY_GRAPHS });
 
     setCode(doc.source);
     // The editor is uncontrolled: put the loaded text into it now if it is open, or the moment it mounts
@@ -351,7 +354,7 @@ useEffect(() => {
 
   const content = {
     source: code,
-    metadata: { title, author, abstract, field, ...(references.trim() ? { references } : {}), ...(originRef.current ? { origin: originRef.current } : {}), ...(kindRef.current ? { kind: kindRef.current } : {}) },
+    metadata: { ...namedIn(code, { title, author }), abstract, field, ...(references.trim() ? { references } : {}), ...(originRef.current ? { origin: originRef.current } : {}), ...(kindRef.current ? { kind: kindRef.current } : {}) },
     design: {
       backgroundColor,
       textColor,
@@ -562,7 +565,7 @@ function getPublishDocument(): TheoremDocument {
     createdAt: createdAtRef.current,
     updatedAt: Date.now(),
     source: code,
-    metadata: { title, author, abstract, field, ...(references.trim() ? { references } : {}), ...(originRef.current ? { origin: originRef.current } : {}), ...(kindRef.current ? { kind: kindRef.current } : {}) },
+    metadata: { ...namedIn(code, { title, author }), abstract, field, ...(references.trim() ? { references } : {}), ...(originRef.current ? { origin: originRef.current } : {}), ...(kindRef.current ? { kind: kindRef.current } : {}) },
     design: designSettings,
     graphs,
   };
@@ -914,7 +917,7 @@ useEffect(() => {
   // is switched). The footer's button and ⌥↵ ask outright: they bring the PDF out if it's hidden.
   function showInPdf(line = cursor.line, quiet = false) {
     const map = syncRef.current;
-    const spot = map && lineToPdf(map, line);
+    const spot = map && line >= bodyLine(code) ? lineToPdf(map, line) : null; // (the preamble set nothing)
     if (!spot) return;
     if (!quiet) {
       setFocus(false); // the PDF is hidden in focus mode

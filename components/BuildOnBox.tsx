@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
+import MathText from "@/components/MathText";
 import Meaning from "@/components/Meaning";
 import Link from "next/link";
 import { Icon, IconButton } from "@/components/PostActions";
@@ -19,12 +20,20 @@ import { texToPlain } from "@/lib/tex/plain";
 
 const shortened = (s: string) => (s.length > 80 ? `${s.slice(0, 79).trimEnd()}…` : s);
 
+// What was being written on each post, kept while the site is open: closing the box, or \spark, doesn't lose it.
+const unsent = new Map<string, string>();
+
 // "Build on" a paper, or on somebody's idea: an idea in the same field, linked to it.
 type On = { paper: PublicationSummary; idea?: undefined } | { idea: Idea; paper?: undefined };
-export default function BuildOnBox({ paper, idea, signedIn, onPosted }: On & { signedIn: boolean; onPosted: (idea: Idea) => void }) {
+export default function BuildOnBox({ paper, idea, signedIn, onPosted, onClose }: On & { signedIn: boolean; onPosted: (idea: Idea) => void; onClose?: () => void }) {
   const on = paper ?? idea;
   const max = idea ? IDEA_ON_IDEA_MAX : IDEA_MAX_LENGTH;
-  const [body, setBody] = useState("");
+  const [body, setText] = useState(() => unsent.get(on.id) ?? "");
+  const setBody = (text: string) => {
+    setText(text);
+    if (text) unsent.set(on.id, text);
+    else unsent.delete(on.id);
+  };
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [naming, setNaming] = useState(false);
@@ -62,8 +71,9 @@ export default function BuildOnBox({ paper, idea, signedIn, onPosted }: On & { s
     setBusy(true);
     setError("");
     try {
-      onPosted(await postIdea(body, on.field, paper ? { paper: paper.id } : { idea: idea.id }));
+      const posted = await postIdea(body, on.field, paper ? { paper: paper.id } : { idea: idea.id });
       setBody("");
+      onPosted(posted);
     } catch (e) {
       if (e instanceof NeedsName) return setNaming(true);
       setError(whatWentWrong(e, "Couldn't post that", "You can't build on this."));
@@ -97,6 +107,7 @@ export default function BuildOnBox({ paper, idea, signedIn, onPosted }: On & { s
       <div className="flex items-end gap-3">
         <textarea
           rows={3}
+          aria-label={`${idea && isQuestion(idea.body) ? "Your answer to" : "Your idea, building on"} “${shortened(texToPlain(paper ? paper.title : idea.body))}”`}
           value={body}
           maxLength={max}
           autoFocus
@@ -107,6 +118,7 @@ export default function BuildOnBox({ paper, idea, signedIn, onPosted }: On & { s
               e.preventDefault();
               post(); // ⌘↵ posts
             }
+            if (e.key === "Escape" && onClose && !e.nativeEvent.isComposing) onClose(); // (what's written stays)
           }}
           className="flex-1 border border-rule bg-transparent px-3 py-2 text-[15px] leading-6 text-paper outline-none transition-colors placeholder:text-muted focus:border-accent"
         />
@@ -114,6 +126,7 @@ export default function BuildOnBox({ paper, idea, signedIn, onPosted }: On & { s
           {busy ? <Rose label={null} /> : <Icon.send />}
         </IconButton>
       </div>
+      {/\$[^$]+\$|\\\(.+\\\)|\\\[/.test(body) && <MathText text={body} className="max-w-[60ch] text-[16px] leading-[1.45] text-paper [overflow-wrap:anywhere]" />}
       {naming && <NameFirst onCancel={() => setNaming(false)} then={() => (setNaming(false), post())} />}
       {(error || nearLimit(body.length, max)) && (
         <p className="flex justify-between font-mono text-[12px] text-muted">

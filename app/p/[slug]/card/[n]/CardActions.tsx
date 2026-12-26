@@ -6,7 +6,7 @@ import Link from "next/link";
 // Under a statement's card: read the paper (solid), copy its link or a snippet, save its picture, \\replay (outlined).
 const ACTION = "locus-control"; // (DESIGN.md, controls: outlined; the one that reads the paper is solid)
 
-export default function CardActions({ slug, n, fileName }: { slug: string; n: number; fileName: string }) {
+export default function CardActions({ slug, n, fileName, proof }: { slug: string; n: number; fileName: string; proof: boolean }) {
   const [copied, setCopied] = useState<"link" | "embed" | null>(null);
   const put = (what: "link" | "embed", text: string) => {
     navigator.clipboard
@@ -23,7 +23,7 @@ export default function CardActions({ slug, n, fileName }: { slug: string; n: nu
   return (
     <div className="mt-7 flex flex-wrap items-center gap-2">
       <Link href={`/p/${slug}`} className={`${ACTION} locus-primary`}>
-        read the proof
+        {proof ? "read the proof" : "read the paper"}
       </Link>
       <button type="button" onClick={copy} className={ACTION} aria-live="polite">
         {copied === "link" ? "✓ link copied" : "copy the link"}

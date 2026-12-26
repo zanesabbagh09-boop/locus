@@ -14,7 +14,7 @@ import { toggleSaved } from "@/lib/social/saves";
 const KEYS: { keys: string[]; what: string }[] = [
   { keys: ["?"], what: "these keys" },
   { keys: ["/"], what: "search" },
-  { keys: ["j"], what: "the next paper or idea" },
+  { keys: ["j"], what: "the next paper, idea or page" },
   { keys: ["k"], what: "the one before" },
   { keys: ["↵"], what: "open it" },
   { keys: ["l"], what: "\\readlater" },
@@ -62,13 +62,26 @@ function typingIn(el: Element | null): boolean {
   return !!e.closest?.(".monaco-editor") || /^(INPUT|TEXTAREA|SELECT)$/.test(e.tagName) || e.isContentEditable || !!e.closest?.('[role="textbox"], [role="combobox"], [role="searchbox"]');
 }
 
-// The row a key is about: the one holding the focus, else the one pointed at, else the page's own paper.
+// The row a key is about: the one pointed at if the mouse moved last, the one holding the focus if a key did, else the
+// page's own paper. (Focus alone isn't enough: a post hands it back to its button, and the reader has since moved on.)
 // (Pages you were just on stay in the document, hidden: only what's on screen counts.)
 const ROW = "[data-post-key]";
 const onScreen = (what: string) => [...document.querySelectorAll<HTMLElement>(what)].filter((el) => el.checkVisibility());
-const rowNow = () => document.activeElement?.closest<HTMLElement>(ROW) ?? onScreen(`${ROW}:hover`).at(-1) ?? onScreen("[data-page-key]")[0];
+let pointing = false;
+const rowNow = () => {
+  const [held, under] = [document.activeElement?.closest<HTMLElement>(ROW), onScreen(`${ROW}:hover`).at(-1)];
+  return (pointing ? (under ?? held) : (held ?? under)) ?? onScreen("[data-page-key]")[0];
+};
 function step(by: 1 | -1) {
   const rows = onScreen(ROW);
+  if (rows.length === 0) {
+    // a paper: its next page, or the one before
+    const pages = onScreen("[data-page]");
+    const tops = pages.map((p) => p.getBoundingClientRect().top - 130); // (under the two bars)
+    const to = by === 1 ? pages[tops.findIndex((t) => t > 8)] : pages[tops.findLastIndex((t) => t < -8)];
+    if (to) window.scrollBy({ top: to.getBoundingClientRect().top - 124 });
+    return;
+  }
   const at = rows.indexOf(document.activeElement?.closest<HTMLElement>(ROW) as HTMLElement);
   const next = at >= 0 ? rows[at + by] : by === 1 ? (rows.find((r) => r.getBoundingClientRect().top >= 0) ?? rows[0]) : rows.findLast((r) => r.getBoundingClientRect().top < 0);
   if (!next) return;
@@ -103,7 +116,7 @@ export default function Shortcuts() {
         return;
       }
       g = key === "g" ? Date.now() : 0;
-      if (key === "j" || key === "k") return step(key === "j" ? 1 : -1);
+      if (key === "j" || key === "k") return ((pointing = false), step(key === "j" ? 1 : -1));
       if (key === "l") {
         const row = rowNow();
         const [kind, id] = (row?.dataset.postKey ?? row?.dataset.pageKey ?? "").split(/:(.*)/);
@@ -140,8 +153,17 @@ export default function Shortcuts() {
         else box.querySelector("button")?.click();
       }
     };
+    // (a page scrolled by j brings a row under a still mouse: only a real move counts)
+    const onMove = (e: PointerEvent) => void ((e.movementX || e.movementY) && (pointing = true));
+    const onTab = (e: KeyboardEvent) => void (e.key === "Tab" && (pointing = false));
     window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
+    window.addEventListener("keydown", onTab, true);
+    window.addEventListener("pointermove", onMove, { passive: true });
+    return () => {
+      window.removeEventListener("keydown", onKey);
+      window.removeEventListener("keydown", onTab, true);
+      window.removeEventListener("pointermove", onMove);
+    };
   }, [router]);
 
   // Open: the sheet takes the focus and keeps it; closed: it goes back where it was.

@@ -86,3 +86,38 @@ Compile times, 17 pages, as the editor reports them:
 - PDF, .tex and .zip all download; the zip has the .bib, the style files and the PDF. I didn't compile the zip elsewhere (no TeX on this machine).
 - Version two: the note, the line-by-line change and each version's PDF are all in the history.
 - Not checked: the PDF-to-source jump on body text (my one double-click hit a page number in the contents), and the published page on a phone.
+
+## Last run
+
+Dec 26, same 17-page paper plus small ones. Pictures: `/private/tmp/claude-501/s/767016195587/scratchpad/last/latex-pro/`.
+
+1. Abstract loses macros: fixed.
+2. Unknown `\cite` or a BibTeX warning stops the paper: fixed, prints [?].
+3. `[margin=1in]{geometry}`: fixed.
+4. Fonts with `\texttt`, `\url`, `\verb`, `\mathcal`: fixed, all four compile.
+5. Contents say p. 1: fixed.
+6. Wrong command named inside a macro: fixed, and it points at the macro's line.
+7. `[11pt]` and `\geometry` ignored: fixed, the source wins.
+8. Unclosed environment: fixed, right line and a plain sentence.
+9. One line too low: fixed for a misspelt package.
+10. T1 with microtype: **still there in the full paper** (twice): "auto expansion is only possiblThis is pdfTeX, Version…", l.109. A tiny paper gets the good message. The rule in `texErrors.ts:227` wants "possible"; the text is cut at "possibl".
+11. Undefined `\ref` in silence: fixed, except in lists (new 5).
+12. No card for my theorem: fixed, it has one now (but see new 8).
+13. Publishing right after a graph: fixed, it waits (under 18 s) and publishes.
+14. Two update buttons: fixed.
+15. Labels in the outline: fixed.
+16. No link to the source: fixed, `.tex`.
+17. Small things: Escape closes `\keys` (fixed). `\graphs` and back **still** shows line 1 while the bar says ln 300. "? pages" **still** flashes after a compile. The squeezed note and the length of a graph's code: not rechecked.
+
+New:
+
+1. **The page number is wrong after every jump to the PDF** (broken; medium). Click a line in the source, or ⌥↵: the bar says "page 17 / 17" on pages 2, 3, 7, 10, 11 and 16, until you scroll by hand. `PdfViewer.tsx:51` counts every child of the panel; probably the highlight, added after the last page, is counted too. `a11-goto.png`
+2. **Clicking a preamble line throws the PDF to equation (2) on page 2** (confusing; medium). Lines 2, 5, 12, 14 and 17 all did it. `lineToPdf` (`lib/editor/synctex.ts:58`) takes the nearest mark up to 40 lines away. Expected: the PDF stays put. `a13.png`
+3. **`\references` lists `\url{…}` as "rlhttps://locus.pub/…"** (broken; medium). Any entry with `howpublished = {\url{…}}`, so every citation copied from locus. The PDF is right. `bibPlain` (`lib/references/bibtex.ts`) reads `\u` as an accent. Seen once, plus the code. `a3-refs.png`
+4. **Without an abstract, the opening loses its citations and references** (ugly; medium). "after [2] and [1, 2], by [2, p. 3]. See Section 2." becomes "after and, by. See Section." on the paper's page and on Discover. `excerptFrom` (`lib/tex/abstract.ts:204`) drops them; `abstractFrom` already numbers `\ref`. `a7-cite.txt-top.png`
+5. **An undefined key in a list gets no note** (missing; medium). `\cite{abc,nokey}` and `\cref{a,nope}` print ? and ??, and the bar says "compiles". `lib/compiler/notes.ts:47` looks for `{nokey}` with nothing beside it. `a3-warn.png`
+6. **A `\title` in the source isn't the published title** (confusing; medium). The PDF says "Energy Bounds for Lorem Operators", the page's headline what the panel says. A pasted paper leaves the panel at "Untitled Article", with no hint that they differ. Two papers. `a9-title.png`, `a9-pub2.png`
+7. **A definition's card has a "read the proof" button** (confusing; low). `CardActions.tsx:26`, always the same words. Seen once. `a8-card1.png`
+8. **My theorem's card says "Let A be as in . Then" and cuts the formula off** (broken; medium). `unref` (`extractFragments.ts:56`) drops the `\cref`. The wide equation stops at "‖Au −" at the card's edge; by the code (`TheoremCard.tsx:33`) it scrolls sideways, but nothing shows that. Seen once; the downloaded image wasn't checked. `a8-card2.png`
+
+Works: `\url` in BibTeX with no packages and with hyperref; removing the reference, or the `\cite` too, and recompiling; "or cite it in a new paper"; [2] as a link with its preview, day and night, and by tap at 390; a hyperref paper's contents and `\ref` links, and back. `\href` is there with the right address (not clicked).

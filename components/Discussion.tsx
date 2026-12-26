@@ -68,7 +68,15 @@ export default function Discussion({ kind, targetId, me, postAuthorId, onCount, 
   useEffect(() => {
     tell.current = onCount;
   });
-  const seen = comments?.filter((c) => !hidden.person(c.authorId)).length ?? null;
+  // (a reply can answer a reply: `root` is the comment its thread began with, and a thread goes with whoever began it)
+  const byId = new Map((comments ?? []).map((c) => [c.id, c]));
+  const root = (c: Comment): Comment => {
+    let at = c;
+    for (let i = 0; i < 100 && at.replyTo && byId.has(at.replyTo); i++) at = byId.get(at.replyTo)!;
+    return at;
+  };
+  const visible = (c: Comment) => !hidden.person(c.authorId) && !hidden.person(root(c).authorId);
+  const seen = comments?.filter(visible).length ?? null;
   useEffect(() => {
     if (seen !== null) tell.current(seen);
   }, [seen]);
@@ -99,7 +107,7 @@ export default function Discussion({ kind, targetId, me, postAuthorId, onCount, 
     setError("");
     try {
       // (a comment shows its writer's profile name, so there has to be one; if it can't be asked for, it still goes)
-      if (!named && !myName && !(myName === null ? null : await getMyName().catch(() => "?"))) return setNaming(true);
+      if (!named && !myName && !(await getMyName().catch(() => "?"))) return setNaming(true);
       const c = await addComment(kind, targetId, body, replyTo?.id ?? null);
       setComments([...comments, c]);
       setBody("");
@@ -113,11 +121,13 @@ export default function Discussion({ kind, targetId, me, postAuthorId, onCount, 
     }
   }
 
+  // Everything said under a comment, however deep: deleting it takes them along (the database does the same).
+  const answers = (c: Comment): Comment[] => (comments ?? []).filter((x) => x.replyTo === c.id).flatMap((x) => [x, ...answers(x)]);
   async function remove(c: Comment) {
     if (!comments) return;
     try {
       await deleteComment(c.id);
-      setComments(comments.filter((x) => x.id !== c.id && x.replyTo !== c.id)); // its replies go too
+      setComments(comments.filter((x) => x.id !== c.id && !answers(c).includes(x))); // its replies go too
       say("deleted");
     } catch (e) {
       setError(whatWentWrong(e, "Couldn't delete that"));
@@ -125,9 +135,10 @@ export default function Discussion({ kind, targetId, me, postAuthorId, onCount, 
     setConfirming(null);
   }
 
-  // One comment: photo, name, time, words, and its actions. `parent` = the thread it belongs to.
-  const row = (c: Comment, parent: Comment) => {
-    const under = (comments ?? []).filter((x) => x.replyTo === c.id).length;
+  // One comment: photo, name, time, words, and its actions.
+  const row = (c: Comment) => {
+    const under = answers(c).length;
+    const to = c.replyTo ? byId.get(c.replyTo) : undefined;
     return (
       <div key={c.id} className="flex gap-3">
         <Link href={`/u/${c.authorId}`} tabIndex={-1} aria-hidden="true" className="shrink-0">
@@ -138,6 +149,7 @@ export default function Discussion({ kind, targetId, me, postAuthorId, onCount, 
             <Link href={`/u/${c.authorId}`} className="text-paper underline-offset-4 hover:underline">
               {nameOf(c.authorId)}
             </Link>
+            {to?.replyTo && !hidden.person(to.authorId) && <span className="font-mono text-[12px] text-muted">to {nameOf(to.authorId)}</span>}
             <span className="font-mono text-[12px] text-muted">
                 {ago(c.createdAt, undefined, "ago")}
                 {c.editedAt && ", edited"}
@@ -160,7 +172,7 @@ export default function Discussion({ kind, targetId, me, postAuthorId, onCount, 
           <div className={`mt-2 flex gap-2 ${editing === c.id ? "hidden" : ""}`}>
             {me && (
               <IconButton small label="reply" onClick={() => {
-                setReplyTo(parent);
+                setReplyTo(c);
                 box.current?.focus();
               }}>
                 <Icon.comment />
@@ -195,8 +207,8 @@ export default function Discussion({ kind, targetId, me, postAuthorId, onCount, 
     );
   };
 
-  const shown = (comments ?? []).filter((c) => !hidden.person(c.authorId));
-  const threads = shown.filter((c) => c.replyTo === null);
+  const shown = (comments ?? []).filter(visible);
+  const threads = shown.filter((c) => root(c) === c);
   return (
     <div className="mt-5 flex flex-col gap-5 border-l border-rule pl-5">
       {comments === null && !missing && <Waiting>% loading the discussion…</Waiting>}
@@ -209,11 +221,11 @@ export default function Discussion({ kind, targetId, me, postAuthorId, onCount, 
         </p>
       )}
       {threads.map((t) => {
-        const replies = shown.filter((c) => c.replyTo === t.id);
+        const replies = shown.filter((c) => c !== t && root(c) === t);
         return (
           <div key={t.id} className="flex flex-col gap-4">
-            {row(t, t)}
-            {replies.length > 0 && <div className="ml-10 flex flex-col gap-4 border-l border-rule pl-4">{replies.map((r) => row(r, t))}</div>}
+            {row(t)}
+            {replies.length > 0 && <div className="ml-10 flex flex-col gap-4 border-l border-rule pl-4">{replies.map(row)}</div>}
           </div>
         );
       })}
@@ -245,7 +257,7 @@ export default function Discussion({ kind, targetId, me, postAuthorId, onCount, 
               value={body}
               maxLength={MAX_COMMENT}
               placeholder={comments?.length ? "say something, in public ($math$ works)" : "start the discussion, in public ($math$ works)"}
-              onChange={(e) => setBody(e.target.value)}
+              onChange={(e) => (setBody(e.target.value), setError(""))}
               onKeyDown={(e) => {
                 if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) {
                   e.preventDefault();

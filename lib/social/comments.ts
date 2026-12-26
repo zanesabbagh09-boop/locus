@@ -1,4 +1,4 @@
-// Discussion under papers and ideas. One level of replies (reply_to), like Substack.
+// Discussion under papers and ideas. A reply (reply_to) can answer a comment or another reply; they are shown one level deep, like Substack.
 import { createClient } from "@/lib/supabase/client";
 import { knownMissing, noFunction, rememberMissing } from "@/lib/supabase/missing";
 import { withoutInvisible } from "@/lib/tex/plainText";

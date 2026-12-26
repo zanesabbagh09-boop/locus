@@ -82,3 +82,38 @@ Where it goes cold: at any idea (4), at any link to a folded one (5), and in "ne
 - What a paper's author is told when someone builds on their paper: neither of my people had published one.
 - The day theme: my day screenshots came out at night, because my script brought the saved theme along.
 - Following, Google sign-in and email (the last two aren't in the test world).
+
+## Last run
+
+Dec 26, three new people (Ida, Ben, Cyd Spark). 1440 at night and by day, a look at 390. Pictures in the scratch folder, `last/idea-person/`.
+
+Old findings:
+1. Signed with your email: fixed, it asks for a name first. Ideas already posted keep the old name after a rename (now on purpose: `signed_names.sql`).
+2. Can't see that building worked: fixed ("shared", "see it").
+3. New idea on an older paper: fixed, it's today's first row.
+4. Can't build on an idea: fixed.
+5. Links to folded ideas: fixed from the profile and from an idea's "builds on". The \tree and notification links to a folded one weren't pressed.
+6. Comment notification: fixed, it opens the thread.
+7. Field pages list ideas: fixed.
+8. "share an idea in it" forgets the field: fixed.
+9. Where to post an idea is hidden: **still there**. On Discover it's only in \write's menu, and in the command line (\idea).
+10. Sent to \settings to comment: fixed for ideas (the name is asked in place). Not retried on a comment.
+11. Can't edit an idea: fixed.
+12. No maths preview in the build-on box: **still there** (`6-box-math.png`).
+13. Small things: fixed, all three.
+
+New:
+1. **"b" builds on the wrong post** (broken; high). Build on A, post, point at B, press b: the box opens under A. Two times out of two; the first time it posted to the wrong idea. After posting, focus goes back to A's button, and `rowNow` (`components/Shortcuts.tsx`) takes the focused row before the pointed one. "l" uses the same rule.
+2. **You aren't told when a paper answers your question** (missing; high). Ben's paper answered Ida's; her notifications had the comment and the ideas, not the paper. `lib/social/notifications.ts:149` looks for papers citing your papers' slugs, never `post-<id>`.
+3. **\spark throws away what you're writing** (broken; medium). Type in a build-on box, press \spark, come back: empty. One box is open at a time and its words go with it (`BuildOnBox` keeps them in its own state).
+4. **The command line is stuck to the top edge of the screen**, over the bar (ugly; medium). `pt-[14vh]-[2px]` isn't a class, so there's no space above it (`components/CommandLine.tsx:195`). `4-cmd.png`
+5. **An answering paper's own page doesn't say what it answers** (missing; medium). "nothing links here yet", no \tree link; with an idea on it, "0 papers it cites". Discover and \tree both show the question. `3-links.png` (An uncommitted change to `LinksHere.tsx` seems to be for this; the site I used didn't have it.)
+6. **Questions in the strip lose what they're about** (confusing; medium). "what happens when the graph is directed?" builds on a paper, and the strip doesn't name it. `1-feed.png`
+7. **Any idea takes a question off the strip** (confusing; low). One that only asks something back would count as "answered" too (from the code, `app/page.tsx:711` and `:722`; not tried).
+8. **An idea folded under a paper has no spark line** (missing; low). Ben built on one: only the count by the icon changed (`Reply`, `components/Feed.tsx`). \tree shows it.
+9. **Esc doesn't close the build-on box** (confusing; low), though \keys says esc closes.
+10. **"% just sparked" ignores the field filter** (confusing; low). Under psychology it told me about computer science; the strip below it does follow the filter.
+11. **With a plain mouse wheel the strip doesn't move** (confusing; low). The page scrolls instead, the scrollbar is hidden, and there's no button. Tab wasn't tried.
+12. **Small looks** (ugly; low). \tree says "a ring an idea", but its list draws ideas as full dots (`6-tree.png`). At 390 a long spark line wraps centred (`8-phone-spark-black.png`). The underline in a chain breaks at maths (`5-two-white.png`).
+
+Worked: publishing the answer took the question off the strip and gave both rows their spark line; unpublishing brought it back. \spark by button, "s" and \spark, also from /about. The strip follows the field. Two people's ideas on one question. \tree four deep.

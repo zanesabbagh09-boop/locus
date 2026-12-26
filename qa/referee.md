@@ -83,3 +83,38 @@ Not findings: the ten seeded authors start with nothing unread because their "la
 Not tried: votes on comments (the site has none), "cites your paper" notifications, the daily email (not in the test world), building on a paper while blocked, muting, day mode. The field page's counts: my script didn't find the row.
 
 Left in the test world: an empty draft, comments, notes, and four reports by the.referee, two of them REJECTs on Hana's papers.
+
+## Last run
+
+dec 26. Lena Referee (new) against Hana Moreau, night at 1440; Mo Margin (new, no name) on a phone in day mode. Pictures: `/private/tmp/claude-501/s/767016195587/scratchpad/last/referee/`.
+
+1. Email as a name: fixed. With no name, a comment, a report and a margin note each ask for one first. Building on: not tried unnamed.
+2. Blocks: half fixed. A blocked person is refused everywhere (vote, comment, note, report, idea, follow) and told so. Still there: Hana, blocking or muting, still sees their report, margin note and idea on the paper, though `\blocked` says "you don't see them". `RefereeReports.tsx` and `MarginNotes.tsx` never use `useHidden`.
+3. Notifications landing: fixed for comments, replies, reports and answers, and cold. A margin note's isn't: see A.
+4. Reply, then typing: fixed.
+5. Comment on an idea, built on: fixed, both land on the idea.
+6. Told about margin notes: fixed.
+7. Told the author answered a report: fixed.
+8. Deleting answers unsaid: fixed ("its reply goes too").
+9. Links: fixed in comments and reports.
+10. Editing: fixed for comments and for reports nobody has answered yet.
+11. Blocked votes and follows silent: fixed. "You can't comment on this post." still stays on the page afterwards.
+12. Says it's public: fixed.
+13. Reporting a report or a note: fixed.
+14. Count: half fixed. The hidden person's comments aren't counted, but other people's replies under them are, and those can't be seen: 5 counted, 4 shown. `Discussion.tsx`, `seen`.
+15. Enter sends a report: still there, on comments, notes and referee reports; only the paper plane does. `ReportLink.tsx` has no form or key handler. (Whether it forgets after a reload: not rechecked.)
+16. Gap before the comma: fixed.
+17. Hover label: moved, not solved. It's off your own words and now covers the name of the comment below. `2-del.png`, `3-del-thread.png`
+
+New:
+
+A. **A margin note's notification opens the top of the paper** (confusing; medium). Press "wrote in the margin of": scroll 0, no note open, nothing says which page. `NotificationsPage.tsx`, case "margin", links to the paper alone. `3-open-3.png`
+B. **"withdraw your report" deletes it on one press** (broken; medium). No question, no undo, no word after, and the author's answer goes with it. Done on two papers, and once on the phone. `RefereeReports.tsx`, `withdrawReport` straight from the click. A note's "erase" is written the same way (read, not pressed).
+C. **Replying to a reply answers somebody else, and the person isn't told** (broken; medium). In Kofi's thread, Mo pressed reply on Lena's reply: the box says "replying to Kofi Castillo", and after posting Lena has no notification. `Discussion.tsx` sets `replyTo` to the thread's first comment; `notifications.ts` looks only at `reply_to`.
+D. **On a phone "press a page's right edge to write" does nothing** (confusing; medium). The page opens zoomed on its text and the margin is off the screen (x 406 of 390), notes and all. Tapping the edge you can see opens nothing; you have to drag the page sideways first. `7-edge.png`
+E. **Asked for your name again after giving it** (confusing; low). Unnamed, file a report and save a name; then comment without reloading: "the name people will see" again, filled in. `Discussion.tsx`, `post`, trusts the "no name" it fetched on opening. `6-replied.png`
+F. **Filing a report says nothing** (confusing; low). Comments say "posted", notes "written in the margin"; a report just appears.
+G. **The error in a margin note is hard to read at night** (ugly; low). The night theme's light red (#ff6b66) on the white card. `4-b-note.png`
+
+Not tried: the daily email (not in the test world), muted words, reporting a paper or an idea, unnamed building on, a long thread.
+Left behind: Lena's and Mo's comments, one margin note and one idea on Bounds for elliptic curves; three flags (a report, a comment, a note). Their reports are withdrawn, Lena is unmuted and unblocked.

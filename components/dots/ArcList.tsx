@@ -5,7 +5,7 @@ import type { ReactNode } from "react";
 // Rows are one fixed height (a title is one line, cut short if it must be), so the arcs can be drawn without
 // measuring anything. Hairlines between rows; no boxes. Drawn for two widths (a phone's gutter is narrower).
 // The title has a line to itself; its date and what it is to the others ("it cites", "an idea") sit right under it.
-export type ArcEntry = { id: string; date: string; title: ReactNode; href?: string; note?: string; color?: string };
+export type ArcEntry = { id: string; date: string; title: ReactNode; href?: string; note?: string; color?: string; ring?: boolean }; // ring: an idea
 
 type Shape = { row: number; gutter: number };
 const WIDE: Shape = { row: 64, gutter: 72 };
@@ -26,7 +26,7 @@ export default function ArcList({ entries, arcs, label, className = "" }: { entr
           return <path key={n} d={`M${x0} ${y(a)}C${x0 - reach} ${y(a)} ${x0 - reach} ${y(b)} ${x0} ${y(b)}`} fill="none" stroke="var(--color-rule-strong)" strokeWidth="1" />;
         })}
         {entries.map((e, i) => (
-          <circle key={e.id} cx={x0} cy={y(i)} r={joined.has(e.id) ? 3.4 : 2} fill={e.color ?? (joined.has(e.id) ? "var(--color-paper)" : "var(--color-muted)")} />
+          <circle key={e.id} cx={x0} cy={y(i)} r={joined.has(e.id) ? 3.4 : 2} fill={e.ring ? "var(--color-ink)" : (e.color ?? (joined.has(e.id) ? "var(--color-paper)" : "var(--color-muted)"))} stroke={e.ring ? (e.color ?? "var(--color-paper)") : undefined} strokeWidth="1.3" />
         ))}
       </svg>
     );

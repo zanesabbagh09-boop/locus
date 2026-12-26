@@ -94,3 +94,39 @@ Pictures and scripts: `../theorem-shots/finetune/personas/keyboard/`
 - Rings in the day theme on every page; phone width past the first 14 stops.
 
 Left in the test world: a paper ("Keys Only"), an idea, a comment and a margin note on Bounds for elliptic curves, one report on a paper and perhaps one on a comment (my script pressed the wrong button), and several untitled documents.
+
+## Last run
+Dec 26, keys only, as last.keys@example.test. Night at 1440; day through axe and one picture; 390 for search only. Still no real screen reader. Scripts and pictures: `/private/tmp/claude-501/s/767016195587/scratchpad/last/keyboard/`. Line numbers are the working tree's; the site was an older build.
+
+Old findings:
+- 1. Trapped in the editor: fixed. Escape then Tab leaves, and the box's name says so.
+- 2. "comment" leaves you behind: fixed, on a paper and on Discover.
+- 3. Letters taken as shortcuts: fixed. You land in the box, and "?" can turn them off ("?" and "\" stay).
+- 4. Publishing is silent: fixed, for a paper and an idea. Focus goes to the news.
+- 5. Focus lost on closing: fixed in ⋯, report, cite, Font, \download, command line, \replay, \present, \later, comments, margin notes. **Still there**: Escape in the bar's search at 1440 (at 390 it goes back to the button). The bar's menus weren't retried.
+- 6. Nothing confirmed: fixed. Reply goes to a box named "Reply to …"; the rest is said.
+- 7, 8, 9, 10. Dialogs that leak, menus, the map, the command line: fixed.
+- 11. "undo" out of reach: fixed, "u" does it and the message says so.
+- 12, 13, 14. Nameless avatars, editor labels, editor tabs and the divider: fixed.
+- 15. A paper is one run of words: **still there**. "p. 1" is now a link, but it comes after its page. No headings, loose maths.
+- 16. Faint margin notes: fixed, going by the colors.
+- 17. Opened margin note: **partly**. Tied to its button now, but nothing is said on opening, and the hint still only says "press a page's right edge".
+- 18. Small wrong words: **partly**. The words are fixed; Discover's rows still have no name.
+- 19. "?": fixed. j and k still do nothing on a paper.
+
+New:
+1. **A question in the strip scrolls away and leaves you behind** (broken; high). Discover, Tab to a question, Enter: the page goes down to it, focus stays on the strip (642px, then 2,514px above the screen). Nothing is said, the next Tab goes back up, and "l" does nothing. Three questions out of three. `onOpen={pickPost}` in `app/page.tsx:752`; pickPost (238) scrolls. The "just sparked" line and the chain's links do it right: they focus the post. `strip-open.png`
+2. **\publish doesn't say what's missing** (broken; medium). With something missing, \publish opens the bar silently and focus stays. "next: put your name on it…" is plain text and "publish now" is disabled, so Tab skips both. `components/PublishBar.tsx:247`. `pub.png` is the later, working try.
+3. **"s" and "b" don't say what you're answering** (confusing; medium). Focus lands in the box, but its only name is the placeholder "what does this make you think of?". The question, picked at random, is a loose line above it. `components/BuildOnBox.tsx`, the textarea has no label or description.
+4. **Ten buttons called "answer with a paper"** (confusing; medium). None says which question. `components/Sparked.tsx`
+5. **Three tools over a paper are named by their signs** (confusing; medium). "← →", "full ⤢" and "✎ 2": the words are only in the title. `components/PaperPages.tsx:507`, 512, 520.
+6. **/about's demos are silent** (confusing; low). Choosing a step, or "next step", says nothing; the lines that appear aren't announced. \buildon adds your idea without a word and puts a sample sentence in the box you just used. \publish does speak. `components/about/Player.tsx`, `BuildDemo.tsx`
+7. **The strip is 20 stops before the first post** (confusing; low). "skip to the feed" lands above it, 36 Tabs from the first post. "j" gets there in one, if you know it.
+8. **A question's focus ring is cut off on the left** (ugly; low). The first one in the strip; the list clips it. `strip-ring.png`
+9. **An opened chain comes after the row's buttons** (confusing; low). From the spark line it's 5 or 6 Tabs to what it opened. `chain.png`
+
+Fine: search in the bar (count said, arrows, Enter, "nothing matches"), "s" from any page, [1] and its preview, Escape on it, /search's filters, the citation box, field months, legal contents, follow, "l" and "u". axe found nothing serious on the new pages, day or night, but links in /search's author lines told only by color, and links inside the search results' options.
+
+Not covered: a real screen reader; the welcome past its first step; signed out; notifications with anything in them; two-factor; posting from the build-on box; images and references in the editor; unpublishing; \tree beyond axe; most focus rings by day.
+
+Left in the test world: the paper "An Answer By Keys", a question, a comment or two and a margin note on Bounds for elliptic curves, one report on it, a follow, some saved papers.

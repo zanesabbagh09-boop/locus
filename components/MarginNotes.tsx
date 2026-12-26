@@ -28,11 +28,12 @@ export type MarginActions = {
   onErase: (id: string) => Promise<void>;
 };
 
-export default function PageMargin({ page, notes, actions }: { page: number; notes: MarginNote[]; actions: MarginActions }) {
+export default function PageMargin({ page, notes, actions, inset = 0 }: { page: number; notes: MarginNote[]; actions: MarginActions; inset?: number }) {
   const strip = useRef<HTMLDivElement>(null);
   const [ghost, setGhost] = useState<number | null>(null); // where the pointer is, as a fraction of the page's height
   const [draft, setDraft] = useState<{ y: number; text: string } | null>(null);
   const [open, setOpen] = useState<string | null>(null); // the note being read
+  const [erasing, setErasing] = useState(false); // pressed erase: asked once more
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [naming, setNaming] = useState(false); // pressed "write it" without a public name: asked for one
@@ -63,6 +64,19 @@ export default function PageMargin({ page, notes, actions }: { page: number; not
       document.removeEventListener("keydown", esc);
     };
   }, [draft, open, busy]);
+
+  // Sent here for one of them (/p/<slug>#note-<id>, from a notification): it opens, in view.
+  const sent = useRef(false);
+  useEffect(() => {
+    const id = /^#note-([0-9a-f-]{36})$/.exec(window.location.hash)?.[1];
+    if (sent.current || !id || !notes.some((n) => n.id === id)) return;
+    sent.current = true;
+    const frame = requestAnimationFrame(() => {
+      setOpen(id);
+      strip.current?.querySelector(`[data-note="${id}"]`)?.scrollIntoView({ block: "center" });
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [notes]);
 
   const write = async () => {
     if (!draft || busy) return;
@@ -101,7 +115,8 @@ export default function PageMargin({ page, notes, actions }: { page: number; not
     <div
       ref={strip}
       data-margin={page}
-      className="absolute inset-y-0 right-0 z-[5] w-7 cursor-copy transition-colors hover:bg-[rgba(181,137,0,0.07)]"
+      style={{ right: inset }} // (px: a phone shows the page without its white margins)
+      className="absolute inset-y-0 z-[5] w-7 cursor-copy transition-colors hover:bg-[rgba(181,137,0,0.07)]"
       onPointerMove={(e) => e.pointerType === "mouse" && setGhost(spot(e))}
       onPointerLeave={() => setGhost(null)}
       onClick={(e) => e.target === e.currentTarget && begin(spot(e))}
@@ -116,10 +131,12 @@ export default function PageMargin({ page, notes, actions }: { page: number; not
       {notes.map((note) => (
         <button
           key={note.id}
+          data-note={note.id}
           type="button"
           aria-describedby={open === note.id ? `note-${note.id}` : undefined}
           onClick={() => {
             setDraft(null);
+            setErasing(false);
             setOpen(open === note.id ? null : note.id);
           }}
           aria-expanded={open === note.id}
@@ -156,12 +173,12 @@ export default function PageMargin({ page, notes, actions }: { page: number; not
               </span>
             )}
             {actions.canErase(reading) && (
-              <button type="button" onClick={() => erase(reading.id)} disabled={busy} className="ml-auto text-[#5b6b70] underline-offset-2 transition-colors hover:text-error hover:underline">
-                erase
+              <button type="button" onClick={() => (erasing ? erase(reading.id) : setErasing(true))} disabled={busy} className="ml-auto text-[#5b6b70] underline-offset-2 transition-colors hover:text-error hover:underline">
+                {erasing ? "erase for good" : "erase"}
               </button>
             )}
           </p>
-          {error && <p className="mt-1 font-mono text-[12px] text-error">{error}</p>}
+          {error && <p className="mt-1 font-mono text-[12px] text-[#9b1c1c]">{error}</p>}
         </div>
       )}
 
@@ -207,7 +224,7 @@ export default function PageMargin({ page, notes, actions }: { page: number; not
               </button>
             </div>
             {draft.text.length >= MARGIN_MAX && <p className="mt-1.5 font-mono text-[12px] text-[#5b6b70]">% this margin is too narrow to contain more.</p>}
-            {error && <p className="mt-1.5 font-mono text-[12px] text-error">{error}</p>}
+            {error && <p className="mt-1.5 font-mono text-[12px] text-[#9b1c1c]">{error}</p>}
           </form>
         ) : (
           <div className={`${CARD} cursor-auto`} style={{ top: within(draft.y) }} onClick={(e) => e.stopPropagation()}>

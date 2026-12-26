@@ -1,5 +1,5 @@
 import { createAdminClient } from "@/lib/supabase/admin";
-import { loadNotifications, type Note } from "@/lib/social/notifications";
+import { citedHow, loadNotifications, type Note } from "@/lib/social/notifications";
 import { NOTE_KINDS, type NoteKind } from "@/lib/settings";
 import { SITE_URL } from "@/lib/site";
 import { isTheTimer } from "@/lib/http/guard";
@@ -31,11 +31,11 @@ function lineOf(n: Note): { text: string; href: string } {
     case "referee":
       return { text: `${n.who.name} refereed "${n.paper.title}"`, href: at(`${n.paper.href}#referee`) };
     case "margin":
-      return { text: `${n.who.name} wrote in the margin of "${n.paper.title}": ${n.text}`, href: at(n.paper.href) };
+      return { text: `${n.who.name} wrote in the margin of "${n.paper.title}": ${n.text}`, href: at(`${n.paper.href}#note-${n.key.slice(2)}`) };
     case "answer":
       return { text: `${n.who.name} answered your report on "${n.paper.title}": ${n.text}`, href: at(`${n.paper.href}#referee`) };
     case "cite":
-      return { text: `${n.who.name} cited "${n.paper.title}" in "${n.by.title}"`, href: at(n.by.href) };
+      return { text: `${n.who.name} ${citedHow(n.paper)} "${n.paper.title}" in "${n.by.title}"`, href: at(n.by.href) };
   }
 }
 

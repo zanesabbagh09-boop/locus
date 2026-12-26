@@ -59,7 +59,8 @@ export function makeFormula(ed: Editor) {
 // screen, where that would bring one up over the page.
 export function pickText(ed: Editor, text: string) {
   const at = ed?.getModel()?.getValue().indexOf(text) ?? -1;
-  if (!ed || at < 0) return;
+  if (!ed || at < 0) return false;
   ed.setSelection(between(ed, at, at + text.length));
   if (!window.matchMedia("(pointer: coarse)").matches) ed.focus();
+  return true;
 }

@@ -14,6 +14,7 @@ import {
   type Publication,
 } from "@/lib/publications";
 import { DEFAULT_METADATA, type TheoremDocument } from "@/lib/documents";
+import { abstractIsStarters } from "@/lib/templates";
 import { fieldColor } from "@/lib/fields";
 import { referencedImages } from "@/lib/images/figure";
 import { loadImage } from "@/lib/images/store";
@@ -84,6 +85,8 @@ export default function PublishBar({ getDocument, getPdf, getSync, broken = fals
   useEffect(() => {
     latest.current = { getDocument, getSync };
   });
+  const bar = useRef<HTMLDivElement>(null); // it takes the focus as it opens: what is next to do is said, and Tab goes on into it
+  useEffect(() => bar.current?.focus({ preventScroll: true }), []);
   const answer = useRef<HTMLParagraphElement>(null);
 
   async function publish() {
@@ -136,7 +139,9 @@ export default function PublishBar({ getDocument, getPdf, getSync, broken = fals
           ? "choose a field (\\field, in the project panel)"
           : title.length > TITLE_MAX
             ? `a shorter title (it's ${title.length} characters, and ${TITLE_MAX} fit)`
-            : broken
+            : abstractIsStarters(doc.metadata)
+              ? "an abstract of your own, or none: this one is the starter's (\\abstract, in the project panel)"
+              : broken
               ? "fix the error in the paper"
               : null;
   // The paper's photos, to feature one of them.
@@ -170,7 +175,7 @@ export default function PublishBar({ getDocument, getPdf, getSync, broken = fals
   );
 
   return (
-    <div className="flex shrink-0 flex-wrap items-center gap-x-5 gap-y-2 border-b border-rule bg-panel px-6 py-2.5 font-mono text-[12.5px]">
+    <div ref={bar} role="region" aria-label="Publish" tabIndex={-1} className="flex shrink-0 flex-wrap items-center gap-x-5 gap-y-2 border-b border-rule bg-panel outline-none px-6 py-2.5 font-mono text-[12.5px]">
       <span className="text-muted">
         {"\\publish"} <Meaning of="publish" className="ml-1" />
       </span>
@@ -241,8 +246,8 @@ export default function PublishBar({ getDocument, getPdf, getSync, broken = fals
             )}
           </span>
           <span className="ml-auto flex items-center gap-4">
-            {missing && <span className="text-muted">next: {missing}</span>}
-            <button type="button" onClick={publish} disabled={busy || missing !== null} className={PRIMARY}>
+            {missing && <span id="publish-next" role="status" className="text-muted">next: {missing}</span>}
+            <button type="button" onClick={() => missing === null && publish()} disabled={busy} aria-disabled={missing !== null} aria-describedby={missing ? "publish-next" : undefined} className={`${PRIMARY} aria-disabled:cursor-default aria-disabled:opacity-40`}>
               {busy ? <><Rose label={null} /> publishing</> : "publish now"}
             </button>
             <button type="button" onClick={onClose} className={SMALL}>

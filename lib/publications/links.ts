@@ -1,6 +1,6 @@
 import { FIELDS } from "@/lib/fields";
 import { ideaOfRef } from "@/lib/ideas/sparks";
-import { countIdeasBuildingOn, listIdeasBuildingOn, type Idea } from "@/lib/ideas";
+import { countIdeasBuildingOn, getIdeasByIds, listIdeasBuildingOn, type Idea } from "@/lib/ideas";
 import { citesOf, countCitedBy, listCitedBy, listPublicationsBy, listPublicationsBySlugs, listPublicationsInField, type PublicationSummary } from "@/lib/publications";
 
 // What links to a paper and what it links to (its page's "what links here"), read the way a page of any size can
@@ -12,13 +12,14 @@ const CITED = 60;
 export type PaperLinks = {
   cites: PublicationSummary[]; // papers here that it cites, oldest first
   citesCount: number;
+  onIdeas: Idea[]; // the questions and ideas here that it answers or builds on
   cited: PublicationSummary[]; // all of those (the first sixty), for the previews over the numbers in its text
   citedBy: PublicationSummary[]; // papers here that cite it, newest first
   citedByCount: number;
   ideas: Idea[]; // ideas that build on it, newest first
   ideasCount: number;
 };
-export const NO_LINKS: PaperLinks = { cites: [], citesCount: 0, cited: [], citedBy: [], citedByCount: 0, ideas: [], ideasCount: 0 };
+export const NO_LINKS: PaperLinks = { cites: [], citesCount: 0, onIdeas: [], cited: [], citedBy: [], citedByCount: 0, ideas: [], ideasCount: 0 };
 
 export async function paperLinks(p: { id: string; slug: string }): Promise<PaperLinks> {
   const quiet = <T,>(ask: Promise<T>, otherwise: T) => ask.catch(() => otherwise); // (one read failing leaves the others standing)
@@ -26,9 +27,10 @@ export async function paperLinks(p: { id: string; slug: string }): Promise<Paper
     quiet(
       citesOf([p.slug]).then((all) => {
         const slugs = (all[p.slug] ?? []).filter((s) => s !== p.slug && !ideaOfRef(s));
-        return listPublicationsBySlugs(slugs.slice(0, CITED)).then((found) => ({ found, asked: slugs.length }));
+        const posts = (all[p.slug] ?? []).flatMap((s) => ideaOfRef(s) ?? []);
+        return Promise.all([listPublicationsBySlugs(slugs.slice(0, CITED)), getIdeasByIds(posts.slice(0, LINKS_SHOWN)).catch(() => [])]).then(([found, posted]) => ({ found, posted, asked: slugs.length }));
       }),
-      { found: [] as PublicationSummary[], asked: 0 },
+      { found: [] as PublicationSummary[], posted: [] as Idea[], asked: 0 },
     ),
     quiet(listCitedBy(p.slug, LINKS_SHOWN), []),
     quiet(countCitedBy(p.slug), null),
@@ -40,6 +42,7 @@ export async function paperLinks(p: { id: string; slug: string }): Promise<Paper
   return {
     cites: [...cited.found].sort((a, b) => a.publishedAt - b.publishedAt).slice(-LINKS_SHOWN),
     citesCount,
+    onIdeas: cited.posted,
     cited: cited.found,
     citedBy,
     citedByCount: Math.max(citedByCount ?? 0, citedBy.length),

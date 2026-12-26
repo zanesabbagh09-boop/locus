@@ -43,8 +43,8 @@ export function notesOn(source: string, log = ""): TexNote[] {
     } else if (line.trim()) dashes = 0;
   });
   // what LaTeX itself could only print as ??
-  for (const [, kind, key] of log.replace(/\n/g, "").matchAll(/LaTeX Warning: (Reference|Citation) `([^']+)'/g)) {
-    const at = lines.findIndex((l) => l.includes(`{${key}}`) && /\\[a-zA-Z]*(ref|cite)/i.test(l));
+  for (const [, kind, key] of log.replace(/\n/g, "").matchAll(/(?:LaTeX|Package natbib) Warning: (Reference|Citation) `([^']+)'/g)) {
+    const at = lines.findIndex((l) => [...l.matchAll(/\\[a-zA-Z]*(?:ref|cite)[a-zA-Z]*\*?(?:\[[^\]]*\])*\{([^}]*)\}/gi)].some((m) => m[1].split(",").some((k) => k.trim() === key)));
     if (at < 0 || notes.some((n) => n.line === at + 1 && n.text.includes(`“${key}”`))) continue;
     const from = lines[at].indexOf(key) + 1;
     notes.push({ line: at + 1, from, to: from + key.length, text: kind === "Reference" ? `nothing is labelled “${key}”, so this prints as ??` : `there's no “${key}” in \\references, so this prints as [?]` });

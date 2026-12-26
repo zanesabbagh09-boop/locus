@@ -10,6 +10,8 @@ import { NeedsName } from "@/lib/profile/name";
 import { changeReport, fileReport, listReports, replyToReport, withdrawReport, REPORT_LIMITS, VERDICTS, type RefereeReport, type Verdict } from "@/lib/social/referee";
 import { hueVar } from "@/lib/locus/dayColor";
 import Rose from "@/components/Rose";
+import { say } from "@/lib/say";
+import { useHidden } from "@/lib/settings/useMuted";
 import ReportLink from "@/components/ReportLink";
 import InfoTip from "@/components/InfoTip";
 import { fullDate } from "@/lib/date";
@@ -31,6 +33,7 @@ function Stamp({ verdict }: { verdict: Verdict }) {
 
 function Report({ report, n, me, paperAuthorId, onEdit, onChange, onGone }: { report: RefereeReport; n: number; me: string | null; paperAuthorId: string; onEdit: () => void; onChange: (r: RefereeReport) => void; onGone: (id: string) => void }) {
   const [replying, setReplying] = useState<string | null>(null);
+  const [leaving, setLeaving] = useState(false); // pressed withdraw: asked once more
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const run = async (work: () => Promise<void>) => {
@@ -108,11 +111,21 @@ function Report({ report, n, me, paperAuthorId, onEdit, onChange, onGone }: { re
               change your report
             </button>
           )}
-          {me === report.refereeId && (
-            <button type="button" disabled={busy} className={SMALL} onClick={() => run(async () => (await withdrawReport(report.id), onGone(report.id)))}>
-              withdraw your report
-            </button>
-          )}
+          {me === report.refereeId &&
+            (leaving ? (
+              <>
+                <button type="button" autoFocus onClick={() => setLeaving(false)} className={BUTTON}>
+                  keep it
+                </button>
+                <button type="button" disabled={busy} className={`${SMALL} text-error!`} onClick={() => run(async () => (await withdrawReport(report.id), onGone(report.id), say("report withdrawn")))}>
+                  withdraw it for good{report.reply && ", and the author's reply"}
+                </button>
+              </>
+            ) : (
+              <button type="button" disabled={busy} className={SMALL} onClick={() => setLeaving(true)}>
+                withdraw your report
+              </button>
+            ))}
         </p>
       )}
       {error && <p className={`mt-2 ${ERROR}`}>{error}</p>}
@@ -121,6 +134,7 @@ function Report({ report, n, me, paperAuthorId, onEdit, onChange, onGone }: { re
 }
 
 export default function RefereeReports({ paperId, paperAuthorId, me, onCount }: { paperId: string; paperAuthorId: string; me: string | null; onCount?: (n: number) => void }) {
+  const hidden = useHidden(); // people you muted or blocked: their reports aren't shown to you
   const [reports, setReports] = useState<RefereeReport[] | null>(null); // null: not set up, or still loading
   const [writing, setWriting] = useState(false);
   const [changing, setChanging] = useState<RefereeReport | null>(null); // the form holds the report they already filed
@@ -146,6 +160,7 @@ export default function RefereeReports({ paperId, paperAuthorId, me, onCount }: 
   }, [paperId, onCount]);
 
   if (reports === null) return null;
+  const shown = reports.filter((r) => !hidden.person(r.refereeId)).length;
   const mine = reports.some((r) => r.refereeId === me);
   const isAuthor = !!me && me === paperAuthorId;
   // Nothing to read and nothing they can do: the author sees no section until someone referees it.
@@ -157,6 +172,7 @@ export default function RefereeReports({ paperId, paperAuthorId, me, onCount }: 
       const report = await (changing ? changeReport(changing.id, verdict, summary, concerns) : fileReport(paperId, verdict, summary, concerns));
       setReports(changing ? reports.map((r) => (r.id === report.id ? report : r)) : [...reports, report]);
       onCount?.(reports.length + (changing ? 0 : 1));
+      say(changing ? "report changed" : "report filed");
       setWriting(false);
       setChanging(null);
       setSummary("");
@@ -178,7 +194,7 @@ export default function RefereeReports({ paperId, paperAuthorId, me, onCount }: 
             {"\\referee"}
           </h2>
           <p className="locus-meta mt-4 text-muted">
-            {reports.length === 0 ? "no reports yet" : reports.length === 1 ? "1 report" : `${reports.length} reports`}{" "}
+            {shown === 0 ? "no reports yet" : shown === 1 ? "1 report" : `${shown} reports`}{" "}
             <InfoTip label="what's a report?">a signed review: a summary, the concerns, a verdict</InfoTip>
           </p>
         </div>
@@ -193,7 +209,7 @@ export default function RefereeReports({ paperId, paperAuthorId, me, onCount }: 
         )}
       </div>
       {reports.length > 0 && <div className="mt-4 flex flex-col gap-5">
-        {reports.map((r, i) => r.id === changing?.id ? null : (
+        {reports.map((r, i) => r.id === changing?.id || hidden.person(r.refereeId) ? null : (
           <Report key={r.id} report={r} n={i + 1} me={me} paperAuthorId={paperAuthorId} onEdit={() => (setChanging(r), setWriting(true), setVerdict(r.verdict), setSummary(r.summary), setConcerns(r.concerns))} onChange={(next) => setReports(reports.map((x) => (x.id === next.id ? next : x)))} onGone={(id) => (setReports(reports.filter((x) => x.id !== id)), onCount?.(reports.length - 1))} />
         ))}
       </div>}

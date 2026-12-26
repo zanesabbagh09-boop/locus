@@ -130,6 +130,7 @@ export function samplePaperLinks(p: { id: string; field: string; publishedAt: nu
   return {
     cites: papers(citesCount, shown, p.publishedAt - 700 * DAY, p.publishedAt - 20 * DAY, 211).reverse(),
     citesCount,
+    onIdeas: [],
     cited: [],
     citedBy: papers(n, shown, p.publishedAt, now, 307).map((c, k) => ({ ...c, publishedAt: now - (since * (k + 0.2)) / (shown + 1) })),
     citedByCount: n,

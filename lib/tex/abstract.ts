@@ -210,14 +210,20 @@ export function excerptFrom(source: string): string {
     .replace(/\\\[[\s\S]*?\\\]/g, " ")
     .replace(/\\(?:sub)*section\*?\{[^}]*\}/g, " ") // headings
     .replace(/\\(?:title|author|date|maketitle|tableofcontents)\b(\{[^}]*\})?/g, " ");
+  // A sentence that leans on a number ("by [3]", "see Section 2") says nothing without it: it's left out, unless they all do.
+  const leans = /\\(?:eq|page|c|C|auto|name)?ref\*?\{|\b(?:after|by|in|of|see|and|or|from|to|with|following|extends?|on)[~\s]*\\[cC]ite[a-zA-Z]*\*?[[{]|^\s*\\[cC]ite/;
+  const sentences = text.split(/(?<=[.!?])\s+(?=[A-Z\\$])/);
+  const standing = sentences.filter((s) => !leans.test(s));
+  const words = standing.some((s) => /[a-z]{3}/i.test(s.replace(/\\[a-zA-Z]+/g, ""))) ? standing.join(" ") : text;
   // words: their commands go (styled words keep their words); math: untouched
-  const parts = splitTex(spellOut(text, source)).map((p) =>
+  const parts = splitTex(spellOut(words, source)).map((p) =>
     p.math
       ? p.raw
       : p.raw
           .replace(/\\(?:textbf|textit|emph|underline|text|textsc|texttt)\{([^}]*)\}/g, "$1")
           .replace(/\\[a-zA-Z]+\*?(\[[^\]]*\])?(\{[^}]*\})?/g, " ")
           .replace(/(^|[^\\])[{}]/g, "$1 ")
+          .replace(/(^|[^\\])~/g, "$1 ")
           .replace(/\s+/g, " ")
           .replace(/ +([,.;:!?)])/g, "$1"),
   );

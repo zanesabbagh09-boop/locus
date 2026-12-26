@@ -498,13 +498,13 @@ export default function LibraryPage() {
                 />
               </div>
               <form
-                className="mt-3 flex max-w-xl items-center gap-2"
+                className="mt-3 flex max-w-xl items-center gap-2 max-sm:flex-col max-sm:items-stretch"
                 onSubmit={(e) => {
                   e.preventDefault();
                   importArxiv();
                 }}
               >
-                <input value={arxiv} onChange={(e) => setArxiv(e.target.value)} aria-label="An arXiv link or number" placeholder="arxiv.org/abs/2301.01234" className={`${INPUT} min-w-0 flex-1 font-mono !text-[13px]`} />
+                <input value={arxiv} onChange={(e) => setArxiv(e.target.value)} aria-label="An arXiv link or number" placeholder="arxiv.org/abs/2301.01234" className={`${INPUT} min-w-0 flex-1 font-mono text-[16px]! sm:text-[13px]!`} />
                 <button type="submit" className={BUTTON} disabled={importing || !arxiv.trim()}>
                   {importing && arxiv.trim() ? <><Rose label={null} /> fetching</> : "import from arXiv"}
                 </button>

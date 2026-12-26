@@ -1,6 +1,6 @@
 "use client";
 
-import { Suspense, useEffect, useMemo, useState } from "react";
+import { Suspense, useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
@@ -41,6 +41,21 @@ const HEAD = "locus-eyebrow";
 const TITLE = "text-[19px] font-bold leading-snug tracking-[-0.02em] text-paper underline-offset-4 hover:underline";
 const ARROW = "locus-link locus-meta";
 
+// The month listed is in the address (?month=2026-11), so coming back from a paper finds the same list, and it can be shared.
+const MONTH = "locus:month";
+const monthAsked = () => new URLSearchParams(window.location.search).get("month");
+const onMonth = (changed: () => void) => {
+  window.addEventListener(MONTH, changed);
+  window.addEventListener("popstate", changed);
+  return () => (window.removeEventListener(MONTH, changed), window.removeEventListener("popstate", changed));
+};
+function setMonth(key: string) {
+  const at = new URL(window.location.href);
+  at.searchParams.set("month", key);
+  window.history.replaceState(window.history.state, "", at);
+  window.dispatchEvent(new Event(MONTH));
+}
+
 // data: this field's share of the site, read on the server (lib/locus/server.ts). undefined: on its way. null: couldn't be read.
 function Content({ data }: { data: LocusData | null | undefined }) {
   const { field: slug } = useParams<{ field: string }>();
@@ -55,7 +70,7 @@ function Content({ data }: { data: LocusData | null | undefined }) {
   }, [asked, field]);
   const sample = made !== null;
   const [hot, setHot] = useState<string | null>(null); // the paper pointed at, in a list or in the cloud
-  const [month, setMonth] = useState<string | null>(null); // the listing's month ("2026-12"), "week", or null: the newest there is
+  const month = useSyncExternalStore(onMonth, monthAsked, () => null); // the listing's month ("2026-12"), "week", or null: the newest there is
   const [shown, setShown] = useState(LISTED); // rows of the listing on screen
 
   const view = useMemo(() => {

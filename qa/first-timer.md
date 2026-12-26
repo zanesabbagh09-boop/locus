@@ -51,3 +51,36 @@ Pictures are in ../theorem-shots/finetune/personas/first-timer/.
 ## Fine
 
 Signing up took a minute, and the code step is clear. Errors name the line in plain words, and the advice for & worked. The missing-title hint is good. "published. it's on discover now." was true: the paper was first on Discover, and it was on the profile. The update, once it went through, said so plainly. No console errors or failed requests in the runs that finished.
+
+## Last run
+
+dec 26, as "Wren Newcomer": front page, /about, email code, the welcome, the "short note" starter written over with the same bread text, published, updated, \spark once, one question answered with a paper. 1440 wide. Pictures: /private/tmp/claude-501/s/767016195587/scratchpad/last/first-timer/.
+
+1. % deletes text: **fixed**. "l.9 a % hides the rest of its line. for a percent sign, write \%", and the lost words are underlined.
+2. Enter takes the suggestion: **fixed**. The list came out right at a human pace and typed fast.
+3. "update publication" says try again: **fixed**. Pressed straight after typing, it waited, then "updated."
+4. Dashes run together: **fixed**. A tip says so with "make it a list", and there's a list button. (The button worked; the tip's own one wasn't pressed.)
+5. Formula advice: **fixed**. The error mentions braces, and a tip catches ^(…). Nothing says that "start x" loses its space ("startx").
+6. First screen all code: **mostly fixed**. A line says where to write, and \create opens with "Begin writing…" selected. The panel's labels are still code. Starters open on line 1, see new 4.
+7. What locus is: **fixed**. A sentence under the headline, and \about in the bar.
+8. Name from the email: **fixed**. The welcome asks for a name and uses it. (Not tried: leaving it empty.)
+9. "publish now" with an error: **fixed**. Greyed, "next: fix the error in the paper".
+10. Two update buttons: **fixed**.
+11. Greyed sign-in: **fixed** for Google ("% tick the box above first."). That line sits under Google's button, not by "send me a code", but it's readable from there.
+12. Can't comment after publishing: **fixed**. The box is open. (Didn't post one.)
+13. The profile's line: **fixed**. "\prime 43,649" and "\crest" on the same page are **still there**, unexplained.
+
+New:
+
+1. **A starter's abstract gets published on your own paper** (confusing; medium)
+   Take "a short note", write over the body, change the title, publish. "Why bread rises" is on Discover, its page and the profile with "Add the odd numbers in order and every total is a square." The abstract is in the side panel, so writing over the page doesn't touch it, and the publish bar shows title, name and field but not the abstract. `7-published.png`, `8-disc-row.png`
+2. **A paper that answers a question doesn't say so on its own page** (missing; medium)
+   "answer with a paper", publish, open it: no question, no link to it, and "% nothing links here yet". Only reference [1] inside the pdf names it. Discover's row does have the spark line. `10-anspaper.png`
+   lib/publications/links.ts:28 drops references that are ideas, and ReadingPage has no spark line.
+3. **"answer with a paper" signs it "Your Name"** (broken; medium)
+   \create and the starters fill in the account's name; this doesn't. Publishing stops until it's typed in, so it can't go out wrong. `8-answer.png`. lib/documents/buildOn.ts:14 calls newDocument() with no author.
+4. **A starter opens with the cursor on \documentclass** (confusing; low). \create selects the line to write over; a starter leaves you on line 1. `3-open.png`
+5. **An answer is called "builds on 1 idea"** (confusing; low). The strip says "question" and "answer"; the paper's row on Discover says neither. `10-disc2.png`. components/SparkLine.tsx, `counted`.
+6. **"1 page, 1 section / 1 section 1"** (ugly; low). Beside a paper with no sections, on Discover. `8-disc-row.png`
+7. **Your own paper asks you "% what would you add?"** (confusing; low), with the big \buildon, as if you were a reader. `8-paper-full.png`. ReadingPage.tsx:765 doesn't check whose it is. Your own profile likewise says "their year" (ProfilePage.tsx:409).
+8. **/about: "% paused, compiling in 0.7s" covers line 2 of the code** (ugly; low), in the first demo, at "make a typo". `2-compile.png`

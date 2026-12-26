@@ -2,6 +2,7 @@
 // keywords, fields, dates, contents, and the whole text of each paper), kept in this server's memory and built again
 // when something is published, changed or deleted, or at the latest a quarter of an hour on. Read with the public
 // key, so it can only hold what anyone can open: never a draft.
+import { dayKey } from "@/lib/date";
 import { cacheLife, cacheTag } from "next/cache";
 import { pages, or } from "@/lib/locus/data";
 import { SITE_TAG } from "@/lib/locus/tag";
@@ -38,12 +39,14 @@ function wordsOf(source: string): string {
     .slice(start < 0 ? 0 : start + 16, end < 0 ? undefined : end)
     .replace(/(?<!\\)%.*$/gm, "")
     .replace(/\\begin\{(tikzpicture|circuitikz|pgfpicture)\}[\s\S]*?\\end\{\1\}/g, " ")
-    .replace(/\\(?:label|ref|eqref|autoref|cite[a-z]*|includegraphics|definecolor|vspace|hspace|setlength|bibliographystyle|thispagestyle)\*?(?:\[[^\]]*\])?(?:\{[^}]*\})+/g, " ")
+    .replace(/\\(?:label|ref|eqref|autoref|[cC]ref|pageref|nameref|cite[a-z]*|bibitem|includegraphics|definecolor|vspace|hspace|setlength|bibliographystyle|thispagestyle)\*?(?:\[[^\]]*\])?(?:\{[^}]*\})+/g, " ")
+    .replace(/\\begin\{(?:tabular[x*]?|array|thebibliography|longtable)\}(?:\[[^\]]*\])?(?:\{(?:[^{}]|\{[^{}]*\})*\})*/g, " ") // (a table's columns aren't words)
     .replace(/\\(?:begin|end)\{[^}]*\}(?:\[[^\]]*\])?/g, " ")
+    .replace(/\\(?:hline|toprule|midrule|bottomrule)\b|(?<!\\)&|\\\\(?:\[[^\]]*\])?/g, " ")
     .replace(/\\(?:maketitle|centering|item|newpage|clearpage|noindent|tableofcontents)\b/g, " ")
     .slice(0, LONGEST);
 }
-const when = (ms: number) => new Date(ms).toLocaleDateString("en-US", { timeZone: "UTC", month: "long", day: "numeric", year: "numeric" });
+const when = (ms: number) => `${new Date(ms).toLocaleDateString("en-US", { timeZone: "UTC", month: "long", day: "numeric", year: "numeric" })} ${even(dayKey(ms))}`; // (and as 2026-05-15, read the way what's typed is)
 
 async function build(): Promise<Index> {
   const [papers, ideas, cites, hidden] = await Promise.all([
@@ -133,7 +136,7 @@ export async function search(f: Filters, skip = 0, most = PAGE): Promise<Results
   for (const entry of entries) {
     const { hit } = entry;
     if (hit.at < from || hit.at >= to || (by && !entry.words.author.includes(by)) || (f.figures && !entry.figures) || (f.code && !entry.code) || (f.kind && f.kind !== `${hit.kind}s`)) continue;
-    const score = terms.length ? searchScore(entry.words, terms) : 1;
+    const score = terms.length ? searchScore(entry.words, terms) * (hit.kind === "paper" ? 1 : 0.8) : 1; // (as good a match: the paper first)
     if (score === 0) continue;
     fields[hit.field] = (fields[hit.field] ?? 0) + 1;
     if (!f.field || fieldSlug(hit.field) === f.field) found.push({ entry, score });

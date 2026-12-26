@@ -11,7 +11,7 @@ import DotCount from "@/components/dots/DotCount";
 import { useDemo } from "@/lib/dots/useDemo";
 import type { SampleNotifications } from "@/lib/dots/demo";
 import { shortCount } from "@/lib/count";
-import { loadNotifications, markSeen, seenAt, type Note, type Person } from "@/lib/social/notifications";
+import { citedHow, loadNotifications, markSeen, seenAt, type Note, type Person } from "@/lib/social/notifications";
 import { loadSettings } from "@/lib/settings";
 import { loadMuted } from "@/lib/settings/people";
 import { ago, DAY } from "@/lib/date";
@@ -324,7 +324,7 @@ function Row({ note, now, isNew, sample }: { note: Note; now: number; isNew: boo
       );
       break;
     case "margin":
-      href = note.paper.href;
+      href = `${note.paper.href}#note-${note.key.slice(2)}`;
       who = note.who;
       line = (
         <>
@@ -348,7 +348,7 @@ function Row({ note, now, isNew, sample }: { note: Note; now: number; isNew: boo
       who = note.who;
       line = (
         <>
-          <Name>{note.who.name}</Name> cited <Title>{note.paper.title}</Title> in <Title>{note.by.title}</Title>
+          <Name>{note.who.name}</Name> {citedHow(note.paper)} <Title>{note.paper.title}</Title> in <Title>{note.by.title}</Title>
         </>
       );
       break;

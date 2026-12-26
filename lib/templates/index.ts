@@ -44,6 +44,9 @@ export function documentFromTemplate(t: Template, author = DEFAULT_METADATA.auth
   };
 }
 
+// A paper of your own that still has its starter's abstract.
+export const abstractIsStarters = ({ title, abstract }: { title: string; abstract: string }) => TEMPLATES.some((t) => t.abstract.trim() !== "" && t.abstract.trim() === abstract.trim() && t.title !== title.trim());
+
 // A document's kind, for the library: what it was made as. Documents from before the kind was kept count as
 // coursework when their preamble is exactly a coursework template's; everything else is papers.
 const preamble = (source: string) => source.slice(0, Math.max(0, source.search(/\\begin\s*\{document\}/))).replace(/\s+/g, " ").trim();
@@ -861,3 +864,6 @@ Sincerely,
 \end{document}`,
   },
 ];
+
+// A starter's first paragraph, there to be written over (the editor opens with it picked).
+export const OPENINGS = TEMPLATES.flatMap((t) => /\\maketitle\s+(?:%[^\n]*\n)?([^\\%\n][^\n]*)/.exec(t.source)?.[1] ?? []);

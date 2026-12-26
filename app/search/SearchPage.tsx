@@ -7,6 +7,7 @@ import SiteHeader from "@/components/SiteHeader";
 import BraceInput from "@/components/BraceInput";
 import CrestMark from "@/components/Crest";
 import MathText from "@/components/MathText";
+import TexPreview from "@/components/TexPreview";
 import ReadLater from "@/components/ReadLater";
 import LoadError from "@/components/LoadError";
 import Waiting from "@/components/Waiting";
@@ -73,6 +74,9 @@ function Page({ linked, waiting = false }: { linked: Filters; waiting?: boolean 
   const total = Object.values(results?.fields ?? {}).reduce((a, b) => a + b, 0);
   const q = f.q.trim();
   const head = q ? q : "search.";
+  useEffect(() => {
+    if (!waiting) document.title = q ? `${q}, search | locus` : "search | locus";
+  }, [q, waiting]);
 
   return (
     <>
@@ -236,7 +240,7 @@ function Row({ h, terms }: { h: Hit; terms: string[] }) {
           </Link>
         )}
         {h.line && (
-          <p className="mt-2 line-clamp-2 max-w-[72ch] text-[15px] leading-[1.5] text-muted">{h.tex ? <MathText inline text={h.line} /> : <Lit text={h.line} terms={terms} />}</p>
+          <p className="mt-2 line-clamp-2 max-w-[72ch] text-[15px] leading-[1.5] text-muted">{h.tex ? <TexPreview text={h.line} /> : <Lit text={h.line} terms={terms} />}</p>
         )}
         <p className="locus-meta mt-2 text-muted">
           <Link href={`/u/${h.authorId}`} className="text-soft underline-offset-4 hover:text-paper hover:underline">

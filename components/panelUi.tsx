@@ -14,7 +14,7 @@ export const CODE = `${INPUT} font-mono`;
 export const BUTTON = "locus-control lowercase";
 export const PRIMARY = "locus-control locus-primary lowercase";
 export const SMALL =
-  "font-mono text-[12px] lowercase text-muted underline-offset-4 transition-colors hover:text-paper hover:underline disabled:opacity-40 disabled:hover:text-muted disabled:hover:no-underline";
+  "font-mono text-[12px] lowercase pointer-coarse:min-h-10 text-muted underline-offset-4 transition-colors hover:text-paper hover:underline disabled:opacity-40 disabled:hover:text-muted disabled:hover:no-underline";
 export const ERROR = "font-mono text-[12px] leading-5 text-error";
 export const HINT = "font-mono text-[12px] leading-5 text-muted";
 export const NOTICE = "font-mono text-[12px] text-muted";

@@ -5,8 +5,7 @@ import { useRouter } from "next/navigation";
 import SiteHeader from "@/components/SiteHeader";
 import { DEFAULT_METADATA, documentStore, newDocument, STARTER_SOURCE, type TheoremDocument } from "@/lib/documents";
 import { engineIsHere, warmEngine } from "@/lib/compiler";
-import { myPublicName } from "@/lib/profile/name";
-import { DEFAULTS, loadSettings } from "@/lib/settings";
+import { myStart } from "@/lib/documents/fresh";
 import Waiting from "@/components/Waiting";
 
 // A draft nobody has written in yet: the starter, untouched. /create opens that one again rather than making
@@ -31,12 +30,9 @@ export default function CreatePage() {
     if (engineIsHere()) warmEngine().catch(() => {}); // (a failure shows in the editor, with \retry)
 
     (async () => {
-      // New papers carry your author name (\settings → \account), else the account's name, not "Your Name", and
-      // start with your default design and field (\settings → \writing).
-      const [{ settings }, name] = await Promise.all([loadSettings().catch(() => ({ settings: DEFAULTS })), myPublicName().catch(() => "")]);
-      const me = settings.defaultAuthor || name;
-      const blank = (await documentStore.list().catch(() => [])).find((d) => untouched(d, me, settings.defaultField));
-      const doc = blank ?? newDocument(me, { design: settings.defaultDesign, field: settings.defaultField });
+      const { me, ...start } = await myStart();
+      const blank = (await documentStore.list().catch(() => [])).find((d) => untouched(d, me, start.field));
+      const doc = blank ?? newDocument(me, start);
       if (!blank) await documentStore.save(doc);
       // replace (not push): pressing Back from the editor skips /create
       // instead of landing here and creating ANOTHER document.
