@@ -55,7 +55,7 @@ import { createClient } from "@/lib/supabase/client";
 import { useFieldColors } from "@/lib/fieldColors";
 import type { PaperOrigin } from "@/lib/documents/types";
 import Waiting from "@/components/Waiting";
-import { fullDate, shortDate } from "@/lib/date";
+import When from "@/components/When";
 import { whatWentWrong } from "@/lib/wrong";
 
 // The reading page. From the top: what the paper is (its field's line, its title, who wrote it, its abstract) beside
@@ -481,7 +481,7 @@ function Paper({
                 <Link href={`/f/${fieldSlug(p.field)}`} className="underline decoration-current/40 underline-offset-4 hover:decoration-current">
                   {p.field.toLowerCase()}
                 </Link>,{" "}
-               <span className="whitespace-nowrap">{fullDate(p.publishedAt)}</span>
+               <When at={p.publishedAt} />
                 {/* What comes after the page does (its number, its page count): on a phone, a line of its own that's
                     there from the start, so the title doesn't move down when they arrive and the line wraps. */}
                 <span className="max-sm:block max-sm:min-h-[1lh] max-sm:[&>span:first-child>.sep]:hidden">
@@ -500,7 +500,7 @@ function Paper({
                     <span className="whitespace-nowrap">
                       <span className="sep">, </span>
                       <a href="#history" className="underline decoration-current/40 underline-offset-4 hover:decoration-current">
-                        updated {fullDate(p.updatedAt)}
+                        updated <When at={p.updatedAt} />
                       </a>
                     </span>
                   )}
@@ -845,7 +845,7 @@ function Related({ paperId }: { paperId: string }) {
                   <MathText inline text={x.title} />
                 </span>
                 <span className="locus-meta block truncate text-muted">
-                  {x.authorName}, {shortDate(x.at)}
+                  {x.authorName}, <When at={x.at} />
                 </span>
               </span>
             </Link>
@@ -887,7 +887,7 @@ function Onward({ p, next, sample }: { p: PaperPage; next: PaperNext; sample: bo
                 <span className="locus-meta block" style={{ color: fieldColor(next.next.field) }}>
                   {"\\paper"}
                   <span aria-hidden="true" className="mx-2 inline-block h-[7px] w-[7px] rounded-full align-[0.08em]" style={{ background: fieldMark(next.next.field) }} />
-                  {next.next.field.toLowerCase()}, {next.next.authorName}, <span className="whitespace-nowrap">{shortDate(next.next.publishedAt)}</span>
+                  {next.next.field.toLowerCase()}, {next.next.authorName}, <When at={next.next.publishedAt} />
                 </span>
                 <span className="locus-head mt-3 block max-w-[18ch]">
                   <MathText inline text={next.next.title || "Untitled"} />
@@ -912,7 +912,7 @@ function Onward({ p, next, sample }: { p: PaperPage; next: PaperNext; sample: bo
                               <MathText inline text={x.title || "Untitled"} />
                             </span>
                             <span className="locus-meta block text-muted">
-                              {list.own ? x.field.toLowerCase() : x.authorName}, {shortDate(x.publishedAt)}
+                              {list.own ? x.field.toLowerCase() : x.authorName}, <When at={x.publishedAt} />
                             </span>
                           </span>
                         </>,

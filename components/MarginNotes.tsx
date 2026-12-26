@@ -11,7 +11,7 @@ import NameFirst from "@/components/NameFirst";
 import { NeedsName } from "@/lib/profile/name";
 import { say } from "@/lib/say";
 import CharCount from "@/components/CharCount";
-import { shortDate } from "@/lib/date";
+import When from "@/components/When";
 import { whatWentWrong } from "@/lib/wrong";
 
 // One page's margin. A strip down the page's right edge: every note left there shows as its writer's crest,
@@ -165,7 +165,7 @@ export default function PageMargin({ page, notes, actions, inset = 0 }: { page: 
               <Link href={`/u/${reading.authorId}`} className="text-[#5b6b70] underline-offset-2 hover:underline">
                 {reading.authorName}
               </Link>,{" "}
-              {shortDate(reading.createdAt)}
+              <When at={reading.createdAt} />
             </span>
             {actions.me && actions.me !== reading.authorId && (
               <span className="[--color-muted:#5b6b70] [--color-paper:#073642] [--color-rule:#c9c9c9]">

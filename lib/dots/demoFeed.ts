@@ -1,6 +1,6 @@
 // Discover with ?demo=<n>, in development only: the feed filled with n made-up papers (and ideas, votes and comments
 // in proportion), to see the page as it would look on a busy site. Made in memory from a made-up site
-// (lib/locus/demo.ts), squeezed into the last ten weeks so that days have several papers; nothing is read from or
+// (lib/locus/demo.ts), most of it squeezed into the last seven weeks so that days have several papers; nothing is read from or
 // written to the database. The page imports this file only behind a NODE_ENV check, so a production build leaves
 // it out, and demoLocus refuses to run there anyway.
 import { demoLocus } from "@/lib/locus/demo";
@@ -21,7 +21,12 @@ export type DemoFeed = { publications: PublicationSummary[]; ideas: Idea[]; up: 
 
 export function demoFeed(papersWanted: number, now: number): DemoFeed {
   const data = demoLocus(Math.min(400, papersWanted), now);
-  const squeeze = (at: number) => now - (now - at) / 8;
+  // (the newest three quarters of its time in the last seven weeks; the rest runs back into last year)
+  const [DAY, SPAN] = [86_400_000, 548];
+  const squeeze = (at: number) => {
+    const days = (now - at) / DAY;
+    return now - DAY * (days < SPAN * 0.75 ? days / 8 : (SPAN * 0.75) / 8 + ((days - SPAN * 0.75) / (SPAN * 0.25)) * (SPAN - (SPAN * 0.75) / 8));
+  };
   let seed = 99;
   const r = () => ((seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296);
   const glyphs: Record<string, Glyph> = {};

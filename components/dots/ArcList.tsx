@@ -5,7 +5,7 @@ import type { ReactNode } from "react";
 // Rows are one fixed height (a title is one line, cut short if it must be), so the arcs can be drawn without
 // measuring anything. Hairlines between rows; no boxes. Drawn for two widths (a phone's gutter is narrower).
 // The title has a line to itself; its date and what it is to the others ("it cites", "an idea") sit right under it.
-export type ArcEntry = { id: string; date: string; title: ReactNode; href?: string; note?: string; color?: string; ring?: boolean }; // ring: an idea
+export type ArcEntry = { id: string; date: ReactNode; title: ReactNode; href?: string; note?: string; color?: string; ring?: boolean }; // ring: an idea
 
 type Shape = { row: number; gutter: number };
 const WIDE: Shape = { row: 64, gutter: 72 };

@@ -14,7 +14,8 @@ import { shortCount } from "@/lib/count";
 import { citedHow, loadNotifications, markSeen, seenAt, type Note, type Person } from "@/lib/social/notifications";
 import { loadSettings } from "@/lib/settings";
 import { loadMuted } from "@/lib/settings/people";
-import { ago, DAY } from "@/lib/date";
+import { DAY } from "@/lib/date";
+import When from "@/components/When";
 
 // Your notifications: what happened to your work. Opening the page marks them read.
 // Under the title, the last four weeks drawn a day a column, a dot a thing that happened (the new ones full, the
@@ -218,7 +219,7 @@ export default function NotificationsPage() {
                 </div>
               </div>
 
-              {groups.map(([title, list]) => list.length > 0 && <Group key={title} title={title} notes={list} now={now} isNew={title === "new"} sample={sample} />)}
+              {groups.map(([title, list]) => list.length > 0 && <Group key={title} title={title} notes={list} isNew={title === "new"} sample={sample} />)}
 
               {shown.length < total && (
                 <p className="locus-meta mt-1 flex min-h-10 flex-wrap items-center gap-x-6 text-muted">
@@ -255,14 +256,14 @@ function Tab({ on, onClick, label, count }: { on: boolean; onClick: () => void; 
   );
 }
 
-function Group({ title, notes, now, isNew, sample }: { title: string; notes: Note[]; now: number; isNew: boolean; sample: boolean }) {
+function Group({ title, notes, isNew, sample }: { title: string; notes: Note[]; isNew: boolean; sample: boolean }) {
   return (
     <section className="mt-10">
       <h2 className={`locus-eyebrow ${isNew ? "text-paper!" : ""}`}>{title}</h2>
       <ul className="mt-3 border-b border-rule">
         {notes.map((note) => (
           <li key={note.key} className="border-t border-rule">
-            <Row note={note} now={now} isNew={isNew} sample={sample} />
+            <Row note={note} isNew={isNew} sample={sample} />
           </li>
         ))}
       </ul>
@@ -273,7 +274,7 @@ function Group({ title, notes, now, isNew, sample }: { title: string; notes: Not
 const Title = ({ children }: { children: ReactNode }) => <i className="text-paper">{children}</i>;
 const Name = ({ children }: { children: ReactNode }) => <b className="font-bold text-paper">{children}</b>;
 
-function Row({ note, now, isNew, sample }: { note: Note; now: number; isNew: boolean; sample: boolean }) {
+function Row({ note, isNew, sample }: { note: Note; isNew: boolean; sample: boolean }) {
   const kind = KINDS.find((k) => k.key === kindOf(note))!;
   let href: string;
   let who: Person | null = null;
@@ -381,7 +382,7 @@ function Row({ note, now, isNew, sample }: { note: Note; now: number; isNew: boo
       </div>
       <span className="locus-meta flex shrink-0 items-center gap-2 pt-1 text-muted">
         {isNew && <span role="img" aria-label="new" className="h-1.5 w-1.5 rounded-full bg-paper" />}
-        {ago(note.at, now)}
+        <When at={note.at} />
       </span>
     </>
   );

@@ -20,6 +20,7 @@ His own calls, newest first where they conflict. This beats DESIGN.md, any skill
   - cards inside cards, boxes round icons
 - **Explaining text.** No descriptions beside options, no sentence saying what's on screen, no summary under a title. (dec 13)
 - The blueprint look and the grid on graphs (dec 15). Solarized (dec 12). Inter, Geist, Computer Modern for UI (dec 21).
+- Day headings in the feed. One list, and a date on each row. (dec 26)
 - A white box round something you clicked: the focus ring is for the keyboard only. A row that cuts off with no sign there's more. (dec 26)
 - Small decorative flowers anywhere. (dec 12)
 - The word "endorse": it's upvote. (dec 12)

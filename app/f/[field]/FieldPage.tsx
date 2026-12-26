@@ -22,7 +22,8 @@ import { hiddenBy, useMuted } from "@/lib/settings/useMuted";
 import { shortCount } from "@/lib/count";
 import { texToPlain } from "@/lib/tex/plain";
 import Rose from "@/components/Rose";
-import { DAY, dayKey, fullDate, monthYear } from "@/lib/date";
+import { DAY, dayKey, monthHere, monthKeyHere, monthYear } from "@/lib/date";
+import When, { useNow } from "@/components/When";
 import { searchHref } from "@/lib/searchResults";
 
 // A field's own page (/f/mathematics), set out like a portal: the field's slice of the cloud (every paper here a
@@ -124,18 +125,19 @@ function Content({ data }: { data: LocusData | null | undefined }) {
 
   // The listing: this week's papers when there are any, and each month that has some, newest first, with its count.
   const now = data?.readAt ?? view?.papers[0]?.publishedAt ?? 0; // (when the server read it, so its page and this browser agree on "this week")
+  const local = useNow() !== null; // (months in the reader's time, as the rows' dates are, once it's their browser drawing)
   const listing = useMemo(() => {
     const papers = view?.papers ?? [];
     const week = papers.filter((p) => now - p.publishedAt < 7 * DAY);
     const months = new Map<string, PublicationSummary[]>();
     for (const p of papers) {
-      const key = dayKey(p.publishedAt).slice(0, 7);
+      const key = local ? monthKeyHere(p.publishedAt) : dayKey(p.publishedAt).slice(0, 7);
       months.set(key, [...(months.get(key) ?? []), p]);
     }
-    const periods = [...(week.length ? [{ key: "week", name: "this week", papers: week }] : []), ...[...months].map(([key, list]) => ({ key, name: monthYear(list[0].publishedAt), papers: list }))];
+    const periods = [...(week.length ? [{ key: "week", name: "this week", papers: week }] : []), ...[...months].map(([key, list]) => ({ key, name: (local ? monthHere : monthYear)(list[0].publishedAt), papers: list }))];
     const at = periods.find((x) => x.key === month) ?? periods[0];
     return { key: at?.key, name: at ? (at.key === "week" ? "new this week." : `${at.name}.`) : "", papers: at?.papers ?? [], periods: periods.map(({ key, name, papers: list }) => ({ key, name, count: list.length })) };
-  }, [view, month, now]);
+  }, [view, month, now, local]);
 
   // The cloud: the field's papers, and its ideas as smaller dots.
   const points = useMemo<(FieldPoint & { href: string })[]>(
@@ -195,7 +197,7 @@ function Content({ data }: { data: LocusData | null | undefined }) {
             {p.authorName}
           </Link>
         )}
-        , <span className="whitespace-nowrap">{fullDate(p.publishedAt)}</span>
+        , <When at={p.publishedAt} />
         {note && `, ${note}`}
       </p>
       </div>
@@ -356,7 +358,7 @@ function Content({ data }: { data: LocusData | null | undefined }) {
                                 </Link>
                               )}
                               <p className="locus-meta mt-1 text-muted">
-                                {i.authorName}, <span className="whitespace-nowrap">{fullDate(i.createdAt)}</span>
+                                {i.authorName}, <When at={i.createdAt} />
                               </p>
                             </div>
                             <ReadLater bare kind="idea" id={i.id} />

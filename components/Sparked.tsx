@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import MathText from "@/components/MathText";
 import Rose from "@/components/Rose";
-import { ago } from "@/lib/date";
+import When from "@/components/When";
 import { startPaperOn } from "@/lib/documents/buildOn";
 import { fieldColor, fieldMark } from "@/lib/fields";
 import type { Idea } from "@/lib/ideas";
@@ -33,7 +33,7 @@ export default function Sparked({ last, questions, now, onSpark, onOpen }: { las
         <p className="locus-meta min-w-0 flex-1 text-muted">
           {last && (
             <a href={last.href} title={texToPlain(last.title)} className="group/last block py-2 sm:truncate">
-              % {at - last.at < JUST ? "just sparked" : "last spark"}: <span className="text-soft underline-offset-4 group-hover/last:text-paper group-hover/last:underline">{last.by} {last.how} {last.on}&apos;s {last.what}</span>, {ago(last.at, Math.max(at, last.at), "ago")}
+              % {at - last.at < JUST ? "just sparked" : "last spark"}: <span className="text-soft underline-offset-4 group-hover/last:text-paper group-hover/last:underline">{last.by} {last.how} {last.on}&apos;s {last.what}</span>, <When at={last.at} />
             </a>
           )}
         </p>
@@ -46,12 +46,12 @@ export default function Sparked({ last, questions, now, onSpark, onOpen }: { las
           </button>
         )}
       </div>
-      {questions.length > 0 && <Questions questions={questions} now={at} onOpen={onOpen} />}
+      {questions.length > 0 && <Questions questions={questions} onOpen={onOpen} />}
     </div>
   );
 }
 
-function Questions({ questions, now, onOpen }: { questions: Asked[]; now: number; onOpen: (id: string) => void }) {
+function Questions({ questions, onOpen }: { questions: Asked[]; onOpen: (id: string) => void }) {
   const router = useRouter();
   const [starting, setStarting] = useState<string | null>(null);
   const strip = useRef<HTMLUListElement>(null);
@@ -74,7 +74,7 @@ function Questions({ questions, now, onOpen }: { questions: Asked[]; now: number
               <MathText inline text={idea.body} className="line-clamp-3 text-[17px] font-medium leading-[1.3] tracking-[-0.01em] text-paper [overflow-wrap:anywhere]" />
               <span className="locus-meta mt-2 block truncate" style={{ color: fieldColor(idea.field) }}>
                 <span aria-hidden="true" className="mr-2 inline-block h-[7px] w-[7px] rounded-full align-[0.08em]" style={{ background: fieldMark(idea.field) }} />
-                {idea.authorName}, {ago(idea.createdAt, Math.max(now, idea.createdAt), "ago")}
+                {idea.authorName}, <When at={idea.createdAt} />
               </span>
               {about && (
                 <span className="locus-meta block truncate text-muted">

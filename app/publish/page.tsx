@@ -16,7 +16,7 @@ import { getPublishedSlugsByDocument } from "@/lib/publications";
 import { FIELDS, fieldColor, fieldFromSlug } from "@/lib/fields";
 import Rose from "@/components/Rose";
 import CharCount from "@/components/CharCount";
-import { shortDate } from "@/lib/date";
+import When, { useNow } from "@/components/When";
 import { whatWentWrong } from "@/lib/wrong";
 
 // Publishing: an idea, written right here, or a paper, written in the editor.
@@ -135,6 +135,7 @@ export default function PublishPage() {
     });
   }
 
+  const now = useNow();
   const written = withoutInvisible(body).trim() !== "";
   const question = body.trim().endsWith("?");
   const next = !written ? "write your idea" : !field ? "choose its field" : null; // what's still missing
@@ -143,8 +144,7 @@ export default function PublishPage() {
     ? {
         kind: "idea",
         id: "preview",
-        when: 0, // only the date label is shown: the preview isn't under a day heading
-        date: "today",
+        when: now ?? 0, // ("just now", as it will say)
         field: field || "Other",
         author: me?.name ?? "you",
         authorId: me?.id ?? "",
@@ -314,7 +314,7 @@ export default function PublishPage() {
                   <span className="locus-eyebrow mb-2 block">how it will look on discover</span>
                   {preview ? (
                     <div>
-                      <Feed posts={[preview]} leadId={null} badge={null} byDay={false} />
+                      <Feed posts={[preview]} leadId={null} badge={null} byDate={false} />
                     </div>
                   ) : (
                     <div className="flex min-h-44 items-center border-t border-rule">
@@ -343,7 +343,7 @@ export default function PublishPage() {
                           <MathText inline text={d.metadata.title.trim() || "Untitled"} />
                         </span>
                         <span className="locus-meta mt-1 block text-muted">
-                          a draft{d.metadata.field ? `, ${d.metadata.field.toLowerCase()}` : ""}, edited {shortDate(d.updatedAt)}
+                          a draft{d.metadata.field ? `, ${d.metadata.field.toLowerCase()}` : ""}, edited <When at={d.updatedAt} />
                         </span>
                       </span>
                       <span className="locus-meta shrink-0 text-paper">
