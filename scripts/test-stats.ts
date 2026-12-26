@@ -28,7 +28,7 @@ const fit = linearFit([[0, 1], [1, 3], [2, 5], [3, 7]]);
 near("fit of y=2x+1: slope", fit?.slope, 2);
 near("fit of y=2x+1: intercept", fit?.intercept, 1);
 near("fit of y=2x+1: R^2", fit?.r2, 1);
-const counts = histogram([1, 2, 2, 3, 3, 3], 3, false)?.heights.join(",");
+const counts = histogram([1, 2, 2, 3, 3, 3], 1, false)?.heights.join(",");
 if (counts !== "1,2,3") failed++;
 console.log(`${counts === "1,2,3" ? "PASS" : "FAIL"}  histogram counts: got ${counts}, want 1,2,3`);
 const d = histogram([1, 2, 2, 3, 3, 3], 3, true);
