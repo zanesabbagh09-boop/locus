@@ -41,7 +41,7 @@ const ROWS = 5; // rows a list shows
 const LISTED = 15; // rows of the listing, and how many more a press adds
 const COUNTED = 30; // a count this small is drawn as dots
 const HEAD = "locus-eyebrow";
-const TITLE = "text-[19px] font-bold leading-snug tracking-[-0.02em] text-paper underline-offset-4 hover:underline";
+const TITLE = "[overflow-wrap:anywhere] text-[19px] font-bold leading-snug tracking-[-0.02em] text-paper underline-offset-4 hover:underline";
 const ARROW = "locus-link locus-meta";
 
 // The month listed is in the address (?month=2026-11), so coming back from a paper finds the same list, and it can be shared.
