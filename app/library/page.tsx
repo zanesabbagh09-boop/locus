@@ -19,7 +19,7 @@ import { importLegacyDraft } from "@/lib/documents/importLegacyDraft";
 import { documentFromTex, importTexFiles } from "@/lib/documents/importTex";
 import { createClient } from "@/lib/supabase/client";
 import { getPublicationForDocument, unpublish } from "@/lib/publications";
-import { getLiveCopies, hasUnpublishedChanges, shortDate, type LiveCopy } from "@/lib/publications/status";
+import { getLiveCopies, hasUnpublishedChanges, type LiveCopy } from "@/lib/publications/status";
 import { libraryCounts, libraryEntries } from "@/lib/documents/library";
 import { kindOfDocument, type TemplateKind } from "@/lib/templates";
 import KindMark from "@/components/KindMark";
@@ -27,6 +27,7 @@ import StatusMark, { type Status } from "@/components/StatusMark";
 import { fieldMark } from "@/lib/fields";
 import Rose from "@/components/Rose";
 import LoadError from "@/components/LoadError";
+import { ago, shortDate } from "@/lib/date";
 
 // Your library: the title and whose it is beside the shelf (your newest documents as books: each one's glyph, filled
 // when it's published, rings while it's a draft), how much you've written, the document you were last in, and then
@@ -40,15 +41,6 @@ import LoadError from "@/components/LoadError";
 const PAGE = 24; // books on the shelf, and rows a press adds to the list
 const COUNTED = 30; // a count this small is drawn as dots
 const FOCUS = "outline-none focus-visible:outline focus-visible:outline-1 focus-visible:outline-offset-2 focus-visible:outline-accent";
-// "just now", "3 hours ago", "yesterday", then the date.
-function ago(ms: number, now: number) {
-  const min = Math.round((now - ms) / 60_000);
-  if (min < 2) return "just now";
-  if (min < 60) return `${min} minutes ago`;
-  if (min < 60 * 24) return `${Math.round(min / 60)} ${Math.round(min / 60) === 1 ? "hour" : "hours"} ago`;
-  if (min < 60 * 48) return "yesterday";
-  return shortDate(ms);
-}
 
 // Words in the paper's body: comments, commands and markup left out, each formula counted as one word.
 function countWords(source: string) {
@@ -608,7 +600,7 @@ export default function LibraryPage() {
           {/* where you left off */}
           {last && (
             <div className="locus-hair mt-[72px] pt-8 lg:mt-[104px]">
-              <p className="locus-eyebrow">where you left off, edited {ago(last.doc.updatedAt, now)}</p>
+              <p className="locus-eyebrow">where you left off, edited {ago(last.doc.updatedAt, now, "ago")}</p>
               <Link href={`/documents/${last.doc.id}`} className="locus-link-row mt-3 flex flex-wrap items-baseline justify-between gap-x-8 gap-y-2">
                 <span className="locus-title min-w-0 max-w-full truncate">
                   <MathText inline text={last.title} />

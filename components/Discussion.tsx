@@ -17,16 +17,8 @@ import CharCount, { nearLimit } from "@/components/CharCount";
 import { publicPrefs } from "@/lib/settings/people";
 import { useHidden } from "@/lib/settings/useMuted";
 import { isFollowing } from "@/lib/social/follow";
+import { ago } from "@/lib/date";
 
-// "now", "5m ago", "3h ago", "2d ago", then a date.
-function ago(ms: number) {
-  const s = (Date.now() - ms) / 1000;
-  if (s < 60) return "now";
-  if (s < 3600) return `${Math.floor(s / 60)}m ago`;
-  if (s < 86400) return `${Math.floor(s / 3600)}h ago`;
-  if (s < 7 * 86400) return `${Math.floor(s / 86400)}d ago`;
-  return new Date(ms).toLocaleDateString("en-US", { month: "short", day: "numeric" }).toLowerCase();
-}
 
 export default function Discussion({ kind, targetId, me, postAuthorId, onCount, opened = false }: { kind: PostKind; targetId: string; me: string | null; postAuthorId: string; onCount: (n: number) => void; opened?: boolean }) {
   // opened: it was just opened by pressing comment, so the cursor goes in its box (else what you type next is taken for
@@ -136,7 +128,7 @@ export default function Discussion({ kind, targetId, me, postAuthorId, onCount, 
           <Link href={`/u/${c.authorId}`} className="text-paper underline-offset-4 hover:underline">
             {nameOf(c.authorId)}
           </Link>
-          <span className="font-mono text-[11.5px] text-muted">{ago(c.createdAt)}</span>
+          <span className="font-mono text-[11.5px] text-muted">{ago(c.createdAt, undefined, "ago")}</span>
         </p>
         <MathText text={c.body} className="mt-1 text-[15.5px] leading-7 text-soft" />
         <div className="mt-2 flex gap-2">

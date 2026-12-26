@@ -1,4 +1,5 @@
 import type { CompileInput } from "@/lib/compiler";
+import { texFromText } from "@/lib/tex/plainText";
 import { inSource, type InSource } from "@/lib/design/inSource";
 import { TEXT_SYMBOLS_FILE, TEXT_SYMBOLS_PACKAGE, TEXT_SYMBOLS_STY } from "@/lib/tex/textSymbols";
 
@@ -26,12 +27,6 @@ export type DocumentMetadata = {
   abstract: string;
   fieldColor?: string; // "#RRGGBB": the paper's field color for print, when graphs are set to it
 };
-
-// Characters that break LaTeX when typed as plain text (e.g. "R&D", "50%", "#1").
-// Math ($...$) and LaTeX commands still work, on purpose.
-function escapePlainText(text: string): string {
-  return text.replace(/([&%#])/g, "\\$1");
-}
 
 function hexColor(color: string): string {
   return color.replace("#", "").toUpperCase();
@@ -88,7 +83,7 @@ function buildDesignSty(d: DesignSettings, m: DocumentMetadata, own: InSource): 
       `\\renewcommand{\\footrulewidth}{0pt}}\\pagestyle{plain}`;
 
   const abstractHook = m.abstract.trim()
-    ? `\\AddToHook{cmd/maketitle/after}{\\begin{abstract}${escapePlainText(m.abstract.trim())}\\end{abstract}}`
+    ? `\\AddToHook{cmd/maketitle/after}{\\begin{abstract}${texFromText(m.abstract.trim())}\\end{abstract}}`
     : "% (no abstract)";
 
   // The page: \design's, unless the source says otherwise (lib/design/inSource.ts). They're handed to geometry before
@@ -122,8 +117,8 @@ function buildDesignSty(d: DesignSettings, m: DocumentMetadata, own: InSource): 
     "\\setlength{\\@fpsep}{\\floatsep}\\setlength{\\@dblfpsep}{\\dblfloatsep}",
     "",
     "% Metadata from the panel = defaults. A \\title{...} written in the source wins (LaTeX keeps the last one).",
-    `\\title{${escapePlainText(m.title)}}`,
-    `\\author{${escapePlainText(m.author)}}`,
+    `\\title{${texFromText(m.title)}}`,
+    `\\author{${texFromText(m.author)}}`,
     "\\date{\\today}",
     abstractHook,
     "",

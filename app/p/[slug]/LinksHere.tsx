@@ -6,22 +6,20 @@ import { fieldMark } from "@/lib/fields";
 
 const COUNTED = 30; // a count this small is drawn as dots; a larger one is a number
 import type { PaperLinks } from "@/lib/publications/links";
+import { monthYear } from "@/lib/date";
 
 // What links here: the papers this one cites above it, the papers that cite it and the ideas built on it below, in
 // order of time, each joined to it by an arc. Like the page of the same name on an encyclopedia, drawn. It shows the
 // first few of each and says how many there are; all of them are on the paper's family tree.
-const monthYear = (ms: number, local: boolean) => new Date(ms).toLocaleDateString("en-US", { month: "short", year: "numeric", timeZone: local ? undefined : "UTC" }).toLowerCase();
 
 export default function LinksHere({
   paper,
   links,
-  local,
   sample,
   onBuild,
 }: {
   paper: { id: string; slug: string; title: string; field: string; publishedAt: number };
   links: PaperLinks;
-  local: boolean; // dates in the reader's own time zone (once the page is running in the browser)
   sample: boolean; // made-up links (?demo, in development)
   onBuild: () => void;
 }) {
@@ -29,12 +27,12 @@ export default function LinksHere({
   const title = (text: string) => <MathText inline text={text} />;
   // One list, oldest first: what it cites, the paper, then what came after it.
   const after = [
-    ...links.citedBy.map((c) => ({ at: c.publishedAt, entry: { id: `by:${c.id}`, date: monthYear(c.publishedAt, local), title: title(c.title || "Untitled"), href: sample ? undefined : `/p/${c.slug}`, note: `cites it, ${c.authorName}` } as ArcEntry })),
-    ...links.ideas.map((i) => ({ at: i.createdAt, entry: { id: `idea:${i.id}`, date: monthYear(i.createdAt, local), title: title(i.body), href: sample ? undefined : `/#post-${i.id}`, note: `builds on it, ${i.authorName}` } as ArcEntry })),
+    ...links.citedBy.map((c) => ({ at: c.publishedAt, entry: { id: `by:${c.id}`, date: monthYear(c.publishedAt), title: title(c.title || "Untitled"), href: sample ? undefined : `/p/${c.slug}`, note: `cites it, ${c.authorName}` } as ArcEntry })),
+    ...links.ideas.map((i) => ({ at: i.createdAt, entry: { id: `idea:${i.id}`, date: monthYear(i.createdAt), title: title(i.body), href: sample ? undefined : `/#post-${i.id}`, note: `builds on it, ${i.authorName}` } as ArcEntry })),
   ].sort((a, b) => a.at - b.at);
   const entries: ArcEntry[] = [
-    ...links.cites.map((c) => ({ id: `cites:${c.id}`, date: monthYear(c.publishedAt, local), title: title(c.title || "Untitled"), href: sample ? undefined : `/p/${c.slug}`, note: `it cites, ${c.authorName}` })),
-    { id: "this", date: monthYear(paper.publishedAt, local), title: title(paper.title), note: "this paper", color: fieldMark(paper.field) },
+    ...links.cites.map((c) => ({ id: `cites:${c.id}`, date: monthYear(c.publishedAt), title: title(c.title || "Untitled"), href: sample ? undefined : `/p/${c.slug}`, note: `it cites, ${c.authorName}` })),
+    { id: "this", date: monthYear(paper.publishedAt), title: title(paper.title), note: "this paper", color: fieldMark(paper.field) },
     ...after.map((a) => a.entry),
   ];
   const arcs = entries.filter((e) => e.id !== "this").map((e) => ({ from: e.id, to: "this" }));

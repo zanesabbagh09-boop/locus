@@ -11,12 +11,12 @@ import { fileReport, listReports, replyToReport, withdrawReport, REPORT_LIMITS, 
 import { hueVar } from "@/lib/locus/dayColor";
 import Rose from "@/components/Rose";
 import InfoTip from "@/components/InfoTip";
+import { fullDate } from "@/lib/date";
 
 // \referee: formal reviews of the paper, under it. Each is a signed letter: what the paper claims, what
 // worries the referee, a verdict stamped on it. One per referee; never by the author, who can reply under each.
 
 const AREA = "w-full resize-y border border-rule bg-transparent px-3.5 py-3 text-[16.5px] leading-7 text-paper outline-none transition-colors placeholder:text-muted focus:border-accent";
-const shortDate = (ms: number) => new Date(ms).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" }).toLowerCase();
 
 function Stamp({ verdict }: { verdict: Verdict }) {
   const v = VERDICTS[verdict];
@@ -52,7 +52,7 @@ function Report({ report, n, me, paperAuthorId, onChange, onGone }: { report: Re
           <Link href={`/u/${report.refereeId}`} className="text-paper underline-offset-4 hover:underline">
             {report.refereeName}
           </Link>
-         <span className="font-mono text-[12px] text-muted">, {shortDate(report.createdAt)}</span>
+         <span className="font-mono text-[12px] text-muted">, {fullDate(report.createdAt)}</span>
         </p>
       </header>
       <p className="mt-4 font-mono text-[12px] text-muted">% what the paper claims</p>
@@ -65,7 +65,7 @@ function Report({ report, n, me, paperAuthorId, onChange, onGone }: { report: Re
       )}
       {report.reply && replying === null && (
         <div className="mt-5">
-          <p className="font-mono text-[12px] text-muted">% the author replies{report.repliedAt ? `, ${shortDate(report.repliedAt)}` : ""}</p>
+          <p className="font-mono text-[12px] text-muted">% the author replies{report.repliedAt ? `, ${fullDate(report.repliedAt)}` : ""}</p>
           <MathText text={report.reply} className="mt-1 text-[17px] leading-[1.6] text-paper [overflow-wrap:anywhere]" />
         </div>
       )}

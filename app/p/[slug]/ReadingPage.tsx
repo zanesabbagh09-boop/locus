@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState, useSyncExternalStore, type CSSProperties, type MouseEvent as Press, type ReactNode } from "react";
+import { useCallback, useEffect, useMemo, useState, type CSSProperties, type MouseEvent as Press, type ReactNode } from "react";
 import Link from "next/link";
 import SiteHeader from "@/components/SiteHeader";
 import PaperPages, { type Place } from "@/components/PaperPages";
@@ -51,6 +51,7 @@ import { createClient } from "@/lib/supabase/client";
 import { useFieldColors } from "@/lib/fieldColors";
 import type { PaperOrigin } from "@/lib/documents/types";
 import Waiting from "@/components/Waiting";
+import { fullDate, shortDate } from "@/lib/date";
 
 // The reading page. From the top: what the paper is (its field's line, its title, who wrote it, its abstract) beside
 // its map, a large glyph with a row for each section and a mark for each statement, equation, figure and citation,
@@ -64,15 +65,6 @@ import Waiting from "@/components/Waiting";
 // ?demo=<n>, in development: the paper as it would be with n things linking to it, made up and marked "(sample)".
 
 const NO_ENDORSE: EndorseState = { count: 0, mine: false, up: 0, down: 0, vote: 0 };
-// Dates: the server writes them in UTC (it can't know your time zone); once the page is running in the browser
-// they switch to your own, the same day Discover shows. (Writing local dates on the server would disagree with
-// the browser and break hydration.)
-const never = () => () => {};
-const useLocalDates = () => useSyncExternalStore(never, () => true, () => false);
-const longDate = (ms: number, local: boolean) =>
-  new Date(ms).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: local ? undefined : "UTC" }).toLowerCase();
-const shortDate = (ms: number, local: boolean) =>
-  new Date(ms).toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: local ? undefined : "UTC" }).toLowerCase();
 
 const QUIET = "locus-meta inline-flex min-h-10 items-center text-soft underline-offset-4 transition-colors hover:text-paper hover:underline";
 const CARDS = 8; // statements with a card of their own that are listed before "and n more"
@@ -202,7 +194,6 @@ function Paper({
   useHeldHash(/^page-/); // (a page of the PDF finds its own place: components/PaperPages.tsx)
   useFieldColors(); // (redraw in someone's own field colors when they change them)
   const color = fieldColor(p.field);
-  const local = useLocalDates();
   const demo = useDemo(); // ?demo=<n>, in development: made-up links, neighbours and versions
   const sample = demo !== null;
   const mine = me !== null && me === p.authorId;
@@ -480,7 +471,7 @@ function Paper({
                 <Link href={`/f/${fieldSlug(p.field)}`} className="underline decoration-current/40 underline-offset-4 hover:decoration-current">
                   {p.field.toLowerCase()}
                 </Link>,{" "}
-               <span className="whitespace-nowrap">{longDate(p.publishedAt, local)}</span>
+               <span className="whitespace-nowrap">{fullDate(p.publishedAt)}</span>
                 {/* What comes after the page does (its number, its page count): on a phone, a line of its own that's
                     there from the start, so the title doesn't move down when they arrive and the line wraps. */}
                 <span className="max-sm:block max-sm:min-h-[1lh] max-sm:[&>span:first-child>.sep]:hidden">
@@ -497,7 +488,7 @@ function Paper({
                   )}
                   {updated && (
                     <span className="whitespace-nowrap">
-                      <span className="sep">, </span>updated {longDate(p.updatedAt, local)}
+                      <span className="sep">, </span>updated {fullDate(p.updatedAt)}
                     </span>
                   )}
                 </span>
@@ -542,7 +533,7 @@ function Paper({
                       </a>
                     ) : (
                       <span className="text-soft">
-                        © {new Date(p.publishedAt).getFullYear()} {p.authorName}, {shownLicense.label}
+                        © {new Date(p.publishedAt).getUTCFullYear()} {p.authorName}, {shownLicense.label}
                       </span>
                     )}
                   </p>
@@ -751,7 +742,7 @@ function Paper({
       </div>
 
       {/* what it cites, what cites it, what was built on it */}
-      <LinksHere paper={p} links={links} local={local} sample={sample} onBuild={openBuild} />
+      <LinksHere paper={p} links={links} sample={sample} onBuild={openBuild} />
 
       {/* every version it's had */}
       <PaperHistory paperId={p.id} updatedAt={p.updatedAt} color={fieldMark(p.field)} sample={versions} className="locus-wrap pb-[72px] lg:pb-[136px]" />
@@ -775,7 +766,7 @@ function Paper({
       </div>
 
       {/* where to go from here */}
-      <Onward p={p} next={next} local={local} sample={sample} />
+      <Onward p={p} next={next} sample={sample} />
     </article>
   );
 }
@@ -789,7 +780,7 @@ function toDiscussion() {
 }
 
 // The page's last word: the next paper to read, large, then a few more by the same author and in the same field.
-function Onward({ p, next, local, sample }: { p: PaperPage; next: PaperNext; local: boolean; sample: boolean }) {
+function Onward({ p, next, sample }: { p: PaperPage; next: PaperNext; sample: boolean }) {
   if (!next.next && next.byAuthor.length === 0 && next.inField.length === 0) return <div className="pb-24" />;
   // (a made-up paper has no page of its own to open)
   const go = (href: string, className: string, children: ReactNode) =>
@@ -818,7 +809,7 @@ function Onward({ p, next, local, sample }: { p: PaperPage; next: PaperNext; loc
                 <span className="locus-meta block" style={{ color: fieldColor(next.next.field) }}>
                   {"\\paper"}
                   <span aria-hidden="true" className="mx-2 inline-block h-[7px] w-[7px] rounded-full align-[0.08em]" style={{ background: fieldMark(next.next.field) }} />
-                  {next.next.field.toLowerCase()}, {next.next.authorName}, <span className="whitespace-nowrap">{shortDate(next.next.publishedAt, local)}</span>
+                  {next.next.field.toLowerCase()}, {next.next.authorName}, <span className="whitespace-nowrap">{shortDate(next.next.publishedAt)}</span>
                 </span>
                 <span className="locus-head mt-3 block max-w-[18ch]">
                   <MathText inline text={next.next.title || "Untitled"} />
@@ -843,7 +834,7 @@ function Onward({ p, next, local, sample }: { p: PaperPage; next: PaperNext; loc
                               <MathText inline text={x.title || "Untitled"} />
                             </span>
                             <span className="locus-meta block text-muted">
-                              {list.own ? x.field.toLowerCase() : x.authorName}, {shortDate(x.publishedAt, local)}
+                              {list.own ? x.field.toLowerCase() : x.authorName}, {shortDate(x.publishedAt)}
                             </span>
                           </span>
                         </>,

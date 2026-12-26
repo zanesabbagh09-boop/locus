@@ -21,6 +21,7 @@ import type { SampleField } from "@/lib/dots/demo";
 import { shortCount } from "@/lib/count";
 import { texToPlain } from "@/lib/tex/plain";
 import Rose from "@/components/Rose";
+import { fullDate } from "@/lib/date";
 
 // A field's own page (/f/mathematics), set out like a portal: the field's slice of the cloud (every paper here a
 // dot, its ideas smaller ones) under its name; how much there is; then what's newest, what's most upvoted, what's
@@ -35,7 +36,6 @@ const CLOUD = 240; // papers the cloud is given, at most
 const ROWS = 5; // rows a list shows
 const STEP = 10; // …and how many more a press adds to "newest"
 const COUNTED = 30; // a count this small is drawn as dots
-const day = (ms: number) => new Date(ms).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" }).toLowerCase();
 const HEAD = "locus-eyebrow";
 const TITLE = "text-[19px] font-bold leading-snug tracking-[-0.02em] text-paper underline-offset-4 hover:underline";
 const ARROW = "locus-link locus-meta";
@@ -160,7 +160,7 @@ function Content({ data }: { data: LocusData | null | undefined }) {
             {p.authorName}
           </Link>
         )}
-        , <span className="whitespace-nowrap">{day(p.publishedAt)}</span>
+        , <span className="whitespace-nowrap">{fullDate(p.publishedAt)}</span>
         {note && `, ${note}`}
       </p>
       </div>

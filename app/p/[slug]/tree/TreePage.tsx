@@ -16,13 +16,13 @@ import { useDemo } from "@/lib/dots/useDemo";
 import { fieldMark } from "@/lib/fields";
 import { texToPlain } from "@/lib/tex/plain";
 import { FEATURES } from "@/lib/features";
+import { monthYear } from "@/lib/date";
 
 // \lineage: a paper's family tree. The picture: a row a generation, oldest at the top, a dot a relative in its field's
 // color (a paper full, an idea or a problem a ring), 1px lines from the older to the newer, the paper itself ringed in
 // the middle row. Under it, every relative as an ordinary row, newest first, joined by the same lines.
 
 const [COL, ROW, PAD] = [92, 64, 36];
-const month = (ms: number) => new Date(ms).toLocaleDateString("en-US", { month: "short", year: "numeric" }).toLowerCase();
 const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 
 function Tree({ rows, lines, selfRow }: { rows: Kin[][]; lines: { from: string; to: string }[]; selfRow: number }) {
@@ -48,7 +48,7 @@ function Tree({ rows, lines, selfRow }: { rows: Kin[][]; lines: { from: string; 
           const self = r === selfRow;
           return (
             <a key={kin.key} href={kin.href} aria-label={`${kin.tag}: ${texToPlain(kin.title)}`} className="group">
-              <title>{`${texToPlain(kin.title)}, ${kin.by}, ${month(kin.date)}`}</title>
+              <title>{`${texToPlain(kin.title)}, ${kin.by}, ${monthYear(kin.date)}`}</title>
               <circle cx={p.x} cy={p.y} r={18} fill="transparent" />
               {self && <circle cx={p.x} cy={p.y} r={11} fill="none" stroke="var(--color-paper)" strokeWidth="1" />}
               {kin.kind === "paper" ? <circle cx={p.x} cy={p.y} r={self ? 6 : 4.5} fill={color} /> : <circle cx={p.x} cy={p.y} r={4} fill="none" stroke={color} strokeWidth="1.4" />}
@@ -122,7 +122,7 @@ function Content({ data }: { data: LocusData | null | undefined }) {
                     label="the family"
                     entries={everyone.map((k) => ({
                       id: k.key,
-                      date: month(k.date),
+                      date: monthYear(k.date),
                       title: <MathText inline text={k.title} />,
                       href: k.href,
                       note: k.key === tree.self.key ? "this paper" : `${k.tag}, ${k.by}`,

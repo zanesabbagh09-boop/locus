@@ -46,9 +46,14 @@ A copy of the site on this machine against a made-up database (`qa/world/`), wit
 - **B10. Slow lines**: 10 fonts first instead of 27. On a throttled line (1.6 Mbps, 4x slower CPU) Discover answers at 3.8 s and sign-in at 3.0; the persona, on its own slow setting, had measured 11 to 12. The wordmark is an outline now, so it needs no font.
 - **B11. What you type before a page wakes is kept** in Discover's search and on sign-in.
 - **B8. `\texttt`, `\url` and verbatim** compile in Times, Charter and Helvetica.
+- **B14, B15, C21, C22. The keyboard**: Escape then Tab leaves the LaTeX editor. Menus take the arrows; \replay, \present and the command line keep the focus and give it back. When what you're on is removed, the focus goes to what's next to it. The paper's map is reachable, the editor's boxes have names, `u` presses "undo", and one-letter keys can be turned off on the "?" sheet.
+- **C7. Citations**: real APA ("Varga, I."), BibTeX with a month and url, a third one in words, and "cited by n" in the same menu. The date is the same on the page, in the citation and for Google Scholar.
+- **C10. Compile errors** name the real culprit: inside a macro, an environment that's never closed (and where it opens), the right line for a package, microtype with T1, an invisible character, an empty paper. `scripts/test-errors.ts` checks them with the real engine.
+- **C11. Titles** with `_`, `^`, `$5`, a stray brace, Greek letters or invisible characters compile. What LaTeX can't print at all (Hebrew, emoji) gets an error that says it's the title.
 
 ## decisions for me
 
+- **Dates are UTC everywhere** (like arXiv), so a paper has one date for everybody. Posting at 8pm in New York shows as the next day.
 - In a paper, its own LaTeX now beats \design for type size, paper and margins (it already did for the title). Before, \design won and nothing said so. A draft whose source says `[11pt]` but was set at 12 will come out at 11 next time it compiles; published PDFs don't change.
 - Somebody you block can't write anything new on your papers, but a report they'd already filed stays, and only they can withdraw it. Letting an author remove reports would let them hide bad reviews. Say so if you want it anyway.
 - `/privacy` now also says this browser keeps what you saved to read later while signed out. That's the one factual change to it, besides the date and "reading lists" going.

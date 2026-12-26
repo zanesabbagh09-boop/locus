@@ -39,6 +39,7 @@ import { createClient } from "@/lib/supabase/client";
 import { FEATURES } from "@/lib/features";
 import Rose from "@/components/Rose";
 import Waiting from "@/components/Waiting";
+import { monthYear, shortDate } from "@/lib/date";
 
 // Someone's page. Who they are (photo, name, bio, where they work, their site and ORCID) beside their year: a dot
 // for each paper and idea, in its field's row. Then what they've done in numbers (dots, while they can be counted),
@@ -54,14 +55,6 @@ const STEP = 10; // rows a list shows, and how many more one press adds
 const COUNTED = 30; // a count this small is drawn as dots
 const YEAR_DOTS = 240; // the most dots their year is drawn with
 
-// "nov 26" this year, "nov 26, 2025" before (the same dates as Discover).
-
-function shortDate(ms: number) {
-  const d = new Date(ms);
-  const thisYear = d.getFullYear() === new Date().getFullYear();
-  return d.toLocaleDateString("en-US", thisYear ? { month: "short", day: "numeric" } : { month: "short", day: "numeric", year: "numeric" }).toLowerCase();
-}
-const monthYear = (ms: number) => new Date(ms).toLocaleDateString("en-US", { month: "long", year: "numeric" }).toLowerCase();
 
 type Loaded = {
   papersCount: number; // all of theirs: `papers` and `ideas` hold one page each, the newest

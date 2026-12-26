@@ -15,6 +15,7 @@ import { getPublishedSlugsByDocument } from "@/lib/publications";
 import { FIELDS, fieldColor } from "@/lib/fields";
 import Rose from "@/components/Rose";
 import CharCount from "@/components/CharCount";
+import { shortDate } from "@/lib/date";
 
 // Publishing: an idea, written right here, or a paper, written in the editor.
 // Two rows say which is which. Under them the idea is written with
@@ -36,9 +37,6 @@ const MATH: [string, string, string][] = [
   ["\\in", "\\in ", ""],
 ];
 
-function shortDate(ms: number) {
-  return new Date(ms).toLocaleDateString("en-US", { month: "short", day: "numeric" }).toLowerCase();
-}
 
 // "shared." appears where the form was: bring it into view and hand it the focus, once.
 const arrive = (el: HTMLElement | null) => {

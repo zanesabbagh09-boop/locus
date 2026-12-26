@@ -183,10 +183,3 @@ export function hasUnpublishedChanges(doc: Pick<TheoremDocument, "source" | "met
     stable(savedDesign(doc.design)) !== stable(savedDesign((live.design ?? {}) as TheoremDocument["design"]))
   );
 }
-
-// "dec 6" this year, "dec 6, 2025" before.
-export function shortDate(ms: number) {
-  const d = new Date(ms);
-  const thisYear = d.getFullYear() === new Date().getFullYear();
-  return d.toLocaleDateString("en-US", thisYear ? { month: "short", day: "numeric" } : { month: "short", day: "numeric", year: "numeric" }).toLowerCase();
-}

@@ -24,6 +24,7 @@ import { listCredences, median, setCredence, type Credence } from "@/lib/social/
 import { listProblems, poseProblem, settleProblem, slugFromLink, withdrawProblem, type Problem, type ProblemStatus } from "@/lib/social/problems";
 import Rose from "@/components/Rose";
 import { nearLimit } from "@/components/CharCount";
+import { fullDate } from "@/lib/date";
 
 // \problems: the wall of open problems. A problem is an idea its author has posed as one: it has a number
 // (given once), a status stamped on it, and, once someone settles it, the paper that did and who wrote it.
@@ -31,7 +32,6 @@ import { nearLimit } from "@/components/CharCount";
 
 const STATUSES: ProblemStatus[] = ["open", "proved", "refuted"];
 const PAGE = 8; // problems shown, and how many more a press adds
-const shortDate = (ms: number) => new Date(ms).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" }).toLowerCase();
 
 // The status, stamped like ink.
 function Stamp({ status }: { status: ProblemStatus }) {
@@ -194,7 +194,7 @@ function ProblemBox({
         </h2>
         <Stamp status={problem.status} />
         <p className="locus-meta ml-auto text-muted">
-          <span style={{ color: fieldColor(idea.field) }}>{idea.field.toLowerCase()}</span>, posed {shortDate(problem.posedAt)}
+          <span style={{ color: fieldColor(idea.field) }}>{idea.field.toLowerCase()}</span>, posed {fullDate(problem.posedAt)}
         </p>
       </div>
 
@@ -234,7 +234,7 @@ function ProblemBox({
           ) : (
             <span className="font-mono text-[12.5px] text-muted">% the paper that settled it is no longer published</span>
           )}
-          {problem.settledAt && <span className="font-mono text-[12px] text-muted">, {shortDate(problem.settledAt)}</span>}
+          {problem.settledAt && <span className="font-mono text-[12px] text-muted">, {fullDate(problem.settledAt)}</span>}
         </p>
       )}
 

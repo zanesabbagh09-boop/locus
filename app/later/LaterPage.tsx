@@ -8,7 +8,7 @@ import Waiting from "@/components/Waiting";
 import LoadError from "@/components/LoadError";
 import { FIELDS, fieldColor, fieldMark } from "@/lib/fields";
 import { getPublicationsByIds, type PublicationSummary } from "@/lib/publications";
-import { shortDate } from "@/lib/publications/status";
+import { shortDate } from "@/lib/date";
 import { getIdeasByIds, type Idea } from "@/lib/ideas";
 import { postKey } from "@/lib/social/endorse";
 import { retrySaves, toggleSaved, useSaves, type Saved } from "@/lib/social/saves";

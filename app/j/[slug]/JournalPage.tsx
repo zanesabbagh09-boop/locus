@@ -16,6 +16,7 @@ import { useDemo } from "@/lib/dots/useDemo";
 import { getPublicationsByIds, listPublicationsBy, type PublicationSummary } from "@/lib/publications";
 import { decideSubmission, getJournal, listJournalPapers, removeFromJournal, submitToJournal, updateJournal, volumeOf, JOURNAL_LIMITS, type Journal, type JournalPaper } from "@/lib/social/journals";
 import Rose from "@/components/Rose";
+import { fullDate, monthYear } from "@/lib/date";
 
 // A journal: its masthead (name, crest, editor, what it's for), its issues with the papers in each, a box to
 // submit one of your published papers, and, for the editor, the desk: what's waiting, accept or decline,
@@ -27,8 +28,6 @@ import Rose from "@/components/Rose";
 const RUN = 40; // issues drawn in the run under the name (the latest ones)
 const ISSUES = 6; // issues shown, and how many more a press adds
 const clock = () => Date.now();
-const shortDate = (ms: number) => new Date(ms).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" }).toLowerCase();
-const monthYear = (ms: number) => new Date(ms).toLocaleDateString("en-US", { month: "long", year: "numeric" }).toLowerCase();
 
 function PaperLine({ paper, note }: { paper: PublicationSummary; note?: string }) {
   return (
@@ -260,7 +259,7 @@ function Content() {
           <ul className="mt-2 divide-y divide-rule">
             {waiting.map((e) => (
               <li key={e.paperId} className="flex flex-wrap items-center gap-x-4 gap-y-2 py-3">
-                <PaperLine paper={papers[e.paperId]} note={`submitted ${shortDate(e.submittedAt)}`} />
+                <PaperLine paper={papers[e.paperId]} note={`submitted ${fullDate(e.submittedAt)}`} />
                 <button type="button" disabled={busy} className={PRIMARY} onClick={() => run(async () => replace(await decideSubmission(journal.id, e.paperId, true, journal.currentIssue)))}>
                   accept into no. {journal.currentIssue}
                 </button>
@@ -379,7 +378,7 @@ function Content() {
               {inIssue.map((e, i) => (
                 <li key={e.paperId} className="flex flex-wrap items-center gap-x-4 gap-y-1 py-4">
                   <span className="locus-meta w-6 shrink-0 text-muted">{i + 1}</span>
-                  <PaperLine paper={papers[e.paperId]} note={e.decidedAt ? `accepted ${shortDate(e.decidedAt)}` : undefined} />
+                  <PaperLine paper={papers[e.paperId]} note={e.decidedAt ? `accepted ${fullDate(e.decidedAt)}` : undefined} />
                   {editor &&
                     (sure === `remove:${e.paperId}` ? (
                       <Confirm question={`take it out of no. ${n}?`} yes="yes, remove it" busy={busy} onYes={() => run(async () => (await removeFromJournal(journal.id, e.paperId), setEntries((all) => all.filter((x) => x.paperId !== e.paperId))))} onNo={() => setSure(null)} />

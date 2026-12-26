@@ -17,6 +17,7 @@ import type { PublicationSummary } from "@/lib/publications";
 import type { Idea } from "@/lib/ideas";
 import { PROBLEM_COLORS, type ProblemStatus } from "@/lib/social/problems";
 import { hueVar } from "@/lib/locus/dayColor";
+import { dayKey, weekday } from "@/lib/date";
 
 // Discover's feed: rows between hairlines, newest first and grouped by day. A day is a large headline with its
 // count beside it. A paper's row, on a 12-column grid:
@@ -242,9 +243,6 @@ function IdeaEntry({ n, post, badge, ...hot }: { n: number; post: IdeaPost; badg
   );
 }
 
-// "sat, dec 12" for a day heading.
-export const dayKey = (ms: number) => new Date(ms).toDateString();
-const dayLabel = (ms: number) => new Date(ms).toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" }).toLowerCase();
 
 const STEP = 10; // rows drawn at first, and added each time you near the end
 // showAll: draw every row now (to scroll to one that isn't out yet). unfold: open the paper an idea is tucked under.
@@ -328,7 +326,7 @@ export default function Feed({
     for (const post of roots) {
       const key = dayKey(post.when);
       let day = days.at(-1);
-      if (!day || day.key !== key) days.push((day = { key, label: dayLabel(post.when), posts: [], papers: 0, ideas: 0 }));
+      if (!day || day.key !== key) days.push((day = { key, label: weekday(post.when), posts: [], papers: 0, ideas: 0 }));
       day.posts.push(post);
       if (post.kind === "paper") day.papers++;
       else day.ideas++;

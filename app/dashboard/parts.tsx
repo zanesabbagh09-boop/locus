@@ -10,7 +10,8 @@ import DotSpark from "@/components/dots/DotSpark";
 import DotCount from "@/components/dots/DotCount";
 import { useDemo } from "@/lib/dots/useDemo";
 import { shortCount } from "@/lib/count";
-import { loadStats, RANGES, rate, shortDate, type Day, type Loaded, type PaperStats, type Range, type SourceRow, type Stats, type Totals as Sums } from "@/lib/stats";
+import { loadStats, RANGES, rate, type Day, type Loaded, type PaperStats, type Range, type SourceRow, type Stats, type Totals as Sums } from "@/lib/stats";
+import { fullDate } from "@/lib/date";
 
 // The pieces both dashboard pages are made of: the frame (title, range, what's loading or missing), the numbers
 // (each with its last days as a dot spark), the table of papers, the funnel and where readers came from. Everything
@@ -70,7 +71,7 @@ export function Frame({ back, title, range, onRange, loaded, onRetry, sample = f
               ))}
             </div>
             {loaded?.status === "ready" && (
-              <p className="locus-meta py-2 text-muted sm:ml-auto">{loaded.stats.since ? `% readers counted since ${shortDate(loaded.stats.since)}; votes and the rest, all along` : "% readers aren't counted yet; votes and the rest, all along"}</p>
+              <p className="locus-meta py-2 text-muted sm:ml-auto">{loaded.stats.since ? `% readers counted since ${fullDate(loaded.stats.since)}; votes and the rest, all along` : "% readers aren't counted yet; votes and the rest, all along"}</p>
             )}
           </div>
           {loaded === null && <Waiting className="mt-10">% counting…</Waiting>}

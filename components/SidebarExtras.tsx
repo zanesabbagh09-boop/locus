@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { documentStore } from "@/lib/documents";
 import { texToPlain } from "@/lib/tex/plain";
+import { ago } from "@/lib/date";
 
 // The documents you were last writing: "keep writing", under \\write in the top bar and on the \\write page.
 // (SidebarRecent is the old sidebar's list; nothing shows it now.)
@@ -12,14 +13,6 @@ type Recent = { id: string; title: string; at: number };
 // Kept for a little while: the sidebar is drawn again on every page, and the list rarely changes.
 let remembered: { at: number; list: Recent[] } | null = null;
 
-function ago(ms: number, now: number) {
-  const min = Math.round((now - ms) / 60_000);
-  if (min < 2) return "now";
-  if (min < 60) return `${min}m`;
-  if (min < 60 * 24) return `${Math.round(min / 60)}h`;
-  if (min < 60 * 24 * 14) return `${Math.round(min / (60 * 24))}d`;
-  return new Date(ms).toLocaleDateString("en-US", { month: "short", day: "numeric" }).toLowerCase();
-}
 
 // The three documents you edited last, to pick up where you left off.
 export function SidebarRecent() {

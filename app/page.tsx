@@ -18,7 +18,7 @@ import Avatar from "@/components/Avatar";
 import { say } from "@/lib/say";
 import SearchBox from "@/components/SearchBox";
 import BuildOnBox from "@/components/BuildOnBox";
-import Feed, { dayKey, type FeedHandle, type FeedPost } from "@/components/Feed";
+import Feed, { type FeedHandle, type FeedPost } from "@/components/Feed";
 import { listPublications, searchPublications, PUBLICATIONS_PAGE, type PublicationSummary } from "@/lib/publications";
 import { getIdeasByIds, listIdeas, deleteIdea, searchIdeas, IDEAS_PAGE, type Idea } from "@/lib/ideas";
 import { fold, searchable, searchScore, searchTerms, serverTerm } from "@/lib/search";
@@ -37,6 +37,7 @@ import { useSettings } from "@/lib/settings/useSettings";
 import { useHidden } from "@/lib/settings/useMuted";
 import { hiddenAuthors } from "@/lib/settings/hidden";
 import { useImpressions } from "@/lib/track/useImpressions";
+import { dayKey, dayMonth, shortDate } from "@/lib/date";
 
 // One feed, two kinds of item.
 type FeedItem =
@@ -45,15 +46,6 @@ type FeedItem =
 
 function fieldOf(item: FeedItem) {
   return item.kind === "article" ? item.publication.field : item.idea.field;
-}
-
-// "nov 26" for this year, "nov 26, 2025" for older posts.
-function shortDate(ms: number) {
-  const d = new Date(ms);
-  const thisYear = d.getFullYear() === new Date().getFullYear();
-  return d
-    .toLocaleDateString("en-US", thisYear ? { month: "short", day: "numeric" } : { month: "short", day: "numeric", year: "numeric" })
-    .toLowerCase();
 }
 
 type FeedMode = "all" | "top" | "following";
@@ -744,10 +736,9 @@ export default function Home() {
   let week: React.ReactNode = null;
   if (feed && loadedAt !== null) {
     const end = new Date(loadedAt);
-    end.setHours(24, 0, 0, 0);
+    end.setUTCHours(24, 0, 0, 0);
     const [from, to] = [end.getTime() - 14 * DAY, end.getTime()];
     const recent = feed.filter((item) => item.kind === "article" && item.date >= from);
-    const tick = (at: number) => new Date(at).toLocaleDateString("en-US", { month: "short", day: "numeric" }).toLowerCase();
     if (recent.length >= 5)
       week = (
         <div className="locus-grid border-t border-rule py-14">
@@ -758,8 +749,8 @@ export default function Home() {
               from={from}
               to={to}
               ticks={[
-                { at: from + DAY / 2, label: tick(from) },
-                { at: from + 7.5 * DAY, label: tick(from + 7 * DAY) },
+                { at: from + DAY / 2, label: dayMonth(from) },
+                { at: from + 7.5 * DAY, label: dayMonth(from + 7 * DAY) },
                 { at: to - DAY / 2, label: "today" },
               ]}
               label={`Papers in the last fourteen days, by field: ${recent.length}`}

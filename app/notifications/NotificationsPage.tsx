@@ -14,6 +14,7 @@ import { shortCount } from "@/lib/count";
 import { loadNotifications, markSeen, seenAt, type Note, type Person } from "@/lib/social/notifications";
 import { loadSettings } from "@/lib/settings";
 import { loadMuted } from "@/lib/settings/people";
+import { ago, DAY } from "@/lib/date";
 
 // Your notifications: what happened to your work. Opening the page marks them read.
 // Under the title, the last four weeks drawn a day a column, a dot a thing that happened (the new ones full, the
@@ -40,17 +41,6 @@ const KINDS: { key: Kind; label: string; icon: () => ReactNode }[] = [
 const KIND_OF: Record<Note["kind"], Kind> = { comment: "comments", reply: "replies", upvotes: "endorsements", buildon: "buildons", follow: "followers", referee: "referees", cite: "cites" };
 const kindOf = (note: Note): Kind => KIND_OF[note.kind];
 
-const MIN = 60_000;
-const DAY = 24 * 60 * MIN;
-// "now", "5m", "3h", "2d", then the date.
-function ago(at: number, now: number) {
-  const d = now - at;
-  if (d < MIN) return "now";
-  if (d < 60 * MIN) return `${Math.floor(d / MIN)}m`;
-  if (d < DAY) return `${Math.floor(d / (60 * MIN))}h`;
-  if (d < 7 * DAY) return `${Math.floor(d / DAY)}d`;
-  return new Date(at).toLocaleDateString("en-US", { month: "short", day: "numeric" }).toLowerCase();
-}
 const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`;
 
 type Loaded = { notes: Note[]; seen: number; now: number };

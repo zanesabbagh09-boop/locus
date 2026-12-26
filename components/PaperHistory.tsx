@@ -5,6 +5,7 @@ import DotFrame from "@/components/dots/DotFrame";
 import DotTimeline from "@/components/dots/DotTimeline";
 import { diffLines, listVersions, versionSources, type DiffLine, type PaperVersion } from "@/lib/publications/versions";
 import Rose from "@/components/Rose";
+import { dayMonth, fullDate } from "@/lib/date";
 
 // A paper's history: every version it's had as a dot on a line of time, what its author said changed, each
 // version's own PDF, and what changed in the source between any version and the one before it. Shown once a paper
@@ -14,8 +15,6 @@ import Rose from "@/components/Rose";
 const DOTS = 24;
 const ROWS = 4;
 const MORE = 20; // how many older versions one press adds
-const shortDate = (ms: number) => new Date(ms).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" }).toLowerCase();
-const tickDate = (ms: number) => new Date(ms).toLocaleDateString("en-US", { month: "short", day: "numeric" }).toLowerCase();
 const CONTEXT = 2; // unchanged lines kept around each change
 
 // Only the changes, with a little of what's around them.
@@ -99,14 +98,14 @@ export default function PaperHistory({
         <DotFrame className="col-span-12 lg:col-span-8" caption={dots.length < versions.length ? `the last ${dots.length} of ${count}` : count}>
           <DotTimeline
             rows={[{ key: "v", label: "", color, text: "var(--color-soft)" }]}
-            items={dots.map((v) => ({ id: String(v.version), row: "v", at: v.createdAt, title: `v${v.version}, ${shortDate(v.createdAt)}${v.note ? `: ${v.note}` : ""}`, href: sample ? undefined : v.pdfUrl }))}
+            items={dots.map((v) => ({ id: String(v.version), row: "v", at: v.createdAt, title: `v${v.version}, ${fullDate(v.createdAt)}${v.note ? `: ${v.note}` : ""}`, href: sample ? undefined : v.pdfUrl }))}
             from={from}
             to={to}
             ticks={[
-              { at: from, label: tickDate(from) },
+              { at: from, label: dayMonth(from) },
               { at: to, label: "today" },
             ]}
-            label={`${count} of this paper, from ${shortDate(from)} to today`}
+            label={`${count} of this paper, from ${fullDate(from)} to today`}
           />
         </DotFrame>
       </div>
@@ -116,7 +115,7 @@ export default function PaperHistory({
           <li key={v.version} className="border-t border-rule py-1">
             <p className="locus-meta flex min-h-10 flex-wrap items-center gap-x-4 text-muted">
               <span className={`w-10 ${v === latest ? "text-paper" : "text-soft"}`}>v{v.version}</span>
-              <span>{shortDate(v.createdAt)}</span>
+              <span>{fullDate(v.createdAt)}</span>
               {v.note && <span className="min-w-0 font-sans text-[16px] text-soft">“{v.note}”</span>}
               <span className="ml-auto flex flex-wrap items-center gap-x-4">
                 {kept.has(v.version - 1) && !sample && (

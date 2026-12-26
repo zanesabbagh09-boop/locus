@@ -11,7 +11,6 @@ import type { PublicationSummary } from "@/lib/publications";
 import { documentStore, newDocument } from "@/lib/documents";
 import { bibtex, citeKey } from "@/lib/social/cite";
 import { SITE_URL } from "@/lib/site";
-import { texToPlain } from "@/lib/tex/plain";
 import Rose from "@/components/Rose";
 import CharCount, { nearLimit } from "@/components/CharCount";
 import { publicPrefs } from "@/lib/settings/people";
@@ -40,11 +39,11 @@ export default function BuildOnBox({ paper, signedIn, onPosted }: { paper: Publi
     if (starting) return;
     setStarting(true);
     try {
-      const cited = { title: texToPlain(paper.title) || "Untitled", authorName: paper.authorName, publishedAt: paper.publishedAt, slug: paper.slug };
+      const cited = { ...paper, title: paper.title.trim() || "Untitled" };
       const doc = newDocument();
       doc.metadata.field = paper.field;
-      // (the title goes in as its author wrote it, LaTeX and all: "On $\\mathbb{R}^n$-actions" typesets; its plain-text form wouldn't)
-      doc.metadata.references = bibtex(cited, SITE_URL).replace(/^  title = \{.*\},$/m, () => `  title = {{${paper.title.trim() || "Untitled"}}},`);
+      // (the title in two pairs of braces: a bibliography style then leaves its capitals alone)
+      doc.metadata.references = bibtex(cited, SITE_URL).replace(/^  title = (\{.*\}),$/m, (_, title) => `  title = {${title}},`);
       doc.source = doc.source.replace("Begin writing your article here.", `This builds on \\cite{${citeKey(cited)}}.\n\nBegin writing your article here.`);
       await documentStore.save(doc);
       router.push(`/documents/${doc.id}`);

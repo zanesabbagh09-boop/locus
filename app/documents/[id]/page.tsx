@@ -829,7 +829,7 @@ useEffect(() => {
 
   // What went wrong in the last compile, in plain words (null when it worked).
   // The paper's text helps point at a culprit TeX can't place (a } missing at the very end).
-  const problem = useMemo(() => (compileError ? readTexLog(compileError.split("\n")[0], compileError, code) : null), [compileError, code]);
+  const problem = useMemo(() => (compileError ? readTexLog(compileError.split("\n")[0], compileError, code, { title, author, abstract }) : null), [compileError, code, title, author, abstract]);
   const outline = useMemo(() => outlineOf(code), [code]);
   const words = useMemo(() => countWords(code), [code]);
   const currentSection = outline.filter((o) => o.line <= cursor.line).at(-1)?.line ?? null;

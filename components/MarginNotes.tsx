@@ -10,13 +10,13 @@ import NameFirst from "@/components/NameFirst";
 import { NeedsName } from "@/lib/profile/name";
 import { say } from "@/lib/say";
 import CharCount from "@/components/CharCount";
+import { shortDate } from "@/lib/date";
 
 // One page's margin. A strip down the page's right edge: every note left there shows as its writer's crest,
 // at the height it was written; press a crest to read the note. Press an empty spot to write one of your own,
 // in at most 140 characters (Fermat's margin was too narrow too).
 
 const CARD = "absolute right-8 z-10 w-[min(264px,calc(100vw-5rem))] -translate-y-1/2 border border-[#d9d9d9] bg-white px-3.5 py-3 text-left text-[#073642] shadow-[0_10px_30px_rgba(0,0,0,0.35)]";
-const shortDate = (ms: number) => new Date(ms).toLocaleDateString("en-US", { month: "short", day: "numeric" }).toLowerCase();
 const within = (y: number) => `${Math.min(92, Math.max(8, y * 100))}%`; // a card stays on its page
 
 export type MarginActions = {
