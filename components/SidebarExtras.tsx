@@ -46,7 +46,7 @@ export function SidebarRecent() {
           <li key={d.id}>
             <Link href={`/documents/${d.id}`} className="group flex items-baseline gap-2 text-[15px] leading-6 text-soft transition-colors hover:text-paper">
               <span className="min-w-0 flex-1 truncate underline-offset-4 group-hover:underline">{d.title}</span>
-              <span className="shrink-0 font-mono text-[11px] text-muted">{ago(d.at, state.now)}</span>
+              <span className="shrink-0 font-mono text-[12px] text-muted">{ago(d.at, state.now)}</span>
             </Link>
           </li>
         ))}
@@ -85,7 +85,7 @@ export function RecentDrafts() {
       {state.list.map((d) => (
         <Link key={d.id} href={`/documents/${d.id}`} className="locus-drop-row">
           <span className="min-w-0 flex-1 truncate font-sans text-[14.5px]">{d.title}</span>
-          <span className="shrink-0 text-[11px] text-muted">{ago(d.at, state.now)}</span>
+          <span className="shrink-0 text-[12px] text-muted">{ago(d.at, state.now)}</span>
         </Link>
       ))}
     </>

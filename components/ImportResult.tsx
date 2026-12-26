@@ -77,7 +77,7 @@ export default function ImportResult({ onImport }: { onImport: (r: Imported) => 
                     )}
                     <b className="text-paper">.</b> <MathText inline text={r.tex} />
                   </span>
-                  <span className="mt-0.5 block truncate font-mono text-[11.5px] text-muted">
+                  <span className="mt-0.5 block truncate font-mono text-[12px] text-muted">
                     {r.paper.authorName}, {r.paper.title}
                   </span>
                 </p>

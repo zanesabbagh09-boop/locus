@@ -261,7 +261,7 @@ export function ProfileSection({ me, setMe }: { me: MyProfile; setMe: (p: MyProf
           await setMyBio(v);
           setMe({ ...me, bio: v });
         }}
-        extra={<CharCount length={me.bio.length} max={280} sep=" / " className="mt-1 block text-right font-mono text-[11.5px] text-muted" />}
+        extra={<CharCount length={me.bio.length} max={280} sep=" / " className="mt-1 block text-right font-mono text-[12px] text-muted" />}
       />
       {DETAIL_ROWS.map(([key, label, placeholder, max]) => (
         <TextRow key={key} label={label} value={me.details[key]} maxLength={max} placeholder={placeholder} check={checkDetail(key)} onSave={saveDetail(key)} />

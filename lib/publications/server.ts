@@ -168,15 +168,18 @@ export async function listPaperLinks(): Promise<{ slug: string; updatedAt: numbe
 // Someone's public name, bio and how much they've shared; null when there's no one by that id.
 export async function getAuthor(id: string): Promise<{ name: string; bio: string | null; papers: number; ideas: number } | null> {
   "use cache";
-  cacheLife("hours");
-  if (!UUID.test(id)) return null;
+  if (!UUID.test(id)) return cacheLife("hours"), null;
   const [profiles, papers, ideas] = await Promise.all([
     rest<{ display_name: string | null; bio: string | null }[]>(`profiles?select=display_name,bio&id=eq.${id}&limit=1`),
     rest<{ author_name: string }[]>(`publications?select=author_name&author_id=eq.${id}&order=published_at.desc&limit=500`),
     rest<{ author_name: string }[]>(`ideas?select=author_name&author_id=eq.${id}&order=created_at.desc&limit=500`),
   ]);
   const name = profiles[0]?.display_name?.trim() || papers.find((p) => !isPlaceholderAuthor(p.author_name))?.author_name || ideas[0]?.author_name || "";
-  if (!name && papers.length === 0 && ideas.length === 0) return null;
+  if (!name && papers.length === 0 && ideas.length === 0) {
+    cacheLife({ stale: 60, revalidate: 60, expire: 600 }); // (somebody new: their page shouldn't be titled "no one here" for the next hour)
+    return null;
+  }
+  cacheLife("hours");
   return { name: name || "Anonymous", bio: profiles[0]?.bio?.trim() || null, papers: papers.length, ideas: ideas.length };
 }
 

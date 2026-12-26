@@ -464,7 +464,7 @@ body {
 html { scrollbar-color: var(--color-rule-strong) var(--color-ink); scroll-padding-top: calc(var(--bar-h) + 1rem); } /* (what's focused or linked to never lands under the bar) */
 
 /* ---------- type ----------
-   In the components layer, so a utility beside one of these (text-soft, text-[11px]) wins, as it reads. */
+   In the components layer, so a utility beside one of these (text-soft, text-[12px]) wins, as it reads. */
 @layer components {
 .locus-hero, .locus-statement, .locus-head, .locus-title {
   font-family: var(--font-ui);
@@ -478,6 +478,7 @@ html { scrollbar-color: var(--color-rule-strong) var(--color-ink); scroll-paddin
 .locus-statement { font-size: clamp(44px, 8vw, 152px); line-height: 0.95; }   /* one sentence filling the screen */
 .locus-head { font-size: clamp(40px, 1.6rem + 2.6vw, 64px); line-height: 1; } /* a section's headline; a day in the feed */
 .locus-title { font-size: clamp(28px, 1.1rem + 1.8vw, 44px); line-height: 1.02; } /* a row's title: a paper, a link in a contents index */
+.locus-title[class*="line-clamp"] { padding-bottom: 0.16em; } /* (clamped, its last line's g and y were cut off) */
 .locus-eyebrow {
   font-family: var(--font-mono);
   font-size: 12px;

@@ -72,7 +72,7 @@ function ColorPick({ label, value, swatches, onPick, none = "paper\u2019s" }: { 
     <div>
       <span className={LABEL}>{label}</span>
       <div className="flex flex-wrap items-center gap-1.5">
-        <button type="button" onClick={() => onPick(null)} aria-pressed={value === null} className={`h-7 border px-2 font-mono text-[11.5px] lowercase ${value === null ? "border-accent text-paper" : "border-rule text-muted hover:border-accent hover:text-accent"}`}>
+        <button type="button" onClick={() => onPick(null)} aria-pressed={value === null} className={`h-7 border px-2 font-mono text-[12px] lowercase ${value === null ? "border-accent text-paper" : "border-rule text-muted hover:border-accent hover:text-accent"}`}>
           {none}
         </button>
         {swatches.map((s) => (
@@ -420,7 +420,7 @@ function PosterChoice({ cover, defaults, pageAspect, onPick }: { cover: Cover; d
         return (
           <button key={layout} type="button" aria-pressed={on} onClick={() => onPick(layout)} className={`group/poster block border text-left transition-colors ${on ? "border-accent" : "border-rule hover:border-rule-strong"}`}>
             {spec && <PosterCanvas spec={spec} picture={null} faces={faces} aspect={pageAspect} label={`The ${layout} poster`} />}
-            <span className={`block border-t px-2 py-1 font-mono text-[11.5px] lowercase ${on ? "border-accent text-paper" : "border-rule text-muted group-hover/poster:text-paper"}`}>{LOOK[layout].name}</span>
+            <span className={`block border-t px-2 py-1 font-mono text-[12px] lowercase ${on ? "border-accent text-paper" : "border-rule text-muted group-hover/poster:text-paper"}`}>{LOOK[layout].name}</span>
           </button>
         );
       })}

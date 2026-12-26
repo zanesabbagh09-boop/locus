@@ -93,7 +93,7 @@ export default function SeminarRoom({ seminar, title, pdfUrl, stops, me, onClose
                         </button>
                         <span className="min-w-0 flex-1">
                           <span className={`block text-[15.5px] leading-snug text-paper [overflow-wrap:anywhere] ${q.answered ? "line-through" : ""}`}>{q.text}</span>
-                          <span className="text-[11px] text-muted">
+                          <span className="text-[12px] text-muted">
                             {q.name}
                             {host && (
                               <button type="button" onClick={() => room.current?.answer(q.id)} className="ml-3 text-soft underline-offset-4 hover:text-accent hover:underline">
@@ -118,7 +118,7 @@ export default function SeminarRoom({ seminar, title, pdfUrl, stops, me, onClose
                     ask
                   </button>
                 </form>
-                {!host && !here.host && <p className="mt-2 text-[11px] leading-4 text-muted">% questions are kept once the host is in the room.</p>}
+                {!host && !here.host && <p className="mt-2 text-[12px] leading-4 text-muted">% questions are kept once the host is in the room.</p>}
                 {host && (
                   <button type="button" onClick={finish} className="mt-3 text-soft underline-offset-4 hover:text-error hover:underline">
                     end the seminar

@@ -69,6 +69,7 @@ function Meta({ n, post, kind }: { n: number; post: FeedPost; kind: string }) {
 }
 
 function Author({ post }: { post: FeedPost }) {
+  if (!post.authorId) return <p className="mt-1 flex min-h-10 items-center text-[16px]" style={{ color: fieldColor(post.field) }}>{post.author}</p>; // (a preview, signed out)
   return (
     <p className="mt-1 text-[16px]">
       <Link href={`/u/${post.authorId}`} style={{ color: fieldColor(post.field) }} className="inline-flex min-h-10 items-center underline decoration-current/40 underline-offset-4 transition-[text-decoration-color] hover:decoration-current">
@@ -113,7 +114,7 @@ function PaperFrame({ p, glyph: given, legend, onMarked }: { p: PublicationSumma
       {figure ? (
         <DotFrame caption={figure.title ? `figure 1: ${figure.title}` : "figure 1"}>{near && <GraphView graph={figure} color={fieldHex(p.field)} width={320} height={170} compact />}</DotFrame>
       ) : (
-        <DotFrame caption={[glyph.pages !== null ? `${glyph.pages} pp` : null, plural(glyph.rows.length, "section")].filter(Boolean).join(", ")}>
+        <DotFrame caption={[glyph.pages !== null ? plural(glyph.pages, "page") : null, plural(glyph.rows.length, "section")].filter(Boolean).join(", ")}>
           <DotGlyph glyph={glyph} color={color} label="" />
           {legend && <GlyphKey all glyph={{ ...glyph, pages: null }} color={color} className="mt-3 [&>span:first-child]:hidden" />}
         </DotFrame>

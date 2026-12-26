@@ -26,6 +26,14 @@ const KEYS: { keys: string[]; what: string }[] = [
   { keys: ["\\"], what: "the command line (or ⌘K)" },
   { keys: ["esc"], what: "close" },
 ];
+const EDITOR_KEYS: typeof KEYS = [
+  { keys: ["⌘", "↵"], what: "\\compile" },
+  { keys: ["⌥", "↵"], what: "show this line in the pdf" },
+  { keys: ["⌘", "B"], what: "bold" },
+  { keys: ["⌘", "I"], what: "italic" },
+  { keys: ["⌘", "⇧", "F"], what: "only the text" },
+  { keys: ["esc", "tab"], what: "out of the text" },
+];
 const GO: Record<string, string> = { d: "/", l: "/later", w: "/library" };
 // One-letter keys can be turned off (for speech input, or a keyboard that gets knocked): kept in this browser.
 const OFF = "locus-keys-off";
@@ -139,7 +147,7 @@ export default function Shortcuts() {
         data-keys
         tabIndex={-1}
         onClick={(e) => e.stopPropagation()}
-        className="w-full max-w-[420px] border border-rule bg-ink px-6 pb-5 pt-5 text-paper outline-none"
+        className="max-h-[calc(100dvh-2rem)] w-full max-w-[420px] overflow-y-auto border border-rule bg-ink px-6 pb-5 pt-5 text-paper outline-none"
       >
         <div className="flex items-baseline justify-between">
           <h2 id="keys-title" className="locus-eyebrow">
@@ -150,7 +158,7 @@ export default function Shortcuts() {
           </button>
         </div>
         <dl className="mt-3 border-t border-rule">
-          {KEYS.map(({ keys, what }) => (
+          {(document.querySelector("[data-editor]")?.checkVisibility() ? [...EDITOR_KEYS, ...KEYS.filter((k) => /[?\\]|esc/.test(k.keys[0]))] : KEYS).map(({ keys, what }) => (
             <div key={what} className="flex items-center justify-between gap-6 border-b border-rule py-2.5">
               <dt className="flex gap-1.5">
                 {keys.map((k, i) => (

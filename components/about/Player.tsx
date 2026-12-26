@@ -208,7 +208,7 @@ function Log({ p }: { p: Player }) {
                 <span className={on ? "text-paper" : done ? "text-muted" : "text-muted"}>{b.title}</span>
               </button>
               {lines.length > 0 && (
-                <div className="flex flex-col gap-0.5 px-4 pb-2 pl-[2.95rem] pt-1 font-mono text-[11.5px] leading-[1.15rem] text-muted">
+                <div className="flex flex-col gap-0.5 px-4 pb-2 pl-[2.95rem] pt-1 font-mono text-[12px] leading-[1.15rem] text-muted">
                   {lines.map(([at, text]) => (
                     <p key={at} className="locus-fade-fast">
                       <span className="text-muted">{clockText(p.starts[i] + at)}</span> {text}

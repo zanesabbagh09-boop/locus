@@ -144,7 +144,7 @@ export default function DownloadMenu({
   if (drafting)
     return (
       <span className={`${inline ? ITEM : BAR} pointer-events-none flex items-center gap-2 !text-muted`} aria-disabled="true" title="The graphs are being finished">
-        {"\\download"} <Rose label={null} /> <span className="text-[11px]">finishing graphs…</span>
+        {"\\download"} <Rose label={null} /> <span className="text-[12px]">finishing graphs…</span>
       </span>
     );
 

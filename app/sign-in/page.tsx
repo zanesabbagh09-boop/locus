@@ -196,6 +196,7 @@ export default function SignInPage() {
               <button type="button" onClick={signInWithGoogle} disabled={working || done || !agreed} className={`${PRIMARY} py-3 text-[13.5px]`}>
                 {working ? <><Rose label={null} /> opening google</> : "continue with google"}
               </button>
+              {!agreed && <p className={HINT}>% tick the box above first.</p>}
               {failed && <p className={ERROR}>sign-in didn&apos;t finish. try again, or use an email code below.</p>}
             </div>
 

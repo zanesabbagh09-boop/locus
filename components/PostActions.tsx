@@ -76,7 +76,7 @@ export function IconButton({
         </button>
       )}
       {count !== undefined && count > 0 && <span className="-ml-2.5 pr-1.5 font-mono text-[13px] tabular-nums text-muted sm:-ml-1">{shortCount(count)}</span>}
-      <Tip>{label}</Tip>
+      <Tip below={small}>{label}</Tip>
     </span>
   );
 }
@@ -102,8 +102,9 @@ export function VoteTally({ up, down }: { up: number; down: number }) {
 // The name of an action, above it, while it's pointed at or focused from the keyboard (see .locus-tip in globals.css).
 // Centered over it; the first action in a row starts it at its own left edge instead, or on a phone it hung off the
 // screen's ("sign in to upvote", "sign in to follow").
-const Tip = ({ children }: { children: ReactNode }) => (
-  <span role="tooltip" className="locus-tip pointer-events-none absolute bottom-full left-1/2 z-20 mb-2 -translate-x-1/2 whitespace-nowrap [.flex-wrap>.group:first-child>&]:left-0 [.flex-wrap>.group:first-child>&]:translate-x-0 bg-paper px-1.5 py-0.5 font-mono text-[11px] lowercase leading-4 text-ink">
+// `below`: under it, where above it are the words it acts on (a comment's own row).
+const Tip = ({ below = false, children }: { below?: boolean; children: ReactNode }) => (
+  <span role="tooltip" className={`locus-tip pointer-events-none absolute left-1/2 z-20 ${below ? "top-full mt-1" : "bottom-full mb-2"} -translate-x-1/2 whitespace-nowrap [.flex-wrap>.group:first-child>&]:left-0 [.flex-wrap>.group:first-child>&]:translate-x-0 bg-paper px-1.5 py-0.5 font-mono text-[12px] lowercase leading-4 text-ink`}>
     {children}
   </span>
 );

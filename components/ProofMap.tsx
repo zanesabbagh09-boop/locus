@@ -55,7 +55,7 @@ export default function ProofMap({ nodes, pages, onPick }: { nodes: MapNode[]; p
                     <TexPreview text={n.title} />
                   </span>
                 )}
-                <span className="shrink-0 text-[11.5px] text-muted">{[n.uses.length > 0 && `uses ${n.uses.length}`, usedBy(n.id) > 0 && `used by ${usedBy(n.id)}`, page !== null && `p. ${page}`].filter(Boolean).join(", ")}</span>
+                <span className="shrink-0 text-[12px] text-muted">{[n.uses.length > 0 && `uses ${n.uses.length}`, usedBy(n.id) > 0 && `used by ${usedBy(n.id)}`, page !== null && `p. ${page}`].filter(Boolean).join(", ")}</span>
               </button>
             </li>
           );

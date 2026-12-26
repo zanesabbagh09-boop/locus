@@ -75,7 +75,7 @@ export function Swatches({ label, swatches, value, onPick }: { label: string; sw
       })}
       <label
         title="Any color"
-        className={`relative ml-1 flex h-7 cursor-pointer items-center gap-2 border px-2 font-mono text-[11.5px] transition-colors has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-accent ${isSwatch ? "border-rule text-muted hover:border-accent" : "border-accent text-paper"}`}
+        className={`relative ml-1 flex h-7 cursor-pointer items-center gap-2 border px-2 font-mono text-[12px] transition-colors has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-accent ${isSwatch ? "border-rule text-muted hover:border-accent" : "border-accent text-paper"}`}
       >
         <span className="h-3.5 w-3.5 border border-rule-strong" style={{ background: value }} />
         {value.toLowerCase()}

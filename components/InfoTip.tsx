@@ -23,7 +23,7 @@ export default function InfoTip({ children, label = "what's this?", className = 
       <span
         id={id}
         role="tooltip"
-        className={`locus-tip pointer-events-none absolute bottom-full left-1/2 z-20 mb-2 w-max max-w-[260px] -translate-x-1/2 bg-paper px-2 py-1 text-left font-mono text-[11px] lowercase leading-4 text-ink ${open ? "!opacity-100" : ""}`}
+        className={`locus-tip pointer-events-none absolute bottom-full left-1/2 z-20 mb-2 w-max max-w-[260px] -translate-x-1/2 bg-paper px-2 py-1 text-left font-mono text-[12px] lowercase leading-4 text-ink ${open ? "!opacity-100" : ""}`}
       >
         {children}
       </span>

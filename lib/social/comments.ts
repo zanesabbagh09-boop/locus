@@ -1,6 +1,7 @@
 // Discussion under papers and ideas. One level of replies (reply_to), like Substack.
 import { createClient } from "@/lib/supabase/client";
 import { knownMissing, noFunction, rememberMissing } from "@/lib/supabase/missing";
+import { withoutInvisible } from "@/lib/tex/plainText";
 import { sendPulse } from "@/lib/social/pulse";
 import { postKey, type PostKind } from "@/lib/social/endorse";
 
@@ -62,7 +63,7 @@ export async function listComments(kind: PostKind, id: string): Promise<Comment[
 
 // author_id is filled in by the database (it's always you).
 export async function addComment(kind: PostKind, id: string, body: string, replyTo: string | null): Promise<Comment> {
-  const text = body.trim();
+  const text = withoutInvisible(body).trim();
   if (!text) throw new Error("Write something first.");
   if (text.length > MAX_COMMENT) throw new Error(`Comments can be up to ${MAX_COMMENT} characters.`);
   const { data, error } = await createClient()
@@ -76,7 +77,7 @@ export async function addComment(kind: PostKind, id: string, body: string, reply
 }
 
 export async function editComment(id: string, body: string): Promise<Comment> {
-  const text = body.trim();
+  const text = withoutInvisible(body).trim();
   if (!text) throw new Error("Write something first.");
   const { data, error } = await createClient().from("comments").update({ body: text.slice(0, MAX_COMMENT) }).eq("id", id).select(`${COLUMNS}, edited_at`).single();
   if (error) throw new Error(error.message);

@@ -2,6 +2,7 @@ import { createClient } from "@/lib/supabase/client";
 import { sendPulse } from "@/lib/social/pulse";
 import { nameToSign } from "@/lib/profile/name";
 import { markStale } from "@/lib/locus/stale";
+import { withoutInvisible } from "@/lib/tex/plainText";
 import { signedInTo } from "@/lib/wrong";
 import { knownMissing, rememberMissing } from "@/lib/supabase/missing";
 
@@ -145,7 +146,7 @@ export async function postIdea(body: string, field: string, on: { paper?: string
   const supabase = createClient();
   await signedInTo("share an idea");
 
-  const text = splitIdea(body).text.trim();
+  const text = withoutInvisible(splitIdea(body).text).trim();
   const most = on.idea ? IDEA_ON_IDEA_MAX : IDEA_MAX_LENGTH;
   if (!text) throw new Error("Write something first.");
   if (text.length > most) throw new Error(`Ideas are limited to ${most} characters.`);
@@ -166,7 +167,7 @@ export async function postIdea(body: string, field: string, on: { paper?: string
 // Change an idea's words. What it builds on, its field and its date stay.
 export async function editIdea(idea: Idea, body: string): Promise<Idea> {
   await signedInTo("change an idea");
-  const text = splitIdea(body).text.trim();
+  const text = withoutInvisible(splitIdea(body).text).trim();
   if (!text) throw new Error("Write something first.");
   const { data, error } = await createClient()
     .from("ideas")

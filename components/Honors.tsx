@@ -196,7 +196,7 @@ export default function Honors({
               <span className="text-[19px] italic leading-tight text-paper">
                 {h.title}
               </span>
-              <span className="mt-1 font-mono text-[11.5px] leading-5 text-muted">{h.earned ? h.why : `% not yet: ${h.why.replace(/^for /, "")}`}</span>
+              <span className="mt-1 font-mono text-[12px] leading-5 text-muted">{h.earned ? h.why : `% not yet: ${h.why.replace(/^for /, "")}`}</span>
             </button>
           </li>
         ))}

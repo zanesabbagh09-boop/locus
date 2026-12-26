@@ -23,7 +23,7 @@ const AREA = "w-full resize-y border border-rule bg-transparent px-3.5 py-3 text
 function Stamp({ verdict }: { verdict: Verdict }) {
   const v = VERDICTS[verdict];
   return (
-    <span className="inline-block -rotate-2 border-2 px-2 py-0.5 font-mono text-[11px] uppercase leading-none tracking-[0.22em]" style={{ color: hueVar(v.color), borderColor: hueVar(v.color) }}>
+    <span className="inline-block -rotate-2 border-2 px-2 py-0.5 font-mono text-[12px] uppercase leading-none tracking-[0.22em]" style={{ color: hueVar(v.color), borderColor: hueVar(v.color) }}>
       {v.label}
     </span>
   );

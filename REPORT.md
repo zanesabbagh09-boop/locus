@@ -60,6 +60,7 @@ A copy of the site on this machine against a made-up database (`qa/world/`), wit
 - **C15. Notices** when somebody writes in your margins, and when an author answers your report. No SQL needed.
 - **C16. Editing.** A referee can change their report until the author has answered. Comments and ideas get an edit button **once you run `20261226000200_editing_and_threads.sql`** (number 9, needs number 3); until then it stays hidden.
 - **C27. Your draft's id can't be used against you**: the site only looks at your own papers now. The same SQL stops the fake row itself.
+- **D. The small ones**: no cut-off descenders, nothing under 12px, field names in the phone footer, `/publish` opens on the idea when that's what you pressed (and remembers the field you came from), \publish says to fix the error or shorten the title first, names like "admin" can't be usernames, invisible characters don't count as writing, the "?" sheet knows the editor's keys, `/discover` works, cut-off links and bad document addresses say so, and the top bar no longer jumps.
 
 ## decisions for me
 

@@ -27,6 +27,7 @@ type PublishBarProps = {
   getDocument: () => TheoremDocument; // the draft exactly as it is right now
   getPdf: () => Promise<Blob>; // the current, error-free preview PDF (throws if not ready)
   getSync?: () => SyncLine[] | null; // where each line of the source landed in that PDF (for \replay)
+  broken?: boolean; // the paper has an error in it: nothing to publish until it's fixed
   onClose: () => void;
 };
 
@@ -35,9 +36,10 @@ type PublishBarProps = {
 // A paper that uses uploaded images publishes them as photos (Discover shows them under it); one of them can be
 // ticked "feature this photo", to show large, like a print.
 
+const TITLE_MAX = 500; // (the database's own limit: supabase/migrations/20261221000000_limits.sql)
 const CLOSE = "px-1 text-muted transition-colors hover:text-paper";
 
-export default function PublishBar({ getDocument, getPdf, getSync, onClose }: PublishBarProps) {
+export default function PublishBar({ getDocument, getPdf, getSync, broken = false, onClose }: PublishBarProps) {
   const [signedIn, setSignedIn] = useState<boolean | null>(null); // null = still checking
   const [publication, setPublication] = useState<Publication | null | undefined>(undefined); // undefined = loading
   const [busy, setBusy] = useState(false);
@@ -131,7 +133,11 @@ export default function PublishBar({ getDocument, getPdf, getSync, onClose }: Pu
         ? "put your name on it (\\author, in the project panel)"
         : !field
           ? "choose a field (\\field, in the project panel)"
-          : null;
+          : title.length > TITLE_MAX
+            ? `a shorter title (it's ${title.length} characters, and ${TITLE_MAX} fit)`
+            : broken
+              ? "fix the error in the paper"
+              : null;
   // The paper's photos, to feature one of them.
   const photoNames = signedIn ? referencedImages(doc.source).slice(0, MAX_PHOTOS) : [];
   const photos = photoNames.length > 0 && publication !== undefined && (

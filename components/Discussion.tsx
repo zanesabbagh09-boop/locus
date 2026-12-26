@@ -63,6 +63,15 @@ export default function Discussion({ kind, targetId, me, postAuthorId, onCount, 
   }, [open, comments]);
   // People you muted or blocked: their comments (and the replies under them) aren't shown to you.
   const hidden = useHidden();
+  // …nor counted for you.
+  const tell = useRef(onCount);
+  useEffect(() => {
+    tell.current = onCount;
+  });
+  const seen = comments?.filter((c) => !hidden.person(c.authorId)).length ?? null;
+  useEffect(() => {
+    if (seen !== null) tell.current(seen);
+  }, [seen]);
 
   useEffect(() => {
     let cancelled = false;
@@ -83,10 +92,6 @@ export default function Discussion({ kind, targetId, me, postAuthorId, onCount, 
 
   const myName = me ? fetchedName : null; // signed out: no name to post under
   const nameOf = (id: string) => people[id]?.name || "Someone";
-  const update = (next: Comment[]) => {
-    setComments(next);
-    onCount(next.length);
-  };
 
   async function post(named?: string) {
     if (!body.trim() || busy || !comments) return;
@@ -96,7 +101,7 @@ export default function Discussion({ kind, targetId, me, postAuthorId, onCount, 
       // (a comment shows its writer's profile name, so there has to be one; if it can't be asked for, it still goes)
       if (!named && !myName && !(myName === null ? null : await getMyName().catch(() => "?"))) return setNaming(true);
       const c = await addComment(kind, targetId, body, replyTo?.id ?? null);
-      update([...comments, c]);
+      setComments([...comments, c]);
       setBody("");
       setReplyTo(null);
       say("posted");
@@ -112,7 +117,7 @@ export default function Discussion({ kind, targetId, me, postAuthorId, onCount, 
     if (!comments) return;
     try {
       await deleteComment(c.id);
-      update(comments.filter((x) => x.id !== c.id && x.replyTo !== c.id)); // its replies go too
+      setComments(comments.filter((x) => x.id !== c.id && x.replyTo !== c.id)); // its replies go too
       say("deleted");
     } catch (e) {
       setError(whatWentWrong(e, "Couldn't delete that"));
@@ -265,7 +270,7 @@ export default function Discussion({ kind, targetId, me, postAuthorId, onCount, 
             />
           )}
           {(error || nearLimit(body.length, MAX_COMMENT)) && (
-            <p className="flex justify-between font-mono text-[11px] text-muted">
+            <p className="flex justify-between font-mono text-[12px] text-muted">
               <span>{error && <span className="text-error">{error}</span>}</span>
               <CharCount length={body.length} max={MAX_COMMENT} />
             </p>

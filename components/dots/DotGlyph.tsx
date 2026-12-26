@@ -139,7 +139,7 @@ function Drawing({ glyph, color, label, large = false, onPick, where, className 
   );
 }
 
-// The line under a glyph that says what the marks are: "12 pp  ● statement  ● equation  ○ figure  · citation".
+// The line under a glyph that says what the marks are: "12 pages  ● statement  ● equation  ○ figure  · citation".
 // all: name all four kinds, not only the ones this glyph holds (a key that stands for a whole list of glyphs)
 export function GlyphKey({ glyph, color, all = false, className = "" }: { glyph: Glyph; color: string; all?: boolean; className?: string }) {
   const sample = (mark: Mark) => (
@@ -150,7 +150,9 @@ export function GlyphKey({ glyph, color, all = false, className = "" }: { glyph:
   const kinds = (["t", "e", "f", "c"] as Mark[]).filter((mark) => all || glyph.rows.some((row) => row.marks.includes(mark)));
   return (
     <p className={`locus-meta flex flex-wrap gap-x-3 text-[11px] text-muted ${className}`}>
-      {glyph.pages !== null && <span>{glyph.pages} pp</span>}
+      {glyph.pages !== null && <span>
+          {glyph.pages} {glyph.pages === 1 ? "page" : "pages"}
+        </span>}
       <span>
         {glyph.rows.length} {glyph.rows.length === 1 ? "section" : "sections"}
       </span>

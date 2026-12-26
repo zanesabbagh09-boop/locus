@@ -93,7 +93,7 @@ export default function CommandLine() {
           go(`/documents/${doc.id}`);
         },
       },
-      { name: "idea", what: "share an idea or a question", run: () => go("/publish") },
+      { name: "idea", what: "share an idea or a question", run: () => go("/publish#idea") },
       ...(FEATURES.problems ? [{ name: "problems", what: "the wall of open problems", run: () => go("/problems") }] : []),
       ...(FEATURES.journals ? [{ name: "journals", what: "journals founded here", run: () => go("/journals") }] : []),
       ...(FEATURES.gazette ? [{ name: "gazette", what: "this week on locus, as a paper", run: () => go("/gazette") }] : []),
@@ -216,7 +216,7 @@ export default function CommandLine() {
             aria-activedescendant={!said && chosen ? `command-${chosen.name}` : undefined}
             className="h-12 min-w-0 flex-1 bg-transparent font-mono text-[16px] text-paper outline-none placeholder:text-muted"
           />
-          <kbd className="font-mono text-[11px] text-muted">esc</kbd>
+          <kbd className="font-mono text-[12px] text-muted">esc</kbd>
         </div>
         {said ? (
           <p role="status" className="flex items-center gap-3 px-4 py-4 font-mono text-[13.5px] leading-6 text-soft">
@@ -253,7 +253,7 @@ export default function CommandLine() {
             {matches.length === 0 && <li className="px-4 py-3 font-mono text-[13px] text-muted">! undefined control sequence. \goto, \find, \new…</li>}
           </ul>
         )}
-        <p className="flex flex-wrap gap-x-5 border-t border-rule px-4 py-2 font-mono text-[11.5px] text-muted">
+        <p className="flex flex-wrap gap-x-5 border-t border-rule px-4 py-2 font-mono text-[12px] text-muted">
           <span>↵ run</span>
           <span>↑↓ choose</span>
           <span>tab complete</span>

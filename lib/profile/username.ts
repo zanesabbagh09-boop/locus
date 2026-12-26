@@ -5,6 +5,8 @@ import { createClient } from "@/lib/supabase/client";
 import { markStale } from "@/lib/locus/stale";
 
 export const USERNAME = /^[a-z0-9_]{3,30}$/;
+// (names somebody could take for the site itself, or for one of its pages)
+const RESERVED = new Set("about admin administrator api auth comments contact copyright create dashboard discover documents editor embed feed gazette help home journals later legal library locus moderator mod new notifications null official privacy problems publish root search security seminars settings sign_in signin signup staff support system team templates terms undefined write you".split(" "));
 const missing = (error: { code?: string; message?: string } | null) => !!error && (error.code === "42703" || /username/.test(error.message ?? ""));
 
 // What's wrong with a name as typed, or "" when it's fine to ask about.
@@ -13,6 +15,7 @@ export function usernameProblem(name: string): string {
   if (name.length < 3) return "at least 3 characters.";
   if (name.length > 30) return "at most 30 characters.";
   if (!USERNAME.test(name)) return "lowercase letters, digits and _ only.";
+  if (RESERVED.has(name)) return "that one is taken by the site.";
   return "";
 }
 

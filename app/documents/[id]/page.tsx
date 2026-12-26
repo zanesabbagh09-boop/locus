@@ -109,13 +109,14 @@ function countWords(source: string) {
 }
 
 // The paper's outline: every \part … \subsubsection, with its line, for the side panel.
+const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
 const HEADING = /^\s*\\(part|chapter|section|subsection|subsubsection)\*?\s*(?:\[[^\]]*\])?\s*\{(.*)\}/;
 const LEVEL: Record<string, number> = { part: 0, chapter: 0, section: 0, subsection: 1, subsubsection: 2 };
 function outlineOf(source: string) {
   return source.split("\n").flatMap((text, i) => {
     const m = text.match(HEADING);
     if (!m) return [];
-    const title = m[2].replace(/\\[a-zA-Z@]+\*?\s*/g, "").replace(/[{}$]/g, "").trim();
+    const title = m[2].replace(/\\label\s*\{[^}]*\}?/g, "").replace(/\\[a-zA-Z@]+\*?\s*/g, "").replace(/[{}$]/g, "").trim();
     return [{ level: LEVEL[m[1]] ?? 0, title: title || "untitled", line: i + 1 }];
   });
 }
@@ -262,6 +263,7 @@ useEffect(() => {
   if (saverRef.current?.id === documentId && saverRef.current.unsaved) return saverRef.current.flush();
   let cancelled = false;
   (async () => {
+    if (!UUID.test(documentId)) return setNotFound(true); // (a cut-off or mistyped address)
     // A paper you published whose draft is missing: the draft is made again from the published copy.
     const opened = (await openDraft(documentId)) ?? ((await rebuildFromPublished(documentId).catch(() => undefined)) && (await openDraft(documentId)));
     if (cancelled) return;
@@ -1098,7 +1100,7 @@ useEffect(() => {
   }
 
   return (
-    <main ref={shell} className="group/ed flex h-dvh flex-col overflow-hidden bg-ink text-paper">
+    <main ref={shell} data-editor="" className="group/ed flex h-dvh flex-col overflow-hidden bg-ink text-paper">
       {/* (the page's heading, for a screen reader: the title is shown in the header as a word, not as one) */}
       <h1 className="sr-only">{title.trim() || "Untitled Article"}, in the editor</h1>
       <header className={`relative flex h-14 shrink-0 group-data-[short]/ed:h-11 items-center justify-between gap-3 border-b border-rule px-4 transition-opacity duration-700 md:gap-6 md:px-5 ${candle ? "opacity-30 focus-within:opacity-100 hover:opacity-100" : ""}`}>
@@ -1128,7 +1130,7 @@ useEffect(() => {
             className="flex items-center gap-2 border border-accent bg-accent px-3 py-1.5 font-mono text-[13px] text-ink transition-colors hover:bg-transparent hover:text-accent disabled:opacity-70"
           >
             {isCompiling ? <><Rose label={null} /> {slowCompile ? "\\stop" : "\\compiling"}</> : "\\compile"}
-            <kbd className="hidden font-mono text-[11px] opacity-60 md:inline">⌘↵</kbd>
+            <kbd className="hidden font-mono text-[12px] opacity-60 md:inline">⌘↵</kbd>
           </button>
           <div className="hidden items-center gap-2 md:flex">
             {/* what the editor can do, at a glance */}
@@ -1213,6 +1215,7 @@ useEffect(() => {
           getDocument={getPublishDocument}
           getPdf={getPublishablePdf}
           getSync={getPublishableSync}
+          broken={!!problem && !isCompiling}
           onClose={() => setPublishOpen(false)}
         />
       )}
@@ -1308,7 +1311,7 @@ useEffect(() => {
                   <option value="Philosophy">philosophy</option>
                   <option value="Other">other</option>
                 </select>
-                <span aria-hidden="true" className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 font-mono text-[11px] text-faint">▾</span>
+                <span aria-hidden="true" className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 font-mono text-[12px] text-faint">▾</span>
               </span>
             </Meta>
           </div>
@@ -1668,7 +1671,7 @@ useEffect(() => {
                   <span className="ml-auto shrink-0 text-muted">go to line</span>
                 </button>
               )}
-              <details className="mt-2 font-mono text-[11.5px] text-muted">
+              <details className="mt-2 font-mono text-[12px] text-muted">
                 <summary className="cursor-pointer select-none hover:text-soft">full log</summary>
                 <pre className="mt-2 max-h-56 overflow-auto whitespace-pre-wrap text-muted">{compileError}</pre>
               </details>

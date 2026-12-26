@@ -83,13 +83,13 @@ export default function DayChart({ days, per = 1 }: { days: Day[]; per?: number 
           {top.map((t) => (
             <g key={t}>
               <line x1={PAD.left} x2={w - PAD.right} y1={y(t)} y2={y(t)} stroke="var(--color-rule)" strokeWidth={1} strokeDasharray={t === 0 ? undefined : "2 4"} />
-              <text x={PAD.left - 8} y={y(t)} dy="0.32em" textAnchor="end" className="fill-muted font-mono text-[11px] tabular-nums">
+              <text x={PAD.left - 8} y={y(t)} dy="0.32em" textAnchor="end" className="fill-muted font-mono text-[12px] tabular-nums">
                 {axis(t)}
               </text>
             </g>
           ))}
           {labels.map((i) => (
-            <text key={i} x={x(i)} y={H - 6} textAnchor={i === 0 && days.length > 1 ? "start" : i === days.length - 1 && days.length > 1 ? "end" : "middle"} className="fill-muted font-mono text-[11px]">
+            <text key={i} x={x(i)} y={H - 6} textAnchor={i === 0 && days.length > 1 ? "start" : i === days.length - 1 && days.length > 1 ? "end" : "middle"} className="fill-muted font-mono text-[12px]">
               {shortDay(days[i].day)}
             </text>
           ))}

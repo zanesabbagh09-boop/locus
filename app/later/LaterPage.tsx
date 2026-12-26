@@ -6,6 +6,7 @@ import SiteHeader from "@/components/SiteHeader";
 import MathText from "@/components/MathText";
 import Waiting from "@/components/Waiting";
 import LoadError from "@/components/LoadError";
+import { Icon } from "@/components/PostActions";
 import { FIELDS, fieldColor, fieldMark } from "@/lib/fields";
 import { getPublicationsByIds, type PublicationSummary } from "@/lib/publications";
 import { shortDate } from "@/lib/date";
@@ -114,7 +115,14 @@ export default function LaterPage() {
             <Waiting className="mt-10">% finding what you kept…</Waiting>
           ) : rows.length === 0 ? (
             <p className="locus-meta mt-10 flex flex-wrap items-center gap-x-6 gap-y-2 border-t border-rule pt-6 text-soft">
-              % nothing saved. press \readlater on anything you want to come back to.
+              <span>
+                % nothing saved. press{" "}
+                <span className="inline-flex items-center gap-1 whitespace-nowrap align-middle text-paper">
+                  <Icon.readLater />
+                  \readlater
+                </span>{" "}
+                on anything you want to come back to.
+              </span>
               <Link href="/" className="locus-link text-paper">
                 {"\\discover"}
               </Link>

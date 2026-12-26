@@ -36,7 +36,7 @@ const PAGE = 8; // problems shown, and how many more a press adds
 
 // The status, stamped like ink.
 function Stamp({ status }: { status: ProblemStatus }) {
-  return <span className={`inline-block -rotate-2 border-2 border-paper px-2 py-0.5 font-mono text-[11px] uppercase leading-none tracking-[0.26em] ${status === "open" ? "text-paper" : "bg-paper text-ink"}`}>{status}</span>;
+  return <span className={`inline-block -rotate-2 border-2 border-paper px-2 py-0.5 font-mono text-[12px] uppercase leading-none tracking-[0.26em] ${status === "open" ? "text-paper" : "bg-paper text-ink"}`}>{status}</span>;
 }
 
 // The wall, drawn: a mark a problem in the order they were posed, in its field's color. A ring is open; a full

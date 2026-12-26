@@ -124,7 +124,7 @@ export default function BuildOnBox({ paper, idea, signedIn, onPosted }: On & { s
       </div>
       {naming && <NameFirst onCancel={() => setNaming(false)} then={() => (setNaming(false), post())} />}
       {(error || nearLimit(body.length, max)) && (
-        <p className="flex justify-between font-mono text-[11px] text-muted">
+        <p className="flex justify-between font-mono text-[12px] text-muted">
           <span>{error && <span className="text-error">{error}</span>}</span>
           <CharCount length={body.length} max={max} />
         </p>

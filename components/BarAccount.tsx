@@ -46,10 +46,10 @@ export default function BarAccount({ active, flat = false }: { active?: string; 
   };
 
   // (while checking: the same room, empty, so nothing jumps when the answer comes)
-  if (signedIn === undefined) return flat ? null : <span aria-hidden="true" className="ml-2 inline-block h-10 w-10" />;
+  if (signedIn === undefined) return flat ? null : <span aria-hidden="true" className="ml-1 inline-block h-10 w-[64px]" />;
   if (!signedIn)
     return (
-      <Link href="/sign-in" className={flat ? "locus-drop-row" : "locus-bar-link ml-1"}>
+      <Link href="/sign-in" className={flat ? "locus-drop-row" : "locus-bar-link ml-1 min-w-[64px] justify-center"}>
         sign in
       </Link>
     );
@@ -73,7 +73,7 @@ export default function BarAccount({ active, flat = false }: { active?: string; 
   );
   if (flat) return rows;
   return (
-    <div className="locus-menu ml-2">
+    <div className="locus-menu ml-1 flex w-[64px] justify-end">
       <Link href={me ? `/u/${me.id}` : "/settings"} aria-label={`${name}: your profile`} aria-haspopup="true" className="flex h-10 w-10 items-center justify-center">
         <Avatar url={me?.avatarUrl} name={name} size={32} seed={me?.id} />
       </Link>

@@ -67,7 +67,7 @@ function ImageCard({
         />
       </figcaption>
       <div className="flex flex-col gap-3 px-3 pb-3 pt-3">
-        <div className="flex items-baseline justify-between gap-3 font-mono text-[11.5px] text-muted">
+        <div className="flex items-baseline justify-between gap-3 font-mono text-[12px] text-muted">
           <span className="truncate">{image.name}</span>
           <span className="shrink-0">{Math.max(1, Math.round(image.size / 1024))} kb</span>
         </div>

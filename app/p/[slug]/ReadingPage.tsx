@@ -628,7 +628,7 @@ function Paper({
         <div className="mt-4 flex flex-wrap items-center gap-x-6 gap-y-1">
           <span className="flex items-center gap-2">
             <button type="button" onClick={() => setReplaying(true)} title="Watch this paper write itself" className="locus-control gap-3">
-              <span aria-hidden="true" className="text-[11px]">
+              <span aria-hidden="true" className="text-[12px]">
                 ▶
               </span>
               {"\\replay"}

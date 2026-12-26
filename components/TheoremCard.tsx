@@ -21,7 +21,7 @@ export default function TheoremCard({ card, outside = false }: { card: CardData;
     >
       <div className="h-1.5 bg-[var(--field)]" />
       <div className="px-6 pb-6 pt-5 sm:px-11 sm:pb-9 sm:pt-6">
-        <p className="flex flex-wrap justify-between gap-x-4 font-mono text-[11px] uppercase tracking-[0.24em] text-[#586e75]">
+        <p className="flex flex-wrap justify-between gap-x-4 font-mono text-[12px] uppercase tracking-[0.24em] text-[#586e75]">
           <span>
             locus, <span style={{ color: dayText(FIELD_COLORS[paper.field] ?? FIELD_COLORS.Other) }}>{paper.field}</span>
           </span>

@@ -151,7 +151,7 @@ function PageView({
         {margin && <PageMargin page={n} notes={notes} actions={margin} />}
       </div>
       <p className="mb-4 mt-0.5 text-right">
-        <a href={`#page-${n}`} title="A link to this page" className="inline-flex min-h-6 min-w-6 items-center justify-end font-mono text-[11px] text-muted underline-offset-4 transition-colors hover:text-accent hover:underline">
+        <a href={`#page-${n}`} title="A link to this page" className="inline-flex min-h-6 min-w-6 items-center justify-end font-mono text-[12px] text-muted underline-offset-4 transition-colors hover:text-accent hover:underline">
           p. {n}
         </a>
       </p>

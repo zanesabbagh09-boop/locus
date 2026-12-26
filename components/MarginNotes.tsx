@@ -142,7 +142,7 @@ export default function PageMargin({ page, notes, actions }: { page: number; not
           <p className="text-[16.5px] italic leading-snug [overflow-wrap:anywhere]">
             <MathText inline text={reading.body} />
           </p>
-          <p className="mt-2.5 flex flex-wrap items-center gap-x-2 font-mono text-[11px] text-[#5b6b70]">
+          <p className="mt-2.5 flex flex-wrap items-center gap-x-2 font-mono text-[12px] text-[#5b6b70]">
             <span>
               —{" "}
               <Link href={`/u/${reading.authorId}`} className="text-[#5b6b70] underline-offset-2 hover:underline">
@@ -161,7 +161,7 @@ export default function PageMargin({ page, notes, actions }: { page: number; not
               </button>
             )}
           </p>
-          {error && <p className="mt-1 font-mono text-[11px] text-error">{error}</p>}
+          {error && <p className="mt-1 font-mono text-[12px] text-error">{error}</p>}
         </div>
       )}
 
@@ -197,7 +197,7 @@ export default function PageMargin({ page, notes, actions }: { page: number; not
               aria-label={`A note in the margin of page ${page}`}
               className="w-full resize-none border-0 bg-transparent p-0 text-[16.5px] italic leading-snug text-[#073642] outline-none placeholder:text-[#76705c]"
             />
-            <div className="mt-2 flex items-center gap-2.5 border-t border-[#e4dcc4] pt-2 font-mono text-[11px]">
+            <div className="mt-2 flex items-center gap-2.5 border-t border-[#e4dcc4] pt-2 font-mono text-[12px]">
               <CharCount length={draft.text.length} max={MARGIN_MAX} className="text-[#5b6b70]" />
               <button type="submit" disabled={busy || !draft.text.trim()} className="ml-auto border border-[#073642] bg-[#073642] px-2 py-1 text-white transition-opacity disabled:opacity-40">
                 {busy ? <Rose /> : "write it"}
@@ -206,12 +206,12 @@ export default function PageMargin({ page, notes, actions }: { page: number; not
                 cancel
               </button>
             </div>
-            {draft.text.length >= MARGIN_MAX && <p className="mt-1.5 font-mono text-[11px] text-[#5b6b70]">% this margin is too narrow to contain more.</p>}
-            {error && <p className="mt-1.5 font-mono text-[11px] text-error">{error}</p>}
+            {draft.text.length >= MARGIN_MAX && <p className="mt-1.5 font-mono text-[12px] text-[#5b6b70]">% this margin is too narrow to contain more.</p>}
+            {error && <p className="mt-1.5 font-mono text-[12px] text-error">{error}</p>}
           </form>
         ) : (
           <div className={`${CARD} cursor-auto`} style={{ top: within(draft.y) }} onClick={(e) => e.stopPropagation()}>
-            <p className="mt-2 font-mono text-[11.5px]">
+            <p className="mt-2 font-mono text-[12px]">
               <Link href="/sign-in" className="text-[#7a5c00] underline-offset-2 hover:underline">
                 sign in to write here
               </Link>

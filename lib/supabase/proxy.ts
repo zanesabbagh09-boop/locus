@@ -4,6 +4,7 @@ import { NextResponse, type NextRequest } from "next/server";
 // The addresses of the \locus page, which is gone. Links to it are still out there, most with a ?… that no longer
 // means anything: each opens your profile, or Discover when nobody's signed in.
 const GONE = new Set(["/locus", "/garden"]);
+const HOME = new Set(["/discover", "/feed", "/home"]); // names people try for the front page
 
 // The Book and the reading lists are gone too: their addresses open what you've saved to read later.
 const TO_LATER = /^\/(book|lists|l\/[^/]+)$/;
@@ -55,6 +56,7 @@ export async function updateSession(request: NextRequest) {
 
   if (GONE.has(path)) return sendTo(data?.claims ? `/u/${data.claims.sub}` : "/");
   if (TO_LATER.test(path)) return sendTo("/later");
+  if (HOME.has(path)) return sendTo("/");
 
   // Must return this exact response, or the refreshed cookies get lost.
   return supabaseResponse;

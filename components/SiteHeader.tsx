@@ -34,7 +34,7 @@ const PILLARS: { key: "discover" | "write"; label: string; href: string; rooms: 
     rooms: [
       { key: "library", label: "my documents", href: "/library" },
       { key: "templates", label: "templates", href: "/templates" },
-      { key: "paper", label: "share an idea", href: "/publish" },
+      { key: "paper", label: "share an idea", href: "/publish#idea" },
     ],
     also: ["write"],
   },

@@ -210,7 +210,7 @@ function KindMenu({ label, onPick, disabled, only }: { label: string; onPick: (k
           >
             {(["common", "statistics", "curves", "3d"] as const).filter((group) => !only || (only === "3d") === (group === "3d")).map((group) => (
               <div key={group} className="py-0.5">
-                <p className="px-3 pb-1 pt-1.5 font-mono text-[11.5px] text-muted">% {group}</p>
+                <p className="px-3 pb-1 pt-1.5 font-mono text-[12px] text-muted">% {group}</p>
                 {KINDS.filter((k) => k.group === group).map((k) => (
                   <button
                     key={k.kind}
@@ -223,7 +223,7 @@ function KindMenu({ label, onPick, disabled, only }: { label: string; onPick: (k
                     className="flex w-full items-baseline justify-between gap-4 px-3 py-1.5 text-left font-mono text-[12.5px] outline-none transition-colors hover:bg-panel focus-visible:bg-panel"
                   >
                     <span className="shrink-0 text-paper">{k.name}</span>
-                    <span className="truncate text-[11.5px] text-muted">{k.hint}</span>
+                    <span className="truncate text-[12px] text-muted">{k.hint}</span>
                   </button>
                 ))}
               </div>
@@ -363,7 +363,7 @@ function Swatches({ value, onPick }: { value: string; onPick: (c: string) => voi
       <span className="relative ml-2 h-7 w-12 border border-rule-strong" style={{ background: value }} title="Custom color">
         <input type="color" value={value} onChange={(e) => onPick(e.target.value)} aria-label="Custom color" className="absolute inset-0 h-full w-full cursor-pointer opacity-0" />
       </span>
-      <span className="font-mono text-[11.5px] lowercase text-muted">custom</span>
+      <span className="font-mono text-[12px] lowercase text-muted">custom</span>
     </div>
   );
 }
@@ -427,7 +427,7 @@ function DataField({
       {skipped > 0 ? (
         <span className={ERROR}>{skipped} line(s) skipped: write 2 to 4 numbers, like 2, 3.5 or (2, 3.5, 0.4)</span>
       ) : (
-        <span className="mt-1.5 block font-mono text-[11.5px] leading-5 text-muted">error bars: add a 3rd number for ± (2, 3.5, 0.4), or a 3rd and 4th for down and up (2, 3.5, 0.3, 0.6).</span>
+        <span className="mt-1.5 block font-mono text-[12px] leading-5 text-muted">error bars: add a 3rd number for ± (2, 3.5, 0.4), or a 3rd and 4th for down and up (2, 3.5, 0.3, 0.6).</span>
       )}
     </label>
   );
@@ -470,7 +470,7 @@ function DistributionFields({ s, onChange }: { s: DistributionSeries; onChange: 
       {problem ? (
         <span className={ERROR}>{problem}</span>
       ) : (
-        <span className="block font-mono text-[11.5px] leading-5 text-muted">
+        <span className="block font-mono text-[12px] leading-5 text-muted">
           {info.discrete ? "bars at 0, 1, 2, … inside your x window: the chance of each count." : "drawn across your x window. the total area under it is 1."}
         </span>
       )}
@@ -513,7 +513,7 @@ function ShadeFields({ s, onChange }: { s: DistributionSeries; onChange: (s: Dis
           </div>
         </div>
       )}
-      {shade && discrete && <span className="mt-1.5 block font-mono text-[11.5px] leading-5 text-muted">shown as a number; the bars aren&apos;t shaded.</span>}
+      {shade && discrete && <span className="mt-1.5 block font-mono text-[12px] leading-5 text-muted">shown as a number; the bars aren&apos;t shaded.</span>}
     </div>
   );
 }
@@ -562,7 +562,7 @@ function HistogramFields({
         </label>
         {skipped > 0 && <span className={ERROR}>{skipped} skipped: not a number</span>}
         {bars && (
-          <p className="mt-1.5 font-mono text-[11.5px] leading-5 text-muted">
+          <p className="mt-1.5 font-mono text-[12px] leading-5 text-muted">
             {s.values.length} values in {bars.heights.length} {bars.heights.length === 1 ? "bar" : "bars"}
             {bars.perValue ? ", one per value" : `, each ${short(bars.width)} wide`}.
             {fit && (
@@ -599,7 +599,7 @@ function HistogramFields({
       {badWidth ? (
         <span className={ERROR}>bar width must be above 0 (leave it blank for auto)</span>
       ) : (
-        <span className="-mt-2 block font-mono text-[11.5px] leading-5 text-muted">
+        <span className="-mt-2 block font-mono text-[12px] leading-5 text-muted">
           {s.density ? "density: total bar area = 1, so a distribution curve can sit right on top." : "count: how many values land in each bar."} blank width = auto.
         </span>
       )}
@@ -669,7 +669,7 @@ function ParametricFields({ s, onChange }: { s: ParametricSeries; onChange: (s: 
         <ConstField label="t to" value={s.tMax} onChange={(tMax) => onChange({ ...s, tMax })} />
       </div>
       {!(s.tMax > s.tMin) && <span className={ERROR}>&quot;t to&quot; must be bigger than &quot;t from&quot;</span>}
-      <span className="block font-mono text-[11.5px] leading-5 text-muted">use t as the variable. the x window widens to show the whole curve; y fits on its own.</span>
+      <span className="block font-mono text-[12px] leading-5 text-muted">use t as the variable. the x window widens to show the whole curve; y fits on its own.</span>
     </div>
   );
 }
@@ -683,7 +683,7 @@ function PolarFields({ s, onChange }: { s: PolarSeries; onChange: (s: PolarSerie
         <ConstField label="θ to" value={s.thetaMax} onChange={(thetaMax) => onChange({ ...s, thetaMax })} />
       </div>
       {!(s.thetaMax > s.thetaMin) && <span className={ERROR}>&quot;θ to&quot; must be bigger than &quot;θ from&quot;</span>}
-      <span className="block font-mono text-[11.5px] leading-5 text-muted">type theta, θ or t. try 1 + cos(theta) (a cardioid) or sin(3theta) (a 3-petal rose).</span>
+      <span className="block font-mono text-[12px] leading-5 text-muted">type theta, θ or t. try 1 + cos(theta) (a cardioid) or sin(3theta) (a 3-petal rose).</span>
     </div>
   );
 }
@@ -744,7 +744,7 @@ function Curve3DFields({ s, onChange }: { s: Curve3DSeries; onChange: (s: Curve3
         <ConstField label="t to" value={s.tMax} onChange={(tMax) => onChange({ ...s, tMax })} />
       </div>
       {!(s.tMax > s.tMin) && <span className={ERROR}>&quot;t to&quot; must be bigger than &quot;t from&quot;</span>}
-      <span className="block font-mono text-[11.5px] leading-5 text-muted">use t as the variable. the curve is drawn inside the x and y window (see \axes); z fits on its own.</span>
+      <span className="block font-mono text-[12px] leading-5 text-muted">use t as the variable. the curve is drawn inside the x and y window (see \axes); z fits on its own.</span>
     </div>
   );
 }
@@ -768,7 +768,7 @@ function VectorFieldFields({ s, onChange }: { s: VectorFieldSeries; onChange: (s
           onPick={(v) => onChange({ ...s, normalize: v === "same" ? true : undefined })}
         />
       </div>
-      <span className="block font-mono text-[11.5px] leading-5 text-muted">
+      <span className="block font-mono text-[12px] leading-5 text-muted">
         use x and y. try -y and x (rotation), x and y (outward), or -x/(x^2+y^2)^1.5 and -y/(x^2+y^2)^1.5 (gravity). blank y window = square, same width as x.
       </span>
     </div>
@@ -797,7 +797,7 @@ function GroupField({ group, onChange, onRemove }: { group: Group; onChange: (g:
             onChange({ ...group, values: parseValues(e.target.value).values.slice(0, GRAPH_LIMITS.points) });
           }}
         />
-        <span className="mt-1.5 block font-mono text-[11.5px] leading-5 text-muted">
+        <span className="mt-1.5 block font-mono text-[12px] leading-5 text-muted">
           {group.values.length} values{skipped > 0 ? `, ${skipped} skipped (not numbers)` : ""}
         </span>
       </div>
@@ -833,7 +833,7 @@ function BoxPlotFields({ s, onChange }: { s: BoxPlotSeries; onChange: (s: BoxPlo
       >
         + Group
       </button>
-      <span className="font-mono text-[11.5px] leading-5 text-muted">
+      <span className="font-mono text-[12px] leading-5 text-muted">
         box = the middle half of the data (Q1 to Q3), line = median, whiskers = furthest values within 1.5 × IQR, dots = outliers
       </span>
     </div>
@@ -927,7 +927,7 @@ function StyleControls({ s, color, points, onChange }: { s: Series; color: strin
                     </span>
                   );
                 })}
-                {s.points.length > MAX_POINT_CHIPS && <span className="self-center font-mono text-[11.5px] text-muted">+{s.points.length - MAX_POINT_CHIPS}</span>}
+                {s.points.length > MAX_POINT_CHIPS && <span className="self-center font-mono text-[12px] text-muted">+{s.points.length - MAX_POINT_CHIPS}</span>}
               </div>
             )}
           </div>
@@ -1267,7 +1267,7 @@ function GraphEditor({
                   {errors[i] && !isBlank(s) ? (
                     <span className={ERROR}>{errors[i]}</span>
                   ) : (
-                    <span className="mt-1.5 block font-mono text-[11.5px] text-muted">x, + − * / ^, pi e, sin cos tan sqrt exp ln log abs</span>
+                    <span className="mt-1.5 block font-mono text-[12px] text-muted">x, + − * / ^, pi e, sin cos tan sqrt exp ln log abs</span>
                   )}
                 </div>
               ) : (

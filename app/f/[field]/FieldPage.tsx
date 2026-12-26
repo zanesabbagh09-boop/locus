@@ -213,7 +213,7 @@ function Content({ data }: { data: LocusData | null | undefined }) {
             <a href={`/feed/${slug}`} className={ARROW} title="New papers in this field, as a feed for any reader">
               {"\\feed"}
             </a>
-            <Link href="/publish" className={ARROW}>
+            <Link href={`/publish?field=${slug}#idea`} className={ARROW}>
               share an idea in it
             </Link>
           </p>

@@ -12,7 +12,7 @@ import { myPublicName, NeedsName } from "@/lib/profile/name";
 import NameFirst from "@/components/NameFirst";
 import { documentStore, type TheoremDocument } from "@/lib/documents";
 import { getPublishedSlugsByDocument } from "@/lib/publications";
-import { FIELDS, fieldColor } from "@/lib/fields";
+import { FIELDS, fieldColor, fieldFromSlug } from "@/lib/fields";
 import Rose from "@/components/Rose";
 import CharCount from "@/components/CharCount";
 import { shortDate } from "@/lib/date";
@@ -79,6 +79,13 @@ export default function PublishPage() {
         if (saved && typeof saved.body === "string") setBody(saved.body.slice(0, IDEA_MAX_LENGTH));
         if (saved && typeof saved.field === "string" && (FIELDS as readonly string[]).includes(saved.field)) setField(saved.field);
       } catch {}
+      // came to write an idea (/publish?field=physics#idea): the cursor is in its box, and its field is picked
+      const asked = fieldFromSlug(new URLSearchParams(window.location.search).get("field") ?? "");
+      if (asked) setField(asked);
+      if (window.location.hash === "#idea") {
+        document.getElementById("idea")?.scrollIntoView({ block: "start" });
+        if (!window.matchMedia("(pointer: coarse)").matches) box.current?.focus({ preventScroll: true });
+      }
       restored.current = true;
     });
     return () => cancelAnimationFrame(frame);
@@ -189,7 +196,7 @@ export default function PublishPage() {
           </div>
 
           {/* the idea, written here, with how it will look on Discover beside it */}
-          <div id="idea" className="locus-hair mt-[72px] scroll-mt-8 pt-8">
+          <div id="idea" className="locus-hair mt-[72px] scroll-mt-24 pt-8">
             <h2 className="locus-eyebrow flex flex-wrap items-baseline gap-x-3">
               <span className="normal-case tracking-normal text-paper">{"\\idea"}</span>
               <span className="normal-case tracking-normal">% {question ? "posts as a \\question" : "write it here"}</span>
@@ -305,7 +312,7 @@ export default function PublishPage() {
                 <div className="min-w-0">
                   <span className="locus-eyebrow mb-2 block">how it will look on discover</span>
                   {preview ? (
-                    <div className="-mt-6">
+                    <div>
                       <Feed posts={[preview]} leadId={null} badge={null} byDay={false} />
                     </div>
                   ) : (
