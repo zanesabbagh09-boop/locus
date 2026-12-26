@@ -16,9 +16,9 @@ export const SELECT = `${FIELD} pr-8 font-mono text-[14px] sm:w-60`;
 export function Section({ id, cmd, note, children }: { id: string; cmd: string; note: string; children: ReactNode }) {
   return (
     <section id={id} aria-labelledby={`${id}-h`} className="scroll-mt-[calc(var(--bar-h)+24px)] border-t border-rule pb-6 pt-6">
-      <h2 id={`${id}-h`} className="locus-meta flex flex-wrap items-baseline gap-x-3">
-        <span className="text-paper">{cmd}</span>
-        <span className="text-muted">% {note}</span>
+      <h2 id={`${id}-h`} className="flex flex-wrap items-baseline gap-x-3">
+        <span className="font-mono text-[17px] text-paper">{cmd}</span>
+        <span className="calm-small">{note}</span>
       </h2>
       <div className="mt-2 flex flex-col">{children}</div>
     </section>
