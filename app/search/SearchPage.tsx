@@ -3,20 +3,17 @@
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import FilterRow from "@/components/FilterRow";
+import ListRow, { Fact, fieldOptions, ListBar, Pick, Save } from "@/components/calm/ListRow";
 import SiteHeader from "@/components/SiteHeader";
 import BraceInput from "@/components/BraceInput";
 import CrestMark from "@/components/Crest";
-import MathText from "@/components/MathText";
 import TexPreview from "@/components/TexPreview";
-import ReadLater from "@/components/ReadLater";
 import LoadError from "@/components/LoadError";
 import Waiting from "@/components/Waiting";
-import { FIELDS, fieldColor, fieldMark, fieldSlug } from "@/lib/fields";
-import When from "@/components/When";
+import { fieldFromSlug, fieldSlug } from "@/lib/fields";
 import { even, searchTerms } from "@/lib/search";
 import { readFilters, searchHref, type Filters, type Hit, type Sort } from "@/lib/searchResults";
-import { hrefOf, kindOf, useSearch, useShown } from "@/lib/useSearch";
+import { hrefOf, useSearch, useShown } from "@/lib/useSearch";
 import { useImpressions } from "@/lib/track/useImpressions";
 import { markOpened } from "@/lib/social/opened";
 
@@ -72,7 +69,6 @@ function Page({ linked, waiting = false }: { linked: Filters; waiting?: boolean 
   const rows = useImpressions("search");
   const terms = searchTerms(results?.meant || f.q);
   const hits = shown(results?.hits ?? []);
-  const total = Object.values(results?.fields ?? {}).reduce((a, b) => a + b, 0);
   const q = f.q.trim();
   const head = q ? q : "search.";
   useEffect(() => {
@@ -82,9 +78,9 @@ function Page({ linked, waiting = false }: { linked: Filters; waiting?: boolean 
   return (
     <>
       <SiteHeader asked={{ q: f.q, onChange: (q) => go({ q }, true) }} />
-      <main className="min-h-dvh flex-1 bg-ink text-paper">
+      <main className="calm-page min-h-dvh flex-1 bg-ink text-paper">
         <section className="locus-wrap pb-[72px] pt-8 lg:pb-[136px] lg:pt-12">
-          <h1 className={`locus-head mt-4 line-clamp-2 [overflow-wrap:anywhere] ${q ? "lowercase" : ""}`}>
+          <h1 className={`locus-head line-clamp-2 [overflow-wrap:anywhere] ${q ? "lowercase" : ""}`}>
             {q && <span className="sr-only">Results for </span>}
             {head}
           </h1>
@@ -93,39 +89,14 @@ function Page({ linked, waiting = false }: { linked: Filters; waiting?: boolean 
             <BraceInput command="search" id="page-search" type="search" value={f.q} onChange={(q) => go({ q }, true)} placeholder="papers, ideas, people" label="Search papers, ideas and people" onKeyDown={(e) => e.key === "Enter" && e.currentTarget.blur()} />
           </div>
 
-          <div className="mt-6 flex justify-between gap-x-4 border-y border-rule">
-            <FilterRow label="What to show, and in what order" className="min-w-0">
-              {SORTS.map((s) => (
-                <button key={s} type="button" aria-pressed={f.sort === s} onClick={() => go({ sort: s })}>
-                  {s}
-                </button>
-              ))}
-              <span aria-hidden="true" className="mx-2 my-3 w-px shrink-0 bg-rule-strong" />
-              {KINDS.map(([k, name]) => (
-                <button key={k} type="button" aria-pressed={f.kind === k} onClick={() => go({ kind: k })}>
-                  {name}
-                </button>
-              ))}
-            </FilterRow>
-            <div className="locus-filter shrink-0 -mr-[0.6rem]">
-              <button type="button" aria-expanded={open} aria-controls="search-more" onClick={() => setOpen(!open)}>
-                {"\\filters"}
-                {narrowed > 0 && <span className="tabular-nums text-paper">{narrowed}</span>}
+          <div className="mt-4">
+            <ListBar label="What to show" chosen={f.kind} onPick={(k) => go({ kind: k as Filters["kind"] })} tabs={KINDS.map(([key, name]) => ({ key, name }))}>
+              <Pick label="Field" value={f.field ? (fieldFromSlug(f.field) ?? "") : ""} onPick={(name) => go({ field: name && fieldSlug(name) })} options={fieldOptions((name) => (results ? results.fields[name] || (fieldFromSlug(f.field) === name ? null : 0) : null))} />
+              <Pick label="In what order" value={f.sort} onPick={(sort) => go({ sort: sort as Sort })} options={SORTS.map((s) => [s, s === "relevance" ? "best match" : s === "top" ? "most upvoted" : s] as const)} />
+              <button type="button" className="calm-act text-[15px]" aria-expanded={open} aria-controls="search-more" onClick={() => setOpen(!open)}>
+                filters{narrowed > 0 && ` (${narrowed})`}
               </button>
-            </div>
-          </div>
-          <div className="border-b border-rule">
-            <FilterRow label="Field" chosen={f.field}>
-              <button type="button" aria-pressed={!f.field} onClick={() => go({ field: "" })}>
-                all <span className="tabular-nums text-muted">{results ? total : ""}</span>
-              </button>
-              {FIELDS.map((name) => (
-                <button key={name} type="button" aria-pressed={f.field === fieldSlug(name)} onClick={() => go({ field: fieldSlug(name) })}>
-                  <span aria-hidden="true" className="h-[7px] w-[7px] shrink-0 rounded-full" style={{ background: fieldMark(name) }} />
-                  {name.toLowerCase()} <span className="tabular-nums text-muted">{results ? (results.fields[name] ?? 0) : ""}</span>
-                </button>
-              ))}
-            </FilterRow>
+            </ListBar>
           </div>
           {open && (
             <div id="search-more" className="locus-meta flex flex-wrap items-center gap-x-8 gap-y-3 border-b border-rule py-3 text-soft">
@@ -178,7 +149,7 @@ function Page({ linked, waiting = false }: { linked: Filters; waiting?: boolean 
                 </ul>
               )}
               {hits.length > 0 && (
-                <ol className="mt-4 border-t border-rule">
+                <ol>
                   {hits.map((h) => (
                     <Row key={h.id} h={h} terms={terms} />
                   ))}
@@ -222,37 +193,22 @@ function Lit({ text, terms }: { text: string; terms: string[] }) {
 }
 
 function Row({ h, terms }: { h: Hit; terms: string[] }) {
-  const kind = kindOf(h);
   return (
-    <li data-post-key={`${h.kind}:${h.id}`} data-shown-paper={h.kind === "paper" ? h.id : undefined} data-shown-author={h.authorId} tabIndex={-1} className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-x-6 border-b border-rule py-5">
-      <div className="min-w-0">
-        <p className="locus-meta" style={{ color: fieldColor(h.field) }}>
-          {`\\${kind}`}
-          <span aria-hidden="true" className="mx-2 inline-block h-[7px] w-[7px] rounded-full align-[0.08em]" style={{ background: fieldMark(h.field) }} />
-          {h.field.toLowerCase()}
-        </p>
-        {h.kind === "paper" ? (
-          <Link data-open href={hrefOf(h)} className="mt-1.5 block w-fit max-w-full [overflow-wrap:anywhere] text-[22px] font-bold leading-[1.2] tracking-[-0.02em] text-paper underline-offset-[5px] hover:underline lg:text-[26px]">
-            <MathText inline text={h.title} />
-          </Link>
-        ) : (
-          <Link data-open href={hrefOf(h)} onClick={() => markOpened("idea", h.id)} className="mt-1.5 line-clamp-3 max-w-[60ch] [overflow-wrap:anywhere] text-[19px] leading-[1.4] text-paper underline-offset-4 hover:underline">
-            <MathText inline text={h.title} />
-          </Link>
-        )}
-        {h.line && (
-          <p className="mt-2 line-clamp-2 max-w-[72ch] text-[15px] leading-[1.5] text-muted">{h.tex ? <TexPreview text={h.line} /> : <Lit text={h.line} terms={terms} />}</p>
-        )}
-        <p className="locus-meta mt-2 text-muted">
-          <Link href={`/u/${h.authorId}`} className="text-soft underline decoration-rule-strong underline-offset-4 hover:text-paper hover:decoration-current">
-            {h.authorName}
-          </Link>
-          , <When at={h.at} />
-          {h.up > 0 && `, ${h.up} ${h.up === 1 ? "upvote" : "upvotes"}`}
-          {h.cited > 0 && `, cited by ${h.cited}`}
-        </p>
-      </div>
-      <ReadLater bare kind={h.kind} id={h.id} />
-    </li>
+    <ListRow
+      kind={h.kind}
+      id={h.id}
+      href={hrefOf(h)}
+      title={h.title}
+      by={{ id: h.authorId, name: h.authorName }}
+      at={h.at}
+      field={h.field}
+      shown={h.authorId}
+      onOpen={h.kind === "idea" ? () => markOpened("idea", h.id) : undefined}
+      line={h.line && (h.tex ? <TexPreview text={h.line} /> : <Lit text={h.line} terms={terms} />)}
+    >
+      {h.up > 0 && <Fact>{h.up.toLocaleString()} {h.up === 1 ? "upvote" : "upvotes"}</Fact>}
+      {h.cited > 0 && <Fact>cited by {h.cited.toLocaleString()}</Fact>}
+      <Save kind={h.kind} id={h.id} />
+    </ListRow>
   );
 }
