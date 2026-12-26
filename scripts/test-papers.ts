@@ -12,6 +12,7 @@
 // The engine comes from its own server into a new browser profile on every run (about 40 MB), so this needs the
 // network and takes a minute or two. TEX_PROFILE=<folder> keeps the profile between runs, TEX_OUT=<folder> keeps
 // each PDF and log to look at, and --quick stops after the checks that need no engine.
+import { withBibliography } from "../lib/references/bibtex";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { openBrowser, serve, type Result } from "./engine";
@@ -202,6 +203,12 @@ async function withEngine() {
       const r = await compile("cite unknown", { ...project, files: { ...project.files, "references.bib": bib } });
       check("a \\cite nothing answers to doesn't stop the paper", r.success, why(r));
       check("…and the log says which", /Citation `nobody'/.test(r.log.replace(/\n/g, "")) && !/Citation `knuth'/.test(r.log.replace(/\n/g, "")), r.log.slice(-600));
+      // a citation copied from locus, in a paper that loads no packages: \url comes with it
+      const source = "\\documentclass{article}\n\\begin{document}\nThis builds on \\cite{lin2026loops}.\n\\end{document}";
+      const copied = "@misc{lin2026loops, author={Ada Lin}, title={{Loops \\& $x^2$}}, year={2026}, howpublished={\\url{https://locus.pub/#post-8a8133a3-4a9d-4776-8a43-fc89b3f5f0dd}}, url={https://locus.pub/p/loops_1}}";
+      const plain = wrapped(source);
+      const linked = await compile("cite with a url", { ...plain, files: { ...plain.files, "main.tex": withBibliography(plain.files["main.tex"] as string, source, copied), "refs.bib": copied } });
+      check("a citation with an address in it compiles in a paper that loads no packages", linked.success, why(linked));
       const none = await compile("cite none known", { ...project, files: { ...project.files, "references.bib": "@misc{other, title={Else}}" } });
       check("…even when it knows none of them", none.success, why(none));
     }

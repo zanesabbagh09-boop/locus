@@ -97,6 +97,15 @@ export default function CommandLine() {
       ...(FEATURES.problems ? [{ name: "problems", what: "the wall of open problems", run: () => go("/problems") }] : []),
       ...(FEATURES.journals ? [{ name: "journals", what: "journals founded here", run: () => go("/journals") }] : []),
       ...(FEATURES.gazette ? [{ name: "gazette", what: "this week on locus, as a paper", run: () => go("/gazette") }] : []),
+      {
+        name: "spark",
+        what: "a question at random, ready to answer",
+        run: () => {
+          if (window.location.pathname !== "/") return go("/#spark");
+          close();
+          window.location.hash = "spark";
+        },
+      },
       { name: "later", what: "what you kept to read later", run: () => go("/later") },
       { name: "library", what: "your documents", run: () => go("/library") },
       {

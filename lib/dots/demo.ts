@@ -130,6 +130,7 @@ export function samplePaperLinks(p: { id: string; field: string; publishedAt: nu
   return {
     cites: papers(citesCount, shown, p.publishedAt - 700 * DAY, p.publishedAt - 20 * DAY, 211).reverse(),
     citesCount,
+    cited: [],
     citedBy: papers(n, shown, p.publishedAt, now, 307).map((c, k) => ({ ...c, publishedAt: now - (since * (k + 0.2)) / (shown + 1) })),
     citedByCount: n,
     ideas,
@@ -406,7 +407,7 @@ export function sampleJournal(n: number, now: number) {
   return { journal, entries, papers: found };
 }
 
-// A made-up paper's family (its \lineage page): `n` relatives, as many as fit three generations up and three down,
+// A made-up paper's family (its \tree page): `n` relatives, as many as fit three generations up and three down,
 // six a row (lib/locus/lineage.ts draws no more); the rest counted in `more`, as the real tree counts them.
 export function sampleFamily(n: number, now: number): import("@/lib/locus/lineage").FamilyTree {
   guard();

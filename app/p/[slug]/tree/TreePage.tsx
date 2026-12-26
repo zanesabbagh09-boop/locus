@@ -18,7 +18,7 @@ import { texToPlain } from "@/lib/tex/plain";
 import { FEATURES } from "@/lib/features";
 import { monthYear } from "@/lib/date";
 
-// \lineage: a paper's family tree. The picture: a row a generation, oldest at the top, a dot a relative in its field's
+// \tree: a paper's idea tree. The picture: a row a generation, oldest at the top, a dot a relative in its field's
 // color (a paper full, an idea or a problem a ring), 1px lines from the older to the newer, the paper itself ringed in
 // the middle row. Under it, every relative as an ordinary row, newest first, joined by the same lines.
 
@@ -87,8 +87,8 @@ function Content({ data }: { data: LocusData | null | undefined }) {
       <SiteHeader active="paper" />
       <main className="flex-1 bg-ink text-paper">
         <section className="locus-wrap max-w-[960px]! pb-[72px] pt-8 lg:pb-[136px] lg:pt-12">
-          {data === undefined && <Waiting className="mt-10">% tracing its family…</Waiting>}
-          {data === null && <LoadError what="this paper's family" onRetry={retry} className="mt-10" />}
+          {data === undefined && <Waiting className="mt-10">% drawing its tree…</Waiting>}
+          {data === null && <LoadError what="this paper's tree" onRetry={retry} className="mt-10" />}
           {data && !tree && (
             <>
               <h1 className="locus-head mt-4">no such paper.</h1>
@@ -98,7 +98,7 @@ function Content({ data }: { data: LocusData | null | undefined }) {
           {tree && (
             <>
               <h1 className="locus-title mt-4 max-w-[24ch] [overflow-wrap:anywhere]">
-                the family of <MathText inline text={tree.self.title} />.
+                the idea tree of <MathText inline text={tree.self.title} />.
               </h1>
               <p className="locus-meta mt-4 flex flex-wrap items-center gap-x-5 gap-y-1 text-muted">
                 <span>
@@ -115,7 +115,7 @@ function Content({ data }: { data: LocusData | null | undefined }) {
               </DotFrame>
 
               <div className="locus-hair mt-[72px] pt-8">
-                <h2 className="locus-eyebrow">everyone in it, newest first</h2>
+                <h2 className="locus-eyebrow">all of it, newest first</h2>
                 {everyone.length > 1 ? (
                   <ArcList
                     className="mt-4"

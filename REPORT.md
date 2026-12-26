@@ -99,6 +99,17 @@ A copy of the site on this machine against a made-up database (`qa/world/`), wit
 7. Terms and privacy both mention lists. Reading lists are gone, but the ones people made are still in the database.
 8. Terms ask for a parent's agreement under 18. Sign-up only asks if you're 13.
 
+## 8. sparks: one idea leads to another
+
+- **On a feed row**: a thin line of dots. Left of the big dot is what it builds on, right is what it sparked. Press it to see the chain, with \tree under it.
+- **Over the feed**: "% just sparked", the \spark button, and one strip of questions nobody has answered.
+- **Answer with a paper**: opens a paper that already cites the question. Publish it and the two are joined, and the question leaves the strip. No database change: the link is kept in the column that already holds a paper's citations.
+- **\tree** (was \lineage) now follows ideas on ideas, and questions up from the papers that answer them.
+- **At the end of a paper**: "% what would you add?" with \buildon, then three papers close to it by topic.
+- **Inside a paper**: the number of a cited locus paper is a link, with a preview when you point at it. A paper's own links work now too. They didn't before.
+- **An old bug, fixed**: "cite it in a new paper" never compiled, because the citation uses \url and the starter paper doesn't load it. Any BibTeX with \url works now.
+- Not built: a tree page for an idea by itself. Its chain opens on Discover.
+
 ## decisions for me
 
 - **Dates are UTC everywhere** (like arXiv), so a paper has one date for everybody. Posting at 8pm in New York shows as the next day.

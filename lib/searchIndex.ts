@@ -165,3 +165,50 @@ export async function search(f: Filters, skip = 0, most = PAGE): Promise<Results
     meant: meant ? terms.join(" ") : "",
   };
 }
+
+// The papers closest to one, by the words they share: a word counts for more the fewer papers have it, and in a title
+// or the keywords more than in the text. Its own field breaks ties.
+const near = new WeakMap<Index, Map<string, Map<string, number>>>();
+function weights(index: Index): Map<string, Map<string, number>> {
+  let all = near.get(index);
+  if (all) return all;
+  all = new Map();
+  const total = index.entries.length;
+  for (const { hit, words } of index.entries) {
+    if (hit.kind !== "paper") continue;
+    const mine = new Map<string, number>();
+    const add = (text: string, by: number) => {
+      for (const word of new Set(text.match(/\p{L}{4,24}/gu) ?? [])) {
+        const df = index.vocabulary.get(word) ?? 1;
+        if (df < 2 || df > total / 3) continue; // (only its own, or everybody's: neither says what it's near)
+        mine.set(word, (mine.get(word) ?? 0) + by * Math.log(total / df));
+      }
+    };
+    add(words.title, 4);
+    add(words.tags, 1.5);
+    add(words.body.slice(0, 8000), 1);
+    const length = Math.hypot(...mine.values()) || 1;
+    for (const [word, w] of mine) mine.set(word, w / length);
+    all.set(hit.id, mine);
+  }
+  near.set(index, all);
+  return all;
+}
+export async function related(paperId: string, most = 3): Promise<Hit[]> {
+  const index = await theIndex();
+  const all = weights(index);
+  const [mine, me] = [all.get(paperId), index.entries.find((e) => e.hit.id === paperId)?.hit];
+  if (!mine || !me) return [];
+  return index.entries
+    .filter(({ hit }) => hit.kind === "paper" && hit.id !== paperId)
+    .map(({ hit }) => {
+      const theirs = all.get(hit.id)!;
+      let score = hit.field === me.field ? 0.05 : 0;
+      for (const [word, w] of mine) score += w * (theirs.get(word) ?? 0);
+      return { hit, score };
+    })
+    .filter(({ score }) => score > 0.04)
+    .sort((a, b) => b.score - a.score || b.hit.at - a.hit.at)
+    .slice(0, most)
+    .map(({ hit }) => ({ ...hit, line: hit.line.slice(0, 300) }));
+}

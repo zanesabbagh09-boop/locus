@@ -389,6 +389,9 @@ export function citedSlugs(source: string, references = ""): string[] {
   for (const host of HOSTS) {
     const link = new RegExp(`${host.replace(/\./g, "\\.")}/p/([a-z0-9-]{1,120})`, "g");
     for (const m of `${source}\n${references}`.matchAll(link)) found.add(m[1]);
+    // …and a question it answers, or an idea it builds on: locus.pub/#post-<id> is kept as "post-<id>" (lib/ideas/sparks.ts)
+    const post = new RegExp(`${host.replace(/\./g, "\\.")}/?\\\\?#(post-[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12})`, "g");
+    for (const m of `${source}\n${references}`.matchAll(post)) found.add(m[1]);
   }
   return [...found].slice(0, 200);
 }

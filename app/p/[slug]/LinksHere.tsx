@@ -91,12 +91,12 @@ export default function LinksHere({
               {sample ? (
                 <span className="text-soft">
                   {more > 0 ? "all of them in " : ""}
-                  {"\\lineage"}
+                  {"\\tree"}
                 </span>
               ) : (
                 <Link href={`/p/${paper.slug}/tree`} className="locus-link">
                   {more > 0 ? "all of them in " : ""}
-                  {"\\lineage"}
+                  {"\\tree"}
                 </Link>
               )}
             </p>

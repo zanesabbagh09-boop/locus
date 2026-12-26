@@ -8,7 +8,7 @@ import type { editor as MonacoEditor } from "monaco-editor";
 import { setupLatex } from "@/lib/editor/latex";
 import { labelsOf, registerCompletion, setCompletionContext } from "@/lib/editor/complete";
 import { lineExtent, lineToPdf, parseSyncTex, pdfToLine, type PdfSpot, type SyncMap } from "@/lib/editor/synctex";
-import { BIB_FILE, bibAuthors, bibForCompile, bibPlain, bibliographyHooks, parseBibtex } from "@/lib/references/bibtex";
+import { BIB_FILE, bibAuthors, bibForCompile, bibPlain, parseBibtex, withBibliography } from "@/lib/references/bibtex";
 import ReferencesPanel from "@/components/ReferencesPanel";
 import { readTexLog } from "@/lib/compiler/texErrors";
 import LocusMark from "@/components/LocusMark";
@@ -594,9 +594,8 @@ async function buildInput(prepared?: Prepared): Promise<CompileInput> {
   }
   if (references.trim()) {
     files[`${BIB_FILE}.bib`] = bibForCompile(references); // BibTeX reads it
-    const hooks = bibliographyHooks(code, references); // a style, and the list at the end, unless the source says otherwise
     const main = files["main.tex"];
-    if (hooks && typeof main === "string") files["main.tex"] = main.replace("\\input{source.tex}", () => `${hooks}\\input{source.tex}`);
+    if (typeof main === "string") files["main.tex"] = withBibliography(main, code, references); // a style, and the list at the end, unless the source says otherwise
   }
   if (USES_CHEMFIG.test(code)) {
     const kv = await loadTexHelper("simplekv.tex"); // chemfig needs it; the compiler's bundles don't have it

@@ -9,9 +9,8 @@ import { IDEA_MAX_LENGTH, IDEA_ON_IDEA_MAX, postIdea, type Idea } from "@/lib/id
 import { NeedsName } from "@/lib/profile/name";
 import NameFirst from "@/components/NameFirst";
 import type { PublicationSummary } from "@/lib/publications";
-import { documentStore, newDocument } from "@/lib/documents";
-import { bibtex, citeKey } from "@/lib/social/cite";
-import { SITE_URL } from "@/lib/site";
+import { startPaperOn } from "@/lib/documents/buildOn";
+import { isQuestion } from "@/lib/ideas/sparks";
 import Rose from "@/components/Rose";
 import CharCount, { nearLimit } from "@/components/CharCount";
 import { publicPrefs } from "@/lib/settings/people";
@@ -41,28 +40,20 @@ export default function BuildOnBox({ paper, idea, signedIn, onPosted }: On & { s
     };
   }, [on.authorId]);
 
-  // The longer way to build on a paper: write one. A new document opens in the editor with this paper
-  // already in its references and cited in its first line.
+  // The longer way: a paper of your own, with this already in its references (lib/documents/buildOn.ts).
   async function write() {
-    if (starting || !paper) return;
+    if (starting) return;
     setStarting(true);
     try {
-      const cited = { ...paper, title: paper.title.trim() || "Untitled" };
-      const doc = newDocument();
-      doc.metadata.field = paper.field;
-      // (the title in two pairs of braces: a bibliography style then leaves its capitals alone)
-      doc.metadata.references = bibtex(cited, SITE_URL).replace(/^  title = (\{.*\}),$/m, (_, title) => `  title = {${title}},`);
-      doc.source = doc.source.replace("Begin writing your article here.", `This builds on \\cite{${citeKey(cited)}}.\n\nBegin writing your article here.`);
-      await documentStore.save(doc);
-      router.push(`/documents/${doc.id}`);
+      router.push(`/documents/${await startPaperOn(paper ? { paper } : { idea })}`);
     } catch {
       setError("Couldn't start a document. Try again in a moment.");
       setStarting(false);
     }
   }
-  const writeIt = paper && (
+  const writeIt = (
     <button type="button" onClick={write} disabled={starting} className="locus-control w-fit whitespace-normal py-2 text-left leading-snug">
-      {starting ? <><Rose label={null} /> opening the editor</> : "or cite it in a new paper"}
+      {starting ? <><Rose label={null} /> opening the editor</> : paper ? "or cite it in a new paper" : isQuestion(idea.body) ? "or answer it with a paper" : "or take it further in a paper"}
     </button>
   );
 

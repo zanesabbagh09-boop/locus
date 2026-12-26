@@ -18,8 +18,10 @@ import { say } from "@/lib/say";
 import Writers from "@/components/Writers";
 import BuildOnBox from "@/components/BuildOnBox";
 import EditBox from "@/components/EditBox";
+import Sparked, { type LastSpark } from "@/components/Sparked";
+import { ideaOfRef, isQuestion, sparksOf } from "@/lib/ideas/sparks";
 import Feed, { type FeedHandle, type FeedPost } from "@/components/Feed";
-import { listPublications, PUBLICATIONS_PAGE, type PublicationSummary } from "@/lib/publications";
+import { listCitations, listPublications, listPublicationsBySlugs, PUBLICATIONS_PAGE, type PublicationSummary } from "@/lib/publications";
 import { getIdeasByIds, listIdeas, deleteIdea, editIdea, ideasCanBeEdited, IDEAS_PAGE, IDEA_MAX_LENGTH, IDEA_ON_IDEA_MAX, type Idea } from "@/lib/ideas";
 import { createClient } from "@/lib/supabase/client";
 import { FIELDS, fieldColor, fieldMark } from "@/lib/fields";
@@ -37,6 +39,8 @@ import { hiddenAuthors } from "@/lib/settings/hidden";
 import { useImpressions } from "@/lib/track/useImpressions";
 import { dayKey, dayMonth, shortDate } from "@/lib/date";
 import { whatWentWrong } from "@/lib/wrong";
+
+const anyOf = <T,>(list: T[]) => list[Math.floor(Math.random() * list.length)];
 
 // One feed, two kinds of item.
 type FeedItem =
@@ -291,6 +295,24 @@ export default function Home() {
   // Papers by id (for quote cards), and how many ideas build on each one.
   const ideasById = useMemo(() => new Map((all ?? []).flatMap((it) => (it.kind === "idea" ? [[it.id, it.idea] as const] : []))), [all]);
   const papersById = useMemo(() => new Map((all ?? []).flatMap((it) => (it.kind === "article" ? [[it.id, it.publication] as const] : []))), [all]);
+  // What leads to what: which paper cites which (a paper may also cite a question it answers), and the papers and
+  // ideas at the other end of a link that the feed hasn't loaded. (lib/ideas/sparks.ts)
+  const [cites, setCites] = useState<Record<string, string[]>>({});
+  const [beyond, setBeyond] = useState<{ papers: PublicationSummary[]; ideas: Idea[] }>({ papers: [], ideas: [] });
+  const asked = useRef(new Set<string>());
+  useEffect(() => {
+    if (!all || demo) return;
+    const slugs = new Set([...papersById.values()].map((p) => p.slug));
+    const refs = Object.entries(cites).flatMap(([slug, list]) => (slugs.has(slug) ? list : list.some((ref) => slugs.has(ref) || ideasById.has(ideaOfRef(ref) ?? "")) ? [slug] : []));
+    const missing = [...new Set(refs)].filter((ref) => !slugs.has(ref) && !ideasById.has(ideaOfRef(ref) ?? "") && !asked.current.has(ref));
+    if (missing.length === 0) return;
+    missing.forEach((ref) => asked.current.add(ref));
+    Promise.all([listPublicationsBySlugs(missing.filter((ref) => !ideaOfRef(ref))).catch(() => []), getIdeasByIds(missing.flatMap((ref) => ideaOfRef(ref) ?? [])).catch(() => [])]).then(([papers, ideas]) => setBeyond((b) => ({ papers: [...b.papers, ...papers], ideas: [...b.ideas, ...ideas] })));
+  }, [all, cites, demo, papersById, ideasById]);
+  const sparks = useMemo(() => {
+    const have = <T extends { id: string }>(mine: Map<string, T>, more: T[]) => [...mine.values(), ...more.filter((x) => !mine.has(x.id))];
+    return sparksOf(have(papersById, beyond.papers), have(ideasById, beyond.ideas), cites);
+  }, [papersById, ideasById, beyond, cites]);
   const buildCounts = useMemo(() => {
     const m: Record<string, number> = {};
     for (const it of all ?? []) {
@@ -332,9 +354,10 @@ export default function Home() {
         cancelled = true;
       };
     }
-    Promise.all([listPublications(), listIdeas()])
-      .then(([publications, ideas]) => {
+    Promise.all([listPublications(), listIdeas(), listCitations().catch(() => ({}))])
+      .then(([publications, ideas, citations]) => {
         if (cancelled) return;
+        setCites(citations);
         const items: FeedItem[] = [
           ...publications.map((p) => ({ kind: "article" as const, id: p.id, date: p.publishedAt, publication: p })),
           ...ideas.map((i) => ({ kind: "idea" as const, id: i.id, date: i.createdAt, idea: i })),
@@ -669,15 +692,67 @@ export default function Home() {
       );
   }
 
+  // Over the feed: the last thing somebody built on somebody else's work, and the questions nobody has answered.
+  const seen = (person: string) => !offDiscover.has(person) && !hidden.person(person);
+  const sparksFor = (id: string) => {
+    const all = sparks.get(id);
+    return all && { on: all.on.filter((s) => seen(s.who)), grew: all.grew.filter((s) => seen(s.who)) }; // (nobody you've muted)
+  };
+  let last: LastSpark | null = null;
+  const heard = (spark: LastSpark, authors: string[]) => {
+    if (authors[0] !== authors[1] && authors.every(seen) && (!last || spark.at > last.at)) last = spark;
+  };
+  const bySlug = new Map([...papersById.values(), ...beyond.papers].map((p) => [p.slug, p]));
+  for (const item of source ?? []) {
+    if (item.kind === "idea") {
+      const { idea } = item;
+      const [paper, on] = [idea.buildsOn ? papersById.get(idea.buildsOn) : undefined, idea.buildsOnIdea ? ideasById.get(idea.buildsOnIdea) : undefined];
+      const from = paper ?? on;
+      if (from) heard({ by: idea.authorName, on: from.authorName, what: paper ? "paper" : isQuestion(on!.body) ? "question" : "idea", how: on && isQuestion(on.body) ? "answered" : "built on", title: idea.body, at: idea.createdAt, href: `#post-${idea.id}` }, [idea.authorId, from.authorId]);
+    } else
+      for (const ref of cites[item.publication.slug] ?? []) {
+        const p = item.publication;
+        const [paper, on] = [bySlug.get(ref), ideasById.get(ideaOfRef(ref) ?? "")];
+        const from = paper ?? on;
+        if (from) heard({ by: p.authorName, on: from.authorName, what: paper ? "paper" : isQuestion(on!.body) ? "question" : "idea", how: paper ? "cited" : isQuestion(on!.body) ? "answered" : "built on", title: p.title, at: p.publishedAt, href: `/p/${p.slug}` }, [p.authorId, from.authorId]);
+      }
+  }
+  const inField = (item: FeedItem) => activeField === "ALL" || (activeField === "YOURS" ? yourFields.includes(fieldOf(item)) : fieldOf(item) === activeField);
+  const thoughts = (source ?? []).flatMap((item) => (item.kind === "idea" && inField(item) ? [item.idea] : []));
+  const questions = thoughts.filter((idea) => isQuestion(idea.body) && !sparks.get(idea.id)?.grew.length);
+  // \spark: one of them at random (or, when every question has its answer, an idea), with the box to build on it open.
+  const spark = () => {
+    const others = (list: Idea[]) => list.filter((idea) => idea.authorId !== myUserId && openThread !== `build:${idea.id}`);
+    const from = [others(questions), others(thoughts)].find((list) => list.length > 0);
+    if (!from) return say("nothing to spark from yet");
+    const one = anyOf(from);
+    flushSync(() => setOpenThread(`build:${one.id}`));
+    pickPost(one.id);
+  };
+  const sparkLinked = useEffectEvent(() => {
+    if (window.location.hash !== "#spark") return;
+    window.history.replaceState(window.history.state, "", window.location.pathname + window.location.search);
+    requestAnimationFrame(spark);
+  });
+  useEffect(() => {
+    if (!loaded) return;
+    sparkLinked();
+    window.addEventListener("hashchange", sparkLinked);
+    return () => window.removeEventListener("hashchange", sparkLinked);
+  }, [loaded]);
+  const sparked = feedMode === "all" && feed !== null && feed.length > 0 && loadedAt !== null && (
+    <Sparked last={last} questions={questions.slice(0, 10)} now={loadedAt} onSpark={thoughts.length > 0 ? spark : undefined} onOpen={pickPost} />
+  );
+
   // The posts as plain records, for the feed (components/Feed.tsx).
   const posts: FeedPost[] = (feed ?? []).map((item) => {
     if (item.kind === "article") {
       const p = item.publication;
       const menu = myUserId !== p.authorId ? <PostMenu signedIn={myUserId !== null} report={{ kind: "publication", targetId: item.id }} /> : null;
-      return { kind: "paper", id: item.id, when: item.date, date: shortDate(item.date), field: p.field, author: p.authorName, authorId: p.authorId, p, bar: paperBar(p), menu: demo ? null : menu, thread: paperThread(p) };
+      return { kind: "paper", id: item.id, when: item.date, date: shortDate(item.date), field: p.field, author: p.authorName, authorId: p.authorId, p, sparks: sparksFor(p.id), bar: paperBar(p), menu: demo ? null : menu, thread: paperThread(p) };
     }
     const idea = item.idea;
-    return { kind: "idea", id: item.id, when: item.date, date: shortDate(item.date), field: idea.field, author: idea.authorName, authorId: idea.authorId, idea, parent: (idea.buildsOn && papersById.get(idea.buildsOn)) || null, from: idea.buildsOnIdea ? { id: idea.buildsOnIdea, body: ideasById.get(idea.buildsOnIdea)?.body ?? null } : null, editing: editIdeaBox(idea), problem: problems[idea.id] ?? null, bar: ideaActions(idea), menu: demo ? null : ideaMenu(idea), thread: ideaThread(idea) };
+    return { kind: "idea", id: item.id, when: item.date, date: shortDate(item.date), field: idea.field, author: idea.authorName, authorId: idea.authorId, idea, parent: (idea.buildsOn && papersById.get(idea.buildsOn)) || null, from: idea.buildsOnIdea ? { id: idea.buildsOnIdea, body: ideasById.get(idea.buildsOnIdea)?.body ?? null } : null, editing: editIdeaBox(idea), problem: problems[idea.id] ?? null, sparks: sparksFor(idea.id), bar: ideaActions(idea), menu: demo ? null : ideaMenu(idea), thread: ideaThread(idea) };
   });
 
   return (
@@ -694,6 +769,7 @@ export default function Home() {
 
       <section ref={feedSection} id="feed" tabIndex={-1} className="locus-feed locus-wrap overflow-x-clip pb-10 outline-none">
         {bar}
+        {sparked}
         {notices}
         {posts.length > 0 && (
           <Feed

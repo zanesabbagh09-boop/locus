@@ -8,7 +8,8 @@ import { pages, or, type LocusData } from "./data";
 import { FEATURES } from "@/lib/features";
 import { FIELDS } from "@/lib/fields";
 import { citationCounts, citesOf, countPublicationsBy, countPublicationsInField, getPublicationsByIds, listPublicationsBy, listPublicationsBySlugs, listPublicationsCiting, listPublicationsInField, PUBLICATIONS_PAGE, type PublicationSummary } from "@/lib/publications";
-import { countIdeasBy, countIdeasInField, listIdeas, listIdeasBuildingOn, listIdeasBy, IDEAS_PAGE, type Idea } from "@/lib/ideas";
+import { ideaOfRef, postRef } from "@/lib/ideas/sparks";
+import { countIdeasBy, countIdeasInField, getIdeasByIds, listIdeas, listIdeasBuildingOn, listIdeasBuildingOnIdeas, listIdeasBy, IDEAS_PAGE, type Idea } from "@/lib/ideas";
 import { listProblems } from "@/lib/social/problems";
 import { listJournals } from "@/lib/social/journals";
 import { endorsementsFor, postKey } from "@/lib/social/endorse";
@@ -106,8 +107,8 @@ export async function personSnapshot(id: string): Promise<PersonSnapshot | null 
   }
 }
 
-// A paper's family tree (lib/locus/lineage.ts): what it cites, and what they cite, three generations up; what
-// cites it, and the ideas that build on any of them, three down. A query or two per generation, not per paper.
+// A paper's idea tree (lib/locus/lineage.ts): what it cites and the questions it answers, three generations up; what
+// cites it, the ideas that build on it, and what was built on those, three down. A query or two per generation, not per paper.
 const REACH = 3;
 export async function familySnapshot(slug: string): Promise<LocusData | null> {
   "use cache";
@@ -121,24 +122,40 @@ export async function familySnapshot(slug: string): Promise<LocusData | null> {
     }
     const papers = new Map([[me.slug, me]]);
     const ideas = new Map<string, Idea>();
-    let up = [me.slug];
-    for (let g = 0; g < REACH && up.length > 0; g++) {
-      const cited = await citesOf(up);
+    // Up: what each paper cites (papers, and the questions it answers), and what each of those ideas builds on.
+    let up: { papers: PublicationSummary[]; ideas: Idea[] } = { papers: [me], ideas: [] };
+    for (let g = 0; g < REACH && up.papers.length + up.ideas.length > 0; g++) {
+      const cited = await citesOf(up.papers.map((p) => p.slug));
       Object.assign(data.cites, cited);
-      const found = await listPublicationsBySlugs(Object.values(cited).flat().filter((s) => !papers.has(s)));
+      const refs = Object.values(cited).flat();
+      const asked = [...refs.flatMap((ref) => ideaOfRef(ref) ?? []), ...up.ideas.flatMap((i) => i.buildsOnIdea ?? [])].filter((id) => !ideas.has(id));
+      const known = new Set([...papers.values()].map((p) => p.id));
+      const [bySlug, byId, thoughts] = await Promise.all([
+        listPublicationsBySlugs(refs.filter((ref) => !ideaOfRef(ref) && !papers.has(ref))),
+        or(getPublicationsByIds(up.ideas.flatMap((i) => (i.buildsOn && !known.has(i.buildsOn) ? [i.buildsOn] : []))), []),
+        or(getIdeasByIds(asked), []),
+      ]);
+      const found = [...bySlug, ...byId];
       found.forEach((p) => papers.set(p.slug, p));
-      up = found.map((p) => p.slug);
+      thoughts.forEach((i) => ideas.set(i.id, i));
+      up = { papers: found, ideas: thoughts };
     }
-    let down = [me];
-    for (let g = 0; g < REACH && down.length > 0; g++) {
-      const [citing, built] = await Promise.all([listPublicationsCiting(down.map((p) => p.slug)), or(listIdeasBuildingOn(down.map((p) => p.id)), [])]);
-      built.forEach((i) => ideas.set(i.id, i));
+    // Down: the papers that cite any of them, the ideas that build on them, and the ideas on those ideas.
+    let down: { papers: PublicationSummary[]; ideas: Idea[] } = { papers: [me], ideas: [] };
+    for (let g = 0; g < REACH && down.papers.length + down.ideas.length > 0; g++) {
+      const [citing, built, onIdeas] = await Promise.all([
+        listPublicationsCiting([...down.papers.map((p) => p.slug), ...down.ideas.map((i) => postRef(i.id))]),
+        or(listIdeasBuildingOn(down.papers.map((p) => p.id)), []),
+        or(listIdeasBuildingOnIdeas(down.ideas.map((i) => i.id)), []),
+      ]);
+      const thoughts = [...built, ...onIdeas].filter((i) => !ideas.has(i.id));
+      thoughts.forEach((i) => ideas.set(i.id, i));
       const fresh = citing.filter(({ paper }) => !papers.has(paper.slug));
       for (const { paper, cites } of citing) {
         papers.set(paper.slug, paper);
         data.cites[paper.slug] = cites;
       }
-      down = fresh.map(({ paper }) => paper);
+      down = { papers: fresh.map(({ paper }) => paper), ideas: thoughts };
     }
     const problems = FEATURES.problems ? await or(listProblems(), null) : null;
     cacheLife("hours");

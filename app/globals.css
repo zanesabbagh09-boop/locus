@@ -690,6 +690,10 @@ html { scrollbar-color: var(--color-rule-strong) var(--color-ink); scroll-paddin
 [data-post-key]:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 4px; }
 .locus-dot-link { cursor: pointer; }
 .locus-dot-link:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 2px; }
+/* A place on a paper's page that leads somewhere: a paper it cites is underlined in that paper's field color. */
+.locus-cited { position: absolute; z-index: 3; cursor: pointer; border-bottom: 1px solid var(--tone, transparent); }
+.locus-cited:hover { background: color-mix(in srgb, var(--tone, var(--color-muted)) 18%, transparent); }
+.locus-cited:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 2px; }
 /* A mark on a paper's map that can be pressed: pointing at it rings it. */
 .locus-mark-ring { opacity: 0; }
 .locus-dot-link:is(:hover, :focus-visible) > .locus-mark-ring { opacity: 1; }

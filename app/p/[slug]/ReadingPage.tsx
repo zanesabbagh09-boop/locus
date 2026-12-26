@@ -25,6 +25,7 @@ import PaperHistory from "@/components/PaperHistory";
 import DotFrame from "@/components/dots/DotFrame";
 import DotGlyph, { GlyphKey } from "@/components/dots/DotGlyph";
 import LinksHere from "./LinksHere";
+import type { Hit } from "@/lib/searchResults";
 import { glyphOfSummary, tally, type Glyph, type Mark } from "@/lib/dots/glyph";
 import { abstractFrom } from "@/lib/tex/abstract";
 import { say } from "@/lib/say";
@@ -744,7 +745,7 @@ function Paper({
         </aside>
 
         <section aria-label="The paper" className="min-w-0">
-          <PaperPages url={p.pdfUrl} title={texToPlain(p.title)} download={download} sections={sections} wide={wide} onWide={setWide} onPages={setPages} onSectionPages={setPlaces} finds={resultNames} onFinds={setResultPages} margin={margin} />
+          <PaperPages url={p.pdfUrl} title={texToPlain(p.title)} download={download} sections={sections} wide={wide} onWide={setWide} onPages={setPages} onSectionPages={setPlaces} finds={resultNames} onFinds={setResultPages} margin={margin} cited={links.cited} />
           <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-rule pt-4">
             <span id="paper-end" className="locus-meta mr-2 text-muted">
               % the end{pages !== null && `, ${pages} ${pages === 1 ? "page" : "pages"}`}
@@ -755,19 +756,23 @@ function Paper({
             <button type="button" onClick={toDiscussion} className="locus-control">
               {"\\discussion"} ↓
             </button>
-            {/* what a reader does next: keep it, or answer it */}
-            <span className="flex items-center gap-2 sm:ml-auto">
+            <span className="sm:ml-auto">
               <ReadLater kind="paper" id={p.id} />
-              <button type="button" onClick={openBuild} className="locus-control locus-primary">
-                {"\\buildon"}
-              </button>
             </span>
+          </div>
+          {/* what a reader does next */}
+          <div className="mt-6 flex flex-wrap items-center justify-between gap-x-8 gap-y-3 border-t border-rule pt-6">
+            <p className="locus-title text-paper">% what would you add?</p>
+            <button type="button" onClick={openBuild} aria-expanded={building === "end"} className="locus-control locus-primary">
+              {"\\buildon"}
+            </button>
           </div>
           {building === "end" && (
             <div id="build" className="max-w-2xl scroll-mt-24">
               <BuildOnBox paper={p} signedIn={me !== null} onPosted={onIdea} />
             </div>
           )}
+          {!sample && <Related paperId={p.id} />}
           {/* (on a phone its ★ figure follows the paper rather than standing in front of it) */}
           {p.featuredGraph && <div className="mt-10 lg:hidden">{figure}</div>}
         </section>
@@ -813,7 +818,46 @@ function toDiscussion() {
   if (!window.matchMedia("(pointer: coarse)").matches) section?.querySelector<HTMLElement>("[data-comment-box]")?.focus({ preventScroll: true });
 }
 
-// The page's last word: the next paper to read, large, then a few more by the same author and in the same field.
+// The papers closest to this one by topic (app/api/related), three of them.
+function Related({ paperId }: { paperId: string }) {
+  const [papers, setPapers] = useState<Hit[]>([]);
+  useEffect(() => {
+    let cancelled = false;
+    fetch(`/api/related?paper=${paperId}`)
+      .then((r) => (r.ok ? r.json() : { papers: [] }))
+      .then((read: { papers: Hit[] }) => !cancelled && setPapers(read.papers))
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [paperId]);
+  if (papers.length === 0) return null;
+  return (
+    <nav aria-label="Papers close to this one" className="mt-10">
+      <p className="locus-meta text-muted">% close to this one</p>
+      <ul className="mt-3 border-b border-rule">
+        {papers.map((x) => (
+          <li key={x.id} className="border-t border-rule">
+            <Link href={`/p/${x.slug}`} className="locus-link-row flex items-center gap-4 py-3.5">
+              <span aria-hidden="true" className="h-[7px] w-[7px] shrink-0 rounded-full" style={{ background: fieldMark(x.field) }} />
+              <span className="min-w-0">
+                <span className="block truncate text-[17px] font-bold tracking-[-0.02em] text-paper">
+                  <MathText inline text={x.title} />
+                </span>
+                <span className="locus-meta block truncate text-muted">
+                  {x.authorName}, {shortDate(x.at)}
+                </span>
+              </span>
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </nav>
+  );
+}
+
+// The page's last word: the next paper to read, large, then a few more by the same author.
+// (What it's close to stands right under the paper: Related.)
 function Onward({ p, next, sample }: { p: PaperPage; next: PaperNext; sample: boolean }) {
   if (!next.next && next.byAuthor.length === 0 && next.inField.length === 0) return <div className="pb-24" />;
   // (a made-up paper has no page of its own to open)
@@ -828,7 +872,7 @@ function Onward({ p, next, sample }: { p: PaperPage; next: PaperNext; sample: bo
   // (own: the author's list. Its rows say their field, not a name: a paper keeps the name it was signed with.)
   const lists: { label: string; all: string; href: string; papers: PublicationSummary[]; own: boolean }[] = [
     { label: `more by ${p.authorName.toLowerCase()}`, all: "all of their papers", href: `/u/${p.authorId}`, papers: next.byAuthor, own: true },
-    { label: `more in ${p.field.toLowerCase()}`, all: `all of ${p.field.toLowerCase()}`, href: `/f/${fieldSlug(p.field)}`, papers: next.inField, own: false },
+    ...(next.byAuthor.length ? [] : [{ label: `more in ${p.field.toLowerCase()}`, all: `all of ${p.field.toLowerCase()}`, href: `/f/${fieldSlug(p.field)}`, papers: next.inField, own: false }]),
   ].filter((list) => list.papers.length > 0);
   return (
     <section aria-label="What to read next" className="locus-wrap locus-section">

@@ -7,6 +7,9 @@ import PageMargin, { type MarginActions } from "@/components/MarginNotes";
 import OneTimeHint from "@/components/OneTimeHint";
 import { addMarginNote, deleteMarginNote, listMarginNotes, type MarginNote } from "@/lib/social/margin";
 import Rose from "@/components/Rose";
+import CitedMarks, { type Spot } from "@/components/CitedMarks";
+import { citedNumbers, citedSpots, ownLinks } from "@/lib/pdf/cited";
+import type { PublicationSummary } from "@/lib/publications";
 
 // The paper, as part of the page. Its pages flow down the reading page like any other content: scrolling
 // the page scrolls the paper, with no box to scroll inside. A bar follows you down it (which page you're on,
@@ -17,6 +20,7 @@ import Rose from "@/components/Rose";
 //     own find (⌘F) works inside the paper.
 //   · Every page has an address: /p/<slug>#page-3 opens at page 3.
 //   · The section titles are looked up in the text, so the contents beside the paper can jump to them.
+//   · Where it cites another paper on locus, the number is a link with a small preview (components/CitedMarks.tsx).
 //   · The margins are open: readers leave short notes down each page's right edge (components/MarginNotes.tsx).
 
 const ZOOMS = [0.6, 0.8, 1, 1.25, 1.5, 2, 2.5, 3, 4]; // × "fit the width"
@@ -57,6 +61,7 @@ type Size = { w: number; h: number }; // a page in PDF points
 export type Place = { page: number; y: number }; // y: how far down the page, 0 to 1
 
 const NO_NOTES: MarginNote[] = [];
+const NO_CITED: PublicationSummary[] = [];
 
 function PageView({
   doc,
@@ -66,6 +71,7 @@ function PageView({
   onSize,
   notes,
   margin,
+  numbers,
 }: {
   doc: PDFDocumentProxy;
   n: number;
@@ -74,11 +80,14 @@ function PageView({
   onSize: (n: number, size: Size) => void;
   notes: MarginNote[]; // the notes in this page's margin
   margin: MarginActions | null; // null: the margins are closed
+  numbers: Map<string, PublicationSummary>; // the papers on locus it cites, by the number it cites them with
 }) {
   const ref = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const textRef = useRef<HTMLDivElement>(null);
   const [near, setNear] = useState(false);
+  const [laid, setLaid] = useState<{ scale: number; links: Spot[] } | null>(null); // its text is over it, at this scale
+  const [spots, setSpots] = useState<Spot[]>([]);
   const scale = width / size.w; // screen px per PDF point
 
   useEffect(() => {
@@ -128,6 +137,8 @@ function PageView({
       if (cancelled) return;
       text.replaceChildren();
       await new pdfjs.TextLayer({ textContentSource: page.streamTextContent(), container: text, viewport: page.getViewport({ scale }) }).render();
+      const links = await ownLinks(doc, page, scale).catch(() => []);
+      if (!cancelled) setLaid({ scale, links });
     })().catch((err) => {
       if (!cancelled && err?.name !== "RenderingCancelledException") console.error("[PaperPages] page", n, err);
     });
@@ -136,6 +147,12 @@ function PageView({
       task?.cancel();
     };
   }, [doc, n, near, scale, size.w, size.h, onSize]);
+
+  // Its links: measured once its text is over it, and again when the numbers are known.
+  useEffect(() => {
+    const frame = requestAnimationFrame(() => setSpots(laid && textRef.current ? [...laid.links, ...citedSpots(textRef.current, numbers)] : []));
+    return () => cancelAnimationFrame(frame);
+  }, [laid, numbers]);
 
   return (
     <div className="mx-auto w-fit max-w-none">
@@ -148,6 +165,7 @@ function PageView({
       >
         <canvas ref={canvasRef} aria-hidden="true" className="absolute inset-0 h-full w-full" />
         <div ref={textRef} className="textLayer" />
+        {near && spots.length > 0 && laid?.scale === scale && <CitedMarks spots={spots} width={width} />}
         {margin && <PageMargin page={n} notes={notes} actions={margin} />}
       </div>
       <p className="mb-4 mt-0.5 text-right">
@@ -173,6 +191,7 @@ export default function PaperPages({
   finds,
   onFinds,
   margin,
+  cited = NO_CITED,
 }: {
   url: string;
   title: string; // shown in the bar once you've scrolled past the page's own title
@@ -185,6 +204,7 @@ export default function PaperPages({
   finds?: string[]; // more to look up in the text, in the order it appears ("Lemma 2", "Theorem 3"…)
   onFinds?: (pages: (number | null)[]) => void; // the page each was found on
   margin?: { paperId: string; paperAuthorId: string; me: string | null }; // given: readers can leave notes in the margins
+  cited?: PublicationSummary[]; // the papers on locus it cites
 }) {
   const rootRef = useRef<HTMLDivElement>(null);
   const fitRef = useRef<HTMLDivElement>(null);
@@ -406,6 +426,19 @@ export default function PaperPages({
     };
   }, [doc, finds, onFinds]);
 
+  // The numbers it cites papers on locus by.
+  const [numbers, setNumbers] = useState<Map<string, PublicationSummary>>(() => new Map());
+  useEffect(() => {
+    if (!doc || cited.length === 0) return;
+    let cancelled = false;
+    citedNumbers(doc, cited)
+      .then((found) => !cancelled && setNumbers(found))
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [doc, cited]);
+
   // Full screen: the reader fills the screen and scrolls by itself. (Not every phone allows it: the button hides.)
   const canFull = useSyncExternalStore(never, () => document.fullscreenEnabled === true, () => false);
   useEffect(() => {
@@ -518,7 +551,7 @@ export default function PaperPages({
               <Rose size="page" pad={false} label="loading the paper" />
             </div>
           ) : (
-            sizes.map((size, i) => <PageView key={i} doc={doc} n={i + 1} size={size} width={width} onSize={fixSize} notes={notesByPage.get(i + 1) ?? NO_NOTES} margin={marginActions} />)
+            sizes.map((size, i) => <PageView key={i} doc={doc} n={i + 1} size={size} width={width} onSize={fixSize} notes={notesByPage.get(i + 1) ?? NO_NOTES} margin={marginActions} numbers={numbers} />)
           )}
         </div>
       </div>

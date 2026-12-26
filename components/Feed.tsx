@@ -11,6 +11,8 @@ import DotGlyph, { GlyphKey } from "@/components/dots/DotGlyph";
 import { glyphOfSummary, type Glyph } from "@/lib/dots/glyph";
 import { useGlyph } from "@/lib/dots/useGlyph";
 import { fieldColor, fieldHex, fieldMark } from "@/lib/fields";
+import SparkLine, { SparkRows } from "@/components/SparkLine";
+import type { Sparks } from "@/lib/ideas/sparks";
 import { MARK_NAME, tally as countMarks, type Mark } from "@/lib/dots/glyph";
 import { useFieldColors } from "@/lib/fieldColors";
 import type { PublicationSummary } from "@/lib/publications";
@@ -28,7 +30,7 @@ import { dayKey, weekday } from "@/lib/date";
 //                 the action icons
 //   columns 9–12  a thin frame: its figure, drawn in points, or else its glyph (components/dots/DotGlyph.tsx)
 // On a phone the frame goes under the abstract at full width. No boxes round rows, no pdf or source buttons.
-// An idea that builds on a paper of the same day sits under it (opened from "N ideas build on it"). On a later day it's
+// An idea that builds on a paper of the same day sits under it (opened from its spark line). On a later day it's
 // a row of its own, that day, or nobody would see it's new; the paper still lists it. An idea on nothing here is a row too. Every row carries id="post-…" and data-post, so a link to /#post-… can find it.
 // Pointing at a row tells the page (`onHot`), which lights its dot in the cloud; a dot pointed at in the cloud
 // lights its row's hairline (`hot`). Only the first few rows are drawn; more are added as you scroll near the end.
@@ -43,6 +45,7 @@ type Common = {
   bar: ReactNode; // the post row: upvote, downvote, comment, cite, read later, build on
   menu?: ReactNode; // the ⋯ at its top right: report, delete
   thread: ReactNode; // the open discussion, if it's open
+  sparks?: Sparks; // what it builds on, and what was built on it
 };
 export type PaperPost = Common & { kind: "paper"; p: PublicationSummary };
 export type IdeaPost = Common & { kind: "idea"; idea: Idea; parent: PublicationSummary | null; from?: { id: string; body: string | null } | null; editing?: ReactNode; problem?: { no: number; status: ProblemStatus } | null }; // from: the idea it builds on (body: null when it isn't in the feed); editing: the box its words are being changed in; problem: it hangs on \problems
@@ -132,6 +135,7 @@ function toward(hex: string, step: number) {
   return `#${[(n >> 16) & 255, (n >> 8) & 255, n & 255].map((v) => mix(v).toString(16).padStart(2, "0")).join("")}`;
 }
 
+const NO_SPARKS: Sparks = { on: [], grew: [] };
 const Thread = ({ post }: { post: FeedPost }) => (post.thread ? <div className="pb-2 pt-2">{post.thread}</div> : null);
 type Hot = { hot: string | null; onHot?: (id: string | null) => void };
 const pointing = (post: FeedPost, { hot, onHot }: Hot) => ({
@@ -142,6 +146,8 @@ const pointing = (post: FeedPost, { hot, onHot }: Hot) => ({
 
 function Paper({ n, post, badge, ideas, open, onFold, glyph, legend, onMarked, ...hot }: { n: number; post: PaperPost; badge: string | null; ideas: { post: IdeaPost; elsewhere: boolean }[]; open: boolean; onFold: (id: string) => void; glyph?: Glyph; legend: boolean; onMarked: (id: string) => void } & Hot) {
   const p = post.p;
+  const sparks = post.sparks ?? NO_SPARKS;
+  const linked = sparks.on.length + sparks.grew.length > 0;
   const opening = p.abstract || p.excerpt; // (an excerpt with math in it was cut from the paper's source: lib/publications/excerpts.ts)
   return (
     <article {...ident(post)} {...pointing(post, hot)} className={ROW}>
@@ -156,11 +162,9 @@ function Paper({ n, post, badge, ideas, open, onFold, glyph, legend, onMarked, .
           <Badge badge={badge} />
           <Author post={post} />
           {opening && <TexPreview text={opening} className="locus-copy mt-4 line-clamp-2 [&_.katex]:text-[1em]" />}
-          {ideas.length > 0 && (
-            <p className="mt-4">
-              <button type="button" aria-expanded={open} onClick={() => onFold(p.id)} className="locus-link locus-meta text-soft hover:text-paper">
-                {plural(ideas.length, "idea builds", "ideas build")} on it <span aria-hidden="true">{open ? "−" : "+"}</span>
-              </button>
+          {linked && (
+            <p className="mt-3">
+              <SparkLine self={{ kind: "paper", field: p.field }} sparks={sparks} open={open} onToggle={() => onFold(p.id)} />
             </p>
           )}
         </div>
@@ -170,11 +174,18 @@ function Paper({ n, post, badge, ideas, open, onFold, glyph, legend, onMarked, .
         <div className="col-span-12 -ml-2.5 lg:col-span-7 lg:row-start-2 lg:self-start">{post.bar}</div>
       </div>
       <Thread post={post} />
-      {open && ideas.length > 0 && (
+      {open && linked && (
         <div className="mt-4 border-l border-rule-strong pl-5">
+          <SparkRows label="it builds on" sparks={sparks.on} />
+          <SparkRows label="and it sparked" sparks={sparks.grew.filter((s) => !ideas.some((x) => x.post.id === s.id))} />
           {ideas.map(({ post: idea, elsewhere }) => (
             <Reply key={idea.id} post={idea} elsewhere={elsewhere} />
           ))}
+          <p className="border-t border-rule pt-2">
+            <Link href={`/p/${p.slug}/tree`} className="locus-link locus-meta text-soft hover:text-paper">
+              {"\\tree"}
+            </Link>
+          </p>
         </div>
       )}
     </article>
@@ -211,7 +222,8 @@ function Reply({ post, elsewhere }: { post: IdeaPost; elsewhere: boolean }) {
 }
 
 // An idea standing on its own. One that ends in "?" is an open \question.
-function IdeaEntry({ n, post, badge, ...hot }: { n: number; post: IdeaPost; badge: string | null } & Hot) {
+function IdeaEntry({ n, post, badge, open, onFold, ...hot }: { n: number; post: IdeaPost; badge: string | null; open: boolean; onFold: (id: string) => void } & Hot) {
+  const sparks = post.sparks ?? NO_SPARKS; // (what it builds on is said in its own line)
   const question = post.idea.body.trim().endsWith("?");
   return (
     <article {...ident(post)} {...pointing(post, hot)} className={ROW}>
@@ -250,10 +262,20 @@ function IdeaEntry({ n, post, badge, ...hot }: { n: number; post: IdeaPost; badg
               </a>
             </p>
           )}
+          {sparks.grew.length > 0 && (
+            <p className="mt-2">
+              <SparkLine self={{ kind: "idea", field: post.field }} sparks={{ on: [], grew: sparks.grew }} open={open} onToggle={() => onFold(post.id)} />
+            </p>
+          )}
           <div className="-ml-2.5 mt-3">{post.bar}</div>
         </div>
       </div>
       <Thread post={post} />
+      {open && sparks.grew.length > 0 && (
+        <div className="mt-4 border-l border-rule-strong pl-5">
+          <SparkRows label={question ? "answers, and ideas on it" : "built on it"} sparks={sparks.grew} />
+        </div>
+      )}
     </article>
   );
 }
@@ -332,7 +354,7 @@ export default function Feed({
     post.kind === "paper" ? (
       <Paper key={post.id} n={n} post={post} legend={post.id === keyed} onMarked={onMarked} badge={post.id === leadId ? badge : null} ideas={replies.get(post.id) ?? []} open={unfolded.has(post.id)} onFold={fold} glyph={given?.[post.id]} hot={hot} onHot={onHot} />
     ) : (
-      <IdeaEntry key={post.id} n={n} post={post} badge={post.id === leadId ? badge : null} hot={hot} onHot={onHot} />
+      <IdeaEntry key={post.id} n={n} post={post} open={unfolded.has(post.id)} onFold={fold} badge={post.id === leadId ? badge : null} hot={hot} onHot={onHot} />
     );
 
   // Day groups, in order. (Counted from everything loaded, not only what's drawn so far.)
