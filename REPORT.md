@@ -1,6 +1,6 @@
 # finetune: report
 
-Branch `finetune`, all eleven items. Nothing pushed, `main` untouched, your database never written to.
+Branch `finetune`, all eleven items, merged into `main` on 26 December 2026. The tag `before-finetune-merge` is `main` as it was before. Your database was never written to.
 
 ## in short
 
@@ -55,7 +55,7 @@ Ten files in MIGRATIONS-TODO.md, in order, each safe to run twice. **If you only
 - On a very slow line the first PDF in a new browser took about 4 minutes, nearly all of it TeX downloading (measured once).
 - Your photo shows as a letter for up to 2 seconds on a slow line, and a paper asks the database for some of its lists twice.
 - Small targets remain: the settings' color squares, some editor tools.
-- The CI workflow has never run, because nothing has been pushed.
+- Every CI run on GitHub up to 12 December failed at the type check. That's fixed here (`next typegen` runs first); the merge is its first run since.
 
 ---
 
@@ -182,7 +182,7 @@ A copy of the site on this machine against a made-up database (`qa/world/`), wit
 
 On the finished code:
 - Types, lint and taste are clean, and it builds.
-- `test:db` 213, `test:privacy` 14, `test:api` 31, `test:e2e` 31, all pass. So do the real papers, the compile errors and the ten small script tests.
+- `test:db` 213, `test:privacy` 14, `test:api` 31, `test:e2e` 26, all pass. So do the real papers, the compile errors and the ten small script tests.
 - 63 pages crawled on your data, reads only: no dead link, no console error but the seven columns and functions that wait for SQL 1, 3, 5 and 9.
 - 160 pictures in the made-up copy: no page scrolls sideways.
 - `test:levels` went with the `\locus` page.
