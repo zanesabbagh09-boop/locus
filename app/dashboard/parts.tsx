@@ -55,14 +55,14 @@ export function Frame({ back, title, range, onRange, loaded, onRetry, sample = f
   return (
     <>
       <SiteHeader active="dashboard" />
-      <main className="min-h-dvh flex-1 bg-ink text-paper">
+      <main className="calm-page calm-wide min-h-dvh flex-1 bg-ink text-paper">
         <section className="locus-wrap pb-[72px] pt-8 lg:pb-[136px] lg:pt-12">
           {back && <p className="locus-meta text-muted">{back}</p>}
-          <h1 className="locus-head mt-4">
+          <h1 className="locus-head">
             {title}
             {sample && " (sample)"}
           </h1>
-          <div className="mt-8 flex flex-wrap items-center gap-x-6 border-y border-rule">
+          <div className="mt-6 flex flex-wrap items-center gap-x-6 border-b border-rule">
             <div className="locus-filter" role="group" aria-label="How far back">
               {RANGES.map((r) => (
                 <button key={r.key} type="button" aria-pressed={range === r.key} onClick={() => onRange(r.key)}>

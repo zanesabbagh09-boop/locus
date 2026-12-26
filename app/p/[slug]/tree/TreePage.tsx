@@ -93,13 +93,13 @@ function Content({ data }: { data: LocusData | null | undefined }) {
   return (
     <>
       <SiteHeader active="paper" />
-      <main className="min-h-dvh flex-1 bg-ink text-paper">
-        <section className="locus-wrap max-w-[960px]! pb-[72px] pt-8 lg:pb-[136px] lg:pt-12">
+      <main className="calm-page calm-wide min-h-dvh flex-1 bg-ink text-paper">
+        <section className="locus-wrap pb-[72px] pt-8 lg:pb-[136px] lg:pt-12">
           {data === undefined && <Waiting className="mt-10">% drawing its tree…</Waiting>}
           {data === null && <LoadError what="this paper's tree" onRetry={retry} className="mt-10" />}
           {data && !tree && (
             <>
-              <h1 className="locus-head mt-4">no such paper.</h1>
+              <h1 className="locus-head">no such paper.</h1>
               <p className="locus-meta mt-4 text-muted">% it may have been unpublished.</p>
             </>
           )}
@@ -144,7 +144,7 @@ function Content({ data }: { data: LocusData | null | undefined }) {
                 ) : (
                   <p className="locus-meta mt-4 text-muted">
                     % it stands on nothing here yet, and nothing has been built on it.{" "}
-                    <Link href="/" className="locus-link text-paper">
+                    <Link href="/" className="locus-link text-paper font-mono">
                       \discover
                     </Link>
                   </p>
@@ -163,7 +163,7 @@ export default function TreePage({ data }: { data: LocusData | null | undefined 
   return (
     <Suspense
       fallback={
-        <main className="min-h-dvh flex-1 bg-ink">
+        <main className="calm-page calm-wide min-h-dvh flex-1 bg-ink">
           <Rose size="page" className="mt-24" />
         </main>
       }

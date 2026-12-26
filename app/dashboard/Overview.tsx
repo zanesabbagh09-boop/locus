@@ -20,7 +20,7 @@ export default function Overview() {
       {stats && stats.papers.length === 0 ? (
         <p className="locus-meta mt-8 flex flex-wrap items-center gap-x-5 gap-y-2 text-muted">
           % nothing published yet.
-          <Link href="/create" className="locus-link text-paper">
+          <Link href="/create" className="locus-link text-paper font-mono">
             {"\\create"}
           </Link>
         </p>

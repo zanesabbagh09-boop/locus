@@ -102,18 +102,18 @@ export default function TemplatesPage() {
   return (
     <>
       <SiteHeader active="templates" />
-      <main className="flex-1 bg-ink text-paper">
+      <main className="calm-page calm-wide flex-1 bg-ink text-paper">
         <section className="locus-wrap pb-[72px] pt-8 lg:pb-[136px] lg:pt-12">
-          <h1 className="locus-head mt-4">start from something.</h1>
+          <h1 className="locus-head">start from something.</h1>
           <p className="locus-meta mt-4 flex flex-wrap items-center gap-x-5 gap-y-2 text-muted">
             % or a blank page.
-            <Link href="/create" className="locus-link text-paper">
+            <Link href="/create" className="locus-link text-paper font-mono">
               {"\\create"}
             </Link>
           </p>
 
           {/* one kind, or all of them */}
-          <div className="sticky top-[var(--bar-h)] z-20 mt-10 border-y border-rule bg-ink">
+          <div className="sticky top-[var(--bar-h)] z-20 mt-6 border-b border-rule bg-ink">
             <div className="locus-filter" role="group" aria-label="Which kind">
               <button type="button" aria-pressed={kind === null} onClick={() => setKind(null)}>
                 all <span className="tabular-nums text-muted">{TEMPLATES.length}</span>
