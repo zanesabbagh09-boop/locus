@@ -1,8 +1,8 @@
 "use client";
 
 import { memo, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
-import { Choice } from "@/components/panelUi";
-import { FONT_STACK, Swatches } from "@/components/DesignPanel";
+import { FONT_STACK } from "@/components/DesignPanel";
+import { Choice, Swatches } from "@/components/panel";
 import type { DesignSettings } from "@/lib/design/buildCompileInput";
 import { DEFAULT_DESIGN } from "@/lib/documents/defaults";
 import { ALIGNMENTS, FONTS, LINE_SPACINGS, PAGE_SWATCHES, PAPERS, SIZES, TEXT_SWATCHES } from "@/lib/design/options";

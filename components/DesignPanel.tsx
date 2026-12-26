@@ -1,6 +1,6 @@
 "use client";
 
-import type { CSSProperties, ReactNode } from "react";
+import type { CSSProperties } from "react";
 import type { DesignSettings } from "@/lib/design/buildCompileInput";
 import { withSource, type InSource } from "@/lib/design/inSource";
 import {
@@ -8,82 +8,25 @@ import {
   FONTS,
   LINE_SPACINGS,
   MARGINS,
+  NUMBER_POSITIONS,
   ORIENTATIONS,
   PAGE_SWATCHES,
   PAPERS,
   PARAGRAPH_SPACINGS,
   SIZES,
+  PRESETS,
   TEXT_SWATCHES,
-  type Swatch,
 } from "@/lib/design/options";
-import { CODE, Choice, Heading, SMALL } from "@/components/panelUi";
+import { CODE, Choice, Foot, More, Panel, Pick, Preview, Row, Section, Swatches } from "@/components/panel";
 
-// \design: everything about how the whole PDF looks, in one place (the toolbar's ⋯ opens it).
-// Settings on the left; on the right a sketch of a page that follows them as you change them.
+// \design: how the whole PDF looks (the toolbar's ⋯ opens it). A ready-made look to start from, then the few things
+// people change; paper, spacing and page numbers are under "more". Every pick shows in the PDF at once.
 
 // Graphs drawn as points: their unpicked series in black, or in the paper's field color.
 const GRAPH_INKS: { value: "black" | "field"; label: string }[] = [
   { value: "black", label: "black" },
   { value: "field", label: "field color" },
 ];
-
-const NUMBER =
-  "w-24 border border-rule bg-transparent px-3 py-2 font-mono text-sm text-paper outline-none transition-colors placeholder:text-muted focus:border-accent";
-
-// One setting: its name on the left (above it on a narrow panel), the choice on the right. own: what the paper's LaTeX
-// says itself, which wins, so there's nothing to choose here.
-function Row({ label, own, children }: { label: string; own?: string; children: ReactNode }) {
-  return (
-    <div className="grid items-center gap-x-4 gap-y-1.5 @md:grid-cols-[8.5rem_minmax(0,1fr)]">
-      <span className="font-mono text-[12px] lowercase text-muted">{label}</span>
-      {own ? <p className="font-mono text-[13px] text-soft">{own}, set in your LaTeX</p> : <div className="min-w-0">{children}</div>}
-    </div>
-  );
-}
-
-function Group({ cmd, note, children }: { cmd: string; note: string; children: ReactNode }) {
-  return (
-    <section className="flex flex-col gap-4 border-t border-rule pt-5">
-      <h3 className="flex flex-wrap items-baseline gap-x-3 font-mono text-[13px]">
-        <span className="text-paper">{cmd}</span>
-        <span className="text-[12px] text-muted">% {note}</span>
-      </h3>
-      {children}
-    </section>
-  );
-}
-
-// Ready-made colors as squares, then "any color" (the system picker) showing the current hex.
-export function Swatches({ label, swatches, value, onPick }: { label: string; swatches: Swatch[]; value: string; onPick: (v: string) => void }) {
-  const isSwatch = swatches.some((s) => s.value.toLowerCase() === value.toLowerCase());
-  return (
-    <div className="flex flex-wrap items-center gap-1.5">
-      {swatches.map((s) => {
-        const on = s.value.toLowerCase() === value.toLowerCase();
-        return (
-          <button
-            key={s.value}
-            type="button"
-            title={s.name}
-            aria-label={`${label}: ${s.name}`}
-            aria-pressed={on}
-            onClick={() => onPick(s.value)}
-            className={`h-7 w-7 border transition-colors ${on ? "border-accent outline outline-1 outline-offset-2 outline-accent" : "border-rule-strong hover:border-accent"}`}
-            style={{ background: s.value }}
-          />
-        );
-      })}
-      <label
-        title="Any color"
-        className={`relative ml-1 flex h-7 cursor-pointer items-center gap-2 border px-2 font-mono text-[12px] transition-colors has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-accent ${isSwatch ? "border-rule text-muted hover:border-accent" : "border-accent text-paper"}`}
-      >
-        <span className="h-3.5 w-3.5 border border-rule-strong" style={{ background: value }} />
-        {value.toLowerCase()}
-        <input type="color" value={value} onChange={(e) => onPick(e.target.value)} aria-label={`${label}: any color`} className="absolute inset-0 h-full w-full cursor-pointer opacity-0" />
-      </label>
-    </div>
-  );
-}
 
 // The fonts can't all be shown on screen (they're the PDF's), so the sample uses the nearest web font.
 export const FONT_STACK: Record<string, string> = {
@@ -102,12 +45,12 @@ const MM_PER_PT = 0.3528;
 
 // A sketch of page 1, to scale: the paper's shape, its margins, lines of text drawn as bars
 // (spaced, aligned and colored like the real ones), and the page number where it will go.
-function PageSketch({ d }: { d: DesignSettings }) {
+function PageSketch({ d, small = false }: { d: DesignSettings; small?: boolean }) {
   const landscape = d.pageOrientation === "landscape";
   const [pw, ph] = d.paperSize === "a4paper" ? [210, 297] : [215.9, 279.4]; // mm
   const pageW = landscape ? ph : pw;
   const pageH = landscape ? pw : ph;
-  const W = landscape ? 232 : 172; // px on screen
+  const W = (landscape ? 1.35 : 1) * (small ? 76 : 116); // px on screen
   const s = W / pageW; // px per mm
   const H = pageH * s;
   const margin = (parseFloat(d.pageMargin) || 1) * 25.4 * s;
@@ -148,8 +91,7 @@ function PageSketch({ d }: { d: DesignSettings }) {
   }
 
   return (
-    <div className="flex flex-col items-center gap-3">
-      <div aria-hidden="true" className="relative shadow-[0_0_0_1px_var(--color-rule)]" style={{ width: W, height: H, background: d.backgroundColor }}>
+    <div aria-hidden="true" className="relative shrink-0 shadow-[0_0_0_1px_var(--color-rule)]" style={{ width: W, height: H, background: d.backgroundColor }}>
         {bars.map((b, i) => (
           <span key={i} className="absolute" style={{ left: b.x, top: b.y, width: b.w, height: b.h, background: d.textColor, opacity: b.o }} />
         ))}
@@ -168,20 +110,25 @@ function PageSketch({ d }: { d: DesignSettings }) {
             {d.startingPageNumber || "1"}
           </span>
         )}
-      </div>
-      <div
-        className="w-full max-w-[240px] border border-rule px-4 py-3"
-        style={{
-          background: d.backgroundColor,
-          color: d.textColor,
-          fontFamily: FONT_STACK[d.fontFamily] ?? "serif",
-          textAlign: d.textAlignment as CSSProperties["textAlign"],
-          lineHeight: 1.35 * (parseFloat(d.lineSpacing) || 1),
-        }}
-      >
-        <p className="text-[15px] font-bold">Theorem 1.1</p>
-        <p className="text-[14px]">Let A be an invertible matrix. Then its determinant is nonzero.</p>
-      </div>
+    </div>
+  );
+}
+
+// A line or two in the chosen type and colors.
+function Sample({ d }: { d: DesignSettings }) {
+  return (
+    <div
+      className="min-w-0 flex-1 border border-rule px-4 py-3"
+      style={{
+        background: d.backgroundColor,
+        color: d.textColor,
+        fontFamily: FONT_STACK[d.fontFamily] ?? "serif",
+        textAlign: d.textAlignment as CSSProperties["textAlign"],
+        lineHeight: 1.35 * (parseFloat(d.lineSpacing) || 1),
+      }}
+    >
+      <p className="text-[16px] font-bold">Theorem 1.1</p>
+      <p className="text-[15px]">Let A be an invertible matrix. Then its determinant is nonzero.</p>
     </div>
   );
 }
@@ -199,114 +146,85 @@ export default function DesignPanel({
   onBack: () => void;
   points: boolean; // the paper has a graph drawn in points (made before graphs had one style): only those have an ink
 }) {
+  const seen = withSource(d, own);
   return (
-    <div className="@container h-full overflow-y-auto px-6 py-5">
-      <div className="mx-auto flex max-w-4xl flex-col gap-5">
-        <div className="flex flex-wrap items-baseline justify-between gap-3">
-          <Heading cmd="\design" note="how the whole pdf looks" />
-          <button type="button" onClick={onBack} className={SMALL}>
-            back to {"\\latex"}
-          </button>
+    <Panel title="choose how the paper looks" cmd="\design" foot={<Foot action="\done" onPress={onBack} note="% the whole pdf, as you pick" />}>
+      <Section name="start from a look">
+        <div className="grid grid-cols-2 gap-2 @md:grid-cols-4">
+          {PRESETS.map((look) => {
+            const on = Object.entries(look.design).every(([key, value]) => String(d[key as keyof DesignSettings]).toLowerCase() === String(value).toLowerCase());
+            const its = { ...d, ...look.design };
+            return (
+              <button key={look.name} type="button" aria-pressed={on} onClick={() => onChange(look.design)} className={`group/look flex flex-col border text-left transition-colors ${on ? "border-accent" : "border-rule hover:border-rule-strong"}`}>
+                <span className="flex w-full items-center justify-center px-2 py-3">
+                  <PageSketch d={withSource(its, own)} small />
+                </span>
+                <span className={`flex w-full items-baseline justify-between gap-2 border-t px-2 py-1.5 text-[13px] leading-4 ${on ? "border-accent text-paper" : "border-rule text-soft group-hover/look:text-paper"}`}>
+                  {look.name}
+                  <span aria-hidden="true" className="text-[15px]" style={{ fontFamily: FONT_STACK[its.fontFamily] }}>
+                    Aa
+                  </span>
+                </span>
+              </button>
+            );
+          })}
         </div>
-
-        <div className="grid gap-8 @2xl:grid-cols-[minmax(0,1fr)_15rem]">
-          <aside className="order-first @2xl:order-none @2xl:col-start-2 @2xl:row-start-1">
-            <div className="@2xl:sticky @2xl:top-0">
-              <PageSketch d={withSource(d, own)} />
-            </div>
-          </aside>
-
-          <div className="flex min-w-0 flex-col gap-7 @2xl:col-start-1 @2xl:row-start-1">
-            <Group cmd="\page" note="paper, margins and numbers">
-              <Row label="paper" own={own.paper?.replace(/paper$/, "")}>
-                <Choice options={PAPERS} value={d.paperSize} onPick={(paperSize) => onChange({ paperSize })} />
-              </Row>
-              <Row label="orientation" own={own.landscape && "landscape"}>
-                <Choice options={ORIENTATIONS} value={d.pageOrientation} onPick={(pageOrientation) => onChange({ pageOrientation })} />
-              </Row>
-              <Row label="margins" own={own.margins}>
-                <Choice options={MARGINS} value={d.pageMargin} onPick={(pageMargin) => onChange({ pageMargin })} />
-              </Row>
-              <Row label="page numbers">
-                <Choice
-                  options={[
-                    { value: "on", label: "on" },
-                    { value: "off", label: "off" },
-                  ]}
-                  value={d.showPageNumbers ? "on" : "off"}
-                  onPick={(v) => onChange({ showPageNumbers: v === "on" })}
-                />
-              </Row>
-              {d.showPageNumbers && (
-                <>
-                  <Row label="where">
-                    <Choice
-                      options={[
-                        { value: "left", label: "left" },
-                        { value: "center", label: "center" },
-                        { value: "right", label: "right" },
-                      ]}
-                      value={d.pageNumberPosition}
-                      onPick={(pageNumberPosition) => onChange({ pageNumberPosition })}
-                    />
-                  </Row>
-                  <Row label="first number">
-                    <input
-                      type="number"
-                      min={1}
-                      value={d.startingPageNumber}
-                      onChange={(e) => onChange({ startingPageNumber: e.target.value })}
-                      className={NUMBER}
-                    />
-                  </Row>
-                </>
-              )}
-            </Group>
-
-            <Group cmd="\type" note="font, size and spacing">
-              <Row label="font">
-                <select value={d.fontFamily} onChange={(e) => onChange({ fontFamily: e.target.value })} className={`${CODE} @md:max-w-72`}>
-                  {FONTS.map((f) => (
-                    <option key={f.value} value={f.value} className="bg-ink">
-                      {f.label}
-                    </option>
-                  ))}
-                </select>
-              </Row>
-              <Row label="size" own={own.size?.replace("pt", " pt")}>
-                <Choice options={SIZES} value={d.fontSize} onPick={(fontSize) => onChange({ fontSize })} />
-              </Row>
-              <Row label="line spacing">
-                <Choice options={LINE_SPACINGS} value={d.lineSpacing} onPick={(lineSpacing) => onChange({ lineSpacing })} />
-              </Row>
-              <Row label="between paragraphs">
-                <Choice options={PARAGRAPH_SPACINGS} value={d.paragraphSpacing} onPick={(paragraphSpacing) => onChange({ paragraphSpacing })} />
-              </Row>
-              <Row label="alignment">
-                <Choice options={ALIGNMENTS} value={d.textAlignment} onPick={(textAlignment) => onChange({ textAlignment })} />
-              </Row>
-            </Group>
-
-            <Group cmd="\color" note="the page and the text">
-              <Row label="page">
-                <Swatches label="Page color" swatches={PAGE_SWATCHES} value={d.backgroundColor} onPick={(backgroundColor) => onChange({ backgroundColor })} />
-              </Row>
-              <Row label="text">
-                <Swatches label="Text color" swatches={TEXT_SWATCHES} value={d.textColor} onPick={(textColor) => onChange({ textColor })} />
-              </Row>
-            </Group>
-
-            {points && (
-              <Group cmd="\graphs" note="graphs drawn as points">
-                <Row label="points">
-                  <Choice options={GRAPH_INKS} value={d.graphInk ?? "black"} onPick={(graphInk) => onChange({ graphInk })} />
-                </Row>
-              </Group>
-            )}
-
-          </div>
+      </Section>
+      <Preview>
+        <div className="flex w-full items-center gap-4">
+          <PageSketch d={seen} />
+          <Sample d={seen} />
         </div>
-      </div>
-    </div>
+      </Preview>
+      <Row label="font">
+        <Pick label="Font" value={d.fontFamily} options={FONTS} onPick={(fontFamily) => onChange({ fontFamily })} />
+      </Row>
+      <Row label="text size" own={own.size?.replace("pt", " pt")}>
+        <Choice options={SIZES} value={d.fontSize} onPick={(fontSize) => onChange({ fontSize })} />
+      </Row>
+      <Row label="page color">
+        <Swatches label="Page color" swatches={PAGE_SWATCHES} value={d.backgroundColor} onPick={(backgroundColor) => onChange({ backgroundColor })} />
+      </Row>
+      <Row label="text color">
+        <Swatches label="Text color" swatches={TEXT_SWATCHES} value={d.textColor} onPick={(textColor) => onChange({ textColor })} />
+      </Row>
+      <Row label="margins" own={own.margins}>
+        <Choice options={MARGINS} value={d.pageMargin} onPick={(pageMargin) => onChange({ pageMargin })} />
+      </Row>
+      <More name="more: spacing, paper, page numbers">
+        <Row label="space between lines">
+          <Choice options={LINE_SPACINGS} value={d.lineSpacing} onPick={(lineSpacing) => onChange({ lineSpacing })} />
+        </Row>
+        <Row label="space between paragraphs">
+          <Choice options={PARAGRAPH_SPACINGS} value={d.paragraphSpacing} onPick={(paragraphSpacing) => onChange({ paragraphSpacing })} />
+        </Row>
+        <Row label="text lines up">
+          <Choice options={ALIGNMENTS} value={d.textAlignment} onPick={(textAlignment) => onChange({ textAlignment })} />
+        </Row>
+        <Row label="paper" own={own.paper?.replace(/paper$/, "")}>
+          <Choice options={PAPERS} value={d.paperSize} onPick={(paperSize) => onChange({ paperSize })} />
+        </Row>
+        <Row label="orientation" own={own.landscape && "landscape"}>
+          <Choice options={ORIENTATIONS} value={d.pageOrientation} onPick={(pageOrientation) => onChange({ pageOrientation })} />
+        </Row>
+        <Row label="page numbers">
+          <Choice
+            options={[{ value: "off", label: "off" }, ...NUMBER_POSITIONS]}
+            value={d.showPageNumbers ? d.pageNumberPosition : "off"}
+            onPick={(v) => onChange(v === "off" ? { showPageNumbers: false } : { showPageNumbers: true, pageNumberPosition: v })}
+          />
+        </Row>
+        {d.showPageNumbers && (
+          <Row label="first page number">
+            <input type="number" aria-label="First page number" min={1} value={d.startingPageNumber} onChange={(e) => onChange({ startingPageNumber: e.target.value })} className={`${CODE} w-24!`} />
+          </Row>
+        )}
+        {points && (
+          <Row label="graphs drawn as points">
+            <Choice options={GRAPH_INKS} value={d.graphInk ?? "black"} onPick={(graphInk) => onChange({ graphInk })} />
+          </Row>
+        )}
+      </More>
+    </Panel>
   );
 }

@@ -2,7 +2,7 @@
 
 import { useMemo, useRef } from "react";
 import CleanGraph from "@/components/CleanGraph";
-import { chip } from "@/components/panelUi";
+import { chip } from "@/components/panel";
 import { Demo, usePlayer, type Beat } from "@/components/about/Player";
 import { CLEAN_COLORS } from "@/lib/graphs/clean";
 import type { FunctionSeries, GraphSpec } from "@/lib/graphs/types";
