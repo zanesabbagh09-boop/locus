@@ -9,7 +9,6 @@
 // without making the things themselves. Nothing here is O(n).
 import { FIELDS } from "@/lib/fields";
 import type { PublicationSummary } from "@/lib/publications";
-import { isNamed } from "@/lib/publications/book";
 import { texToPlain } from "@/lib/tex/plain";
 import type { Idea } from "@/lib/ideas";
 import type { PaperLinks, PaperNext } from "@/lib/publications/links";
@@ -249,58 +248,6 @@ export function sampleField(field: string, n: number, now: number) {
 }
 export type SampleField = ReturnType<typeof sampleField>;
 
-// ---------- reading lists ----------
-
-// `n` made-up reading lists: the count, and only the first page of them (`shown`), each with a few papers.
-export function sampleLists(n: number, now: number, shown: number) {
-  guard();
-  const r = rng(131);
-  const found: Record<string, PublicationSummary> = {};
-  const lists = Array.from({ length: Math.min(n, shown) }, (_, k) => {
-    const who = person(40 + k);
-    const length = 2 + Math.floor(r() * 26);
-    const field = pick(r, FIELDS);
-    const made = Array.from({ length }, (_, i) => paper(9000 + k * 64 + i, now - (k * 9 + i) * DAY, r() < 0.7 ? { field } : {}));
-    for (const p of made) found[p.id] = p;
-    return { id: `demo-list-${k}`, slug: `demo-list-${k}`, title: `${pick(r, ["Where to start with", "A first course in", "The road to", "Ten papers on", "Reading group:"])} ${pick(r, TOPIC[field] ?? TOPIC.Other)}`, about: k % 3 === 0 ? "" : "For a first-year graduate student. By the end: the main theorem, and why the obvious proof fails.", ownerId: who.id, ownerName: who.name, createdAt: now - k * 5 * DAY, paperIds: made.map((p) => p.id), notes: {} as Record<string, string> };
-  });
-  return { count: n, lists, papers: found };
-}
-export type SampleLists = ReturnType<typeof sampleLists>;
-
-// ---------- the book ----------
-
-const STATED = [
-  "Every bounded monotone sequence of real numbers converges.",
-  "Let $G$ be a connected graph on $n$ vertices. Then $G$ has at least $n - 1$ edges.",
-  "If $f$ is continuous on $[a, b]$, then $f$ attains its maximum there.",
-  "For every $n \\ge 1$, $\\sum_{k=1}^{n} k^2 = \\frac{n(n+1)(2n+1)}{6}$.",
-  "The estimate holds with constant $\\tfrac{1}{4}$, and no smaller constant will do.",
-  "Under the first assumption alone, the two orderings agree for all but finitely many $k$.",
-];
-// A made-up Book of `n` results: how many each chapter holds, and only the best few of each made (`each`).
-export function sampleBook(n: number, now: number, each: number) {
-  guard();
-  const r = rng(137);
-  const inChapter = spread(n, FIELDS.length, 139);
-  const counts: Record<string, number> = {};
-  const inside = FIELDS.flatMap((field, f) => {
-    counts[field] = inChapter[f];
-    return Array.from({ length: Math.min(inChapter[f], each) }, (_, k) => {
-      const p = paper(12000 + f * 97 + k, now - (10 + k * 23 + f * 5) * DAY, { field });
-      const up = Math.max(1, Math.round((Math.min(900, 4 + n) * (each - k)) / each * (0.5 + r() * 0.5)));
-      return { key: `${p.id}:0`, n: 1, paper: p, env: k % 4 === 3 ? "Lemma" : "Theorem", title: "", tex: pick(r, STATED), score: up, up, builds: k === 0 ? 3 + Math.floor(r() * 9) : Math.floor(r() * 3) };
-    });
-  });
-  const waiting = Array.from({ length: Math.min(Math.round(n * 0.4), 10) }, (_, k) => {
-    const p = paper(15000 + k, now - k * 3 * DAY);
-    return { key: `${p.id}:0`, n: 1, paper: p, env: "Proposition", title: "", tex: pick(r, STATED), score: 0, up: 0, builds: 0 };
-  });
-  // (a result built on enough carries its author's name: the count is never fewer than the named ones shown)
-  return { count: n, counts, inside, waiting, waitingCount: Math.round(n * 0.4), named: Math.max(Math.round(n * 0.03), inside.filter((e) => isNamed(e.builds)).length) };
-}
-export type SampleBook = ReturnType<typeof sampleBook>;
-
 // ---------- notifications ----------
 
 // `n` made-up things that happened to your work: the counts (new, a day at a time for four weeks, by kind), and
@@ -419,19 +366,8 @@ export function sampleGazette(n: number, start: number, shown: number) {
 }
 export type SampleGazette = ReturnType<typeof sampleGazette>;
 
-// ---------- one reading list, one journal ----------
+// ---------- one journal ----------
 
-// One made-up reading list of `n` papers (sixty at most, as a real list), a note on every third.
-export function sampleList(n: number, now: number) {
-  guard();
-  const r = rng(191);
-  const who = person(40);
-  const made = Array.from({ length: Math.min(n, 60) }, (_, i) => paper(27000 + i, now - (i * 11 + 3) * DAY, r() < 0.6 ? { field: "Mathematics" } : {}));
-  const notes: Record<string, string> = {};
-  made.forEach((p, i) => i % 3 === 0 && (notes[p.id] = "Read the second section first: the definitions there are the ones the rest uses."));
-  const list = { id: "demo-list", slug: "demo-list", title: "Where to start with fixed points", about: "For a first-year graduate student. By the end: the main theorem, and why the obvious proof fails.", ownerId: who.id, ownerName: who.name, createdAt: now - 40 * DAY, paperIds: made.map((p) => p.id), notes };
-  return { list, papers: Object.fromEntries(made.map((p) => [p.id, p])) as Record<string, PublicationSummary> };
-}
 // One made-up journal on its issue number `n`: its latest issues, with a few papers in each.
 export function sampleJournal(n: number, now: number) {
   guard();

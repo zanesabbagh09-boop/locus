@@ -7,7 +7,7 @@ import NotificationBell from "@/components/NotificationBell";
 import { RecentDrafts } from "@/components/SidebarExtras";
 import { FEATURES, type Feature } from "@/lib/features";
 // What a page can say it is, so the bar can show where you are.
-export type NavKey = "discover" | "paper" | "book" | "problems" | "journals" | "lists" | "gazette" | "write" | "library" | "templates" | "about" | "settings" | "profile" | "notifications" | "dashboard";
+export type NavKey = "discover" | "paper" | "problems" | "journals" | "gazette" | "write" | "library" | "templates" | "about" | "settings" | "profile" | "notifications" | "dashboard";
 
 // locus is two things: what's been made (\discover), and making it (\write). Everything else is a room off one of
 // them, and opens under it.
@@ -19,10 +19,8 @@ const PILLARS: { key: "discover" | "write"; label: string; href: string; rooms: 
     href: "/",
     rooms: ([
       { key: "discover", label: "the feed", href: "/" },
-      { key: "book", label: "the book", href: "/book" },
       { key: "problems", label: "problems", href: "/problems", feature: "problems" },
       { key: "journals", label: "journals", href: "/journals", feature: "journals" },
-      { key: "lists", label: "reading lists", href: "/lists" },
       { key: "gazette", label: "the gazette", href: "/gazette", feature: "gazette" },
       { key: "about", label: "about locus", href: "/about" },
     ] satisfies Room[] as Room[]).filter((room) => !room.feature || FEATURES[room.feature]),

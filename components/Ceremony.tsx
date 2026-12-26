@@ -6,8 +6,7 @@ import MathText from "@/components/MathText";
 import { PROBLEM_COLORS, type ProblemStatus } from "@/lib/social/problems";
 
 // The moment a problem is settled. The page goes dark; the problem is read out; "open" is struck and the
-// verdict takes its place; both names go on it. Then: see it on \problems, or read its line in
-// The Book.
+// verdict takes its place; both names go on it. Then: see it on \problems.
 
 export default function Ceremony({ no, status, statement, poser, solver, paper, onClose }: { no: number; status: ProblemStatus; statement: string; poser: string; solver: string; paper: { title: string; slug: string }; onClose: () => void }) {
   useEffect(() => {
@@ -43,14 +42,11 @@ export default function Ceremony({ no, status, statement, poser, solver, paper, 
           Posed by <b className="font-normal text-[#ffc53d]">{poser}</b>. {status === "proved" ? "Proved" : "Refuted"} by <b className="font-normal text-[#ffc53d]">{solver}</b>, in <i>{paper.title}</i>.
         </p>
         <p className="locus-fade mt-2 font-mono text-[12px] text-[#839496]" style={late(3.4)}>
-          % both names are in the book now, and its bulb on the poser&apos;s locus has opened.
+          % both names are on it now.
         </p>
         <p className="locus-fade mt-8 flex flex-wrap items-center justify-center gap-3 font-mono text-[13px]" style={late(3.8)}>
           <Link href={`/problems#problem-${no}`} className="border border-[#ffc53d] bg-[#ffc53d] px-4 py-2 lowercase text-black transition-colors hover:bg-transparent hover:text-[#ffc53d]">
             see it on \problems
-          </Link>
-          <Link href="/book#settled" className="border border-[#586e75] px-4 py-2 lowercase text-[#eee8d5] transition-colors hover:border-[#ffc53d] hover:text-[#ffc53d]">
-            its line in the book
           </Link>
           <button type="button" onClick={onClose} className="px-2 py-2 text-[#93a1a1] underline-offset-4 hover:text-[#eee8d5] hover:underline">
             done

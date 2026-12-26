@@ -6,7 +6,7 @@ import { SMALL } from "@/components/panelUi";
 import { buildCounts } from "@/lib/ideas";
 import { primeOf } from "@/lib/profile/crest";
 import type { PublicationSummary } from "@/lib/publications";
-import { isNamed, resultName } from "@/lib/publications/book";
+import { isNamed, resultName } from "@/lib/publications/named";
 import { postKey } from "@/lib/social/endorse";
 import { journalsEditedBy } from "@/lib/social/journals";
 import { listProblems } from "@/lib/social/problems";
@@ -143,14 +143,14 @@ export default function Honors({
     const byDate = [...papers].sort((a, b) => a.publishedAt - b.publishedAt);
     const endorsements = papers.reduce((sum, p) => sum + (votes[postKey("paper", p.id)] ?? 0), 0);
     const theorems = papers.filter((p) => p.fragments.some((f) => f.kind === "theorem"));
-    const inBook = theorems.find((p) => (votes[postKey("paper", p.id)] ?? 0) > 0);
+    const upvoted = theorems.find((p) => (votes[postKey("paper", p.id)] ?? 0) > 0);
     const named = extra ? theorems.find((p) => isNamed(extra.builds[p.id] ?? 0)) : undefined;
     const namedEnv = named?.fragments.find((f) => f.kind === "theorem");
     return [
       { key: "first-paper", title: "A First Paper", why: "for publishing a first paper", earned: papers.length >= 1, when: byDate[0]?.publishedAt },
       { key: "five-papers", title: "Five Papers", why: "for publishing five papers", earned: papers.length >= 5, when: byDate[4]?.publishedAt },
       { key: "endorsed", title: "Ten Upvotes", why: "for work ten readers upvoted", earned: endorsements >= 10 },
-      { key: "the-book", title: "A Page in The Book", why: "for a theorem readers upvoted", earned: !!inBook, when: inBook?.publishedAt },
+      { key: "upvoted-theorem", title: "An Upvoted Theorem", why: "for a theorem readers upvoted", earned: !!upvoted, when: upvoted?.publishedAt },
       {
         key: "named",
         title: named && namedEnv?.kind === "theorem" ? resultName(named.authorName, namedEnv.env) : "A Named Result",

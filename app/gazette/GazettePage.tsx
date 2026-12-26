@@ -161,7 +161,7 @@ function Content() {
   }, [demo, week]);
   const sample = made !== null;
   // (the made-up week replaces what was published and said; the rest of the issue is left out of it)
-  const issue: GazetteIssue | null = shown.issue && made ? { ...shown.issue, papers: made.papers, ideas: made.ideas, theorems: [], posed: [], settled: [], accepted: [], reports: [], lists: [], newcomers: [], top: [], candle: { minutes: 0, people: 0 }, lead: made.lead, quiet: made.totals.papers === 0 } : shown.issue;
+  const issue: GazetteIssue | null = shown.issue && made ? { ...shown.issue, papers: made.papers, ideas: made.ideas, theorems: [], posed: [], settled: [], accepted: [], reports: [], newcomers: [], top: [], candle: { minutes: 0, people: 0 }, lead: made.lead, quiet: made.totals.papers === 0 } : shown.issue;
   const totals = made ? made.totals : { papers: issue?.papers.length ?? 0, ideas: issue?.ideas.length ?? 0 };
   // the week a day at a time, monday first: each paper and idea in its field's color (or, in a made-up week, only how many)
   const days: DayMarks[] = Array.from({ length: 7 }, (_, d) => {
@@ -307,19 +307,6 @@ function Content() {
                         </Entry>
                       ))}
                       <Rest n={Math.max(0, issue.accepted.length - LINES) + Math.max(0, issue.reports.length - LINES)} what="from the journals" />
-                    </ol>
-                  </>
-                )}
-                {issue.lists.length > 0 && (
-                  <>
-                    <h2 className={RULE}>reading lists</h2>
-                    <ol className="mt-3">
-                      {issue.lists.slice(0, LINES).map((l) => (
-                        <Entry key={l.id} href={`/l/${l.slug}`} who={`${l.ownerName}, ${l.paperIds.length} ${l.paperIds.length === 1 ? "paper" : "papers"}`}>
-                          {l.title}
-                        </Entry>
-                      ))}
-                      <Rest n={issue.lists.length - LINES} what="lists" />
                     </ol>
                   </>
                 )}

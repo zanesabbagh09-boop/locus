@@ -31,9 +31,6 @@ export default function SiteFooter() {
           <a href="/feed.xml" title="Every new paper, for a feed reader" className={LINK}>
             \feed
           </a>
-          <Link href="/lists" title="Reading lists" className={LINK}>
-            \lists
-          </Link>
           <Link href="/about" className={LINK}>
             \about
           </Link>

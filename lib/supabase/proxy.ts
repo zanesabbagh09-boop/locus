@@ -5,6 +5,9 @@ import { NextResponse, type NextRequest } from "next/server";
 // means anything: each opens your profile, or Discover when nobody's signed in.
 const GONE = new Set(["/locus", "/garden"]);
 
+// The Book and the reading lists are gone too: their addresses open what you've saved to read later.
+const TO_LATER = /^\/(book|lists|l\/[^/]+)$/;
+
 // Runs before every page load: refreshes the sign-in session cookie if needed.
 // Guest mode: signed-out visitors are never asked to sign in here.
 export async function updateSession(request: NextRequest) {
@@ -51,6 +54,7 @@ export async function updateSession(request: NextRequest) {
   }
 
   if (GONE.has(path)) return sendTo(data?.claims ? `/u/${data.claims.sub}` : "/");
+  if (TO_LATER.test(path)) return sendTo("/later");
 
   // Must return this exact response, or the refreshed cookies get lost.
   return supabaseResponse;

@@ -70,12 +70,3 @@ export function setVote(kind: PostKind, id: string, vote: Vote) {
     if (error) throw new Error(error.message);
   });
 }
-
-// Controversial = enough votes, close to evenly split. Returns the rank C = n^b, or null if it doesn't qualify.
-//   n = up + down (how many care), b = min/max (1 = perfectly split)
-export function controversy(s: EndorseState): number | null {
-  const n = s.up + s.down;
-  if (n < 4 || s.up === 0 || s.down === 0) return null;
-  const b = Math.min(s.up, s.down) / Math.max(s.up, s.down);
-  return b >= 0.6 ? Math.pow(n, b) : null;
-}

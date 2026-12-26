@@ -1,4 +1,4 @@
-// The papers you've opened: a reading list fills in their dots. Kept in this browser only (nothing is sent anywhere),
+// The papers you've opened: \later greys them. Kept in this browser only (nothing is sent anywhere),
 // newest last. (It used to keep people, journals, lists and problems too: those are dropped.)
 const KEY = "locus-seen";
 const MOST = 6000;

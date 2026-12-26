@@ -16,7 +16,7 @@ const BASE = (process.env.LOCUS_URL ?? "http://localhost:3000").replace(/\/$/, "
 const CHANNEL = process.env.PW_CHANNEL ?? (process.env.CI ? undefined : "chrome");
 const PAPER = process.env.LOCUS_PAPER;
 const PAGES = [
-  "/", "/about", "/library", "/create", "/templates", "/lists", "/seminars", "/book", "/privacy", "/terms",
+  "/", "/about", "/library", "/create", "/templates", "/seminars", "/privacy", "/terms",
   "/copyright", "/sign-in", "/publish", "/settings", "/notifications", "/f/mathematics",
   ...(PAPER ? [`/p/${PAPER}`, `/p/${PAPER}/tree`, `/p/${PAPER}/card/1`, `/embed/p/${PAPER}`, `/embed/card/${PAPER}/1`] : []),
 ];
@@ -76,7 +76,7 @@ it("every page fits a 375px phone (nothing wider than the screen outside a scrol
 
 it("links: every page a crawl from the front pages reaches opens, and none is a not-found", async () => {
   const origin = new URL(BASE).origin;
-  const queue = ["/", "/about", "/templates", "/lists", "/book"];
+  const queue = ["/", "/about", "/templates"];
   const seen = new Set(queue);
   const perShape = new Map();
   const shape = (p) => p.replace(/\?.*$/, "").replace(/\/[0-9a-f-]{36}/g, "/:id").replace(/\/p\/[^/]+/, "/p/:slug").replace(/\/(f|feed|j|l|gazette)\/[^/]+/, "/$1/:x");

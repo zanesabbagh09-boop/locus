@@ -5,7 +5,7 @@ import MathText from "@/components/MathText";
 import { HINT, SMALL } from "@/components/panelUi";
 import { listPublications, type PublicationSummary } from "@/lib/publications";
 import { bibtex, citeKey } from "@/lib/social/cite";
-import { lastName, UPRIGHT } from "@/lib/publications/book";
+import { lastName, UPRIGHT } from "@/lib/publications/named";
 import { SITE_URL } from "@/lib/site";
 import Rose from "@/components/Rose";
 

@@ -17,7 +17,7 @@ import { getPublicProfile } from "@/lib/profile/avatar";
 import { hiddenAuthors } from "@/lib/settings/hidden";
 
 import { SITE_TAG } from "./tag";
-const empty = (): LocusData => ({ papers: [], ideas: [], problems: [], journals: [], accepted: [], reports: [], sittings: [], cites: {}, votes: {}, talk: {}, lists: [] });
+const empty = (): LocusData => ({ papers: [], ideas: [], problems: [], journals: [], accepted: [], reports: [], sittings: [], cites: {}, votes: {}, talk: {} });
 
 // Upvotes and comments on these posts: { "paper:<id>": n }. One query each, however many posts.
 async function countsFor(papers: PublicationSummary[], ideas: Idea[]) {

@@ -1,5 +1,5 @@
 // Naming results. A paper's theorems carry their author's name ("Lin's Theorem") once enough ideas have
-// been built on the paper: The Book, a theorem's card and its share image all agree on when, here.
+// been built on the paper: a theorem's card, its share image and the honors all agree on when, here.
 
 export const NAMED_AFTER = 2; // ideas built on a paper before its results carry the author's name
 export const UPRIGHT = new Set(["Definition", "Remark", "Example", "Note"]); // set upright in LaTeX; the rest are italic

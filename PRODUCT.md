@@ -57,9 +57,8 @@ The user confirmed these as what locus does that Overleaf, arXiv or Substack can
   - publishing of papers and short ideas;
   - Discover, where every paper is a dot.
 - **Rooms in the code:**
-  - \thebook: upvoted theorems by field;
   - \problems: numbered open problems;
-  - journals, lists, seminars and the gazette;
+  - journals, seminars and the gazette;
   - the library and templates;
   - profiles, notifications, embeddable paper and theorem cards, and settings with themes.
 - **Technical:**

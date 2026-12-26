@@ -74,7 +74,6 @@ const numberOf = (id: StepId) => String(STEPS.findIndex((s) => s.id === id) + 1)
 // The rooms: what each is, in a line. [command, where it lives (if it has a page), what it is]. A room whose
 // part is switched off (lib/features.ts) isn't listed.
 const ALL_ROOMS: [string, string | null, string][] = [
-  ["\\thebook", "/book", "every upvoted theorem, a chapter for each field."],
   ["\\problems", "/problems", "numbered open problems, and the papers that settle them."],
   ["\\replay", null, "watch any paper write itself, source beside page."],
   ["\\margin", null, "notes in a paper's margins, 140 characters at most."],
@@ -90,7 +89,6 @@ const ALL_ROOMS: [string, string | null, string][] = [
   ["\\lineage", null, "every paper's family tree: what it stands on, what grew from it."],
   ["\\field", "/f/mathematics", "a page for each field."],
   ["\\gazette", "/gazette", "each week on locus, set as a newspaper."],
-  ["\\lists", "/lists", "reading lists: papers in the order to read them."],
 ];
 const HIDDEN = new Set([!FEATURES.problems && "/problems", !FEATURES.journals && "/journals", !FEATURES.gazette && "/gazette"].filter(Boolean));
 const ROOMS = ALL_ROOMS.filter(([, href]) => !href || !HIDDEN.has(href));

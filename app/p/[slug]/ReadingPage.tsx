@@ -254,7 +254,7 @@ function Paper({
     };
   }, [p]);
   const margin = useMemo(() => ({ paperId: p.id, paperAuthorId: p.authorId, me }), [p.id, p.authorId, me]); // the notes in the paper's margins
-  useEffect(() => markSeen(`paper:${p.id}`), [p.id]); // (a reading list fills in its dot)
+  useEffect(() => markSeen(`paper:${p.id}`), [p.id]); // (\later greys what you've opened)
   const [replaying, setReplaying] = useState(false); // \replay: the paper performing itself
   // The proof map (its results and which lean on which, read from the source) and where each is in the pages.
   const [results, setResults] = useState<MapNode[]>([]);
@@ -653,7 +653,7 @@ function Paper({
               {"\\present"}
             </button>
           </span>
-          <PaperExtras paper={p} me={me} />
+          <PaperExtras paper={p} />
           <button type="button" className={QUIET} onClick={() => copy("replay", `${window.location.origin}/p/${p.slug}?replay`)}>
             {copied === "replay" ? "copied ✓" : "copy the replay's link"}
           </button>

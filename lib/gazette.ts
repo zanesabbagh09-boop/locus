@@ -5,7 +5,6 @@ import type { Idea } from "@/lib/ideas";
 import type { LocusData } from "@/lib/locus/data";
 import type { PublicationSummary } from "@/lib/publications";
 import type { Journal } from "@/lib/social/journals";
-import type { ReadingList } from "@/lib/social/lists";
 import type { Problem } from "@/lib/social/problems";
 import { VERDICTS } from "@/lib/social/referee";
 import { texToPlain } from "@/lib/tex/plain";
@@ -62,7 +61,6 @@ export type GazetteIssue = {
   settled: { problem: Problem; idea: Idea; by: PublicationSummary | null }[];
   accepted: { journal: Journal; paper: PublicationSummary }[];
   reports: { paper: PublicationSummary; referee: string; verdict: string }[];
-  lists: ReadingList[];
   candle: { minutes: number; people: number };
   newcomers: { id: string; name: string }[];
   top: { title: string; href: string; votes: number }[];
@@ -142,7 +140,6 @@ export function gazetteOf(data: LocusData, week: Week): GazetteIssue {
     settled,
     accepted,
     reports,
-    lists: (data.lists ?? []).filter((l) => during(l.createdAt)),
     candle: { minutes, people: new Set(sittings.map((s) => s.userId)).size },
     newcomers,
     top,

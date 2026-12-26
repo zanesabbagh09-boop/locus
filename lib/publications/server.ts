@@ -110,7 +110,7 @@ export async function getPaperFragments(slug: string): Promise<Fragment[]> {
   }
 }
 
-// How many ideas build on a paper (its results are named after its author once enough do: lib/publications/book.ts).
+// How many ideas build on a paper (its results are named after its author once enough do: lib/publications/named.ts).
 export async function countBuilds(paperId: string): Promise<number> {
   "use cache";
   cacheLife("minutes");

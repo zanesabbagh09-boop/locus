@@ -26,9 +26,6 @@ export default function NotFound() {
             <Link href="/" className="locus-link text-paper">
               {"\\discover"}
             </Link>
-            <Link href="/book" className="locus-link text-muted hover:text-paper">
-              {"\\thebook"}
-            </Link>
             <Link href="/library" className="locus-link text-muted hover:text-paper">
               {"\\library"}
             </Link>

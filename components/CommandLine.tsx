@@ -12,7 +12,7 @@ import { TEMPLATES, documentFromTemplate } from "@/lib/templates";
 import { setTheme } from "@/lib/useTheme";
 
 // The command line. Press \ anywhere (outside a text box), or ⌘K, and the whole site is a command away:
-// \goto book, \find fixed point, \new proof, \night. It reads the way the rest of locus is written.
+// \goto physics, \find fixed point, \new proof, \night. It reads the way the rest of locus is written.
 // Commands are matched as you type; ↵ runs the first (or the chosen) one.
 
 type Run = (arg: string) => void | string | Promise<void | string>; // a string back: something to say, and stay open
@@ -20,12 +20,9 @@ type Command = { name: string; arg?: string; what: string; run: Run };
 
 const PLACES: Record<string, string> = {
   discover: "/",
-  book: "/book",
-  thebook: "/book",
   ...(FEATURES.problems ? { problems: "/problems" } : {}),
   ...(FEATURES.journals ? { journals: "/journals" } : {}),
   ...(FEATURES.gazette ? { gazette: "/gazette" } : {}),
-  lists: "/lists",
   mathematics: "/f/mathematics",
   physics: "/f/physics",
   cs: "/f/computer-science",
@@ -67,9 +64,7 @@ export default function CommandLine() {
       {
         name: "goto",
         arg: "place",
-        what: `go somewhere: ${Object.keys(PLACES)
-          .filter((p) => p !== "thebook")
-          .join(", ")}, profile`,
+        what: `go somewhere: ${Object.keys(PLACES).join(", ")}, profile`,
         run: (arg) => {
           const place = arg.toLowerCase().replace(/^\\/, "");
           if (place === "profile") return me ? go(`/u/${me}`) : "sign in first: \\signin";
@@ -95,11 +90,9 @@ export default function CommandLine() {
         },
       },
       { name: "idea", what: "share an idea or a question", run: () => go("/publish") },
-      { name: "thebook", what: "the theorems readers have upvoted", run: () => go("/book") },
       ...(FEATURES.problems ? [{ name: "problems", what: "the wall of open problems", run: () => go("/problems") }] : []),
       ...(FEATURES.journals ? [{ name: "journals", what: "journals founded here", run: () => go("/journals") }] : []),
       ...(FEATURES.gazette ? [{ name: "gazette", what: "this week on locus, as a paper", run: () => go("/gazette") }] : []),
-      { name: "lists", what: "reading lists: papers in order", run: () => go("/lists") },
       { name: "library", what: "your documents", run: () => go("/library") },
       {
         name: "random",
@@ -133,7 +126,7 @@ export default function CommandLine() {
     [close, go, me],
   );
 
-  // What's typed: "\goto book" → the command "goto", the argument "book".
+  // What's typed: "\goto physics" → the command "goto", the argument "physics".
   const typed = text.replace(/^\\+/, "");
   const [word, ...rest] = typed.split(/\s+/);
   const arg = rest.join(" ").trim();

@@ -54,7 +54,7 @@ const SECTIONS: LegalSection[] = [
         "\\published",
         <>
           Publishing makes a paper public: its LaTeX source, its PDF and earlier versions, its title, abstract, field, cover and images, and the name you publish under. Anyone can read and download them, other sites can embed them,
-          and search engines index them. The same goes for ideas, comments, margin notes, reading lists, seminars, journals, referee reports and estimates on open problems.
+          and search engines index them. The same goes for ideas, comments, margin notes, seminars, journals, referee reports and estimates on open problems.
         </>,
       ],
       [

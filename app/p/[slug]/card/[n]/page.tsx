@@ -11,7 +11,7 @@ import { loadCard } from "./load";
 
 // A card for one statement from inside a paper: the theorem by itself, set like the paper sets it, sealed with
 // its author's crest. It has its own link and its own picture (opengraph-image.tsx), so a result can be passed
-// around without the whole paper. The Book and Discover link here.
+// around without the whole paper. Discover links here.
 
 type Params = { params: Promise<{ slug: string; n: string }> };
 
@@ -83,11 +83,6 @@ async function Card({ params }: Params) {
                 ))}
               </nav>
             )}
-            <p className="mt-6">
-              <Link href="/book" className="locus-link locus-meta text-paper">
-                {"\\thebook"}
-              </Link>
-            </p>
           </div>
           <p className="sr-only">{texToPlain(fragment.tex)}</p>
         </section>

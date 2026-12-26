@@ -4,7 +4,7 @@ import MathText from "@/components/MathText";
 import CrestMark from "@/components/Crest";
 import { FIELD_COLORS, fieldColor } from "@/lib/fields";
 import { dayText } from "@/lib/locus/dayColor";
-import { UPRIGHT } from "@/lib/publications/book";
+import { UPRIGHT } from "@/lib/publications/named";
 import type { CardData } from "@/app/p/[slug]/card/[n]/load";
 
 // One statement from inside a paper, as a card: paper-colored whatever the theme, set the way the paper sets

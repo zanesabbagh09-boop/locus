@@ -9,6 +9,12 @@ Branch `finetune`. Nothing pushed, `main` untouched, no database written to.
 - Publishing leaves you in the editor with a link to the paper again.
 - Checked: `test:db` 143, `test:api` 31, `test:e2e` 25, `test:privacy` 13, every internal link crawled (55 pages, no 404, no console errors).
 
+## 1. removals
+- "controversial" is out of Discover's orders; an old link to it shows newest.
+- The Book (`/book`), reading lists (`/lists`, `/l/…`) and everything only they used are deleted. Their addresses open `\later`.
+- The tables `reading_lists` and `reading_list_items` stay in the database, untouched. The first has no rows today.
+- The honor "A Page in The Book" is now "An Upvoted Theorem", earned the same way.
+
 ## decisions for me
 - `/api/locus` stays: the switched-off gazette reads from it.
 - `20261204000000_garden.sql` is now `…_lists.sql` (same version number, same SQL).

@@ -36,7 +36,7 @@ export default function DotShelf({ books, label, className = "" }: { books: Book
             {(rows.length ? rows : [{ title: "", marks: "" }]).map((row, r) => {
               const marks = ([...row.marks] as Mark[]).slice(0, MARKS);
               const y = top + r * ROW + ROW / 2;
-              // a section with nothing marked is still a line of the book: one speck
+              // a section with nothing marked is still a line: one speck
               if (marks.length === 0) return <circle key={r} cx={LEFT} cy={y} r={1} fill="var(--color-muted)" opacity={b.draft ? 0.6 : 1} />;
               return marks.map((m, i) =>
                 b.draft ? (

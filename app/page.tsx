@@ -30,7 +30,7 @@ import { commentCountsFor } from "@/lib/social/comments";
 import { myFollowees } from "@/lib/social/follow";
 import { mySaves, setSaved } from "@/lib/social/saves";
 import { listProblems, type ProblemStatus } from "@/lib/social/problems";
-import { controversy, endorsementsFor, postKey, setVote, type EndorseState, type PostKind, type Vote } from "@/lib/social/endorse";
+import { endorsementsFor, postKey, setVote, type EndorseState, type PostKind, type Vote } from "@/lib/social/endorse";
 import { FEATURES } from "@/lib/features";
 import Rose from "@/components/Rose";
 import { useSettings } from "@/lib/settings/useSettings";
@@ -56,9 +56,9 @@ function shortDate(ms: number) {
     .toLowerCase();
 }
 
-type FeedMode = "all" | "top" | "following" | "controversial";
+type FeedMode = "all" | "top" | "following";
 const NO_ENDORSE: EndorseState = { count: 0, mine: false, up: 0, down: 0, vote: 0 };
-const MODE_NAME: Record<FeedMode, string> = { all: "newest", top: "top", following: "following", controversial: "controversial" };
+const MODE_NAME: Record<FeedMode, string> = { all: "newest", top: "top", following: "following" };
 const DAY = 24 * 60 * 60 * 1000;
 
 // The headline over the cloud says what the feed is showing, in three short lines: "new / papers / today",
@@ -69,11 +69,9 @@ function headline(mode: FeedMode, field: string, query: string, view: { newest: 
   if (query) return query.length <= 12 ? ["results", "for", query] : ["search", "results", count === null ? "\u00a0" : `${count} found`];
   const where = field === "ALL" ? null : field === "YOURS" ? "your fields" : field.toLowerCase();
   if (where && count === 0) return ["nothing", "in", where];
-  if (count === 0 && mode === "controversial") return ["nothing", "controversial", "yet"];
   if (count === 0 && mode === "following") return ["nothing", "followed", "yet"];
   if (mode === "top") return where ? ["top", "in", where] : ["top", "papers", "all time"];
   if (mode === "following") return where ? ["followed", "in", where] : ["from", "people", "you follow"];
-  if (mode === "controversial") return where ? ["controversial", "in", where] : ["most", "controversial", "papers"];
   if (where) return ["new", "in", where];
   if (now === null) return ["new", "papers", "\u00a0"];
   return ["new", "papers", newest === null ? "lately" : new Date(newest).toDateString() === new Date(now).toDateString() ? "today" : now - newest < 7 * DAY ? "this week" : "lately"];
@@ -213,7 +211,7 @@ export default function Home() {
   const [openThread, setOpenThread] = useState<string | null>(null); // one discussion open at a time
   const [pickedMode, setPickedMode] = useState<FeedMode | null>(null);
   const linkedSort = useSyncExternalStore(onAddressChange, sortInAddress, () => "");
-  const feedMode: FeedMode = pickedMode ?? (linkedSort === "top" || linkedSort === "following" || linkedSort === "controversial" ? linkedSort : "all");
+  const feedMode: FeedMode = pickedMode ?? (linkedSort === "top" || linkedSort === "following" ? linkedSort : "all"); // (any other ?sort=, an old link: newest)
   function setFeedMode(mode: FeedMode) {
     setPickedMode(mode);
     keepInAddress("sort", mode === "all" ? null : mode);
@@ -485,8 +483,6 @@ export default function Home() {
   // How well a post was received: an upvote counts 3, a comment 2.
   const keyOf = (item: FeedItem) => postKey(item.kind === "article" ? "paper" : "idea", item.id);
   const scoreOf = (item: FeedItem) => (endorsements[keyOf(item)]?.count ?? 0) * 3 + (commentCounts[keyOf(item)] ?? 0) * 2;
-  // Controversial rank C = n^b (lib/social/endorse.ts); null = doesn't qualify.
-  const rankOf = (item: FeedItem) => controversy(endorsements[postKey(item.kind === "article" ? "paper" : "idea", item.id)] ?? NO_ENDORSE);
   const shownAtAll = (item: FeedItem) => {
     const author = authorOf(item);
     if (offDiscover.has(author) || hidden.person(author)) return false;
@@ -501,11 +497,9 @@ export default function Home() {
       ? null
       : feedMode === "following"
         ? source.filter((item) => followees.has(authorOf(item)))
-        : feedMode === "controversial"
-          ? source.filter((item) => rankOf(item) !== null).sort((a, b) => rankOf(b)! - rankOf(a)!)
-          : feedMode === "top"
-            ? [...source].sort((a, b) => scoreOf(b) - scoreOf(a) || b.date - a.date) // best received first, then newest
-            : source;
+        : feedMode === "top"
+          ? [...source].sort((a, b) => scoreOf(b) - scoreOf(a) || b.date - a.date) // best received first, then newest
+          : source;
   const inField =
     pool === null
       ? null
@@ -582,9 +576,9 @@ export default function Home() {
       <Discussion kind="idea" targetId={idea.id} me={myUserId} postAuthorId={idea.authorId} onCount={(n) => setCommentCounts((c) => ({ ...c, [postKey("idea", idea.id)]: n }))} />
     ) : null;
   // The lead story: the best-received post of the last week, or of the month when the week was quiet.
-  // Not in "top" or "controversial", which have their own order.
+  // Not in "top", which has its own order.
   let lead: { item: FeedItem; badge: string } | null = null;
-  if (feed && loadedAt !== null && feedMode !== "controversial" && feedMode !== "top" && !searching) {
+  if (feed && loadedAt !== null && feedMode !== "top" && !searching) {
     for (const [days, label] of [[7, "week"], [30, "month"]] as const) {
       const recent = feed.filter((item) => loadedAt - item.date <= days * DAY && scoreOf(item) > 0);
       if (recent.length === 0) continue;
@@ -651,7 +645,7 @@ export default function Home() {
 
   // Under the hero, on hairlines: how the feed is ordered and \search; then the fields. Each line scrolls sideways
   // on a narrow screen rather than wrapping.
-  const modes = (myUserId ? ["all", "top", "following", "controversial"] : ["all", "top", "controversial"]) as FeedMode[];
+  const modes = (myUserId ? ["all", "top", "following"] : ["all", "top"]) as FeedMode[];
   const flush = feed !== null && feed.length > 0 && !searching && feedMode !== "all" && feedMode !== "following"; // one numbered list straight under the filters: its first row's rule is the filters' rule
   const bar = (
     <div>
@@ -687,13 +681,11 @@ export default function Home() {
       ? `nothing matches “${deferredQuery.trim()}”${scope && ` ${scope}`}`
       : feedMode === "following"
         ? "nothing from people you follow yet"
-        : feedMode === "controversial"
-          ? "nothing controversial yet"
-          : activeField === "ALL"
-            ? "nothing shared yet"
-            : activeField === "YOURS"
-              ? "nothing in your fields yet"
-              : `nothing in ${activeField.toLowerCase()} yet`;
+        : activeField === "ALL"
+          ? "nothing shared yet"
+          : activeField === "YOURS"
+            ? "nothing in your fields yet"
+            : `nothing in ${activeField.toLowerCase()} yet`;
   const notices = (
     <>
       {searching && feed !== null && feed.length > 0 && (

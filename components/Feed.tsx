@@ -242,7 +242,7 @@ const dayLabel = (ms: number) => new Date(ms).toLocaleDateString("en-US", { week
 const STEP = 10; // rows drawn at first, and added each time you near the end
 export type FeedHandle = { showAll: () => void }; // draw every row now (to scroll to one that isn't out yet)
 
-// byDay: newest first, under day headings. Off (top, controversial, a search): one numbered list, in the given order.
+// byDay: newest first, under day headings. Off (top, a search): one numbered list, in the given order.
 // `between`: what goes after the first day's rows (the fortnight's timeline). `glyphs`: glyphs already at hand (the demo's).
 export default function Feed({
   posts,
