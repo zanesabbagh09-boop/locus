@@ -49,7 +49,7 @@ export default function TwoFactorPage() {
     <main className="min-h-dvh flex-1 bg-ink text-paper">
       <SiteHeader />
       <section className="mx-auto max-w-[560px] px-6 pb-24 pt-16">
-        <h1 className="text-5xl leading-none">one more step.</h1>
+        <h1 className="locus-head">one more step.</h1>
         <p className="mt-5 text-[17px] leading-8 text-soft">type the code from your authenticator app.</p>
         {factor === undefined ? (
           <Rose className="mt-8" />
