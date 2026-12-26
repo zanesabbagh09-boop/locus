@@ -2,11 +2,13 @@
 
 import { useEffect, useRef } from "react";
 import BraceInput from "@/components/BraceInput";
+import { useTypedEarly } from "@/lib/useTypedEarly";
 import { FOCUS_SEARCH } from "@/components/Shortcuts";
 
 // Discover's search, written like a command: \search{…}. "/" jumps to it from anywhere on the page; Esc clears it.
 export default function SearchBox({ value, onChange }: { value: string; onChange: (value: string) => void }) {
   const input = useRef<HTMLInputElement>(null);
+  useTypedEarly(input, value, onChange);
 
   // "/" pressed on another page (components/Shortcuts.tsx) came here to search: the cursor waits in the box.
   useEffect(() => {

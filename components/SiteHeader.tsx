@@ -1,3 +1,4 @@
+import Wordmark from "@/components/Wordmark";
 import Link from "next/link";
 import BarShell from "@/components/BarShell";
 import BarAccount from "@/components/BarAccount";
@@ -82,7 +83,7 @@ export default function SiteHeader({ active, over = false, skips = SKIP }: { act
       <BarShell>
         <Link href="/" aria-label="locus: home" className="flex h-10 items-center gap-2 text-paper">
           <LocusMark size={30} />
-          <span className="locus-wordmark">locus</span>
+          <Wordmark />
         </Link>
 
         <nav aria-label="Site" className="hidden items-center lg:flex">

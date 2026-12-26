@@ -16,25 +16,28 @@ import Toast from "@/components/Toast";
 // The interface face is Fira Sans, as on the live site: headlines, titles and running text (--font-ui in
 // globals.css). The weights the site sets: 400 (text), 500 (a few labels), 600 and 700 (titles, headlines), each
 // with its italic. IBM Plex Mono is for \commands, eyebrows, meta lines, numbers and captions.
+// (subsets: the files every page fetches before anything else. Accented letters beyond Latin-1 come when a page has them.)
 const fira = Fira_Sans({
   variable: "--font-fira",
-  subsets: ["latin", "latin-ext"],
+  subsets: ["latin"],
   weight: ["400", "500", "600", "700"],
   style: ["normal", "italic"],
   display: "swap",
 });
 const plex = IBM_Plex_Mono({
   variable: "--font-plex",
-  subsets: ["latin", "latin-ext"],
+  subsets: ["latin"],
   weight: ["400", "500"],
   display: "swap",
 });
 
 // Computer Modern (Knuth's LaTeX font), self-hosted from app/fonts. OFL license in app/fonts/OFL.txt.
-// Only inside paper content: first-page previews, typeset statements, sample pages (the font-serif utility).
+// Only inside paper content: first-page previews, typeset statements, sample pages (the font-serif utility). A page that
+// has some fetches it then: these seven files are 1.3 MB, and held up every page's script. (The wordmark is an outline.)
 const cmSerif = localFont({
   variable: "--font-cm-serif",
   display: "swap",
+  preload: false,
   src: [
     { path: "./fonts/cmu-serif-500-roman.woff2", weight: "100 550", style: "normal" },
     { path: "./fonts/cmu-serif-500-italic.woff2", weight: "100 550", style: "italic" },
@@ -47,6 +50,7 @@ const cmSerif = localFont({
 const cmMono = localFont({
   variable: "--font-cm-mono",
   display: "swap",
+  preload: false,
   src: [
     { path: "./fonts/cmu-typewriter-text-500-roman.woff2", weight: "100 550", style: "normal" },
     { path: "./fonts/cmu-typewriter-text-500-italic.woff2", weight: "100 550", style: "italic" },

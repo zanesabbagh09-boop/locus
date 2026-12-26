@@ -524,8 +524,6 @@ html { scrollbar-color: var(--color-rule-strong) var(--color-ink); scroll-paddin
   display: inline-block;
   max-width: 6em;
   overflow: hidden;
-  font-family: var(--font-serif); /* lowercase Computer Modern, like a LaTeX title, as on the live site */
-  font-weight: 500;
   font-size: 26px;
   line-height: 1.1;
   letter-spacing: 0;

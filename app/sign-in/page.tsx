@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useState, useSyncExternalStore, type FormEvent } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore, type FormEvent } from "react";
+import { useTypedEarly } from "@/lib/useTypedEarly";
 import Link from "next/link";
 import SiteHeader from "@/components/SiteHeader";
 import { BUTTON, ERROR, HINT, LABEL, PRIMARY, SMALL } from "@/components/panelUi";
@@ -63,6 +64,10 @@ export default function SignInPage() {
       // no storage: it's asked again next time
     }
   }
+  const tick = useRef<HTMLInputElement>(null);
+  const address = useRef<HTMLInputElement>(null);
+  useTypedEarly(tick, agreed, agree);
+  useTypedEarly(address, email, setEmail);
 
   // Count the wait down, a second at a time.
   useEffect(() => {
@@ -171,7 +176,7 @@ export default function SignInPage() {
           <div className="mt-10 flex max-w-md flex-col gap-6 border-t border-rule pt-8">
             <div className="flex flex-col gap-2.5">
               <label className="flex cursor-pointer items-center gap-3 text-[15px] text-paper">
-                <input type="checkbox" checked={agreed} onChange={(e) => agree(e.target.checked)} className="h-4 w-4 shrink-0 cursor-pointer accent-[var(--color-accent)]" />
+                <input ref={tick} type="checkbox" checked={agreed} onChange={(e) => agree(e.target.checked)} className="h-4 w-4 shrink-0 cursor-pointer accent-[var(--color-accent)]" />
                 I&apos;m 13 or older
               </label>
               <p className={HINT}>
@@ -204,7 +209,7 @@ export default function SignInPage() {
               <form onSubmit={sendCode} className="flex flex-col gap-3">
                 <label className="block">
                   <span className={LABEL}>email</span>
-                  <input type="email" required autoComplete="email" placeholder="you@school.edu" value={email} onChange={(e) => setEmail(e.target.value)} className={FIELD} />
+                  <input ref={address} type="email" required autoComplete="email" placeholder="you@school.edu" value={email} onChange={(e) => setEmail(e.target.value)} className={FIELD} />
                 </label>
                 <div>
                   <button type="submit" disabled={emailWorking || !agreed} className={BUTTON}>
