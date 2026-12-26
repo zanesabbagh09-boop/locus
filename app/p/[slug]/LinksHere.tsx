@@ -8,7 +8,7 @@ import { isQuestion } from "@/lib/ideas/sparks";
 
 const COUNTED = 30; // a count this small is drawn as dots; a larger one is a number
 import type { PaperLinks } from "@/lib/publications/links";
-import { monthYear } from "@/lib/date";
+import When from "@/components/When";
 import { useHidden } from "@/lib/settings/useMuted";
 
 // What links here: the papers this one cites above it, the papers that cite it and the ideas built on it below, in
@@ -33,13 +33,13 @@ export default function LinksHere({
   const title = (text: string) => <MathText inline text={text} />;
   // One list, oldest first: what it cites, the paper, then what came after it.
   const after = [
-    ...links.citedBy.map((c) => ({ at: c.publishedAt, entry: { id: `by:${c.id}`, date: monthYear(c.publishedAt), title: title(c.title || "Untitled"), href: sample ? undefined : `/p/${c.slug}`, note: `cites it, ${c.authorName}` } as ArcEntry })),
-    ...links.ideas.map((i) => ({ at: i.createdAt, entry: { id: `idea:${i.id}`, date: monthYear(i.createdAt), title: title(i.body), href: sample ? undefined : `/#post-${i.id}`, note: `builds on it, ${i.authorName}`, ring: true } as ArcEntry })),
+    ...links.citedBy.map((c) => ({ at: c.publishedAt, entry: { id: `by:${c.id}`, date: <When at={c.publishedAt} />, title: title(c.title || "Untitled"), href: sample ? undefined : `/p/${c.slug}`, note: `cites it, ${c.authorName}` } as ArcEntry })),
+    ...links.ideas.map((i) => ({ at: i.createdAt, entry: { id: `idea:${i.id}`, date: <When at={i.createdAt} />, title: title(i.body), href: sample ? undefined : `/#post-${i.id}`, note: `builds on it, ${i.authorName}`, ring: true } as ArcEntry })),
   ].sort((a, b) => a.at - b.at);
   const entries: ArcEntry[] = [
-    ...links.cites.map((c) => ({ id: `cites:${c.id}`, date: monthYear(c.publishedAt), title: title(c.title || "Untitled"), href: sample ? undefined : `/p/${c.slug}`, note: `it cites, ${c.authorName}` })),
-    ...links.onIdeas.map((i) => ({ id: `on:${i.id}`, date: monthYear(i.createdAt), title: title(i.body), href: sample ? undefined : `/#post-${i.id}`, note: `${isQuestion(i.body) ? "a question it answers" : "it builds on"}, ${i.authorName}`, ring: true })),
-    { id: "this", date: monthYear(paper.publishedAt), title: title(paper.title), note: "this paper", color: fieldMark(paper.field) },
+    ...links.cites.map((c) => ({ id: `cites:${c.id}`, date: <When at={c.publishedAt} />, title: title(c.title || "Untitled"), href: sample ? undefined : `/p/${c.slug}`, note: `it cites, ${c.authorName}` })),
+    ...links.onIdeas.map((i) => ({ id: `on:${i.id}`, date: <When at={i.createdAt} />, title: title(i.body), href: sample ? undefined : `/#post-${i.id}`, note: `${isQuestion(i.body) ? "a question it answers" : "it builds on"}, ${i.authorName}`, ring: true })),
+    { id: "this", date: <When at={paper.publishedAt} />, title: title(paper.title), note: "this paper", color: fieldMark(paper.field) },
     ...after.map((a) => a.entry),
   ];
   const arcs = entries.filter((e) => e.id !== "this").map((e) => ({ from: e.id, to: "this" }));

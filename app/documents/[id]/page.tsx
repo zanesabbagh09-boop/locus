@@ -1122,7 +1122,7 @@ useEffect(() => {
 
   if (notFound) {
     return (
-      <main className="min-h-screen bg-ink text-paper">
+      <main className="locus-read min-h-screen bg-ink text-paper">
         <section className="mx-auto max-w-[1500px] px-6 py-20 lg:px-12 lg:py-28">
           <h1 className="text-5xl font-normal leading-[1.06]">document not found.</h1>
           <p className="mt-7 max-w-xl text-base leading-8 text-soft">
@@ -1137,12 +1137,12 @@ useEffect(() => {
   }
 
   return (
-    <main ref={shell} data-editor="" className="group/ed flex h-dvh flex-col overflow-hidden bg-ink text-paper">
+    <main ref={shell} data-editor="" className="locus-read group/ed flex h-dvh flex-col overflow-hidden bg-ink text-paper">
       {/* (the page's heading, for a screen reader: the title is shown in the header as a word, not as one) */}
       <h1 className="sr-only">{title.trim() || "Untitled Article"}, in the editor</h1>
       <header className={`relative flex h-14 shrink-0 group-data-[short]/ed:h-11 items-center justify-between gap-3 border-b border-rule px-4 transition-opacity duration-700 md:gap-6 md:px-5 ${candle ? "opacity-30 focus-within:opacity-100 hover:opacity-100" : ""}`}>
         <div className="flex min-w-0 items-center gap-3 md:gap-5">
-          <Link href="/" aria-label="locus: home" className="flex shrink-0 items-center gap-2 text-paper">
+          <Link href="/" aria-label="locus: home" className="flex shrink-0 items-center gap-2 text-accent">
             <LocusMark size={26} />
             <Wordmark className="text-[20px]! max-md:hidden!" />
           </Link>
@@ -1795,7 +1795,7 @@ useEffect(() => {
 // so the production pre-build needs a Suspense boundary to "wait" at.
 export default function DocumentPage() {
   return (
-    <Suspense fallback={<main className="min-h-screen bg-ink text-paper"><Rose size="page" className="mt-24" /></main>}>
+    <Suspense fallback={<main className="locus-read min-h-screen bg-ink text-paper"><Rose size="page" className="mt-24" /></main>}>
       <ArticlePage />
     </Suspense>
   );

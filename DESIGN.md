@@ -4,10 +4,12 @@ description: Write, publish, and discover mathematical and academic work.
 colors:
   ink: "#000000"
   panel: "#121212"
-  paper: "#ffffff"
+  ground-read: "#0e0e0e"
+  paper: "#e6e6e6"
+  head: "#ffffff"
   accent: "#ffffff"
-  soft: "#c7c7c7"
-  muted: "#9e9e9e"
+  soft: "#b3b3b3"
+  muted: "#8f8f8f"
   faint: "#616161"
   rule: "#242424"
   rule-strong: "#5a5a5a"
@@ -127,7 +129,7 @@ components:
 
 ## Overview
 
-**The field.** A page is pure black with white type, or pure white with black type, and is built from three things: a heavy tight headline, one short paragraph, and 1px hairlines. Everything that would be a chart, an illustration or a decoration is made of dots and thin lines. The only color anywhere is a field's color. There is a lot of empty space, and nothing moves except a slow cloud.
+**The field.** A page is black with near-white type and white headlines, or pure white with black type, and is built from three things: a heavy tight headline, one short paragraph, and 1px hairlines. Everything that would be a chart, an illustration or a decoration is made of dots and thin lines. The only color anywhere is a field's color. There is a lot of empty space, and nothing moves except a slow cloud.
 
 What makes it locus and not the look it borrows from: the voice is lowercase; every action is a `\command` and every aside a `% comment`, in the mono face; the mark is the rose r = cos 5θ; mathematics is always Computer Modern, typeset by KaTeX; and the cloud on a page is never an ornament: each bright dot in it is a real paper, in its field's color.
 
@@ -136,16 +138,30 @@ Two themes, night (the default) and day. They are the same system with the two g
 ## Colors
 
 ### Ground and text
-- **ink** `#000` night, `#fff` day: the page. Nothing else is ever a page background.
-- **paper** `#fff` night, `#000` day: text, headlines, solid buttons.
-- **soft** `#c7c7c7` / `#383838` (78%): paragraphs.
-- **muted** `#9e9e9e` / `#616161` (62%): meta lines, labels. The dimmest text there is; it passes 4.5:1 on both grounds (7.9:1 night, 6.2:1 day).
+- **ink** `#000` night, `#fff` day: the page. The only other page background is the next one.
+- **ground-read** (`--ground-read`) `#0e0e0e`, night only: where you read for long, which is a paper's page, a statement's card and the editor. `.locus-read` on a page's `<main>` puts it there. The bar, the footer, `\tree`, `\present` and anything drawn in dots or points (a frame, a graph) stay on `#000`. Where black meets it there is always a hairline: the bar has its own from the start on these pages, not only once scrolled.
+- **paper** `#e6e6e6` night, `#000` day: text.
+- **head** `#fff` / `#000`: the four headline classes. Solid buttons, the logo and dots are full white too (**accent**, and `bg-paper`).
+- **soft** `#b3b3b3` / `#383838`: paragraphs. 78% of the text color.
+- **muted** `#8f8f8f` / `#616161`: meta lines, labels. 62% of it, the dimmest text there is.
 - **faint** `#616161` / `#9e9e9e`: marks only (a dotted row line, an empty ring). Never text.
 - **rule** `#242424` / `#dbdbdb` (14%): hairlines. **rule-strong** `#5a5a5a` / `#a5a5a5`: a frame's border.
 - **panel** `#121212` / `#ededed`: a hover fill on a menu row, the editor's surfaces. Not a card.
+- On ground-read, panel is `#181818` and rule `#2c2c2c`, so they still show as a step up from the page.
+
+Text is at least 4.5:1 on its ground, always. As it is now:
+
+| night | on `#000` | on `#0e0e0e` | | day | on `#fff` |
+|---|---|---|---|---|---|
+| head `#fff` | 21:1 | 19.3:1 | | head `#000` | 21:1 |
+| paper `#e6e6e6` | 16.8:1 | 15.5:1 | | paper `#000` | 21:1 |
+| soft `#b3b3b3` | 10:1 | 9.2:1 | | soft `#383838` | 11.7:1 |
+| muted `#8f8f8f` | 6.5:1 | 6:1 | | muted `#616161` | 6.2:1 |
 
 ### Field color: the only color
 The eight fields, in the legend's order: mathematics, physics, computer science, economics, biology, psychology, philosophy, other. Each has a mark color (dots, points) and a text color (the same hue, its lightness moved until it passes 4.5:1 on that theme's ground): `--field-<slug>-mark` and `--field-<slug>`; in code `fieldMark()`, `fieldColor()`, `fieldHex()` (lib/fields.ts). Someone's own field colors (settings) replace them everywhere.
+
+On ground-read a field's text is 6% whiter (`color-mix`, in `.locus-read`): four of the eight would fall under 4.5:1 without it, and 6% is the least that holds for any color someone may pick. Its dots don't change. Text there: mathematics 5.7, physics 4.9, computer science 6.6, economics 4.7, biology 6.5, psychology 4.7, philosophy 4.7, other 6.5.
 
 Field color appears in three places only:
 1. **dots**: the cloud, a glyph, a timeline, a filter's dot, the footer's squares;
@@ -169,7 +185,7 @@ Field color appears in three places only:
 |---|---|---|
 | `.locus-hero` | 9vw, 48–168px, line-height 0.95 | one a page: three stacked lines over the cloud. Never taller than its hero can hold (see Layout) |
 | `.locus-statement` | 8vw, 44–152px, 0.95 | one sentence filling the screen |
-| `.locus-head` | 40–64px, 1.0 | a section's headline; a day in the feed; a frame's one-word caption |
+| `.locus-head` | 40–64px, 1.0 | a section's headline; a frame's one-word caption |
 | `.locus-title` | 28–44px, 1.02 | a row's title: a paper, a link in a contents index |
 | `.locus-copy` | 16–17px, 1.45, max 60ch (`.locus-narrow`: 45ch) | paragraphs |
 | `.locus-eyebrow` | mono 12px, lowercase | a list's label, a frame's caption, a count. **Never over a heading**, never in capitals (the class keeps its old name) |
@@ -195,7 +211,7 @@ Math inside a headline class (`.locus-title`, `.locus-head`) is set at the headl
 
 Between words: a comma, a colon or a line of its own. Never " · ".
 
-Tabs and filters are `.locus-filter`: mono words on a hairline, the chosen one in full color with a 1px line under it; the row scrolls sideways on a narrow screen instead of wrapping. Every control is at least 40px tall and shows a 2px focus ring (a bare title in a clipped strip shows its focus as a 2px underline instead); `\search{…}` shows it round the whole command. The first Tab stops of a page are its skip links (`SiteHeader`'s `skips`).
+Tabs and filters are `.locus-filter`: mono words on a hairline, the chosen one in full color with a 1px line under it. On Discover a chosen field, word and line, is in its own text color; "all" is white. All nine fit on one line down to about 910px; narrower, the row scrolls sideways and its right edge fades while there's more (`components/FilterRow.tsx`). Every control is at least 40px tall and shows a 2px focus ring for the keyboard, never after a click (a bare title in a clipped strip shows its focus as a 2px underline instead); `\search{…}` shows it round the whole command. The first Tab stops of a page are its skip links (`SiteHeader`'s `skips`).
 
 Small `\words` that act (`\share`, `\tree`) are a line at least 24px tall to tap, even in a corner. A link inside running prose is exempt; so is a dot in a chart (every chart has a list of the same things). A hint over an action (`.locus-tip`) is centered over it, except for the first action in a row, where it starts at the action's left edge so it can't leave the screen. At 375px nothing is wider than the screen except inside a scroller (a filter row, an equation, the calendar); `npm run test:e2e` checks every page for it.
 
@@ -232,13 +248,14 @@ Some pictures are made on their page from plain `<span>`s and SVG, in the kit's 
 ## Discover (`app/page.tsx`, `components/Feed.tsx`)
 
 - **The hero is the feed.** A `<Field>` of every post, 72vh signed out, 44vh signed in, 50svh on a phone. The headline states the view in three lines and is never untrue: "new / papers / today" only when the newest row is from today (else "this week", "lately"); "top / in / physics"; "nothing / in / economics". The count of what is shown is a small label over it (the one place a label stands over a headline: it's on the cloud, and it says what the cloud is) (`role="status"`), with zero parts left out.
-- **Under it, on hairlines**: the order (newest, top, following; a link to any other order shows newest); then the fields. "top" rearranges the cloud into clusters; a field dims the rest. The cloud and the list always show the same set. The order and the field live in the address (`?sort=top&field=physics`) (an old `?q=` goes to `/search`); the address is what's believed, so the wordmark's link home and Back both change the view. In a list without day headings (top) the first row's rule is the filters' rule: never two hairlines together.
-- **Rows.** A day is a `.locus-head` date with its count beside it, then a hairline. A paper is a row between hairlines on the 12-column grid: columns 1–7 hold the meta line in the field's color, the title, the author in the field's color, the abstract clamped to two lines, and the action icons; columns 9–12 hold a `<DotFrame>` with the paper's figure drawn in points, or its glyph, captioned with its pages and sections. On a phone the frame goes under the abstract. 48px above and below; no box round a row. An idea is a lighter row with no frame.
+- **Under it, on hairlines**: the order (newest, top, following; a link to any other order shows newest); then the fields. "top" rearranges the cloud into clusters; a field dims the rest. The cloud and the list always show the same set. The order and the field live in the address (`?sort=top&field=physics`) (an old `?q=` goes to `/search`); the address is what's believed, so the wordmark's link home and Back both change the view. The first row's rule is the one over it: never two hairlines together.
+- **Dates** (`components/When.tsx`), the same beside every paper, idea and comment on the site: "just now", "5m ago", "2h ago" for a day, then "dec 12", and "dec 12, 2025" in another year; in the reader's own time, with the full date and time on hover. The server's page has the whole date in UTC until the browser puts its own in. The record stays in UTC, the same for everyone: a citation, a share picture, an embed, the feeds.
+- **Rows.** One list, newest first, no day headings: each row has its date in its meta line. A paper is a row between hairlines on the 12-column grid: columns 1–7 hold the meta line in the field's color, the title, the author in the field's color, the abstract clamped to two lines, and the action icons; columns 9–12 hold a `<DotFrame>` with the paper's figure drawn in points, or its glyph, captioned with its pages and sections. On a phone the frame goes under the abstract. 48px above and below; no box round a row. An idea is a lighter row with no frame.
 - **One key.** The legend of a glyph's marks is printed once, on the first paper drawn whose frame holds marks (not a figure, not a bare list of sections), and names all four kinds. A paper with nothing to mark lists its section names in the frame. Each glyph has a sentence for screen readers ("7 pages, 9 sections, 4 statements, …") because the drawing itself is hidden from them.
 - **A figure in the feed** is redrawn in its paper's field color, later series in greys of it. On the paper's own page it keeps its author's colors.
 - **Pointing** at a row lights its dot and leader line in the cloud; pointing at a dot lights its row's hairline.
 - **Sparks**, one idea leading to another. Over the feed ("newest" only, `components/Sparked.tsx`): one `%` line, the last time somebody built on somebody else's work; `\idea` and `\spark`; then the questions nobody has answered on one strip that scrolls sideways, each with "answer with a paper". On a row (`components/SparkLine.tsx`): a 1px line of dots, what it builds on to the left of the row's own dot, what it sparked to the right, a paper full and an idea a ring, each in its field's color, with the counts in words. Pressing it opens the chain under the row. Nothing on a row that links to nothing. An idea ending in "?" is a question.
-- **Between the first day and the next**, when at least five papers fall in the last fourteen days: a "week" `<DotTimeline>`, its line "N papers, this week and last."
+- **After the newest day's rows**, when at least five papers fall in the last fourteen days: a "week" `<DotTimeline>`, its line "N papers, this week and last."
 - **The end**: signed out, a statement ("every idea starts as a point.", the last word in the gradient) over a hairline row ending in `\create`; then a contents index; then the footer.
 - **States**: loading is the rose drawing in the hero, with bare hairlines where rows will be; an empty filter is one line, `% nothing in physics yet`, and `\create`; a failed load is "couldn't / load / the feed", one line and `\retry`. Each of these lines is a `role="status"`.
 - **Keys.** The first two Tab stops are "skip to the feed" and "skip past the feed" (which draws the whole feed first, so the end stays where it lands). Every paper is a link in the list; the cloud is never the only way to one.
@@ -277,7 +294,7 @@ Every page has the same shell: `<SiteHeader>` outside `<main>` (in a fragment), 
 - **Legal pages** (`components/LegalPage.tsx`: privacy, terms, copyright, licenses): the title, the date, an "in short" box of four to six plain sentences, the contents, then the full text in numbered sections. The box never says more than the text under it. One look for all four.
 - **Share pictures** (`lib/og/card.tsx`): black, the title in Fira Sans 700, one dot in the field's color, the rose and "locus" at the foot. The site's own is its first line and the rose in dots. A theorem keeps Computer Modern. No bar down the side.
 - **Quiet pages** (settings, sign-in, 404, the error page, the waiting line on `/create`): type, hairlines and space only. No picture. Settings' sections start at a hairline; sign-in's form sits under one.
-- **The editor** (`/documents/<id>`): a tool. Its layout and blueprint ground are its own; only tokens and chrome follow the system (the rose and wordmark, hairline menus without shadows, white status dots, a hairline round a page in the preview). Syntax colors stay.
+- **The editor** (`/documents/<id>`): a tool. Its layout and blueprint ground are its own; only tokens and chrome follow the system (the rose and wordmark, hairline menus without shadows, white status dots, a hairline round a page in the preview). Syntax colors keep their hues; at night they sit on ground-read, each at least 4.5:1.
 
 - **A paper's idea tree** (`/p/<slug>/tree`, `\tree`): a row a generation, oldest at the top, a dot a relative in its field's color (a paper full, an idea a ring), 1px lines from the older to the newer, ideas on ideas and the questions a paper answers included, the paper ringed in the middle; then everyone in it, oldest first, as an `<ArcList>` joined by the same lines. A paper with no relatives has no picture.
 - **A card** (`/p/<slug>/card/<n>`): the statement's label as the title, the card on its desk as the picture, outlined controls with "read the proof" solid, the paper's other statements as a filter row.

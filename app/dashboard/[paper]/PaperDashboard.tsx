@@ -5,7 +5,7 @@ import { useParams } from "next/navigation";
 import { useState } from "react";
 import MathText from "@/components/MathText";
 import { bucketDays, fillDays, type Range } from "@/lib/stats";
-import { fullDate } from "@/lib/date";
+import When from "@/components/When";
 import DayChart from "../DayChart";
 import { Frame, Funnel, Sources, Totals, useStats } from "../parts";
 
@@ -45,7 +45,7 @@ export default function PaperDashboard() {
         stats && (
           <>
             <p className="locus-meta mt-6 flex flex-wrap items-center gap-x-5 gap-y-1 text-muted">
-              % published {fullDate(paper.publishedAt)}
+              % published <When at={paper.publishedAt} />
               {!sample && (
                 <Link href={`/p/${paper.slug}`} className="locus-link text-paper">
                   open the paper

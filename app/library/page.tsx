@@ -28,7 +28,7 @@ import StatusMark, { type Status } from "@/components/StatusMark";
 import { fieldMark } from "@/lib/fields";
 import Rose from "@/components/Rose";
 import LoadError from "@/components/LoadError";
-import { ago, shortDate } from "@/lib/date";
+import When from "@/components/When";
 import { whatWentWrong } from "@/lib/wrong";
 
 // Your library: the title and whose it is beside the shelf (your newest documents as books: each one's glyph, filled
@@ -44,8 +44,6 @@ const PAGE = 24; // books on the shelf, and rows a press adds to the list
 const COUNTED = 30; // a count this small is drawn as dots
 const FOCUS = "outline-none focus-visible:outline focus-visible:outline-1 focus-visible:outline-offset-2 focus-visible:outline-accent";
 
-const clock = () => Date.now(); // read when the list is, never while drawing
-
 // A copy of a document, as a new draft: "(copy)" on the title, edited now.
 async function duplicateDocument(doc: TheoremDocument) {
   const now = Date.now();
@@ -57,18 +55,12 @@ type Row = { doc: TheoremDocument; live: LiveCopy | undefined; status: Status; w
 function statusWords(row: Row) {
   if (row.status === "unknown") return "status unknown";
   if (!row.live) return "draft";
-  return `published ${shortDate(row.live.publishedAt)}${row.status === "changed" ? ", unpublished changes" : ""}`;
-}
-
-// "just now", "12m ago", "2h ago", "yesterday", "3d ago", then the date.
-function agoShort(ms: number, now: number) {
-  const min = Math.round((now - ms) / 60_000);
-  if (min < 2) return "just now";
-  if (min < 60) return `${min}m ago`;
-  if (min < 60 * 24) return `${Math.round(min / 60)}h ago`;
-  if (min < 60 * 48) return "yesterday";
-  if (min < 60 * 24 * 7) return `${Math.round(min / (60 * 24))}d ago`;
-  return shortDate(ms);
+  return (
+    <>
+      published <When at={row.live.publishedAt} />
+      {row.status === "changed" && ", unpublished changes"}
+    </>
+  );
 }
 
 type Action = { label: string; href?: string; run?: () => Promise<void> | void; confirm?: { question: string; yes: string }; danger?: boolean };
@@ -174,7 +166,7 @@ function RowMenu({ title, actions }: { title: string; actions: Action[] }) {
 
 // One document, one line: its title (the whole row opens it), its kind, its status and when it was last edited,
 // and a menu for the rest. (A sample row opens nothing.)
-function DocumentRow({ row, now, actions, sample }: { row: Row; now: number; actions: Action[]; sample: boolean }) {
+function DocumentRow({ row, actions, sample }: { row: Row; actions: Action[]; sample: boolean }) {
   const open = `/documents/${row.doc.id}`;
   const status = (
     <span className="flex items-start gap-2">
@@ -205,12 +197,12 @@ function DocumentRow({ row, now, actions, sample }: { row: Row; now: number; act
         )}
         <div className="locus-meta mt-1 flex flex-wrap items-center gap-x-4 gap-y-1 text-muted">
           {kind}
-          <span className="md:hidden">edited {agoShort(row.doc.updatedAt, now)}</span>
+          <span className="md:hidden">edited <When at={row.doc.updatedAt} /></span>
           <span className="w-full md:hidden">{status}</span>
         </div>
       </div>
       <div className="locus-meta hidden md:block">{status}</div>
-      <div className="locus-meta hidden text-muted md:block">edited {agoShort(row.doc.updatedAt, now)}</div>
+      <div className="locus-meta hidden text-muted md:block">edited <When at={row.doc.updatedAt} /></div>
       <div className="self-start md:self-center">{sample ? <span className="block h-11 w-11" /> : <RowMenu title={row.title} actions={actions} />}</div>
     </li>
   );
@@ -241,7 +233,6 @@ export default function LibraryPage() {
   const [moving, setMoving] = useState(false);
   const [moveError, setMoveError] = useState("");
   const [live, setLive] = useState<Map<string, LiveCopy> | null>(new Map()); // documentId → its publication; null = couldn't ask
-  const [now, setNow] = useState(0); // when the list was read: "3 hours ago" counts back from here
   const [show, setShow] = useState<"all" | "drafts" | "published">("all");
   const [note, setNote] = useState(""); // what the last row action did, for screen readers
   const [importing, setImporting] = useState(false);
@@ -271,7 +262,6 @@ export default function LibraryPage() {
       setLive(isSignedIn ? await getLiveCopies().catch(() => null) : new Map());
       setDocuments(await documentStore.list());
       setLoadFailed(false);
-      setNow(clock());
     } catch {
       setLoadFailed(true);
     }
@@ -439,7 +429,7 @@ export default function LibraryPage() {
         id: r.doc.id,
         title: r.title,
         glyph: made ? made.books[k].glyph : glyphOf(r.doc.source),
-        color: r.doc.metadata.field ? fieldMark(r.doc.metadata.field) : "var(--color-paper)",
+        color: r.doc.metadata.field ? fieldMark(r.doc.metadata.field) : "var(--color-bright)",
         draft: !r.live,
         href: made ? undefined : `/documents/${r.doc.id}`,
       })),
@@ -550,13 +540,13 @@ export default function LibraryPage() {
               <p className="locus-meta mt-3 flex flex-wrap items-center gap-x-5 gap-y-1 text-muted">
                 <span className="flex items-center gap-2">
                   <svg width="9" height="9" viewBox="0 0 9 9" aria-hidden="true">
-                    <circle cx="4.5" cy="4.5" r="4" fill="var(--color-paper)" />
+                    <circle cx="4.5" cy="4.5" r="4" fill="var(--color-bright)" />
                   </svg>
                   published
                 </span>
                 <span className="flex items-center gap-2">
                   <svg width="9" height="9" viewBox="0 0 9 9" aria-hidden="true">
-                    <circle cx="4.5" cy="4.5" r="3.4" fill="none" stroke="var(--color-paper)" strokeWidth="1.2" />
+                    <circle cx="4.5" cy="4.5" r="3.4" fill="none" stroke="var(--color-bright)" strokeWidth="1.2" />
                   </svg>
                   a draft
                 </span>
@@ -588,7 +578,7 @@ export default function LibraryPage() {
           {/* where you left off */}
           {last && (
             <div className="locus-hair mt-[72px] pt-8 lg:mt-[104px]">
-              <p className="locus-eyebrow">where you left off, edited {ago(last.doc.updatedAt, now, "ago")}</p>
+              <p className="locus-eyebrow">where you left off, edited <When at={last.doc.updatedAt} /></p>
               <Link href={`/documents/${last.doc.id}`} className="locus-link-row mt-3 flex flex-wrap items-baseline justify-between gap-x-8 gap-y-2">
                 <span className="locus-title min-w-0 max-w-full truncate">
                   <MathText inline text={last.title} />
@@ -649,7 +639,7 @@ export default function LibraryPage() {
                 <>
                   <ul aria-label={show === "all" ? "Your documents" : show === "drafts" ? "Your drafts" : "Your published papers"}>
                     {listed.slice(0, shown).map((row) => (
-                      <DocumentRow key={row.doc.id} row={row} now={now} actions={sample ? [] : actionsFor(row)} sample={sample} />
+                      <DocumentRow key={row.doc.id} row={row} actions={sample ? [] : actionsFor(row)} sample={sample} />
                     ))}
                   </ul>
                   <More shown={Math.min(shown, listed.length)} loaded={listed.length} total={Math.max(whole, listed.length)} onMore={() => setShown(shown + PAGE)} />

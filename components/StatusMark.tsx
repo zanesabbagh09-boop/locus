@@ -11,11 +11,11 @@ export default function StatusMark({ status }: { status: Status }) {
       ) : status === "draft" ? (
         <circle cx="5" cy="5" r="4" fill="none" stroke="var(--color-muted)" strokeWidth="1.2" />
       ) : status === "published" ? (
-        <circle cx="5" cy="5" r="4.6" fill="var(--color-paper)" />
+        <circle cx="5" cy="5" r="4.6" fill="var(--color-bright)" />
       ) : (
         <>
-          <circle cx="5" cy="5" r="4" fill="none" stroke="var(--color-paper)" strokeWidth="1.2" />
-          <path d="M5 1a4 4 0 0 0 0 8z" fill="var(--color-paper)" />
+          <circle cx="5" cy="5" r="4" fill="none" stroke="var(--color-bright)" strokeWidth="1.2" />
+          <path d="M5 1a4 4 0 0 0 0 8z" fill="var(--color-bright)" />
         </>
       )}
     </svg>

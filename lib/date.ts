@@ -1,5 +1,5 @@
-// Every date on the site is written here, one way: "nov 26", and with its year when that isn't this one. They're in UTC,
-// so a paper came out on the same day for everyone, and that's the day its citation gives.
+// Every date on the site is written here. What a reader sees beside a paper or an idea is in their own time (`when`, at the
+// end, through components/When.tsx). The record is in UTC, the same for everyone: citations, share pictures, months.
 const write = (ms: number, how: Intl.DateTimeFormatOptions) => new Date(ms).toLocaleDateString("en-US", { timeZone: "UTC", ...how }).toLowerCase();
 const MIN = 60_000;
 const HOUR = 60 * MIN;
@@ -8,13 +8,21 @@ export const DAY = 24 * HOUR;
 export const fullDate = (ms: number) => write(ms, { month: "short", day: "numeric", year: "numeric" }); // "nov 26, 2026"
 export const dayMonth = (ms: number) => write(ms, { month: "short", day: "numeric" }); // "nov 26" (a chart's ticks)
 export const monthYear = (ms: number) => write(ms, { month: "short", year: "numeric" }); // "nov 2026"
-export const weekday = (ms: number) => write(ms, { weekday: "short", month: "short", day: "numeric" }); // "thu, nov 26"
 export const dayKey = (ms: number) => new Date(ms).toISOString().slice(0, 10); // "2026-11-26": two things on one day have the same
-export const shortDate = (ms: number, now = Date.now()) => (new Date(ms).getUTCFullYear() === new Date(now).getUTCFullYear() ? dayMonth(ms) : fullDate(ms));
 
-// "now", "5m", "3h", "2d" (with `word`: "5m ago"), and after a week the date.
-export function ago(ms: number, now = Date.now(), word = "") {
+// ---------- the reader's own time (in the browser only: the server doesn't know it) ----------
+const here = (ms: number, how: Intl.DateTimeFormatOptions) => new Date(ms).toLocaleString("en-US", how).toLowerCase();
+export const sameDay = (a: number, b: number) => new Date(a).toDateString() === new Date(b).toDateString();
+export const monthHere = (ms: number) => here(ms, { month: "short", year: "numeric" }); // "nov 2026"
+export const monthKeyHere = (ms: number) => `${new Date(ms).getFullYear()}-${String(new Date(ms).getMonth() + 1).padStart(2, "0")}`; // "2026-11"
+export const tickHere = (ms: number) => here(ms, { month: "short", day: "numeric" }); // "nov 26" (a chart's ticks)
+export const whenFull = (ms: number) => here(ms, { weekday: "short", month: "short", day: "numeric", year: "numeric", hour: "numeric", minute: "2-digit" }); // "sat, dec 12, 2026, 3:04 pm"
+
+// "just now", "5m ago", "2h ago"; after a day "dec 12"; in another year "dec 12, 2025".
+export function when(ms: number, now: number) {
   const d = now - ms;
-  const said = d < MIN ? "now" : d < HOUR ? `${Math.floor(d / MIN)}m` : d < DAY ? `${Math.floor(d / HOUR)}h` : d < 7 * DAY ? `${Math.floor(d / DAY)}d` : null;
-  return said === null ? shortDate(ms, now) : said === "now" || !word ? said : `${said} ${word}`;
+  if (d < MIN) return "just now";
+  if (d < HOUR) return `${Math.floor(d / MIN)}m ago`;
+  if (d < DAY) return `${Math.floor(d / HOUR)}h ago`;
+  return new Date(ms).getFullYear() === new Date(now).getFullYear() ? tickHere(ms) : here(ms, { month: "short", day: "numeric", year: "numeric" });
 }

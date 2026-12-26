@@ -55,5 +55,47 @@ export default function FocusKeeper() {
       document.removeEventListener("focusin", took);
     };
   }, []);
+
+  // What was reached with a click is marked (data-clicked), and has no focus ring: globals.css. The mark goes when the
+  // focus moves on, or when the keyboard is used on it.
+  useEffect(() => {
+    let byPointer = false;
+    let marked: Element | null = null;
+    const unmark = () => {
+      marked?.removeAttribute("data-clicked");
+      marked = null;
+    };
+    const mark = (el: Element | null) => {
+      unmark();
+      if (!el || el === document.body) return;
+      el.setAttribute("data-clicked", "");
+      marked = el;
+    };
+    const pointer = () => {
+      byPointer = true;
+    };
+    const key = (e: KeyboardEvent) => {
+      if (e.metaKey || e.ctrlKey || e.altKey || /^(Shift|Meta|Control|Alt|CapsLock)$/.test(e.key)) return; // (not a way round the page)
+      byPointer = false;
+      if (e.key === "Enter" || e.key === " ") unmark(); // (arrows only scroll, unless they move the focus, which unmarks it too)
+    };
+    const took = (e: FocusEvent) => (byPointer ? mark(e.target as Element) : unmark());
+    const click = (e: MouseEvent) => {
+      if (e.detail > 0 && document.activeElement?.contains(e.target as Node)) mark(document.activeElement); // (it had the focus already; detail 0: Enter or space)
+    };
+    document.addEventListener("pointerdown", pointer, true);
+    document.addEventListener("keydown", key, true);
+    document.addEventListener("focusin", took);
+    document.addEventListener("focusout", unmark);
+    document.addEventListener("click", click, true);
+    return () => {
+      unmark();
+      document.removeEventListener("pointerdown", pointer, true);
+      document.removeEventListener("keydown", key, true);
+      document.removeEventListener("focusin", took);
+      document.removeEventListener("focusout", unmark);
+      document.removeEventListener("click", click, true);
+    };
+  }, []);
   return null;
 }

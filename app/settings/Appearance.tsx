@@ -7,7 +7,7 @@ import { Section } from "./ui";
 
 // Each theme drawn small, in its own colors (fixed here: a swatch shows its theme whichever one is on).
 const THEMES: { key: Theme; name: string; note: string; ink: string; panel: string; paper: string; soft: string; rule: string }[] = [
-  { key: "black", name: "night", note: "white on black. the original look.", ink: "#000000", panel: "#121212", paper: "#ffffff", soft: "#bdbdbd", rule: "#262626" },
+  { key: "black", name: "night", note: "white on black. the original look.", ink: "#000000", panel: "#121212", paper: "#e6e6e6", soft: "#b3b3b3", rule: "#262626" },
   { key: "white", name: "day", note: "black on white. night, turned over.", ink: "#ffffff", panel: "#ededed", paper: "#000000", soft: "#424242", rule: "#d9d9d9" },
 ];
 

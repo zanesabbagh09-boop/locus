@@ -38,7 +38,8 @@ import { createClient } from "@/lib/supabase/client";
 import { FEATURES } from "@/lib/features";
 import Rose from "@/components/Rose";
 import Waiting from "@/components/Waiting";
-import { monthYear, shortDate } from "@/lib/date";
+import { monthYear } from "@/lib/date";
+import When from "@/components/When";
 import { whatWentWrong } from "@/lib/wrong";
 
 // Someone's page. Who they are (photo, name, bio, where they work, their site and ORCID) beside their year: a dot
@@ -318,7 +319,7 @@ function ProfileContent({ person, id: resolved }: { person: PersonSnapshot | nul
           </a>,
         ],
         first !== null && whole && ["\\since", monthYear(first)],
-        latest !== null && ["\\lastpost", shortDate(latest)],
+        latest !== null && ["\\lastpost", <When key="l" at={latest} />],
         citations > 0 && ["\\citations", <span key="ci" title="Times papers on locus cite theirs">{citations}</span>],
         edits.length > 0 && [
           "\\editor",
@@ -399,8 +400,8 @@ function ProfileContent({ person, id: resolved }: { person: PersonSnapshot | nul
   for (const i of built) {
     const on = data!.titles.get(i.buildsOn!)!;
     if (!builtEntries.some((e) => e.id === `on:${on.id}`))
-      builtEntries.push({ id: `on:${on.id}`, at: on.publishedAt, date: monthYear(on.publishedAt), title: <MathText inline text={on.title || "Untitled"} />, href: sample ? undefined : `/p/${on.slug}`, note: `a paper by ${on.authorName}`, color: fieldMark(on.field) });
-    builtEntries.push({ id: `idea:${i.id}`, at: i.createdAt, date: monthYear(i.createdAt), title: <MathText inline text={i.body} />, href: sample ? undefined : `/#post-${i.id}`, note: "their idea" });
+      builtEntries.push({ id: `on:${on.id}`, at: on.publishedAt, date: <When at={on.publishedAt} />, title: <MathText inline text={on.title || "Untitled"} />, href: sample ? undefined : `/p/${on.slug}`, note: `a paper by ${on.authorName}`, color: fieldMark(on.field) });
+    builtEntries.push({ id: `idea:${i.id}`, at: i.createdAt, date: <When at={i.createdAt} />, title: <MathText inline text={i.body} />, href: sample ? undefined : `/#post-${i.id}`, note: "their idea" });
   }
   builtEntries.sort((x, y) => x.at - y.at);
   const builtArcs = built.map((i) => ({ from: `idea:${i.id}`, to: `on:${i.buildsOn}` }));
@@ -569,7 +570,7 @@ function ProfileContent({ person, id: resolved }: { person: PersonSnapshot | nul
                               <span className="locus-meta block" style={{ color: fieldColor(x.field) }}>
                                 {"\\paper"}
                                 <span aria-hidden="true" className="mx-2 inline-block h-[7px] w-[7px] rounded-full align-[0.08em]" style={{ background: fieldMark(x.field) }} />
-                                {x.field.toLowerCase()}, <span className="whitespace-nowrap">{shortDate(x.publishedAt)}</span>
+                                {x.field.toLowerCase()}, <When at={x.publishedAt} />
                                 {best?.id === x.id && <span className="text-paper">, ★ most upvoted</span>}
                               </span>
                               <span className="locus-title mt-2 block">
@@ -612,7 +613,7 @@ function ProfileContent({ person, id: resolved }: { person: PersonSnapshot | nul
                               <p className="locus-meta" style={{ color: fieldColor(i.field) }}>
                                 {question ? "\\question" : "\\idea"}
                                 <span aria-hidden="true" className="mx-2 inline-block h-[7px] w-[7px] rounded-full align-[0.08em]" style={{ background: fieldMark(i.field) }} />
-                                {i.field.toLowerCase()}, <span className="whitespace-nowrap">{shortDate(i.createdAt)}</span>
+                                {i.field.toLowerCase()}, <When at={i.createdAt} />
                               </p>
                               <MathText text={i.body} className="mt-2 max-w-[72ch] text-[19px] leading-[1.45] text-paper" />
                               {on && (

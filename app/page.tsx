@@ -8,6 +8,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import Statement from "@/components/Statement";
 import ContentsIndex from "@/components/ContentsIndex";
 import DotFrame from "@/components/dots/DotFrame";
+import FilterRow from "@/components/FilterRow";
 import DotTimeline from "@/components/dots/DotTimeline";
 import type { FieldPoint } from "@/components/dots/Field";
 import type { Glyph } from "@/lib/dots/glyph";
@@ -37,7 +38,7 @@ import { useSettings } from "@/lib/settings/useSettings";
 import { useHidden } from "@/lib/settings/useMuted";
 import { hiddenAuthors } from "@/lib/settings/hidden";
 import { useImpressions } from "@/lib/track/useImpressions";
-import { dayKey, dayMonth, shortDate } from "@/lib/date";
+import { sameDay, tickHere } from "@/lib/date";
 import { whatWentWrong } from "@/lib/wrong";
 
 const anyOf = <T,>(list: T[]) => list[Math.floor(Math.random() * list.length)];
@@ -429,7 +430,7 @@ export default function Home() {
       : feedMode === "following"
         ? source
             .filter((item) => followees.has(authorOf(item)))
-            .sort((a, b) => dayKey(b.date).localeCompare(dayKey(a.date)) || Number(b.kind === "article") - Number(a.kind === "article") || b.date - a.date) // a day's new papers before its ideas
+            .sort((a, b) => b.date - a.date)
         : feedMode === "top"
           ? [...source].sort((a, b) => scoreOf(b) - scoreOf(a) || b.date - a.date) // best received first, then newest
           : source;
@@ -547,7 +548,7 @@ export default function Home() {
   // (the newest row of its own: an idea tucked under the paper it builds on doesn't make the feed "today")
   const ownRow = (item: FeedItem) => {
     const paper = item.kind === "idea" && item.idea.buildsOn ? papersById.get(item.idea.buildsOn) : undefined;
-    return !paper || dayKey(paper.publishedAt) !== dayKey(item.date);
+    return !paper || !sameDay(paper.publishedAt, item.date);
   };
   const lines = headline(feedMode, activeField, { newest: feed?.find(ownRow)?.date ?? null, now: feed === null ? null : loadedAt, count: feed?.length ?? null, failed });
   const longest = Math.max(...lines.flatMap((line) => line.split(" ").map((word) => word.length)));
@@ -595,7 +596,6 @@ export default function Home() {
   // Under the hero, on hairlines: how the feed is ordered; then the fields. Each line scrolls sideways
   // on a narrow screen rather than wrapping.
   const modes = (myUserId ? ["all", "top", "following"] : ["all", "top"]) as FeedMode[];
-  const flush = feed !== null && feed.length > 0 && feedMode !== "all" && feedMode !== "following"; // one numbered list straight under the filters: its first row's rule is the filters' rule
   const bar = (
     <div>
       <div className="border-y border-rule">
@@ -607,15 +607,15 @@ export default function Home() {
         ))}
       </div>
       </div>
-      <div className={flush ? "" : "border-b border-rule"}>
-      <div role="group" aria-label="Field" className="locus-filter">
+      <div className="border-b border-rule">
+      <FilterRow label="Field" chosen={activeField} className="locus-fields">
         {[...(yourFields.length ? ["YOURS"] : []), "ALL", ...FIELDS].map((field) => (
-          <button key={field} type="button" aria-pressed={activeField === field} onClick={() => setActiveField(field)} title={field === "YOURS" ? "the fields you picked in \\settings" : undefined}>
+          <button key={field} type="button" aria-pressed={activeField === field} onClick={() => setActiveField(field)} style={field === "ALL" || field === "YOURS" ? undefined : ({ "--on": fieldColor(field) } as React.CSSProperties)} title={field === "YOURS" ? "the fields you picked in \\settings" : undefined}>
             {field !== "ALL" && field !== "YOURS" && <span aria-hidden="true" className="h-[7px] w-[7px] shrink-0 rounded-full" style={{ background: fieldMark(field) }} />}
             {field === "ALL" ? "all" : field === "YOURS" ? "yours" : field.toLowerCase()}
           </button>
         ))}
-      </div>
+      </FilterRow>
       </div>
     </div>
   );
@@ -675,12 +675,12 @@ export default function Home() {
     </>
   );
 
-  // Between the first day and the next, when there's enough to draw: the last fourteen days, a row for each field
+  // After the newest day's rows, when there's enough to draw: the last fourteen days, a row for each field
   // and a dot for each paper.
   let week: React.ReactNode = null;
   if (feed && loadedAt !== null) {
     const end = new Date(loadedAt);
-    end.setUTCHours(24, 0, 0, 0);
+    end.setHours(24, 0, 0, 0);
     const [from, to] = [end.getTime() - 14 * DAY, end.getTime()];
     const recent = feed.filter((item) => item.kind === "article" && item.date >= from);
     if (recent.length >= 5)
@@ -693,8 +693,8 @@ export default function Home() {
               from={from}
               to={to}
               ticks={[
-                { at: from + DAY / 2, label: dayMonth(from) },
-                { at: from + 7.5 * DAY, label: dayMonth(from + 7 * DAY) },
+                { at: from + DAY / 2, label: tickHere(from) },
+                { at: from + 7.5 * DAY, label: tickHere(from + 7 * DAY) },
                 { at: to - DAY / 2, label: "today" },
               ]}
               label={`Papers in the last fourteen days, by field: ${recent.length}`}
@@ -763,10 +763,10 @@ export default function Home() {
     if (item.kind === "article") {
       const p = item.publication;
       const menu = myUserId !== p.authorId ? <PostMenu signedIn={myUserId !== null} report={{ kind: "publication", targetId: item.id }} /> : null;
-      return { kind: "paper", id: item.id, when: item.date, date: shortDate(item.date), field: p.field, author: p.authorName, authorId: p.authorId, p, sparks: sparksFor(p.id), bar: paperBar(p), menu: demo ? null : menu, thread: paperThread(p) };
+      return { kind: "paper", id: item.id, when: item.date, field: p.field, author: p.authorName, authorId: p.authorId, p, sparks: sparksFor(p.id), bar: paperBar(p), menu: demo ? null : menu, thread: paperThread(p) };
     }
     const idea = item.idea;
-    return { kind: "idea", id: item.id, when: item.date, date: shortDate(item.date), field: idea.field, author: idea.authorName, authorId: idea.authorId, idea, parent: (idea.buildsOn && papersById.get(idea.buildsOn)) || null, from: idea.buildsOnIdea ? { id: idea.buildsOnIdea, body: ideasById.get(idea.buildsOnIdea)?.body ?? null } : null, editing: editIdeaBox(idea), problem: problems[idea.id] ?? null, sparks: sparksFor(idea.id), bar: ideaActions(idea), menu: demo ? null : ideaMenu(idea), thread: ideaThread(idea) };
+    return { kind: "idea", id: item.id, when: item.date, field: idea.field, author: idea.authorName, authorId: idea.authorId, idea, parent: (idea.buildsOn && papersById.get(idea.buildsOn)) || null, from: idea.buildsOnIdea ? { id: idea.buildsOnIdea, body: ideasById.get(idea.buildsOnIdea)?.body ?? null } : null, editing: editIdeaBox(idea), problem: problems[idea.id] ?? null, sparks: sparksFor(idea.id), bar: ideaActions(idea), menu: demo ? null : ideaMenu(idea), thread: ideaThread(idea) };
   });
 
   return (
@@ -792,7 +792,7 @@ export default function Home() {
             posts={posts}
             leadId={lead?.item.id ?? null}
             badge={lead?.badge ?? null}
-            byDay={feedMode === "all" || feedMode === "following"}
+            byDate={feedMode !== "top"}
             between={week}
             glyphs={demo?.glyphs}
             hot={dotHot}

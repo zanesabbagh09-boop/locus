@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { documentStore } from "@/lib/documents";
 import { texToPlain } from "@/lib/tex/plain";
-import { ago } from "@/lib/date";
+import When from "@/components/When";
 
 // The documents you were last writing: "keep writing", under \\write in the top bar and on the \\write page.
 // (SidebarRecent is the old sidebar's list; nothing shows it now.)
@@ -16,10 +16,10 @@ let remembered: { at: number; list: Recent[] } | null = null;
 
 // The three documents you edited last, to pick up where you left off.
 export function SidebarRecent() {
-  const [state, setState] = useState<{ list: Recent[]; now: number } | null>(null);
+  const [state, setState] = useState<{ list: Recent[] } | null>(null);
   useEffect(() => {
     let cancelled = false;
-    const show = (list: Recent[]) => !cancelled && setState({ list, now: Date.now() });
+    const show = (list: Recent[]) => !cancelled && setState({ list });
     if (remembered && Date.now() - remembered.at < 20_000) {
       const list = remembered.list;
       const frame = requestAnimationFrame(() => show(list));
@@ -46,7 +46,7 @@ export function SidebarRecent() {
           <li key={d.id}>
             <Link href={`/documents/${d.id}`} className="group flex items-baseline gap-2 text-[15px] leading-6 text-soft transition-colors hover:text-paper">
               <span className="min-w-0 flex-1 truncate underline-offset-4 group-hover:underline">{d.title}</span>
-              <span className="shrink-0 font-mono text-[12px] text-muted">{ago(d.at, state.now)}</span>
+              <span className="shrink-0 font-mono text-[12px] text-muted"><When at={d.at} /></span>
             </Link>
           </li>
         ))}
@@ -57,10 +57,10 @@ export function SidebarRecent() {
 
 // The same three, as rows of the menu under \\write (components/SiteHeader.tsx). Nothing at all when there are none.
 export function RecentDrafts() {
-  const [state, setState] = useState<{ list: Recent[]; now: number } | null>(null);
+  const [state, setState] = useState<{ list: Recent[] } | null>(null);
   useEffect(() => {
     let cancelled = false;
-    const show = (list: Recent[]) => !cancelled && setState({ list, now: Date.now() });
+    const show = (list: Recent[]) => !cancelled && setState({ list });
     if (remembered && Date.now() - remembered.at < 20_000) {
       const list = remembered.list;
       const frame = requestAnimationFrame(() => show(list));
@@ -85,7 +85,7 @@ export function RecentDrafts() {
       {state.list.map((d) => (
         <Link key={d.id} href={`/documents/${d.id}`} className="locus-drop-row">
           <span className="min-w-0 flex-1 truncate font-sans text-[14.5px]">{d.title}</span>
-          <span className="shrink-0 text-[12px] text-muted">{ago(d.at, state.now)}</span>
+          <span className="shrink-0 text-[12px] text-muted"><When at={d.at} /></span>
         </Link>
       ))}
     </>

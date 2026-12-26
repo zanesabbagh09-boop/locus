@@ -18,7 +18,7 @@ import CharCount, { nearLimit } from "@/components/CharCount";
 import { publicPrefs } from "@/lib/settings/people";
 import { useHidden } from "@/lib/settings/useMuted";
 import { isFollowing } from "@/lib/social/follow";
-import { ago } from "@/lib/date";
+import When from "@/components/When";
 import { isOffline, whatWentWrong } from "@/lib/wrong";
 
 export default function Discussion({ kind, targetId, me, postAuthorId, onCount, opened = false }: { kind: PostKind; targetId: string; me: string | null; postAuthorId: string; onCount: (n: number) => void; opened?: boolean }) {
@@ -151,7 +151,7 @@ export default function Discussion({ kind, targetId, me, postAuthorId, onCount, 
             </Link>
             {to?.replyTo && !hidden.person(to.authorId) && <span className="font-mono text-[12px] text-muted">to {nameOf(to.authorId)}</span>}
             <span className="font-mono text-[12px] text-muted">
-                {ago(c.createdAt, undefined, "ago")}
+                <When at={c.createdAt} />
                 {c.editedAt && ", edited"}
               </span>
           </p>

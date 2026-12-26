@@ -19,11 +19,11 @@ import type { PublicationSummary } from "@/lib/publications";
 import type { Idea } from "@/lib/ideas";
 import { PROBLEM_COLORS, type ProblemStatus } from "@/lib/social/problems";
 import { hueVar } from "@/lib/locus/dayColor";
-import { dayKey, weekday } from "@/lib/date";
+import { sameDay } from "@/lib/date";
+import When from "@/components/When";
 
-// Discover's feed: rows between hairlines, newest first and grouped by day. A day is a large headline with its
-// count beside it. A paper's row, on a 12-column grid:
-//   columns 1–7   [1] \paper ● mathematics · dec 12      (mono, in the field's color)
+// Discover's feed: one list, rows between hairlines, each with its own date. A paper's row, on a 12-column grid:
+//   columns 1–7   [1] \paper ● mathematics, dec 12       (mono, in the field's color)
 //                 On the spectral gap of random lifts    (the row title: heavy, tight, 28–44px)
 //                 Ada Lin                                (in the field's color)
 //                 its abstract, two lines, math typeset
@@ -37,8 +37,7 @@ import { dayKey, weekday } from "@/lib/date";
 
 type Common = {
   id: string;
-  when: number; // ms since 1970: groups the feed by day
-  date: string; // "dec 5"
+  when: number; // ms since 1970
   field: string;
   author: string;
   authorId: string;
@@ -56,14 +55,14 @@ const ident = (post: FeedPost) => ({ id: `post-${post.id}`, "data-post": post.id
 const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 const ROW = "locus-row scroll-mt-24 border-t border-rule py-12 transition-[border-color] duration-150 data-[hot]:border-paper";
 
-// [1] \paper ● mathematics · dec 12, all of it in the field's color (its text version: 4.5:1 in both themes).
+// [1] \paper ● mathematics, dec 12, all of it in the field's color (its text version: 4.5:1 in both themes).
 function Meta({ n, post, kind }: { n: number; post: FeedPost; kind: string }) {
   return (
     <div className="flex items-start justify-between gap-3">
       <p className="locus-meta" style={{ color: fieldColor(post.field) }}>
         [{n}] {"\\" + kind}
         <span aria-hidden="true" className="mx-2 inline-block h-[7px] w-[7px] rounded-full align-[0.08em]" style={{ background: fieldMark(post.field) }} />
-        {post.field.toLowerCase()}, <span className="whitespace-nowrap">{post.date}</span>
+        {post.field.toLowerCase()}, <When at={post.when} />
         {post.kind === "idea" && post.idea.editedAt && ", edited"}
       </p>
       {post.menu && <div className="-mr-3 -mt-2.5 shrink-0 sm:-mr-2 sm:-mt-2">{post.menu}</div>}
@@ -155,11 +154,11 @@ function Paper({ n, post, badge, ideas, open, onFold, glyph, legend, onMarked, .
       <div className="locus-grid gap-y-6 lg:grid-rows-[auto_1fr]">
         <div className="col-span-12 lg:col-span-7 lg:row-start-1">
           <Meta n={n} post={post} kind="paper" />
-          <h3 className="locus-title mt-3 line-clamp-4">
+          <h2 className="locus-title mt-3 line-clamp-4">
             <Link data-open href={`/p/${p.slug}`} className="decoration-2 underline-offset-[6px] hover:underline">
               <MathText inline text={p.title} />
             </Link>
-          </h3>
+          </h2>
           <Badge badge={badge} />
           <Author post={post} />
           {opening && <TexPreview text={opening} className="locus-copy mt-4 line-clamp-2 [&_.katex]:text-[1em]" />}
@@ -204,7 +203,7 @@ function Reply({ post, elsewhere }: { post: IdeaPost; elsewhere: boolean }) {
           <Link href={`/u/${post.authorId}`} className="text-soft underline-offset-4 hover:underline">
             {post.author}
           </Link>,{" "}
-          {post.date}
+          <When at={post.when} />
           {post.idea.editedAt && ", edited"}
         </p>
         {post.menu && !elsewhere && <div className="-mr-3 -mt-3 shrink-0 sm:-mr-2 sm:-mt-1.5">{post.menu}</div>}
@@ -298,13 +297,13 @@ const STEP = 10; // rows drawn at first, and added each time you near the end
 // showAll: draw every row now (to scroll to one that isn't out yet). unfold: open the paper an idea is tucked under.
 export type FeedHandle = { showAll: () => void; unfold: (ideaId: string) => void };
 
-// byDay: newest first, under day headings. Off (top, a search): one numbered list, in the given order.
-// `between`: what goes after the first day's rows (the fortnight's timeline). `glyphs`: glyphs already at hand (the demo's).
+// byDate: the posts come newest first (off: "top", in its own order).
+// `between`: what goes after the newest day's rows (the fortnight's timeline), when they're by date. `glyphs`: glyphs already at hand (the demo's).
 export default function Feed({
   posts,
   leadId,
   badge,
-  byDay = true,
+  byDate = true,
   footer,
   between,
   glyphs: given,
@@ -315,7 +314,7 @@ export default function Feed({
   posts: FeedPost[];
   leadId: string | null;
   badge: string | null;
-  byDay?: boolean;
+  byDate?: boolean;
   footer?: ReactNode;
   between?: ReactNode;
   glyphs?: Record<string, Glyph>;
@@ -332,7 +331,7 @@ export default function Feed({
   // the paper this idea sits under
   const under = (post: FeedPost) => {
     const paper = post.kind === "idea" ? post.parent?.id : undefined;
-    return paper && here.has(paper) && (!byDay || dayKey(here.get(paper)!) === dayKey(post.when)) ? paper : null;
+    return paper && here.has(paper) && (!byDate || sameDay(here.get(paper)!, post.when)) ? paper : null;
   };
   const replies = new Map<string, { post: IdeaPost; elsewhere: boolean }[]>(); // newest first, as the posts come; elsewhere: it has a row of its own
   posts.forEach((post) => {
@@ -365,48 +364,24 @@ export default function Feed({
   const keyed = shown.find((post) => post.kind === "paper" && marked.has(post.id))?.id;
   const entry = (post: FeedPost, n: number) =>
     post.kind === "paper" ? (
-      <Paper key={post.id} n={n} post={post} legend={post.id === keyed} onMarked={onMarked} badge={post.id === leadId ? badge : null} ideas={replies.get(post.id) ?? []} open={unfolded.has(post.id)} onFold={fold} glyph={given?.[post.id]} hot={hot} onHot={onHot} />
+      <Paper n={n} post={post} legend={post.id === keyed} onMarked={onMarked} badge={post.id === leadId ? badge : null} ideas={replies.get(post.id) ?? []} open={unfolded.has(post.id)} onFold={fold} glyph={given?.[post.id]} hot={hot} onHot={onHot} />
     ) : (
-      <IdeaEntry key={post.id} n={n} post={post} open={unfolded.has(post.id)} onFold={fold} badge={post.id === leadId ? badge : null} hot={hot} onHot={onHot} />
+      <IdeaEntry n={n} post={post} open={unfolded.has(post.id)} onFold={fold} badge={post.id === leadId ? badge : null} hot={hot} onHot={onHot} />
     );
 
-  // Day groups, in order. (Counted from everything loaded, not only what's drawn so far.)
-  const days: { key: string; label: string; posts: FeedPost[]; papers: number; ideas: number }[] = [];
-  if (byDay)
-    for (const post of roots) {
-      const key = dayKey(post.when);
-      let day = days.at(-1);
-      if (!day || day.key !== key) days.push((day = { key, label: weekday(post.when), posts: [], papers: 0, ideas: 0 }));
-      day.posts.push(post);
-      if (post.kind === "paper") day.papers++;
-      else day.ideas++;
-    }
+  // Where the newest day ends: the first row from another day, or the end of the list.
+  const turn = roots.findIndex((post) => !sameDay(post.when, roots[0].when));
+  const pause = !byDate || !between ? -1 : turn === -1 ? roots.length : turn;
 
-  let n = 0;
-  let first = true;
   return (
-    <div>
-      {byDay
-        ? days.map((day) => {
-            const drawn = day.posts.filter((post) => shown.includes(post));
-            if (drawn.length === 0) return null;
-            const tally = [day.papers && plural(day.papers, "paper"), day.ideas && plural(day.ideas, "idea")].filter(Boolean).join(", ");
-            const after = first ? between : null;
-            first = false;
-            return (
-              <Fragment key={day.key}>
-              <section aria-label={day.label}>
-                <header className="flex flex-wrap items-baseline gap-x-5 gap-y-1 pb-6 pt-16">
-                  <h2 className="locus-head">{day.label}</h2>
-                  <span className="locus-eyebrow">{tally}</span>
-                </header>
-                {drawn.map((post) => entry(post, ++n))}
-              </section>
-              {after}
-              </Fragment>
-            );
-          })
-        : shown.map((post) => entry(post, ++n))}
+    <div className="-mt-px">{/* (the first row's hairline is the one over it) */}
+      {shown.map((post, i) => (
+        <Fragment key={post.id}>
+          {i === pause && between}
+          {entry(post, i + 1)}
+        </Fragment>
+      ))}
+      {!more && pause === roots.length && between}
       <div className="border-t border-rule" />
       {more ? <div ref={end} aria-hidden="true" className="h-px" /> : footer}
     </div>

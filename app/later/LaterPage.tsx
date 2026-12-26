@@ -9,7 +9,7 @@ import LoadError from "@/components/LoadError";
 import { Icon } from "@/components/PostActions";
 import { FIELDS, fieldColor, fieldMark } from "@/lib/fields";
 import { getPublicationsByIds, type PublicationSummary } from "@/lib/publications";
-import { shortDate } from "@/lib/date";
+import When from "@/components/When";
 import { getIdeasByIds, type Idea } from "@/lib/ideas";
 import { postKey } from "@/lib/social/endorse";
 import { retrySaves, toggleSaved, useSaves, type Saved } from "@/lib/social/saves";
@@ -176,7 +176,7 @@ function Entry({ row, read }: { row: Row; read: boolean }) {
         <p className="locus-meta" style={{ color: read ? "var(--color-muted)" : fieldColor(field) }}>
           {`\\${kind}`}
           <span aria-hidden="true" className="mx-2 inline-block h-[7px] w-[7px] rounded-full align-[0.08em]" style={{ background: read ? "var(--color-muted)" : fieldMark(field) }} />
-          {field.toLowerCase()}, <span className="whitespace-nowrap">saved {shortDate(row.at)}</span>
+          {field.toLowerCase()}, <span className="whitespace-nowrap">saved <When at={row.at} /></span>
           {read && ", read"}
         </p>
         {post.kind === "paper" ? (

@@ -80,7 +80,7 @@ function Drawing({ rows, items, from, to, ticks, label, className = "", shape }:
           <>
             <circle cx={cx} cy={cy} r={11} fill="transparent" />
             <circle cx={cx} cy={cy} r={R} fill={row.color} />
-            {it.ring && <circle cx={cx} cy={cy} r={R + 4} fill="none" stroke="var(--color-paper)" strokeWidth="1" />}
+            {it.ring && <circle cx={cx} cy={cy} r={R + 4} fill="none" stroke="var(--color-bright)" strokeWidth="1" />}
             <title>{it.title}</title>
           </>
         );

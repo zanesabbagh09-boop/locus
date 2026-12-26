@@ -12,7 +12,7 @@ import ReadLater from "@/components/ReadLater";
 import LoadError from "@/components/LoadError";
 import Waiting from "@/components/Waiting";
 import { FIELDS, fieldColor, fieldMark, fieldSlug } from "@/lib/fields";
-import { fullDate } from "@/lib/date";
+import When from "@/components/When";
 import { even, searchTerms } from "@/lib/search";
 import { readFilters, searchHref, type Filters, type Hit, type Sort } from "@/lib/searchResults";
 import { hrefOf, kindOf, useSearch, useShown } from "@/lib/useSearch";
@@ -246,7 +246,7 @@ function Row({ h, terms }: { h: Hit; terms: string[] }) {
           <Link href={`/u/${h.authorId}`} className="text-soft underline-offset-4 hover:text-paper hover:underline">
             {h.authorName}
           </Link>
-          , <span className="whitespace-nowrap">{fullDate(h.at)}</span>
+          , <When at={h.at} />
           {h.up > 0 && `, ${h.up} ${h.up === 1 ? "upvote" : "upvotes"}`}
           {h.cited > 0 && `, cited by ${h.cited}`}
         </p>
