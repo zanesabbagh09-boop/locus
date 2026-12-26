@@ -7,8 +7,8 @@
 // ones (classic, full-bleed, minimal) are set by LaTeX. Neither asks for any LaTeX.
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Choice, ERROR, HINT, INPUT, LABEL, SLIDER, SMALL } from "@/components/panelUi";
-import { NEW_COVER, posterSpec, type Cover, type CoverLayout } from "@/lib/cover/cover";
-import { FONT_NAMES, LOOK, PHONE, POSTER_LAYOUTS, contrast, drawPoster, isPoster, pageSize, posterColors, type Faces, type PosterLayout, type PosterSpec, type Treatment } from "@/lib/cover/poster";
+import { NEW_COVER, posterSpec, type Cover, type CoverLayout, type PaperColors } from "@/lib/cover/cover";
+import { FONT_NAMES, LOOK, PHONE, POSTER_LAYOUTS, contrast, drawPoster, isPoster, pageSize, type Faces, type PosterLayout, type PosterSpec, type Treatment } from "@/lib/cover/poster";
 import { loadPosterFonts } from "@/lib/cover/posterFonts";
 import { posterPicture, renderPoster } from "@/lib/cover/renderPoster";
 import type { PosterPage } from "@/lib/cover/usePosterPage";
@@ -37,8 +37,9 @@ const PER_LINE = [
   { value: "2", label: "2" },
   { value: "3", label: "3" },
 ];
-// The look a poster layout starts from: its own colors and font, whatever the last one had.
-const TEMPLATE: Partial<Cover> = { pageColor: null, textColor: null, accentColor: null, posterFont: "" };
+// The look a poster layout starts from: its own font, whatever the last one had. (Colors stay as they are.)
+const TEMPLATE: Partial<Cover> = { posterFont: "", follows: true };
+const DOCUMENT_COLORS: Partial<Cover> = { pageColor: null, textColor: null, accentColor: null };
 
 function Section({ name, open = false, children }: { name: string; open?: boolean; children: ReactNode }) {
   return (
@@ -66,8 +67,8 @@ function Field({ label, value, placeholder, onChange, area = false, mono = false
   );
 }
 
-// A color: the paper's (none chosen), a few swatches, the field's color, or any color.
-function ColorPick({ label, value, swatches, onPick, none = "paper\u2019s" }: { label: string; value: string | null; swatches: { value: string; name: string }[]; onPick: (v: string | null) => void; none?: string }) {
+// A color: the document's (none chosen), a few swatches, the field's color, or any color. own: what the document's is.
+function ColorPick({ label, value, swatches, onPick, none = "from the document", own }: { label: string; value: string | null; swatches: { value: string; name: string }[]; onPick: (v: string | null) => void; none?: string; own?: string }) {
   return (
     <div>
       <span className={LABEL}>{label}</span>
@@ -86,8 +87,8 @@ function ColorPick({ label, value, swatches, onPick, none = "paper\u2019s" }: { 
             style={{ background: s.value }}
           />
         ))}
-        <span className="relative ml-1 h-7 w-10 border border-rule-strong" style={{ background: value ?? "transparent" }} title="Any color">
-          <input type="color" value={value ?? "#888888"} onChange={(e) => onPick(e.target.value.toUpperCase())} aria-label={`${label}: any color`} className="absolute inset-0 h-full w-full cursor-pointer opacity-0" />
+        <span className="relative ml-1 h-7 w-10 border border-rule-strong" style={{ background: value ?? own ?? "transparent" }} title="Any color">
+          <input type="color" value={value ?? own ?? "#888888"} onChange={(e) => onPick(e.target.value.toUpperCase())} aria-label={`${label}: any color`} className="absolute inset-0 h-full w-full cursor-pointer opacity-0" />
         </span>
       </div>
     </div>
@@ -236,16 +237,14 @@ function PosterCover({
   pageAspect,
   page,
   set,
-  pickLayout,
 }: {
   cover: Cover;
-  defaults: { title: string; author: string };
+  defaults: { title: string; author: string; colors: PaperColors };
   documentId: string;
   swatches: { value: string; name: string }[];
   pageAspect: number;
   page: PosterPage;
   set: (patch: Partial<Cover>) => void;
-  pickLayout: (layout: CoverLayout) => void;
 }) {
   const [faces, setFaces] = useState<Faces | null>(null);
   const [picture, setPicture] = useState<ImageBitmap | null>(null);
@@ -269,8 +268,8 @@ function PosterCover({
 
   const spec = posterSpec(cover, defaults);
   if (!spec) return null;
-  const { bg, ink } = posterColors(spec);
-  const readable = contrast(bg, ink) >= 4.5;
+  const readable = contrast(spec.bg, spec.ink) >= 4.5;
+  const picked = cover.pageColor !== null || cover.textColor !== null || cover.accentColor !== null;
   const aspect = shape === "page" ? pageAspect : PHONE.w / PHONE.h;
 
   async function save(kind: "page" | "phone") {
@@ -364,8 +363,13 @@ function PosterCover({
       </Section>
 
       <Section name="look">
-        <ColorPick label="page color" none="template's" value={cover.pageColor} swatches={[{ value: LOOK[spec.layout].bg, name: "Template" }, { value: "#000000", name: "Black" }, ...PAGE_SWATCHES, ...swatches.slice(-1)]} onPick={(pageColor) => set({ pageColor })} />
-        <ColorPick label="text color" none="template's" value={cover.textColor} swatches={swatches} onPick={(textColor) => set({ textColor })} />
+        <ColorPick label="page color" own={defaults.colors.page} value={cover.pageColor} swatches={[{ value: "#000000", name: "Black" }, ...PAGE_SWATCHES, ...swatches.slice(-1)]} onPick={(pageColor) => set({ pageColor, follows: true })} />
+        <ColorPick label="text color" own={defaults.colors.text} value={cover.textColor} swatches={swatches} onPick={(textColor) => set({ textColor, follows: true })} />
+        {picked && (
+          <button type="button" onClick={() => set(DOCUMENT_COLORS)} className={`${SMALL} self-start`}>
+            use document colors
+          </button>
+        )}
         <label className="block">
           <span className={LABEL}>font</span>
           <select value={cover.posterFont} onChange={(e) => set({ posterFont: e.target.value as Cover["posterFont"] })} className={`${INPUT} font-mono text-[13px]`}>
@@ -383,9 +387,6 @@ function PosterCover({
             rules
           </label>
         )}
-        <button type="button" onClick={() => pickLayout(cover.layout)} className={`${SMALL} self-start`}>
-          reset to the template
-        </button>
       </Section>
 
       <Section name="save as a picture">
@@ -403,7 +404,7 @@ function PosterCover({
 }
 
 // The four posters to choose from, each drawn with this paper's own title.
-function PosterChoice({ cover, defaults, pageAspect, onPick }: { cover: Cover; defaults: { title: string; author: string }; pageAspect: number; onPick: (layout: PosterLayout) => void }) {
+function PosterChoice({ cover, defaults, pageAspect, onPick }: { cover: Cover; defaults: { title: string; author: string; colors: PaperColors }; pageAspect: number; onPick: (layout: PosterLayout) => void }) {
   const [faces, setFaces] = useState<Faces | null>(null);
   useEffect(() => {
     let live = true;
@@ -438,7 +439,7 @@ export default function CoverPanel({
   onChange,
 }: {
   cover: Cover | null; // null: no cover
-  defaults: { title: string; author: string; abstract: string }; // the paper's (what empty fields use)
+  defaults: { title: string; author: string; abstract: string; colors: PaperColors }; // the paper's (what empty fields use)
   documentId: string;
   fieldColor: string; // the paper's field color, offered as a swatch
   pageAspect: number; // the paper's width / height
@@ -481,7 +482,7 @@ export default function CoverPanel({
   const pickLayout = (layout: CoverLayout) => set(isPoster(layout) ? { layout, ...TEMPLATE } : { layout });
   const swatches = [...TEXT_SWATCHES, { value: fieldColor, name: "Field" }];
 
-  const names = { title: defaults.title, author: defaults.author };
+  const names = { title: defaults.title, author: defaults.author, colors: defaults.colors };
 
   return (
     <div className="h-full overflow-y-auto px-6 py-5">
@@ -512,7 +513,7 @@ export default function CoverPanel({
           </div>
 
           {isPoster(shown.layout) ? (
-            <PosterCover cover={shown} defaults={names} documentId={documentId} swatches={swatches} pageAspect={pageAspect} page={page} set={set} pickLayout={pickLayout} />
+            <PosterCover cover={shown} defaults={names} documentId={documentId} swatches={swatches} pageAspect={pageAspect} page={page} set={set} />
           ) : (
             <>
               <Section name="words" open>

@@ -11,7 +11,7 @@
 // picture filling page 1, so the PDF shows exactly what the panel shows, in fonts LaTeX doesn't have. Until that
 // picture exists (nobody signed in to keep it, or it's still being drawn) the minimal cover stands in.
 import { fontByName, fontSwitch } from "@/lib/latex/fragmentFonts";
-import { isPoster, type PosterFont, type PosterLayout, type PosterSpec, type Treatment } from "./poster";
+import { contrast, isPoster, type PosterFont, type PosterLayout, type PosterSpec, type Treatment } from "./poster";
 
 export type CoverLayout = "classic" | "image" | "minimal" | PosterLayout;
 
@@ -39,7 +39,8 @@ export type Cover = {
   tagline: string;
   handle: string;
   byline: boolean; // show the author and the date
-  pageColor: string | null; // "#RRGGBB"; null = the layout's own
+  pageColor: string | null; // "#RRGGBB"; null = the paper's page color
+  follows?: true; // its colors were picked since the empty ones became the paper's (see BEFORE)
   posterFont: PosterFont | ""; // "" = the layout's own
   size: number; // the title: 1 = as large as fits
   perLine: number; // words per title line; 0 = balanced automatically
@@ -84,9 +85,26 @@ export const NEW_COVER: Cover = {
   pictureZoom: 1,
 };
 
-// A poster cover as the drawing needs it: the paper's own title and author where the cover leaves them empty.
+// A paper's own colors, from \design: what a cover has until others are picked for it.
+export type PaperColors = { page: string; text: string };
+
+// Until dec 26 2026 each poster had its own colors. A cover from then with one color picked by hand was picked to go
+// with these: it keeps the pair. (One with none picked takes the paper's.)
+const BEFORE: Record<PosterLayout, { pageColor: string; textColor: string }> = {
+  stack: { pageColor: "#7A0000", textColor: "#FFFFFF" },
+  plate: { pageColor: "#000000", textColor: "#FFFFFF" },
+  banner: { pageColor: "#000000", textColor: "#FFFFFF" },
+  split: { pageColor: "#FFFFFF", textColor: "#000000" },
+};
+function keepPicked(c: Cover): Cover {
+  if (!isPoster(c.layout) || c.follows || (c.pageColor === null) === (c.textColor === null)) return c;
+  return { ...c, pageColor: c.pageColor ?? BEFORE[c.layout].pageColor, textColor: c.textColor ?? BEFORE[c.layout].textColor };
+}
+
+// A poster cover as the drawing needs it: the paper's own title, author and colors where the cover leaves them empty.
+// (The colors are filled in here, so the page's fingerprint has them: a new page color in \design draws it again.)
 const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
-export function posterSpec(c: Cover, meta: { title: string; author: string }, today = new Date()): PosterSpec | null {
+export function posterSpec(c: Cover, meta: { title: string; author: string; colors: PaperColors }, today = new Date()): PosterSpec | null {
   if (!isPoster(c.layout)) return null;
   return {
     layout: c.layout,
@@ -97,8 +115,8 @@ export function posterSpec(c: Cover, meta: { title: string; author: string }, to
     tagline: c.tagline,
     handle: c.handle,
     byline: c.byline,
-    bg: c.pageColor,
-    ink: c.textColor,
+    bg: c.pageColor ?? meta.colors.page,
+    ink: c.textColor ?? meta.colors.text,
     dots: c.accentColor,
     font: c.posterFont,
     size: c.size,
@@ -111,7 +129,7 @@ export function posterSpec(c: Cover, meta: { title: string; author: string }, to
   };
 }
 
-export type CoverMeta = { title: string; author: string; abstract: string; pageAspect: number }; // pageAspect: paper width / height
+export type CoverMeta = { title: string; author: string; abstract: string; pageAspect: number; textColor?: string }; // pageAspect: paper width / height; textColor: \design's
 
 export const COVER_START = "% cover: generated, edit in the \\cover panel";
 export const COVER_END = "% cover: end";
@@ -125,7 +143,7 @@ export function coverFromSource(source: string): Cover | null {
   if (!block) return null;
   const line = block.split("\n").find((l) => l.startsWith(SETTINGS));
   try {
-    return line ? { ...NEW_COVER, ...(JSON.parse(line.slice(SETTINGS.length)) as Partial<Cover>) } : { ...NEW_COVER };
+    return line ? keepPicked({ ...NEW_COVER, ...(JSON.parse(line.slice(SETTINGS.length)) as Partial<Cover>) }) : { ...NEW_COVER };
   } catch {
     return { ...NEW_COVER };
   }
@@ -149,6 +167,7 @@ function verbatim(t: string): string {
   // (OT1 typewriter: inside a T1 font, \\texttt would ask for a T1 typewriter the compiler doesn't have)
   return `{\\fontencoding{OT1}\\ttfamily ${out.replace(/([/.-])/g, "$1\\allowbreak{}")}}`;
 }
+const BAND = "0E0F12"; // the band under the full-bleed cover's words
 const hex = (c: string) => c.replace("#", "").toUpperCase();
 
 export function coverToLatex(c: Cover, meta: CoverMeta): string {
@@ -160,8 +179,9 @@ export function coverToLatex(c: Cover, meta: CoverMeta): string {
   const poster = isPoster(c.layout); // (its colors and font belong to the drawing: the stand-in page uses the paper's)
   const font = poster ? undefined : fontByName(c.font);
   const lines: string[] = [];
-  // (on the full-bleed cover the words sit on a dark band: white unless chosen)
-  const textColor = poster ? null : (c.textColor ?? (c.layout === "image" ? "#FFFFFF" : null));
+  // (on the full-bleed cover the words sit on a dark band: the paper's text color if it reads there, else white)
+  const onBand = meta.textColor && contrast(meta.textColor, `#${BAND}`) >= 4.5 ? meta.textColor : "#FFFFFF";
+  const textColor = poster ? null : (c.textColor ?? (c.layout === "image" ? onBand : null));
   const colors = [
     textColor ? `\\definecolor{covertext}{HTML}{${hex(textColor)}}` : "\\colorlet{covertext}{.}",
     c.accentColor && !poster ? `\\definecolor{coveraccent}{HTML}{${hex(c.accentColor)}}` : "\\colorlet{coveraccent}{covertext}",
@@ -221,7 +241,7 @@ export function coverToLatex(c: Cover, meta: CoverMeta): string {
       "\\begin{titlepage}",
       "\\AddToHookNext{shipout/background}{%",
       ...(picture ? [`  ${picture}%`] : []),
-      "  \\put(0,-\\paperheight){\\makebox(0,0)[lb]{\\colorbox[HTML]{0E0F12}{\\begin{minipage}[b]{\\paperwidth}%",
+      "  \\put(0,-\\paperheight){\\makebox(0,0)[lb]{\\colorbox[HTML]{" + BAND + "}{\\begin{minipage}[b]{\\paperwidth}%",
       "    \\vspace{0.9in}\\leftskip=0.9in \\rightskip=0.9in plus 1fil \\parindent=0pt",
       `    ${start.replace(/\n/g, "\n    ")}`,
       `    {\\fontsize{34}{40}\\selectfont ${font ? "" : "\\rmfamily "}${title}\\par}`,

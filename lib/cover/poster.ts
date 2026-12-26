@@ -4,10 +4,12 @@
 // cover.ts), a 1080×1920 picture for a phone screen, and the small previews in the \cover panel. Every length
 // here is a share of the canvas's width or height, so a layout reflows to whatever shape it's asked for.
 //
-//   stack   a color, the title one or two words to a line, a small picture between the lines
-//   plate   black; the picture above, then the byline, a rule and the title in large capitals
-//   banner  black; the picture as a band that fades out, the title in capitals across the full width
-//   split   white; the title in tall narrow letters on the left, the picture down the right
+//   stack   the title one or two words to a line, a small picture between the lines
+//   plate   the picture above, then the byline, a rule and the title in large capitals
+//   banner  the picture as a band that fades out, the title in capitals across the full width
+//   split   the title in tall narrow letters on the left, the picture down the right
+//
+// They differ in layout and font only: the colors are the paper's own page and text (\design), or ones picked for the cover.
 //
 // Nothing here touches the page or the network: the caller hands in the canvas, the picture and the fonts.
 
@@ -31,8 +33,8 @@ export type PosterSpec = {
   tagline: string;
   handle: string;
   byline: boolean; // show the author and the date
-  bg: string | null; // "#RRGGBB"; null = the layout's own
-  ink: string | null;
+  bg: string; // "#RRGGBB"
+  ink: string;
   dots: string | null; // the color of a picture drawn as dots; null = the ink
   font: PosterFont | ""; // "" = the layout's own
   size: number; // the title: 1 = as large as fits; 0.5–1 smaller
@@ -44,11 +46,11 @@ export type PosterSpec = {
   zoom: number; // 1 … 3
 };
 
-export const LOOK: Record<PosterLayout, { bg: string; ink: string; font: PosterFont; name: string }> = {
-  stack: { bg: "#7A0000", ink: "#FFFFFF", font: "cormorant", name: "stack" },
-  plate: { bg: "#000000", ink: "#FFFFFF", font: "playfair", name: "plate" },
-  banner: { bg: "#000000", ink: "#FFFFFF", font: "playfair", name: "banner" },
-  split: { bg: "#FFFFFF", ink: "#000000", font: "gothic", name: "split" },
+export const LOOK: Record<PosterLayout, { font: PosterFont; name: string }> = {
+  stack: { font: "cormorant", name: "stack" },
+  plate: { font: "playfair", name: "plate" },
+  banner: { font: "playfair", name: "banner" },
+  split: { font: "gothic", name: "split" },
 };
 
 export const FONT_NAMES: { value: PosterFont; label: string }[] = [
@@ -85,7 +87,6 @@ export function contrast(a: string, b: string): number {
   const [hi, lo] = [luminance(a), luminance(b)].sort((p, q) => q - p);
   return (hi + 0.05) / (lo + 0.05);
 }
-export const posterColors = (s: PosterSpec) => ({ bg: s.bg ?? LOOK[s.layout].bg, ink: s.ink ?? LOOK[s.layout].ink });
 
 // ---------- words ----------
 
@@ -256,7 +257,7 @@ function picture(g: G, img: Picture, box: Box, mode: "cover" | "contain", s: Pos
 // ---------- the four layouts ----------
 
 export function drawPoster(g: G, W: number, H: number, s: PosterSpec, img: Picture | null, faces: Faces) {
-  const { bg, ink } = posterColors(s);
+  const { bg, ink } = s;
   const face = faces[s.font || LOOK[s.layout].font];
   const u = W / 100; // one hundredth of the width: the unit every size is given in
   const soft = rgba(ink, 0.62);
