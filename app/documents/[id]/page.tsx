@@ -1451,7 +1451,7 @@ useEffect(() => {
       />
     </ChemistryPanel>
   ) : editorTab === "cover" ? (
-    <CoverPanel cover={cover} defaults={{ title, author, abstract, colors: { page: backgroundColor, text: textColor } }} documentId={documentId} fieldColor={fieldHex(field || "Mathematics", theme === "white")} pageAspect={pageAspectOf(paperIn, sideways)} page={posterPage} onChange={setCover} />
+    <CoverPanel cover={cover} defaults={{ title, author, abstract, colors: { page: backgroundColor, text: textColor } }} documentId={documentId} fieldColor={fieldHex(field || "Mathematics", theme === "white")} pageAspect={pageAspectOf(paperIn, sideways)} page={posterPage} onChange={setCover} onDone={() => setActiveEditorTab("latex")} />
   ) : editorTab === "graphs" ? (
     <GraphsPanel
       graphs={graphs}

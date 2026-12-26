@@ -5,7 +5,7 @@ import CleanGraph from "@/components/CleanGraph";
 import { FONT_STACK } from "@/components/DesignPanel";
 import GraphView from "@/components/GraphView";
 import PdfPicture from "@/components/PdfPicture";
-import { BUTTON, CODE, Choice, ERROR, HINT, INPUT, LABEL, PRIMARY, chip } from "@/components/panelUi";
+import { AddButton, CODE, Choice, Cross, ERROR, Foot, HINT, INPUT, Panel, Placed, Row, Section, Swatch, TextBox } from "@/components/panel";
 import { engineShouldWait } from "@/lib/compiler";
 import type { DesignSettings } from "@/lib/design/buildCompileInput";
 import { inSource, withSource } from "@/lib/design/inSource";
@@ -16,7 +16,6 @@ import { findGraphInSource } from "@/lib/graphs/paper";
 import { graphToLatex } from "@/lib/graphs/pgf";
 import { GRAPH_LIMITS, type DocumentGraphs, type FunctionSeries, type GraphSpec } from "@/lib/graphs/types";
 import { insertSpot, spotNote } from "@/lib/latex/insertSpot";
-import { useMenu } from "@/lib/keyboard";
 import { spellOut } from "@/lib/tex/macros";
 
 const newId = () => "g" + Math.random().toString(36).slice(2, 8);
@@ -134,38 +133,6 @@ function NumberBox({ label, value, blank, onChange }: { label: string; value: nu
   );
 }
 
-function Swatch({ color, name, onPick }: { color: string; name: string; onPick: (c: string) => void }) {
-  const [open, setOpen] = useState(false);
-  const ref = useRef<HTMLDivElement>(null);
-  useMenu(ref, open, () => setOpen(false));
-  return (
-    <div ref={ref} className="relative shrink-0">
-      <button type="button" aria-label={`Color of ${name}`} aria-expanded={open} onClick={() => setOpen((o) => !o)} className="flex h-10 w-8 items-center justify-center">
-        <span className="h-4 w-4" style={{ background: color }} />
-      </button>
-      {open && (
-        <div data-menu className="absolute left-0 top-full z-20 flex @md:left-auto @md:right-0 border border-rule bg-panel px-1">
-          {CLEAN_COLORS.map((c, i) => (
-            <button
-              key={c}
-              type="button"
-              aria-label={`Color ${i + 1}`}
-              aria-pressed={c === color}
-              onClick={() => {
-                onPick(c);
-                setOpen(false);
-              }}
-              className="flex h-9 w-7 items-center justify-center"
-            >
-              <span className={`h-4 w-4 ${c === color ? "outline outline-1 outline-offset-2 outline-paper" : ""}`} style={{ background: c }} />
-            </button>
-          ))}
-        </div>
-      )}
-    </div>
-  );
-}
-
 function Editor({ graph, onChange }: { graph: GraphSpec; onChange: (g: GraphSpec) => void }) {
   const set = (patch: Partial<GraphSpec>) => onChange({ ...graph, ...patch });
   const curves = graph.series.filter((s): s is FunctionSeries => s.kind === "function");
@@ -207,11 +174,9 @@ function Editor({ graph, onChange }: { graph: GraphSpec; onChange: (g: GraphSpec
       <div className="flex flex-wrap items-center gap-2" key={a}>
         <span className="w-4 font-mono text-[13px] text-soft">{a}</span>
         <NumberBox key={`${a}from${isLog}`} label={`${a} from`} value={graph[min]} blank={a === "x" ? (isLog ? "0.1" : "0") : "auto"} onChange={(n) => set({ [min]: n ?? (a === "x" ? (isLog ? 0.1 : 0) : undefined) })} />
-        <span className="font-mono text-[12px] text-muted">to</span>
+        <span className="font-mono text-[13px] text-muted">to</span>
         <NumberBox key={`${a}to${isLog}`} label={`${a} to`} value={graph[max]} blank={a === "x" ? (isLog ? "100" : "5") : "auto"} onChange={(n) => set({ [max]: n ?? (a === "x" ? (isLog ? 100 : 5) : undefined) })} />
-        <button type="button" aria-pressed={isLog} aria-label={`Log ${a} axis`} onClick={toggle} className={`${chip(isLog)} h-[38px]`}>
-          log
-        </button>
+        <Choice options={[{ value: "log", label: "log", title: `Log ${a} axis` }]} value={isLog ? "log" : null} onPick={toggle} />
         <input aria-label={`${a} label`} value={graph[label]} maxLength={GRAPH_LIMITS.labelLength} placeholder={`${a} label`} onChange={(e) => set({ [label]: e.target.value })} className={`${INPUT} min-w-40 flex-1`} />
       </div>
     );
@@ -219,7 +184,7 @@ function Editor({ graph, onChange }: { graph: GraphSpec; onChange: (g: GraphSpec
 
   return (
     <div className="flex flex-col gap-6">
-      <section aria-label="Curves">
+      <Section name="lines">
         <div className="flex flex-col gap-2">
           {curves.map((c, i) => {
             const error = curveError(c.expr);
@@ -251,38 +216,34 @@ function Editor({ graph, onChange }: { graph: GraphSpec; onChange: (g: GraphSpec
                       className="min-w-0 flex-1 bg-transparent px-2 py-2 font-mono text-sm text-paper outline-none"
                     />
                   </label>
-                  <Swatch color={cleanColor(c, i)} name={`curve ${i + 1}`} onPick={(color) => setCurve(i, { color })} />
+                  <Swatch colors={CLEAN_COLORS} color={cleanColor(c, i)} name={`curve ${i + 1}`} onPick={(color) => setCurve(i, { color })} />
                   <input aria-label={`Name of curve ${i + 1}`} value={c.label} maxLength={GRAPH_LIMITS.labelLength} placeholder="name in the legend" onChange={(e) => setCurve(i, { label: e.target.value })} className={`${INPUT} min-w-0 flex-1 @md:flex-[2]`} />
-                  <button type="button" aria-label={`Remove curve ${i + 1}`} onClick={() => remove(i)} className="h-10 w-7 shrink-0 font-mono text-[15px] text-muted transition-colors hover:text-paper">
-                    ×
-                  </button>
+                  <Cross label={`Remove curve ${i + 1}`} onClick={() => remove(i)} />
                 </div>
                 {error && <p className={`mt-1 ${ERROR}`}>{error}</p>}
               </div>
             );
           })}
         </div>
-        <button type="button" disabled={full} onClick={add} className={`${BUTTON} mt-2 w-full`}>
+        <AddButton disabled={full} onClick={add}>
           {full ? `% max ${GRAPH_LIMITS.series} lines` : "+ add a line"}
-        </button>
+        </AddButton>
         <p className={`mt-2 ${HINT}`}>x^2, 3sin(2x), exp(-x/5), ln(x), sqrt(x). enter adds a line</p>
-      </section>
+      </Section>
 
-      <section aria-label="Axes" className="flex flex-col gap-2">
-        {axis("x")}
-        {axis("y")}
-        {problem && <p className={ERROR}>{problem}</p>}
-      </section>
+      <Section name="axes">
+        <div className="flex flex-col gap-2">
+          {axis("x")}
+          {axis("y")}
+          {problem && <p className={ERROR}>{problem}</p>}
+        </div>
+      </Section>
 
-      <div className="flex items-center gap-3">
-        <span className={`${LABEL} mb-0!`}>legend</span>
+      <Row label="legend">
         <Choice options={[{ value: "under", label: "under" }, { value: "none", label: "none" }]} value={graph.legend ?? "under"} onPick={(legend) => set({ legend: legend === "none" ? "none" : undefined })} />
-      </div>
+      </Row>
 
-      <label className="block">
-        <span className={LABEL}>caption</span>
-        <textarea rows={2} value={graph.title} maxLength={GRAPH_LIMITS.caption} onChange={(e) => set({ title: e.target.value.replace(/\n+/g, " ") })} className={`${INPUT} field-sizing-content min-h-16 resize-none leading-6`} />
-      </label>
+      <TextBox label="caption" rows={2} max={GRAPH_LIMITS.caption} value={graph.title} onChange={(v) => set({ title: v.replace(/\n+/g, " ") })} />
     </div>
   );
 }
@@ -348,48 +309,43 @@ export default function GraphsPanel({
   };
   const full = placed.length >= GRAPH_LIMITS.graphs;
 
+  const name = (g: GraphSpec) => (at(g) ? `figure ${figureNumber(source, g.id, null)}` : g.title.trim().slice(0, 30) || "not in the paper");
+
   return (
-    <div className="flex h-full flex-col">
-    <div className="@container min-h-0 flex-1 overflow-y-auto px-4 py-5 sm:px-6">
-      <div className="mx-auto flex max-w-[720px] flex-col gap-6">
-        {placed.length > 0 && (
-          <nav aria-label="Graphs in this paper" className="flex flex-wrap gap-1.5">
-            {all.map((g) =>
-              g === next && full ? null : (
-                <button key={g.id} type="button" aria-pressed={g.id === graph.id} onClick={() => setSelectedId(g.id)} className={chip(g.id === graph.id)}>
-                  {g === next ? "+ new" : at(g) ? `figure ${figureNumber(source, g.id, null)}` : g.title.trim().slice(0, 30) || "not in the paper"}
-                </button>
-              ),
-            )}
-          </nav>
-        )}
-        {isClean(graph) ? (
-          <>
-            <Preview key={`preview ${graph.id}`} graph={graph} source={source} cursor={goesTo.at} design={design} />
-            <Editor key={graph.id} graph={graph} onChange={change} />
-          </>
-        ) : (
-          <>
-            <div className="border border-rule px-4 py-5">
-              <GraphView graph={graph} color={color} />
-            </div>
-            <p className={HINT}>% made with an older version; edit it in the latex</p>
-          </>
-        )}
-      </div>
-    </div>
-    {isClean(graph) && (
-      <div className="shrink-0 border-t border-rule px-4 py-3 sm:px-6">
-        <div className="mx-auto max-w-[720px]">
-          <button type="button" disabled={!ready || upToDate} onClick={() => (spot ? onUpdateInPaper(graph.id, latex) : insert())} className={`${PRIMARY} w-full`}>
-            {spot ? "\\update" : "\\insert"}
-          </button>
-          <p className={`mt-2 ${HINT}`} data-goes>
-            {spot ? `% ${upToDate ? "is" : "stays"} at line ${source.slice(0, spot.start).split("\n").length}` : spotNote(goesTo)}
-          </p>
-        </div>
-      </div>
-    )}
-    </div>
+    <Panel
+      title="draw a graph"
+      cmd="\graphs"
+      foot={
+        isClean(graph) && (
+          <Foot
+            action={spot ? "\\update" : "\\insert"}
+            disabled={!ready || upToDate}
+            onPress={() => (spot ? onUpdateInPaper(graph.id, latex) : insert())}
+            note={spot ? `% ${upToDate ? "is" : "stays"} at line ${source.slice(0, spot.start).split("\n").length}` : spotNote(goesTo)}
+          />
+        )
+      }
+    >
+      <Placed
+        names={placed.map(name)}
+        at={graph === next ? null : placed.indexOf(graph)}
+        onOpen={(i) => setSelectedId(placed[i].id)}
+        onNew={() => setSelectedId(next.id)}
+        full={full}
+      />
+      {isClean(graph) ? (
+        <>
+          <Preview key={`preview ${graph.id}`} graph={graph} source={source} cursor={goesTo.at} design={design} />
+          <Editor key={graph.id} graph={graph} onChange={change} />
+        </>
+      ) : (
+        <>
+          <div className="border border-rule px-4 py-5">
+            <GraphView graph={graph} color={color} />
+          </div>
+          <p className={HINT}>% made with an older version; edit it in the latex</p>
+        </>
+      )}
+    </Panel>
   );
 }
