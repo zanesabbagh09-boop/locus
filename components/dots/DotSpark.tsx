@@ -4,7 +4,7 @@ export default function DotSpark({
   label,
   width = 120,
   height = 28,
-  color = "var(--color-paper)",
+  color = "var(--color-bright)",
   className = "",
 }: {
   values: number[];

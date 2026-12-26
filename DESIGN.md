@@ -4,10 +4,12 @@ description: Write, publish, and discover mathematical and academic work.
 colors:
   ink: "#000000"
   panel: "#121212"
-  paper: "#ffffff"
+  ground-read: "#0e0e0e"
+  paper: "#e6e6e6"
+  head: "#ffffff"
   accent: "#ffffff"
-  soft: "#c7c7c7"
-  muted: "#9e9e9e"
+  soft: "#b3b3b3"
+  muted: "#8f8f8f"
   faint: "#616161"
   rule: "#242424"
   rule-strong: "#5a5a5a"
@@ -127,7 +129,7 @@ components:
 
 ## Overview
 
-**The field.** A page is pure black with white type, or pure white with black type, and is built from three things: a heavy tight headline, one short paragraph, and 1px hairlines. Everything that would be a chart, an illustration or a decoration is made of dots and thin lines. The only color anywhere is a field's color. There is a lot of empty space, and nothing moves except a slow cloud.
+**The field.** A page is black with near-white type and white headlines, or pure white with black type, and is built from three things: a heavy tight headline, one short paragraph, and 1px hairlines. Everything that would be a chart, an illustration or a decoration is made of dots and thin lines. The only color anywhere is a field's color. There is a lot of empty space, and nothing moves except a slow cloud.
 
 What makes it locus and not the look it borrows from: the voice is lowercase; every action is a `\command` and every aside a `% comment`, in the mono face; the mark is the rose r = cos 5θ; mathematics is always Computer Modern, typeset by KaTeX; and the cloud on a page is never an ornament: each bright dot in it is a real paper, in its field's color.
 
@@ -136,16 +138,30 @@ Two themes, night (the default) and day. They are the same system with the two g
 ## Colors
 
 ### Ground and text
-- **ink** `#000` night, `#fff` day: the page. Nothing else is ever a page background.
-- **paper** `#fff` night, `#000` day: text, headlines, solid buttons.
-- **soft** `#c7c7c7` / `#383838` (78%): paragraphs.
-- **muted** `#9e9e9e` / `#616161` (62%): meta lines, labels. The dimmest text there is; it passes 4.5:1 on both grounds (7.9:1 night, 6.2:1 day).
+- **ink** `#000` night, `#fff` day: the page. The only other page background is the next one.
+- **ground-read** (`--ground-read`) `#0e0e0e`, night only: where you read for long, which is a paper's page, a statement's card and the editor. `.locus-read` on a page's `<main>` puts it there. The bar, the footer, `\tree`, `\present` and anything drawn in dots or points (a frame, a graph) stay on `#000`. Where black meets it there is always a hairline: the bar has its own from the start on these pages, not only once scrolled.
+- **paper** `#e6e6e6` night, `#000` day: text.
+- **head** `#fff` / `#000`: the four headline classes. Solid buttons, the logo and dots are full white too (**accent**, and `bg-paper`).
+- **soft** `#b3b3b3` / `#383838`: paragraphs. 78% of the text color.
+- **muted** `#8f8f8f` / `#616161`: meta lines, labels. 62% of it, the dimmest text there is.
 - **faint** `#616161` / `#9e9e9e`: marks only (a dotted row line, an empty ring). Never text.
 - **rule** `#242424` / `#dbdbdb` (14%): hairlines. **rule-strong** `#5a5a5a` / `#a5a5a5`: a frame's border.
 - **panel** `#121212` / `#ededed`: a hover fill on a menu row, the editor's surfaces. Not a card.
+- On ground-read, panel is `#181818` and rule `#2c2c2c`, so they still show as a step up from the page.
+
+Text is at least 4.5:1 on its ground, always. As it is now:
+
+| night | on `#000` | on `#0e0e0e` | | day | on `#fff` |
+|---|---|---|---|---|---|
+| head `#fff` | 21:1 | 19.3:1 | | head `#000` | 21:1 |
+| paper `#e6e6e6` | 16.8:1 | 15.5:1 | | paper `#000` | 21:1 |
+| soft `#b3b3b3` | 10:1 | 9.2:1 | | soft `#383838` | 11.7:1 |
+| muted `#8f8f8f` | 6.5:1 | 6:1 | | muted `#616161` | 6.2:1 |
 
 ### Field color: the only color
 The eight fields, in the legend's order: mathematics, physics, computer science, economics, biology, psychology, philosophy, other. Each has a mark color (dots, points) and a text color (the same hue, its lightness moved until it passes 4.5:1 on that theme's ground): `--field-<slug>-mark` and `--field-<slug>`; in code `fieldMark()`, `fieldColor()`, `fieldHex()` (lib/fields.ts). Someone's own field colors (settings) replace them everywhere.
+
+On ground-read a field's text is 6% whiter (`color-mix`, in `.locus-read`): four of the eight would fall under 4.5:1 without it, and 6% is the least that holds for any color someone may pick. Its dots don't change. Text there: mathematics 5.7, physics 4.9, computer science 6.6, economics 4.7, biology 6.5, psychology 4.7, philosophy 4.7, other 6.5.
 
 Field color appears in three places only:
 1. **dots**: the cloud, a glyph, a timeline, a filter's dot, the footer's squares;
@@ -277,7 +293,7 @@ Every page has the same shell: `<SiteHeader>` outside `<main>` (in a fragment), 
 - **Legal pages** (`components/LegalPage.tsx`: privacy, terms, copyright, licenses): the title, the date, an "in short" box of four to six plain sentences, the contents, then the full text in numbered sections. The box never says more than the text under it. One look for all four.
 - **Share pictures** (`lib/og/card.tsx`): black, the title in Fira Sans 700, one dot in the field's color, the rose and "locus" at the foot. The site's own is its first line and the rose in dots. A theorem keeps Computer Modern. No bar down the side.
 - **Quiet pages** (settings, sign-in, 404, the error page, the waiting line on `/create`): type, hairlines and space only. No picture. Settings' sections start at a hairline; sign-in's form sits under one.
-- **The editor** (`/documents/<id>`): a tool. Its layout and blueprint ground are its own; only tokens and chrome follow the system (the rose and wordmark, hairline menus without shadows, white status dots, a hairline round a page in the preview). Syntax colors stay.
+- **The editor** (`/documents/<id>`): a tool. Its layout and blueprint ground are its own; only tokens and chrome follow the system (the rose and wordmark, hairline menus without shadows, white status dots, a hairline round a page in the preview). Syntax colors keep their hues; at night they sit on ground-read, each at least 4.5:1.
 
 - **A paper's idea tree** (`/p/<slug>/tree`, `\tree`): a row a generation, oldest at the top, a dot a relative in its field's color (a paper full, an idea a ring), 1px lines from the older to the newer, ideas on ideas and the questions a paper answers included, the paper ringed in the middle; then everyone in it, oldest first, as an `<ArcList>` joined by the same lines. A paper with no relatives has no picture.
 - **A card** (`/p/<slug>/card/<n>`): the statement's label as the title, the card on its desk as the picture, outlined controls with "read the proof" solid, the paper's other statements as a filter row.

@@ -26,7 +26,7 @@ export default function ArcList({ entries, arcs, label, className = "" }: { entr
           return <path key={n} d={`M${x0} ${y(a)}C${x0 - reach} ${y(a)} ${x0 - reach} ${y(b)} ${x0} ${y(b)}`} fill="none" stroke="var(--color-rule-strong)" strokeWidth="1" />;
         })}
         {entries.map((e, i) => (
-          <circle key={e.id} cx={x0} cy={y(i)} r={joined.has(e.id) ? 3.4 : 2} fill={e.ring ? "var(--color-ink)" : (e.color ?? (joined.has(e.id) ? "var(--color-paper)" : "var(--color-muted)"))} stroke={e.ring ? (e.color ?? "var(--color-paper)") : undefined} strokeWidth="1.3" />
+          <circle key={e.id} cx={x0} cy={y(i)} r={joined.has(e.id) ? 3.4 : 2} fill={e.ring ? "var(--color-ink)" : (e.color ?? (joined.has(e.id) ? "var(--color-bright)" : "var(--color-muted)"))} stroke={e.ring ? (e.color ?? "var(--color-bright)") : undefined} strokeWidth="1.3" />
         ))}
       </svg>
     );

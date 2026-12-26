@@ -51,9 +51,9 @@ function Tree({ rows, lines, selfRow }: { rows: Kin[][]; lines: { from: string; 
             <a key={kin.key} href={kin.href} aria-label={`${kin.tag}: ${texToPlain(kin.title)}`} className="group">
               <title>{`${texToPlain(kin.title)}, ${kin.by}, ${monthYear(kin.date)}`}</title>
               <circle cx={p.x} cy={p.y} r={18} fill="transparent" />
-              {self && <circle cx={p.x} cy={p.y} r={11} fill="none" stroke="var(--color-paper)" strokeWidth="1" />}
+              {self && <circle cx={p.x} cy={p.y} r={11} fill="none" stroke="var(--color-bright)" strokeWidth="1" />}
               {kin.kind === "paper" ? <circle cx={p.x} cy={p.y} r={self ? 6 : 4.5} fill={color} /> : <circle cx={p.x} cy={p.y} r={4} fill="none" stroke={color} strokeWidth="1.4" />}
-              <circle cx={p.x} cy={p.y} r={8} fill="none" stroke="var(--color-paper)" strokeWidth="1" className="opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100" />
+              <circle cx={p.x} cy={p.y} r={8} fill="none" stroke="var(--color-bright)" strokeWidth="1" className="opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100" />
             </a>
           );
         }),

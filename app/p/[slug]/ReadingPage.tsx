@@ -151,7 +151,7 @@ export default function ReadingPage({ slug, initial, glyph, words }: { slug: str
   return (
     <>
       <SiteHeader active="paper" />
-      <main className="flex-1 bg-ink text-paper">
+      <main className="locus-read flex-1 bg-ink text-paper">
         {publication === undefined && (
           <section className="locus-wrap py-24">
             <Waiting>% opening the paper…</Waiting>
@@ -762,7 +762,7 @@ function Paper({
           </div>
           {/* what a reader does next */}
           <div className="mt-6 flex flex-wrap items-center justify-between gap-x-8 gap-y-3 border-t border-rule pt-6">
-            <p className="locus-title text-paper">% {mine ? "what comes next?" : "what would you add?"}</p>
+            <p className="locus-title">% {mine ? "what comes next?" : "what would you add?"}</p>
             <button type="button" onClick={openBuild} aria-expanded={building === "end"} className="locus-control locus-primary">
               {"\\buildon"}
             </button>

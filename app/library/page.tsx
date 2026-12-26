@@ -439,7 +439,7 @@ export default function LibraryPage() {
         id: r.doc.id,
         title: r.title,
         glyph: made ? made.books[k].glyph : glyphOf(r.doc.source),
-        color: r.doc.metadata.field ? fieldMark(r.doc.metadata.field) : "var(--color-paper)",
+        color: r.doc.metadata.field ? fieldMark(r.doc.metadata.field) : "var(--color-bright)",
         draft: !r.live,
         href: made ? undefined : `/documents/${r.doc.id}`,
       })),
@@ -550,13 +550,13 @@ export default function LibraryPage() {
               <p className="locus-meta mt-3 flex flex-wrap items-center gap-x-5 gap-y-1 text-muted">
                 <span className="flex items-center gap-2">
                   <svg width="9" height="9" viewBox="0 0 9 9" aria-hidden="true">
-                    <circle cx="4.5" cy="4.5" r="4" fill="var(--color-paper)" />
+                    <circle cx="4.5" cy="4.5" r="4" fill="var(--color-bright)" />
                   </svg>
                   published
                 </span>
                 <span className="flex items-center gap-2">
                   <svg width="9" height="9" viewBox="0 0 9 9" aria-hidden="true">
-                    <circle cx="4.5" cy="4.5" r="3.4" fill="none" stroke="var(--color-paper)" strokeWidth="1.2" />
+                    <circle cx="4.5" cy="4.5" r="3.4" fill="none" stroke="var(--color-bright)" strokeWidth="1.2" />
                   </svg>
                   a draft
                 </span>

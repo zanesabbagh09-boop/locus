@@ -73,7 +73,7 @@ function Drawing({ glyph, color, label, large = false, onPick, where, className 
   const firstMarked = rows.findIndex((row) => row.marks);
   const cut = glyph.rows.length - rows.length; // sections past the last row drawn: counted in a line under the rows
   const height = Math.max(1, rows.length) * rowH + 6 + (cut > 0 ? 18 : 0);
-  const fill = (mark: Mark) => (mark === "t" ? color : mark === "e" ? "var(--color-paper)" : mark === "c" ? "var(--color-muted)" : "none");
+  const fill = (mark: Mark) => (mark === "t" ? color : mark === "e" ? "var(--color-bright)" : mark === "c" ? "var(--color-muted)" : "none");
   // What comes before the first section is a row of its own with no number, so the numbers match the paper's.
   const opening = glyph.rows[0]?.title === "" ? 1 : 0;
   const name = (row: { title: string }, r: number) => row.title || (r < opening ? (glyph.rows.length > 1 ? "opening" : "one piece, no sections") : `section ${r - opening + 1}`);
@@ -116,7 +116,7 @@ function Drawing({ glyph, color, label, large = false, onPick, where, className 
               return (
                 <g key={i} role="button" tabIndex={r === firstMarked && i === 0 ? 0 : -1} data-row={r} aria-label={said} className="locus-dot-link" onClick={() => onPick(r, i, mark)} onKeyDown={(e) => (e.key === "Enter" || e.key === " " ? (e.preventDefault(), onPick(r, i, mark)) : walk(e))}>
                   <rect x={cx - step / 2} y={y - reach / 2} width={step} height={reach} fill="transparent" />
-                  <circle className="locus-mark-ring" cx={cx} cy={y} r={Math.max(spot.r * scale + 2.6, 5)} fill="none" stroke="var(--color-paper)" strokeWidth="1" />
+                  <circle className="locus-mark-ring" cx={cx} cy={y} r={Math.max(spot.r * scale + 2.6, 5)} fill="none" stroke="var(--color-bright)" strokeWidth="1" />
                   {dot}
                   <title>{said}</title>
                 </g>
@@ -144,7 +144,7 @@ function Drawing({ glyph, color, label, large = false, onPick, where, className 
 export function GlyphKey({ glyph, color, all = false, className = "" }: { glyph: Glyph; color: string; all?: boolean; className?: string }) {
   const sample = (mark: Mark) => (
     <svg aria-hidden="true" width="9" height="9" viewBox="-4.5 -4.5 9 9" className="mr-1 inline-block align-[-0.05em]">
-      <circle r={SHAPE[mark].r} fill={mark === "t" ? color : mark === "e" ? "var(--color-paper)" : mark === "c" ? "var(--color-muted)" : "none"} stroke={SHAPE[mark].ring ? color : undefined} strokeWidth={SHAPE[mark].ring ? 1.3 : undefined} />
+      <circle r={SHAPE[mark].r} fill={mark === "t" ? color : mark === "e" ? "var(--color-bright)" : mark === "c" ? "var(--color-muted)" : "none"} stroke={SHAPE[mark].ring ? color : undefined} strokeWidth={SHAPE[mark].ring ? 1.3 : undefined} />
     </svg>
   );
   const sections = sectionCount(glyph);

@@ -95,7 +95,7 @@ export default function Page({ params }: PageProps<"/p/[slug]">) {
       fallback={
         <>
           <SiteHeader active="paper" />
-          <main className="min-h-dvh flex-1 bg-ink text-paper" />
+          <main className="locus-read min-h-dvh flex-1 bg-ink text-paper" />
         </>
       }
     >

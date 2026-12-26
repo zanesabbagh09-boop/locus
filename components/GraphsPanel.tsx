@@ -1198,7 +1198,7 @@ function GraphEditor({
       }}
     >
       {/* The graph as it will look, with its caption typed right under it, like a figure. */}
-      <figure className="border border-rule bg-ink px-4 pb-3 pt-4">
+      <figure className="locus-ground border border-rule px-4 pb-3 pt-4">
         <GraphView graph={graph} color={color} onView={(view) => set({ view })} />
         <figcaption className="mt-3 flex items-baseline gap-3 border-t border-rule pt-3">
           <span className="shrink-0 font-mono text-[12px] text-muted">\caption</span>

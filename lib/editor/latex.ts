@@ -94,14 +94,16 @@ const configuration: languages.LanguageConfiguration = {
   wordPattern: /\\?[a-zA-Z@]+/,
 };
 
-// The syntax colors, by theme: night (black) and day (white). Day keeps the hues, a step deeper so they read on white.
+// The syntax colors, by theme: night and day (white). Day keeps the hues, a step deeper so they read on white; night
+// lifts the three that would fall under 4.5:1 on its reading ground.
 type EditorMode = "black" | "white";
+const NIGHT_HUES: Record<string, string> = { "6c71c4": "7479c8", d33682: "d74689", cb4b16: "d0572b" };
 const DAY_HUES: Record<string, string> = { "268bd2": "1a6aa8", "859900": "5f6e00", "6c71c4": "5258b0", "2aa198": "17756e", d33682: "b02a6c", cb4b16: "a83c10" };
 const rules = (mode: EditorMode) => {
   const day = mode === "white";
-  const hue = (hex: string) => (day ? DAY_HUES[hex] : hex);
+  const hue = (hex: string) => (day ? DAY_HUES[hex] : (NIGHT_HUES[hex] ?? hex));
   return [
-    { token: "comment", foreground: day ? "757575" : "6b6b6b", fontStyle: "italic" },
+    { token: "comment", foreground: day ? "757575" : "7c7c7c", fontStyle: "italic" },
     { token: "keyword", foreground: hue("268bd2") },
     { token: "keyword.control", foreground: hue("859900") },
     { token: "keyword.heading", foreground: hue("268bd2"), fontStyle: "bold" },
@@ -118,8 +120,12 @@ const rules = (mode: EditorMode) => {
   ];
 };
 
+// Night's reading ground, as globals.css has it (Monaco takes colors, not variables).
+const groundRead = () => getComputedStyle(document.documentElement).getPropertyValue("--ground-read").trim() || "#0e0e0e";
+
 // Call once before the editor mounts (beforeMount). Safe to call again.
 export function setupLatex(monaco: Monaco) {
+  const ground = groundRead();
   if (!monaco.languages.getLanguages().some((l: { id: string }) => l.id === "latex")) monaco.languages.register({ id: "latex", extensions: [".tex"] });
   monaco.languages.setMonarchTokensProvider("latex", tokenizer);
   monaco.languages.setLanguageConfiguration("latex", configuration);
@@ -129,11 +135,11 @@ export function setupLatex(monaco: Monaco) {
     inherit: true,
     rules: rules("black"),
     colors: {
-      "editor.background": "#000000",
-      "editor.foreground": "#ffffff",
+      "editor.background": ground,
+      "editor.foreground": "#e6e6e6",
       "editorLineNumber.foreground": "#3d3d3d",
       "editorLineNumber.activeForeground": "#bdbdbd",
-      "editor.lineHighlightBackground": "#121212",
+      "editor.lineHighlightBackground": "#181818",
       "editor.lineHighlightBorder": "#00000000",
       "editor.selectionBackground": "#3a3a3a",
       "editor.inactiveSelectionBackground": "#262626",
@@ -142,17 +148,17 @@ export function setupLatex(monaco: Monaco) {
       "editorBracketMatch.background": "#262626",
       "editorBracketMatch.border": "#5a5a5a",
       "editorWhitespace.foreground": "#262626",
-      "editorIndentGuide.background1": "#121212",
+      "editorIndentGuide.background1": "#181818",
       "editorIndentGuide.activeBackground1": "#262626",
-      "editorWidget.background": "#121212",
+      "editorWidget.background": "#181818",
       "editorWidget.border": "#262626",
-      "editorSuggestWidget.background": "#121212",
-      "editorSuggestWidget.selectedBackground": "#262626",
-      "editorHoverWidget.background": "#121212",
+      "editorSuggestWidget.background": "#181818",
+      "editorSuggestWidget.selectedBackground": "#2c2c2c",
+      "editorHoverWidget.background": "#181818",
       "editorHoverWidget.border": "#262626",
       "editorError.foreground": "#dc322f",
       "editorWarning.foreground": "#b58900",
-      "editorGutter.background": "#000000",
+      "editorGutter.background": ground,
       "scrollbar.shadow": "#00000000",
       "scrollbarSlider.background": "#26262699",
       "scrollbarSlider.hoverBackground": "#5a5a5a99",

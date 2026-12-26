@@ -31,6 +31,7 @@ His own calls, newest first where they conflict. This beats DESIGN.md, any skill
 - **The rose, r = cos 5θ**, as the mark; the old dense dot rose on /about. (dec 12, 21)
 - **Fira Sans** for UI, CMU Serif for the wordmark. (dec 21)
 - Black and white, day and night, both finished. (dec 12)
+- **Softer night for long reading.** Text is `#e6e6e6`, headlines stay white; a paper and the editor sit on `#0e0e0e`. Discover, /about, the bar, the footer and every dot graphic stay pure black. (dec 26)
 - Huge type. The clearness of /about's demos. PDFs that scroll with the page. (dec 7 to 13)
 - Lowercase, `\commands`, `% comments`. Icons bare, no boxes. (dec)
 - "It's easier to get rid than to add": build it, he'll cut it. But one idea done fully, not five half done. (dec 9)

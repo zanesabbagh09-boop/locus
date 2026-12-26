@@ -5,7 +5,7 @@ import { shortCount } from "@/lib/count";
 export default function DotCount({
   n,
   label,
-  color = "var(--color-paper)",
+  color = "var(--color-bright)",
   max = 60,
   cols = 10,
   dot = 6,

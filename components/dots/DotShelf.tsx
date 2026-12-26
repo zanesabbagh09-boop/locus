@@ -29,7 +29,7 @@ export default function DotShelf({ books, label, className = "" }: { books: Book
       {books.map((b) => {
         const rows = b.glyph.rows.slice(0, ROWS);
         const top = H - 5 - Math.max(1, rows.length) * ROW;
-        const tone = (m: Mark) => (m === "t" ? b.color : m === "e" ? "var(--color-paper)" : m === "f" ? "var(--color-soft)" : "var(--color-muted)");
+        const tone = (m: Mark) => (m === "t" ? b.color : m === "e" ? "var(--color-bright)" : m === "f" ? "var(--color-soft)" : "var(--color-muted)");
         const said = `${b.title}, ${b.draft ? "a draft" : "published"}`;
         const drawing = (
           <svg width={W} height={H} viewBox={`0 0 ${W} ${H}`} aria-hidden="true" className="block">
@@ -49,7 +49,7 @@ export default function DotShelf({ books, label, className = "" }: { books: Book
           </svg>
         );
         return (
-          <li key={b.id} className="flex items-end justify-center hover:[box-shadow:inset_0_-1px_0_var(--color-paper)]" style={{ height: H }}>
+          <li key={b.id} className="flex items-end justify-center hover:[box-shadow:inset_0_-1px_0_var(--color-bright)]" style={{ height: H }}>
             {b.href ? (
               <Link href={b.href} aria-label={said} title={said} className="locus-dot-link block">
                 {drawing}

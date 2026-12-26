@@ -38,7 +38,7 @@ export default function Page({ params }: Params) {
       fallback={
         <>
           <SiteHeader />
-          <main className="min-h-dvh flex-1 bg-ink text-paper" />
+          <main className="locus-read min-h-dvh flex-1 bg-ink text-paper" />
         </>
       }
     >
@@ -55,7 +55,7 @@ async function Card({ params }: Params) {
   return (
     <>
       <SiteHeader />
-      <main className="flex-1 bg-ink text-paper">
+      <main className="locus-read flex-1 bg-ink text-paper">
         <section className="locus-wrap max-w-[960px]! pb-[72px] pt-8 lg:pb-[136px] lg:pt-12">
           <h1 className="locus-title mt-4">{(card.label || "an equation").toLowerCase()}.</h1>
           <p className="locus-meta mt-4 flex flex-wrap items-center gap-x-4 gap-y-1 text-muted">
