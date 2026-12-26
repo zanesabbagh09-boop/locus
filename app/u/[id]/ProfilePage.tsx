@@ -7,6 +7,7 @@ import ReadLater from "@/components/ReadLater";
 import { useParams, useRouter } from "next/navigation";
 import LoadError from "@/components/LoadError";
 import type { PersonSnapshot } from "@/lib/locus/server";
+import FilterRow from "@/components/FilterRow";
 import SiteHeader from "@/components/SiteHeader";
 import Avatar from "@/components/Avatar";
 import FollowButton from "@/components/FollowButton";
@@ -421,7 +422,7 @@ function ProfileContent({ person, id: resolved }: { person: PersonSnapshot | nul
     <>
       <SiteHeader active={mine ? "profile" : undefined} />
       {/* a screen tall while it loads: the footer waits below the fold instead of jumping down when the page comes */}
-      <main className={`flex-1 bg-ink text-paper ${data === undefined && !failed ? "min-h-dvh" : ""}`}>
+      <main className="min-h-dvh flex-1 bg-ink text-paper">
         {data === undefined && !failed && (
           <section className="locus-wrap py-24">
             <Waiting>% loading the profile…</Waiting>
@@ -435,11 +436,11 @@ function ProfileContent({ person, id: resolved }: { person: PersonSnapshot | nul
 
         {data === null && (
           <section className="locus-wrap locus-section">
-            <h1 className="locus-head mt-4">no one here.</h1>
-            <p className="locus-copy mt-4">a mistyped link, or nothing public yet.</p>
+            <h1 className="locus-head mt-4">{me === id ? "nothing here yet." : "no one here."}</h1>
+            <p className="locus-copy mt-4">{me === id ? "this is your page. it opens with your first paper or idea, or a name in \\settings." : "a mistyped link, or nothing public yet."}</p>
             <p className="mt-4">
-              <Link href="/" className="locus-link locus-meta">
-                {"\\discover"}
+              <Link href={me === id ? "/create" : "/"} className="locus-link locus-meta">
+                {me === id ? "\\create" : "\\discover"}
               </Link>
             </p>
           </section>
@@ -527,13 +528,13 @@ function ProfileContent({ person, id: resolved }: { person: PersonSnapshot | nul
             {/* everything of theirs, as lists */}
             <section id="posts" aria-label="Their papers, ideas and people" className="locus-wrap mt-10 scroll-mt-20 lg:mt-14">
               <div className="sticky top-[var(--bar-h)] z-20 flex flex-wrap items-center gap-x-6 border-y border-rule bg-ink">
-                <div className="locus-filter min-w-0" role="tablist" aria-label="What to show">
+                <FilterRow label="What to show" role="tablist" chosen={tab} className="min-w-0">
                   {tabs.map(([t, n]) => (
                     <button key={t} type="button" role="tab" aria-selected={tab === t} onClick={() => pickTab(t)}>
                       {t} {n !== null && <span className="tabular-nums text-muted">{shortCount(n)}</span>}
                     </button>
                   ))}
-                </div>
+                </FilterRow>
                 {(tab === "papers" || tab === "ideas") && (
                   <div role="group" aria-label="Sort" className="locus-filter ml-auto">
                     {(["newest", "endorsed"] as const).map((x) => (
@@ -546,7 +547,7 @@ function ProfileContent({ person, id: resolved }: { person: PersonSnapshot | nul
               </div>
               {/* their fields: pick one to see just that field */}
               {(tab === "papers" || tab === "ideas") && all.length > 0 && (
-                <div role="group" aria-label="Field" className="locus-filter border-b border-rule">
+                <FilterRow label="Field" chosen={field} className="border-b border-rule">
                   <button type="button" aria-pressed={field === null} onClick={() => setField(null)}>
                     all fields
                   </button>
@@ -556,7 +557,7 @@ function ProfileContent({ person, id: resolved }: { person: PersonSnapshot | nul
                       {f.toLowerCase()} {!capped && <span className="tabular-nums text-muted">{inTab(f)}</span>}
                     </button>
                   ))}
-                </div>
+                </FilterRow>
               )}
 
               <div>
