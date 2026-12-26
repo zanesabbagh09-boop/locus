@@ -49,31 +49,31 @@ colors:
   day-control-edge: "#858585"
 typography:
   hero:
-    fontFamily: "Fira Sans, system-ui, sans-serif"
+    fontFamily: "Alte Haas Grotesk, Helvetica Neue, Arial, sans-serif"
     fontSize: "clamp(48px, 9vw, 168px)"
     fontWeight: 700
     lineHeight: 0.95
     letterSpacing: "-0.035em"
   statement:
-    fontFamily: "Fira Sans, system-ui, sans-serif"
+    fontFamily: "Alte Haas Grotesk, Helvetica Neue, Arial, sans-serif"
     fontSize: "clamp(44px, 8vw, 152px)"
     fontWeight: 700
     lineHeight: 0.95
     letterSpacing: "-0.035em"
   head:
-    fontFamily: "Fira Sans, system-ui, sans-serif"
-    fontSize: "clamp(40px, 1.6rem + 2.6vw, 64px)"
+    fontFamily: "Alte Haas Grotesk, Helvetica Neue, Arial, sans-serif"
+    fontSize: "clamp(34px, 1.3rem + 2.4vw, 54px)"
     fontWeight: 700
     lineHeight: 1
     letterSpacing: "-0.035em"
   title:
-    fontFamily: "Fira Sans, system-ui, sans-serif"
-    fontSize: "clamp(28px, 1.1rem + 1.8vw, 44px)"
+    fontFamily: "Alte Haas Grotesk, Helvetica Neue, Arial, sans-serif"
+    fontSize: "clamp(24px, 1.1rem + 0.8vw, 30px)"
     fontWeight: 700
     lineHeight: 1.02
     letterSpacing: "-0.035em"
   body:
-    fontFamily: "Fira Sans, system-ui, sans-serif"
+    fontFamily: "Alte Haas Grotesk, Helvetica Neue, Arial, sans-serif"
     fontSize: "clamp(16px, 0.95rem + 0.1vw, 17px)"
     fontWeight: 400
     lineHeight: 1.45
@@ -83,8 +83,8 @@ typography:
     fontWeight: 400
     lineHeight: 1.5
   meta:
-    fontFamily: "IBM Plex Mono, ui-monospace, monospace"
-    fontSize: "12.5px"
+    fontFamily: "Alte Haas Grotesk, Helvetica Neue, Arial, sans-serif"
+    fontSize: "14px"
     fontWeight: 400
     lineHeight: 1.5
   paper:
@@ -176,8 +176,8 @@ Field color appears in three places only:
 
 ## Typography
 
-- **Display and body: Fira Sans**, as on the live site. `--font-ui` in app/globals.css, loaded by next/font in app/layout.tsx at 400, 500, 600 and 700 with italics. The wordmark "locus" in the bar is lowercase CMU Serif (Computer Modern), like a LaTeX title.
-- **Mono: IBM Plex Mono.** `\commands`, `% comments`, labels, meta lines, numbers, captions, form controls.
+- **Display and body: Alte Haas Grotesk** (Yann Le Coroller, freeware; its text file sits beside it in `app/fonts/`). `--font-ui` in app/globals.css, loaded in app/layout.tsx. It has two weights, 400 and 700, and no italic (the browser slants it): 500 is drawn as 400, 600 as 700. Letters it hasn't got (č, ő, Greek) fall to Arial fitted to its size. Fira Sans is still loaded for the cover posters set in it, only when one is drawn. The wordmark "locus" in the bar is lowercase CMU Serif (Computer Modern), like a LaTeX title.
+- **Mono: IBM Plex Mono.** `\commands`, buttons and code. Dates, names, counts and labels are in the UI face: mono is for what you could type.
 - **Mathematics and the paper itself: Computer Modern** (CMU Serif), via KaTeX and the PDF. Never restyled.
 
 ### Scale (all `clamp()`, classes in app/globals.css)
@@ -185,15 +185,29 @@ Field color appears in three places only:
 |---|---|---|
 | `.locus-hero` | 9vw, 48–168px, line-height 0.95 | one a page: three stacked lines over the cloud. Never taller than its hero can hold (see Layout) |
 | `.locus-statement` | 8vw, 44–152px, 0.95 | one sentence filling the screen |
-| `.locus-head` | 40–64px, 1.0 | a section's headline; a frame's one-word caption |
-| `.locus-title` | 28–44px, 1.02 | a row's title: a paper, a link in a contents index |
+| `.locus-head` | 34–54px, 1.04 | a section's headline; a frame's one-word caption |
+| `.locus-title` | 24–30px, 1.15 | a row's title: a paper, a link in a contents index |
 | `.locus-copy` | 16–17px, 1.45, max 60ch (`.locus-narrow`: 45ch) | paragraphs |
-| `.locus-eyebrow` | mono 12px, lowercase | a list's label, a frame's caption, a count. **Never over a heading**, never in capitals (the class keeps its old name) |
-| `.locus-meta` | mono 12.5px, tabular numbers | `[1] \paper ● mathematics, dec 12` |
+| `.locus-eyebrow` | 14px, lowercase | a list's label, a frame's caption, a count. **Never over a heading**, never in capitals (the class keeps its old name) |
+| `.locus-meta` | 14px, tabular numbers | dates, names, counts |
+| `.calm-h1` | 34–56px | the name on Discover, a field, a profile |
+| `.calm-title` / `.calm-row-title` | 25–31px / 20–23px | a row's title in the feed / in any other list |
+| `.calm-sum` / `.calm-small` | 16.5px soft / 14px muted | one line of summary / who, when, how many |
 
 Headlines are 700 with -0.035em tracking. A `\command` set at title size (`.locus-title.locus-command`) is mono 500.
 
 Math inside a headline class (`.locus-title`, `.locus-head`) is set at the headline's own size, not KaTeX's 1.21em, so a line with math keeps its line height. Headline classes break a long unbroken word instead of running off the column.
+
+## The column (every page)
+
+One centered column, one thing to look at. The writer comes first, then a heavy title, one line of summary, and one row of small grey actions. Space separates things; a hairline is for the filter line and for rows that open.
+
+- **`.calm-page`** on a page's `<main>` narrows its `.locus-wrap` to 46rem and makes its grids one column. **`.calm-wide`** (60rem): pictures or numbers (templates, dashboard, tree, settings). **`.calm-form`** (28rem): one form (sign-in). /about, the editor and what's switched off keep their own widths.
+- **`<ListRow>`** (`components/calm/ListRow.tsx`): one post in any list that isn't the feed (search, a profile, a field, read later). The feed's own rows are `CalmRow`, the same order one size larger.
+- **`<ListBar>`** with **`<Pick>`**: one line of filters over a list. Words on the left choose what's listed, drop-downs on the right narrow it. Never a second row of filters.
+- **`.calm-acts` / `.calm-act`**: the grey action row. What's rarer is under "more" (`PostMenu`).
+- **`.calm-fold`**: a row that opens. Pictures, numbers and small facts about a thing go under it, closed, after the thing itself.
+- Where a rule further down gives a page hairline rows, side columns or mono meta lines, this section wins.
 
 ## Layout
 
@@ -237,7 +251,7 @@ Every graph, illustration and decoration on the site is one of these. No bar cha
 - **`<DotCount>`**: a number as that many dots (10 upvotes, 10 dots); a numeral past 60.
 - **`<DotSpark>`**: a small trend drawn in dots.
 - **`<ArcList>`**: a dated list whose related entries are joined by arcs down its left edge.
-- **`<Statement>`** and **`<ContentsIndex>`** (`components/`): the statement with its hairline row; two columns of large link titles, each with one line.
+- **`<Statement>`** (`components/Statement.tsx`): one sentence with its hairline row.
 - **`<DotPath>`**: an order as a path: one dot a step, left to right, joined by a thin line. A step whose field is known wears its color; one that isn't is a ring; past the steps drawn, the rest is a number ("+12"). A journal's run of issues is one (the open issue is the ring).
 - **`<DotShelf>`**: your documents as books on a shelf: a narrow spine each, its marks read from the document's own LaTeX, on a hairline. Published is filled, a draft is rings.
 - **`<DotRose>`** (`lib/dots/roseModel.ts`): the mark as a dense cloud of light, drawn as Discover's cloud is (`Cloud.tsx`: the same core, glow, fuzz, dust and haze): 240 bright points in the eight field colors and ~16,000 fine ones filling the petals, drifting and leaning toward the pointer. Three rule tabs (r = 1, r = cos 5θ, r = |cos 4θ|; cos 5θ first): a tab sends every point to where the new rule puts it. Reduced motion: a still frame. A phone: half the points. /about's hero and its one live canvas.
@@ -245,18 +259,16 @@ Every graph, illustration and decoration on the site is one of these. No bar cha
 
 Some pictures are made on their page from plain `<span>`s and SVG, in the kit's manner, because they belong to one page: **day columns** (a column a day, a dot a thing: notifications' four weeks, the gazette's week), **the wall** (`/problems`: a mark a problem, a ring open, a dot settled), **a run of issues** (`/j/<slug>`), **the dot funnel** (the dashboard: four rows of forty places). The rule for all of them: a dot is a real thing, or says how many it stands for ("a dot every 1,342").
 
-## Discover (`app/page.tsx`, `components/Feed.tsx`)
+## Discover (`app/page.tsx`, `components/calm/CalmDiscover.tsx`, `components/Feed.tsx`)
 
-- **The hero is the feed.** A `<Field>` of every post, 72vh signed out, 44vh signed in, 50svh on a phone. The headline states the view in three lines and is never untrue: "new / papers / today" only when the newest row is from today (else "this week", "lately"); "top / in / physics"; "nothing / in / economics". The count of what is shown is a small label over it (the one place a label stands over a headline: it's on the cloud, and it says what the cloud is) (`role="status"`), with zero parts left out.
-- **Under it, on hairlines**: the order (newest, top, following; a link to any other order shows newest); then the fields. "top" rearranges the cloud into clusters; a field dims the rest. The cloud and the list always show the same set. The order and the field live in the address (`?sort=top&field=physics`) (an old `?q=` goes to `/search`); the address is what's believed, so the wordmark's link home and Back both change the view. The first row's rule is the one over it: never two hairlines together.
+- **A low band of the cloud** (196–224px) with the headline and a solid `\create` in it. The headline is never untrue: "new papers today" only when the newest row is from today (else "this week", "lately"); "top in physics"; "nothing in economics".
+- **One line of filters**: the order (newest, top, following) and the field as a drop-down. The cloud and the list always show the same set. Both live in the address (`?sort=top&field=physics`), which is what's believed.
 - **Dates** (`components/When.tsx`), the same beside every paper, idea and comment on the site: "just now", "5m ago", "2h ago" for a day, then "dec 12", and "dec 12, 2025" in another year; in the reader's own time, with the full date and time on hover. The server's page has the whole date in UTC until the browser puts its own in. The record stays in UTC, the same for everyone: a citation, a share picture, an embed, the feeds.
-- **Rows.** One list, newest first, no day headings: each row has its date in its meta line. A paper is a row between hairlines on the 12-column grid: columns 1–7 hold the meta line in the field's color, the title, the author in the field's color, the abstract clamped to two lines, and the action icons; columns 9–12 hold a `<DotFrame>` with the paper's figure drawn in points, or its glyph, captioned with its pages and sections. On a phone the frame goes under the abstract. 48px above and below; no box round a row. An idea is a lighter row with no frame.
-- **One key.** The legend of a glyph's marks is printed once, on the first paper drawn whose frame holds marks (not a figure, not a bare list of sections), and names all four kinds. A paper with nothing to mark lists its section names in the frame. Each glyph has a sentence for screen readers ("7 pages, 9 sections, 4 statements, …") because the drawing itself is hidden from them.
-- **A figure in the feed** is redrawn in its paper's field color, later series in greys of it. On the paper's own page it keeps its author's colors.
+- **Rows** (`CalmRow`). Photo, name, date and field; the title; one sentence of the abstract; a small picture at the side (its figure in the field's color, or its shape in dots), not on a phone; upvote, comments, save and "more". One list, no day headings, no lines between rows.
+- **The first row is a paper** even when an idea is newer.
 - **Pointing** at a row lights its dot and leader line in the cloud; pointing at a dot lights its row's hairline.
-- **Sparks**, one idea leading to another. Over the feed ("newest" only, `components/Sparked.tsx`): one `%` line, the last time somebody built on somebody else's work; `\idea` and `\spark`; then the questions nobody has answered on one strip that scrolls sideways, each with "answer with a paper". On a row (`components/SparkLine.tsx`): a 1px line of dots, what it builds on to the left of the row's own dot, what it sparked to the right, a paper full and an idea a ring, each in its field's color, with the counts in words. Pressing it opens the chain under the row. Nothing on a row that links to nothing. An idea ending in "?" is a question.
-- **After the newest day's rows**, when at least five papers fall in the last fourteen days: a "week" `<DotTimeline>`, its line "N papers, this week and last."
-- **The end**: signed out, a statement ("every idea starts as a point.", the last word in the gradient) over a hairline row ending in `\create`; then a contents index; then the footer.
+- **Between rows**: after the third, questions nobody has answered, `\spark` and the last time somebody built on somebody else's work; after the seventh, the fortnight in dots when five papers fall in it. A row's own chain opens from "2 works built on this".
+- **The end**: one line, a link and `\create`.
 - **States**: loading is the rose drawing in the hero, with bare hairlines where rows will be; an empty filter is one line, `% nothing in physics yet`, and `\create`; a failed load is "couldn't / load / the feed", one line and `\retry`. Each of these lines is a `role="status"`.
 - **Keys.** The first two Tab stops are "skip to the feed" and "skip past the feed" (which draws the whole feed first, so the end stays where it lands). Every paper is a link in the list; the cloud is never the only way to one.
 
@@ -278,27 +290,27 @@ Every list and picture is made to look right empty, small and enormous.
 
 Every page has the same shell: `<SiteHeader>` outside `<main>` (in a fragment), `.locus-wrap`, a heavy lowercase title ending in a period (`.locus-head`, or `.locus-hero` once) with nothing over it (a page inside another has the link back up there), any count or date as a `%` line under it, then hairlines. One signature picture a page, made from that page's real data; at most one `<Field>` canvas; every dot is also an ordinary link in a list on the same page.
 
-- **The paper** (`/p/<slug>`): opens on the paper's map, its glyph drawn large; press a mark and the reader goes to it. Papers it cites on locus are links in its own pages, underlined in their field's color, with a small preview on hover or focus (`CitedMarks`). At its end: "% what would you add?" with `\buildon`, then three papers close to it by topic. Under that: how to cite it (`CiteBox`: bibtex, apa, in words), what links here (counts, then the newest five of each as an `<ArcList>`), its versions as a `<DotTimeline>`, reports, discussion, what to read next. The reader's bar sticks under the site bar (`--reader-top`).
+- **The paper** (`/p/<slug>`, `components/calm/CalmPaper.tsx`): opens like an article: a big title, the summary, the byline with follow, the grey actions, then the paper. One small bar in the corner has the page number and "view". Under it `\buildon`, the discussion, "about this paper" (contents, map, citing, citations, versions, cards, source…, each a row that opens), then "read next".
 - **/about**: one line on what locus is beside the dot rose (the page's one live canvas, no frame), `\create`, then four sections: a headline, a sentence and one thing to press each (`\compile`, `\graphs`, `\publish`, `\buildon`). A few folded questions, and the statement with `\create` again. No fifth section, no "read more".
-- **A profile** (`/u/<id>`): the name, bio and fields, with follow large and solid and the follower count beside it; papers first, newest first; then their year, the calendar and the rest. An empty list of your own has the link that fills it.
-- **The library** (`/library`): the shelf (`<DotShelf>`: the first 24 documents) beside the title, with three counts (drafts as rings); "where you left off"; then the filter row and one hairline row a document, 24 at a time. A status is words and a shape (`components/StatusMark.tsx`), in the text color.
+- **A profile** (`/u/<id>`): name and photo, where they work, bio, fields, follow; copy link, feed, mute and block under "more". Papers, ideas, upvoted, followers and following are one list. Then rows that open: their year with the calendar, the small facts, who they build on; then honors.
+- **The library** (`/library`): what you can start, "where you left off", then the documents, 24 at a time. The shelf (`<DotShelf>`) and the counts open from a row at the foot. A status is words and a shape (`components/StatusMark.tsx`), in the text color.
 - **The dashboard** (`/dashboard`, `/dashboard/<slug>`): numbers on hairlines, each with a `<DotSpark>`; "what they did" as dot counts; the funnel as four rows of dots; the day chart in points with round axis ticks; papers fifty at a time. No bars.
-- **A field** (`/f/<field>`): its slice of the cloud under its name (the one canvas), a sentence on what's in it, then a plain listing: new this week, then by month with a count each. Most upvoted, most cited, people and the other fields come after the listing.
-- **Search** (`/search`): the box large, filters as filter rows (field, dates, author, figures, code, order), hairline rows of results. All of it lives in the address. A word nothing has is read as the nearest one that something does, and the page says so.
+- **A field** (`/f/<field>`): the cloud's band under its name, a sentence, the counts in words, then one list at a time (newest by month, most upvoted, most cited, ideas, people), kept in the address (`?show=`, `?month=`). The other fields are at the foot.
+- **Search** (`/search`): one filter line (kind, field, order), with dates, author, figures and code behind "filters". All of it lives in the address. A word nothing has is read as the nearest one that something does, and the page says so.
 - **The welcome** (`/welcome`, once, after signing up): fields, three writers to follow, a first paper from a starter. One step a screen, each can be skipped.
-- **Read later** (`/later`): the bookmark on every paper and idea (`<ReadLater>`, `\readlater` on hover) fills while it's kept; the button doesn't invert. The list is hairline rows, newest saved first, under the field filter row; one you've opened since saving it is all grey, its field's dot too, with "mark unread". Signed in it's the `saves` table, signed out this browser.
+- **Read later** (`/later`): the bookmark on every paper and idea (`<ReadLater>`, `\readlater` on hover) fills while it's kept; the button doesn't invert. The list is newest saved first, with the field as a drop-down; one you've opened since saving it is all grey, its field's dot too, with "mark unread". Signed in it's the `saves` table, signed out this browser.
 - **Toast** (`say()`, `lib/say.ts`): one mono `%` line in a thin box at the bottom of the window, with at most one link ("\later", "undo"). It leaves after four seconds, but not while it's pointed at. A failure has the error color on its edge.
 - **Templates**: the first page of each, as it's really typeset, in a thin frame with its kind in the corner; under its name a dot a section and what's in them, counted from its LaTeX.
-- **Notifications**: the last four weeks as day columns, the new ones full and the seen ones dim; three dot counts; a filter row of kinds; rows twenty at a time.
+- **Notifications**: one filter line of kinds, then rows twenty at a time. The last four weeks as day columns open from a row at the foot.
 - **Journals** (`/journals`, `/j/<slug>`), **problems**, **seminars**, **the gazette**: switched off in `lib/features.ts`, and moved all the same. A journal is its run of issues; the problems page opens on the wall; seminars on a two-week dot timeline, a row a field; the gazette on its week as day columns (a dot a paper, a ring an idea).
-- **Legal pages** (`components/LegalPage.tsx`: privacy, terms, copyright, licenses): the title, the date, an "in short" box of four to six plain sentences, the contents, then the full text in numbered sections. The box never says more than the text under it. One look for all four.
-- **Share pictures** (`lib/og/card.tsx`): black, the title in Fira Sans 700, one dot in the field's color, the rose and "locus" at the foot. The site's own is its first line and the rose in dots. A theorem keeps Computer Modern. No bar down the side.
+- **Legal pages** (`components/LegalPage.tsx`: privacy, terms, copyright, licenses): the title, the date, "in short", four to six plain sentences, the contents, then the full text in numbered sections. It never says more than the text under it. One look for all four.
+- **Share pictures** (`lib/og/card.tsx`): black, the title in Alte Haas Grotesk 700, one dot in the field's color, the rose and "locus" at the foot. The site's own is its first line and the rose in dots. A theorem keeps Computer Modern. No bar down the side.
 - **Quiet pages** (settings, sign-in, 404, the error page, the waiting line on `/create`): type, hairlines and space only. No picture. Settings' sections start at a hairline; sign-in's form sits under one.
 - **The editor** (`/documents/<id>`): a tool. Its layout and blueprint ground are its own; only tokens and chrome follow the system (the rose and wordmark, hairline menus without shadows, white status dots, a hairline round a page in the preview). Syntax colors keep their hues; at night they sit on ground-read, each at least 4.5:1.
 
 - **A paper's idea tree** (`/p/<slug>/tree`, `\tree`): a row a generation, oldest at the top, a dot a relative in its field's color (a paper full, an idea a ring), 1px lines from the older to the newer, ideas on ideas and the questions a paper answers included, the paper ringed in the middle; then everyone in it, oldest first, as an `<ArcList>` joined by the same lines. A paper with no relatives has no picture.
 - **A card** (`/p/<slug>/card/<n>`): the statement's label as the title, the card on its desk as the picture, outlined controls with "read the proof" solid, the paper's other statements as a filter row.
-- **`/publish`**: two rows on hairlines (`\idea`, `\paper`), then the idea's box with the math keys and the fields as filter rows and the Discover preview beside it, then your drafts as hairline rows.
+- **`/publish`**: the idea's box first, with the math keys and the fields under it and the Discover preview once you've written something; then your drafts.
 
 Every page is on the system. (`/p/<slug>/source` is the raw .tex, not a page.)
 
@@ -312,7 +324,7 @@ A draft is seen by its writer, on their own pages (`\write`, `/publish`, the edi
 
 ## What carries over unchanged
 
-These were here before the field system and still hold. Where one names an old token (Fira Sans, a sidebar), the token above wins.
+These were here before the field system and still hold. Where one names an old token (an older font, a sidebar), the token above wins.
 
 ### Blueprint Box (signature)
 Kept only for referee reports (`components/RefereeReports.tsx`); every page uses hairlines instead. A box drawn "the same way" (`.locus-box`): a 1px `rule-strong` outline, with two 16px corner marks (3px, top-left and bottom-right) in the field's hue. Hover tints the border and a 7% wash in that hue. Dashed means an open problem.

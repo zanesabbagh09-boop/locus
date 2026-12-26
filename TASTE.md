@@ -28,7 +28,7 @@ His own calls, newest first where they conflict. This beats DESIGN.md, any skill
 
 ## Yes
 
-- **As easy to follow as Substack**: one centered column, the writer first, small grey actions in one row, a page that opens like an article, few lines and boxes, always one clear next step. Learn the ideas, never copy its layout. This opens Discover to change (it was "don't restyle"); the cloud, the rose, Fira Sans, field colors and `\commands` stay. A word a newcomer could misread is a plain word. (dec 26)
+- **As easy to follow as Substack**: one centered column, the writer first, small grey actions in one row, a page that opens like an article, few lines and boxes, always one clear next step. Learn the ideas, never copy its layout. This opens Discover to change (it was "don't restyle"); the cloud, the rose, field colors and `\commands` stay. A word a newcomer could misread is a plain word. (dec 26)
 - **Version a of the calm Discover and paper page**: one column; a paper opens like an article, left-set. With titles big enough to stand out. (dec 26)
 - **Editor tabs feel like one tool**: a plain line on top, few boxes, a live picture, one big `\insert` at the foot with where it goes, the rest under "more", a working example on first open. Plain words first, the command small beside them. (dec 26)
 - **Figures in a paper: one style**, like Figure 3 of *there IS a skill ceiling*: two axis lines with small arrows, small ticks, solid lines, the legend under the plot. No box, grid or looks to pick, and a panel with only what's needed. (dec 26)
@@ -38,7 +38,7 @@ His own calls, newest first where they conflict. This beats DESIGN.md, any skill
 - **mindcorpus.org's look**: black, small crisp points, thin lines, mono labels, lots of empty space. The look only: never its text, images, wordmark or code. (dec 13)
 - **Pictures made from real data.** A dot is a real thing. Graphs on the site's own pages drawn in small points; figures in papers are lines. (dec 13, 26)
 - **The rose, r = cos 5θ**, as the mark; the old dense dot rose on /about. (dec 12, 21)
-- **Fira Sans** for UI, CMU Serif for the wordmark. (dec 21)
+- **Alte Haas Grotesk** for UI (picked from eight kinds; it's what mindcorpus uses), CMU Serif for the wordmark. (dec 26, was Fira Sans)
 - Black and white, day and night, both finished. (dec 12)
 - **Softer night for long reading.** Text is `#e6e6e6`, headlines stay white; a paper and the editor sit on `#0e0e0e`. Discover, /about, the bar, the footer and every dot graphic stay pure black. (dec 26)
 - Huge type. The clearness of /about's demos. PDFs that scroll with the page. (dec 7 to 13)
