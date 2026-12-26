@@ -15,7 +15,15 @@ Branch `finetune`. Nothing pushed, `main` untouched, no database written to.
 - The tables `reading_lists` and `reading_list_items` stay in the database, untouched. The first has no rows today.
 - The honor "A Page in The Book" is now "An Upvoted Theorem", earned the same way.
 
+## 2. read later
+- A bookmark on every paper and idea: Discover, search, the paper page, profiles, field pages. `l` does the same on a focused row; `j` and `k` step through rows, enter opens one.
+- `\later` is in the bar and the phone menu (`g l`). Newest saved first, by field, grey once opened, "mark unread", "remove" with an undo.
+- Stored in the `saves` table, which was already there, so there's no SQL to run. Signed out it's kept in the browser and moves into the account at the next sign-in.
+- The library's "read later" tab is gone: `\later` is the same list.
+- Not tried signed in yet: that waits for the test world (item 3).
+
 ## decisions for me
+- `/privacy` now also says this browser keeps what you saved to read later while signed out. That's the one factual change to it, besides the date and "reading lists" going.
 - `/api/locus` stays: the switched-off gazette reads from it.
 - `20261204000000_garden.sql` is now `…_lists.sql` (same version number, same SQL).
 - PRODUCT.md's positioning had "one shared map" as a fourth point. It's gone with the page.

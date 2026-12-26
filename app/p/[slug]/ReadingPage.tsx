@@ -31,7 +31,7 @@ import { useDemo } from "@/lib/dots/useDemo";
 import { journalsOfPaper, volumeOf, type Journal } from "@/lib/social/journals";
 import { mapName, proofMap, type MapNode } from "@/lib/tex/proofmap";
 import { paperNumber } from "@/lib/publications/number";
-import { markSeen } from "@/lib/locus/seen";
+import { markOpened } from "@/lib/social/opened";
 import { fieldColor, fieldHex, fieldMark, fieldSlug } from "@/lib/fields";
 import { getPaperPage, getPaperSource, type PaperPage, type PublicationSummary, getPaperOrigin, getPaperLicense } from "@/lib/publications";
 import { LINKS_SHOWN, MORE_SHOWN, NO_LINKS, NO_NEXT, paperLinks, paperNext, type PaperLinks, type PaperNext } from "@/lib/publications/links";
@@ -44,7 +44,6 @@ import type { Idea } from "@/lib/ideas";
 import { avatarsFor } from "@/lib/profile/avatar";
 import { commentCountsFor } from "@/lib/social/comments";
 import { endorsementsFor, postKey, setVote, type EndorseState, type Vote } from "@/lib/social/endorse";
-import { mySaves, setSaved } from "@/lib/social/saves";
 import { createClient } from "@/lib/supabase/client";
 import { useFieldColors } from "@/lib/fieldColors";
 import type { PaperOrigin } from "@/lib/documents/types";
@@ -254,7 +253,7 @@ function Paper({
     };
   }, [p]);
   const margin = useMemo(() => ({ paperId: p.id, paperAuthorId: p.authorId, me }), [p.id, p.authorId, me]); // the notes in the paper's margins
-  useEffect(() => markSeen(`paper:${p.id}`), [p.id]); // (\later greys what you've opened)
+  useEffect(() => markOpened("paper", p.id), [p.id]); // (\later greys what you've opened)
   const [replaying, setReplaying] = useState(false); // \replay: the paper performing itself
   // The proof map (its results and which lean on which, read from the source) and where each is in the pages.
   const [results, setResults] = useState<MapNode[]>([]);
@@ -289,29 +288,6 @@ function Paper({
     const frame = requestAnimationFrame(() => (asked.has("replay") ? setReplaying(true) : setPresenting(true)));
     return () => cancelAnimationFrame(frame);
   }, []);
-  const [saved, setSavedHere] = useState(false); // kept in your library
-  useEffect(() => {
-    if (!me) return;
-    let cancelled = false;
-    mySaves(me)
-      .then((all) => !cancelled && setSavedHere(all.has(postKey("paper", p.id))))
-      .catch(() => {});
-    return () => {
-      cancelled = true;
-    };
-  }, [me, p.id]);
-  // The bookmark changes at once; if saving fails, it changes back.
-  async function toggleSave() {
-    const on = !saved;
-    setSavedHere(on);
-    try {
-      await setSaved("paper", p.id, on);
-    } catch (e) {
-      setSavedHere(!on);
-      console.warn(e instanceof Error ? e.message : e);
-    }
-  }
-
   // What links here, what to read next, and (in the demo) a made-up history. Each is a count and a first page.
   const [links, setLinks] = useState<PaperLinks>(NO_LINKS);
   const [next, setNext] = useState<PaperNext>(NO_NEXT);
@@ -469,7 +445,7 @@ function Paper({
   const cards = allCards ? p.fragments : p.fragments.slice(0, CARDS);
 
   return (
-    <article style={{ "--field": color, "--tone": color } as CSSProperties}>
+    <article data-page-key={`paper:${p.id}`} style={{ "--field": color, "--tone": color } as CSSProperties}>
       {/* what it is, beside its map */}
       <header className="locus-wrap pt-8 lg:pt-12">
         <div className="locus-grid gap-y-10">
@@ -608,7 +584,7 @@ function Paper({
             discuss={{ count: comments, open: false, onToggle: () => document.getElementById("discussion")?.scrollIntoView({ behavior: smooth(), block: "start" }) }}
             buildOn={{ count: links.ideasCount, open: building, onToggle: () => setBuilding(!building) }}
             cite={number !== null ? { ...p, number } : p}
-            save={{ on: saved, onToggle: toggleSave }}
+            later={{ kind: "paper", id: p.id }}
             field={p.field}
             citedBy={links.citedByCount}
           />

@@ -4,7 +4,8 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { apa, bibtex, type Citable } from "@/lib/social/cite";
 import { shortCount } from "@/lib/count";
-import type { EndorseState, Vote } from "@/lib/social/endorse";
+import type { EndorseState, PostKind, Vote } from "@/lib/social/endorse";
+import ReadLater from "@/components/ReadLater";
 
 // Line drawings in the current color (24 box: the icons outside the post row).
 const svg = (d: ReactNode) => (
@@ -108,8 +109,9 @@ const Tip = ({ children }: { children: ReactNode }) => (
 // One action in the post row: a bordered icon button (.locus-control in globals.css), its count inside it beside the
 // icon. The votes are always in their own color (.locus-vote: --vote-up green, --vote-down red), their triangle
 // filled once you've voted; every other action fills (inverted) while it's open.
-function Action({
+export function Action({
   name,
+  tip,
   label,
   on,
   vote,
@@ -118,10 +120,13 @@ function Action({
   onClick,
   count,
   bare,
+  fills,
   children,
 }: {
+  fills?: boolean; // on, its icon fills (read later), rather than the whole button inverting
   bare?: boolean; // no edge (Discover's rows): a faint fill on hover instead
   name: string;
+  tip?: string; // what shows over it, if not its name ("\readlater")
   label?: string; // what a screen reader hears, if more than the name ("upvote, 12")
   on?: boolean;
   vote?: "up" | "down";
@@ -131,7 +136,7 @@ function Action({
   count?: number | null; // null: none shown
   children: ReactNode;
 }) {
-  const cls = `locus-control locus-icon${bare ? " locus-bare" : ""}${vote ? ` locus-vote locus-vote-${vote}` : ""}`;
+  const cls = `locus-control locus-icon${bare ? " locus-bare" : ""}${fills ? " locus-fills" : ""}${vote ? ` locus-vote locus-vote-${vote}` : ""}`;
   const inside = (
     <>
       {children}
@@ -149,7 +154,7 @@ function Action({
           {inside}
         </button>
       )}
-      <Tip>{disabled && vote ? "not on your own work" : href ? `sign in to ${name}` : name}</Tip>
+      <Tip>{disabled && vote ? "not on your own work" : href ? `sign in to ${name}` : (tip ?? name)}</Tip>
     </span>
   );
 }
@@ -166,7 +171,7 @@ export default function PostActions({
   cite,
   discuss,
   buildOn,
-  save,
+  later,
   citedBy,
   bare,
 }: {
@@ -178,7 +183,7 @@ export default function PostActions({
   cite?: Citable; // papers only
   discuss?: { count: number; open: boolean; onToggle: () => void };
   buildOn?: { count: number; open: boolean; onToggle: () => void }; // papers only
-  save?: { on: boolean; onToggle: () => void }; // read later: kept in your library (private)
+  later: { kind: PostKind; id: string }; // which post this is, for its read-later button
   field?: string; // the post's field (kept for callers; the votes have their own colors now)
   citedBy?: number; // papers here that cite it, where the page knows
 }) {
@@ -245,11 +250,7 @@ export default function PostActions({
           )}
         </span>
       )}
-      {save && (
-        <Action bare={bare} name="read later" {...(signedIn ? { on: save.on, onClick: save.onToggle } : { href: "/sign-in" })}>
-          <Icon.readLater on={save.on} />
-        </Action>
-      )}
+      <ReadLater bare={bare} kind={later.kind} id={later.id} />
       {buildOn && (
         <Action bare={bare} name="build on" on={buildOn.open} onClick={buildOn.onToggle} count={buildOn.count > 0 ? buildOn.count : null}>
           <Icon.buildOn />

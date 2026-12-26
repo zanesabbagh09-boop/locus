@@ -248,6 +248,26 @@ export function sampleField(field: string, n: number, now: number) {
 }
 export type SampleField = ReturnType<typeof sampleField>;
 
+// ---------- read later ----------
+
+// `n` made-up things kept to read later (500 at most, as the real list), a third of them ideas.
+export function sampleLater(n: number, now: number) {
+  guard();
+  const posts = new Map<string, { kind: "paper"; p: PublicationSummary } | { kind: "idea"; idea: Idea }>();
+  const items = Array.from({ length: Math.min(n, 500) }, (_, k) => {
+    const at = now - (k * 1.7 + 0.2) * DAY;
+    if (k % 3 === 2) {
+      const one = idea(5000 + k, at - DAY, null, FIELDS[(k * 5) % FIELDS.length]);
+      posts.set(`idea:${one.id}`, { kind: "idea", idea: one });
+      return { kind: "idea" as const, id: one.id, at };
+    }
+    const p = paper(33000 + k, at - 2 * DAY);
+    posts.set(`paper:${p.id}`, { kind: "paper", p });
+    return { kind: "paper" as const, id: p.id, at };
+  });
+  return { items, posts };
+}
+
 // ---------- notifications ----------
 
 // `n` made-up things that happened to your work: the counts (new, a day at a time for four weeks, by kind), and

@@ -30,6 +30,7 @@ const PLACES: Record<string, string> = {
   biology: "/f/biology",
   psychology: "/f/psychology",
   philosophy: "/f/philosophy",
+  later: "/later",
   library: "/library",
   templates: "/templates",
   about: "/about",
@@ -93,6 +94,7 @@ export default function CommandLine() {
       ...(FEATURES.problems ? [{ name: "problems", what: "the wall of open problems", run: () => go("/problems") }] : []),
       ...(FEATURES.journals ? [{ name: "journals", what: "journals founded here", run: () => go("/journals") }] : []),
       ...(FEATURES.gazette ? [{ name: "gazette", what: "this week on locus, as a paper", run: () => go("/gazette") }] : []),
+      { name: "later", what: "what you kept to read later", run: () => go("/later") },
       { name: "library", what: "your documents", run: () => go("/library") },
       {
         name: "random",

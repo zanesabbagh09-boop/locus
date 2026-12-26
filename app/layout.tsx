@@ -11,6 +11,7 @@ import PageTrail from "@/components/PageTrail";
 import FieldColorsSync from "@/components/FieldColorsSync";
 import PageFooter from "@/components/PageFooter";
 import SiteFooter from "@/components/SiteFooter";
+import Toast from "@/components/Toast";
 
 // The interface face is Fira Sans, as on the live site: headlines, titles and running text (--font-ui in
 // globals.css). The weights the site sets: 400 (text), 500 (a few labels), 600 and 700 (titles, headlines), each
@@ -101,8 +102,10 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <FieldColorsSync />
         {/* press \ anywhere: the whole site by command */}
         <CommandLine />
-        {/* press ? anywhere: the site's keys (/ search, g d, g l, g w, c) */}
+        {/* press ? anywhere: the site's keys (/ search, j and k, l, g d, g l, g w, c) */}
         <Shortcuts />
+        {/* what just happened, in one line */}
+        <Toast />
       </body>
     </html>
   );

@@ -266,6 +266,8 @@ Every page has the same shell: `<SiteHeader>` outside `<main>` (in a fragment), 
 - **The library** (`/library`): the shelf (`<DotShelf>`: the first 24 documents) beside the title, with three counts (drafts as rings); "where you left off"; then the filter row and one hairline row a document, 24 at a time. A status is words and a shape (`components/StatusMark.tsx`), in the text color.
 - **The dashboard** (`/dashboard`, `/dashboard/<slug>`): numbers on hairlines, each with a `<DotSpark>`; "what they did" as dot counts; the funnel as four rows of dots; the day chart in points with round axis ticks; papers fifty at a time. No bars.
 - **A field** (`/f/<field>`): a portal. Its own slice of the cloud under its name in the field color (the one canvas), dot counts, then newest, most upvoted, most cited, people, and every field along the bottom.
+- **Read later** (`/later`): the bookmark on every paper and idea (`<ReadLater>`, `\readlater` on hover) fills while it's kept; the button doesn't invert. The list is hairline rows, newest saved first, under the field filter row; one you've opened since saving it is all grey, its field's dot too, with "mark unread". Signed in it's the `saves` table, signed out this browser.
+- **Toast** (`say()`, `lib/say.ts`): one mono `%` line in a thin box at the bottom of the window, with at most one link ("\later", "undo"). It leaves after four seconds, but not while it's pointed at. A failure has the error color on its edge.
 - **Templates**: the first page of each, as it's really typeset, in a thin frame with its kind in the corner; under its name a dot a section and what's in them, counted from its LaTeX.
 - **Notifications**: the last four weeks as day columns, the new ones full and the seen ones dim; three dot counts; a filter row of kinds; rows twenty at a time.
 - **Journals** (`/journals`, `/j/<slug>`), **problems**, **seminars**, **the gazette**: switched off in `lib/features.ts`, and moved all the same. A journal is its run of issues; the problems page opens on the wall; seminars on a two-week dot timeline, a row a field; the gazette on its week as day columns (a dot a paper, a ring an idea).
@@ -339,7 +341,7 @@ Cite and build on are for papers only. A small tooltip (Plex Mono 11px, `ink` on
 
 **The ⋯ menu.** What you'd rarely do to a post isn't in its row: report (someone else's) and delete (your own idea) live in the ⋯ at the post's top right (`components/PostMenu.tsx`), on Discover entries, ideas and the paper page. It opens a small hairline list; report asks for an optional reason there; delete asks once more.
 
-**Words.** The action is "upvote" everywhere a reader sees it ("1 upvote", "best of the month, 4 upvotes", "most upvoted", notifications, the gazette). "Read later" is the bookmark and the library's list. The database keeps its names (`endorsements`, `saves`).
+**Words.** The action is "upvote" everywhere a reader sees it ("1 upvote", "best of the month, 4 upvotes", "most upvoted", notifications, the gazette). "Read later" is the bookmark and `\later`. The database keeps its names (`endorsements`, `saves`).
 
 **The Character First Rule.** Where a character will do (`\`, `%`, `›`, a dotted leader), use it instead of an icon. Drawn SVG icons are kept for what no character can say, like the post row's actions and the bell. Arrows appear only where they mean a real direction: back and next, moving something up or down, back to the top, a keyboard key. (The editor's downloads are one `\download` menu, with no arrows.)
 

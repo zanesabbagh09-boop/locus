@@ -7,10 +7,10 @@ import NotificationBell from "@/components/NotificationBell";
 import { RecentDrafts } from "@/components/SidebarExtras";
 import { FEATURES, type Feature } from "@/lib/features";
 // What a page can say it is, so the bar can show where you are.
-export type NavKey = "discover" | "paper" | "problems" | "journals" | "gazette" | "write" | "library" | "templates" | "about" | "settings" | "profile" | "notifications" | "dashboard";
+export type NavKey = "discover" | "later" | "paper" | "problems" | "journals" | "gazette" | "write" | "library" | "templates" | "about" | "settings" | "profile" | "notifications" | "dashboard";
 
 // locus is two things: what's been made (\discover), and making it (\write). Everything else is a room off one of
-// them, and opens under it.
+// them, and opens under it; but for \later, what you kept from the first, which has its own place between them.
 type Room = { key: NavKey; label: string; href: string; feature?: Feature }; // feature: shown only while it's on (lib/features.ts)
 const PILLARS: { key: "discover" | "write"; label: string; href: string; rooms: Room[]; also?: NavKey[] }[] = [
   {
@@ -54,8 +54,14 @@ function Rooms({ pillar, active }: { pillar: (typeof PILLARS)[number]; active?: 
   );
 }
 
+const Later = ({ active, className }: { active?: NavKey; className: string }) => (
+  <Link href="/later" aria-current={active === "later" ? "page" : undefined} className={className}>
+    \later
+  </Link>
+);
+
 // The top bar, on every page but the editor. Nearly invisible: the rose and "locus" on the left (after 80px of
-// scroll, just the rose); on the right \discover and \write as small text links, each opening its rooms (the
+// scroll, just the rose); on the right \discover, \later and \write as small text links, the first and last opening their rooms (the
 // drafts you were last in are under \write), \create as the one outlined button, the bell and the theme as solid
 // squares, then you. On a narrow screen the links fold into \menu.
 // `active` = the page you're on. `over`: the page's own first section sits under the bar (a full-bleed hero);
@@ -92,7 +98,7 @@ export default function SiteHeader({ active, over = false, skips = SKIP }: { act
                 </div>
               </div>
             );
-          })}
+          }).toSpliced(1, 0, <Later key="later" active={active} className="locus-bar-link" />)}
           <Link href="/create" className="locus-control ml-3">
             \create
           </Link>
@@ -112,6 +118,7 @@ export default function SiteHeader({ active, over = false, skips = SKIP }: { act
                 <div key={pillar.key} className="border-b border-rule py-2">
                   <p className="locus-eyebrow locus-drop-label">{pillar.label}</p>
                   <Rooms pillar={pillar} active={active} />
+                  {pillar.key === "discover" && <Later active={active} className="locus-drop-row" />}
                 </div>
               ))}
               <div className="py-2">

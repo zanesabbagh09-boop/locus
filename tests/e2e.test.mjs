@@ -16,7 +16,7 @@ const BASE = (process.env.LOCUS_URL ?? "http://localhost:3000").replace(/\/$/, "
 const CHANNEL = process.env.PW_CHANNEL ?? (process.env.CI ? undefined : "chrome");
 const PAPER = process.env.LOCUS_PAPER;
 const PAGES = [
-  "/", "/about", "/library", "/create", "/templates", "/seminars", "/privacy", "/terms",
+  "/", "/about", "/library", "/create", "/templates", "/later", "/seminars", "/privacy", "/terms",
   "/copyright", "/sign-in", "/publish", "/settings", "/notifications", "/f/mathematics",
   ...(PAPER ? [`/p/${PAPER}`, `/p/${PAPER}/tree`, `/p/${PAPER}/card/1`, `/embed/p/${PAPER}`, `/embed/card/${PAPER}/1`] : []),
 ];
@@ -76,7 +76,7 @@ it("every page fits a 375px phone (nothing wider than the screen outside a scrol
 
 it("links: every page a crawl from the front pages reaches opens, and none is a not-found", async () => {
   const origin = new URL(BASE).origin;
-  const queue = ["/", "/about", "/templates"];
+  const queue = ["/", "/about", "/templates", "/later"];
   const seen = new Set(queue);
   const perShape = new Map();
   const shape = (p) => p.replace(/\?.*$/, "").replace(/\/[0-9a-f-]{36}/g, "/:id").replace(/\/p\/[^/]+/, "/p/:slug").replace(/\/(f|feed|j|l|gazette)\/[^/]+/, "/$1/:x");
@@ -124,6 +124,62 @@ it("old links to \\locus open Discover, with nothing left of the link", async ()
     } finally {
       await close();
     }
+  }
+});
+
+it("old links to the book and the reading lists open \\later; an old order shows newest", async () => {
+  for (const path of ["/book", "/lists", "/l/some-list", "/book?field=physics"]) {
+    const { page, res, errors, close } = await open(path);
+    try {
+      assert.equal(page.url(), `${BASE}/later`, path);
+      assert.equal(res?.status(), 200, path);
+      assert.deepEqual(errors, [], `${path} logged errors`);
+    } finally {
+      await close();
+    }
+  }
+  const { page, close } = await open("/?sort=controversial");
+  try {
+    assert.equal(await page.getByRole("button", { name: "newest", exact: true }).getAttribute("aria-pressed"), "true");
+    assert.equal(await page.getByText("controversial").count(), 0);
+  } finally {
+    await close();
+  }
+});
+
+it("read later, signed out: kept in this browser, listed on \\later, grey once opened, and removed with an undo", async () => {
+  const { page, close } = await open("/");
+  try {
+    const row = page.locator("article[data-post-key^='paper:']").first();
+    if (!(await row.waitFor({ timeout: 15000 }).then(() => true, () => false))) return; // (a site with no papers)
+    const save = row.getByRole("button", { name: "read later" });
+    await save.click();
+    assert.equal(await save.getAttribute("aria-pressed"), "true");
+    await page.getByRole("status").getByRole("link", { name: "\\later" }).click();
+    await page.waitForURL("**/later");
+    const saved = page.locator("[aria-label='Saved to read later'] > li");
+    await saved.first().waitFor();
+    assert.equal(await saved.count(), 1);
+    assert.equal(await saved.first().getAttribute("data-read"), null);
+    await saved.first().locator("[data-open]").click();
+    await page.waitForURL("**/p/**");
+    await page.locator("[data-page-key]").waitFor();
+    await page.goBack();
+    await page.locator("li[data-read]").waitFor();
+    await page.getByRole("button", { name: "mark unread" }).click();
+    assert.equal(await page.locator("li[data-read]").count(), 0);
+    await page.getByRole("button", { name: /^Remove/ }).click();
+    await page.getByText("nothing saved.").waitFor();
+    await page.getByRole("button", { name: "undo" }).click();
+    assert.equal(await saved.count(), 1);
+    await saved.first().focus();
+    await page.keyboard.press("l"); // the key does the same
+    await page.getByText("nothing saved.").waitFor();
+    await page.keyboard.press("l"); // nothing on screen to save now (the paper just visited is still in the document, hidden)
+    await page.waitForTimeout(300);
+    assert.equal(await saved.count(), 0);
+  } finally {
+    await close();
   }
 });
 

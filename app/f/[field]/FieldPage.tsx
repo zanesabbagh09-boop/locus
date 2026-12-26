@@ -5,6 +5,7 @@ import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import SiteHeader from "@/components/SiteHeader";
+import ReadLater from "@/components/ReadLater";
 import CrestMark from "@/components/Crest";
 import MathText from "@/components/MathText";
 import DotCount from "@/components/dots/DotCount";
@@ -140,13 +141,14 @@ function Content({ data }: { data: LocusData | null | undefined }) {
   const open = view?.problems.filter((p) => p.status === "open") ?? [];
   const waiting = data === undefined && !sample;
   const row = (p: PublicationSummary, note?: string) => (
-    <li key={p.id} className="border-t border-rule py-4" onPointerEnter={() => setHot(p.id)} onPointerLeave={() => setHot(null)}>
+    <li key={p.id} data-post-key={`paper:${p.id}`} tabIndex={-1} className="flex items-center justify-between gap-x-4 border-t border-rule py-4" onPointerEnter={() => setHot(p.id)} onPointerLeave={() => setHot(null)}>
+      <div className="min-w-0">
       {sample ? (
         <span className={`${TITLE} hover:no-underline`}>
           <MathText inline text={p.title || "Untitled"} />
         </span>
       ) : (
-        <Link href={`/p/${p.slug}`} className={TITLE} onFocus={() => setHot(p.id)} onBlur={() => setHot(null)}>
+        <Link data-open href={`/p/${p.slug}`} className={TITLE} onFocus={() => setHot(p.id)} onBlur={() => setHot(null)}>
           <MathText inline text={p.title || "Untitled"} />
         </Link>
       )}
@@ -161,6 +163,8 @@ function Content({ data }: { data: LocusData | null | undefined }) {
         , <span className="whitespace-nowrap">{day(p.publishedAt)}</span>
         {note && `, ${note}`}
       </p>
+      </div>
+      <ReadLater bare kind="paper" id={p.id} />
     </li>
   );
   const upvoted = (p: PublicationSummary) => (view && view.upvotes(p.id) > 0 ? `${view.upvotes(p.id).toLocaleString()} ${view.upvotes(p.id) === 1 ? "upvote" : "upvotes"}` : undefined);

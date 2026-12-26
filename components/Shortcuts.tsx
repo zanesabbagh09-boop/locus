@@ -2,22 +2,29 @@
 
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
+import { toggleSaved } from "@/lib/social/saves";
 
 // The site's keys. "?" shows them on a hairline sheet; Esc closes it. "/" goes to Discover's search (on Discover,
-// SearchBox takes it itself); g then d or w goes to \discover or \write; c starts a new document.
+// SearchBox takes it itself); g then d, l or w goes to \discover, \later or \write; c starts a new document. j and k
+// step through the papers and ideas on a page (anything with data-post-key), ↵ opens the one you're on and l keeps it.
 // None of them fires while you're typing (a text box, the LaTeX editor, the command line), with a modifier held,
 // or inside another site's frame (/embed).
 
 const KEYS: { keys: string[]; what: string }[] = [
   { keys: ["?"], what: "these keys" },
   { keys: ["/"], what: "search" },
+  { keys: ["j"], what: "the next paper or idea" },
+  { keys: ["k"], what: "the one before" },
+  { keys: ["↵"], what: "open it" },
+  { keys: ["l"], what: "\\readlater" },
   { keys: ["g", "d"], what: "\\discover" },
+  { keys: ["g", "l"], what: "\\later" },
   { keys: ["g", "w"], what: "\\write" },
   { keys: ["c"], what: "\\create, a new document" },
   { keys: ["\\"], what: "the command line (or ⌘K)" },
   { keys: ["esc"], what: "close" },
 ];
-const GO: Record<string, string> = { d: "/", w: "/library" };
+const GO: Record<string, string> = { d: "/", l: "/later", w: "/library" };
 export const FOCUS_SEARCH = "locus-focus-search"; // (sessionStorage: SearchBox focuses itself when it finds this)
 
 // Is the reader typing somewhere? (The same test the command line uses.)
@@ -25,6 +32,20 @@ function typingIn(el: Element | null): boolean {
   const e = el as HTMLElement | null;
   if (!e) return false;
   return !!e.closest?.(".monaco-editor") || /^(INPUT|TEXTAREA|SELECT)$/.test(e.tagName) || e.isContentEditable || !!e.closest?.('[role="textbox"], [role="combobox"], [role="searchbox"]');
+}
+
+// The row a key is about: the one holding the focus, else the one pointed at, else the page's own paper.
+// (Pages you were just on stay in the document, hidden: only what's on screen counts.)
+const ROW = "[data-post-key]";
+const onScreen = (what: string) => [...document.querySelectorAll<HTMLElement>(what)].filter((el) => el.checkVisibility());
+const rowNow = () => document.activeElement?.closest<HTMLElement>(ROW) ?? onScreen(`${ROW}:hover`).at(-1) ?? onScreen("[data-page-key]")[0];
+function step(by: 1 | -1) {
+  const rows = onScreen(ROW);
+  const at = rows.indexOf(document.activeElement?.closest<HTMLElement>(ROW) as HTMLElement);
+  const next = at >= 0 ? rows[at + by] : by === 1 ? (rows.find((r) => r.getBoundingClientRect().top >= 0) ?? rows[0]) : rows.findLast((r) => r.getBoundingClientRect().top < 0);
+  if (!next) return;
+  next.focus({ preventScroll: true });
+  next.scrollIntoView({ block: next.offsetHeight > window.innerHeight * 0.8 ? "start" : "center" });
 }
 
 export default function Shortcuts() {
@@ -54,6 +75,14 @@ export default function Shortcuts() {
         return;
       }
       g = key === "g" ? Date.now() : 0;
+      if (key === "j" || key === "k") return step(key === "j" ? 1 : -1);
+      if (key === "l") {
+        const row = rowNow();
+        const [kind, id] = (row?.dataset.postKey ?? row?.dataset.pageKey ?? "").split(/:(.*)/);
+        if (id && (kind === "paper" || kind === "idea")) void toggleSaved(kind, id);
+        return;
+      }
+      if (key === "Enter" && document.activeElement?.matches(ROW)) return document.activeElement.querySelector<HTMLElement>("[data-open]")?.click();
       if (key === "c") {
         e.preventDefault();
         setOpen(false);

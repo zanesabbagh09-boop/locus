@@ -48,7 +48,7 @@ export type IdeaPost = Common & { kind: "idea"; idea: Idea; parent: PublicationS
 export type FeedPost = PaperPost | IdeaPost;
 
 // (a paper's row also says which paper, for its author's dashboard: "shown", lib/track/useImpressions.ts)
-const ident = (post: FeedPost) => ({ id: `post-${post.id}`, "data-post": post.id, ...(post.kind === "paper" ? { "data-shown-paper": post.id, "data-shown-author": post.authorId } : {}) });
+const ident = (post: FeedPost) => ({ id: `post-${post.id}`, "data-post": post.id, "data-post-key": `${post.kind}:${post.id}`, tabIndex: -1, ...(post.kind === "paper" ? { "data-shown-paper": post.id, "data-shown-author": post.authorId } : {}) });
 const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 const ROW = "locus-row scroll-mt-24 border-t border-rule py-12 transition-[border-color] duration-150 data-[hot]:border-paper";
 
@@ -147,7 +147,7 @@ function Paper({ n, post, badge, ideas, glyph, legend, onMarked, ...hot }: { n: 
         <div className="col-span-12 lg:col-span-7 lg:row-start-1">
           <Meta n={n} post={post} kind="paper" />
           <h3 className="locus-title mt-3 line-clamp-4">
-            <Link href={`/p/${p.slug}`} className="decoration-2 underline-offset-[6px] hover:underline">
+            <Link data-open href={`/p/${p.slug}`} className="decoration-2 underline-offset-[6px] hover:underline">
               <MathText inline text={p.title} />
             </Link>
           </h3>

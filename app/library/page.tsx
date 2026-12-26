@@ -6,7 +6,6 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import SiteHeader from "@/components/SiteHeader";
 import MathText from "@/components/MathText";
-import TexPreview from "@/components/TexPreview";
 import { BUTTON, ERROR, INPUT, PRIMARY } from "@/components/panelUi";
 import DotFrame from "@/components/dots/DotFrame";
 import DotShelf, { type Book } from "@/components/dots/DotShelf";
@@ -19,15 +18,13 @@ import { documentStore, indexedDbStore, supabaseStore, type TheoremDocument } fr
 import { importLegacyDraft } from "@/lib/documents/importLegacyDraft";
 import { documentFromTex, importTexFiles } from "@/lib/documents/importTex";
 import { createClient } from "@/lib/supabase/client";
-import { getPublicationForDocument, getPublicationsByIds, unpublish, type PublicationSummary } from "@/lib/publications";
+import { getPublicationForDocument, unpublish } from "@/lib/publications";
 import { getLiveCopies, hasUnpublishedChanges, shortDate, type LiveCopy } from "@/lib/publications/status";
 import { libraryCounts, libraryEntries } from "@/lib/documents/library";
 import { kindOfDocument, type TemplateKind } from "@/lib/templates";
 import KindMark from "@/components/KindMark";
 import StatusMark, { type Status } from "@/components/StatusMark";
-import { getIdeasByIds, type Idea } from "@/lib/ideas";
-import { listSaved, setSaved } from "@/lib/social/saves";
-import { fieldColor, fieldMark } from "@/lib/fields";
+import { fieldMark } from "@/lib/fields";
 import Rose from "@/components/Rose";
 import LoadError from "@/components/LoadError";
 
@@ -38,8 +35,7 @@ import LoadError from "@/components/LoadError";
 //
 // Scale: the shelf is one page of books and the list shows one page of rows at a time (PAGE); words are counted
 // once a load, not once a keystroke. ?demo=N (development) is a made-up library of N documents: counts, and a page.
-// A .tex file from elsewhere can be brought in (the button, or drop it anywhere on the page), and the papers
-// and ideas you've saved on Discover are kept under "saved".
+// A .tex file from elsewhere can be brought in (the button, or drop it anywhere on the page).
 
 const PAGE = 24; // books on the shelf, and rows a press adds to the list
 const COUNTED = 30; // a count this small is drawn as dots
@@ -240,46 +236,6 @@ function DocumentRow({ row, now, actions, sample }: { row: Row; now: number; act
   );
 }
 
-// A paper or idea you saved on Discover.
-type SavedPost = { at: number } & ({ kind: "paper"; p: PublicationSummary } | { kind: "idea"; idea: Idea });
-
-function SavedRow({ post, onUnsave }: { post: SavedPost; onUnsave: () => void }) {
-  const field = post.kind === "paper" ? post.p.field : post.idea.field;
-  const question = post.kind === "idea" && post.idea.body.trim().endsWith("?");
-  const href = post.kind === "paper" ? `/p/${post.p.slug}` : `/#post-${post.idea.id}`;
-  return (
-    <li className="border-b border-rule py-5">
-      <p className="locus-meta" style={{ color: fieldColor(field) }}>
-        {post.kind === "paper" ? "\\paper" : question ? "\\question" : "\\idea"}
-        <span aria-hidden="true" className="mx-2 inline-block h-[7px] w-[7px] rounded-full align-[0.08em]" style={{ background: fieldMark(field) }} />
-        {field.toLowerCase()}, <span className="text-muted">added {shortDate(post.at)}</span>
-      </p>
-      {post.kind === "paper" ? (
-        <>
-          <Link href={href} className="locus-title mt-2 block w-fit max-w-full underline-offset-[5px] hover:underline">
-            <MathText inline text={post.p.title} />
-          </Link>
-          <p className="locus-meta mt-2 text-soft">{post.p.authorName}</p>
-          {(post.p.abstract || post.p.excerpt) && <TexPreview text={post.p.abstract || post.p.excerpt} className="mt-2 line-clamp-2 block max-w-[72ch] text-[16px] leading-[1.5] text-soft" />}
-        </>
-      ) : (
-        <>
-          <MathText text={post.idea.body} className="mt-2 line-clamp-4 max-w-[72ch] text-[19px] leading-[1.45] text-paper" />
-          <p className="locus-meta mt-2 text-soft">{post.idea.authorName}</p>
-        </>
-      )}
-      <p className="mt-3 flex flex-wrap items-center gap-x-5 gap-y-2">
-        <Link href={href} className="locus-link locus-meta">
-          {post.kind === "paper" ? "read it" : "see it on discover"}
-        </Link>
-        <button type="button" className="locus-control ml-auto" onClick={onUnsave}>
-          unsave
-        </button>
-      </p>
-    </li>
-  );
-}
-
 // Under the list: the next page, and how much of the whole is here.
 function More({ shown, loaded, total, onMore }: { shown: number; loaded: number; total: number; onMore: () => void }) {
   if (shown >= total) return null;
@@ -306,9 +262,8 @@ export default function LibraryPage() {
   const [moveError, setMoveError] = useState("");
   const [live, setLive] = useState<Map<string, LiveCopy> | null>(new Map()); // documentId → its publication; null = couldn't ask
   const [now, setNow] = useState(0); // when the list was read: "3 hours ago" counts back from here
-  const [show, setShow] = useState<"all" | "drafts" | "published" | "saved">("all");
+  const [show, setShow] = useState<"all" | "drafts" | "published">("all");
   const [note, setNote] = useState(""); // what the last row action did, for screen readers
-  const [savedPosts, setSavedPosts] = useState<SavedPost[]>([]); // papers and ideas you kept to read later, on Discover
   const [importing, setImporting] = useState(false);
   const [arxiv, setArxiv] = useState(""); // an arXiv link or number, to import
   const [importNote, setImportNote] = useState<{ text: string; error?: boolean } | null>(null);
@@ -337,24 +292,6 @@ export default function LibraryPage() {
       setDocuments(await documentStore.list());
       setLoadFailed(false);
       setNow(clock());
-      // What you saved on Discover (the posts themselves are looked up by id; ones since deleted drop out).
-      const user = data.session?.user;
-      const me = user?.id;
-      if (!me) return setSavedPosts([]);
-      const saved = await listSaved(me);
-      const [papers, ideas] = await Promise.all([
-        getPublicationsByIds(saved.filter((x) => x.kind === "paper").map((x) => x.id)).catch(() => []),
-        getIdeasByIds(saved.filter((x) => x.kind === "idea").map((x) => x.id)).catch(() => []),
-      ]);
-      const paperById = new Map(papers.map((x) => [x.id, x]));
-      const ideaById = new Map(ideas.map((x) => [x.id, x]));
-      setSavedPosts(
-        saved.flatMap((x): SavedPost[] => {
-          const p = paperById.get(x.id);
-          const idea = ideaById.get(x.id);
-          return x.kind === "paper" ? (p ? [{ kind: "paper", at: x.at, p }] : []) : idea ? [{ kind: "idea", at: x.at, idea }] : [];
-        }),
-      );
     } catch {
       setLoadFailed(true);
     }
@@ -416,16 +353,6 @@ export default function LibraryPage() {
     }
   }
   const holdsFiles = (e: DragEvent) => Array.from(e.dataTransfer.types).includes("Files");
-  async function unsave(post: SavedPost) {
-    const id = post.kind === "paper" ? post.p.id : post.idea.id;
-    setSavedPosts((list) => list.filter((x) => x !== post));
-    try {
-      await setSaved(post.kind, id, false);
-    } catch {
-      refresh(); // it's still saved: show it again
-    }
-  }
-
   useEffect(() => {
     // Old single draft → this browser first; from there it can be moved into an account like any document.
     importLegacyDraft(indexedDbStore).finally(refresh);
@@ -525,7 +452,6 @@ export default function LibraryPage() {
     .filter((r) => (show === "all" ? true : show === "published" ? !!r.live : r.status === "draft"))
     .filter((r) => !needle || `${r.title} ${r.doc.metadata.abstract} ${r.doc.metadata.field} ${r.kind}`.toLowerCase().includes(needle));
   const whole = needle ? listed.length : show === "all" ? count : show === "published" ? published : drafts; // how many the list would hold, were all of them here
-  const savedListed = savedPosts.filter((x) => !needle || (x.kind === "paper" ? `${x.p.title} ${x.p.authorName} ${x.p.field} ${x.p.abstract}` : `${x.idea.body} ${x.idea.authorName} ${x.idea.field}`).toLowerCase().includes(needle));
   // The shelf: the newest page of documents, each as its glyph (read from its source, for these few only).
   const books = useMemo<Book[]>(
     () =>
@@ -697,7 +623,7 @@ export default function LibraryPage() {
           {loadFailed && <LoadError what="your library" onRetry={refresh} className="mt-[72px]" />}
 
           {/* No documents at all: one line, one arrow. */}
-          {!waiting && !loadFailed && count === 0 && savedPosts.length === 0 && (
+          {!waiting && !loadFailed && count === 0 && (
             <p className="locus-meta mt-[72px] flex flex-wrap items-center gap-x-5 gap-y-2 border-t border-rule pt-6 text-muted">
               % nothing written yet.
               <Link href="/create" className="locus-link text-paper">
@@ -706,16 +632,16 @@ export default function LibraryPage() {
             </p>
           )}
 
-          {(count > 0 || savedPosts.length > 0) && (
+          {count > 0 && (
             <>
               {/* the tabs, with how many each holds, and find */}
               <div className={`sticky top-[var(--bar-h)] z-20 flex flex-wrap items-center gap-x-6 border-y border-rule bg-ink ${last ? "mt-10" : "mt-[72px] lg:mt-[104px]"}`}>
                 <div className="locus-filter min-w-0" role="group" aria-label="Which documents">
-                  {(signedIn && !sample ? (["all", "drafts", "published", "saved"] as const) : (["all", "drafts", "published"] as const)).map((t) => {
-                    const n = t === "all" ? count : t === "published" ? (live ? published : null) : t === "saved" ? savedPosts.length : live ? drafts : null;
+                  {(["all", "drafts", "published"] as const).map((t) => {
+                    const n = t === "all" ? count : t === "published" ? (live ? published : null) : live ? drafts : null;
                     return (
                       <button key={t} type="button" aria-pressed={show === t} onClick={() => pick(t)}>
-                        {t === "saved" ? "read later" : t} <span className="tabular-nums text-muted">{waiting ? "" : n === null ? "?" : shortCount(n)}</span>
+                        {t} <span className="tabular-nums text-muted">{waiting ? "" : n === null ? "?" : shortCount(n)}</span>
                       </button>
                     );
                   })}
@@ -725,7 +651,7 @@ export default function LibraryPage() {
                 </div>
               </div>
 
-              {live === null && show !== "saved" && (
+              {live === null && (
                 <p className={`mt-4 ${ERROR}`} role="alert">
                   % couldn&apos;t check which of these are published.{" "}
                   <button type="button" onClick={refresh} className="locus-control">
@@ -737,29 +663,7 @@ export default function LibraryPage() {
                 {note}
               </p>
 
-              {show === "saved" ? (
-                savedPosts.length === 0 ? (
-                  <p className="locus-meta py-6 text-muted">% nothing saved yet.</p>
-                ) : savedListed.length === 0 ? (
-                  <p className="locus-meta py-6 text-muted">% nothing matches “{query.trim()}”.</p>
-                ) : (
-                  <>
-                    <ul aria-label="Saved to read later">
-                      {savedListed.slice(0, shown).map((post) => (
-                        <SavedRow key={post.kind === "paper" ? post.p.id : post.idea.id} post={post} onUnsave={() => unsave(post)} />
-                      ))}
-                    </ul>
-                    <More shown={Math.min(shown, savedListed.length)} loaded={savedListed.length} total={savedListed.length} onMore={() => setShown(shown + PAGE)} />
-                  </>
-                )
-              ) : count === 0 ? (
-                <p className="locus-meta flex flex-wrap items-center gap-x-5 gap-y-2 py-6 text-muted">
-                  % nothing written yet.
-                  <Link href="/create" className="locus-link text-paper">
-                    {"\\create"}
-                  </Link>
-                </p>
-              ) : listed.length === 0 ? (
+              {listed.length === 0 ? (
                 <p className="locus-meta py-6 text-muted">% {needle ? `nothing here matches “${query.trim()}”.` : show === "drafts" ? "no drafts." : "nothing published yet."}</p>
               ) : (
                 <>

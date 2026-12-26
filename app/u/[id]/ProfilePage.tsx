@@ -3,6 +3,7 @@
 import { Suspense, useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { VoteTally } from "@/components/PostActions";
+import ReadLater from "@/components/ReadLater";
 import { useParams, useRouter } from "next/navigation";
 import LoadError from "@/components/LoadError";
 import type { PersonSnapshot } from "@/lib/locus/server";
@@ -618,14 +619,15 @@ function ProfileContent({ person, id: resolved }: { person: PersonSnapshot | nul
                             </>
                           );
                           return (
-                            <li key={x.id} data-shown-paper={x.id} data-shown-author={x.authorId} className="border-t border-rule py-5">
-                              {sample ? <div>{row}</div> : <Link href={`/p/${x.slug}`} className="block">{row}</Link>}
-                              <p className="locus-meta mt-3 flex flex-wrap items-center gap-x-5 text-muted">
+                            <li key={x.id} data-post-key={`paper:${x.id}`} tabIndex={-1} data-shown-paper={x.id} data-shown-author={x.authorId} className="border-t border-rule py-5">
+                              {sample ? <div>{row}</div> : <Link data-open href={`/p/${x.slug}`} className="block">{row}</Link>}
+                              <div className="locus-meta mt-2 flex flex-wrap items-center gap-x-5 text-muted">
                                 <VoteTally up={upvotesOf("paper", x.id)} down={downvotesOf("paper", x.id)} />
                                 <span>
                                   {talkOf("paper", x.id)} {talkOf("paper", x.id) === 1 ? "comment" : "comments"}
                                 </span>
-                              </p>
+                                <ReadLater bare kind="paper" id={x.id} />
+                              </div>
                             </li>
                           );
                         })}
@@ -644,7 +646,7 @@ function ProfileContent({ person, id: resolved }: { person: PersonSnapshot | nul
                           const question = i.body.trim().endsWith("?");
                           const on = i.buildsOn ? data.titles.get(i.buildsOn) : undefined;
                           return (
-                            <li key={i.id} className="border-t border-rule py-5">
+                            <li key={i.id} data-post-key={`idea:${i.id}`} tabIndex={-1} className="border-t border-rule py-5">
                               <p className="locus-meta" style={{ color: fieldColor(i.field) }}>
                                 {question ? "\\question" : "\\idea"}
                                 <span aria-hidden="true" className="mx-2 inline-block h-[7px] w-[7px] rounded-full align-[0.08em]" style={{ background: fieldMark(i.field) }} />
@@ -665,17 +667,18 @@ function ProfileContent({ person, id: resolved }: { person: PersonSnapshot | nul
                                   )}
                                 </p>
                               )}
-                              <p className="locus-meta mt-1 flex flex-wrap items-center gap-x-5 text-muted">
+                              <div className="locus-meta mt-1 flex flex-wrap items-center gap-x-5 text-muted">
                                 <VoteTally up={upvotesOf("idea", i.id)} down={downvotesOf("idea", i.id)} />
                                 <span>
                                   {talkOf("idea", i.id)} {talkOf("idea", i.id) === 1 ? "comment" : "comments"}
                                 </span>
+                                <ReadLater bare kind="idea" id={i.id} />
                                 {!sample && (
-                                  <Link href={`/#post-${i.id}`} className="locus-link">
+                                  <Link data-open href={`/#post-${i.id}`} className="locus-link">
                                     see it in the feed
                                   </Link>
                                 )}
-                              </p>
+                              </div>
                             </li>
                           );
                         })}

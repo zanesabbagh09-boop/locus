@@ -28,7 +28,6 @@ import PostActions from "@/components/PostActions";
 import Discussion from "@/components/Discussion";
 import { commentCountsFor } from "@/lib/social/comments";
 import { myFollowees } from "@/lib/social/follow";
-import { mySaves, setSaved } from "@/lib/social/saves";
 import { listProblems, type ProblemStatus } from "@/lib/social/problems";
 import { endorsementsFor, postKey, setVote, type EndorseState, type PostKind, type Vote } from "@/lib/social/endorse";
 import { FEATURES } from "@/lib/features";
@@ -232,31 +231,9 @@ export default function Home() {
       .then((list) => setProblems(Object.fromEntries((list ?? []).map((p) => [p.ideaId, { no: p.no, status: p.status }]))))
       .catch(() => {});
   }, []);
-  const [saves, setSaves] = useState<Set<string>>(new Set()); // the posts you've saved, as "paper:<id>"
   useEffect(() => {
     if (myUserId) myFollowees(myUserId).then(setFollowees).catch(() => {});
-    if (myUserId) mySaves(myUserId).then(setSaves).catch(() => {});
   }, [myUserId]);
-  // Read later, or not: the bookmark changes at once; if saving fails, it changes back.
-  async function toggleSave(kind: PostKind, id: string) {
-    const key = postKey(kind, id);
-    const on = !saves.has(key);
-    const flip = (to: boolean) =>
-      setSaves((before) => {
-        const next = new Set(before);
-        if (to) next.add(key);
-        else next.delete(key);
-        return next;
-      });
-    flip(on);
-    if (demo) return;
-    try {
-      await setSaved(kind, id, on);
-    } catch (e) {
-      flip(!on);
-      console.warn(e instanceof Error ? e.message : e);
-    }
-  }
   // Every upvote count on the feed (and which are yours), in one query. Runs again once we know who you are.
   useEffect(() => {
     if (!everything || demo) return;
@@ -538,7 +515,7 @@ export default function Home() {
       discuss={{ count: commentCounts[postKey("paper", p.id)] ?? 0, open: openThread === postKey("paper", p.id), onToggle: () => toggleThread(postKey("paper", p.id)) }}
       buildOn={{ count: buildCounts[p.id] ?? 0, open: openThread === `build:${p.id}`, onToggle: () => toggleThread(`build:${p.id}`) }}
       cite={p}
-      save={{ on: saves.has(postKey("paper", p.id)), onToggle: () => toggleSave("paper", p.id) }}
+      later={{ kind: "paper", id: p.id }}
       field={p.field}
     />
   );
@@ -563,7 +540,7 @@ export default function Home() {
       isMine={myUserId === idea.authorId}
       onVote={(v) => castVote("idea", idea.id, v)}
       discuss={{ count: commentCounts[postKey("idea", idea.id)] ?? 0, open: openThread === postKey("idea", idea.id), onToggle: () => toggleThread(postKey("idea", idea.id)) }}
-      save={{ on: saves.has(postKey("idea", idea.id)), onToggle: () => toggleSave("idea", idea.id) }}
+      later={{ kind: "idea", id: idea.id }}
       field={idea.field}
     />
   );
