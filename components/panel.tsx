@@ -2,6 +2,7 @@
 
 import { useId, useRef, useState, type ReactNode } from "react";
 import { useMenu } from "@/lib/keyboard";
+import { drawingName } from "@/lib/tex/drawingName";
 
 // The editor's tabs (\graphs, \cover, \chemistry, \physics, \images, \references, \design) are all made of these, and
 // of nothing of their own. The shape, top to bottom: what you're making in a plain line, the picture of it, the few
@@ -67,6 +68,23 @@ export function Foot({ action, disabled = false, onPress, note, children }: { ac
   );
 }
 
+// The foot of a tab that makes a thing and puts it in: \insert, or, for one that's in the paper, \update and "take it out".
+type InPaper = { at: number | null; line: number; same: (latex: string) => boolean; update: (latex: string) => void; remove: () => void }; // (usePlaced)
+export function InsertFoot({ placed, latex, goes, onInsert }: { placed: InPaper; latex: string | null; goes: string; onInsert: (latex: string) => void }) {
+  const inPaper = placed.at !== null;
+  const same = latex !== null && placed.same(latex);
+  return (
+    <Foot
+      action={inPaper ? "\\update" : "\\insert"}
+      disabled={latex === null || same}
+      onPress={() => latex !== null && !same && (inPaper ? placed.update(latex) : onInsert(latex))}
+      note={inPaper ? `% ${same ? "is" : "stays"} at line ${placed.line}` : goes}
+    >
+      {inPaper && <Remove key={placed.at} what="take it out" onRemove={placed.remove} />}
+    </Foot>
+  );
+}
+
 // "take it out", then sure or not. (With the editor's tab closed there's no undo.)
 export function Remove({ what, sure = "yes, take it out", onRemove }: { what: string; sure?: string; onRemove: () => void }) {
   const [asking, setAsking] = useState(false);
@@ -98,14 +116,22 @@ export function Remove({ what, sure = "yes, take it out", onRemove }: { what: st
 
 // What this tab already put in the paper, and "+ new". Nothing at all until there is something.
 export function Placed({ names, at, onOpen, onNew, full = false }: { names: string[]; at: number | null; onOpen: (i: number) => void; onNew: () => void; full?: boolean }) {
+  const [all, setAll] = useState(false);
   if (names.length === 0) return null;
   return (
     <nav aria-label="In this paper" className="flex flex-wrap gap-1.5">
-      {names.map((name, i) => (
-        <button key={`${i}${name}`} type="button" aria-pressed={at === i} onClick={() => onOpen(i)} className={chip(at === i)}>
-          {name}
+      {names.map((name, i) =>
+        all || names.length <= 7 || i < 6 || i === at ? (
+          <button key={`${i}${name}`} type="button" aria-pressed={at === i} onClick={() => onOpen(i)} className={chip(at === i)}>
+            {name}
+          </button>
+        ) : null,
+      )}
+      {!all && names.length > 7 && (
+        <button type="button" onClick={() => setAll(true)} className={chip(false)}>
+          all {names.length}
         </button>
-      ))}
+      )}
       {!full && (
         <button type="button" aria-pressed={at === null} onClick={onNew} className={chip(at === null)}>
           + new
@@ -410,7 +436,6 @@ export function Gallery({ label, items, at, onPick, first = 4 }: { label: string
 }
 
 // A drawing made ahead of time (scripts/draw-gallery.ts), in the text's color on either theme.
-export const drawingName = (name: string) => name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
 export function Drawing({ of, big = false }: { of: string; big?: boolean }) {
   const src = `url(/drawings/${drawingName(of)}.png)`;
   return <span aria-hidden="true" className={`block bg-current ${big ? "h-32 w-64 max-w-full" : "h-16 w-full"}`} style={{ mask: `${src} center / contain no-repeat`, WebkitMask: `${src} center / contain no-repeat` }} />;

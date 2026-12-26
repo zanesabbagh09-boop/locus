@@ -148,3 +148,78 @@ export function parseCe(ce: string): Omit<Reaction, "layout"> | null {
   }
   return null;
 }
+
+// ---------- one line, as anyone would type it ----------
+
+// The panel's box: "H2O", "2H2 + O2 -> 2H2O", "N2+3H2=2NH3". What goes over and under the arrow has boxes of its own.
+// was: the thing in the paper this was opened from, given back untouched until something here changes.
+export type ChemLine = { text: string; above: string; below: string; layout: ReactionLayout; was?: { key: string; latex: string } };
+export const EXAMPLE_FORMULA: ChemLine = { text: "H2O", above: "", below: "", layout: "inline" };
+export const EXAMPLE_LINE: ChemLine = { text: "2H2 + O2 -> 2H2O", above: "", below: "", layout: "numbered" };
+const lineKey = (l: ChemLine) => JSON.stringify([l.text, l.above, l.below, l.layout]);
+
+// Signs from a phone or a paste, a plus with no room around it (mhchem would read a charge), "=" between two sides.
+function tidy(text: string): string {
+  return text
+    .replace(/[→⟶]/g, "->")
+    .replace(/[⇌⇋]/g, "<=>")
+    .replace(/↔/g, "<->")
+    .replace(/←/g, "<-")
+    .replace(/[₀-₉]/g, (c) => String(c.charCodeAt(0) - 0x2080))
+    .replace(/(\^\d*)?\+(?=[A-Za-z0-9(])/g, (m, charge?: string) => (charge ? m : " + "))
+    .replace(/\s=\s/g, " -> ")
+    .replace(/ {2,}/g, " ")
+    .trim();
+}
+
+export function readLine(text: string): { reactants: string; arrow: ArrowKind; products: string } | null {
+  const t = tidy(text);
+  let depth = 0;
+  for (let k = 0; k < t.length; k++) {
+    if ("{[(".includes(t[k])) depth++;
+    else if ("}])".includes(t[k])) depth--;
+    if (depth !== 0) continue;
+    const arrow = ARROW_ORDER.find((a) => t.startsWith(a, k));
+    if (!arrow || (arrow === "->" && /\^\d*$/.test(t.slice(0, k)))) continue; // (the minus of SO4^2- isn't an arrow's)
+    return { reactants: t.slice(0, k).trim(), arrow, products: t.slice(k + arrow.length).trim() };
+  }
+  // "N2+3H2=2NH3": an = with a + somewhere is two sides, one alone (H2C=CH2) is a bond
+  const eq = t.indexOf("=");
+  if (eq > 0 && t.includes(" + ") && eq === t.lastIndexOf("=")) return { reactants: t.slice(0, eq).trim(), arrow: "->", products: t.slice(eq + 1).trim() };
+  return null;
+}
+
+const asReaction = (l: ChemLine): Reaction | null => {
+  const r = readLine(l.text);
+  return r && { ...r, above: l.above, below: l.below, layout: l.layout };
+};
+
+export type LineProblem = { box: "text" | "above" | "below"; text: string };
+export function lineProblem(l: ChemLine): LineProblem | null {
+  const t = tidy(l.text);
+  if (!t) return { box: "text", text: "type a formula, like H2O" };
+  const r = asReaction(l);
+  if (r && !r.reactants) return { box: "text", text: "something has to come before the arrow" };
+  if (r && !r.products) return { box: "text", text: "what does it make? type it after the arrow" };
+  const bad = (box: LineProblem["box"], text: string) => {
+    const p = fieldProblem("", text);
+    return p ? { box, text: p.replace(/^: /, "") } : null;
+  };
+  return bad("text", t) ?? (r ? (bad("above", l.above) ?? bad("below", l.below)) : null);
+}
+export function lineToCe(l: ChemLine): string {
+  const r = asReaction(l);
+  return r ? reactionToCe(r) : `\\ce{${tidy(l.text)}}`;
+}
+export function lineToLatex(l: ChemLine): string {
+  if (l.was && l.was.key === lineKey(l)) return l.was.latex;
+  const ce = lineToCe(l);
+  return l.layout === "inline" ? ce : l.layout === "unnumbered" ? `\\[\n  ${ce}\n\\]` : `\\begin{equation}\n  ${ce}\n\\end{equation}`;
+}
+// One in the paper, back in the boxes.
+export function lineFrom(f: FoundReaction, latex: string): ChemLine {
+  const r = parseCe(f.ce);
+  const line: ChemLine = r ? { text: `${r.reactants} ${r.arrow} ${r.products}`, above: r.above, below: r.below, layout: f.layout } : { text: f.ce.slice(4, -1), above: "", below: "", layout: f.layout };
+  return { ...line, was: { key: lineKey(line), latex } };
+}
+export const isReactionCe = (ce: string) => parseCe(ce) !== null;

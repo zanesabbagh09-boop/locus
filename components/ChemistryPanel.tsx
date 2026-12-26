@@ -1,32 +1,42 @@
 "use client";
 
-import { useRef, useState, type ReactNode } from "react";
 import katex from "katex";
 import "katex/contrib/mhchem"; // adds \ce{…} (chemistry) to KaTeX
 import "katex/dist/katex.min.css";
-import {
-  ARROWS,
-  findReactionsInSource,
-  parseCe,
-  reactionProblem,
-  reactionToCe,
-  reactionToLatex,
-  type ArrowKind,
-  type FoundReaction,
-  type Reaction,
-  type ReactionLayout,
-} from "@/lib/chem/reaction";
-import { CODE, Choice, Fold, HINT, Heading, InPaper, InPaperList, LABEL, NOTICE, PRIMARY, Problem, SMALL, Sheet } from "@/components/panelUi";
+import { Choice, Drawing, Gallery, HINT, InsertFoot, More, Panel, Placed, Preview, Row, Sheet, TextBox } from "@/components/panel";
+import TexDrawing from "@/components/TexDrawing";
+import { EXAMPLE_FORMULA, EXAMPLE_LINE, findReactionsInSource, isReactionCe, lineFrom, lineProblem, lineToCe, lineToLatex, readLine, type ChemLine, type ReactionLayout } from "@/lib/chem/reaction";
+import { EXAMPLE_STRUCTURE, GALLERY, findStructuresInSource, structureProblem, structureToLatex, type Structure } from "@/lib/chem/structure";
+import { usePlaced } from "@/lib/editor/usePlaced";
+import { whereNote } from "@/lib/latex/insertSpot";
+import { previewStructure } from "@/lib/tex/preview";
 
-const LAYOUTS: { value: ReactionLayout; label: string; title: string }[] = [
-  { value: "numbered", label: "numbered (1)", title: "On its own line, with a number to refer to" },
-  { value: "unnumbered", label: "display", title: "On its own line, no number" },
-  { value: "inline", label: "in a sentence", title: "Inside the text, where your cursor is" },
+// \chemistry: a formula, a reaction, or a molecule drawn out. The page keeps what's in the boxes.
+type Kind = "formula" | "reaction" | "structure";
+export type ChemDraft = { kind: Kind; formula: ChemLine; reaction: ChemLine; structure: Structure };
+export const CHEM_START: ChemDraft = { kind: "reaction", formula: EXAMPLE_FORMULA, reaction: EXAMPLE_LINE, structure: EXAMPLE_STRUCTURE };
+
+const KINDS: { value: Kind; label: string }[] = [
+  { value: "formula", label: "formula" },
+  { value: "reaction", label: "reaction" },
+  { value: "structure", label: "structure" },
 ];
-const LAYOUT_NAMES: Record<ReactionLayout, string> = { numbered: "numbered", unnumbered: "display", inline: "in a sentence" };
+const TITLES: Record<Kind, string> = { formula: "add a formula", reaction: "add a reaction", structure: "draw a molecule" };
+const PLACES: { value: ReactionLayout; label: string; title: string }[] = [
+  { value: "inline", label: "in a sentence", title: "Inside the text, where your cursor is" },
+  { value: "unnumbered", label: "own line", title: "On its own line, no number" },
+  { value: "numbered", label: "own line, numbered", title: "On its own line, with a number to refer to" },
+];
+const ARROWS = [
+  { value: "->", label: "→", title: "goes to" },
+  { value: "<=>", label: "⇌", title: "equilibrium" },
+  { value: "<=>>", label: "⇌ right", title: "favors products" },
+  { value: "<<=>", label: "⇌ left", title: "favors reactants" },
+  { value: "<->", label: "↔", title: "resonance" },
+  { value: "<-", label: "←", title: "reverse" },
+] as const;
 
-// What you type → what you get.
-const CHEAT_SHEET: [string, string][] = [
+const WRITING: [string, string][] = [
   ["Fe^3+", "charge"],
   ["SO4^2-", "ion"],
   ["H2O(l)", "state"],
@@ -36,155 +46,154 @@ const CHEAT_SHEET: [string, string][] = [
   ["CuSO4*5H2O", "hydrate"],
   ["^{14}_{6}C", "isotope"],
 ];
+const DRAWING: [string, string][] = [
+  ["-   =   ~", "single, double, triple bond"],
+  ["-[2]   -[6]   -[1]", "which way a bond goes, in steps of 45°: 2 up, 6 down, 1 up and right"],
+  ["C(-H)(-H)-H", "branches go in ( )"],
+  ["*6(-=-=-=)", "a ring of 6; *5( … ) for 5"],
+  ["*6(-=-=(-OH)-=)", "a group on a ring's corner"],
+  ["H_3C", "small numbers with _"],
+];
 
 // KaTeX output is safe to show: its default (trust: false) allows no links or HTML.
-const render = (tex: string, display: boolean) => katex.renderToString(tex, { displayMode: display, throwOnError: false });
+const set = (tex: string, display: boolean) => ({ __html: katex.renderToString(tex, { displayMode: display, throwOnError: false }) });
 
-// Take a reaction out of the paper: its whole block, plus one of the line breaks around it.
-function withoutBlock(source: string, f: FoundReaction) {
-  let end = f.blockEnd;
-  if (f.layout !== "inline" && source[f.blockStart - 1] === "\n" && source[end] === "\n") end++;
-  return source.slice(0, f.blockStart) + source.slice(end);
+type Shared = {
+  title: string;
+  kinds: (before?: () => void) => React.ReactNode; // the three to choose from; before: what to do when another is picked
+  source: string;
+  cursor: number | null; // where in the LaTeX you were writing
+  onChangeSource: (update: (source: string) => string) => void;
+  onInsert: (latex: string, inline: boolean) => void;
+};
+
+function LinePanel({ kind, line, onLine, title, kinds, source, cursor, onChangeSource, onInsert }: Shared & { kind: "formula" | "reaction"; line: ChemLine; onLine: (l: ChemLine, kind?: Kind) => void }) {
+  const found = findReactionsInSource(source); // formulas and reactions: both are a \ce{…};
+  const placed = usePlaced(found, source, onChangeSource, (f) => onLine(lineFrom(f, source.slice(f.blockStart, f.blockEnd)), isReactionCe(f.ce) ? "reaction" : "formula"));
+  const change = (patch: Partial<ChemLine>) => onLine({ ...line, ...patch });
+  const problem = lineProblem(line);
+  const wrong = (box: string) => (problem?.box === box ? problem.text : null);
+  const arrow = readLine(line.text)?.arrow;
+  const insert = () => onInsert(lineToLatex(line), line.layout === "inline");
+  return (
+    <Panel
+      title={title}
+      cmd="\chemistry"
+      onEnter={() => {
+        if (problem) return;
+        if (placed.at === null) insert();
+        else placed.update(lineToLatex(line));
+      }}
+      foot={<InsertFoot placed={placed} latex={problem ? null : lineToLatex(line)} goes={whereNote(source, cursor, line.layout === "inline")} onInsert={insert} />}
+    >
+      {kinds(placed.close)}
+      <Placed names={found.map((f) => f.ce.slice(4, -1).slice(0, 28))} at={placed.at} onOpen={placed.open} onNew={() => { placed.close(); onLine(kind === "formula" ? EXAMPLE_FORMULA : EXAMPLE_LINE); }} />
+      <TextBox
+        label={kind}
+        cmd="\ce"
+        code
+        max={260}
+        value={line.text}
+        placeholder={kind === "formula" ? "H2O" : "2H2 + O2 -> 2H2O"}
+        hint={kind === "formula" ? "small numbers are set for you" : "type -> for the arrow"}
+        error={wrong("text")}
+        onChange={(text) => change({ text })}
+      />
+      <Preview>{problem ? <p className={HINT}>% nothing to show yet</p> : <div className="text-[22px]" dangerouslySetInnerHTML={set(lineToCe(line), true)} />}</Preview>
+      <Row label="where it goes">
+        <Choice options={PLACES} value={line.layout} onPick={(layout) => change({ layout })} />
+      </Row>
+      <More>
+        {arrow && (
+          <>
+            <Row label="arrow">
+              <Choice
+                options={ARROWS.map((a) => ({ ...a }))}
+                value={arrow}
+                onPick={(next) => {
+                  const r = readLine(line.text)!;
+                  change({ text: `${r.reactants} ${next} ${r.products}`.trim() });
+                }}
+              />
+            </Row>
+            <TextBox label="over the arrow" code max={120} value={line.above} placeholder="\Delta" hint="\Delta is the sign for heat" error={wrong("above")} onChange={(above) => change({ above })} />
+            <TextBox label="under the arrow" code max={120} value={line.below} placeholder="Pt" error={wrong("below")} onChange={(below) => change({ below })} />
+          </>
+        )}
+        <Row label="how to write it">
+          <Sheet rows={WRITING} show={(code) => <span className="ml-auto text-paper" dangerouslySetInnerHTML={set(`\\ce{${code}}`, false)} />} />
+        </Row>
+      </More>
+    </Panel>
+  );
 }
 
-export default function ChemistryPanel({
-  draft,
-  onDraft,
-  onInsert,
-  source,
-  onChangeSource,
-  children,
-}: {
-  draft: Reaction; // the boxes (kept by the page, so switching tabs doesn't clear them)
-  onDraft: (r: Reaction) => void;
-  onInsert: (latex: string, inline: boolean) => void;
-  source: string; // the paper's LaTeX
-  onChangeSource: (update: (source: string) => string) => void;
-  children?: ReactNode; // more chemistry tools, shown below (structures)
-}) {
-  const [editing, setEditing] = useState<{ index: number; ce: string } | null>(null);
-  const [confirming, setConfirming] = useState<number | null>(null);
-  const [notice, setNotice] = useState("");
-  const topRef = useRef<HTMLDivElement>(null);
-  const r = draft;
-  const problem = reactionProblem(r);
-  const inPaper = findReactionsInSource(source);
-  const set = (patch: Partial<Reaction>) => onDraft({ ...r, ...patch });
-  // Only change the paper if it's still the version we're looking at.
-  const change = (f: (src: string) => string) => onChangeSource((src) => (src === source ? f(src) : src));
-
-  const submit = () => {
-    if (problem) return;
-    if (!editing) return onInsert(reactionToLatex(r), r.layout === "inline");
-    const target = inPaper[editing.index];
-    setEditing(null);
-    if (!target || target.ce !== editing.ce) return setNotice("that reaction changed in the latex. click edit on it again.");
-    change((src) => src.slice(0, target.blockStart) + reactionToLatex(r) + src.slice(target.blockEnd));
-    setNotice("updated in your paper ✓");
-  };
-  const startEdit = (f: FoundReaction, i: number) => {
-    const parsed = parseCe(f.ce);
-    if (!parsed) return;
-    onDraft({ ...parsed, layout: f.layout });
-    setEditing({ index: i, ce: f.ce });
-    setConfirming(null);
-    setNotice("");
-    topRef.current?.scrollIntoView({ behavior: "smooth" });
-  };
-  const remove = (f: FoundReaction) => {
-    change((src) => withoutBlock(src, f));
-    setConfirming(null);
-    setEditing(null);
-    setNotice("deleted from your paper");
-  };
-  const box = (label: string, key: "reactants" | "products" | "above" | "below", placeholder: string) => (
-    <label className="block">
-      <span className={LABEL}>{label}</span>
-      <input className={CODE} value={r[key]} placeholder={placeholder} maxLength={120} onChange={(e) => set({ [key]: e.target.value } as Partial<Reaction>)} />
-    </label>
-  );
-
+function StructurePanel({ s, onStructure, title, kinds, source, cursor, onChangeSource, onInsert }: Shared & { s: Structure; onStructure: (s: Structure) => void }) {
+  const found = findStructuresInSource(source);
+  const placed = usePlaced(found, source, onChangeSource, (f) => onStructure({ code: f.code, caption: f.caption, layout: f.layout }));
+  const change = (patch: Partial<Structure>) => onStructure({ ...s, ...patch });
+  const code = s.code.trim();
+  const inCode = structureProblem({ ...s, caption: "" });
+  const problem = structureProblem(s);
+  const ready = GALLERY.findIndex((g) => g.code === code);
+  const insert = () => onInsert(structureToLatex(s), s.layout === "inline");
+  const names = found.map((f, i) => f.caption.trim().slice(0, 24) || `structure ${i + 1}`);
   return (
-    <div
-      className="@container h-full overflow-y-auto px-6 py-5"
-      onKeyDown={(e) => {
-        if (e.key === "Enter" && e.target instanceof HTMLInputElement) {
-          e.preventDefault();
-          submit(); // Return in any box inserts (or updates)
-        }
+    <Panel
+      title={title}
+      cmd="\chemistry"
+      onEnter={() => {
+        if (problem) return;
+        if (placed.at === null) insert();
+        else placed.update(structureToLatex(s));
       }}
+      foot={<InsertFoot placed={placed} latex={problem ? null : structureToLatex(s)} goes={whereNote(source, cursor, s.layout === "inline")} onInsert={insert} />}
     >
-      <div ref={topRef} className="mx-auto flex max-w-3xl flex-col gap-6">
-        <section className="flex flex-col gap-4">
-          <Heading cmd={editing ? `\\reaction ${editing.index + 1}` : "\\reaction"} note={editing ? "editing the one in your paper" : "an equation, written with mhchem"} />
-          <div className="grid gap-3 @md:grid-cols-[1fr_auto_1fr] @md:items-end">
-            {box("reactants", "reactants", "2H2 + O2")}
-            <label className="block">
-              <span className={LABEL}>arrow</span>
-              <select className={CODE} value={r.arrow} onChange={(e) => set({ arrow: e.target.value as ArrowKind })}>
-                {ARROWS.map((a) => (
-                  <option key={a.value} value={a.value} className="bg-ink">
-                    {a.label}
-                  </option>
-                ))}
-              </select>
-            </label>
-            {box("products", "products", "2H2O")}
-          </div>
-          <div className="grid gap-3 @sm:grid-cols-2">
-            {box("over the arrow (optional)", "above", "\\Delta")}
-            {box("under the arrow (optional)", "below", "Pt")}
-          </div>
-          <div>
-            <span className={LABEL}>layout</span>
-            <Choice options={LAYOUTS} value={r.layout} onPick={(layout) => set({ layout })} />
-          </div>
-          {/* the reaction as it will look */}
-          <div className="flex min-h-24 items-center justify-center overflow-x-auto border border-rule bg-ink px-4 text-lg text-paper">
-            {problem ? <Problem text={problem} /> : <div dangerouslySetInnerHTML={{ __html: render(reactionToCe(r), true) }} />}
-          </div>
-          <div className="flex flex-wrap items-center gap-3">
-            <button type="button" disabled={!!problem} onClick={submit} className={PRIMARY}>
-              {editing ? "update in paper ↻" : "insert at cursor ↵"}
-            </button>
-            {editing ? (
-              <button type="button" className={SMALL} onClick={() => setEditing(null)}>
-                cancel
-              </button>
-            ) : null}
-            {notice && <span className={NOTICE}>{notice}</span>}
-          </div>
-        </section>
-
-        <InPaperList count={inPaper.length} noun={["reaction", "reactions"]}>
-          {inPaper.map((f, i) => {
-            const editable = parseCe(f.ce) !== null;
-            return (
-              <InPaper
-                key={`${i}-${f.ce}`}
-                label={LAYOUT_NAMES[f.layout]}
-                active={editing?.index === i}
-                editable={editable}
-                editTitle={editable ? "Edit it in the boxes above" : "Written by hand: edit it in the LaTeX"}
-                onEdit={() => startEdit(f, i)}
-                confirming={confirming === i}
-                onAskDelete={() => setConfirming(i)}
-                onDelete={() => remove(f)}
-                onKeep={() => setConfirming(null)}
-              >
-                <div className="overflow-x-auto text-[14px] text-paper [&_.katex-display]:my-1.5 [&_.katex-display>.katex]:text-left" dangerouslySetInnerHTML={{ __html: render(f.ce, true) }} />
-              </InPaper>
-            );
-          })}
-        </InPaperList>
-
-        <Fold name="\mhchem" summary="cheat sheet: charges, states, gases, hydrates, isotopes">
-          <Sheet rows={CHEAT_SHEET} codeWidth="w-24" show={(code) => <span className="text-paper" dangerouslySetInnerHTML={{ __html: render(`\\ce{${code}}`, false) }} />} />
-          <p className={`mt-3 ${HINT}`}>greek letters work over and under the arrow: \Delta for heat, \alpha, \beta, …</p>
-        </Fold>
-
-        {children}
-      </div>
-    </div>
+      {kinds()}
+      <Placed names={names} at={placed.at} onOpen={placed.open} onNew={() => { placed.close(); onStructure(EXAMPLE_STRUCTURE); }} />
+      <Gallery
+        label="molecule"
+        items={GALLERY.map((g) => ({ name: g.name, also: g.formula, picture: <Drawing of={g.name} /> }))}
+        at={ready < 0 ? null : ready}
+        onPick={(i) => change({ code: GALLERY[i].code, caption: GALLERY[i].name })}
+      />
+      <TexDrawing code={code} ready={ready < 0 ? null : GALLERY[ready].name} wrong={inCode !== null} draw={previewStructure} caption={s.layout === "figure" ? s.caption : ""} />
+      {s.layout === "figure" && <TextBox label="caption" max={200} value={s.caption} placeholder="what it is" error={inCode ? null : problem} onChange={(caption) => change({ caption })} />}
+      <TextBox label="or write your own" cmd="\chemfig" code max={500} value={s.code} placeholder="*6(-=-=-=)" error={inCode} onChange={(c) => change({ code: c })} />
+      <More>
+        <Row label="where it goes">
+          <Choice
+            options={[
+              { value: "figure", label: "own figure", title: "On its own, with a caption under it" },
+              { value: "inline", label: "in a sentence", title: "Inside the text, where your cursor is" },
+            ]}
+            value={s.layout}
+            onPick={(layout) => change({ layout })}
+          />
+        </Row>
+        <Row label="how to write it">
+          <Sheet rows={DRAWING} />
+        </Row>
+      </More>
+    </Panel>
   );
+}
+
+export default function ChemistryPanel({ draft, onDraft, ...rest }: { draft: ChemDraft; onDraft: (d: ChemDraft) => void } & Omit<Shared, "title" | "kinds">) {
+  const { kind } = draft;
+  const shared = {
+    ...rest,
+    title: TITLES[kind],
+    kinds: (before?: () => void) => (
+      <Row label="what do you want to add?">
+        <Choice options={KINDS} value={kind} onPick={(next) => {
+            if (next === kind) return;
+            before?.();
+            onDraft({ ...draft, kind: next });
+          }} />
+      </Row>
+    ),
+  };
+  if (kind === "structure") return <StructurePanel {...shared} s={draft.structure} onStructure={(structure) => onDraft({ ...draft, structure })} />;
+  return <LinePanel {...shared} kind={kind} line={draft[kind]} onLine={(line, as = kind) => onDraft({ ...draft, kind: as, [as]: line })} />;
 }

@@ -36,7 +36,7 @@ window.ready = true;
 // The engine's own files, from node_modules (the worker as scripts/copy-workers.mjs left it in public/).
 export function serve(): Promise<{ origin: string; close: () => void }> {
   const modules = path.join(root, "node_modules");
-  const types: Record<string, string> = { ".js": "text/javascript", ".json": "application/json", ".wasm": "application/wasm" };
+  const types: Record<string, string> = { ".js": "text/javascript", ".mjs": "text/javascript", ".json": "application/json", ".wasm": "application/wasm" };
   const server = http.createServer((req, res) => {
     const url = new URL(req.url ?? "/", "http://localhost").pathname;
     if (url === "/") return void res.writeHead(200, { "content-type": "text/html" }).end(PAGE);
