@@ -161,13 +161,13 @@ export default function EditorToolbar(p: EditorToolbarProps) {
         </span>
       </ToolButton>
 
-      <ToolButton title="Page color" menu={() => <ColorMenu swatches={PAGE_SWATCHES} value={p.backgroundColor} onPick={p.setBackgroundColor} />}>
+      <ToolButton title="Page color" menu={() => own.pageColor ? <Own value={own.pageColor} /> : <ColorMenu swatches={PAGE_SWATCHES} value={p.backgroundColor} onPick={p.setBackgroundColor} />}>
         <span className="h-4 w-3.5 border border-current" style={{ background: p.backgroundColor }} />
       </ToolButton>
 
       <span className="mx-1 h-6 w-px bg-rule max-md:hidden" aria-hidden="true" />
 
-      <ToolButton title="Line spacing" menu={(close) => <OptionList options={LINE_SPACINGS} value={p.lineSpacing} onPick={(v) => { p.setLineSpacing(v); close(); }} />}>
+      <ToolButton title="Line spacing" menu={(close) => own.lines ? <Own value={own.lines} /> : <OptionList options={LINE_SPACINGS} value={p.lineSpacing} onPick={(v) => { p.setLineSpacing(v); close(); }} />}>
         <Svg><path d="M10 6h10M10 12h10M10 18h10M5 4v16M3 6l2-2 2 2M3 18l2 2 2-2" /></Svg>
       </ToolButton>
 
@@ -185,7 +185,7 @@ export default function EditorToolbar(p: EditorToolbarProps) {
 
       <ToolButton
         title="Page numbers"
-        menu={(close) => (
+        menu={(close) => own.numbers ? <Own value={own.numbers} /> : (
           <>
             <button type="button" className={MENU_ITEM} onClick={() => p.setShowPageNumbers(!p.showPageNumbers)}>
               Show page numbers

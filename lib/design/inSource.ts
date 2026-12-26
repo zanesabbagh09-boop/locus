@@ -6,9 +6,17 @@ export type InSource = {
   paper?: string; // "a4paper"
   landscape?: true;
   margins?: string; // "2cm", or "by hand" when it isn't one number
+  font?: string; // "helvet": a font package it loads (\design's own, loaded after it, replaces it; Computer Modern loads none)
+  // In the body, where they come after \design's:
+  pageColor?: string;
+  lines?: string;
+  paragraphs?: string;
+  numbers?: string;
+  firstNumber?: string;
   byHand?: true; // \textwidth and friends set directly: geometry must stay out of it
 };
 
+const FONT_PACKAGE = /^(?:lmodern|times|mathptmx|mathpazo|palatino|newtxtext|newpxtext|helvet|tgheros|tgtermes|tgpagella|charter|XCharter|kpfonts|libertinus|libertine|ebgaramond|garamondx|FiraSans|bookman|utopia|fourier|sourcesanspro|sourceserifpro|roboto|lato|opensans|stix2?|cmbright|concmath|eulervm|merriweather|crimson|baskervaldx|gentium)$/;
 const PAPER = /^(?:paper\s*=\s*|papername\s*=\s*)?((?:a[0-6]|b[0-6]|c[0-6]|ansi[a-e]|letter|legal|executive)(?:paper)?)$/;
 const NOT_MARGINS = /^(?:paper|papername|landscape|portrait|twoside|asymmetric|showframe|showcrop|verbose|driver|dvips|dvipdfm|pdftex|xetex|headheight|headsep|footskip|marginparwidth|marginparsep|marginpar|heightrounded|onecolumn|twocolumn|columnsep|reversemp|reversemarginpar|includehead|includefoot|includeheadfoot|includemp|includeall|nohead|nofoot|noheadfoot|nomarginpar|bindingoffset|footnotesep|mag|truedimen|pass)\b/;
 
@@ -41,6 +49,24 @@ export function inSource(source: string): InSource {
     if (geometry.length === 0) found.byHand = true;
   }
   if (/\\usepackage(?:\[[^\]]*\])?\s*\{[^}]*\bfullpage\b[^}]*\}/.test(preamble)) [found.margins, found.byHand] = ["by hand", true];
+  for (const [, names] of preamble.matchAll(/\\(?:usepackage|RequirePackage)\s*(?:\[[^\]]*\])?\s*\{([^}]*)\}/g)) for (const name of parts(names)) if (FONT_PACKAGE.test(name)) found.font = name;
+
+  // Commands on lines of their own in the body, outside the block \cover writes (it puts its own colors back).
+  const body = source
+    .slice(source.indexOf("\\begin{document}") + 1)
+    .replace(/^% cover: generated[\s\S]*?^% cover: end.*$/m, "")
+    .replace(/(^|[^\\])%.*$/gm, "$1");
+  const said = (command: RegExp) => new RegExp(`^[ \\t]*${command.source}`, "m").exec(body);
+  const color = said(/\\pagecolor\s*(?:\[[^\]]*\])?\s*\{([^}]*)\}/);
+  if (color) found.pageColor = color[1];
+  const lines = said(/\\(onehalfspacing|doublespacing|singlespacing|linespread\s*\{([\d.]+)\})/);
+  if (lines) found.lines = lines[2] ?? { onehalfspacing: "one and a half", doublespacing: "double", singlespacing: "single" }[lines[1]] ?? lines[1];
+  const paragraphs = said(/\\setlength\s*\{?\s*\\parskip\s*\}?\s*\{([^}]*)\}/);
+  if (paragraphs) found.paragraphs = paragraphs[1];
+  const style = said(/\\pagestyle\s*\{([^}]*)\}/);
+  if (style) found.numbers = style[1] === "empty" ? "off" : style[1];
+  const first = said(/\\setcounter\s*\{page\}\s*\{(\d+)\}/);
+  if (first) found.firstNumber = first[1];
   return found;
 }
 

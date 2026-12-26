@@ -1410,7 +1410,7 @@ useEffect(() => {
                 </button>
               )}
               {EDITOR_TABS.filter(([key]) => (key === "chemistry" ? prefs.chemistry : key === "physics" ? prefs.physics : true)).map(([key, label]) => {
-                const on = editorTab === key || (key === "latex" && editorTab === "design");
+                const on = editorTab === key;
                 return (
                   <button
                     key={key}
@@ -1429,7 +1429,7 @@ useEffect(() => {
               })}
             </div>
             <MoreTabs prefs={prefs} onOpen={setActiveEditorTab} onClosed={(tab) => editorTab === tab && setActiveEditorTab("latex")} />
-            <span className="ml-auto shrink-0 pb-3 pl-2 font-mono text-[12px] text-muted max-sm:hidden">{editorTab === "latex" ? "source.tex" : editorTab === "design" ? "\\design" : editorTab === "references" ? `${BIB_FILE}.bib` : ""}</span>
+            <span className="ml-auto shrink-0 pb-3 pl-2 font-mono text-[12px] text-muted max-sm:hidden">{editorTab === "latex" ? "source.tex" : editorTab === "references" ? `${BIB_FILE}.bib` : ""}</span>
           </div>
 
           <div className="min-h-0 flex-1">
@@ -1651,7 +1651,7 @@ useEffect(() => {
     </div>
     </div>
   ) : (
-    <DesignPanel own={own} points={graphs.list.some(isPoints)} design={designSettings} onChange={setDesign} onBack={() => setActiveEditorTab("latex")} />
+    <DesignPanel own={own} source={code} title={title} author={author} abstract={abstract} points={graphs.list.some(isPoints)} design={designSettings} onChange={setDesign} onBack={() => setActiveEditorTab("latex")} />
   )}
 </div>
 

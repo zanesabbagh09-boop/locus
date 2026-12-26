@@ -376,6 +376,9 @@ Cite and build on are for papers only. A small tooltip (Plex Mono 11px, `ink` on
 - **A mistake** is one line under the box that made it, and the box's edge turns red. Never a list at the foot.
 - **Ready-made things** (`Gallery`) are small pictures, four at first, "all 13" for the rest, a search box past six. Molecules and circuits are drawn by TeX ahead of time (`scripts/draw-gallery.ts`), so one you pick shows at once and compiles nothing.
 
+### Design (`\design`)
+Looks first, each a small picture of this paper's own first page (`lib/design/firstPage.ts`, its words set in the nearest web font), then font, text size, page color, text color, margins, spacing; alignment, paper and page numbers under "more". There's no other preview: the PDF beside it is one. A setting that isn't a new paper's has "reset to default" at the end of its line, and the foot has "reset all to default". Text under 4.5:1 on its page gets one line under it. What the paper's LaTeX says and wins (`lib/design/inSource.ts`) shows as "2cm, set in your LaTeX". `scripts/test-design-pdf.ts` compiles every option and measures the PDF.
+
 ### Graphs (the one style)
 Every graph made in `\graphs` looks like Figure 3 of *there IS a skill ceiling* (`style: "clean"`, `lib/graphs/clean.ts`). No looks to pick.
 - **Axes**: two lines, left and bottom, each ending in a small arrow that goes on a little past the last number. No box, grid, zero line, background or dots. Small ticks across the line, numbers in the paper's own font. A log axis has 2 to 9 of each power of ten as smaller ticks; an axis whose label says % (or percent) has it on its numbers: 1%, 0.1%, 0.01%.
