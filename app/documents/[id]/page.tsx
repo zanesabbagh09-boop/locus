@@ -1161,7 +1161,7 @@ useEffect(() => {
     return (
       <main className="locus-read min-h-screen bg-ink text-paper">
         <section className="mx-auto max-w-[1500px] px-6 py-20 lg:px-12 lg:py-28">
-          <h1 className="text-5xl font-normal leading-[1.06]">document not found.</h1>
+          <h1 className="locus-head">document not found.</h1>
           <p className="mt-7 max-w-xl text-base leading-8 text-soft">
             deleted, or made in another browser.
           </p>
