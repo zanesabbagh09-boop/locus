@@ -407,19 +407,19 @@ export function Gallery({ label, items, at, onPick, first = 4 }: { label: string
   const [all, setAll] = useState(false);
   const q = query.trim().toLowerCase();
   const found = items.map((item, i) => ({ item, i })).filter(({ item }) => !q || `${item.name} ${item.also ?? ""}`.toLowerCase().includes(q));
-  const few = q || all || items.length <= first + 1 ? found : found.slice(0, first);
+  const few = q || all || items.length <= first ? found : found.slice(0, first);
   return (
     <Section
       name={label}
       aside={
-        !q && items.length > first + 1 ? (
+        !q && items.length > first ? (
           <button type="button" aria-expanded={all} onClick={() => setAll(!all)} className={QUIET}>
             {all ? "fewer" : `all ${items.length}`}
           </button>
         ) : null
       }
     >
-      {items.length > first + 1 && (
+      {items.length > 6 && (
         <input type="search" aria-label={`Search: ${label}`} value={query} placeholder="search by name" onChange={(e) => setQuery(e.target.value)} className={`${INPUT} mb-2`} />
       )}
       <div className="grid grid-cols-2 gap-2 @md:grid-cols-4">

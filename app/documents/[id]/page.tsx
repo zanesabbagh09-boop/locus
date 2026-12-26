@@ -28,8 +28,7 @@ import { insertSpot } from "@/lib/latex/insertSpot";
 import { ensurePackage, syncFragmentFonts } from "@/lib/latex/fragmentFonts";
 import ChemistryPanel, { CHEM_START, type ChemDraft } from "@/components/ChemistryPanel";
 import ImagesPanel from "@/components/ImagesPanel";
-import PhysicsPanel from "@/components/PhysicsPanel";
-import CircuitsSection from "@/components/CircuitsSection";
+import PhysicsPanel, { PHYSICS_START, type PhysicsDraft } from "@/components/PhysicsPanel";
 import EditorToolbar from "@/components/EditorToolbar";
 import Meaning from "@/components/Meaning";
 import OneTimeHint from "@/components/OneTimeHint";
@@ -48,8 +47,8 @@ import { HAS_MHCHEM, MHCHEM_PREAMBLE } from "@/lib/chem/reaction";
 import { GRAPHICX_PREAMBLE, HAS_GRAPHICX, referencedImages } from "@/lib/images/figure";
 import { loadImage } from "@/lib/images/store";
 import { CHEMFIG_PREAMBLE, HAS_CHEMFIG } from "@/lib/chem/structure";
-import { EXAMPLE_FBD, HAS_TIKZ, TIKZ_PREAMBLE, type FreeBody } from "@/lib/physics/fbd";
-import { CIRCUITIKZ_PREAMBLE, EXAMPLE_CIRCUIT, HAS_CIRCUITIKZ, type Circuit } from "@/lib/physics/circuit";
+import { HAS_TIKZ, TIKZ_PREAMBLE } from "@/lib/physics/fbd";
+import { CIRCUITIKZ_PREAMBLE, HAS_CIRCUITIKZ } from "@/lib/physics/circuit";
 import { USES_CHEMFIG, loadTexHelper } from "@/lib/tex/helpers";
 import type { CompileInput } from "@/lib/compiler";
 import { findGraphInSource, replaceGraphInSource, removeGraphFromSource } from "@/lib/graphs/paper";
@@ -264,8 +263,7 @@ const [pane, setPane] = useState<"project" | "editor" | "pdf">("editor");
 // A tab turned off in \settings while it's open (say, from another window) falls back to the LaTeX editor.
 const editorTab = (activeEditorTab === "chemistry" && !prefs.chemistry) || (activeEditorTab === "physics" && !prefs.physics) ? "latex" : activeEditorTab;
 const [chemDraft, setChemDraft] = useState<ChemDraft>(CHEM_START); // the \chemistry tab's boxes, kept while the page is open
-const [fbdDraft, setFbdDraft] = useState<FreeBody>(EXAMPLE_FBD); // the PHYSICS tab's diagram
-const [circuitDraft, setCircuitDraft] = useState<Circuit>(EXAMPLE_CIRCUIT); // and its circuit
+const [physicsDraft, setPhysicsDraft] = useState<PhysicsDraft>(PHYSICS_START); // the same for \physics
 const [graphs, setGraphs] = useState<DocumentGraphs>(EMPTY_GRAPHS);
 const cursorOffsetRef = useRef<number | null>(null); // where the cursor last was in the LaTeX (for Insert)
 
@@ -1442,20 +1440,13 @@ useEffect(() => {
     />
   ) : editorTab === "physics" ? (
     <PhysicsPanel
-      draft={fbdDraft}
-      onDraft={setFbdDraft}
+      draft={physicsDraft}
+      onDraft={setPhysicsDraft}
       source={code}
+      cursor={cursorOffsetRef.current}
       onChangeSource={setCode}
-      onInsert={(latex) => insertSnippet(latex, TIKZ)}
-    >
-      <CircuitsSection
-        draft={circuitDraft}
-        onDraft={setCircuitDraft}
-        source={code}
-        onChangeSource={setCode}
-        onInsert={(latex) => insertSnippet(latex, CIRCUITIKZ)}
-      />
-    </PhysicsPanel>
+      onInsert={(latex) => insertSnippet(latex, latex.includes("{circuitikz}") ? CIRCUITIKZ : TIKZ)}
+    />
   ) : editorTab === "images" ? (
     <ImagesPanel
       documentId={documentId}
