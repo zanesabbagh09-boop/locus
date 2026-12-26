@@ -28,6 +28,7 @@ import { fieldMark } from "@/lib/fields";
 import Rose from "@/components/Rose";
 import LoadError from "@/components/LoadError";
 import { ago, shortDate } from "@/lib/date";
+import { whatWentWrong } from "@/lib/wrong";
 
 // Your library: the title and whose it is beside the shelf (your newest documents as books: each one's glyph, filled
 // when it's published, rings while it's a draft), how much you've written, the document you were last in, and then
@@ -118,7 +119,7 @@ function RowMenu({ title, actions }: { title: string; actions: Action[] }) {
       await a.run();
       close();
     } catch (e) {
-      setFailed(e instanceof Error ? e.message : "That didn't work. Try again.");
+      setFailed(whatWentWrong(e, "That didn't work. Try again."));
     } finally {
       setBusy(false);
     }
@@ -339,7 +340,7 @@ export default function LibraryPage() {
       setImportNote({ text: `imported arXiv:${answer.id}. not brought along: ${left.join(", ")} (add images in the editor's \\images tab). publish it here only if it's yours.` });
       refresh();
     } catch (e) {
-      setImportNote({ text: e instanceof Error ? e.message : "That paper couldn't be imported.", error: true });
+      setImportNote({ text: whatWentWrong(e, "That paper couldn't be imported."), error: true });
     } finally {
       setImporting(false);
     }

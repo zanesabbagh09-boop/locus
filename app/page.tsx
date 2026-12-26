@@ -38,6 +38,7 @@ import { useHidden } from "@/lib/settings/useMuted";
 import { hiddenAuthors } from "@/lib/settings/hidden";
 import { useImpressions } from "@/lib/track/useImpressions";
 import { dayKey, dayMonth, shortDate } from "@/lib/date";
+import { whatWentWrong } from "@/lib/wrong";
 
 // One feed, two kinds of item.
 type FeedItem =
@@ -306,7 +307,8 @@ export default function Home() {
     if (demo) return;
     try {
       await setVote(kind, id, vote);
-    } catch {
+    } catch (e) {
+      say(whatWentWrong(e, "that vote didn't go through", "you can't vote on this"), undefined, true);
       setEndorsements((e) => ({ ...e, [key]: before }));
     }
   }

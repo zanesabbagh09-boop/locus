@@ -2,6 +2,7 @@
 import { createClient } from "@/lib/supabase/client";
 import { knownMissing, noFunction, rememberMissing } from "@/lib/supabase/missing";
 import { inOrder } from "@/lib/social/inOrder";
+import { signedInTo } from "@/lib/wrong";
 
 export type PostKind = "paper" | "idea";
 export type Vote = -1 | 0 | 1; // 0 = no vote
@@ -61,12 +62,11 @@ export async function endorsementsFor(posts: { kind: PostKind; id: string }[], m
 export function setVote(kind: PostKind, id: string, vote: Vote) {
   return inOrder(`vote:${postKey(kind, id)}`, async () => {
     const supabase = createClient();
-    const { data } = await supabase.auth.getUser();
-    if (!data.user) throw new Error("Sign in to vote.");
+    const user = await signedInTo("vote");
     const { error } =
       vote === 0
-        ? await supabase.from("endorsements").delete().eq("user_id", data.user.id).eq("kind", kind).eq("target_id", id)
-        : await supabase.from("endorsements").upsert({ user_id: data.user.id, kind, target_id: id, value: vote }, { onConflict: "user_id,kind,target_id" });
+        ? await supabase.from("endorsements").delete().eq("user_id", user.id).eq("kind", kind).eq("target_id", id)
+        : await supabase.from("endorsements").upsert({ user_id: user.id, kind, target_id: id, value: vote }, { onConflict: "user_id,kind,target_id" });
     if (error) throw new Error(error.message);
   });
 }

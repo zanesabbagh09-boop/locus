@@ -20,6 +20,7 @@ import { referencedImages } from "@/lib/images/figure";
 import { draftPrint, noPrintColumn, printColumnKnownMissing, rememberNoPrintColumn } from "./status";
 import { isPlaceholderAuthor, withAuthorNames } from "./authorName";
 import { forgetUnpublished, hasUnpublished, upOnly } from "./unpublished";
+import { signedInTo } from "@/lib/wrong";
 
 export { excerptFrom };
 
@@ -165,10 +166,9 @@ async function shrinkImage(file: File, maxWidth: number): Promise<Blob> {
 // Add or replace a paper's cover. New file name each time, so no one sees a stale cached cover.
 export async function setCover(publication: Publication, file: File): Promise<string> {
   const supabase = createClient();
-  const { data: userData } = await supabase.auth.getUser();
-  if (!userData.user) throw new Error("Sign in first.");
+  const user = await signedInTo("change a paper");
   const blob = await shrinkImage(file, 1600);
-  const path = `${userData.user.id}/${publication.id}-${crypto.randomUUID().slice(0, 8)}.jpg`;
+  const path = `${user.id}/${publication.id}-${crypto.randomUUID().slice(0, 8)}.jpg`;
   const { error: uploadError } = await supabase.storage.from("covers").upload(path, blob, { contentType: "image/jpeg" });
   if (uploadError) throw uploadError;
   const { error } = await supabase.from("publications").update({ cover_path: path }).eq("id", publication.id);
@@ -482,9 +482,7 @@ export const syncUrlFor = (pdfUrl: string) => pdfUrl.replace(/\.pdf(\?|$)/, ".sy
 // featuredPhoto: the image name ("i3kd92x.jpg") the author ticked "feature this photo" for, if any.
 export async function publishDocument(doc: TheoremDocument, pdf: Blob, sync?: SyncLine[] | null, note = "", featuredPhoto: string | null = null): Promise<Publication> {
   const supabase = createClient();
-  const { data: userData } = await supabase.auth.getUser();
-  const user = userData.user;
-  if (!user) throw new Error("Sign in to publish.");
+  const user = await signedInTo("publish");
 
   const title = doc.metadata.title.trim();
   if (!title) throw new Error("Add a title before publishing.");

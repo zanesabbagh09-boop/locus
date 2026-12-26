@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type CSSProperties } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type CSSProperties } from "react";
 import type { PDFDocumentProxy, RenderTask } from "pdfjs-dist";
 import { openForPreview } from "@/lib/pdf/preview";
 import PageMargin, { type MarginActions } from "@/components/MarginNotes";
@@ -19,7 +19,8 @@ import Rose from "@/components/Rose";
 //   · The section titles are looked up in the text, so the contents beside the paper can jump to them.
 //   · The margins are open: readers leave short notes down each page's right edge (components/MarginNotes.tsx).
 
-const ZOOMS = [0.6, 0.8, 1, 1.25, 1.5, 2]; // × "fit the width"
+const ZOOMS = [0.6, 0.8, 1, 1.25, 1.5, 2, 2.5, 3, 4]; // × "fit the width"
+const NARROW = 560; // px: a page this narrow opens on its text, edge to edge, with its white margins off the screen
 const NEAR = "1400px 0px"; // draw a page when it's within about a screen and a half
 const tidy = (s: string) => s.toLowerCase().replace(/\\[a-z]+\*?/g, " ").replace(/[^a-z0-9]+/g, " ").trim();
 
@@ -35,6 +36,19 @@ function linesOf(content: { items: unknown[] }): { text: string; y: number }[] {
     else lines.push({ text: it.str, base, y: base + (it.height || 10) });
   }
   return lines.map((l) => ({ text: squash(l.text), y: l.y })).filter((l) => l.text);
+}
+
+// How far across its page a paper's text runs, going by its first two pages (one alone may be mostly title, or a figure).
+async function textAcross(pdf: PDFDocumentProxy) {
+  const w = (await pdf.getPage(1)).getViewport({ scale: 1 }).width;
+  let [from, to] = [w, 0];
+  for (let n = 1; n <= Math.min(2, pdf.numPages); n++)
+    for (const it of (await (await pdf.getPage(n)).getTextContent()).items as { str?: string; transform?: number[]; width?: number }[]) {
+      if (!it.str?.trim() || !it.transform) continue;
+      from = Math.min(from, it.transform[4]);
+      to = Math.max(to, it.transform[4] + (it.width ?? 0));
+    }
+  return to - from > w * 0.4 && from >= 0 && to <= w ? { from: from / w, to: to / w } : null;
 }
 
 const never = () => () => {};
@@ -178,7 +192,9 @@ export default function PaperPages({
   const [failed, setFailed] = useState(false);
   const [sizes, setSizes] = useState<Size[]>([]);
   const [fit, setFit] = useState(0); // the width the pages have to fit
-  const [zoom, setZoom] = useState(1);
+  const [picked, setZoom] = useState<number | null>(null); // the zoom they chose; until then, the one that suits the screen
+  const [text, setText] = useState<{ from: number; to: number } | null>(null); // where the words are across a page, 0 to 1
+  const zoom = picked ?? (text && fit > 0 && fit < NARROW ? Math.min(2, Math.max(1, 1 / (text.to - text.from + 0.05))) : 1);
   const [page, setPage] = useState(1);
   const [progress, setProgress] = useState(0);
   const [full, setFull] = useState(false);
@@ -235,6 +251,11 @@ export default function PaperPages({
       if (cancelled) return void pdf.loadingTask.destroy();
       const first = (await pdf.getPage(1)).getViewport({ scale: 1 });
       if (cancelled) return;
+      if (fitRef.current && fitRef.current.clientWidth < NARROW) {
+        const across = await textAcross(pdf).catch(() => null);
+        if (cancelled) return;
+        setText(across);
+      }
       setSizes(Array.from({ length: pdf.numPages }, () => ({ w: first.width, h: first.height })));
       setDoc(pdf);
       onPages?.(pdf.numPages);
@@ -398,7 +419,18 @@ export default function PaperPages({
   };
 
   const width = Math.max(120, Math.floor(Math.min(fit, 1000) * zoom)); // "fit" stops at a comfortable reading width
-  const zi = ZOOMS.indexOf(zoom);
+  const smaller = ZOOMS.findLast((z) => z < zoom - 0.01);
+  const bigger = ZOOMS.find((z) => z > zoom + 0.01);
+  // Zoomed, what was in the middle stays there; the first time on a narrow screen, the text starts at its left edge.
+  const pan = useRef<HTMLDivElement>(null);
+  const was = useRef(0);
+  useLayoutEffect(() => {
+    const el = pan.current;
+    if (!el || count === 0) return;
+    if (was.current === 0) el.scrollLeft = text && width > el.clientWidth ? text.from * width - (el.clientWidth - (text.to - text.from) * width) / 2 : 0;
+    else el.scrollLeft = ((el.scrollLeft + el.clientWidth / 2) / was.current) * width - el.clientWidth / 2;
+    was.current = width;
+  }, [width, count, text]);
 
   return (
     <div ref={rootRef} className="locus-reader">
@@ -428,13 +460,13 @@ export default function PaperPages({
             <span className="text-muted">/ {count || <Rose />}</span>
           </label>
           <span aria-hidden="true" className="mx-1 h-5 w-px shrink-0 bg-rule" />
-          <button type="button" className={TOOL} disabled={zi <= 0} onClick={() => setZoom(ZOOMS[zi - 1])} aria-label="Zoom out" title="Zoom out">
+          <button type="button" className={TOOL} disabled={!smaller} onClick={() => smaller && setZoom(smaller)} aria-label="Zoom out" title="Zoom out">
             −
           </button>
           <button type="button" className={`${TOOL} w-12 tabular-nums max-sm:hidden`} onClick={() => setZoom(1)} title="Fit the width">
             {Math.round(zoom * 100)}%
           </button>
-          <button type="button" className={TOOL} disabled={zi >= ZOOMS.length - 1} onClick={() => setZoom(ZOOMS[zi + 1])} aria-label="Zoom in" title="Zoom in">
+          <button type="button" className={TOOL} disabled={!bigger} onClick={() => bigger && setZoom(bigger)} aria-label="Zoom in" title="Zoom in">
             +
           </button>
           <span aria-hidden="true" className="mx-1 h-5 w-px shrink-0 bg-rule" />
@@ -472,8 +504,8 @@ export default function PaperPages({
           % margins open: press a page&apos;s right edge to write
         </OneTimeHint>
       )}
-      <div ref={fitRef} className="mx-auto w-full max-w-full">
-        <div className={`pt-6 ${zoom > 1 ? "overflow-x-auto" : ""}`}>
+      <div ref={fitRef} className="max-sm:-mx-6 sm:mx-auto sm:w-full sm:max-w-full">
+        <div ref={pan} className={`pt-6 ${zoom > 1 ? "overflow-x-auto" : ""}`}>
           {failed ? (
             <p className="py-16 text-center font-mono text-[13px] text-muted">
               the pdf couldn&apos;t be shown here.{" "}

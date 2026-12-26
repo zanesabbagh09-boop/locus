@@ -3,6 +3,8 @@
 import { useEffect, useState } from "react";
 import { Icon, IconButton } from "@/components/PostActions";
 import { followCounts, isFollowing, setFollowing } from "@/lib/social/follow";
+import { whatWentWrong } from "@/lib/wrong";
+import { say } from "@/lib/say";
 
 // "12 followers · 4 following" and a follow square. No square on your own profile.
 // `bare`: the square alone, for a page that shows the counts itself; `onCount` hears the count move (+1, −1).
@@ -24,7 +26,8 @@ export default function FollowBar({ userId, me, bare = false, onCount }: { userI
     onCount?.(on ? 1 : -1);
     try {
       await setFollowing(me, userId, on);
-    } catch {
+    } catch (e) {
+      say(whatWentWrong(e, "that didn't go through", "you can't follow them"), undefined, true);
       setFollowingState(!on);
       setCounts((c) => ({ ...c, followers: c.followers + (on ? -1 : 1) }));
       onCount?.(on ? -1 : 1);

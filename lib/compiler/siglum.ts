@@ -24,6 +24,22 @@ export function warmEngine(): Promise<SiglumCompiler> {
   return enginePromise;
 }
 
+// Whether this device has the engine already (forgetOldReleases writes it down once one has run here).
+export function engineIsHere(): boolean {
+  try {
+    return localStorage.getItem("locus-tex-release") !== null;
+  } catch {
+    return false;
+  }
+}
+// On a phone, or a line that's slow or paid for by the byte, 40 MB and more isn't fetched for a look: it waits for
+// something to typeset (the first change, or \compile).
+export function engineShouldWait(): boolean {
+  if (engineIsHere()) return false;
+  const line = (navigator as Navigator & { connection?: { saveData?: boolean; effectiveType?: string; type?: string } }).connection;
+  return !!line?.saveData || line?.type === "cellular" || /2g|3g/.test(line?.effectiveType ?? "") || window.matchMedia("(pointer: coarse)").matches;
+}
+
 async function startEngine(): Promise<SiglumCompiler> {
   if (getEngineStatus().phase !== "ready") setEngineStatus({ phase: "starting" });
   try {

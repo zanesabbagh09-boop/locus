@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import katex from "katex";
 import "katex/contrib/mhchem"; // adds \ce{…} (chemistry) to KaTeX
 import "katex/dist/katex.min.css";
@@ -7,18 +8,32 @@ import "katex/dist/katex.min.css";
 //   $ ... $    → inline math
 const MATH = /(\$\$[\s\S]+?\$\$|\$[^$\n]+?\$)/g;
 
+const URL = /(https?:\/\/[^\s<>"]*[^\s<>"'.,;:!?)\]}])/g;
+// Plain words, with the addresses in them pressable (somebody else's link: not vouched for, and in a new tab).
+const linked = (text: string): ReactNode =>
+  text.split(URL).map((bit, i) =>
+    i % 2 ? (
+      <a key={i} href={bit} target="_blank" rel="nofollow ugc noopener noreferrer" className="underline underline-offset-4 hover:text-paper">
+        {bit}
+      </a>
+    ) : (
+      bit
+    ),
+  );
+
+// links: addresses in it can be pressed (comments, reports).
 // inline: render as a <span> inside running text (line breaks fold into spaces).
-export default function MathText({ text, className, inline }: { text: string; className?: string; inline?: boolean }) {
+export default function MathText({ text, className, inline, links }: { text: string; className?: string; inline?: boolean; links?: boolean }) {
   const parts = text.split(MATH);
   const Tag = inline ? "span" : "div";
 
   return (
-    <Tag className={inline ? className : `whitespace-pre-wrap ${className ?? ""}`}>
+    <Tag className={inline ? className : `whitespace-pre-wrap [overflow-wrap:anywhere] ${className ?? ""}`}>
       {parts.map((part, i) => {
         const display = part.startsWith("$$") && part.endsWith("$$") && part.length > 4;
         const inline = !display && part.startsWith("$") && part.endsWith("$") && part.length > 2;
 
-        if (!display && !inline) return <span key={i}>{part}</span>; // plain text (React escapes it safely)
+        if (!display && !inline) return <span key={i}>{links ? linked(part) : part}</span>; // plain text (React escapes it safely)
 
         const tex = display ? part.slice(2, -2) : part.slice(1, -1);
         // throwOnError: false → a typo shows red LaTeX instead of crashing the page.

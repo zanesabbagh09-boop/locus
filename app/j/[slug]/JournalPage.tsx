@@ -17,6 +17,7 @@ import { getPublicationsByIds, listPublicationsBy, type PublicationSummary } fro
 import { decideSubmission, getJournal, listJournalPapers, removeFromJournal, submitToJournal, updateJournal, volumeOf, JOURNAL_LIMITS, type Journal, type JournalPaper } from "@/lib/social/journals";
 import Rose from "@/components/Rose";
 import { fullDate, monthYear } from "@/lib/date";
+import { whatWentWrong } from "@/lib/wrong";
 
 // A journal: its masthead (name, crest, editor, what it's for), its issues with the papers in each, a box to
 // submit one of your published papers, and, for the editor, the desk: what's waiting, accept or decline,
@@ -141,7 +142,7 @@ function Content() {
     try {
       await work();
     } catch (e) {
-      setError(e instanceof Error ? e.message : "That didn't work. Try again.");
+      setError(whatWentWrong(e, "That didn't work. Try again."));
     } finally {
       setBusy(false);
     }

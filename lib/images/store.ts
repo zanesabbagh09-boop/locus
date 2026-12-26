@@ -2,6 +2,7 @@
 // The database only lets each user read, add and delete inside their own folder.
 import { createClient } from "@/lib/supabase/client";
 import { IMAGE_FILE, MAX_IMAGE_BYTES, MAX_IMAGES, MAX_SIDE, newImageName } from "./figure";
+import { signedInTo } from "@/lib/wrong";
 
 const BUCKET = "figures";
 export type StoredImage = { name: string; size: number };
@@ -9,9 +10,8 @@ export type StoredImage = { name: string; size: number };
 // <user id>/<paper id>, checked so nothing odd can end up in a storage path.
 async function folder(docId: string) {
   if (!/^[A-Za-z0-9-]{1,64}$/.test(docId)) throw new Error("Unknown paper");
-  const { data } = await createClient().auth.getUser();
-  if (!data.user) throw new Error("Sign in to use images.");
-  return `${data.user.id}/${docId}`;
+  const user = await signedInTo("use images");
+  return `${user.id}/${docId}`;
 }
 function checkName(name: string) {
   if (!IMAGE_FILE.test(name)) throw new Error("Unknown image");

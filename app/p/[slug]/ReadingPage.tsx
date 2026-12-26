@@ -52,6 +52,7 @@ import { useFieldColors } from "@/lib/fieldColors";
 import type { PaperOrigin } from "@/lib/documents/types";
 import Waiting from "@/components/Waiting";
 import { fullDate, shortDate } from "@/lib/date";
+import { whatWentWrong } from "@/lib/wrong";
 
 // The reading page. From the top: what the paper is (its field's line, its title, who wrote it, its abstract) beside
 // its map, a large glyph with a row for each section and a mark for each statement, equation, figure and citation,
@@ -137,7 +138,8 @@ export default function ReadingPage({ slug, initial, glyph }: { slug: string; in
     setEndorse({ up, down, count: up - down, vote, mine: vote === 1 });
     try {
       await setVote("paper", id, vote);
-    } catch {
+    } catch (e) {
+      say(whatWentWrong(e, "that vote didn't go through", "you can't vote on this"), undefined, true);
       setEndorse(before);
     }
   }

@@ -47,7 +47,7 @@ import { findGraphInSource, replaceGraphInSource, removeGraphFromSource } from "
 import { finishGraphs, prepareGraphs, type Prepared } from "@/lib/compiler/figures";
 import { rebuildFromPublished } from "@/lib/publications/status";
 import { fieldColor, fieldHex } from "@/lib/fields";
-import { compiler, stopCompile, warmEngine } from "@/lib/compiler";
+import { compiler, engineIsHere, engineShouldWait, stopCompile, warmEngine } from "@/lib/compiler";
 import { notesOn } from "@/lib/compiler/notes";
 import { getEngineStatus } from "@/lib/compiler/engineStatus";
 import EngineLine, { engineWords, useEngineStatus } from "@/components/EngineLine";
@@ -169,12 +169,26 @@ const LAYOUT = "locus-editor-layout"; // where the panel sizes are remembered (t
 const PDF_WIDTH = 42; // the PDF's share of the width, in percent, until the divider is dragged
 const NO_PACKAGE = { line: "", test: /^/ }; // for snippets that need nothing loaded (a \cite)
 
+// The paper's words while the editor itself is still on its way: there to be read, where they'll be.
+function SourceWhileLoading({ text, size }: { text: string; size: number }) {
+  return (
+    <div className="flex h-full w-full flex-col self-start overflow-hidden bg-ink">
+      <p role="status" className="sr-only">opening the editor</p>
+      <pre className="min-h-0 flex-1 overflow-auto whitespace-pre-wrap py-5 pl-[58px] pr-4 font-mono text-soft" style={{ fontSize: size, lineHeight: `${Math.round(size * 1.65)}px` }}>
+        {text}
+      </pre>
+    </div>
+  );
+}
+
 function ArticlePage() {
   useFieldColors(); // (redraw in someone's own field colors when they change them)
   const theme = useTheme();
   const prefs = useEditorPrefs(); // which optional tabs (chemistry, physics) are turned on in \settings
   const [code, setCode] = useState(starterCode);
 const [draftLoaded, setDraftLoaded] = useState(false);
+const [opened, setOpened] = useState<string | null>(null); // the source as it was when it was opened
+const [editorReady, setEditorReady] = useState(false); // Monaco is up
 const [saveState, setSaveState] = useState<SaveState | null>(null); // null: the draft is still being read
 const [title, setTitle] = useState("Untitled Article");
 const [author, setAuthor] = useState("Your Name");
@@ -290,6 +304,7 @@ useEffect(() => {
     setStartingPageNumber(doc.design.startingPageNumber);
     setGraphInk(doc.design.graphInk === "field" ? "field" : "black");
 
+    setOpened(doc.source);
     setDraftLoaded(true);
     setSaveState({ is: "saved" });
   })();
@@ -720,12 +735,27 @@ function finishLater() {
   }, 600);
 }
 
-// The TeX engine starts downloading the moment the editor opens (it may already have, from /create), not when
-// the first compile asks for it. Typing works the whole time; the first compile waits for the engine.
+// The TeX engine starts once the words are there to be read: on a first visit it's 40 MB and more, and beside it
+// the editor took half a minute. On a phone or a slow line it waits for the first change, or for \compile.
 const engine = useEngineStatus();
+const [asked, setAsked] = useState(false); // the engine has been started, or may be
 useEffect(() => {
-  warmEngine().catch(() => {}); // (a failure shows in the preview, with \retry)
+  if (asked) return void warmEngine().catch(() => {}); // (a failure shows in the preview, with \retry)
+  if (!editorReady || engineShouldWait()) return;
+  const soon = requestAnimationFrame(() => setAsked(true));
+  return () => cancelAnimationFrame(soon);
+}, [asked, editorReady]);
+useEffect(() => {
+  // (Monaco comes from another server: if it doesn't come at all, the paper is still set)
+  const late = setTimeout(() => !engineShouldWait() && setAsked(true), engineIsHere() ? 0 : 12_000);
+  return () => clearTimeout(late);
 }, []);
+const changed = publishOpen || (draftLoaded && opened !== null && code !== opened); // (publishing needs the pdf)
+useEffect(() => {
+  if (!changed || asked) return;
+  const soon = requestAnimationFrame(() => setAsked(true));
+  return () => cancelAnimationFrame(soon);
+}, [changed, asked]);
 const retryEngine = () => {
   warmEngine().then(
     () => latestCompileRef.current(),
@@ -736,7 +766,7 @@ const retryEngine = () => {
 // LIVE PREVIEW: when the source or any design setting changes,
 // wait until changes pause for 1 second, then compile. (The very first compile doesn't wait.)
 useEffect(() => {
-  if (!draftLoaded) return; // don't compile before the saved draft has loaded
+  if (!draftLoaded || !asked) return; // don't compile before the saved draft has loaded, or fetch the engine unasked
 
   const timer = setTimeout(
     () => {
@@ -750,6 +780,7 @@ useEffect(() => {
   return () => clearTimeout(timer);
 }, [
   draftLoaded,
+  asked,
   code,
   references,
   abstract,
@@ -1029,6 +1060,23 @@ useEffect(() => {
     return () => window.removeEventListener("keydown", onKey);
   }, []);
 
+  // Little height (a phone on its side, or with its keyboard up): everything but the text and the top bar steps aside.
+  const shell = useRef<HTMLElement>(null);
+  useEffect(() => {
+    const view = window.visualViewport;
+    const fit = () => {
+      const el = shell.current;
+      const h = view?.height ?? window.innerHeight;
+      if (!el || (view && view.scale > 1.05)) return; // (pinched in: that isn't a smaller screen)
+      el.toggleAttribute("data-short", h < 520);
+      el.style.height = h < window.innerHeight - 80 ? `${h}px` : ""; // (iPhones lay the keyboard over the page)
+    };
+    fit();
+    const target = view ?? window;
+    target.addEventListener("resize", fit);
+    return () => target.removeEventListener("resize", fit);
+  }, [notFound]);
+
   const saving = saveState === null || saveState.is === "saving";
   const unsaved = saveState !== null && !saving && saveState.is !== "saved";
   const saveLabel = saveState === null ? "loading" : unsaved ? "not saved" : saveState.is;
@@ -1050,10 +1098,10 @@ useEffect(() => {
   }
 
   return (
-    <main className="flex h-screen flex-col overflow-hidden bg-ink text-paper">
+    <main ref={shell} className="group/ed flex h-dvh flex-col overflow-hidden bg-ink text-paper">
       {/* (the page's heading, for a screen reader: the title is shown in the header as a word, not as one) */}
       <h1 className="sr-only">{title.trim() || "Untitled Article"}, in the editor</h1>
-      <header className={`relative flex h-14 shrink-0 items-center justify-between gap-3 border-b border-rule px-4 transition-opacity duration-700 md:gap-6 md:px-5 ${candle ? "opacity-30 focus-within:opacity-100 hover:opacity-100" : ""}`}>
+      <header className={`relative flex h-14 shrink-0 group-data-[short]/ed:h-11 items-center justify-between gap-3 border-b border-rule px-4 transition-opacity duration-700 md:gap-6 md:px-5 ${candle ? "opacity-30 focus-within:opacity-100 hover:opacity-100" : ""}`}>
         <div className="flex min-w-0 items-center gap-3 md:gap-5">
           <Link href="/" aria-label="locus: home" className="flex shrink-0 items-center gap-2 text-paper">
             <LocusMark size={26} />
@@ -1074,7 +1122,7 @@ useEffect(() => {
             <span className={unsaved ? "text-error" : "hidden md:inline"}>{saveLabel}</span>
           </span>
           <button
-            onClick={slowCompile ? stopCompile : handleCompile}
+            onClick={slowCompile ? stopCompile : asked ? handleCompile : () => setAsked(true)}
             disabled={isCompiling && !slowCompile}
             title={slowCompile ? "Stop this compile" : "Compile now (⌘↵)"}
             className="flex items-center gap-2 border border-accent bg-accent px-3 py-1.5 font-mono text-[13px] text-ink transition-colors hover:bg-transparent hover:text-accent disabled:opacity-70"
@@ -1194,7 +1242,7 @@ useEffect(() => {
       </div>
 
       <div className="flex min-h-0 flex-1">
-        <aside className={`${pane === "project" && !focus ? "flex w-full" : "hidden"} shrink-0 flex-col overflow-y-auto border-r border-rule ${focus || !projectOpen ? "md:hidden" : "md:flex md:w-[272px]"}`}>
+        <aside className={`${pane === "project" && !focus ? "flex w-full" : "hidden"} shrink-0 flex-col overflow-y-auto border-r border-rule group-data-[short]/ed:md:w-[200px] ${focus || !projectOpen ? "md:hidden" : "md:flex md:w-[272px]"}`}>
           {/* The file, and its outline: click a heading to go to it. */}
           <div className="border-b border-rule px-5 py-5">
             <p className="font-mono text-[12px] text-muted">% project</p>
@@ -1401,8 +1449,10 @@ useEffect(() => {
       // document mid-typing, which threw the cursor to the end; see changeSource for edits from outside.)
       defaultValue={code}
       onChange={(value) => setCode(value ?? "")}
+      loading={<SourceWhileLoading text={draftLoaded ? code : ""} size={editorLook.size} />}
       onMount={(editor, monaco) => {
         editorRef.current = editor;
+        setEditorReady(true);
         setEditorShown(false);
         const started = performance.now();
         const settled = () => {
@@ -1515,7 +1565,7 @@ useEffect(() => {
   )}
 </div>
 
-          <footer className="flex h-8 shrink-0 items-center justify-between gap-4 overflow-hidden whitespace-nowrap border-t border-rule px-4 font-mono text-[12px] text-muted">
+          <footer className="flex h-8 shrink-0 group-data-[short]/ed:hidden items-center justify-between gap-4 overflow-hidden whitespace-nowrap border-t border-rule px-4 font-mono text-[12px] text-muted">
             <span className="truncate">
               ln {cursor.line}, col {cursor.col}
               <span className="hidden sm:inline">, {words.toLocaleString()} words</span>
@@ -1649,7 +1699,18 @@ useEffect(() => {
                   {engine.phase !== "failed" && (isCompiling || !draftLoaded) ? <Rose size="page" pad={false} label={null} className="text-accent" /> : <LocusMark size={34} className="text-accent opacity-60" />}
                   <p className="font-mono text-[13px] text-soft">{engine.phase !== "failed" && (isCompiling || !draftLoaded) ? "\\compiling" : "\\pdf"}</p>
                   <p className="font-mono text-[12px] leading-5 text-muted">
-                    {engineWords(engine, isCompiling) ? <EngineLine compiling={isCompiling} onRetry={retryEngine} rose={false} /> : "your pdf shows up here as you write."}
+                    {engineWords(engine, isCompiling) ? (
+                      <EngineLine compiling={isCompiling} onRetry={retryEngine} rose={false} />
+                    ) : draftLoaded && !asked && engineShouldWait() ? (
+                      <>
+                        TeX is 60 MB, once per device. it comes when you change something, or{" "}
+                        <button type="button" onClick={() => setAsked(true)} className="locus-link min-h-6 text-soft">
+                          now
+                        </button>
+                      </>
+                    ) : (
+                      "your pdf shows up here as you write."
+                    )}
                   </p>
                 </div>
               </div>

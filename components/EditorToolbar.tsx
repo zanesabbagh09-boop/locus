@@ -18,7 +18,9 @@ function ToolButton({
   title,
   children,
   menu,
+  wide = true,
 }: {
+  wide?: boolean; // only where there's room: on a phone the row is one line, and ⋯ has all of these
   title: string;
   children: ReactNode;
   menu: (close: () => void) => ReactNode;
@@ -27,7 +29,7 @@ function ToolButton({
   const ref = useRef<HTMLDivElement>(null);
   useMenu(ref, open, () => setOpen(false));
   return (
-    <div ref={ref} className="relative">
+    <div ref={ref} className={`relative ${wide ? "max-md:hidden" : ""}`}>
       <button
         type="button"
         title={title}
@@ -142,7 +144,7 @@ export default function EditorToolbar(p: EditorToolbarProps) {
   const shown = withSource(p, own);
   const sizeLabel = shown.fontSize.replace("pt", "");
   return (
-    <div className="flex shrink-0 flex-wrap items-center gap-1.5 border-b border-rule px-3 py-2">
+    <div className="flex shrink-0 flex-wrap items-center gap-1.5 border-b border-rule px-3 py-2 group-data-[short]/ed:hidden">
       <ToolButton title="Font" menu={(close) => <OptionList options={FONTS} value={p.fontFamily} onPick={(v) => { p.setFontFamily(v); close(); }} />}>
         <span className="text-sm normal-case">Aa</span>
       </ToolButton>
@@ -162,7 +164,7 @@ export default function EditorToolbar(p: EditorToolbarProps) {
         <span className="h-4 w-3.5 border border-current" style={{ background: p.backgroundColor }} />
       </ToolButton>
 
-      <span className="mx-1 h-6 w-px bg-rule" aria-hidden="true" />
+      <span className="mx-1 h-6 w-px bg-rule max-md:hidden" aria-hidden="true" />
 
       <ToolButton title="Line spacing" menu={(close) => <OptionList options={LINE_SPACINGS} value={p.lineSpacing} onPick={(v) => { p.setLineSpacing(v); close(); }} />}>
         <Svg><path d="M10 6h10M10 12h10M10 18h10M5 4v16M3 6l2-2 2 2M3 18l2 2 2-2" /></Svg>
@@ -197,10 +199,11 @@ export default function EditorToolbar(p: EditorToolbarProps) {
         <span className="font-mono text-sm">#</span>
       </ToolButton>
 
-      <span className="mx-1 h-6 w-px bg-rule" aria-hidden="true" />
+      <span className="mx-1 h-6 w-px bg-rule max-md:hidden" aria-hidden="true" />
 
       <ToolButton
         title="Insert graph at cursor"
+        wide={false}
         menu={(close) =>
           p.graphs.length === 0 ? (
             <button type="button" className={MENU_ITEM} onClick={() => { p.onOpenGraphs(); close(); }}>

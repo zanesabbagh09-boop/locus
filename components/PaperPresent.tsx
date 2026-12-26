@@ -289,13 +289,13 @@ export default function PaperPresent({
       {dot && <span aria-hidden="true" className="pointer-events-none fixed z-10 h-3.5 w-3.5 -translate-x-1/2 -translate-y-1/2 rounded-full bg-[#ff3b30]" style={{ left: dot.x, top: dot.y }} />}
 
       {/* the bar */}
-      <div className={`absolute inset-x-0 top-0 flex items-center gap-4 bg-black/80 px-4 py-2 font-mono text-[12.5px] text-[#93a1a1] transition-opacity duration-500 ${bar || help ? "opacity-100" : "pointer-events-none opacity-0"}`}>
-        <span className="text-[#ffc53d]">{label}</span>
+      <div className={`absolute inset-x-0 top-0 flex items-center gap-4 bg-black/80 px-4 py-2 pointer-coarse:gap-2 font-mono text-[12.5px] text-[#93a1a1] transition-opacity duration-500 ${bar || help ? "opacity-100" : "pointer-events-none opacity-0"}`}>
+        <span className="text-[#ffc53d] max-sm:hidden">{label}</span>
         <span className="min-w-0 flex-1 truncate text-[15px] text-[#eee8d5]">
           {title}
           {here && <span className="ml-3 font-mono text-[12px] text-[#839496]">{here.label}</span>}
         </span>
-        <span className="tabular-nums" role="timer" aria-label="Time since you started">
+        <span className="tabular-nums max-sm:hidden" role="timer" aria-label="Time since you started">
           {mmss(elapsed)}
         </span>
         <span className="tabular-nums">
@@ -305,18 +305,18 @@ export default function PaperPresent({
           <span className="text-[#839496]">following the host</span>
         ) : (
           <>
-            <button type="button" onClick={() => setCloseUp(!closeUp)} aria-pressed={closeUp} className="border border-[#586e75] px-2 py-0.5 text-[#eee8d5] transition-colors hover:border-[#ffc53d] hover:text-[#ffc53d]" title="Close up (half a page at a time) or the whole page (F)">
+            <button type="button" onClick={() => setCloseUp(!closeUp)} aria-pressed={closeUp} className="shrink-0 border border-[#586e75] px-2 py-0.5 pointer-coarse:min-h-10 text-[#eee8d5] transition-colors hover:border-[#ffc53d] hover:text-[#ffc53d]" title="Close up (half a page at a time) or the whole page (F)">
               {closeUp ? "close up" : "whole page"}
             </button>
-            <button type="button" onClick={() => setLaser(!laser)} aria-pressed={laser} className={`border px-2 py-0.5 transition-colors hover:border-[#ffc53d] hover:text-[#ffc53d] ${laser ? "border-[#ff3b30] text-[#ff3b30]" : "border-[#586e75] text-[#eee8d5]"}`} title="A laser pointer (L)">
+            <button type="button" onClick={() => setLaser(!laser)} aria-pressed={laser} className={`border px-2 py-0.5 transition-colors hover:border-[#ffc53d] hover:text-[#ffc53d] pointer-coarse:hidden ${laser ? "border-[#ff3b30] text-[#ff3b30]" : "border-[#586e75] text-[#eee8d5]"}`} title="A laser pointer (L)">
               laser
             </button>
           </>
         )}
-        <button type="button" onClick={() => setHelp(!help)} aria-pressed={help} className="border border-[#586e75] px-2 py-0.5 text-[#eee8d5] transition-colors hover:border-[#ffc53d] hover:text-[#ffc53d]" title="The keys (?)">
+        <button type="button" onClick={() => setHelp(!help)} aria-pressed={help} className="pointer-coarse:hidden border border-[#586e75] px-2 py-0.5 text-[#eee8d5] transition-colors hover:border-[#ffc53d] hover:text-[#ffc53d]" title="The keys (?)">
           keys
         </button>
-        <button type="button" onClick={onClose} aria-label="Leave the talk" className="px-1 text-[16px] text-[#eee8d5] transition-colors hover:text-[#ffc53d]">
+        <button type="button" onClick={onClose} aria-label="Leave the talk" className="shrink-0 px-1 pointer-coarse:h-10 pointer-coarse:w-10 text-[16px] text-[#eee8d5] transition-colors hover:text-[#ffc53d]">
           ✕
         </button>
       </div>

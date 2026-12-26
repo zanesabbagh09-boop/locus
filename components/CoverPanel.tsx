@@ -17,6 +17,7 @@ import { FRAGMENT_FONTS } from "@/lib/latex/fragmentFonts";
 import { uploadImage } from "@/lib/images/store";
 import { TEXT_SWATCHES } from "@/lib/design/options";
 import Rose from "@/components/Rose";
+import { whatWentWrong } from "@/lib/wrong";
 
 type Typeset = Exclude<CoverLayout, PosterLayout>;
 const LAYOUTS: { value: Typeset; label: string }[] = [
@@ -125,7 +126,7 @@ function Picture({ label, name, documentId, round = false, onPick }: { label: st
       const stored = await uploadImage(documentId, round ? await roundPicture(file) : file);
       onPick(stored.name, round ? 1 : aspect);
     } catch (e) {
-      setError(e instanceof Error ? e.message : "That picture couldn't be added.");
+      setError(whatWentWrong(e, "That picture couldn't be added."));
     } finally {
       setBusy(false);
       if (input.current) input.current.value = "";
@@ -280,7 +281,7 @@ function PosterCover({
       const blob = await renderPoster(spec, picture, kind === "page" ? pageSize(pageAspect) : PHONE, "image/png");
       saveFile(blob, `${fileTitle(spec.title)} cover${kind === "phone" ? " for phones" : ""}.png`);
     } catch (e) {
-      setError(e instanceof Error ? e.message : "The cover couldn't be saved.");
+      setError(whatWentWrong(e, "The cover couldn't be saved."));
     } finally {
       setSaving("");
     }

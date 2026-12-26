@@ -3,6 +3,7 @@
 import { createClient } from "@/lib/supabase/client";
 import { safeHttpUrl } from "@/lib/safeUrl";
 import { markStale } from "@/lib/locus/stale";
+import { signedInTo } from "@/lib/wrong";
 
 const BUCKET = "avatars";
 const SIZE = 256;
@@ -40,9 +41,7 @@ export async function prepareAvatar(file: File): Promise<Blob> {
 }
 
 async function myId() {
-  const { data } = await createClient().auth.getUser();
-  if (!data.user) throw new Error("Sign in first.");
-  return data.user.id;
+  return (await signedInTo("change your profile")).id;
 }
 
 // New file first, then point the profile at it, then delete the old file: a failure never leaves a broken photo.

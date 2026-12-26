@@ -40,6 +40,7 @@ import { FEATURES } from "@/lib/features";
 import Rose from "@/components/Rose";
 import Waiting from "@/components/Waiting";
 import { monthYear, shortDate } from "@/lib/date";
+import { whatWentWrong } from "@/lib/wrong";
 
 // Someone's page. Who they are (photo, name, bio, where they work, their site and ORCID) beside their year: a dot
 // for each paper and idea, in its field's row. Then what they've done in numbers (dots, while they can be counted),
@@ -219,7 +220,7 @@ function ProfileContent({ person, id: resolved }: { person: PersonSnapshot | nul
   const [safety, setSafety] = useState("");
   const toggle = (job: () => Promise<void>) => {
     setSafety("");
-    job().catch((e) => setSafety(e instanceof Error ? e.message : "That didn't save."));
+    job().catch((e) => setSafety(whatWentWrong(e, "That didn't save.")));
   };
 
   // The journals they edit.
@@ -440,7 +441,7 @@ function ProfileContent({ person, id: resolved }: { person: PersonSnapshot | nul
                     <h1 className="locus-head min-w-0 [overflow-wrap:anywhere]">{data.name}</h1>
                   </div>
                   {d.affiliation && <p className="locus-copy mt-4">{d.affiliation}</p>}
-                  {data.bio && <p className="locus-copy mt-3 whitespace-pre-wrap">{data.bio}</p>}
+                  {data.bio && <p className="locus-copy mt-3 whitespace-pre-wrap [overflow-wrap:anywhere]">{data.bio}</p>}
                   <div className="mt-6 flex flex-wrap items-center gap-2">
                     {!sample && <FollowBar userId={id} me={me} bare onCount={(by) => setFollows((c) => c && { ...c, followers: Math.max(0, c.followers + by) })} />}
                     <button type="button" onClick={share} className={BUTTON} title="Copy a link to this profile">

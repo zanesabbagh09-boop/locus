@@ -8,8 +8,9 @@ import { deleteImage, listImages, loadImage, uploadImage, type StoredImage } fro
 import { ERROR, HINT, Heading, LABEL, PRIMARY, SLIDER, SMALL } from "@/components/panelUi";
 import Rose from "@/components/Rose";
 import Waiting from "@/components/Waiting";
+import { whatWentWrong } from "@/lib/wrong";
 
-const messageOf = (e: unknown) => (e instanceof Error ? e.message : "Something went wrong");
+const messageOf = (e: unknown) => whatWentWrong(e, "Something went wrong");
 
 // One image, shown the way it will sit in the paper: the picture, its caption typed right under it,
 // how wide it is, and one clear next step.

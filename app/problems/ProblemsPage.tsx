@@ -25,6 +25,7 @@ import { listProblems, poseProblem, settleProblem, slugFromLink, withdrawProblem
 import Rose from "@/components/Rose";
 import { nearLimit } from "@/components/CharCount";
 import { fullDate } from "@/lib/date";
+import { whatWentWrong } from "@/lib/wrong";
 
 // \problems: the wall of open problems. A problem is an idea its author has posed as one: it has a number
 // (given once), a status stamped on it, and, once someone settles it, the paper that did and who wrote it.
@@ -163,7 +164,7 @@ function ProblemBox({
     try {
       await work();
     } catch (e) {
-      setError(e instanceof Error ? e.message : "That didn't work. Try again.");
+      setError(whatWentWrong(e, "That didn't work. Try again."));
     } finally {
       setBusy(false);
     }
@@ -340,7 +341,7 @@ function Composer({ onPosed }: { onPosed: (p: Problem, idea: Idea) => void }) {
       setBody("");
       setOpen(false);
     } catch (e) {
-      setError(e instanceof Error ? e.message : "That couldn't be posed. Try again.");
+      setError(whatWentWrong(e, "That couldn't be posed. Try again."));
     } finally {
       setBusy(false);
     }

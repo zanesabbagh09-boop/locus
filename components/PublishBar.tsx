@@ -21,6 +21,7 @@ import Rose from "@/components/Rose";
 import { say } from "@/lib/say";
 import { coverFromSource } from "@/lib/cover/cover";
 import { isPoster } from "@/lib/cover/poster";
+import { whatWentWrong } from "@/lib/wrong";
 
 type PublishBarProps = {
   getDocument: () => TheoremDocument; // the draft exactly as it is right now
@@ -94,7 +95,7 @@ export default function PublishBar({ getDocument, getPdf, getSync, onClose }: Pu
       setMessage({ text: isUpdate ? "updated: the public copy matches your draft now." : "published. it's on discover now.", about: latest.current.getDocument().source });
       say(isUpdate ? "updated" : "published", { label: "see it", href: `/p/${result.slug}` });
     } catch (err) {
-      setMessage({ text: err instanceof Error ? err.message : "Publishing failed.", error: true, about: latest.current.getDocument().source });
+      setMessage({ text: whatWentWrong(err, "Publishing failed."), error: true, about: latest.current.getDocument().source });
     } finally {
       setBusy(false);
       requestAnimationFrame(() => answer.current?.focus()); // (the button that was pressed has gone or changed)
@@ -111,7 +112,7 @@ export default function PublishBar({ getDocument, getPdf, getSync, onClose }: Pu
       setConfirmingUnpublish(false);
       setMessage({ text: "unpublished. your draft is unchanged." });
     } catch (err) {
-      setMessage({ text: err instanceof Error ? err.message : "Couldn't unpublish.", error: true });
+      setMessage({ text: whatWentWrong(err, "Couldn't unpublish."), error: true });
     } finally {
       setBusy(false);
     }

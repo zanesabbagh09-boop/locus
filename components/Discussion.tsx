@@ -18,7 +18,7 @@ import { publicPrefs } from "@/lib/settings/people";
 import { useHidden } from "@/lib/settings/useMuted";
 import { isFollowing } from "@/lib/social/follow";
 import { ago } from "@/lib/date";
-
+import { isOffline, whatWentWrong } from "@/lib/wrong";
 
 export default function Discussion({ kind, targetId, me, postAuthorId, onCount, opened = false }: { kind: PostKind; targetId: string; me: string | null; postAuthorId: string; onCount: (n: number) => void; opened?: boolean }) {
   // opened: it was just opened by pressing comment, so the cursor goes in its box (else what you type next is taken for
@@ -28,6 +28,8 @@ export default function Discussion({ kind, targetId, me, postAuthorId, onCount, 
   const [comments, setComments] = useState<Comment[] | null>(null); // null = loading
   const [people, setPeople] = useState<Record<string, PublicProfile>>({});
   const [fetchedName, setMyName] = useState<string | null | undefined>(undefined); // undefined = checking, null = not set
+  const [missing, setMissing] = useState(""); // why the comments aren't here
+  const [tries, setTries] = useState(0);
   const [body, setBody] = useState("");
   const [replyTo, setReplyTo] = useState<Comment | null>(null);
   const [confirming, setConfirming] = useState<string | null>(null);
@@ -62,7 +64,7 @@ export default function Discussion({ kind, targetId, me, postAuthorId, onCount, 
 
   useEffect(() => {
     let cancelled = false;
-    listComments(kind, targetId)
+    (isOffline() ? Promise.reject(new Error("offline")) : listComments(kind, targetId)) // (known already: it would be tried for seconds)
       .then(async (list) => {
         if (cancelled) return;
         setComments(list);
@@ -70,12 +72,12 @@ export default function Discussion({ kind, targetId, me, postAuthorId, onCount, 
         if (me) ids.push(me);
         setPeople(await profilesFor(ids)); // every name and photo in the thread, one query
       })
-      .catch(() => !cancelled && setComments([]));
+      .catch((e) => !cancelled && setMissing(whatWentWrong(e, "The discussion couldn't be loaded.")));
     if (me) getMyName().then((n) => !cancelled && setMyName(n)).catch(() => {}); // (not known: the comment still goes)
     return () => {
       cancelled = true;
     };
-  }, [kind, targetId, me]);
+  }, [kind, targetId, me, tries]);
 
   const myName = me ? fetchedName : null; // signed out: no name to post under
   const nameOf = (id: string) => people[id]?.name || "Someone";
@@ -98,8 +100,7 @@ export default function Discussion({ kind, targetId, me, postAuthorId, onCount, 
       say("posted");
       box.current?.focus({ preventScroll: true }); // (its button is about to go dead under the cursor)
     } catch (e) {
-      const message = e instanceof Error ? e.message : "Couldn't post that";
-      setError(/row-level security|violates/i.test(message) ? "You can't comment on this post." : message);
+      setError(whatWentWrong(e, "Couldn't post that", "You can't comment on this post."));
     } finally {
       setBusy(false);
     }
@@ -112,13 +113,15 @@ export default function Discussion({ kind, targetId, me, postAuthorId, onCount, 
       update(comments.filter((x) => x.id !== c.id && x.replyTo !== c.id)); // its replies go too
       say("deleted");
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Couldn't delete that");
+      setError(whatWentWrong(e, "Couldn't delete that"));
     }
     setConfirming(null);
   }
 
   // One comment: photo, name, time, words, and its actions. `parent` = the thread it belongs to.
-  const row = (c: Comment, parent: Comment) => (
+  const row = (c: Comment, parent: Comment) => {
+    const under = (comments ?? []).filter((x) => x.replyTo === c.id).length;
+    return (
     <div key={c.id} className="flex gap-3">
       <Link href={`/u/${c.authorId}`} tabIndex={-1} aria-hidden="true" className="shrink-0">
         <Avatar url={people[c.authorId]?.avatarUrl} name={nameOf(c.authorId)} size={28} seed={c.authorId} />
@@ -130,7 +133,7 @@ export default function Discussion({ kind, targetId, me, postAuthorId, onCount, 
           </Link>
           <span className="font-mono text-[11.5px] text-muted">{ago(c.createdAt, undefined, "ago")}</span>
         </p>
-        <MathText text={c.body} className="mt-1 text-[15.5px] leading-7 text-soft" />
+        <MathText links text={c.body} className="mt-1 text-[15.5px] leading-7 text-soft" />
         <div className="mt-2 flex gap-2">
           {me && (
             <IconButton small label="reply" onClick={() => {
@@ -143,12 +146,14 @@ export default function Discussion({ kind, targetId, me, postAuthorId, onCount, 
           {(me === c.authorId || me === postAuthorId) &&
             (confirming === c.id ? (
               <>
-                <IconButton small danger label="Delete permanently" onClick={() => remove(c)}>
-                  <Icon.trash />
-                </IconButton>
+                {/* (keep it first: it's where the bin was, so a double click on the bin deletes nothing) */}
                 <IconButton small label="Keep it" onClick={() => setConfirming(null)}>
                   <Icon.close />
                 </IconButton>
+                <IconButton small danger label={under ? `Delete it and ${under === 1 ? "the reply" : `the ${under} replies`} under it` : "Delete permanently"} onClick={() => remove(c)}>
+                  <Icon.trash />
+                </IconButton>
+                {under > 0 && <span className="self-center font-mono text-[12px] text-soft">% {under === 1 ? "its reply goes" : `its ${under} replies go`} too</span>}
               </>
             ) : (
               <IconButton small label={me === c.authorId ? "Delete" : "Remove from your post"} onClick={() => setConfirming(c.id)}>
@@ -159,13 +164,22 @@ export default function Discussion({ kind, targetId, me, postAuthorId, onCount, 
         </div>
       </div>
     </div>
-  );
+    );
+  };
 
   const shown = (comments ?? []).filter((c) => !hidden.person(c.authorId));
   const threads = shown.filter((c) => c.replyTo === null);
   return (
     <div className="mt-5 flex flex-col gap-5 border-l border-rule pl-5">
-      {comments === null && <Waiting>% loading the discussion…</Waiting>}
+      {comments === null && !missing && <Waiting>% loading the discussion…</Waiting>}
+      {comments === null && missing && (
+        <p className="locus-meta flex flex-wrap items-center gap-x-4 text-muted">
+          <span role="alert">% {missing.toLowerCase()}</span>
+          <button type="button" onClick={() => (setMissing(""), setTries(tries + 1))} className="locus-link min-h-10 text-soft hover:text-paper">
+            try again
+          </button>
+        </p>
+      )}
       {threads.map((t) => {
         const replies = shown.filter((c) => c.replyTo === t.id);
         return (
@@ -180,7 +194,7 @@ export default function Discussion({ kind, targetId, me, postAuthorId, onCount, 
         <Link href="/sign-in" data-comment-box="" className="locus-link locus-meta w-fit">
           sign in to join the discussion
         </Link>
-      ) : open === null ? null : open === "nobody" ? (
+      ) : open === null || comments === null ? null : open === "nobody" ? (
         <p className="font-mono text-[12.5px] text-muted">% comments are off on this post.</p>
       ) : open === "following" ? (
         <p className="font-mono text-[12.5px] text-muted">% only people the author follows can comment.</p>
@@ -202,7 +216,7 @@ export default function Discussion({ kind, targetId, me, postAuthorId, onCount, 
               rows={2}
               value={body}
               maxLength={MAX_COMMENT}
-              placeholder={comments?.length ? "add to the discussion ($math$ works)" : "start the discussion ($math$ works)"}
+              placeholder={comments?.length ? "say something, in public ($math$ works)" : "start the discussion, in public ($math$ works)"}
               onChange={(e) => setBody(e.target.value)}
               onKeyDown={(e) => {
                 if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) {

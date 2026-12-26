@@ -11,6 +11,7 @@ import { NeedsName } from "@/lib/profile/name";
 import { say } from "@/lib/say";
 import CharCount from "@/components/CharCount";
 import { shortDate } from "@/lib/date";
+import { whatWentWrong } from "@/lib/wrong";
 
 // One page's margin. A strip down the page's right edge: every note left there shows as its writer's crest,
 // at the height it was written; press a crest to read the note. Press an empty spot to write one of your own,
@@ -72,7 +73,7 @@ export default function PageMargin({ page, notes, actions }: { page: number; not
       say("written in the margin");
     } catch (e) {
       if (e instanceof NeedsName) setNaming(true);
-      else setError(e instanceof Error ? e.message : "The note couldn't be written.");
+      else setError(whatWentWrong(e, "The note couldn't be written."));
     } finally {
       setBusy(false);
     }
@@ -186,7 +187,7 @@ export default function PageMargin({ page, notes, actions }: { page: number; not
               }}
               rows={3}
               autoFocus
-              placeholder="a note in the margin…"
+              placeholder="a note in the margin, for everyone…"
               aria-label={`A note in the margin of page ${page}`}
               className="w-full resize-none border-0 bg-transparent p-0 text-[16.5px] italic leading-snug text-[#073642] outline-none placeholder:text-[#76705c]"
             />

@@ -12,6 +12,7 @@ import { hueVar } from "@/lib/locus/dayColor";
 import Rose from "@/components/Rose";
 import InfoTip from "@/components/InfoTip";
 import { fullDate } from "@/lib/date";
+import { whatWentWrong } from "@/lib/wrong";
 
 // \referee: formal reviews of the paper, under it. Each is a signed letter: what the paper claims, what
 // worries the referee, a verdict stamped on it. One per referee; never by the author, who can reply under each.
@@ -37,7 +38,7 @@ function Report({ report, n, me, paperAuthorId, onChange, onGone }: { report: Re
     try {
       await work();
     } catch (e) {
-      setError(e instanceof Error ? e.message : "That didn't work. Try again.");
+      setError(whatWentWrong(e, "That didn't work. Try again."));
     } finally {
       setBusy(false);
     }
@@ -56,17 +57,17 @@ function Report({ report, n, me, paperAuthorId, onChange, onGone }: { report: Re
         </p>
       </header>
       <p className="mt-4 font-mono text-[12px] text-muted">% what the paper claims</p>
-      <MathText text={report.summary} className="mt-1 text-[17.5px] leading-[1.6] text-paper [overflow-wrap:anywhere]" />
+      <MathText links text={report.summary} className="mt-1 text-[17.5px] leading-[1.6] text-paper [overflow-wrap:anywhere]" />
       {report.concerns && (
         <>
           <p className="mt-4 font-mono text-[12px] text-muted">% concerns</p>
-          <MathText text={report.concerns} className="mt-1 text-[17.5px] leading-[1.6] text-soft [overflow-wrap:anywhere]" />
+          <MathText links text={report.concerns} className="mt-1 text-[17.5px] leading-[1.6] text-soft [overflow-wrap:anywhere]" />
         </>
       )}
       {report.reply && replying === null && (
         <div className="mt-5">
           <p className="font-mono text-[12px] text-muted">% the author replies{report.repliedAt ? `, ${fullDate(report.repliedAt)}` : ""}</p>
-          <MathText text={report.reply} className="mt-1 text-[17px] leading-[1.6] text-paper [overflow-wrap:anywhere]" />
+          <MathText links text={report.reply} className="mt-1 text-[17px] leading-[1.6] text-paper [overflow-wrap:anywhere]" />
         </div>
       )}
       {replying !== null && (
@@ -153,7 +154,7 @@ export default function RefereeReports({ paperId, paperAuthorId, me, onCount }: 
       setConcerns("");
     } catch (e) {
       if (e instanceof NeedsName) setNaming(true);
-      else setError(e instanceof Error ? e.message : "The report couldn't be filed.");
+      else setError(whatWentWrong(e, "The report couldn't be filed."));
     } finally {
       setBusy(false);
     }

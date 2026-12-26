@@ -2,6 +2,7 @@ import { createClient } from "@/lib/supabase/client";
 import { nameToSign } from "@/lib/profile/name";
 import { sendPulse } from "@/lib/social/pulse";
 import { knownMissing, noTable, rememberMissing } from "@/lib/supabase/missing";
+import { signedInTo } from "@/lib/wrong";
 
 // Referee reports: a reader's formal review of a paper. A summary of what it claims, the concerns, and a
 // verdict; signed, one per referee per paper, never by the paper's own author. The author can reply once
@@ -69,9 +70,7 @@ export async function countReportsBy(userId: string): Promise<number> {
 
 export async function fileReport(paperId: string, verdict: Verdict, summary: string, concerns: string): Promise<RefereeReport> {
   const supabase = createClient();
-  const { data: userData } = await supabase.auth.getUser();
-  const user = userData.user;
-  if (!user) throw new Error("Sign in to referee a paper.");
+  await signedInTo("referee a paper");
   const text = summary.trim();
   if (text.length < REPORT_LIMITS.summaryMin) throw new Error("Say what the paper claims, in a sentence or two at least.");
   const refereeName = await nameToSign();

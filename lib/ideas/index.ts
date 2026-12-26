@@ -2,6 +2,7 @@ import { createClient } from "@/lib/supabase/client";
 import { sendPulse } from "@/lib/social/pulse";
 import { nameToSign } from "@/lib/profile/name";
 import { markStale } from "@/lib/locus/stale";
+import { signedInTo } from "@/lib/wrong";
 
 export type Idea = {
   id: string;
@@ -116,9 +117,7 @@ export async function searchIdeas(term: string): Promise<Idea[]> {
 
 export async function postIdea(body: string, field: string, buildsOn: string | null = null): Promise<Idea> {
   const supabase = createClient();
-  const { data: userData } = await supabase.auth.getUser();
-  const user = userData.user;
-  if (!user) throw new Error("Sign in to share an idea.");
+  await signedInTo("share an idea");
 
   const text = body.trim();
   if (!text) throw new Error("Write something first.");

@@ -7,6 +7,7 @@ import { BUTTON, ERROR, HINT, INPUT, LABEL, PRIMARY, SMALL } from "@/components/
 import { myPublicName } from "@/lib/profile/name";
 import { cancelSeminar, isLive, isOver, listSeminars, scheduleSeminar, seminarCalendar, type Seminar } from "@/lib/social/seminar";
 import Rose from "@/components/Rose";
+import { whatWentWrong } from "@/lib/wrong";
 
 // A paper's seminars, on its page: the next ones (with a way in when they're on, and a calendar entry until
 // then), and a form to announce one. A link ending in ?seminar=<id> walks straight into the room.
@@ -56,7 +57,7 @@ export default function SeminarBar({ paper, stops, me, className = "" }: { paper
       setList([...list, made].sort((a, b) => a.startsAt - b.startsAt));
       setForm(null);
     } catch (e) {
-      setError(e instanceof Error ? e.message : "The seminar couldn't be announced.");
+      setError(whatWentWrong(e, "The seminar couldn't be announced."));
     } finally {
       setBusy(false);
     }

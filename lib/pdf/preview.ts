@@ -8,11 +8,9 @@ import type { PDFDocumentLoadingTask, PDFDocumentProxy } from "pdfjs-dist";
 const CHUNK = 64 * 1024; // bytes per request
 
 export async function openForPreview(url: string): Promise<PDFDocumentProxy> {
-  const pdfjs = await import("pdfjs-dist");
+  // pdf.js itself, how big the file is, and its first chunk, all at the same time.
+  const [pdfjs, head, first] = await Promise.all([import("pdfjs-dist"), fetch(url, { method: "HEAD" }), fetch(url, { headers: { Range: `bytes=0-${CHUNK - 1}` } })]);
   pdfjs.GlobalWorkerOptions.workerSrc = "/pdfjs/pdf.worker.min.mjs";
-
-  // How big the file is, and its first chunk, at the same time.
-  const [head, first] = await Promise.all([fetch(url, { method: "HEAD" }), fetch(url, { headers: { Range: `bytes=0-${CHUNK - 1}` } })]);
   if (!first.ok) throw new Error(`The PDF couldn't be loaded (${first.status}).`);
   const start = new Uint8Array(await first.arrayBuffer());
   const length = head.ok ? Number(head.headers.get("content-length")) || 0 : 0;

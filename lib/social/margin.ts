@@ -2,6 +2,7 @@ import { createClient } from "@/lib/supabase/client";
 import { nameToSign } from "@/lib/profile/name";
 import { sendPulse } from "@/lib/social/pulse";
 import { knownMissing, noTable, rememberMissing } from "@/lib/supabase/missing";
+import { signedInTo } from "@/lib/wrong";
 
 // Marginalia: short notes readers leave in the margins of a paper, each pinned to a spot on a page.
 // Short on purpose (Fermat's margin was too narrow too). Anyone can read them; you can erase your own,
@@ -65,9 +66,7 @@ export async function listMarginNotes(paperId: string): Promise<MarginNote[] | n
 
 export async function addMarginNote(paperId: string, page: number, y: number, body: string): Promise<MarginNote> {
   const supabase = createClient();
-  const { data: userData } = await supabase.auth.getUser();
-  const user = userData.user;
-  if (!user) throw new Error("Sign in to write in the margin.");
+  await signedInTo("write in the margin");
   const text = body.replace(/\s+/g, " ").trim();
   if (!text) throw new Error("Write something first.");
   if (text.length > MARGIN_MAX) throw new Error("This margin is too narrow to contain it.");

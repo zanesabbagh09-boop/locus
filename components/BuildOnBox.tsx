@@ -14,6 +14,7 @@ import { SITE_URL } from "@/lib/site";
 import Rose from "@/components/Rose";
 import CharCount, { nearLimit } from "@/components/CharCount";
 import { publicPrefs } from "@/lib/settings/people";
+import { whatWentWrong } from "@/lib/wrong";
 
 // "Build on" a paper: an idea in the paper's field, linked to it (shown on Discover as a quote card).
 export default function BuildOnBox({ paper, signedIn, onPosted }: { paper: PublicationSummary; signedIn: boolean; onPosted: (idea: Idea) => void }) {
@@ -67,8 +68,7 @@ export default function BuildOnBox({ paper, signedIn, onPosted }: { paper: Publi
       setBody("");
     } catch (e) {
       if (e instanceof NeedsName) return setNaming(true);
-      const message = e instanceof Error ? e.message : "Couldn't post that";
-      setError(/row-level security|violates/i.test(message) ? "You can't build on this paper." : message);
+      setError(whatWentWrong(e, "Couldn't post that", "You can't build on this paper."));
     } finally {
       setBusy(false);
     }

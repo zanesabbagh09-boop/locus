@@ -16,6 +16,7 @@ import { FIELDS, fieldColor } from "@/lib/fields";
 import Rose from "@/components/Rose";
 import CharCount from "@/components/CharCount";
 import { shortDate } from "@/lib/date";
+import { whatWentWrong } from "@/lib/wrong";
 
 // Publishing: an idea, written right here, or a paper, written in the editor.
 // Two rows say which is which. Under them the idea is written with
@@ -101,7 +102,7 @@ export default function PublishPage() {
       setPosted(idea);
     } catch (err) {
       if (err instanceof NeedsName) setNaming(true);
-      else setMessage(err instanceof Error ? err.message : "Could not share your idea.");
+      else setMessage(whatWentWrong(err, "Could not share your idea."));
     } finally {
       setPosting(false);
     }

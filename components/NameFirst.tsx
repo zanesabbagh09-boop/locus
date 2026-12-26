@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import Rose from "@/components/Rose";
 import { setMyName } from "@/lib/profile/avatar";
 import { myPublicName } from "@/lib/profile/name";
+import { whatWentWrong } from "@/lib/wrong";
 
 // Somebody without a public name pressed post: the one line that asks for it, right where they're writing. Saving it
 // goes on with what they were doing (`then`), so nothing has to be pressed twice.
@@ -33,7 +34,7 @@ export default function NameFirst({ then, onCancel, className = "" }: { then: (n
           await setMyName(name);
           then(name.trim());
         } catch (err) {
-          setError(err instanceof Error ? err.message : "Couldn't save your name.");
+          setError(whatWentWrong(err, "Couldn't save your name."));
           setBusy(false);
         }
       }}

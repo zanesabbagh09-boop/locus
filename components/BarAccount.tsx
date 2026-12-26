@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import Avatar from "@/components/Avatar";
 import { createClient } from "@/lib/supabase/client";
+import { isOffline } from "@/lib/wrong";
 import { getMyProfile, type MyProfile } from "@/lib/profile/avatar";
 
 // The end of the top bar: "sign in" when signed out; signed in, your picture, which opens your profile,
@@ -16,10 +17,15 @@ export default function BarAccount({ active, flat = false }: { active?: string; 
   useEffect(() => {
     const supabase = createClient();
     const load = () => getMyProfile().then(setMe).catch(() => {});
-    supabase.auth.getUser().then(({ data }) => {
-      setSignedIn(!!data.user);
-      if (data.user) load();
-    });
+    const ask = async () => {
+      const { data, error } = await supabase.auth.getUser();
+      // (no line: whoever this browser says is signed in, until it can be asked)
+      const user = data.user ?? (error && isOffline(error) ? (await supabase.auth.getSession()).data.session?.user : null);
+      setSignedIn((was) => (user || !isOffline(error) ? !!user : was));
+      if (user) load();
+    };
+    void ask();
+    window.addEventListener("online", ask);
     const { data: listener } = supabase.auth.onAuthStateChange((_event, session) => {
       setSignedIn(!!session?.user);
       if (session?.user) load();
@@ -29,6 +35,7 @@ export default function BarAccount({ active, flat = false }: { active?: string; 
     return () => {
       listener.subscription.unsubscribe();
       window.removeEventListener("locus:profile", load);
+      window.removeEventListener("online", ask);
     };
   }, []);
 

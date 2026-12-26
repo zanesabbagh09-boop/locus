@@ -15,6 +15,7 @@ import { createClient } from "@/lib/supabase/client";
 import { FIELDS, fieldColor, fieldMark } from "@/lib/fields";
 import { acceptedCounts, foundJournal, listJournals, journalSlug, JOURNAL_LIMITS, type Journal } from "@/lib/social/journals";
 import Rose from "@/components/Rose";
+import { whatWentWrong } from "@/lib/wrong";
 
 // \journals: every journal founded here. A journal is a name, an editor and a run of numbered issues;
 // anyone can found one (three at most), and its editor decides what goes in.
@@ -38,7 +39,7 @@ function Found({ onFounded }: { onFounded: (j: Journal) => void }) {
     try {
       onFounded(await foundJournal(name, about, field));
     } catch (e) {
-      setError(e instanceof Error ? e.message : "The journal couldn't be founded.");
+      setError(whatWentWrong(e, "The journal couldn't be founded."));
       setBusy(false);
     }
   };

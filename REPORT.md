@@ -50,6 +50,11 @@ A copy of the site on this machine against a made-up database (`qa/world/`), wit
 - **C7. Citations**: real APA ("Varga, I."), BibTeX with a month and url, a third one in words, and "cited by n" in the same menu. The date is the same on the page, in the citation and for Google Scholar.
 - **C10. Compile errors** name the real culprit: inside a macro, an environment that's never closed (and where it opens), the right line for a package, microtype with T1, an invisible character, an empty paper. `scripts/test-errors.ts` checks them with the real engine.
 - **C11. Titles** with `_`, `^`, `$5`, a stray brace, Greek letters or invisible characters compile. What LaTeX can't print at all (Hebrew, emoji) gets an error that says it's the title.
+- **C12, C13, C16. Comments**: long words wrap, links can be pressed, deleting says how many replies go with it, and a double click on the bin deletes nothing.
+- **C14 (part). Said out loud**: the comment and margin boxes say they're public. A vote or follow that's refused or fails says why.
+- **C17 to C20. Phones**: \present has its way out. The editor keeps its height for writing (one tool button, and with the keyboard up or on its side the rest steps aside). A paper opens on its text edge to edge, and zooms to 400%. \menu closes on a tap outside; tooltips don't stick.
+- **C23, C26. Loading**: the TeX engine waits until the editor is up, and your words show while it comes. On a phone or a slow line it isn't fetched until you change something or press \compile.
+- **C24. Offline** says "you're offline", keeps what you typed, and doesn't take you for signed out.
 
 ## decisions for me
 

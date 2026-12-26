@@ -19,5 +19,5 @@ export const compiler: Compiler = {
 };
 
 export { siglumCompiler };
-export { stopCompile, warmEngine } from "./siglum";
+export { engineIsHere, engineShouldWait, stopCompile, warmEngine } from "./siglum";
 export type { Compiler, CompileInput, CompileResult } from "./types";

@@ -8,6 +8,7 @@ import type { TheoremDocument } from "@/lib/documents";
 import { getPublicationForDocument, publishDocument, type SyncLine } from "@/lib/publications";
 import { getLiveCopy, hasUnpublishedChanges, type LiveCopy } from "@/lib/publications/status";
 import Rose from "@/components/Rose";
+import { whatWentWrong } from "@/lib/wrong";
 
 type LiveBarProps = {
   documentId: string;
@@ -68,7 +69,7 @@ export default function LiveBar({ documentId, getDocument, getPdf, getSync, publ
       setLive(await getLiveCopy(documentId));
       setMessage({ text: "updated. the live version matches your draft now." });
     } catch (e) {
-      setMessage({ text: e instanceof Error ? e.message : "Updating failed. Try again.", error: true, about: latest.current.getDocument().source });
+      setMessage({ text: whatWentWrong(e, "Updating failed. Try again."), error: true, about: latest.current.getDocument().source });
     } finally {
       setBusy(false);
     }
@@ -78,7 +79,7 @@ export default function LiveBar({ documentId, getDocument, getPdf, getSync, publ
 
   if (!live) return null;
   return (
-    <div className="flex shrink-0 flex-wrap items-center gap-x-5 gap-y-2 border-b border-rule bg-panel px-4 py-2 font-mono text-[12px] sm:px-6 sm:text-[12.5px]" role="region" aria-label="This paper is published">
+    <div className="flex shrink-0 flex-wrap items-center gap-x-5 gap-y-2 border-b border-rule bg-panel px-4 py-2 font-mono text-[12px] group-data-[short]/ed:hidden sm:px-6 sm:text-[12.5px]" role="region" aria-label="This paper is published">
       <span className="flex min-w-0 items-center gap-2.5 text-soft">
         <StatusMark status={changes ? "changed" : "published"} />
         <span>live. edits stay private until you update.</span>

@@ -3,6 +3,7 @@
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { ERROR } from "@/components/panelUi";
 import Rose from "@/components/Rose";
+import { whatWentWrong } from "@/lib/wrong";
 
 // The pieces every settings row is made of: a section headed like LaTeX, rows with a label (and at most one short
 // line) on the left and the control on the right, and a small mark that says it saved, or what went wrong.
@@ -40,7 +41,7 @@ export function useSaver() {
       timer.current = window.setTimeout(() => setStatus({ state: "idle" }), 2500);
       return true;
     } catch (e) {
-      setStatus({ state: "error", message: e instanceof Error ? e.message : "That didn't save." });
+      setStatus({ state: "error", message: whatWentWrong(e, "That didn't save.") });
       return false;
     }
   }

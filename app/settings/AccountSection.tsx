@@ -12,6 +12,7 @@ import { getMyUsername, profileHref, setMyUsername, usernameFree, usernameProble
 import { saveSettings } from "@/lib/settings";
 import { useSettings } from "@/lib/settings/useSettings";
 import { FIELD, Row, Section, TextRow, useSaver } from "./ui";
+import { whatWentWrong } from "@/lib/wrong";
 
 const tellChips = () => window.dispatchEvent(new Event("locus:profile")); // every sidebar chip refreshes
 
@@ -87,7 +88,7 @@ function UsernameRow({ me }: { me: string }) {
     const timer = window.setTimeout(() => {
       usernameFree(name, me)
         .then((ok) => !gone && setFree(ok))
-        .catch((e) => !gone && setStatus({ state: "error", message: e instanceof Error ? e.message : "Couldn't check." }));
+        .catch((e) => !gone && setStatus({ state: "error", message: whatWentWrong(e, "Couldn't check.") }));
     }, 400);
     return () => {
       gone = true;
@@ -208,7 +209,7 @@ export function ProfileSection({ me, setMe }: { me: MyProfile; setMe: (p: MyProf
       cleanDetails({ ...me.details, [key]: v });
       return "";
     } catch (e) {
-      return e instanceof Error ? e.message : "Check it.";
+      return whatWentWrong(e, "Check it.");
     }
   };
   return (
