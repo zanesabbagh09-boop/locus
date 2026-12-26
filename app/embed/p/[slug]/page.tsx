@@ -37,7 +37,7 @@ async function Embed({ params }: Params) {
           </span>
           <span>{date}</span>
         </p>
-        <h1 className="mt-2.5 line-clamp-2 text-[26px] font-normal leading-[1.15] text-paper">
+        <h1 className="mt-2.5 line-clamp-2 text-[26px] font-bold leading-[1.15] tracking-[-0.02em] text-paper [overflow-wrap:anywhere]">
           <MathText inline text={p.title || "Untitled"} />
         </h1>
         <p className="mt-2.5 flex items-center gap-2.5 text-[15.5px] text-soft">

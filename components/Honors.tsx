@@ -44,45 +44,45 @@ function Certificate({ honor, name, userId, onClose }: { honor: Honor; name: str
     <div role="dialog" aria-modal="true" aria-label={`Certificate: ${honor.title}`} className="fixed inset-0 z-[75] flex flex-col items-center justify-center gap-4 bg-black/75 p-4" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
       <svg ref={sheet} xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 700" className="locus-fade-fast h-auto w-full max-w-[860px] shadow-[0_30px_90px_rgba(0,0,0,0.7)]" style={{ fontFamily: serif }}>
         <rect width="1000" height="700" fill="#ffffff" />
-        <rect x="26" y="26" width="948" height="648" fill="none" stroke="#073642" strokeWidth="3" />
-        <rect x="38" y="38" width="924" height="624" fill="none" stroke="#073642" strokeWidth="1" />
+        <rect x="26" y="26" width="948" height="648" fill="none" stroke="#000000" strokeWidth="3" />
+        <rect x="38" y="38" width="924" height="624" fill="none" stroke="#000000" strokeWidth="1" />
         {[
           [26, 26],
           [974, 26],
           [26, 674],
           [974, 674],
         ].map(([x, y]) => (
-          <circle key={`${x}-${y}`} cx={x} cy={y} r="9" fill="#ffffff" stroke="#073642" strokeWidth="2" />
+          <circle key={`${x}-${y}`} cx={x} cy={y} r="9" fill="#ffffff" stroke="#000000" strokeWidth="2" />
         ))}
         <text x="500" y="112" textAnchor="middle" fontSize="27" letterSpacing="14" fill="#b58900">
           LOCUS
         </text>
         <line x1="380" y1="132" x2="620" y2="132" stroke="#b58900" strokeWidth="1" />
-        <text x="500" y="190" textAnchor="middle" fontSize="23" fontStyle="italic" fill="#586e75">
+        <text x="500" y="190" textAnchor="middle" fontSize="23" fontStyle="italic" fill="#616161">
           this certifies that
         </text>
-        <text x="500" y="270" textAnchor="middle" fontSize={name.length > 26 ? 50 : 66} fill="#073642">
+        <text x="500" y="270" textAnchor="middle" fontSize={name.length > 26 ? 50 : 66} fill="#000000">
           {name}
         </text>
-        <text x="500" y="330" textAnchor="middle" fontSize="23" fontStyle="italic" fill="#586e75">
+        <text x="500" y="330" textAnchor="middle" fontSize="23" fontStyle="italic" fill="#616161">
           has earned
         </text>
-        <text x="500" y="404" textAnchor="middle" fontSize={honor.title.length > 26 ? 42 : 54} fontStyle="italic" fill="#073642">
+        <text x="500" y="404" textAnchor="middle" fontSize={honor.title.length > 26 ? 42 : 54} fontStyle="italic" fill="#000000">
           {honor.title}
         </text>
-        <text x="500" y="452" textAnchor="middle" fontSize="22" fill="#586e75">
+        <text x="500" y="452" textAnchor="middle" fontSize="22" fill="#616161">
           {honor.why}
         </text>
         <g transform="translate(456 492)">
           <CrestMark seed={userId} size={88} />
         </g>
-        <text x="88" y="618" fontSize="19" fill="#586e75">
+        <text x="88" y="618" fontSize="19" fill="#616161">
           {honor.when ? fullDate(honor.when) : ""}
         </text>
-        <text x="912" y="618" textAnchor="end" fontSize="19" fill="#586e75">
+        <text x="912" y="618" textAnchor="end" fontSize="19" fill="#616161">
           no. {primeOf(userId).toLocaleString()}
         </text>
-        <text x="500" y="640" textAnchor="middle" fontSize="15" letterSpacing="3" fill="#93a1a1">
+        <text x="500" y="640" textAnchor="middle" fontSize="15" letterSpacing="3" fill="#616161">
           locus.pub
         </text>
       </svg>
@@ -90,7 +90,7 @@ function Certificate({ honor, name, userId, onClose }: { honor: Honor; name: str
         <button type="button" onClick={save} className="border border-accent px-3.5 py-1.5 text-accent transition-colors hover:bg-accent hover:text-ink">
           save it
         </button>
-        <button type="button" onClick={onClose} className="text-[#93a1a1] underline-offset-4 hover:underline">
+        <button type="button" onClick={onClose} className="text-[#b3b3b3] underline-offset-4 hover:underline">
           close
         </button>
       </p>
