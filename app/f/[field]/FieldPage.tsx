@@ -6,11 +6,14 @@ import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import FilterRow from "@/components/FilterRow";
 import SiteHeader from "@/components/SiteHeader";
-import ReadLater from "@/components/ReadLater";
+import ListRow, { Fact, ListBar, Pick, Save } from "@/components/calm/ListRow";
+import TexPreview from "@/components/TexPreview";
+import { firstLine } from "@/components/calm/CalmRow";
 import CrestMark from "@/components/Crest";
 import MathText from "@/components/MathText";
 import DotCount from "@/components/dots/DotCount";
 import type { FieldPoint } from "@/components/dots/Field";
+import type { Room } from "@/lib/dots/fieldModel";
 import { FIELD_SAYS, FIELDS, fieldColor, fieldFromSlug, fieldMark, fieldSlug } from "@/lib/fields";
 import type { LocusData } from "@/lib/locus/data";
 import type { PublicationSummary } from "@/lib/publications";
@@ -24,39 +27,39 @@ import { shortCount } from "@/lib/count";
 import { texToPlain } from "@/lib/tex/plain";
 import Rose from "@/components/Rose";
 import { DAY, dayKey, monthHere, monthKeyHere, monthYear } from "@/lib/date";
-import When, { useNow } from "@/components/When";
+import { useNow } from "@/components/When";
 import { searchHref } from "@/lib/searchResults";
 
-// A field's own page (/f/mathematics), set out like a portal: the field's slice of the cloud (every paper here a
-// dot, its ideas smaller ones) under its name; its papers by month; what's most upvoted, what's
-// most cited, its open problems and journals (when those are on), who writes in it, and every other field.
+// A field's own page (/f/mathematics): its slice of the cloud in a low band under its name (every paper here a dot, its
+// ideas smaller ones), and one list at a time: its papers by month, the most upvoted, the most cited, its ideas, who
+// writes in it, and its open problems and journals when those are on. Every other field is at the foot.
 //
 // Scale: the page holds the field's newest few pages of papers and ideas (lib/locus/server.ts) and counts the rest
 // (head requests). The cloud is given at most CLOUD papers; "newest" shows a few rows at a time and reaches every
-// paper the cloud draws; the other lists are five rows. ?demo=N (development) is a made-up field of N papers.
+// paper the cloud draws; the other lists are ten rows. ?demo=N (development) is a made-up field of N papers.
 
 const Field = dynamic(() => import("@/components/dots/Field"), { ssr: false });
 const CLOUD = 240; // papers the cloud is given, at most
-const ROWS = 5; // rows a list shows
+const ROWS = 10; // rows a list shows
 const LISTED = 15; // rows of the listing, and how many more a press adds
-const COUNTED = 30; // a count this small is drawn as dots
-const HEAD = "locus-eyebrow";
-const TITLE = "[overflow-wrap:anywhere] text-[19px] font-bold leading-snug tracking-[-0.02em] text-paper underline-offset-4 hover:underline";
-const ARROW = "locus-link locus-meta";
+const BAND = { keepOut: [0.22, 0.45, 0.78, 1] as [number, number, number, number], room: [0.03, 0.12, 0.97, 0.9] as Room }; // (as on Discover: the name is in the middle, low)
 
-// The month listed is in the address (?month=2026-11), so coming back from a paper finds the same list, and it can be shared.
-const MONTH = "locus:month";
-const monthAsked = () => new URLSearchParams(window.location.search).get("month");
-const onMonth = (changed: () => void) => {
-  window.addEventListener(MONTH, changed);
+// The list shown and its month are in the address (?show=ideas, ?month=2026-11), so coming back from a paper finds the
+// same list, and it can be shared.
+const MOVED = "locus:field-list";
+const asks = (name: string) => () => new URLSearchParams(window.location.search).get(name);
+const [monthAsked, showAsked] = [asks("month"), asks("show")];
+const onMoved = (changed: () => void) => {
+  window.addEventListener(MOVED, changed);
   window.addEventListener("popstate", changed);
-  return () => (window.removeEventListener(MONTH, changed), window.removeEventListener("popstate", changed));
+  return () => (window.removeEventListener(MOVED, changed), window.removeEventListener("popstate", changed));
 };
-function setMonth(key: string) {
+function ask(name: "month" | "show", value: string) {
   const at = new URL(window.location.href);
-  at.searchParams.set("month", key);
+  if (value) at.searchParams.set(name, value);
+  else at.searchParams.delete(name);
   window.history.replaceState(window.history.state, "", at);
-  window.dispatchEvent(new Event(MONTH));
+  window.dispatchEvent(new Event(MOVED));
 }
 
 // data: this field's share of the site, read on the server (lib/locus/server.ts). undefined: on its way. null: couldn't be read.
@@ -73,7 +76,8 @@ function Content({ data }: { data: LocusData | null | undefined }) {
   }, [asked, field]);
   const sample = made !== null;
   const [hot, setHot] = useState<string | null>(null); // the paper pointed at, in a list or in the cloud
-  const month = useSyncExternalStore(onMonth, monthAsked, () => null); // the listing's month ("2026-12"), "week", or null: the newest there is
+  const show = useSyncExternalStore(onMoved, showAsked, () => null) ?? "";
+  const month = useSyncExternalStore(onMoved, monthAsked, () => null); // the listing's month ("2026-12"), "week", or null: the newest there is
   const [shown, setShown] = useState(LISTED); // rows of the listing on screen
 
   const { muted } = useMuted();
@@ -137,7 +141,7 @@ function Content({ data }: { data: LocusData | null | undefined }) {
     }
     const periods = [...(week.length ? [{ key: "week", name: "this week", papers: week }] : []), ...[...months].map(([key, list]) => ({ key, name: (local ? monthHere : monthYear)(list[0].publishedAt), papers: list }))];
     const at = periods.find((x) => x.key === month) ?? periods[0];
-    return { key: at?.key, name: at ? (at.key === "week" ? "new this week." : `${at.name}.`) : "", papers: at?.papers ?? [], periods: periods.map(({ key, name, papers: list }) => ({ key, name, count: list.length })) };
+    return { key: at?.key, papers: at?.papers ?? [], periods: periods.map(({ key, name, papers: list }) => ({ key, name, count: list.length })) };
   }, [view, month, now, local]);
 
   // The cloud: the field's papers, and its ideas as smaller dots.
@@ -156,10 +160,9 @@ function Content({ data }: { data: LocusData | null | undefined }) {
     return (
       <>
         <SiteHeader active="paper" />
-        <main className="flex-1 bg-ink text-paper">
+        <main className="calm-page flex-1 bg-ink text-paper">
           <section className="locus-wrap locus-section">
-            <p className={HEAD}>not found</p>
-            <h1 className="locus-head mt-4">no such field.</h1>
+            <h1 className="locus-head">no such field.</h1>
             <nav aria-label="Every field" className="mt-8 border-y border-rule">
               <FilterRow>
                 {FIELDS.map((f) => (
@@ -176,45 +179,48 @@ function Content({ data }: { data: LocusData | null | undefined }) {
     );
 
   const color = fieldColor(field);
-  const open = view?.problems.filter((p) => p.status === "open") ?? [];
   const waiting = data === undefined && !sample;
-  const row = (p: PublicationSummary, note?: string) => (
-    <li key={p.id} data-post-key={`paper:${p.id}`} tabIndex={-1} className="flex items-center justify-between gap-x-4 border-t border-rule py-4" onPointerEnter={() => setHot(p.id)} onPointerLeave={() => setHot(null)}>
-      <div className="min-w-0">
-      {sample ? (
-        <span className={`${TITLE} hover:no-underline`}>
-          <MathText inline text={p.title || "Untitled"} />
-        </span>
-      ) : (
-        <Link data-open href={`/p/${p.slug}`} className={TITLE} onFocus={() => setHot(p.id)} onBlur={() => setHot(null)}>
-          <MathText inline text={p.title || "Untitled"} />
+  const n = (count: number, one: string, many = `${one}s`) => `${shortCount(count)} ${count === 1 ? one : many}`;
+  const row = (p: PublicationSummary, note?: string) => {
+    const line = p.abstract || p.excerpt;
+    return (
+      <ListRow key={p.id} kind="paper" id={p.id} href={sample ? undefined : `/p/${p.slug}`} title={p.title} by={{ id: p.authorId, name: p.authorName }} at={p.publishedAt} line={line && <TexPreview text={firstLine(line)} />} picture={p} onHot={(on) => setHot(on ? p.id : null)}>
+        {note && <Fact>{note}</Fact>}
+        <Save kind="paper" id={p.id} />
+      </ListRow>
+    );
+  };
+  const upvoted = (p: PublicationSummary) => (view && view.upvotes(p.id) > 0 ? n(view.upvotes(p.id), "upvote") : undefined);
+  const lists = [
+    { key: "", name: "newest" },
+    { key: "top", name: "most upvoted" },
+    { key: "cited", name: "most cited" },
+    { key: "ideas", name: "ideas" },
+    { key: "people", name: "people" },
+    ...(FEATURES.problems ? [{ key: "problems", name: "open problems" }] : []),
+    ...(FEATURES.journals ? [{ key: "journals", name: "journals" }] : []),
+  ];
+  const list = lists.some((l) => l.key === show) ? show : "";
+  const only = view && !view.whole && ["top", "cited", "people"].includes(list) ? `% of the newest ${view.papers.length} papers` : null; // (the rest is counted, not held)
+  const nothing = (words: string, href?: string, action?: string) => (
+    <p className="calm-sum flex flex-wrap items-center gap-x-5 gap-y-2 py-8">
+      {words}
+      {href && (
+        <Link href={href} className="text-paper underline underline-offset-4">
+          {action}
         </Link>
       )}
-      <p className="locus-meta mt-1 text-muted">
-        {sample ? (
-          p.authorName
-        ) : (
-          <Link href={`/u/${p.authorId}`} className="underline-offset-4 hover:text-paper hover:underline">
-            {p.authorName}
-          </Link>
-        )}
-        , <When at={p.publishedAt} />
-        {note && `, ${note}`}
-      </p>
-      </div>
-      <ReadLater bare kind="paper" id={p.id} />
-    </li>
+    </p>
   );
-  const upvoted = (p: PublicationSummary) => (view && view.upvotes(p.id) > 0 ? `${view.upvotes(p.id).toLocaleString()} ${view.upvotes(p.id) === 1 ? "upvote" : "upvotes"}` : undefined);
 
   return (
     <>
       <SiteHeader active="paper" />
-      <main className="flex-1 bg-ink text-paper">
-        {/* the field's name, over its slice of the cloud (an empty field has no cloud, so the band is short) */}
-        <section aria-label={`${field}: the field`} className={`relative overflow-hidden border-b border-rule ${view && points.length === 0 ? "h-[260px] lg:h-[320px]" : "h-[56vh] min-h-[420px] max-sm:h-[50svh] max-sm:min-h-[380px]"}`}>
+      <main className="calm-page min-h-dvh flex-1 bg-ink text-paper">
+        {/* the field's name, over its slice of the cloud (the band is as tall with nothing in it, so nothing moves) */}
+        <section aria-label={`${field}: the field`} className="calm-cloud h-[196px] sm:h-[224px]">
           {points.length > 0 && (
-            <div className="absolute inset-0">
+            <div className="locus-cloud-field">
               <Field
                 points={points}
                 hot={hot}
@@ -223,285 +229,161 @@ function Content({ data }: { data: LocusData | null | undefined }) {
                   const href = points.find((t) => t.id === id)?.href;
                   if (href && !sample) router.push(href);
                 }}
-                named={5}
-                keepOut={[0, 0.5, 1, 1]}
+                keepOut={BAND.keepOut}
+                room={BAND.room}
+                roomNarrow={BAND.room}
                 label={`A cloud of ${field}: ${Math.min(CLOUD, view?.papers.length ?? 0)} of its papers and ${Math.min(80, view?.ideas.length ?? 0)} of its ideas, each one a dot. The papers are also in the list below.`}
                 className="h-full"
               />
             </div>
           )}
-          {/* (the ground comes up under the name, so no dot runs through it) */}
-          <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 bottom-0 h-[48%] bg-gradient-to-t from-ink from-60% to-transparent" />
-          <div className="locus-wrap pointer-events-none absolute inset-x-0 bottom-0 pb-7 lg:pb-9">
-            <h1 className="locus-hero mt-3 text-[clamp(44px,7.2vw,112px)]!" style={{ color }}>
-              {field.toLowerCase()}.
-            </h1>
-            <p className="mt-2 max-w-[60ch] text-[17px] leading-[1.4] text-soft lg:text-[20px]">{FIELD_SAYS[field]}</p>
-            <p className="locus-meta mt-3 min-h-[1lh] text-muted" role="status">
-              {view && `${shortCount(view.papersCount)} ${view.papersCount === 1 ? "paper" : "papers"}, ${shortCount(view.ideasCount)} ${view.ideasCount === 1 ? "idea" : "ideas"}`}
-              {sample && " (sample)"}
-            </p>
+          <div className="pointer-events-none absolute inset-x-0 bottom-0">
+            <div className="locus-wrap pb-3">
+              <h1 className="calm-h1" style={{ color }}>
+                {field.toLowerCase()}
+              </h1>
+            </div>
           </div>
         </section>
 
-        <section className="locus-wrap pb-[72px] pt-6 lg:pb-[136px]">
-          <p className="flex flex-wrap items-center gap-x-6 gap-y-1">
-            <Link href={`/?field=${slug}`} className={ARROW} title="Its papers and ideas, in the feed">
-              in {"\\discover"}
+        <section className="locus-wrap pb-24">
+          <p className="calm-sum">{FIELD_SAYS[field]}</p>
+          <p className="calm-small mt-2 min-h-[1lh]" role="status">
+            {view && [n(view.papersCount, "paper"), n(view.ideasCount, "idea"), view.theorems && n(view.theorems, "theorem"), view.peopleCount && n(view.peopleCount, "person", "people")].filter(Boolean).join(", ")}
+            {sample && " (sample)"}
+          </p>
+          <p className="calm-acts mt-1">
+            <Link href={`/publish?field=${slug}#idea`} className="calm-act text-paper underline decoration-rule-strong underline-offset-4">
+              share an idea
             </Link>
-            <a href={`/feed/${slug}`} className={ARROW} title="New papers in this field, as a feed for any reader">
+            <Link href={`/?field=${slug}`} className="calm-act font-mono" title="Its papers and ideas, in the feed">
+              {"\\discover"}
+            </Link>
+            <a href={`/feed/${slug}`} className="calm-act font-mono" title="New papers in this field, as a feed for any reader">
               {"\\feed"}
             </a>
-            <Link href={`/publish?field=${slug}#idea`} className={ARROW}>
-              share an idea in it
-            </Link>
           </p>
 
           {waiting && <Waiting className="mt-12 min-h-[70vh]">% lighting the field…</Waiting>}
           {data === null && !sample && <LoadError what="this field" onRetry={retry} className="mt-12" />}
           {view && (
             <>
-              {view.papers.length === 0 ? (
-                <p className="locus-meta mt-12 flex flex-wrap items-center gap-x-5 gap-y-2 border-t border-rule pt-6 text-muted">
-                  % nothing published in {field.toLowerCase()} yet.
-                  <Link href="/create" className="locus-link text-paper">
-                    {"\\create"}
-                  </Link>
-                </p>
-              ) : (
-                <div className="locus-grid mt-10 gap-y-14 lg:mt-14">
-                  {/* every paper, newest first: this week's, or a month's */}
-                  <section aria-labelledby="listing-head" className="col-span-12">
-                    <h2 id="listing-head" className="locus-title">
-                      {listing.name}
-                    </h2>
-                    <div className="mt-5 border-y border-rule">
-                      <FilterRow label="When" chosen={listing.key}>
-                        {listing.periods.map((x) => (
-                          <button key={x.key} type="button" aria-pressed={listing.key === x.key} onClick={() => (setMonth(x.key), setShown(LISTED))}>
-                            {x.name} <span className="tabular-nums text-muted">{x.count}</span>
+              <div className="mt-3">
+                <ListBar label="What to list" tabs={lists} chosen={list} onPick={(key) => ask("show", key)}>
+                  {list === "" && listing.periods.length > 0 && (
+                    <Pick label="When" value={listing.key ?? ""} onPick={(key) => (ask("month", key), setShown(LISTED))} options={listing.periods.map((x) => [x.key, `${x.name} (${x.count})`] as const)} />
+                  )}
+                </ListBar>
+              </div>
+              {only && <p className="calm-small mt-4">{only}</p>}
+
+              {list === "" &&
+                (view.papers.length === 0 ? (
+                  nothing(`no papers in ${field.toLowerCase()} yet.`, "/create", "write the first")
+                ) : (
+                  <>
+                    <ol>{listing.papers.slice(0, shown).map((p) => row(p, upvoted(p)))}</ol>
+                    <p className="calm-acts">
+                      {shown < listing.papers.length && (
+                        <>
+                          <button type="button" onClick={() => setShown(shown + LISTED)} className="calm-act text-paper underline underline-offset-4">
+                            {Math.min(LISTED, listing.papers.length - shown)} more
                           </button>
-                        ))}
-                        {!view.whole && !sample && (
-                          <Link href={searchHref({ field: slug, kind: "papers", sort: "newest", to: dayKey(view.papers.at(-1)!.publishedAt) })}>older</Link>
-                        )}
-                      </FilterRow>
-                    </div>
-                    <ol className="[&>li:first-child]:border-t-0 border-b border-rule">{listing.papers.slice(0, shown).map((p) => row(p, upvoted(p)))}</ol>
-                    {shown < listing.papers.length && (
-                      <p className="locus-meta mt-1 flex min-h-10 flex-wrap items-center gap-x-6 text-muted">
-                        <button type="button" onClick={() => setShown(shown + LISTED)} className="locus-link">
-                          {Math.min(LISTED, listing.papers.length - shown)} more
-                        </button>
-                        <span>
-                          % {shown} of {listing.papers.length.toLocaleString()}
-                        </span>
-                      </p>
-                    )}
-                  </section>
-
-                  <section aria-labelledby="top-head" className="col-span-12 lg:col-span-6">
-                    <h2 id="top-head" className={HEAD}>
-                      most upvoted{!view.whole && `, of the newest ${view.papers.length}`}
-                    </h2>
-                    {view.top.length === 0 ? <p className="locus-meta mt-4 border-t border-rule pt-4 text-muted">% nothing upvoted yet.</p> : <ol className="mt-4 border-b border-rule">{view.top.map((p) => row(p, upvoted(p)))}</ol>}
-                  </section>
-
-                  <section aria-labelledby="cited-head" className="col-span-12 lg:col-span-6">
-                    <h2 id="cited-head" className={HEAD}>
-                      most cited{!view.whole && `, of the newest ${Math.min(200, view.papers.length)}`}
-                    </h2>
-                    {view.cited.length === 0 ? (
-                      <p className="locus-meta mt-4 border-t border-rule pt-4 text-muted">% nothing here has been cited yet.</p>
-                    ) : (
-                      <ol className="mt-4 border-b border-rule">
-                        {view.cited.map(({ p, times }) => (
-                          <li key={p.id} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-6 border-t border-rule py-4" onPointerEnter={() => setHot(p.id)} onPointerLeave={() => setHot(null)}>
-                            <div className="min-w-0">
-                              {sample ? (
-                                <span className={`${TITLE} hover:no-underline`}>
-                                  <MathText inline text={p.title || "Untitled"} />
-                                </span>
-                              ) : (
-                                <Link href={`/p/${p.slug}`} className={TITLE}>
-                                  <MathText inline text={p.title || "Untitled"} />
-                                </Link>
-                              )}
-                              <p className="locus-meta mt-1 text-muted">
-                                {p.authorName}, cited {times.toLocaleString()} {times === 1 ? "time" : "times"}
-                              </p>
-                            </div>
-                            <DotCount n={times} label="citation" color={fieldMark(field)} max={COUNTED} cols={10} dot={5} gap={3} className="[&]:text-[22px]" />
-                          </li>
-                        ))}
-                      </ol>
-                    )}
-                  </section>
-
-                  <section aria-labelledby="ideas-head" className="col-span-12 lg:col-span-6">
-                    <h2 id="ideas-head" className={HEAD}>
-                      ideas and questions
-                    </h2>
-                    {view.ideas.length === 0 ? (
-                      <p className="locus-meta mt-4 border-t border-rule pt-4 text-muted">% no ideas in {field.toLowerCase()} yet.</p>
-                    ) : (
-                      <ol className="mt-4 border-b border-rule">
-                        {view.ideas.slice(0, ROWS).map((i) => (
-                          <li key={i.id} data-post-key={`idea:${i.id}`} tabIndex={-1} className="flex items-center justify-between gap-x-4 border-t border-rule py-4" onPointerEnter={() => setHot(i.id)} onPointerLeave={() => setHot(null)}>
-                            <div className="min-w-0">
-                              {sample ? (
-                                <span className="line-clamp-3 text-[17px] leading-snug text-paper">
-                                  <MathText inline text={i.body} />
-                                </span>
-                              ) : (
-                                <Link data-open href={`/#post-${i.id}`} className="line-clamp-3 text-[17px] leading-snug text-paper underline-offset-4 hover:underline">
-                                  <MathText inline text={i.body} />
-                                </Link>
-                              )}
-                              <p className="locus-meta mt-1 text-muted">
-                                {i.authorName}, <When at={i.createdAt} />
-                              </p>
-                            </div>
-                            <ReadLater bare kind="idea" id={i.id} />
-                          </li>
-                        ))}
-                      </ol>
-                    )}
-                    {view.ideasCount > ROWS && !sample && (
-                      <p className="mt-1">
-                        <Link href={searchHref({ field: slug, kind: "ideas", sort: "newest" })} className="locus-link locus-meta inline-flex min-h-10 items-center">
-                          all {view.ideasCount.toLocaleString()}
+                          <Fact>
+                            {shown} of {listing.papers.length.toLocaleString()}
+                          </Fact>
+                        </>
+                      )}
+                      {!view.whole && !sample && (
+                        <Link href={searchHref({ field: slug, kind: "papers", sort: "newest", to: dayKey(view.papers.at(-1)!.publishedAt) })} className="calm-act underline underline-offset-4">
+                          older papers
                         </Link>
-                      </p>
-                    )}
-                  </section>
-
-                  <section aria-labelledby="people-head" className="col-span-12 lg:col-span-6">
-                    <h2 id="people-head" className={HEAD}>
-                      people{!view.whole && `, who wrote the newest ${view.papers.length}`}
-                    </h2>
-                    <ul className="mt-4 border-b border-rule">
-                      {view.people.map(([id, who]) => {
-                        const inside = (
-                          <>
-                            <CrestMark seed={id} size={24} />
-                            <span className="min-w-0 flex-1 truncate text-[17px] font-bold tracking-[-0.02em] text-paper">{who.name}</span>
-                            <DotCount n={who.papers} label="paper" max={12} cols={12} dot={5} gap={3} className="[&]:text-[15px]" />
-                          </>
-                        );
-                        return (
-                          <li key={id} className="border-t border-rule">
-                            {sample ? (
-                              <span className="flex min-h-12 items-center gap-3">{inside}</span>
-                            ) : (
-                              <Link href={`/u/${id}`} className="flex min-h-12 items-center gap-3">
-                                {inside}
-                              </Link>
-                            )}
-                          </li>
-                        );
-                      })}
-                    </ul>
-                  </section>
-
-                  {FEATURES.problems && (
-                    <section aria-labelledby="problems-head" className="col-span-12 lg:col-span-6">
-                      <h2 id="problems-head" className={HEAD}>
-                        open problems
-                      </h2>
-                      {view.problems.length === 0 ? (
-                        <p className="locus-meta mt-4 flex flex-wrap items-center gap-x-5 border-t border-rule pt-4 text-muted">
-                          % none posed yet.
-                          <Link href="/problems" className="locus-link text-paper">
-                            pose one
-                          </Link>
-                        </p>
-                      ) : (
-                        <ol className="mt-4 border-b border-rule">
-                          {view.problems.slice(0, 8).map((p) => (
-                            <li key={p.no} className="border-t border-rule py-4">
-                              <Link href={`/problems#problem-${p.no}`} className="group block">
-                                <span className="locus-meta text-muted">
-                                  problem {p.no}, {p.status}
-                                </span>
-                                <span className="mt-1 line-clamp-3 block text-[17px] leading-snug text-paper underline-offset-4 group-hover:underline">
-                                  <MathText inline text={p.idea.body} />
-                                </span>
-                              </Link>
-                            </li>
-                          ))}
-                        </ol>
                       )}
-                    </section>
-                  )}
-
-                  {FEATURES.journals && (
-                    <section aria-labelledby="journals-head" className="col-span-12 lg:col-span-6">
-                      <h2 id="journals-head" className={HEAD}>
-                        journals
-                      </h2>
-                      {view.journals.length === 0 ? (
-                        <p className="locus-meta mt-4 flex flex-wrap items-center gap-x-5 border-t border-rule pt-4 text-muted">
-                          % none yet.
-                          <Link href="/journals" className="locus-link text-paper">
-                            found one
-                          </Link>
-                        </p>
-                      ) : (
-                        <ul className="mt-4 border-b border-rule">
-                          {view.journals.slice(0, 8).map((j) => (
-                            <li key={j.id} className="flex min-h-12 items-baseline justify-between gap-4 border-t border-rule py-3">
-                              <Link href={`/j/${j.slug}`} className={`min-w-0 truncate ${TITLE}`}>
-                                {j.name}
-                              </Link>
-                              <Link href={`/u/${j.editorId}`} className="locus-meta shrink-0 text-muted underline-offset-4 hover:text-paper hover:underline">
-                                ed. {j.editorName}
-                              </Link>
-                            </li>
-                          ))}
-                        </ul>
-                      )}
-                    </section>
-                  )}
-                </div>
-              )}
-
-              {/* in numbers: dots while they can be counted */}
-              <dl className="mt-[72px] grid grid-cols-2 gap-x-6 gap-y-10 sm:grid-cols-3 lg:grid-cols-5">
-                {(
-                  [
-                    [view.papersCount, "paper", "papers"],
-                    [view.ideasCount, "idea", "ideas"],
-                    view.theorems !== null && [view.theorems, "theorem", "theorems"],
-                    view.peopleCount !== null && [view.peopleCount, "person", "people"],
-                    FEATURES.problems && [open.length, "open problem", "open problems"],
-                    FEATURES.journals && [view.journals.length, "journal", "journals"],
-                  ].filter(Boolean) as [number, string, string][]
-                ).map(([n, one, many]) => (
-                  <div key={one} className="flex flex-col-reverse justify-end gap-3">
-                    <dt className={HEAD}>
-                      {n <= COUNTED && <span className="text-paper">{n} </span>}
-                      {n === 1 ? one : many}
-                    </dt>
-                    <dd className="flex h-12 items-end">
-                      <DotCount n={n} label={one} color={fieldMark(field)} max={COUNTED} cols={10} dot={6} gap={4} className="[&]:text-[clamp(24px,0.9rem+1vw,34px)]" />
-                    </dd>
-                  </div>
+                    </p>
+                  </>
                 ))}
-              </dl>
+              {list === "top" && (view.top.length === 0 ? nothing("nothing upvoted yet.") : <ol>{view.top.map((p) => row(p, upvoted(p)))}</ol>)}
+              {list === "cited" && (view.cited.length === 0 ? nothing("nothing here has been cited yet.") : <ol>{view.cited.map(({ p, times }) => row(p, `cited by ${times.toLocaleString()}`))}</ol>)}
+              {list === "ideas" &&
+                (view.ideas.length === 0 ? (
+                  nothing(`no ideas in ${field.toLowerCase()} yet.`, `/publish?field=${slug}#idea`, "share one")
+                ) : (
+                  <>
+                    <ol>
+                      {view.ideas.slice(0, ROWS).map((i) => (
+                        <ListRow key={i.id} kind="idea" id={i.id} href={sample ? undefined : `/#post-${i.id}`} title={i.body} by={{ id: i.authorId, name: i.authorName }} at={i.createdAt} onHot={(on) => setHot(on ? i.id : null)}>
+                          <Save kind="idea" id={i.id} />
+                        </ListRow>
+                      ))}
+                    </ol>
+                    {view.ideasCount > ROWS && !sample && (
+                      <Link href={searchHref({ field: slug, kind: "ideas", sort: "newest" })} className="calm-act text-paper underline underline-offset-4">
+                        all {view.ideasCount.toLocaleString()}
+                      </Link>
+                    )}
+                  </>
+                ))}
+              {list === "people" && (
+                <ul className="py-3">
+                  {view.people.map(([id, who]) => {
+                    const inside = (
+                      <>
+                        <CrestMark seed={id} size={32} />
+                        <span className="min-w-0 flex-1 truncate text-[18px] font-bold tracking-[-0.02em] text-paper">{who.name}</span>
+                        <DotCount n={who.papers} label="paper" color={fieldMark(field)} max={12} cols={12} dot={5} gap={3} className="[&]:text-[15px]" />
+                      </>
+                    );
+                    return <li key={id}>{sample ? <span className="flex min-h-14 items-center gap-3">{inside}</span> : <Link href={`/u/${id}`} className="flex min-h-14 items-center gap-3 underline-offset-4 hover:underline">{inside}</Link>}</li>;
+                  })}
+                </ul>
+              )}
+              {list === "problems" &&
+                (view.problems.length === 0 ? (
+                  nothing("none posed yet.", "/problems", "pose one")
+                ) : (
+                  <ol className="py-3">
+                    {view.problems.slice(0, ROWS).map((p) => (
+                      <li key={p.no} className="py-3">
+                        <Link href={`/problems#problem-${p.no}`} className="group block">
+                          <span className="calm-small">
+                            problem {p.no}, {p.status}
+                          </span>
+                          <span className="mt-1 line-clamp-3 block text-[18px] leading-[1.45] text-paper underline-offset-4 group-hover:underline">
+                            <MathText inline text={p.idea.body} />
+                          </span>
+                        </Link>
+                      </li>
+                    ))}
+                  </ol>
+                ))}
+              {list === "journals" &&
+                (view.journals.length === 0 ? (
+                  nothing("none yet.", "/journals", "found one")
+                ) : (
+                  <ul className="py-3">
+                    {view.journals.slice(0, ROWS).map((j) => (
+                      <li key={j.id} className="flex min-h-14 flex-wrap items-baseline justify-between gap-x-4 py-3">
+                        <Link href={`/j/${j.slug}`} className="calm-row-title underline-offset-4 hover:underline">
+                          {j.name}
+                        </Link>
+                        <Link href={`/u/${j.editorId}`} className="calm-small underline-offset-4 hover:text-paper hover:underline">
+                          edited by {j.editorName}
+                        </Link>
+                      </li>
+                    ))}
+                  </ul>
+                ))}
             </>
           )}
 
-          {/* every field: the portal's way on */}
-          <nav aria-label="Every field" className="mt-[72px] border-y border-rule lg:mt-[104px]">
-            <FilterRow chosen={field}>
-              {FIELDS.map((f) => (
-                <Link key={f} href={`/f/${fieldSlug(f)}`} aria-current={f === field ? "page" : undefined}>
-                  <span aria-hidden="true" className="h-[7px] w-[7px] rounded-full" style={{ background: fieldMark(f) }} />
-                  {f.toLowerCase()}
-                </Link>
-              ))}
-            </FilterRow>
+          {/* every field: the way on */}
+          <nav aria-label="Every field" className="mt-16 flex flex-wrap gap-x-6 border-t border-rule pt-5">
+            {FIELDS.map((f) => (
+              <Link key={f} href={`/f/${fieldSlug(f)}`} aria-current={f === field ? "page" : undefined} className={`calm-act ${f === field ? "text-paper" : ""}`}>
+                <span aria-hidden="true" className="h-[7px] w-[7px] rounded-full" style={{ background: fieldMark(f) }} />
+                {f.toLowerCase()}
+              </Link>
+            ))}
           </nav>
         </section>
       </main>
