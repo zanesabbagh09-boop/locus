@@ -2,13 +2,12 @@
 
 import { useEffect, useState, type ReactNode } from "react";
 import Link from "next/link";
-import FilterRow from "@/components/FilterRow";
+import { ListBar } from "@/components/calm/ListRow";
 import SiteHeader from "@/components/SiteHeader";
 import Avatar from "@/components/Avatar";
 import LoadError from "@/components/LoadError";
 import Waiting from "@/components/Waiting";
 import { Icon } from "@/components/PostActions";
-import DotCount from "@/components/dots/DotCount";
 import { useDemo } from "@/lib/dots/useDemo";
 import type { SampleNotifications } from "@/lib/dots/demo";
 import { shortCount } from "@/lib/count";
@@ -18,7 +17,7 @@ import { loadMuted } from "@/lib/settings/people";
 import { DAY } from "@/lib/date";
 import When from "@/components/When";
 
-// Your notifications: what happened to your work. Opening the page marks them read.
+// Your notifications: what happened. Opening the page marks them read.
 // Under the title, the last four weeks drawn a day a column, a dot a thing that happened (the new ones full, the
 // ones you've seen dim); then a tab for each kind of thing (comments, replies, upvotes, build-ons, followers) to
 // see only that kind, and the list, by when it happened: new since you last looked, today, this week, earlier.
@@ -66,8 +65,8 @@ function FourWeeks({ days }: { days: Day[] }) {
   const per = Math.max(1, Math.ceil(tallest / TALL));
   const total = days.reduce((a, d) => a + d.n, 0);
   return (
-    <figure className="mt-10">
-      <figcaption className="locus-eyebrow">the last four weeks: a dot {per === 1 ? "a thing" : `every ${shortCount(per)}`}</figcaption>
+    <figure>
+      <figcaption className="calm-small">a dot {per === 1 ? "a thing" : `every ${shortCount(per)}`}</figcaption>
       <div role="img" aria-label={`${total.toLocaleString()} in the last four weeks, a day at a time`} className="mt-4 grid h-[62px] grid-cols-[repeat(28,minmax(0,1fr))] items-end border-b border-rule pb-2">
         {days.map((d, i) => {
           const dots = d.n ? Math.max(1, Math.round(d.n / per)) : 0;
@@ -161,10 +160,10 @@ export default function NotificationsPage() {
   return (
     <>
       <SiteHeader active="notifications" />
-      <main className="min-h-dvh flex-1 bg-ink text-paper">
-        <section className="locus-wrap max-w-[960px]! pb-[72px] pt-8 lg:pb-[136px] lg:pt-12">
+      <main className="calm-page min-h-dvh flex-1 bg-ink text-paper">
+        <section className="locus-wrap pb-[72px] pt-8 lg:pb-[136px] lg:pt-12">
           {/* the title, and what happened in dots */}
-          <h1 className="locus-head mt-4">what happened to your work.</h1>
+          <h1 className="locus-head">what happened.</h1>
           {loaded && fresh > 0 && <p className="locus-meta mt-4 text-muted">% {fresh.toLocaleString()} new.</p>}
 
           {state === null && !sample && <Waiting className="mt-10">% looking…</Waiting>}
@@ -189,34 +188,9 @@ export default function NotificationsPage() {
 
           {loaded && all > 0 && (
             <>
-              <FourWeeks days={days} />
-              <dl className="mt-10 grid max-w-md grid-cols-3 gap-x-4">
-                {(
-                  [
-                    [fresh, "new"],
-                    [week, "this week"],
-                  ] as [number, string][]
-                ).map(([n, name]) => (
-                  <div key={name} className="flex flex-col-reverse justify-end gap-3">
-                    <dt className="locus-eyebrow">
-                      {n <= LOADED && <span className="text-paper">{n} </span>}
-                      {name}
-                    </dt>
-                    <dd className="flex h-[58px] items-end">
-                      <DotCount n={n} label={name === "new" ? "new one" : "thing"} max={LOADED} cols={10} dot={5} gap={4} className="[&]:text-[clamp(24px,0.9rem+1vw,34px)]" />
-                    </dd>
-                  </div>
-                ))}
-              </dl>
-
               {/* one kind, or all of them */}
-              <div className="sticky top-[var(--bar-h)] z-20 mt-12 border-y border-rule bg-ink">
-                <FilterRow label="Which kind" chosen={only}>
-                  <Tab on={only === null} onClick={() => pick(null)} label="all" count={all} />
-                  {KINDS.filter((k) => counts[k.key] > 0).map((k) => (
-                    <Tab key={k.key} on={only === k.key} onClick={() => pick(only === k.key ? null : k.key)} label={k.label} count={counts[k.key]} />
-                  ))}
-                </FilterRow>
+              <div className="mt-4">
+                <ListBar label="Which kind" chosen={only ?? ""} onPick={(k) => pick((k || null) as Kind | null)} tabs={[{ key: "", name: "all", count: shortCount(all) }, ...KINDS.filter((k) => counts[k.key] > 0).map((k) => ({ key: k.key, name: k.label, count: shortCount(counts[k.key]) }))]} />
               </div>
 
               {groups.map(([title, list]) => list.length > 0 && <Group key={title} title={title} notes={list} isNew={title === "new"} sample={sample} />)}
@@ -225,7 +199,7 @@ export default function NotificationsPage() {
                 <p className="locus-meta mt-1 flex min-h-10 flex-wrap items-center gap-x-6 text-muted">
                   {limit < of.length && (
                     <button type="button" onClick={() => setLimit(limit + PAGE)} className="locus-link">
-                      {Math.min(PAGE, of.length - limit)} more <span aria-hidden="true">↓</span>
+                      {Math.min(PAGE, of.length - limit)} more
                     </button>
                   )}
                   <span>
@@ -234,7 +208,16 @@ export default function NotificationsPage() {
                   </span>
                 </p>
               )}
-              <p className="locus-meta mt-8 text-muted">% votes are anonymous</p>
+              <p className="calm-small mt-4">votes are anonymous.</p>
+              <details className="calm-fold mt-10 border-y border-rule">
+                <summary>
+                  <span>the last four weeks</span>
+                  <span className="calm-small tabular-nums">{week.toLocaleString()} this week</span>
+                </summary>
+                <div>
+                  <FourWeeks days={days} />
+                </div>
+              </details>
             </>
           )}
         </section>
@@ -248,21 +231,13 @@ export default function NotificationsPage() {
   }
 }
 
-function Tab({ on, onClick, label, count }: { on: boolean; onClick: () => void; label: string; count: number }) {
-  return (
-    <button type="button" aria-pressed={on} onClick={onClick}>
-      {label} <span className="tabular-nums text-muted">{shortCount(count)}</span>
-    </button>
-  );
-}
-
 function Group({ title, notes, isNew, sample }: { title: string; notes: Note[]; isNew: boolean; sample: boolean }) {
   return (
-    <section className="mt-10">
-      <h2 className={`locus-eyebrow ${isNew ? "text-paper!" : ""}`}>{title}</h2>
-      <ul className="mt-3 border-b border-rule">
+    <section className="mt-8">
+      <h2 className={`calm-small ${isNew ? "text-paper!" : ""}`}>{title}</h2>
+      <ul className="mt-1">
         {notes.map((note) => (
-          <li key={note.key} className="border-t border-rule">
+          <li key={note.key}>
             <Row note={note} isNew={isNew} sample={sample} />
           </li>
         ))}
@@ -387,9 +362,9 @@ function Row({ note, isNew, sample }: { note: Note; isNew: boolean; sample: bool
     </>
   );
   // (a made-up row leads nowhere, so it isn't a link)
-  if (sample) return <div className="flex items-start gap-3 py-5 sm:gap-4">{inside}</div>;
+  if (sample) return <div className="flex items-start gap-3 py-4 sm:gap-4">{inside}</div>;
   return (
-    <Link href={href} className="group flex items-start gap-3 py-5 sm:gap-4 [&_i]:underline-offset-4 hover:[&_i]:underline">
+    <Link href={href} className="group flex items-start gap-3 py-4 sm:gap-4 [&_i]:underline-offset-4 hover:[&_i]:underline">
       {inside}
     </Link>
   );
