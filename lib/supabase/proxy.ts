@@ -57,6 +57,7 @@ export async function updateSession(request: NextRequest) {
   if (GONE.has(path)) return sendTo(data?.claims ? `/u/${data.claims.sub}` : "/");
   if (TO_LATER.test(path)) return sendTo("/later");
   if (HOME.has(path)) return sendTo("/");
+  if (path === "/" && request.nextUrl.searchParams.get("q")) return sendTo(`/search?q=${encodeURIComponent(request.nextUrl.searchParams.get("q")!)}`); // (search used to be Discover's own)
 
   // Must return this exact response, or the refreshed cookies get lost.
   return supabaseResponse;

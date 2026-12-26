@@ -133,15 +133,6 @@ export async function getIdeasByIds(ids: string[]): Promise<Idea[]> {
   return read((columns) => createClient().from("ideas").select(columns).in("id", unique));
 }
 
-// Ideas whose words or author contain `term`, newest first: older ones Discover hasn't loaded (see searchPublications).
-export async function searchIdeas(term: string): Promise<Idea[]> {
-  if (term.length < 2) return [];
-  const pattern = `"*${term}*"`;
-  return read((columns) =>
-    createClient().from("ideas").select(columns).or(`body.ilike.${pattern},author_name.ilike.${pattern}`).order("created_at", { ascending: false }).limit(30),
-  );
-}
-
 export async function postIdea(body: string, field: string, on: { paper?: string | null; idea?: string | null } = {}): Promise<Idea> {
   const supabase = createClient();
   await signedInTo("share an idea");

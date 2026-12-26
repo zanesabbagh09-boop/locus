@@ -1,6 +1,6 @@
 "use client";
 
-import { Suspense, memo, useCallback, useDeferredValue, useEffect, useEffectEvent, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { Suspense, memo, useCallback, useEffect, useEffectEvent, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { flushSync } from "react-dom";
 import dynamic from "next/dynamic";
 import Link from "next/link";
@@ -14,19 +14,15 @@ import type { Glyph } from "@/lib/dots/glyph";
 import type { Room } from "@/lib/dots/fieldModel";
 import SiteHeader from "@/components/SiteHeader";
 import PostMenu from "@/components/PostMenu";
-import Avatar from "@/components/Avatar";
 import { say } from "@/lib/say";
 import Writers from "@/components/Writers";
-import SearchBox from "@/components/SearchBox";
 import BuildOnBox from "@/components/BuildOnBox";
 import EditBox from "@/components/EditBox";
 import Feed, { type FeedHandle, type FeedPost } from "@/components/Feed";
-import { listPublications, searchPublications, PUBLICATIONS_PAGE, type PublicationSummary } from "@/lib/publications";
-import { getIdeasByIds, listIdeas, deleteIdea, editIdea, ideasCanBeEdited, searchIdeas, IDEAS_PAGE, IDEA_MAX_LENGTH, IDEA_ON_IDEA_MAX, type Idea } from "@/lib/ideas";
-import { fold, searchable, searchScore, searchTerms, serverTerm } from "@/lib/search";
+import { listPublications, PUBLICATIONS_PAGE, type PublicationSummary } from "@/lib/publications";
+import { getIdeasByIds, listIdeas, deleteIdea, editIdea, ideasCanBeEdited, IDEAS_PAGE, IDEA_MAX_LENGTH, IDEA_ON_IDEA_MAX, type Idea } from "@/lib/ideas";
 import { createClient } from "@/lib/supabase/client";
 import { FIELDS, fieldColor, fieldMark } from "@/lib/fields";
-import { avatarsFor } from "@/lib/profile/avatar";
 import PostActions from "@/components/PostActions";
 import Discussion from "@/components/Discussion";
 import { commentCountsFor } from "@/lib/social/comments";
@@ -58,10 +54,9 @@ const DAY = 24 * 60 * 60 * 1000;
 
 // The headline over the cloud says what the feed is showing, in three short lines: "new / papers / today",
 // "top / in / physics". (The plain feed's third line waits for the feed: it depends on how new the newest thing is.)
-function headline(mode: FeedMode, field: string, query: string, view: { newest: number | null; now: number | null; count: number | null; failed?: boolean }): [string, string, string] {
+function headline(mode: FeedMode, field: string, view: { newest: number | null; now: number | null; count: number | null; failed?: boolean }): [string, string, string] {
   const { newest, now, count, failed } = view;
   if (failed) return ["couldn't", "load", "the feed"];
-  if (query) return query.length <= 12 ? ["results", "for", query] : ["search", "results", count === null ? "\u00a0" : `${count} found`];
   const where = field === "ALL" ? null : field === "YOURS" ? "your fields" : field.toLowerCase();
   if (where && count === 0) return ["nothing", "in", where];
   if (count === 0 && mode === "following") return ["nothing", "followed", "yet"];
@@ -109,7 +104,7 @@ const Cloud = memo(
   (a, b) => a.sig === b.sig && a.arrange === b.arrange && a.focus === b.focus && a.hot === b.hot,
 );
 
-// A search lives in the address (?q=…), so it can be shared and Back comes back to it.
+// The order and the field live in the address (?sort=top&field=physics): a view can be linked to, and a reload keeps it.
 const addressReaders = new Set<() => void>(); // told too when the router changes the address (AddressWatch): that fires no event
 function onAddressChange(change: () => void) {
   addressReaders.add(change);
@@ -121,8 +116,6 @@ function onAddressChange(change: () => void) {
 }
 const SKIP_FEED = [{ href: "#feed", label: "skip to the feed" }];
 const SKIPS = [...SKIP_FEED, { href: "#contents", label: "skip past the feed" }];
-const queryInAddress = () => new URLSearchParams(window.location.search).get("q") ?? "";
-// So do the order and the field (?sort=top&field=physics): a view can be linked to, and a reload keeps it.
 const sortInAddress = () => new URLSearchParams(window.location.search).get("sort") ?? "";
 const fieldInAddress = () => new URLSearchParams(window.location.search).get("field") ?? "";
 // Tells when the address's query changes by the router's doing (the wordmark's link home, Back, a link to a view).
@@ -168,38 +161,7 @@ export default function Home() {
   const [demo, setDemo] = useState<{ n: number; glyphs: Record<string, Glyph> } | null>(null);
   const [rowHot, setRowHot] = useState<string | null>(null); // the row pointed at: its dot lights in the cloud
   const [dotHot, setDotHot] = useState<string | null>(null); // the dot pointed at: its row's hairline lights
-  const [avatars, setAvatars] = useState<Record<string, string>>({}); // author id → photo link
   const [loadedAt, setLoadedAt] = useState<number | null>(null); // when the feed arrived: "this week" counts back from here
-
-  // Search: what you type (or what the address says), looked for a moment later so typing stays quick.
-  const [typed, setTyped] = useState<string | null>(null); // null = take it from the address
-  const linkedQuery = useSyncExternalStore(onAddressChange, queryInAddress, () => "");
-  const query = typed ?? linkedQuery;
-  const deferredQuery = useDeferredValue(query);
-  const terms = useMemo(() => searchTerms(deferredQuery), [deferredQuery]);
-  const searching = terms.length > 0;
-  const [found, setFound] = useState<FeedItem[]>([]); // older posts the server found for a search (past the first page)
-  function search(value: string) {
-    setTyped(value);
-    const url = new URL(window.location.href);
-    if (value.trim()) url.searchParams.set("q", value.trim());
-    else url.searchParams.delete("q");
-    window.history.replaceState(null, "", url);
-  }
-
-  // Everything there is to show: the feed, plus whatever a search found further back.
-  const everything = useMemo(() => {
-    if (!all) return null;
-    const have = new Set(all.map((item) => item.id));
-    return [...all, ...found.filter((item) => !have.has(item.id))];
-  }, [all, found]);
-
-  // Once the feed is in: every author's photo, in one query.
-  useEffect(() => {
-    if (!everything || demo) return;
-    const ids = everything.map((item) => ("publication" in item ? item.publication.authorId : item.idea.authorId));
-    avatarsFor(ids).then(setAvatars).catch(() => {});
-  }, [everything, demo]);
 
   const [endorsements, setEndorsements] = useState<Record<string, EndorseState>>({});
   const [commentCounts, setCommentCounts] = useState<Record<string, number>>({});
@@ -234,70 +196,11 @@ export default function Home() {
   }, [myUserId]);
   // Every upvote count on the feed (and which are yours), in one query. Runs again once we know who you are.
   useEffect(() => {
-    if (!everything || demo) return;
-    const posts = everything.map((item) => ({ kind: item.kind === "article" ? ("paper" as const) : ("idea" as const), id: item.id }));
+    if (!all || demo) return;
+    const posts = all.map((item) => ({ kind: item.kind === "article" ? ("paper" as const) : ("idea" as const), id: item.id }));
     endorsementsFor(posts, myUserId).then(setEndorsements).catch(() => {});
     commentCountsFor(posts).then(setCommentCounts).catch(() => {});
-  }, [everything, myUserId, demo]);
-
-  // Discover loads the newest posts (one page of each). When there may be older ones, a search asks the server too.
-  const capped = older.papers || older.ideas;
-  const term = serverTerm(terms);
-  useEffect(() => {
-    if (!capped || term.length < 2 || demo) return;
-    let cancelled = false;
-    const timer = window.setTimeout(() => {
-      Promise.all([searchPublications(term), searchIdeas(term)])
-        .then(([publications, ideas]) => {
-          if (cancelled) return;
-          const more: FeedItem[] = [
-            ...publications.map((p) => ({ kind: "article" as const, id: p.id, date: p.publishedAt, publication: p })),
-            ...ideas.map((i) => ({ kind: "idea" as const, id: i.id, date: i.createdAt, idea: i })),
-          ];
-          setFound((before) => {
-            const seen = new Set(before.map((item) => item.id));
-            const fresh = more.filter((item) => !seen.has(item.id));
-            return fresh.length ? [...before, ...fresh] : before;
-          });
-        })
-        .catch(() => {});
-    }, 300);
-    return () => {
-      cancelled = true;
-      window.clearTimeout(timer);
-    };
-  }, [capped, term, demo]);
-
-  // Each post's words, ready to search (titles, abstracts, contents, pieces, ideas, names).
-  const index = useMemo(
-    () =>
-      new Map(
-        (everything ?? []).map((item) => [
-          item.id,
-          item.kind === "article"
-            ? searchable({
-                title: item.publication.title,
-                author: item.publication.authorName,
-                field: item.publication.field,
-                contents: item.publication.sections,
-                body: [item.publication.abstract, item.publication.excerpt, ...(item.publication.fragments ?? []).map((f) => f.tex)].join(" "),
-              })
-            : searchable({ author: item.idea.authorName, field: item.idea.field, body: item.idea.body }),
-        ]),
-      ),
-    [everything],
-  );
-  // People whose name has every word you typed: shown above the results. (Someone can sign posts with
-  // different names; any of them counts, and the matching one is shown.)
-  const people = useMemo(() => {
-    if (!searching || !everything) return [];
-    const matches = new Map<string, string>();
-    for (const item of everything) {
-      const [id, name] = item.kind === "article" ? [item.publication.authorId, item.publication.authorName] : [item.idea.authorId, item.idea.authorName];
-      if (!matches.has(id) && terms.every((t) => fold(name).includes(t))) matches.set(id, name);
-    }
-    return [...matches].slice(0, 6);
-  }, [searching, everything, terms]);
+  }, [all, myUserId, demo]);
 
   // Vote: the arrows change at once; if saving fails, they change back. Same arrow again = take it back.
   async function castVote(kind: PostKind, id: string, want: Vote) {
@@ -486,8 +389,7 @@ export default function Home() {
     const text = item.kind === "article" ? `${item.publication.title}\n${item.publication.abstract}\n${item.publication.excerpt}` : item.idea.body;
     return !hidden.words(text);
   };
-  const unfiltered = searching ? everything : all;
-  const source = unfiltered === null ? null : unfiltered.filter(shownAtAll);
+  const source = all === null ? null : all.filter(shownAtAll);
   const pool =
     source === null
       ? null
@@ -498,7 +400,7 @@ export default function Home() {
         : feedMode === "top"
           ? [...source].sort((a, b) => scoreOf(b) - scoreOf(a) || b.date - a.date) // best received first, then newest
           : source;
-  const inField =
+  const feed =
     pool === null
       ? null
       : activeField === "ALL"
@@ -506,19 +408,6 @@ export default function Home() {
         : activeField === "YOURS"
           ? pool.filter((item) => yourFields.includes(fieldOf(item)))
           : pool.filter((item) => fieldOf(item) === activeField);
-  // Searching: only the posts that match, best first (then newest).
-  const feed =
-    inField === null || !searching
-      ? inField
-      : inField
-          .map((item) => ({ item, score: index.get(item.id) ? searchScore(index.get(item.id)!, terms) : 0 }))
-          .filter((m) => m.score > 0)
-          .sort((a, b) => b.score - a.score || b.item.date - a.item.date)
-          .map((m) => m.item);
-  // "in biology · following": what else the results are narrowed to.
-  const scope = [activeField === "YOURS" ? "in your fields" : activeField !== "ALL" ? `in ${activeField.toLowerCase()}` : "", feedMode !== "all" ? feedMode : ""].filter(Boolean).join(", ");
-
-
   async function removeIdea(id: string) {
     if (demo) return;
     await deleteIdea(id);
@@ -596,7 +485,7 @@ export default function Home() {
   // The lead story: the best-received post of the last week, or of the month when the week was quiet.
   // Not in "top", which has its own order.
   let lead: { item: FeedItem; badge: string } | null = null;
-  if (feed && loadedAt !== null && feedMode !== "top" && !searching) {
+  if (feed && loadedAt !== null && feedMode !== "top") {
     for (const [days, label] of [[7, "week"], [30, "month"]] as const) {
       const recent = feed.filter((item) => loadedAt - item.date <= days * DAY && scoreOf(item) > 0);
       if (recent.length === 0) continue;
@@ -608,7 +497,7 @@ export default function Home() {
   }
   // Papers on screen for a second count as "shown" on their author's dashboard (not your own).
   const notMine = useCallback((author: string) => author === myUserId, [myUserId]);
-  const feedSection = useImpressions(searching ? "search" : "discover", notMine);
+  const feedSection = useImpressions("discover", notMine);
   // ---------- the pieces of the page ----------
 
   // The cloud: everything the feed could show, each a dot; what the filters leave out is dimmed. A paper's weight is
@@ -626,7 +515,7 @@ export default function Home() {
     const paper = item.kind === "idea" && item.idea.buildsOn ? papersById.get(item.idea.buildsOn) : undefined;
     return !paper || dayKey(paper.publishedAt) !== dayKey(item.date);
   };
-  const lines = headline(feedMode, activeField, searching ? deferredQuery.trim() : "", { newest: feed?.find(ownRow)?.date ?? null, now: feed === null ? null : loadedAt, count: feed?.length ?? null, failed });
+  const lines = headline(feedMode, activeField, { newest: feed?.find(ownRow)?.date ?? null, now: feed === null ? null : loadedAt, count: feed?.length ?? null, failed });
   const longest = Math.max(...lines.flatMap((line) => line.split(" ").map((word) => word.length)));
   const tally = feed === null || feed.length === 0 ? null : { papers: feed.filter((item) => item.kind === "article").length, ideas: feed.filter((item) => item.kind === "idea").length };
   const count = (n: number, one: string) => `${n} ${n === 1 ? one : `${one}s`}`;
@@ -668,23 +557,20 @@ export default function Home() {
     </section>
   );
 
-  // Under the hero, on hairlines: how the feed is ordered and \search; then the fields. Each line scrolls sideways
+  // Under the hero, on hairlines: how the feed is ordered; then the fields. Each line scrolls sideways
   // on a narrow screen rather than wrapping.
   const modes = (myUserId ? ["all", "top", "following"] : ["all", "top"]) as FeedMode[];
-  const flush = feed !== null && feed.length > 0 && !searching && feedMode !== "all" && feedMode !== "following"; // one numbered list straight under the filters: its first row's rule is the filters' rule
+  const flush = feed !== null && feed.length > 0 && feedMode !== "all" && feedMode !== "following"; // one numbered list straight under the filters: its first row's rule is the filters' rule
   const bar = (
     <div>
-      <div className="flex flex-col-reverse border-y border-rule sm:flex-row sm:items-center sm:justify-between sm:gap-x-8">
-        <div role="group" aria-label="Order the feed" className="locus-filter min-w-0">
-          {modes.map((m) => (
-            <button key={m} type="button" aria-pressed={feedMode === m} onClick={() => setFeedMode(m)}>
-              {m === "following" ? `following (${followees.size})` : MODE_NAME[m]}
-            </button>
-          ))}
-        </div>
-        <div className="shrink-0 max-sm:grid max-sm:min-h-[45px] max-sm:items-center max-sm:border-b max-sm:border-rule">
-          <SearchBox value={query} onChange={search} />
-        </div>
+      <div className="border-y border-rule">
+      <div role="group" aria-label="Order the feed" className="locus-filter">
+        {modes.map((m) => (
+          <button key={m} type="button" aria-pressed={feedMode === m} onClick={() => setFeedMode(m)}>
+            {m === "following" ? `following (${followees.size})` : MODE_NAME[m]}
+          </button>
+        ))}
+      </div>
       </div>
       <div className={flush ? "" : "border-b border-rule"}>
       <div role="group" aria-label="Field" className="locus-filter">
@@ -699,34 +585,18 @@ export default function Home() {
     </div>
   );
 
-  // What a search found, the loading shape, and the empty states: one line each.
+  // The loading shape and the empty states: one line each.
   const nothing = failed
     ? "discover couldn't load"
-    : searching
-      ? `nothing matches “${deferredQuery.trim()}”${scope && ` ${scope}`}`
-      : feedMode === "following"
-        ? "nothing from people you follow yet"
-        : activeField === "ALL"
-          ? "nothing shared yet"
-          : activeField === "YOURS"
-            ? "nothing in your fields yet"
-            : `nothing in ${activeField.toLowerCase()} yet`;
+    : feedMode === "following"
+      ? "nothing from people you follow yet"
+      : activeField === "ALL"
+        ? "nothing shared yet"
+        : activeField === "YOURS"
+          ? "nothing in your fields yet"
+          : `nothing in ${activeField.toLowerCase()} yet`;
   const notices = (
     <>
-      {searching && feed !== null && feed.length > 0 && (
-        <div className="flex flex-wrap items-center gap-x-5 gap-y-2 pb-4 pt-6">
-          <span className="locus-meta text-muted">
-            % {feed.length} {feed.length === 1 ? "result" : "results"} for “{deferredQuery.trim()}”{scope && ` ${scope}`}
-          </span>
-          {people.map(([id, name]) => (
-            <Link key={id} href={`/u/${id}`} className="inline-flex min-h-10 items-center gap-1.5 text-soft transition-colors hover:text-paper">
-              <Avatar url={avatars[id]} name={name} size={18} seed={id} />
-              <span className="text-[15px]">{name}</span>
-            </Link>
-          ))}
-        </div>
-      )}
-
       {/* loading: the rose draws in the hero; here, only the hairlines the rows will sit between */}
       {feed === null && (
         <div aria-hidden="true" className="pt-16">
@@ -737,7 +607,7 @@ export default function Home() {
       )}
 
       {/* \following with nobody in it yet: people to follow, kept on screen while they're being picked */}
-      {feed !== null && feedMode === "following" && !searching && !demo && (meeting || (feed.length === 0 && followees.size === 0)) && (
+      {feed !== null && feedMode === "following" && !demo && (meeting || (feed.length === 0 && followees.size === 0)) && (
         <Writers
           me={myUserId}
           fields={yourFields}
@@ -753,25 +623,12 @@ export default function Home() {
           }}
         />
       )}
-      {feed !== null && feed.length === 0 && !(feedMode === "following" && !searching && (meeting || followees.size === 0)) && (
+      {feed !== null && feed.length === 0 && !(feedMode === "following" && (meeting || followees.size === 0)) && (
         <div className="flex flex-wrap items-center justify-between gap-x-8 gap-y-2 border-b border-rule py-10">
           <p role="status" className="locus-meta text-soft">% {nothing}</p>
           {failed ? (
             <button type="button" onClick={() => window.location.reload()} className="locus-link locus-meta">
               {"\\retry"}
-            </button>
-          ) : searching ? (
-            <button
-              type="button"
-              onClick={() => {
-                if (scope) {
-                  setFeedMode("all");
-                  setActiveField("ALL");
-                } else search("");
-              }}
-              className="locus-link locus-meta"
-            >
-              {scope ? "search everything" : "clear the search"}
             </button>
           ) : (
             <Link href="/create" className="locus-link locus-meta">
@@ -841,17 +698,17 @@ export default function Home() {
         {posts.length > 0 && (
           <Feed
             ref={feedRef}
-            key={`${feedMode}|${activeField}|${searching ? deferredQuery.trim() : ""}`} // new filters: back to the first few
+            key={`${feedMode}|${activeField}`} // new filters: back to the first few
             posts={posts}
             leadId={lead?.item.id ?? null}
             badge={lead?.badge ?? null}
-            byDay={!searching && (feedMode === "all" || feedMode === "following")}
+            byDay={feedMode === "all" || feedMode === "following"}
             between={week}
             glyphs={demo?.glyphs}
             hot={dotHot}
             onHot={setRowHot}
             footer={
-              searching || demo ? null : older.papers || older.ideas ? (
+              demo ? null : older.papers || older.ideas ? (
                 <div className="flex items-center justify-between gap-6 border-b border-rule py-4">
                   <span className="locus-eyebrow">{posts.length} so far</span>
                   <button type="button" onClick={loadOlder} disabled={loadingOlder} className="locus-link locus-title disabled:opacity-60">

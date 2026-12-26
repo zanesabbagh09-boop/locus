@@ -33,9 +33,9 @@ export type LocusData = {
 };
 
 const PAGES = 6; // how far back it reads (Discover reads one page)
-export async function pages<T>(read: (before?: number) => Promise<T[]>, size: number, when: (item: T) => number): Promise<T[]> {
+export async function pages<T>(read: (before?: number) => Promise<T[]>, size: number, when: (item: T) => number, most = PAGES): Promise<T[]> {
   const all: T[] = [];
-  for (let page = 0; page < PAGES; page++) {
+  for (let page = 0; page < most; page++) {
     const batch = await read(all.length ? when(all[all.length - 1]) : undefined);
     all.push(...batch);
     if (batch.length < size) break;

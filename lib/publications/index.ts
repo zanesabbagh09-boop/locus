@@ -299,24 +299,6 @@ export async function getPaperPage(slug: string): Promise<PaperPage | undefined>
   return data ? (await ready([{ ...toSummary(data), documentId: (data as Row).document_id ?? null }]))[0] : undefined;
 }
 
-// Papers whose title, abstract, opening or author contains `term`, newest first. Discover searches what it has
-// loaded itself; this finds older papers past its first page. (`term` comes from serverTerm: no filter syntax in it.)
-export async function searchPublications(term: string): Promise<PublicationSummary[]> {
-  if (term.length < 2) return [];
-  const pattern = `"*${term}*"`; // quoted, so spaces and dots stay part of the word
-  const ask = () =>
-    createClient()
-      .from("publications")
-      .select(withOptional(SUMMARY_COLUMNS))
-      .or(["title", "abstract", "excerpt", "author_name"].map((column) => `${column}.ilike.${pattern}`).join(","))
-      .order("published_at", { ascending: false })
-      .limit(30);
-  let { data, error } = await ask();
-  while (dropMissing(error)) ({ data, error } = await ask());
-  if (error) throw error;
-  return ready(((data ?? []) as Row[]).map(toSummary));
-}
-
 // Where a paper came from, if it was imported (an arXiv number and its license), else null. Asked separately so
 // a database without the origin column (supabase/migrations/…_paper_origin.sql) still shows every paper.
 export async function getPaperOrigin(id: string): Promise<PaperOrigin | null> {

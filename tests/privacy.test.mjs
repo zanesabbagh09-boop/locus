@@ -188,6 +188,19 @@ it("the pictures a link shows are made without asking for a draft", async () => 
   assert.equal(askedForDrafts(null, from), 0);
 });
 
+it("search finds the paper by a word deep in it, and has never heard of the draft", async () => {
+  const from = asked.length;
+  const look = async (q) => (await fetch(`${BASE}/api/search?q=${encodeURIComponent(q)}`, { signal: AbortSignal.timeout(60_000) })).json();
+  const paper = await look("item by item");
+  assert.ok(paper.hits.some((h) => h.id === PAPER.id), "the paper is found by its text");
+  for (const q of [SECRET, DRAFT.metadata.title, "redshift", DRAFT.id]) {
+    const found = await look(q);
+    none(JSON.stringify(found.hits), OF_IT, `searching for ${q}`);
+    assert.equal(found.hits.some((h) => h.id === DRAFT.id), false);
+  }
+  assert.equal(askedForDrafts(null, from), 0);
+});
+
 it("the server never asked for a draft, whatever page it was making", () => {
   assert.ok(asked.some((a) => a.by === "server"), "it did ask for something");
   assert.equal(askedForDrafts("server"), 0);

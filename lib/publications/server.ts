@@ -1,6 +1,7 @@
 // Papers and authors, read on the server: the reading page's first paint, page titles and link previews,
 // the sitemap, the PDF at /p/<slug>.pdf. Plain REST with the public key and no cookies, so the answers
 // are the same for everyone and can be cached (for a few minutes: an update shows up soon after).
+import { coverFromSource } from "@/lib/cover/cover";
 import { countWords } from "@/lib/tex/words";
 import { cacheLife } from "next/cache";
 import { sanitizeGraph } from "@/lib/graphs/sanitize";
@@ -72,6 +73,18 @@ function toPaper(r: Row): PaperPage {
     pdfUrl: `${file}?v=${updated}`, // new link after every update, like the client's
     documentId: typeof r.document_id === "string" ? r.document_id : null,
   };
+}
+
+// The LaTeX of each of these papers, and the keywords set on its cover: for the search index (lib/searchIndex.ts).
+export async function paperTexts(ids: string[]): Promise<Map<string, { source: string; keywords: string }>> {
+  const ok = ids.filter((id) => UUID.test(id));
+  const parts = Array.from({ length: Math.ceil(ok.length / 50) }, (_, i) => ok.slice(i * 50, i * 50 + 50));
+  const found = new Map<string, { source: string; keywords: string }>();
+  for (const part of parts) {
+    const rows = await rest<{ id: string; source: string | null }[]>(`publications?select=id,source&id=in.(${part.join(",")})`);
+    for (const r of rows) found.set(r.id, { source: r.source ?? "", keywords: coverFromSource(r.source ?? "")?.keywords ?? "" });
+  }
+  return found;
 }
 
 // One paper by its slug; null when there's no such paper.

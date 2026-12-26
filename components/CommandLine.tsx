@@ -76,7 +76,7 @@ export default function CommandLine() {
           return place && path ? go(path) : `no such place. try: ${Object.keys(PLACES).slice(0, 6).join(", ")}…`;
         },
       },
-      { name: "find", arg: "words", what: "search every paper and idea", run: (arg) => (arg ? go(`/?q=${encodeURIComponent(arg)}`) : "find what? \\find fixed point") },
+      { name: "find", arg: "words", what: "search every paper and idea", run: (arg) => (arg ? go(`/search?q=${encodeURIComponent(arg)}`) : "find what? \\find fixed point") },
       {
         name: "new",
         arg: "template",

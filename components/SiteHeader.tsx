@@ -1,6 +1,7 @@
 import Wordmark from "@/components/Wordmark";
 import Link from "next/link";
 import BarShell from "@/components/BarShell";
+import BarSearch, { type Asked } from "@/components/BarSearch";
 import BarAccount from "@/components/BarAccount";
 import LocusMark from "@/components/LocusMark";
 import ThemeToggle from "@/components/ThemeToggle";
@@ -39,7 +40,7 @@ const PILLARS: { key: "discover" | "write"; label: string; href: string; rooms: 
     also: ["write"],
   },
 ];
-const inPillar = (pillar: (typeof PILLARS)[number], active?: NavKey) => pillar.key === active || pillar.rooms.some((r) => r.key === active && r.key !== "paper") || !!pillar.also?.includes(active as NavKey);
+const inPillar = (pillar: (typeof PILLARS)[number], active?: NavKey) => pillar.key === active || pillar.rooms.some((r) => r.key === active && r.key !== "paper" && r.key !== "about") || !!pillar.also?.includes(active as NavKey);
 
 // A pillar's rooms as menu rows.
 function Rooms({ pillar, active }: { pillar: (typeof PILLARS)[number]; active?: NavKey }) {
@@ -62,15 +63,16 @@ const Later = ({ active, className }: { active?: NavKey; className: string }) =>
 );
 
 // The top bar, on every page but the editor. Nearly invisible: the rose and "locus" on the left (after 80px of
-// scroll, just the rose); on the right \discover, \later and \write as small text links, the first and last opening their rooms (the
+// scroll, just the rose); then \search{…}, on every page; on the right \discover, \later and \write as small text links, the first and last opening their rooms (the
 // drafts you were last in are under \write), \create as the one outlined button, the bell and the theme as solid
 // squares, then you. On a narrow screen the links fold into \menu.
 // `active` = the page you're on. `over`: the page's own first section sits under the bar (a full-bleed hero);
 // otherwise the bar's height is kept clear above the page.
 const SKIP = [{ href: "#content", label: "skip to the content" }];
 
+// asked: on /search, the words being looked for (components/BarSearch.tsx)
 // skips: the page's skip links, the first stops of the Tab key (by default one, to where the page's own content starts)
-export default function SiteHeader({ active, over = false, skips = SKIP }: { active?: NavKey; over?: boolean; skips?: { href: string; label: string }[] }) {
+export default function SiteHeader({ active, over = false, skips = SKIP, asked }: { active?: NavKey; over?: boolean; skips?: { href: string; label: string }[]; asked?: Asked }) {
   return (
     <>
       <div className="locus-skip">
@@ -85,6 +87,8 @@ export default function SiteHeader({ active, over = false, skips = SKIP }: { act
           <LocusMark size={30} />
           <Wordmark />
         </Link>
+
+        <BarSearch asked={asked} />
 
         <nav aria-label="Site" className="hidden items-center lg:flex">
           {PILLARS.map((pillar) => {

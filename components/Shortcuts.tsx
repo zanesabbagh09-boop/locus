@@ -5,8 +5,8 @@ import { useRouter } from "next/navigation";
 import { useModal } from "@/lib/keyboard";
 import { toggleSaved } from "@/lib/social/saves";
 
-// The site's keys. "?" shows them on a hairline sheet; Esc closes it. "/" goes to Discover's search (on Discover,
-// SearchBox takes it itself); g then d, l or w goes to \discover, \later or \write; c starts a new document. j and k
+// The site's keys. "?" shows them on a hairline sheet; Esc closes it. "/" goes to the bar's search
+// (components/BarSearch.tsx); g then d, l or w goes to \discover, \later or \write; c starts a new document. j and k
 // step through the papers and ideas on a page (anything with data-post-key), ↵ opens the one you're on and l keeps it.
 // None of them fires while you're typing (a text box, the LaTeX editor, the command line), with a modifier held,
 // or inside another site's frame (/embed).
@@ -52,7 +52,6 @@ const setLettersOff = (off: boolean) => {
     // no storage: they stay on
   }
 };
-export const FOCUS_SEARCH = "locus-focus-search"; // (sessionStorage: SearchBox focuses itself when it finds this)
 
 // Is the reader typing somewhere? (The same test the command line uses.)
 function typingIn(el: Element | null): boolean {
@@ -115,15 +114,16 @@ export default function Shortcuts() {
         e.preventDefault();
         setOpen(false);
         router.push("/create");
-      } else if (key === "/" && !document.getElementById("discover-search")) {
+      } else if (key === "/") {
         e.preventDefault();
         setOpen(false);
-        try {
-          sessionStorage.setItem(FOCUS_SEARCH, "1");
-        } catch {
-          // no storage: Discover opens without the cursor in its search
-        }
-        router.push("/");
+        const own = onScreen("#page-search")[0]; // (/search has the box in the page)
+        if (own) return own.focus();
+        const box = onScreen("[data-topbar] .locus-find")[0];
+        const input = box?.querySelector<HTMLInputElement>("[data-bar-search]");
+        if (!input) return router.push("/search"); // (a page with no bar: the editor)
+        if (input.checkVisibility()) input.focus();
+        else box.querySelector("button")?.click();
       }
     };
     window.addEventListener("keydown", onKey);

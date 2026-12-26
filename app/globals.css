@@ -547,6 +547,28 @@ html { scrollbar-color: var(--color-rule-strong) var(--color-ink); scroll-paddin
 }
 .locus-bar-link:hover, .locus-bar-link[aria-current]:not([aria-current="false"]) { color: var(--color-paper); }
 .locus-bar-link[aria-current]:not([aria-current="false"]) { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 7px; }
+/* Search, in the bar (components/BarSearch.tsx): \search{…} between the rose and the links, on a hairline. Under 64rem
+   it's a magnifying glass, and the box takes the bar's place while it's out. */
+.locus-find { position: relative; display: flex; flex: 1 1 0; min-width: 0; max-width: 26rem; margin-right: auto; margin-left: 0.75rem; font-family: var(--font-mono); font-size: 13px; color: var(--color-muted); }
+.locus-find-box { display: flex; align-items: center; width: 100%; min-width: 0; height: 2.5rem; border-bottom: 1px solid var(--color-rule-strong); background-color: var(--color-ink); padding-inline: 0.5rem; transition: border-color 0.12s, color 0.12s; }
+.locus-find-box:hover { border-color: var(--color-muted); }
+.locus-find-box:focus-within { border-color: var(--color-paper); color: var(--color-paper); }
+.locus-find input { flex: 1 1 0; min-width: 0; height: 100%; padding-inline: 0.15rem; background: transparent; color: var(--color-paper); outline: none; }
+.locus-find input::placeholder { color: var(--color-muted); opacity: 1; }
+.locus-find input::-webkit-search-cancel-button { display: none; }
+.locus-find :is(.locus-find-open, .locus-find-shut) { display: none; }
+.locus-find-key { margin-left: 0.5rem; flex: none; }
+.locus-find-box:focus-within .locus-find-key { visibility: hidden; }
+.locus-found { position: absolute; top: calc(100% + 0.5rem); left: 0; width: max(100%, 26rem); max-height: calc(100dvh - var(--bar-h) - 1rem); overflow-y: auto; border: 1px solid var(--color-rule-strong); background-color: var(--color-ink); }
+@media (max-width: 63.99rem) {
+  .locus-find { position: static; flex: none; margin-left: auto; margin-right: -0.25rem; }
+  .locus-find-open { display: inline-flex !important; }
+  .locus-find-box { display: none; position: absolute; inset: 0; z-index: 2; height: 100%; padding-inline: 1.25rem 0.5rem; font-size: 16px; border-color: var(--color-paper); }
+  .locus-find[data-out] .locus-find-box { display: flex; }
+  .locus-find-key { display: none; }
+  .locus-find .locus-find-shut { display: inline-flex; }
+  .locus-found { top: 100%; left: 0; right: 0; width: auto; border-inline: 0; max-height: calc(100dvh - var(--bar-h)); }
+}
 /* A square button, solid: the bell, the theme. */
 .locus-square {
   position: relative;
