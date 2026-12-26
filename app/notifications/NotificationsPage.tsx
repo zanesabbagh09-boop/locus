@@ -2,6 +2,7 @@
 
 import { useEffect, useState, type ReactNode } from "react";
 import Link from "next/link";
+import FilterRow from "@/components/FilterRow";
 import SiteHeader from "@/components/SiteHeader";
 import Avatar from "@/components/Avatar";
 import LoadError from "@/components/LoadError";
@@ -160,7 +161,7 @@ export default function NotificationsPage() {
   return (
     <>
       <SiteHeader active="notifications" />
-      <main className="flex-1 bg-ink text-paper">
+      <main className="min-h-dvh flex-1 bg-ink text-paper">
         <section className="locus-wrap max-w-[960px]! pb-[72px] pt-8 lg:pb-[136px] lg:pt-12">
           {/* the title, and what happened in dots */}
           <h1 className="locus-head mt-4">what happened to your work.</h1>
@@ -194,7 +195,6 @@ export default function NotificationsPage() {
                   [
                     [fresh, "new"],
                     [week, "this week"],
-                    [all, !sample && all >= LOADED ? "the newest" : "in all"],
                   ] as [number, string][]
                 ).map(([n, name]) => (
                   <div key={name} className="flex flex-col-reverse justify-end gap-3">
@@ -211,12 +211,12 @@ export default function NotificationsPage() {
 
               {/* one kind, or all of them */}
               <div className="sticky top-[var(--bar-h)] z-20 mt-12 border-y border-rule bg-ink">
-                <div className="locus-filter" role="group" aria-label="Which kind">
+                <FilterRow label="Which kind" chosen={only}>
                   <Tab on={only === null} onClick={() => pick(null)} label="all" count={all} />
                   {KINDS.filter((k) => counts[k.key] > 0).map((k) => (
                     <Tab key={k.key} on={only === k.key} onClick={() => pick(only === k.key ? null : k.key)} label={k.label} count={counts[k.key]} />
                   ))}
-                </div>
+                </FilterRow>
               </div>
 
               {groups.map(([title, list]) => list.length > 0 && <Group key={title} title={title} notes={list} isNew={title === "new"} sample={sample} />)}

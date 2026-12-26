@@ -10,7 +10,7 @@ import { loadSettings, type NoteKind } from "@/lib/settings";
 import { loadMuted } from "@/lib/settings/people";
 import { profilesFor } from "@/lib/profile/avatar";
 import { texToPlain } from "@/lib/tex/plain";
-import { noFunction } from "@/lib/supabase/missing";
+import { noFunction, noTable } from "@/lib/supabase/missing";
 import { splitIdea } from "@/lib/ideas";
 import { ideaOfRef, isQuestion, postRef } from "@/lib/ideas/sparks";
 
@@ -87,6 +87,9 @@ export async function loadNotifications(
     supabase.from("ideas").select("id, body").eq("author_id", me).order("created_at", { ascending: false }).limit(500),
     supabase.from("comments").select("id").eq("author_id", me).order("created_at", { ascending: false }).limit(500),
   ]);
+  // not read is not "nothing yet": the page says so, with \retry
+  const unread = papers.error ?? ideas.error ?? mine.error;
+  if (unread && !noTable(unread)) throw new Error(unread.message);
   const posts = new Map<string, PostRef>();
   for (const p of papers.data ?? []) posts.set(p.id, paperRef(p));
   for (const i of ideas.data ?? []) posts.set(i.id, ideaRef(i));
