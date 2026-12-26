@@ -115,6 +115,27 @@ let loading: Promise<SettingsState> | null = null;
 const listeners = new Set<() => void>();
 const emit = () => listeners.forEach((l) => l());
 
+// The fields you picked, kept in this browser too: until the table exists (or your first save), they're all there is.
+const FEED_FIELDS = "locus-feed-fields";
+function fieldsHere(): string[] {
+  try {
+    const kept: unknown = JSON.parse(localStorage.getItem(FEED_FIELDS) ?? "[]");
+    return Array.isArray(kept) ? kept.map(String) : [];
+  } catch {
+    return [];
+  }
+}
+// Pick them from the welcome: in your account if it can hold them, else here.
+export async function pickFeedFields(fields: string[]): Promise<void> {
+  try {
+    localStorage.setItem(FEED_FIELDS, JSON.stringify(fields));
+  } catch {}
+  await loadSettings();
+  if (state.status === "ready") return saveSettings({ feedFields: fields });
+  state = { ...state, settings: { ...state.settings, feedFields: fields } };
+  emit();
+}
+
 export function loadSettings(fresh = false): Promise<SettingsState> {
   if (!fresh && state.status !== "loading") return Promise.resolve(state);
   loading ??= (async () => {
@@ -123,7 +144,7 @@ export function loadSettings(fresh = false): Promise<SettingsState> {
     const me = data.session?.user.id ?? null;
     if (!me) return (state = { status: "signed-out", me: null, settings: DEFAULTS });
     const { data: row, error } = await supabase.from("user_settings").select("*").eq("user_id", me).maybeSingle();
-    if (error) return (state = { status: noTable(error) ? "unavailable" : "ready", me, settings: DEFAULTS });
+    if (error) return (state = noTable(error) ? { status: "unavailable", me, settings: { ...DEFAULTS, feedFields: fieldsHere() } } : { status: "ready", me, settings: DEFAULTS });
     return (state = { status: "ready", me, settings: fromRow(row), row: !!row });
   })()
     .catch(() => (state = { ...state, status: "ready" }))

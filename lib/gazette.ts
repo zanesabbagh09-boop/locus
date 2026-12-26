@@ -149,16 +149,20 @@ export function gazetteOf(data: LocusData, week: Week): GazetteIssue {
 }
 
 // The same issue as an email: a subject, plain text, and simple HTML (inline styles only, so it survives a mail program).
-export function gazetteEmail(issue: GazetteIssue, origin: string, dated: string): { subject: string; text: string; html: string } {
+// `follows`: who its reader follows. Their papers and ideas come first in it, and are marked.
+export function gazetteEmail(whole: GazetteIssue, origin: string, dated: string, follows: ReadonlySet<string> = new Set()): { subject: string; text: string; html: string } {
+  const followedFirst = <T extends { authorId: string }>(list: T[]) => [...list.filter((x) => follows.has(x.authorId)), ...list.filter((x) => !follows.has(x.authorId))];
+  const issue = { ...whole, papers: followedFirst(whole.papers), ideas: followedFirst(whole.ideas) };
+  const by = (x: { authorId: string; authorName: string }) => (follows.has(x.authorId) ? `${x.authorName}, who you follow` : x.authorName);
   const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
   const plain = (s: string, most = 140) => {
     const t = texToPlain(s).replace(/\s+/g, " ").trim();
     return t.length > most ? `${t.slice(0, most - 1)}…` : t;
   };
   const sections: { head: string; rows: { text: string; href?: string; note?: string }[] }[] = [
-    { head: "Papers", rows: issue.papers.map((p) => ({ text: plain(p.title || "Untitled"), href: `${origin}/p/${p.slug}`, note: `${p.authorName}, ${p.field.toLowerCase()}` })) },
+    { head: "Papers", rows: issue.papers.map((p) => ({ text: plain(p.title || "Untitled"), href: `${origin}/p/${p.slug}`, note: `${by(p)}, ${p.field.toLowerCase()}` })) },
     { head: "Results stated", rows: issue.theorems.map((t) => ({ text: `${t.env}${t.title ? ` (${plain(t.title, 50)})` : ""}. ${plain(t.tex)}`, href: `${origin}/p/${t.paper.slug}/card/${t.n}`, note: t.paper.authorName })) },
-    { head: "Ideas and questions", rows: issue.ideas.map((i) => ({ text: plain(i.body), href: `${origin}/#post-${i.id}`, note: i.authorName })) },
+    { head: "Ideas and questions", rows: issue.ideas.map((i) => ({ text: plain(i.body), href: `${origin}/#post-${i.id}`, note: by(i) })) },
     { head: "Problems posed", rows: issue.posed.map((x) => ({ text: `Problem ${x.problem.no}. ${plain(x.idea.body)}`, href: `${origin}/problems#problem-${x.problem.no}`, note: x.idea.authorName })) },
     { head: "Settled", rows: issue.settled.map((x) => ({ text: `Problem ${x.problem.no}, ${x.problem.status}${x.by ? ` by ${plain(x.by.title, 60)}` : ""}`, href: `${origin}/problems#problem-${x.problem.no}`, note: x.by?.authorName })) },
     { head: "From the journals", rows: issue.accepted.map((a) => ({ text: `${a.journal.name} accepted ${plain(a.paper.title, 70)}`, href: `${origin}/j/${a.journal.slug}`, note: a.paper.authorName })) },

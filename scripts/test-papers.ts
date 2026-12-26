@@ -19,6 +19,7 @@ import { buildCompileInput } from "../lib/design/buildCompileInput";
 import { FONTS, SIZES } from "../lib/design/options";
 import { DEFAULT_DESIGN, DEFAULT_METADATA } from "../lib/documents/defaults";
 import { readTexLog } from "../lib/compiler/texErrors";
+import { TEMPLATES } from "../lib/templates";
 import { circuitSource, structureSource } from "../lib/tex/preview";
 import { TEXT_SYMBOLS_FILE, TEXT_SYMBOLS_PACKAGE, TEXT_SYMBOLS_PREAMBLE, TEXT_SYMBOLS_STY } from "../lib/tex/textSymbols";
 import type { CompileInput } from "../lib/compiler";
@@ -188,6 +189,11 @@ async function withEngine() {
     for (const font of FONTS) {
       const r = await compile(`script ${font.value}`, wrapped("\\documentclass{article}\n\\usepackage{amsmath,amssymb}\n\\begin{document}\n$\\mathcal{A}\\subset\\mathcal{F}$, $\\mathbb{R}$, $\\mathfrak{g}$.\n\\end{document}", { ...DEFAULT_DESIGN, fontFamily: font.value }));
       check(`script and blackboard letters print in ${font.label}`, r.success && lostCharacters(r.log) === 0, why(r));
+    }
+    // Every template compiles as it stands, on its own design, with nothing lost.
+    for (const t of TEMPLATES) {
+      const r = await compile(`template ${t.id}`, buildCompileInput(t.source, { ...DEFAULT_DESIGN, ...t.design }, { ...DEFAULT_METADATA, title: t.title, abstract: t.abstract, author: "A. Writer" }));
+      check(`the ${t.name} template compiles`, r.success && lostCharacters(r.log) === 0, why(r));
     }
     // A \cite the bibliography doesn't have prints as [?], and the paper is still set, the one it has included.
     {

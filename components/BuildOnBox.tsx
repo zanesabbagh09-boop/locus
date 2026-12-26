@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
+import Meaning from "@/components/Meaning";
 import Link from "next/link";
 import { Icon, IconButton } from "@/components/PostActions";
 import { IDEA_MAX_LENGTH, IDEA_ON_IDEA_MAX, postIdea, type Idea } from "@/lib/ideas";
@@ -101,7 +102,7 @@ export default function BuildOnBox({ paper, idea, signedIn, onPosted }: On & { s
   }
   return (
     <div className="mt-5 flex flex-col gap-2 border-l border-rule pl-5">
-      <p className="font-mono text-[12px] text-muted">% building on “{shortened(texToPlain(paper ? paper.title : idea.body))}”</p>
+      <p className="font-mono text-[12px] text-muted">% building on “{shortened(texToPlain(paper ? paper.title : idea.body))}” <Meaning of="buildon" className="ml-1" /></p>
       <div className="flex items-end gap-3">
         <textarea
           rows={3}

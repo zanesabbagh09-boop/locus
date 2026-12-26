@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import Rose from "@/components/Rose";
 import { setMyName } from "@/lib/profile/avatar";
-import { myPublicName } from "@/lib/profile/name";
+import { myPublicName, nameOnPapers } from "@/lib/profile/name";
 import { whatWentWrong } from "@/lib/wrong";
 
 // Somebody without a public name pressed post: the one line that asks for it, right where they're writing. Saving it
@@ -12,10 +12,11 @@ export default function NameFirst({ then, onCancel, className = "" }: { then: (n
   const [name, setName] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
-  // (a name their sign-in came with is offered, not taken)
+  // (a name their sign-in came with, or the one on their papers, is offered, not taken)
   useEffect(() => {
     let cancelled = false;
     myPublicName()
+      .then(async (n) => n || (await nameOnPapers()))
       .then((n) => !cancelled && n && setName((now) => now || n))
       .catch(() => {});
     return () => {

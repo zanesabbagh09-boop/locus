@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import Meaning from "@/components/Meaning";
 import Link from "next/link";
 import { PRIMARY, SMALL } from "@/components/panelUi";
 import { createClient } from "@/lib/supabase/client";
@@ -170,7 +171,9 @@ export default function PublishBar({ getDocument, getPdf, getSync, broken = fals
 
   return (
     <div className="flex shrink-0 flex-wrap items-center gap-x-5 gap-y-2 border-b border-rule bg-panel px-6 py-2.5 font-mono text-[12.5px]">
-      <span className="text-muted">{"\\publish"}</span>
+      <span className="text-muted">
+        {"\\publish"} <Meaning of="publish" className="ml-1" />
+      </span>
 
       {signedIn === false ? (
         <>

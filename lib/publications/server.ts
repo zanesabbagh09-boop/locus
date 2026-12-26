@@ -1,6 +1,7 @@
 // Papers and authors, read on the server: the reading page's first paint, page titles and link previews,
 // the sitemap, the PDF at /p/<slug>.pdf. Plain REST with the public key and no cookies, so the answers
 // are the same for everyone and can be cached (for a few minutes: an update shows up soon after).
+import { countWords } from "@/lib/tex/words";
 import { cacheLife } from "next/cache";
 import { sanitizeGraph } from "@/lib/graphs/sanitize";
 import type { PaperPage } from "@/lib/publications";
@@ -89,12 +90,12 @@ export async function getPaper(slug: string): Promise<PaperPage | null> {
 
 // A paper's glyph (lib/dots/glyph.ts), read from its LaTeX here, so its page arrives with the map it will keep: the
 // browser's own reading (/api/glyph) only adds the page count, and nothing on the page changes size when it lands.
-export async function getPaperGlyph(slug: string): Promise<Glyph | null> {
+export async function getPaperGlyph(slug: string): Promise<{ glyph: Glyph; words: number } | null> {
   "use cache";
   cacheLife("minutes");
   if (!SLUG.test(slug)) return null;
   const rows = await rest<{ source?: string | null }[]>(`publications?select=source&slug=eq.${slug}&limit=1`);
-  return rows[0] ? glyphOf(rows[0].source ?? "") : null;
+  return rows[0] ? { glyph: glyphOf(rows[0].source ?? ""), words: countWords(rows[0].source ?? "") } : null; // (its words: for how long it takes to read)
 }
 
 // The statements and equations taken from inside a paper (for their cards). None if the column isn't there.

@@ -42,7 +42,9 @@ import type { PaperVersion } from "@/lib/publications/versions";
 import { licenseOf } from "@/lib/settings";
 import { trackDownload, trackPaperPage } from "@/lib/track/client";
 import FollowAuthor from "@/components/FollowAuthor";
+import ReadLater from "@/components/ReadLater";
 import { texToPlain } from "@/lib/tex/plain";
+import { countWords, readingMinutes } from "@/lib/tex/words";
 import type { Idea } from "@/lib/ideas";
 import { avatarsFor } from "@/lib/profile/avatar";
 import { commentCountsFor } from "@/lib/social/comments";
@@ -72,7 +74,7 @@ const CARDS = 8; // statements with a card of their own that are listed before "
 const smooth = (): ScrollBehavior => (window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth");
 const tidy = (s: string) => texToPlain(s).toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
 
-export default function ReadingPage({ slug, initial, glyph }: { slug: string; initial?: PaperPage; glyph?: Glyph | null }) {
+export default function ReadingPage({ slug, initial, glyph, words }: { slug: string; initial?: PaperPage; glyph?: Glyph | null; words?: number }) {
   const [publication, setPublication] = useState<PaperPage | null | undefined>(initial); // undefined = loading
   const [loadError, setLoadError] = useState(""); // set when loading FAILED (different from not found)
   const [me, setMe] = useState<string | null>(null);
@@ -166,7 +168,7 @@ export default function ReadingPage({ slug, initial, glyph }: { slug: string; in
           </section>
         )}
 
-        {publication && <Paper key={publication.id} glyph={publication.id === initial?.id ? glyph : null} meKnown={meKnown} p={publication} me={me} endorse={endorse} onVote={castVote} comments={comments} onComments={setComments} avatar={avatar} />}
+        {publication && <Paper key={publication.id} glyph={publication.id === initial?.id ? glyph : null} words={publication.id === initial?.id ? words : undefined} meKnown={meKnown} p={publication} me={me} endorse={endorse} onVote={castVote} comments={comments} onComments={setComments} avatar={avatar} />}
       </main>
     </>
   );
@@ -175,6 +177,7 @@ export default function ReadingPage({ slug, initial, glyph }: { slug: string; in
 function Paper({
   p,
   glyph: served,
+  words: counted,
   me,
   meKnown,
   endorse,
@@ -185,6 +188,7 @@ function Paper({
 }: {
   p: PaperPage;
   glyph?: Glyph | null; // read on the server, when it could be
+  words?: number; // …and counted there
   me: string | null;
   meKnown: boolean;
   endorse: EndorseState;
@@ -226,7 +230,7 @@ function Paper({
   const [heads, setHeads] = useState<Heading[] | null>(null);
   const sections = useMemo(() => heads ?? p.sections.map((title) => ({ title, level: 1, number: "" })), [heads, p.sections]);
   const [copied, setCopied] = useState(""); // which link was just copied: "page", "replay", "embed"
-  const [building, setBuilding] = useState(false); // the "build on this" box is open
+  const [building, setBuilding] = useState<"top" | "end" | null>(null); // the box to build on it: under its actions, or at its end, wherever it was asked for
   const [allCards, setAllCards] = useState(false);
   const [number, setNumber] = useState<number | null>(null); // "no. 143"
   const [origin, setOrigin] = useState<PaperOrigin | null>(null); // imported from arXiv: its license, and the original
@@ -259,6 +263,7 @@ function Paper({
   // The proof map (its results and which lean on which, read from the source) and where each is in the pages.
   const [results, setResults] = useState<MapNode[]>([]);
   const [resultPages, setResultPages] = useState<(number | null)[]>([]);
+  const [words, setWords] = useState(counted); // in its body: how long it takes to read (the server has counted them, when it could)
   const [written, setWritten] = useState(""); // the abstract in its source, for a paper stored without one
   const [inJournals, setInJournals] = useState<{ journal: Journal; issue: number; decidedAt: number }[]>([]);
   const [reportCount, setReportCount] = useState(0); // referee reports on it
@@ -270,6 +275,7 @@ function Paper({
         setResults(proofMap(source));
         setHeads(headings(source));
         setWritten(abstractFrom(source));
+        setWords(countWords(source));
       })
       .catch(() => {});
     if (FEATURES.journals)
@@ -321,11 +327,11 @@ function Paper({
   }, [p, demo]);
   const onIdea = (idea: Idea) => {
     setLinks((l) => ({ ...l, ideas: [idea, ...l.ideas].slice(0, LINKS_SHOWN), ideasCount: l.ideasCount + 1 }));
-    setBuilding(false);
+    setBuilding(null);
     say("shared. it's under this paper now", { label: "see it", href: `/#post-${idea.id}` });
   };
   const openBuild = () => {
-    setBuilding(true);
+    setBuilding("end");
     requestAnimationFrame(() => document.getElementById("build")?.scrollIntoView({ behavior: smooth(), block: "center" }));
   };
 
@@ -506,6 +512,11 @@ function Paper({
                 {p.authorName}
               </Link>
               <FollowAuthor authorId={p.authorId} me={me} paperId={p.id} />
+              {words !== undefined && (
+                <span className="locus-meta ml-auto whitespace-nowrap text-muted" title={`${words.toLocaleString()} words`}>
+                  {readingMinutes(words)} min read
+                </span>
+              )}
             </div>
             {/* where it came from, its license, the journals it's in, its reports */}
             {(origin || shownLicense || inJournals.length > 0 || reportCount > 0) && (
@@ -598,7 +609,7 @@ function Paper({
             isMine={mine}
             onVote={onVote}
             discuss={{ count: comments, open: false, onToggle: toDiscussion }}
-            buildOn={{ count: links.ideasCount, open: building, onToggle: () => setBuilding(!building) }}
+            buildOn={{ count: links.ideasCount, open: building === "top", onToggle: () => setBuilding(building === "top" ? null : "top") }}
             cite={number !== null ? { ...p, number } : p}
             later={{ kind: "paper", id: p.id }}
             field={p.field}
@@ -618,7 +629,7 @@ function Paper({
             </a>
           </div>
         </div>
-        {building && (
+        {building === "top" && (
           <div id="build" className="max-w-2xl scroll-mt-24">
             <BuildOnBox paper={p} signedIn={me !== null} onPosted={onIdea} />
           </div>
@@ -737,7 +748,19 @@ function Paper({
             <button type="button" onClick={toDiscussion} className="locus-control">
               {"\\discussion"} ↓
             </button>
+            {/* what a reader does next: keep it, or answer it */}
+            <span className="flex items-center gap-2 sm:ml-auto">
+              <ReadLater kind="paper" id={p.id} />
+              <button type="button" onClick={openBuild} className="locus-control locus-primary">
+                {"\\buildon"}
+              </button>
+            </span>
           </div>
+          {building === "end" && (
+            <div id="build" className="max-w-2xl scroll-mt-24">
+              <BuildOnBox paper={p} signedIn={me !== null} onPosted={onIdea} />
+            </div>
+          )}
           {/* (on a phone its ★ figure follows the paper rather than standing in front of it) */}
           {p.featuredGraph && <div className="mt-10 lg:hidden">{figure}</div>}
         </section>

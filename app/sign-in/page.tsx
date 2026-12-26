@@ -6,7 +6,7 @@ import Link from "next/link";
 import SiteHeader from "@/components/SiteHeader";
 import { BUTTON, ERROR, HINT, LABEL, PRIMARY, SMALL } from "@/components/panelUi";
 import { createClient } from "@/lib/supabase/client";
-import { carryNextThroughGoogle, nextAfterSignIn } from "@/lib/auth/next";
+import { carryNextThroughGoogle, nextAfterSignIn, welcomeFirst } from "@/lib/auth/next";
 import Rose from "@/components/Rose";
 
 // Signing in: with Google, or with a 6-digit code sent to your email (no passwords).
@@ -52,6 +52,7 @@ export default function SignInPage() {
   const [resent, setResent] = useState(false);
   const [done, setDone] = useState(false); // the code was right: on the way to the library
   const [goingBack, setGoingBack] = useState(false); // ...or back to the page the reader came from
+  const [newHere, setNewHere] = useState(false); // ...or, the first time, to the welcome
   const remembered = useSyncExternalStore(never, agreedBefore, () => false);
   const [ticked, setTicked] = useState<boolean | null>(null);
   const agreed = ticked ?? remembered;
@@ -120,14 +121,15 @@ export default function SignInPage() {
   async function verify(token: string) {
     setEmailWorking(true);
     setEmailMessage("");
-    const { error } = await createClient().auth.verifyOtp({ email: email.trim(), token, type: "email" });
+    const { data, error } = await createClient().auth.verifyOtp({ email: email.trim(), token, type: "email" });
     if (error) {
       setEmailWorking(false);
       setCode(""); // type the code once more
       setEmailMessage(error.status === 429 ? "Too many attempts. Wait a minute, then try again." : "That code is wrong or has expired.");
       return;
     }
-    const next = nextAfterSignIn();
+    const next = welcomeFirst(nextAfterSignIn(), data.user?.created_at);
+    setNewHere(next.startsWith("/welcome"));
     setGoingBack(next !== "/library");
     setDone(true);
     // Full page load so every part of the site sees the new session.
@@ -151,7 +153,9 @@ export default function SignInPage() {
   const opened = done ? DIGITS : codeSent ? code.length : 0;
   const waiting = done || working || emailWorking; // something is on its way: the rose goes by the caption
   const caption = done
-    ? goingBack
+    ? newHere
+      ? "% you're in."
+      : goingBack
       ? "% you're in. taking you back…"
       : "% you're in. opening your library…"
     : working

@@ -691,6 +691,8 @@ html { scrollbar-color: var(--color-rule-strong) var(--color-ink); scroll-paddin
 .locus-cloud { --hero-h: 72vh; position: relative; height: var(--hero-h); min-height: 400px; overflow: hidden; }
 html[data-signed="in"] .locus-cloud[data-short] { --hero-h: 44vh; --hero-fit: 0.2; min-height: 300px; }
 .locus-cloud-field { position: absolute; inset: 0; }
+/* Only for someone signed out (known before the first paint, as above). */
+html[data-signed="in"] .locus-if-out { display: none; }
 /* (the points fade into the ground; the words drawn over them don't) */
 .locus-cloud-field canvas {
   -webkit-mask-image: linear-gradient(to bottom, #000 58%, transparent 99%);

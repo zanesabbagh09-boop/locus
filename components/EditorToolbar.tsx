@@ -110,6 +110,8 @@ function graphIsReady(g: GraphSpec) {
 }
 
 export type EditorToolbarProps = {
+  onList: () => void;
+  onFormula: () => void;
   own: InSource;
   fontFamily: string;
   setFontFamily: (v: string) => void;
@@ -144,7 +146,14 @@ export default function EditorToolbar(p: EditorToolbarProps) {
   const shown = withSource(p, own);
   const sizeLabel = shown.fontSize.replace("pt", "");
   return (
-    <div className="flex shrink-0 flex-wrap items-center gap-1.5 border-b border-rule px-3 py-2 group-data-[short]/ed:hidden">
+    <div className="flex shrink-0 flex-wrap items-center gap-1 border-b border-rule px-3 py-2 group-data-[short]/ed:hidden">
+      <button type="button" title="Make a list" aria-label="Make a list" onClick={p.onList} className={`${BTN} ${OFF}`}>
+        <Svg><path d="M9 6h11M9 12h11M9 18h11M4.5 6h.01M4.5 12h.01M4.5 18h.01" strokeLinecap="square" /></Svg>
+      </button>
+      <button type="button" title="Put it in math: $…$" aria-label="Formula" onClick={p.onFormula} className={`${BTN} ${OFF}`}>
+        <span className="font-serif text-[15px] italic normal-case">x²</span>
+      </button>
+
       <ToolButton title="Font" menu={(close) => <OptionList options={FONTS} value={p.fontFamily} onPick={(v) => { p.setFontFamily(v); close(); }} />}>
         <span className="text-sm normal-case">Aa</span>
       </ToolButton>
@@ -234,7 +243,6 @@ export default function EditorToolbar(p: EditorToolbarProps) {
         }
       >
         <Svg><path d="M4 20V4M4 20h16M7 15l4-5 3 3 5-7" /></Svg>
-        graph
       </ToolButton>
 
       <button type="button" title="All settings" aria-label="All settings" onClick={p.onAllSettings} className={`${BTN} ${OFF} ml-auto`}>

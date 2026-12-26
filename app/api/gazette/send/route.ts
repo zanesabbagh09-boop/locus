@@ -31,20 +31,30 @@ export async function GET(request: Request) {
   const { data: already, error: asked } = await db.from("gazette_sent").select("week").eq("week", week.key).maybeSingle();
   if (asked) return say(503, { sent: 0, why: "the list isn't set up (run supabase/migrations/20261205000000_gazette.sql)" });
   if (already) return say(200, { sent: 0, week: week.key, why: "already sent" });
-  const { data: people, error } = await db.from("gazette_subscribers").select("email, token").limit(5000);
+  const { data: people, error } = await db.from("gazette_subscribers").select("user_id, email, token").limit(5000);
   if (error) return say(503, { sent: 0, why: "the list couldn't be read" });
   if (!people || people.length === 0) return say(200, { sent: 0, week: week.key, why: "nobody is subscribed" });
 
   const dated = `week of ${new Date(week.start).toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric", timeZone: "UTC" })}`;
-  const mail = gazetteEmail(issue, SITE_URL, dated);
-  if (dry) return say(200, { sent: 0, week: week.key, would: people.length, subject: mail.subject });
+  const plainMail = gazetteEmail(issue, SITE_URL, dated);
+  const writers = [...new Set([...issue.papers, ...issue.ideas].map((x) => x.authorId))].slice(0, 300);
+  if (dry) return say(200, { sent: 0, week: week.key, would: people.length, subject: plainMail.subject });
   // marked as sent first: if the timer fires twice, the second one stops above instead of sending again
   const { error: mark } = await db.from("gazette_sent").insert({ week: week.key, recipients: people.length });
   if (mark) return say(200, { sent: 0, week: week.key, why: "already being sent" });
 
   let sent = 0;
   for (let i = 0; i < people.length; i += 100) {
-    const batch = people.slice(i, i + 100).map((p) => {
+    const some = people.slice(i, i + 100);
+    // who each of them follows, of the people in this issue: they come first in their copy (without it: the plain issue)
+    const follows = new Map<string, Set<string>>();
+    if (writers.length > 0) {
+      const { data: rows } = await db.from("follows").select("follower_id, followee_id").in("follower_id", some.map((p) => p.user_id)).in("followee_id", writers).limit(20000);
+      for (const f of rows ?? []) follows.set(f.follower_id, (follows.get(f.follower_id) ?? new Set()).add(f.followee_id));
+    }
+    const batch = some.map((p) => {
+      const mine = follows.get(p.user_id);
+      const mail = mine ? gazetteEmail(issue, SITE_URL, dated, mine) : plainMail;
       const leave = `${SITE_URL}/gazette/unsubscribe?t=${p.token}`;
       return {
         from: FROM,

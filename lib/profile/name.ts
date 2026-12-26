@@ -13,6 +13,15 @@ export async function myPublicName(): Promise<string> {
   return (data?.display_name as string | null | undefined)?.trim() || (user.user_metadata?.full_name as string | undefined)?.trim() || "";
 }
 
+// The name on their newest paper: what to offer somebody who has published but never chose a public name.
+export async function nameOnPapers(): Promise<string> {
+  const supabase = createClient();
+  const { data: auth } = await supabase.auth.getSession();
+  if (!auth.session) return "";
+  const { data } = await supabase.from("publications").select("author_name").eq("author_id", auth.session.user.id).order("published_at", { ascending: false }).limit(1);
+  return ((data?.[0]?.author_name as string | undefined) ?? "").trim();
+}
+
 export class NeedsName extends Error {
   constructor() {
     super("Choose the name people will see first.");

@@ -9,7 +9,7 @@ import LoadError from "@/components/LoadError";
 import type { PersonSnapshot } from "@/lib/locus/server";
 import SiteHeader from "@/components/SiteHeader";
 import Avatar from "@/components/Avatar";
-import FollowBar from "@/components/FollowBar";
+import FollowButton from "@/components/FollowButton";
 import MathText from "@/components/MathText";
 import TexPreview from "@/components/TexPreview";
 import { primeOf } from "@/lib/profile/crest";
@@ -19,7 +19,6 @@ import WritingCalendar from "@/components/WritingCalendar";
 import { useImpressions } from "@/lib/track/useImpressions";
 import { journalsEditedBy, type Journal } from "@/lib/social/journals";
 import { listSessions, localSessions, type WritingSession } from "@/lib/social/sessions";
-import { BUTTON } from "@/components/panelUi";
 import DotFrame from "@/components/dots/DotFrame";
 import DotTimeline from "@/components/dots/DotTimeline";
 import DotCount from "@/components/dots/DotCount";
@@ -27,7 +26,7 @@ import ArcList, { type ArcEntry } from "@/components/dots/ArcList";
 import { useDemo } from "@/lib/dots/useDemo";
 import type { SampleProfile } from "@/lib/dots/demo";
 import { shortCount } from "@/lib/count";
-import { FIELDS, fieldColor, fieldMark } from "@/lib/fields";
+import { FIELDS, fieldColor, fieldMark, fieldSlug } from "@/lib/fields";
 import { citationCounts, getPublicationsByIds, type PublicationSummary } from "@/lib/publications";
 import { OPEN_PREFS, muteAccount, publicPrefs, setBlocked, type PublicPrefs } from "@/lib/settings/people";
 import { useMuted } from "@/lib/settings/useMuted";
@@ -304,7 +303,6 @@ function ProfileContent({ person, id: resolved }: { person: PersonSnapshot | nul
   const site = d?.website ? d.website.replace(/^https?:\/\//, "").replace(/\/$/, "") : "";
   const facts: [string, ReactNode][] = d
     ? ([
-        d.affiliation && ["\\affiliation", d.affiliation],
         d.location && ["\\location", d.location],
         site && [
           "\\website",
@@ -348,7 +346,7 @@ function ProfileContent({ person, id: resolved }: { person: PersonSnapshot | nul
         ],
       ].filter(Boolean) as [string, ReactNode][])
     : [];
-  const missing = mine && d ? [!data?.bio && "a bio", !d.affiliation && "where you work or study", !d.website && "a website", !data?.avatarUrl && "a photo"].filter(Boolean) : [];
+  const missing = mine && d ? [!data?.bio && "your bio", !d.affiliation && "where you work or study", !d.website && "your website", !data?.avatarUrl && "your photo"].filter(Boolean) : [];
   // The numbers: what's loaded is one page, so a count is the page's own unless a larger one is known.
   const papersCount = made?.papersCount ?? data?.papersCount ?? 0;
   const ideasCount = made?.ideasCount ?? data?.ideasCount ?? 0;
@@ -362,6 +360,11 @@ function ProfileContent({ person, id: resolved }: { person: PersonSnapshot | nul
     ["followers", followersCount],
     ["following", followingCount],
   ];
+  const theirFields = FIELDS.filter((f) => counts[f]).sort((a, b) => counts[b] - counts[a]);
+  const showTab = (t: Tab) => {
+    pickTab(t);
+    document.getElementById("posts")?.scrollIntoView({ block: "start" });
+  };
   const pickTab = (t: Tab) => {
     setTab(t);
     setShown(STEP);
@@ -401,6 +404,16 @@ function ProfileContent({ person, id: resolved }: { person: PersonSnapshot | nul
   builtEntries.sort((x, y) => x.at - y.at);
   const builtArcs = built.map((i) => ({ from: `idea:${i.id}`, to: `on:${i.buildsOn}` }));
   const buildsOnCount = sample ? Math.round(ideasCount * 0.66) : (data?.ideas ?? []).filter((i) => i.buildsOn).length;
+
+  const theirYear = (
+    <DotFrame caption={capped ? `their newest ${inYear.length} of ${shortCount(total)} posts` : "their year: a dot for each paper and idea"}>
+      {inYear.length > 0 ? (
+        <DotTimeline rows={yearRows} items={inYear} from={yearFrom} to={now} ticks={yearTicks} label={`${data?.name}'s papers and ideas by field, ${tick(yearFrom)} to today: ${inYear.length} of them`} />
+      ) : (
+        <p className="locus-meta flex min-h-28 items-center text-muted">% nothing in the last year</p>
+      )}
+    </DotFrame>
+  );
 
   return (
     <>
@@ -442,123 +455,72 @@ function ProfileContent({ person, id: resolved }: { person: PersonSnapshot | nul
                   </div>
                   {d.affiliation && <p className="locus-copy mt-4">{d.affiliation}</p>}
                   {data.bio && <p className="locus-copy mt-3 whitespace-pre-wrap [overflow-wrap:anywhere]">{data.bio}</p>}
-                  <div className="mt-6 flex flex-wrap items-center gap-2">
-                    {!sample && <FollowBar userId={id} me={me} bare onCount={(by) => setFollows((c) => c && { ...c, followers: Math.max(0, c.followers + by) })} />}
-                    <button type="button" onClick={share} className={BUTTON} title="Copy a link to this profile">
-                      {copied ? "copied ✓" : "\\share"}
-                    </button>
+                  {/* what they write about: a dot and a name a field, most written first */}
+                  {theirFields.length > 0 && (
+                    <p className="locus-meta mt-4 flex flex-wrap items-center gap-x-4 gap-y-1">
+                      {theirFields.map((f) => (
+                        <Link key={f} href={`/f/${fieldSlug(f)}`} className="inline-flex min-h-6 items-center gap-2 text-soft hover:text-paper">
+                          <span aria-hidden="true" className="h-[7px] w-[7px] rounded-full" style={{ background: fieldMark(f) }} />
+                          {f.toLowerCase()}
+                        </Link>
+                      ))}
+                    </p>
+                  )}
+                  <div className="mt-7 flex flex-wrap items-center gap-x-5 gap-y-3">
+                    {!sample && !mine && <FollowButton id={id} me={me} name={data.name} onChange={(on) => setFollows((c) => c && { ...c, followers: Math.max(0, c.followers + (on ? 1 : -1)) })} className="h-12! min-w-36! text-[15px]!" />}
                     {mine && (
-                      <Link href="/settings" className={BUTTON}>
+                      <Link href="/settings" className="locus-control">
                         edit profile
                       </Link>
                     )}
+                    {/* (its place is kept while the count comes) */}
+                    <button type="button" onClick={() => showTab("followers")} className="locus-link min-h-10 text-[17px] text-soft">
+                      <span className="font-bold tabular-nums text-paper">{followersCount === null ? "\u2007" : shortCount(followersCount)}</span> {followersCount === 1 ? "follower" : "followers"}
+                    </button>
+                  </div>
+                  {missing.length > 0 && (
+                    <p className="locus-meta mt-4 text-muted">
+                      % still blank: {missing.join(", ")}.{" "}
+                      <Link href="/settings" className={`text-paper ${LINK}`}>
+                        add in \settings
+                      </Link>
+                    </p>
+                  )}
+                  <div className="mt-5 flex flex-wrap items-center gap-x-5 gap-y-2">
+                    <button type="button" onClick={share} className="locus-link locus-meta" title="Copy a link to this profile">
+                      {copied ? "copied ✓" : "\\share"}
+                    </button>
                     {data.papers.length > 0 && (
-                      <a href={`/feed/${id}`} className="locus-link locus-meta ml-3" title="Their new papers, for a feed reader">
+                      <a href={`/feed/${id}`} className="locus-link locus-meta" title="Their new papers, for a feed reader">
                         {"\\feed"}
                       </a>
                     )}
                     {me && !mine && (
-                      <span className="ml-auto flex items-center gap-2">
-                        <button type="button" className={BUTTON} aria-pressed={isMuted} title="Hide their posts from you. They aren't told." onClick={() => toggle(() => muteAccount(id, !isMuted))}>
+                      <>
+                        <button type="button" className="locus-link locus-meta" aria-pressed={isMuted} title="Hide their posts from you. They aren't told." onClick={() => toggle(() => muteAccount(id, !isMuted))}>
                           {isMuted ? "muted" : "mute"}
                         </button>
                         <button
                           type="button"
-                          className={BUTTON}
+                          className="locus-link locus-meta"
                           aria-pressed={isBlocked}
                           title="They can't comment, reply, vote, follow you or build on your papers, and you don't see them."
                           onClick={() => toggle(() => setBlocked(id, !isBlocked))}
                         >
                           {isBlocked ? "blocked" : "block"}
                         </button>
-                      </span>
+                      </>
                     )}
                   </div>
                   {safety && <p className="locus-meta mt-3 text-error">{safety}</p>}
-                  {missing.length > 0 && (
-                    <p className="locus-meta mt-3 text-muted">
-                      % no {missing.join(", ")} yet.{" "}
-                      <Link href="/settings" className={`text-paper ${LINK}`}>
-                        add in \settings
-                      </Link>
-                    </p>
-                  )}
-                  {facts.length > 0 && (
-                    <dl className="locus-meta mt-8 grid max-w-xl grid-cols-[auto_minmax(0,1fr)] gap-x-6 border-b border-rule">
-                      {facts.map(([k, v]) => (
-                        <div key={k} className="col-span-2 grid min-h-10 grid-cols-subgrid items-center border-t border-rule">
-                          <dt className="text-muted">{k}</dt>
-                          <dd className="min-w-0 truncate text-soft">{v}</dd>
-                        </div>
-                      ))}
-                    </dl>
-                  )}
                 </div>
 
-                <div className="col-span-12 lg:col-span-5">
-                  <DotFrame caption={capped ? `their newest ${inYear.length} of ${shortCount(total)} posts` : "their year: a dot for each paper and idea"}>
-                    {inYear.length > 0 ? (
-                      <DotTimeline rows={yearRows} items={inYear} from={yearFrom} to={now} ticks={yearTicks} label={`${data.name}'s papers and ideas by field, ${tick(yearFrom)} to today: ${inYear.length} of them`} />
-                    ) : (
-                      <p className="locus-meta flex min-h-28 items-center text-muted">% nothing in the last year</p>
-                    )}
-                  </DotFrame>
-                  {/* in numbers: dots while they can be counted */}
-                  <dl className="mt-8 grid grid-cols-4 gap-x-4">
-                    {(
-                      [
-                        [papersCount, "paper", "papers"],
-                        [ideasCount, "idea", "ideas"],
-                        [followersCount, "follower", "followers"],
-                        [upvotesCount, "upvote", "upvotes"],
-                      ] as [number | null, string, string][]
-                    ).map(([n, one, many]) => (
-                      <div key={one} className="flex flex-col-reverse justify-end gap-3">
-                        <dt className="locus-eyebrow">
-                          {n !== null && n <= COUNTED && <span className="text-paper">{n} </span>}
-                          {n === 1 ? one : many}
-                        </dt>
-                        <dd className="flex h-12 items-end">{n === null ? <Rose /> : <DotCount n={n} label={one} max={COUNTED} cols={8} dot={6} gap={4} className="[&]:text-[clamp(24px,0.9rem+1vw,34px)]" />}</dd>
-                      </div>
-                    ))}
-                  </dl>
-                </div>
+                <div className="col-span-5 max-lg:hidden">{theirYear}</div>
               </div>
             </header>
 
-            {/* what they did, day by day, this past year */}
-            {(mine || prefs.showCalendar) && !sample && (
-              <div className="locus-wrap">
-                <WritingCalendar userId={id} own={mine} className="mt-12" />
-              </div>
-            )}
-
-            {/* who they build on */}
-            {builtEntries.length > 0 && (
-              <section aria-labelledby="builds-head" className="locus-wrap mt-[72px] lg:mt-[104px]">
-                <div className="locus-hair pt-10">
-                  <h2 id="builds-head" className="locus-eyebrow">
-                    who they build on{sample && " (sample)"}
-                  </h2>
-                  <ArcList className="mt-6" label={`Papers ${data.name}'s ideas build on, each joined to the idea`} entries={builtEntries} arcs={builtArcs} />
-                  {buildsOnCount > built.length && (
-                    <p className="locus-meta mt-4 text-muted">
-                      % the newest {built.length} of {buildsOnCount.toLocaleString()} ideas that build on a paper
-                    </p>
-                  )}
-                </div>
-              </section>
-            )}
-
-            {/* what they've earned here */}
-            {!sample && (
-              <div className="locus-wrap">
-                <Honors userId={id} name={data.name} papers={data.papers} votes={data.votes} sittings={sittings?.length ?? 0} citations={citations} mine={mine} />
-              </div>
-            )}
-
             {/* everything of theirs, as lists */}
-            <section aria-label="Their papers, ideas and people" className="locus-wrap mt-[72px] pb-[72px] lg:mt-[104px] lg:pb-[136px]">
+            <section id="posts" aria-label="Their papers, ideas and people" className="locus-wrap mt-10 scroll-mt-20 lg:mt-14">
               <div className="sticky top-[var(--bar-h)] z-20 flex flex-wrap items-center gap-x-6 border-y border-rule bg-ink">
                 <div className="locus-filter min-w-0" role="tablist" aria-label="What to show">
                   {tabs.map(([t, n]) => (
@@ -714,6 +676,78 @@ function ProfileContent({ person, id: resolved }: { person: PersonSnapshot | nul
                 {tab === "following" && (sample ? <p className="locus-meta py-6 text-muted">% {shortCount(followingCount ?? 0)} followed (sample): no one is listed</p> : <People ids={following} total={followingCount ?? 0} />)}
               </div>
             </section>
+
+            {/* the rest of it: the numbers, and the small facts */}
+            <section aria-label="More about them" className="locus-wrap mt-[72px] lg:mt-[104px]">
+              <div className="locus-grid gap-y-10">
+                {/* (on a phone their papers come before their year) */}
+                <div className="col-span-12 lg:hidden">{theirYear}</div>
+                <div className="col-span-12 lg:col-span-7">
+                  {/* in numbers: dots while they can be counted */}
+                  <dl className="grid grid-cols-4 gap-x-4">
+                    {(
+                      [
+                        [papersCount, "paper", "papers"],
+                        [ideasCount, "idea", "ideas"],
+                        [followersCount, "follower", "followers"],
+                        [upvotesCount, "upvote", "upvotes"],
+                      ] as [number | null, string, string][]
+                    ).map(([n, one, many]) => (
+                      <div key={one} className="flex flex-col-reverse justify-end gap-3">
+                        <dt className="locus-eyebrow">
+                          {n !== null && n <= COUNTED && <span className="text-paper">{n} </span>}
+                          {n === 1 ? one : many}
+                        </dt>
+                        <dd className="flex h-12 items-end">{n === null ? <Rose /> : <DotCount n={n} label={one} max={COUNTED} cols={8} dot={6} gap={4} className="[&]:text-[clamp(24px,0.9rem+1vw,34px)]" />}</dd>
+                      </div>
+                    ))}
+                  </dl>
+                </div>
+                {facts.length > 0 && (
+                  <dl className="locus-meta col-span-12 grid grid-cols-[auto_minmax(0,1fr)] gap-x-6 border-b border-rule lg:col-span-5">
+                    {facts.map(([k, v]) => (
+                      <div key={k} className="col-span-2 grid min-h-10 grid-cols-subgrid items-center border-t border-rule">
+                        <dt className="text-muted">{k}</dt>
+                        <dd className="min-w-0 truncate text-soft">{v}</dd>
+                      </div>
+                    ))}
+                  </dl>
+                )}
+              </div>
+            </section>
+
+            <div className="pb-[72px] lg:pb-[136px]">
+            {/* what they did, day by day, this past year */}
+            {(mine || prefs.showCalendar) && !sample && (
+              <div className="locus-wrap">
+                <WritingCalendar userId={id} own={mine} className="mt-12" />
+              </div>
+            )}
+
+            {/* who they build on */}
+            {builtEntries.length > 0 && (
+              <section aria-labelledby="builds-head" className="locus-wrap mt-[72px] lg:mt-[104px]">
+                <div className="locus-hair pt-10">
+                  <h2 id="builds-head" className="locus-eyebrow">
+                    who they build on{sample && " (sample)"}
+                  </h2>
+                  <ArcList className="mt-6" label={`Papers ${data.name}'s ideas build on, each joined to the idea`} entries={builtEntries} arcs={builtArcs} />
+                  {buildsOnCount > built.length && (
+                    <p className="locus-meta mt-4 text-muted">
+                      % the newest {built.length} of {buildsOnCount.toLocaleString()} ideas that build on a paper
+                    </p>
+                  )}
+                </div>
+              </section>
+            )}
+
+            {/* what they've earned here */}
+            {!sample && (
+              <div className="locus-wrap">
+                <Honors userId={id} name={data.name} papers={data.papers} votes={data.votes} sittings={sittings?.length ?? 0} citations={citations} mine={mine} />
+              </div>
+            )}
+            </div>
           </>
         )}
       </main>

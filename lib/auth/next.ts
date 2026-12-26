@@ -18,7 +18,7 @@ export function safeNext(raw: string | null | undefined): string {
   }
   if (url.origin !== "https://locus.invalid") return HOME;
   const path = url.pathname;
-  if (path === "/sign-in" || path.startsWith("/auth/")) return HOME;
+  if (path === "/sign-in" || path === "/welcome" || path.startsWith("/auth/")) return HOME;
   // Drafts kept in this browser aren't in the account the moment you sign in;
   // the library is where they're offered "move into your account".
   if (path === "/create" || path.startsWith("/documents/")) return HOME;
@@ -26,7 +26,7 @@ export function safeNext(raw: string | null | undefined): string {
 }
 
 export function rememberPage(path: string) {
-  if (path === "/sign-in" || path.startsWith("/auth/")) return;
+  if (path === "/sign-in" || path.startsWith("/welcome") || path.startsWith("/auth/")) return;
   try {
     sessionStorage.setItem(LAST_PAGE, path);
   } catch {}
@@ -45,4 +45,11 @@ export function nextAfterSignIn(): string {
 // Before leaving for Google: the callback route reads this (10 minutes is plenty for a sign-in).
 export function carryNextThroughGoogle(next: string) {
   document.cookie = `${NEXT_COOKIE}=${encodeURIComponent(next)}; path=/; max-age=600; samesite=lax`;
+}
+
+// A new account's first sign-in goes by /welcome, which then goes on to where they were headed. New: made within the
+// hour. (Signing in again that hour: the welcome knows it has been seen in this browser, and goes straight on.)
+export function welcomeFirst(next: string, madeAt: string | undefined): string {
+  const age = Date.now() - Date.parse(madeAt ?? "");
+  return age < 60 * 60 * 1000 ? `/welcome?next=${encodeURIComponent(next)}` : next;
 }

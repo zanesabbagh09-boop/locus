@@ -107,12 +107,12 @@ export default function Page({ params }: PageProps<"/p/[slug]">) {
 async function Reading({ params }: Pick<PageProps<"/p/[slug]">, "params">) {
   const { slug } = await params;
   // undefined: the server couldn't ask; the browser will try. (The glyph comes with it, so the map doesn't grow later.)
-  const [p, glyph] = await Promise.all([getPaper(slug).catch(() => undefined), getPaperGlyph(slug).catch(() => null)]);
+  const [p, read] = await Promise.all([getPaper(slug).catch(() => undefined), getPaperGlyph(slug).catch(() => null)]);
   if (p === null) notFound();
   return (
     <>
       {p && <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: structuredData(p) }} />}
-      <ReadingPage slug={slug} initial={p} glyph={glyph} />
+      <ReadingPage slug={slug} initial={p} glyph={read?.glyph} words={read?.words} />
     </>
   );
 }

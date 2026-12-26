@@ -1,5 +1,6 @@
 "use client";
 
+import { countWords } from "@/lib/tex/words";
 import BraceInput from "@/components/BraceInput";
 import { useEffect, useMemo, useRef, useState, type DragEvent } from "react";
 import Link from "next/link";
@@ -42,20 +43,6 @@ import { whatWentWrong } from "@/lib/wrong";
 const PAGE = 24; // books on the shelf, and rows a press adds to the list
 const COUNTED = 30; // a count this small is drawn as dots
 const FOCUS = "outline-none focus-visible:outline focus-visible:outline-1 focus-visible:outline-offset-2 focus-visible:outline-accent";
-
-// Words in the paper's body: comments, commands and markup left out, each formula counted as one word.
-function countWords(source: string) {
-  const start = source.indexOf("\\begin{document}");
-  const end = source.lastIndexOf("\\end{document}");
-  const text = source
-    .slice(Math.max(0, start), end >= 0 ? end : undefined)
-    .replace(/%.*$/gm, " ")
-    .replace(/\$\$[\s\S]*?\$\$|\\\[[\s\S]*?\\\]|\$[^$]*\$/g, " x ")
-    .replace(/\\(?:begin|end)\{[^}]*\}/g, " ")
-    .replace(/\\[a-zA-Z@]+\*?/g, " ")
-    .replace(/[{}[\]\\&~^_]/g, " ");
-  return (text.match(/[A-Za-zÀ-ÿ0-9][A-Za-zÀ-ÿ0-9'’-]*/g) ?? []).length;
-}
 
 const clock = () => Date.now(); // read when the list is, never while drawing
 

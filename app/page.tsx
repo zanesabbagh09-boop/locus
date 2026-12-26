@@ -16,6 +16,7 @@ import SiteHeader from "@/components/SiteHeader";
 import PostMenu from "@/components/PostMenu";
 import Avatar from "@/components/Avatar";
 import { say } from "@/lib/say";
+import Writers from "@/components/Writers";
 import SearchBox from "@/components/SearchBox";
 import BuildOnBox from "@/components/BuildOnBox";
 import EditBox from "@/components/EditBox";
@@ -206,7 +207,9 @@ export default function Home() {
   const [pickedMode, setPickedMode] = useState<FeedMode | null>(null);
   const linkedSort = useSyncExternalStore(onAddressChange, sortInAddress, () => "");
   const feedMode: FeedMode = pickedMode ?? (linkedSort === "top" || linkedSort === "following" ? linkedSort : "all"); // (any other ?sort=, an old link: newest)
+  const [meeting, setMeeting] = useState(false); // picking people to follow, in an empty \following
   function setFeedMode(mode: FeedMode) {
+    setMeeting(false);
     setPickedMode(mode);
     keepInAddress("sort", mode === "all" ? null : mode);
   }
@@ -489,7 +492,9 @@ export default function Home() {
     source === null
       ? null
       : feedMode === "following"
-        ? source.filter((item) => followees.has(authorOf(item)))
+        ? source
+            .filter((item) => followees.has(authorOf(item)))
+            .sort((a, b) => dayKey(b.date).localeCompare(dayKey(a.date)) || Number(b.kind === "article") - Number(a.kind === "article") || b.date - a.date) // a day's new papers before its ideas
         : feedMode === "top"
           ? [...source].sort((a, b) => scoreOf(b) - scoreOf(a) || b.date - a.date) // best received first, then newest
           : source;
@@ -654,6 +659,10 @@ export default function Home() {
               </span>
             ))}
           </h1>
+          {/* what this is, for someone who has just come (someone signed in knows) */}
+          <p className="locus-if-out pointer-events-auto mt-4 max-w-[46ch] text-[17px] leading-[1.4] text-soft lg:text-[20px]">
+            <span className="bg-ink">papers and ideas, open to anyone. write one here, or build on someone else&apos;s.</span>
+          </p>
         </div>
       </div>
     </section>
@@ -727,7 +736,24 @@ export default function Home() {
         </div>
       )}
 
-      {feed !== null && feed.length === 0 && (
+      {/* \following with nobody in it yet: people to follow, kept on screen while they're being picked */}
+      {feed !== null && feedMode === "following" && !searching && !demo && (meeting || (feed.length === 0 && followees.size === 0)) && (
+        <Writers
+          me={myUserId}
+          fields={yourFields}
+          className="mt-10 max-w-3xl"
+          onFollow={(id, on) => {
+            setMeeting(true);
+            setFollowees((s) => {
+              const next = new Set(s);
+              if (on) next.add(id);
+              else next.delete(id);
+              return next;
+            });
+          }}
+        />
+      )}
+      {feed !== null && feed.length === 0 && !(feedMode === "following" && !searching && (meeting || followees.size === 0)) && (
         <div className="flex flex-wrap items-center justify-between gap-x-8 gap-y-2 border-b border-rule py-10">
           <p role="status" className="locus-meta text-soft">% {nothing}</p>
           {failed ? (

@@ -62,6 +62,18 @@ A copy of the site on this machine against a made-up database (`qa/world/`), wit
 - **C27. Your draft's id can't be used against you**: the site only looks at your own papers now. The same SQL stops the fake row itself.
 - **D. The small ones**: no cut-off descenders, nothing under 12px, field names in the phone footer, `/publish` opens on the idea when that's what you pressed (and remembers the field you came from), \publish says to fix the error or shorten the title first, names like "admin" can't be usernames, invisible characters don't count as writing, the "?" sheet knows the editor's keys, `/discover` works, cut-off links and bad document addresses say so, and the top bar no longer jumps.
 
+## 5. friendlier (and C1 to C5 from the ten)
+
+- **`/welcome`**, once, right after a new account's first sign-in: the fields you read, three people to follow, a first paper from a template. Skip goes on to wherever you were headed. The name is asked there too, if the sign-in came without one.
+- **Two new templates**, also in `/templates`: a short note, and an essay with a graph you can edit. Every template is now compiled by `scripts/test-papers.ts`.
+- **The editor's first open**: "Begin writing…" is already selected, so typing replaces it. One line says where to write and what \publish does, until "got it". Two buttons, list and formula. Each panel's tab says what it's for.
+- **Dashes typed as a list** get a "make it a list" button. `2^(n/3)` and `x^10`, which print wrong without an error, are pointed out with the right spelling.
+- **Profiles**: name, bio, fields, a big follow, the follower count, then the papers. The numbers, calendar, "who they build on" and honors moved under them; nothing was removed.
+- **Papers** say how long they take to read, and end with read later and \buildon (the box opens there, not back at the top).
+- **\following** with nobody in it offers three people. A day's papers come before its ideas. The gazette email puts the people you follow first (it's still switched off).
+- **ⓘ** on publish, compile, cite and build on, one sentence each.
+- **Signed out**, the front page says what locus is in one line, and \about is in the bar.
+
 ## decisions for me
 
 - **Dates are UTC everywhere** (like arXiv), so a paper has one date for everybody. Posting at 8pm in New York shows as the next day.
@@ -74,3 +86,6 @@ A copy of the site on this machine against a made-up database (`qa/world/`), wit
 - The archived report had its `\locus` sections cut. The original is in git at `4ae52f9`.
 - The half-built rings were never committed. A patch is in `~/Developer/theorem-shots/locus-rings/unfinished-rings.patch`.
 - `refs/locus/` (your pictures, not in git) is untouched.
+- Follow is a word on a profile and in lists, and still the small icon beside an author's name on their paper.
+- Until `user_settings` exists (SQL number 3), the fields picked in the welcome are kept in that browser only.
+- An address that doesn't exist shows the 404 page, but answers with status 200 on the pages that are built ahead. Fixing that means giving up the instant first paint, so I left it.

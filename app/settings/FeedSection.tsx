@@ -6,7 +6,7 @@ import Avatar from "@/components/Avatar";
 import { BUTTON, HINT } from "@/components/panelUi";
 import { FIELDS, fieldColor } from "@/lib/fields";
 import { profilesFor, type PublicProfile } from "@/lib/profile/avatar";
-import { saveSettings } from "@/lib/settings";
+import { pickFeedFields } from "@/lib/settings";
 import { useSettings } from "@/lib/settings/useSettings";
 import { muteAccount, muteWord, setBlocked, unmute } from "@/lib/settings/people";
 import { useMuted } from "@/lib/settings/useMuted";
@@ -64,9 +64,9 @@ export function FeedSection() {
               key={f}
               type="button"
               aria-pressed={chosen.has(f)}
-              disabled={settingsStatus !== "ready"}
+              disabled={settingsStatus !== "ready" && settingsStatus !== "unavailable"} // (without the settings table they're kept in this browser)
               className="locus-control"
-              onClick={() => fields.save(() => saveSettings({ feedFields: chosen.has(f) ? settings.feedFields.filter((x) => x !== f) : [...settings.feedFields, f] }))}
+              onClick={() => fields.save(() => pickFeedFields(chosen.has(f) ? settings.feedFields.filter((x) => x !== f) : [...settings.feedFields, f]))}
             >
               <span aria-hidden="true" className="h-2 w-2 shrink-0 rounded-full" style={{ background: fieldColor(f) }} />
               {f.toLowerCase()}

@@ -100,6 +100,10 @@ export default function SiteHeader({ active, over = false, skips = SKIP }: { act
               </div>
             );
           }).toSpliced(1, 0, <Later key="later" active={active} className="locus-bar-link" />)}
+          {/* (once you're in, it's under \discover) */}
+          <Link href="/about" aria-current={active === "about" ? "page" : undefined} className="locus-bar-link locus-if-out">
+            \about
+          </Link>
           <Link href="/create" className="locus-control ml-3">
             \create
           </Link>

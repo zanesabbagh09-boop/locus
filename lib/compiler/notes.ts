@@ -1,8 +1,13 @@
 // Things in a paper that compile but probably aren't what was meant: LaTeX does them without a word, so the editor
 // says them (a mark under the text, and a line in the status bar). Kept to what's nearly always a mistake.
-export type TexNote = { line: number; from: number; to: number; text: string }; // line from 1; from, to: columns from 1
+import { LIST_LINE } from "@/lib/latex/list";
+
+export type TexNote = { line: number; from: number; to: number; text: string; fix?: "list" }; // line from 1; from, to: columns from 1; fix: the editor can put it right by itself
 
 const PLAIN = /\\begin\{(verbatim|lstlisting|minted|comment|tikzpicture|axis)\*?\}/;
+
+const KEYS = /\\(?:label|ref|eqref|autoref|pageref|cite[a-z]*|url|href|includegraphics|input|texttt|verb)\*?(?:\[[^\]]*\])?(?:\{[^}]*\}|\|[^|]*\|)/g; // names of things: not math
+const DRAWS = /\\(?:pgf|draw|addplot|node|def|newcommand|renewcommand|ce\b)/;
 
 export function notesOn(source: string, log = ""): TexNote[] {
   const notes: TexNote[] = [];
@@ -24,10 +29,17 @@ export function notesOn(source: string, log = ""): TexNote[] {
     const comment = line.search(/(?<!\\)%/); // the line's first %: anything after it is hidden already
     if (percent && percent.index + percent[1].length === comment && !/\\[a-zA-Z]+\s*$/.test(line.slice(0, percent.index)))
       notes.push({ line: i + 1, from: comment + 1, to: line.length + 1, text: "a % hides the rest of its line. for a percent sign, write \\%" });
+    // "2^(n/3)" and "x^10": only the one character after ^ or _ is raised or lowered
+    if (!DRAWS.test(line)) {
+      const math = line.replace(KEYS, (m) => " ".repeat(m.length)).replace(/(?<!\\)%.*$/, "");
+      const script = /([\^_])(\((?:[^()$]|\([^()$]*\))*\)|\d{2,})/.exec(math);
+      if (script)
+        notes.push({ line: i + 1, from: script.index + 1, to: script.index + script[0].length + 1, text: `only the “${script[2][0]}” is ${script[1] === "^" ? "raised" : "lowered"}. for all of it: ${script[1]}{${script[2].replace(/^\((.*)\)$/, "$1")}}` });
+    }
     // a list typed with dashes comes out as one paragraph
-    if (/^\s*[-*•]\s+\S/.test(line)) {
+    if (LIST_LINE.test(line)) {
       if (++dashes === 1) first = i;
-      else if (dashes === 2) notes.push({ line: first + 1, from: 1, to: lines[first].length + 1, text: "a list needs \\begin{itemize}, then \\item before each line, then \\end{itemize}" });
+      else if (dashes === 2) notes.push({ line: first + 1, from: 1, to: lines[first].length + 1, text: "this list comes out as one paragraph", fix: "list" });
     } else if (line.trim()) dashes = 0;
   });
   // what LaTeX itself could only print as ??

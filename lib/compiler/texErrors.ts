@@ -187,7 +187,7 @@ function missingSymbolFont(font: string): string {
 // TeX's message → plain words. First match wins.
 const PLAIN: [RegExp, (m: RegExpMatchArray, near: string) => string][] = [
   [/Undefined control sequence/, (_, near) => unknownCommand(near)],
-  [/Missing \$ inserted/, () => "Math is being used outside math mode. Wrap it in $…$ (things like ^, _ and \\alpha only work in math)."],
+  [/Missing \$ inserted/, () => "Math is being used outside math mode. Wrap it in $…$ (things like ^, _ and \\alpha only work in math), and put all that’s raised in braces: $2^{n/3}$."],
   [/Display math should end with \$\$/, () => "A $$ … $$ block isn't closed properly."],
   [/LaTeX Error: File [`'‘](.+?)['’] not found/, (m) => missingFile(m[1])],
   [/LaTeX Error: Unicode character (\S+) \(U\+([0-9A-Fa-f]+)\)/, (m) => unicodeChar(m[2].toUpperCase())],

@@ -28,6 +28,11 @@ import StructuresSection from "@/components/StructuresSection";
 import PhysicsPanel from "@/components/PhysicsPanel";
 import CircuitsSection from "@/components/CircuitsSection";
 import EditorToolbar from "@/components/EditorToolbar";
+import Meaning from "@/components/Meaning";
+import OneTimeHint from "@/components/OneTimeHint";
+import { countWords } from "@/lib/tex/words";
+import { makeFormula, makeList } from "@/lib/editor/insert";
+import { usePicked } from "@/lib/editor/usePicked";
 import DesignPanel from "@/components/DesignPanel";
 import { useSettings } from "@/lib/settings/useSettings";
 import { graphImageName, graphToLatex } from "@/lib/graphs/pgf";
@@ -92,22 +97,6 @@ Begin writing your article here.
 
 \end{document}`;
 
-// Words in the paper's body: comments, commands and markup left out, each formula counted as one word.
-function countWords(source: string) {
-  const start = source.indexOf("\\begin{document}");
-  const end = source.lastIndexOf("\\end{document}");
-  const body = source.slice(Math.max(0, start), end >= 0 ? end : undefined);
-  const text = body
-    .replace(/%.*$/gm, " ")
-    .replace(/\\begin\{(tikzpicture|circuitikz|pgfpicture)\}[\s\S]*?\\end\{\1\}/g, " ") // drawing code (graphs, diagrams) isn't prose
-    .replace(/\\(?:label|ref|eqref|autoref|cite|citep|citet|includegraphics|definecolor|usepackage)\*?(?:\[[^\]]*\])?(?:\{[^}]*\})+/g, " ") // keys, file names, colors
-    .replace(/\$\$[\s\S]*?\$\$|\\\[[\s\S]*?\\\]|\$[^$]*\$/g, " x ")
-    .replace(/\\(?:begin|end)\{[^}]*\}/g, " ")
-    .replace(/\\[a-zA-Z@]+\*?/g, " ")
-    .replace(/[{}[\]\\&~^_]/g, " ");
-  return (text.match(/[A-Za-zÀ-ÿ0-9][A-Za-zÀ-ÿ0-9'’-]*/g) ?? []).length;
-}
-
 // The paper's outline: every \part … \subsubsection, with its line, for the side panel.
 const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
 const HEADING = /^\s*\\(part|chapter|section|subsection|subsubsection)\*?\s*(?:\[[^\]]*\])?\s*\{(.*)\}/;
@@ -154,6 +143,17 @@ const EDITOR_TABS = [
   ["images", "\\images"],
   ["references", "\\references"],
 ] as const;
+const WRITE_HERE = "Begin writing your article here."; // the starter's line that's there to be written over
+// What each panel is for, on its tab.
+const TAB_SAYS: Record<(typeof EDITOR_TABS)[number][0], string> = {
+  latex: "What you write",
+  graphs: "Draw a graph and put it in the paper",
+  cover: "A picture for the top of the paper",
+  chemistry: "Reactions and molecules",
+  physics: "Force diagrams and circuits",
+  images: "Photos and pictures for the paper",
+  references: "What the paper cites",
+};
 // The \keys list in the header: [what you press, what it does].
 const EDITOR_KEYS: [string, string][] = [
   ["⌘↵", "compile now (⌘S does too; ctrl on Windows)"],
@@ -189,6 +189,8 @@ function ArticlePage() {
   const [code, setCode] = useState(starterCode);
 const [draftLoaded, setDraftLoaded] = useState(false);
 const [opened, setOpened] = useState<string | null>(null); // the source as it was when it was opened
+const editorRef = useRef<MonacoEditor.IStandaloneCodeEditor | null>(null);
+const [editorShown, setEditorShown] = useState(false);
 const [editorReady, setEditorReady] = useState(false); // Monaco is up
 const [saveState, setSaveState] = useState<SaveState | null>(null); // null: the draft is still being read
 const [title, setTitle] = useState("Untitled Article");
@@ -256,6 +258,9 @@ const kindRef = useRef<"coursework" | undefined>(undefined); // made from a cour
 const lastSavedRef = useRef(""); // last content given to the saver, so just opening a document does not count as an edit
 const saverRef = useRef<DraftSaver | null>(null);
 const [reads, setReads] = useState(0); // one more: read the draft again (a newer copy was saved somewhere else)
+
+// A paper nobody has written in yet opens with its "Begin writing…" line picked: the first thing typed takes its place.
+usePicked(editorRef, WRITE_HERE, draftLoaded && editorReady && editorShown ? documentId : null);
 
 // ---------- Load the document ----------
 useEffect(() => {
@@ -486,7 +491,6 @@ const [compileMs, setCompileMs] = useState<number | null>(null); // how long the
 const [cursor, setCursor] = useState({ line: 1, col: 1 });
 // Monaco's first frames are drawn before it has settled (5px tall, then its text 50-80px low until its fonts are in),
 // so it's kept invisible until its text sits where it will stay: the code appears in place, without a jump.
-const [editorShown, setEditorShown] = useState(false);
 // Source ↔ PDF: SyncTeX's map from the latest good compile, and the spot the PDF was last asked to show.
 const syncRef = useRef<SyncMap | null>(null);
 const [canSync, setCanSync] = useState(false);
@@ -494,7 +498,6 @@ const [pdfMark, setPdfMark] = useState<(PdfSpot & { n: number; quiet?: boolean }
 const latestJumpRef = useRef<(line: number) => void>(() => {});
 const latestShowRef = useRef<(line?: number, quiet?: boolean) => void>(() => {});
 const latestFocusRef = useRef<() => void>(() => {});
-const editorRef = useRef<MonacoEditor.IStandaloneCodeEditor | null>(null);
 const loadedSourceRef = useRef<string | null>(null); // a loaded draft waiting for the editor to mount
 // The site's mono (IBM Plex Mono) for the code. Read from the page's CSS once, in the browser.
 const monoFont = useMemo(
@@ -1342,6 +1345,7 @@ useEffect(() => {
                     key={key}
                     type="button"
                     aria-pressed={on}
+                    title={TAB_SAYS[key]}
                     onClick={() => setActiveEditorTab(key)}
                     className={`h-full shrink-0 border-b-2 px-3 font-mono text-[13px] transition-colors ${on ? "border-accent text-paper" : "border-transparent text-muted hover:text-soft"}`}
                   >
@@ -1420,8 +1424,14 @@ useEffect(() => {
     />
   ) : editorTab !== "design" ? (
     <div className="flex h-full flex-col">
+    {/* the first time only: where to type, and what \publish does */}
+    <OneTimeHint id="editor" className="border-x-0! border-t-0! group-data-[short]/ed:hidden">
+      % write between \begin{"{document}"} and \end{"{document}"}, and the page follows. \publish puts it on locus.
+    </OneTimeHint>
     <EditorToolbar
       own={own}
+      onList={() => makeList(editorRef.current)}
+      onFormula={() => makeFormula(editorRef.current)}
       fontFamily={fontFamily} setFontFamily={setFontFamily}
       fontSize={fontSize} setFontSize={setFontSize}
       textColor={textColor} setTextColor={setTextColor}
@@ -1648,6 +1658,7 @@ useEffect(() => {
               ) : (
                 "not compiled yet"
               )}
+              <Meaning of="compile" className="max-lg:hidden" />
             </span>
           </div>
 
@@ -1682,11 +1693,16 @@ useEffect(() => {
           {notes.length > 0 && (
             <ul aria-label="Worth a look" className="max-h-24 shrink-0 overflow-y-auto border-b border-rule bg-panel px-4 py-2 font-mono text-[12.5px]">
               {notes.map((n) => (
-                <li key={`${n.line}:${n.from}`}>
-                  <button type="button" onClick={() => jumpTo(n.line)} className="flex w-full items-baseline gap-3 py-0.5 text-left text-soft transition-colors hover:text-paper">
+                <li key={`${n.line}:${n.from}`} className="flex items-baseline gap-3">
+                  <button type="button" onClick={() => jumpTo(n.line)} className="flex min-w-0 flex-1 items-baseline gap-3 py-0.5 text-left text-soft transition-colors hover:text-paper">
                     <span className="shrink-0 text-paper">l.{n.line}</span>
                     <span>{n.text}</span>
                   </button>
+                  {n.fix === "list" && editorTab === "latex" && (
+                    <button type="button" onClick={() => makeList(editorRef.current, n.line)} className="locus-link shrink-0 text-paper">
+                      make it a list
+                    </button>
+                  )}
                 </li>
               ))}
             </ul>

@@ -1,6 +1,7 @@
 "use client";
 
 import { useRef, useState, type ReactNode } from "react";
+import Meaning from "@/components/Meaning";
 import Link from "next/link";
 import { apa, bibtex, plainCitation, type Citable } from "@/lib/social/cite";
 import { shortCount } from "@/lib/count";
@@ -242,6 +243,10 @@ export default function PostActions({
                   <button type="button" onClick={() => copy("citation", plainCitation(cite, window.location.origin))} className="flex min-h-10 items-center px-3 py-2 text-left text-soft transition-colors hover:bg-panel hover:text-paper">
                     copy in words
                   </button>
+                  <span className="flex min-h-10 items-center gap-2 border-t border-rule px-3 text-muted">
+                    citing
+                    <Meaning of="cite" />
+                  </span>
                   {citedBy ? (
                     <Link href="#links" onClick={() => setCiting(false)} className="flex min-h-10 items-center border-t border-rule px-3 py-2 text-soft transition-colors hover:bg-panel hover:text-paper">
                       cited by {citedBy}
