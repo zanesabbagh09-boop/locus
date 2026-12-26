@@ -444,7 +444,7 @@ export default function LibraryPage() {
   return (
     <>
       <SiteHeader active="library" />
-      <main className={`flex-1 bg-ink text-paper ${waiting ? "min-h-dvh" : ""}`}>
+      <main className="min-h-dvh flex-1 bg-ink text-paper">
         <section
           className={`locus-wrap pb-[72px] pt-8 lg:pb-[136px] lg:pt-12 ${dragging ? "outline-dashed outline-2 -outline-offset-8 outline-accent" : ""}`}
           onDragOver={(e) => {
