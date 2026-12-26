@@ -521,7 +521,7 @@ export default function Home() {
   );
   const paperThread = (p: PublicationSummary) =>
     openThread === postKey("paper", p.id) ? (
-      <Discussion kind="paper" targetId={p.id} me={myUserId} postAuthorId={p.authorId} onCount={(n) => setCommentCounts((c) => ({ ...c, [postKey("paper", p.id)]: n }))} />
+      <Discussion opened kind="paper" targetId={p.id} me={myUserId} postAuthorId={p.authorId} onCount={(n) => setCommentCounts((c) => ({ ...c, [postKey("paper", p.id)]: n }))} />
     ) : openThread === `build:${p.id}` ? (
       <BuildOnBox
         paper={p}
@@ -550,7 +550,7 @@ export default function Home() {
 
   const ideaThread = (idea: Idea) =>
     openThread === postKey("idea", idea.id) ? (
-      <Discussion kind="idea" targetId={idea.id} me={myUserId} postAuthorId={idea.authorId} onCount={(n) => setCommentCounts((c) => ({ ...c, [postKey("idea", idea.id)]: n }))} />
+      <Discussion opened kind="idea" targetId={idea.id} me={myUserId} postAuthorId={idea.authorId} onCount={(n) => setCommentCounts((c) => ({ ...c, [postKey("idea", idea.id)]: n }))} />
     ) : null;
   // The lead story: the best-received post of the last week, or of the month when the week was quiet.
   // Not in "top", which has its own order.

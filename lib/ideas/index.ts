@@ -1,5 +1,6 @@
 import { createClient } from "@/lib/supabase/client";
 import { sendPulse } from "@/lib/social/pulse";
+import { nameToSign } from "@/lib/profile/name";
 import { markStale } from "@/lib/locus/stale";
 
 export type Idea = {
@@ -124,9 +125,7 @@ export async function postIdea(body: string, field: string, buildsOn: string | n
   if (text.length > IDEA_MAX_LENGTH) throw new Error(`Ideas are limited to ${IDEA_MAX_LENGTH} characters.`);
   if (!field) throw new Error("Choose a field.");
 
-  // Byline: the name from the Google account, or the part of the email before the @.
-  const authorName =
-    (user.user_metadata?.full_name as string | undefined)?.trim() || user.email?.split("@")[0] || "Anonymous";
+  const authorName = await nameToSign();
 
   const { data, error } = await supabase
     .from("ideas")

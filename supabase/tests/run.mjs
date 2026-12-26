@@ -403,6 +403,34 @@ const paper = (id, extra = "") =>
   await touches("unpublish: back for everyone", tryAs(db, "anon", `select id from publications where id = '${PAPER_B}'`), 1);  await db.close();
 }
 
+// ---------- names are signed by the database (20261226000000_signed_names.sql) ----------
+{
+  const db = await build();
+  const P = "33333333-3333-4333-8333-333333333333";
+  const file = readFileSync(join(dir, "20261226000000_signed_names.sql"), "utf8");
+  const name = async (table, col = "author_name") => (await db.query(`select ${col} n from ${table} order by created_at desc limit 1`)).rows[0]?.n;
+  await db.exec(`insert into publications (id, author_id, author_name, document_id, slug, title, field, source, pdf_path) values ('${P}', '${A}', 'A', gen_random_uuid(), 'a-paper', 'T', 'Other', 's', 'p')`);
+  await allowed("names: an idea can be posted", tryAs(db, B, `insert into ideas (author_name, field, body) values ('Terence Tao', 'Other', 'mine')`));
+  check("names: not under somebody else's name; nor the email's", (await name("ideas")) === "Anonymous", await name("ideas"));
+  await db.exec(`insert into profiles (id, display_name) values ('${B}', 'Bea') on conflict (id) do update set display_name = 'Bea'`);
+  await allowed("names: a margin note", tryAs(db, B, `insert into margin_notes (publication_id, author_name, page, y, body) values ('${P}', 'b', 1, 0.5, 'hm')`));
+  check("names: a note carries the profile's name", (await name("margin_notes")) === "Bea", await name("margin_notes"));
+  await allowed("names: a report", tryAs(db, B, `insert into referee_reports (publication_id, referee_name, verdict, summary) values ('${P}', 'b', 'minor', '${"It claims a thing and shows it. ".repeat(4)}')`));
+  check("names: a report carries the profile's name", (await name("referee_reports", "referee_name")) === "Bea", await name("referee_reports", "referee_name"));
+  await tryAs(db, B, `update referee_reports set referee_name = 'Emmy Noether'`);
+  check("names: a report's name can't be changed after", (await name("referee_reports", "referee_name")) === "Bea");
+  await refused("names: nobody can ask the database for somebody's name", tryAs(db, B, `select public_name('${A}')`));
+  // rows signed before it was run: only the ones carrying the front of the email are signed again
+  await db.exec(`drop trigger signed_by_author on ideas; drop trigger signed_by_referee on referee_reports; alter table referee_reports disable trigger referee_reports_guard;
+    update ideas set author_name = 'b'; update referee_reports set referee_name = 'b'; alter table referee_reports enable trigger referee_reports_guard;
+    insert into ideas (author_id, author_name, field, body, created_at) values ('${A}', 'Ada L.', 'Other', 'signed by hand', now() + interval '1 hour');`);
+  await db.exec(file);
+  check("names: old ideas lose the email's front half", (await db.query(`select author_name n from ideas where author_id = '${B}'`)).rows[0].n === "Bea");
+  check("names: old reports too", (await name("referee_reports", "referee_name")) === "Bea", await name("referee_reports", "referee_name"));
+  check("names: a name that wasn't the email's stays", (await name("ideas")) === "Ada L.", await name("ideas"));
+  await db.close();
+}
+
 console.log(`database checks: ${passed} passed, ${failed.length} failed`);
 for (const f of failed) console.log(`  ✗ ${f}`);
 process.exit(failed.length ? 1 : 0);

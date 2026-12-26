@@ -84,7 +84,7 @@ export default function CommandLine() {
           if (!arg) return go("/create");
           const t = TEMPLATES.find((x) => x.id === arg.toLowerCase()) ?? TEMPLATES.find((x) => x.id.startsWith(arg.toLowerCase()) || x.name.toLowerCase().startsWith(arg.toLowerCase()));
           if (!t) return `no template called that. there's: ${TEMPLATES.map((x) => x.id).join(", ")}`;
-          const { myPublicName } = await import("@/lib/publications");
+          const { myPublicName } = await import("@/lib/profile/name");
           const doc = documentFromTemplate(t, (await myPublicName().catch(() => "")) || undefined);
           await documentStore.save(doc);
           go(`/documents/${doc.id}`);

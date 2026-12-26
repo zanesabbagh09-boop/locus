@@ -581,7 +581,7 @@ function Paper({
             signedIn={me !== null}
             isMine={mine}
             onVote={onVote}
-            discuss={{ count: comments, open: false, onToggle: () => document.getElementById("discussion")?.scrollIntoView({ behavior: smooth(), block: "start" }) }}
+            discuss={{ count: comments, open: false, onToggle: toDiscussion }}
             buildOn={{ count: links.ideasCount, open: building, onToggle: () => setBuilding(!building) }}
             cite={number !== null ? { ...p, number } : p}
             later={{ kind: "paper", id: p.id }}
@@ -718,9 +718,9 @@ function Paper({
             <button type="button" onClick={() => window.scrollTo({ top: 0, behavior: smooth() })} className="locus-control">
               ↑ top
             </button>
-            <a href="#discussion" className="locus-control">
+            <button type="button" onClick={toDiscussion} className="locus-control">
               {"\\discussion"} ↓
-            </a>
+            </button>
           </div>
           {/* (on a phone its ★ figure follows the paper rather than standing in front of it) */}
           {p.featuredGraph && <div className="mt-10 lg:hidden">{figure}</div>}
@@ -755,6 +755,14 @@ function Paper({
       <Onward p={p} next={next} local={local} sample={sample} />
     </article>
   );
+}
+
+// Down to the discussion, and into its box (or its sign-in link), so what's typed next is a comment and the next Tab
+// goes on from there. On a touch screen it only scrolls: the keyboard would cover the discussion.
+function toDiscussion() {
+  const section = document.getElementById("discussion");
+  section?.scrollIntoView({ behavior: smooth(), block: "start" });
+  if (!window.matchMedia("(pointer: coarse)").matches) section?.querySelector<HTMLElement>("[data-comment-box]")?.focus({ preventScroll: true });
 }
 
 // The page's last word: the next paper to read, large, then a few more by the same author and in the same field.

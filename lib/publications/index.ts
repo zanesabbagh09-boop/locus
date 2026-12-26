@@ -1,6 +1,7 @@
 import { excerptFrom, needsSource } from "@/lib/tex/abstract";
 import { withTrueExcerpts } from "./excerpts";
 import { createClient } from "@/lib/supabase/client";
+import { myPublicName } from "@/lib/profile/name";
 import { sendPulse } from "@/lib/social/pulse";
 import type { GraphSpec } from "@/lib/graphs/types";
 import { sanitizeGraph } from "@/lib/graphs/sanitize";
@@ -113,16 +114,6 @@ function toSummary(row: Row): PublicationSummary {
     // new link after every update → no stale PDFs
     pdfUrl: `${createClient().storage.from("publications").getPublicUrl(row.pdf_path).data.publicUrl}?v=${Date.parse(row.updated_at)}`,
   };
-}
-
-// The signed-in account's public name: its profile's, else its sign-in name (as ideas and comments sign).
-export async function myPublicName(): Promise<string> {
-  const supabase = createClient();
-  const { data: auth } = await supabase.auth.getUser();
-  const user = auth.user;
-  if (!user) return "";
-  const { data } = await supabase.from("profiles").select("display_name").eq("id", user.id).maybeSingle();
-  return (data?.display_name as string | undefined)?.trim() || (user.user_metadata?.full_name as string | undefined)?.trim() || user.email?.split("@")[0] || "";
 }
 
 // Public names for accounts (for papers stored under the starter's placeholder author): id → name.

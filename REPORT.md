@@ -22,6 +22,16 @@ Branch `finetune`. Nothing pushed, `main` untouched, no database written to.
 - The library's "read later" tab is gone: `\later` is the same list.
 - Not tried signed in yet: that waits for the test world (item 3).
 
+## 3. ten people in a test world
+
+A copy of the site on this machine against a made-up database (`qa/world/`), with a guard that stops if it's built against yours. Ten reports, ranked in `qa/SUMMARY.md`. Pictures: `../theorem-shots/finetune/personas/`.
+
+## 4. what got fixed (numbers from qa/SUMMARY.md)
+
+- **A1. Your email's first half was your public name** on ideas, margin notes and reports, for anyone whose sign-in had no full name. The site now uses the name they chose, or asks for one right there. **Old posts still show it until you run `20261226000000_signed_names.sql`** (number 7 in MIGRATIONS-TODO.md, needs none of the others).
+- **A5. Comment and reply put you in the box.** Before, typing a "c" threw you out to a new paper.
+- **B8. `\texttt`, `\url` and verbatim** compile in Times, Charter and Helvetica.
+
 ## decisions for me
 - `/privacy` now also says this browser keeps what you saved to read later while signed out. That's the one factual change to it, besides the date and "reading lists" going.
 - `/api/locus` stays: the switched-off gazette reads from it.

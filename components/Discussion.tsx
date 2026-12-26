@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import Avatar from "@/components/Avatar";
 import MathText from "@/components/MathText";
@@ -11,6 +11,8 @@ import { MAX_COMMENT, addComment, deleteComment, listComments, type Comment } fr
 import type { PostKind } from "@/lib/social/endorse";
 import Waiting from "@/components/Waiting";
 import Rose from "@/components/Rose";
+import { say } from "@/lib/say";
+import NameFirst from "@/components/NameFirst";
 import CharCount, { nearLimit } from "@/components/CharCount";
 import { publicPrefs } from "@/lib/settings/people";
 import { useHidden } from "@/lib/settings/useMuted";
@@ -26,7 +28,11 @@ function ago(ms: number) {
   return new Date(ms).toLocaleDateString("en-US", { month: "short", day: "numeric" }).toLowerCase();
 }
 
-export default function Discussion({ kind, targetId, me, postAuthorId, onCount }: { kind: PostKind; targetId: string; me: string | null; postAuthorId: string; onCount: (n: number) => void }) {
+export default function Discussion({ kind, targetId, me, postAuthorId, onCount, opened = false }: { kind: PostKind; targetId: string; me: string | null; postAuthorId: string; onCount: (n: number) => void; opened?: boolean }) {
+  // opened: it was just opened by pressing comment, so the cursor goes in its box (else what you type next is taken for
+  // the site's shortcuts). Not on a touch screen, where that would bring the keyboard up over what you came to read.
+  const box = useRef<HTMLTextAreaElement>(null);
+  const toBox = useRef(opened);
   const [comments, setComments] = useState<Comment[] | null>(null); // null = loading
   const [people, setPeople] = useState<Record<string, PublicProfile>>({});
   const [fetchedName, setMyName] = useState<string | null | undefined>(undefined); // undefined = checking, null = not set
@@ -35,6 +41,7 @@ export default function Discussion({ kind, targetId, me, postAuthorId, onCount }
   const [confirming, setConfirming] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const [naming, setNaming] = useState(false); // pressed post without a public name: asked for one
 
   // Who the post's author lets comment (\settings → \privacy; the database holds to it too). null: still asking.
   const [open, setOpen] = useState<"yes" | "following" | "nobody" | null>(null);
@@ -53,6 +60,11 @@ export default function Discussion({ kind, targetId, me, postAuthorId, onCount }
       cancelled = true;
     };
   }, [me, postAuthorId]);
+  useEffect(() => {
+    if (!toBox.current || open === null || comments === null) return;
+    toBox.current = false;
+    if (!window.matchMedia("(pointer: coarse)").matches) box.current?.focus({ preventScroll: true });
+  }, [open, comments]);
   // People you muted or blocked: their comments (and the replies under them) aren't shown to you.
   const hidden = useHidden();
 
@@ -67,7 +79,7 @@ export default function Discussion({ kind, targetId, me, postAuthorId, onCount }
         setPeople(await profilesFor(ids)); // every name and photo in the thread, one query
       })
       .catch(() => !cancelled && setComments([]));
-    if (me) getMyName().then((n) => !cancelled && setMyName(n)).catch(() => setMyName(null));
+    if (me) getMyName().then((n) => !cancelled && setMyName(n)).catch(() => {}); // (not known: the comment still goes)
     return () => {
       cancelled = true;
     };
@@ -80,15 +92,19 @@ export default function Discussion({ kind, targetId, me, postAuthorId, onCount }
     onCount(next.length);
   };
 
-  async function post() {
+  async function post(named?: string) {
     if (!body.trim() || busy || !comments) return;
     setBusy(true);
     setError("");
     try {
+      // (a comment shows its writer's profile name, so there has to be one; if it can't be asked for, it still goes)
+      if (!named && !myName && !(myName === null ? null : await getMyName().catch(() => "?"))) return setNaming(true);
       const c = await addComment(kind, targetId, body, replyTo?.id ?? null);
       update([...comments, c]);
       setBody("");
       setReplyTo(null);
+      say("posted");
+      box.current?.focus({ preventScroll: true }); // (its button is about to go dead under the cursor)
     } catch (e) {
       const message = e instanceof Error ? e.message : "Couldn't post that";
       setError(/row-level security|violates/i.test(message) ? "You can't comment on this post." : message);
@@ -123,8 +139,11 @@ export default function Discussion({ kind, targetId, me, postAuthorId, onCount }
         </p>
         <MathText text={c.body} className="mt-1 text-[15.5px] leading-7 text-soft" />
         <div className="mt-2 flex gap-2">
-          {me && myName && (
-            <IconButton small label="reply" onClick={() => setReplyTo(parent)}>
+          {me && (
+            <IconButton small label="reply" onClick={() => {
+              setReplyTo(parent);
+              box.current?.focus();
+            }}>
               <Icon.comment />
             </IconButton>
           )}
@@ -165,14 +184,10 @@ export default function Discussion({ kind, targetId, me, postAuthorId, onCount }
       })}
 
       {!me ? (
-        <Link href="/sign-in" className="locus-link locus-meta w-fit">
+        <Link href="/sign-in" data-comment-box="" className="locus-link locus-meta w-fit">
           sign in to join the discussion
         </Link>
-      ) : myName === null ? (
-        <Link href="/settings" className="w-fit font-mono text-[12.5px] text-accent underline-offset-4 hover:underline">
-          set your public name in {"\\settings"} first
-        </Link>
-      ) : myName === undefined || open === null ? null : open === "nobody" ? (
+      ) : open === null ? null : open === "nobody" ? (
         <p className="font-mono text-[12.5px] text-muted">% comments are off on this post.</p>
       ) : open === "following" ? (
         <p className="font-mono text-[12.5px] text-muted">% only people the author follows can comment.</p>
@@ -188,6 +203,9 @@ export default function Discussion({ kind, targetId, me, postAuthorId, onCount }
           )}
           <div className="flex items-end gap-3">
             <textarea
+              ref={box}
+              data-comment-box=""
+              aria-label={replyTo ? `Reply to ${nameOf(replyTo.authorId)}` : "Your comment"}
               rows={2}
               value={body}
               maxLength={MAX_COMMENT}
@@ -201,10 +219,21 @@ export default function Discussion({ kind, targetId, me, postAuthorId, onCount }
               }}
               className="min-h-10 flex-1 border border-rule bg-transparent px-3 py-2 text-[15px] leading-6 text-paper outline-none transition-colors placeholder:text-muted focus:border-accent"
             />
-            <IconButton label={busy ? "posting…" : "post (⌘↵)"} disabled={busy || !body.trim()} onClick={post}>
+            <IconButton label={busy ? "posting…" : "post (⌘↵)"} disabled={busy || !body.trim()} onClick={() => post()}>
               {busy ? <Rose label={null} /> : <Icon.send />}
             </IconButton>
           </div>
+          {naming && (
+            <NameFirst
+              onCancel={() => setNaming(false)}
+              then={(name) => {
+                setNaming(false);
+                setMyName(name);
+                if (me) setPeople((all) => ({ ...all, [me]: { avatarUrl: all[me]?.avatarUrl ?? null, name } }));
+                post(name);
+              }}
+            />
+          )}
           {(error || nearLimit(body.length, MAX_COMMENT)) && (
             <p className="flex justify-between font-mono text-[11px] text-muted">
               <span>{error && <span className="text-error">{error}</span>}</span>

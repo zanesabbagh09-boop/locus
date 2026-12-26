@@ -5,6 +5,8 @@ import Link from "next/link";
 import Avatar from "@/components/Avatar";
 import MathText from "@/components/MathText";
 import { BUTTON, ERROR, HINT, PRIMARY, SMALL } from "@/components/panelUi";
+import NameFirst from "@/components/NameFirst";
+import { NeedsName } from "@/lib/profile/name";
 import { fileReport, listReports, replyToReport, withdrawReport, REPORT_LIMITS, VERDICTS, type RefereeReport, type Verdict } from "@/lib/social/referee";
 import { hueVar } from "@/lib/locus/dayColor";
 import Rose from "@/components/Rose";
@@ -116,6 +118,7 @@ export default function RefereeReports({ paperId, paperAuthorId, me, onCount }: 
   const [verdict, setVerdict] = useState<Verdict>("minor");
   const [summary, setSummary] = useState("");
   const [concerns, setConcerns] = useState("");
+  const [naming, setNaming] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -149,7 +152,8 @@ export default function RefereeReports({ paperId, paperAuthorId, me, onCount }: 
       setSummary("");
       setConcerns("");
     } catch (e) {
-      setError(e instanceof Error ? e.message : "The report couldn't be filed.");
+      if (e instanceof NeedsName) setNaming(true);
+      else setError(e instanceof Error ? e.message : "The report couldn't be filed.");
     } finally {
       setBusy(false);
     }
@@ -212,6 +216,7 @@ export default function RefereeReports({ paperId, paperAuthorId, me, onCount }: 
             </button>
             <span className={HINT}>% signed and public</span>
           </div>
+          {naming && <NameFirst className="mt-4" onCancel={() => setNaming(false)} then={() => (setNaming(false), file())} />}
           <p className="mt-3 font-mono text-[13px] text-muted">{"\\end{report}"}</p>
           {error && <p className={`mt-2 ${ERROR}`}>{error}</p>}
         </div>

@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import SiteHeader from "@/components/SiteHeader";
 import { DEFAULT_METADATA, documentStore, newDocument, STARTER_SOURCE, type TheoremDocument } from "@/lib/documents";
 import { warmEngine } from "@/lib/compiler";
-import { myPublicName } from "@/lib/publications";
+import { myPublicName } from "@/lib/profile/name";
 import { DEFAULTS, loadSettings } from "@/lib/settings";
 import Waiting from "@/components/Waiting";
 

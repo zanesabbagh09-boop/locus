@@ -8,6 +8,8 @@ import MathText from "@/components/MathText";
 import { ERROR } from "@/components/panelUi";
 import { createClient } from "@/lib/supabase/client";
 import { postIdea, IDEA_MAX_LENGTH, type Idea } from "@/lib/ideas";
+import { myPublicName, NeedsName } from "@/lib/profile/name";
+import NameFirst from "@/components/NameFirst";
 import { documentStore, type TheoremDocument } from "@/lib/documents";
 import { getPublishedSlugsByDocument } from "@/lib/publications";
 import { FIELDS, fieldColor } from "@/lib/fields";
@@ -45,6 +47,7 @@ export default function PublishPage() {
   const [field, setField] = useState("");
   const [posting, setPosting] = useState(false);
   const [message, setMessage] = useState("");
+  const [naming, setNaming] = useState(false); // pressed share without a public name: asked for one
   const [posted, setPosted] = useState<Idea | null>(null);
   const [drafts, setDrafts] = useState<TheoremDocument[]>([]); // documents not published yet, newest first
   const box = useRef<HTMLTextAreaElement>(null);
@@ -56,8 +59,9 @@ export default function PublishPage() {
       .then(({ data }) => {
         const user = data.session?.user;
         setSignedIn(!!user);
-        // the same byline postIdea writes: the account's name, or the part of the email before the @
-        if (user) setMe({ id: user.id, name: (user.user_metadata?.full_name as string | undefined)?.trim() || user.email?.split("@")[0] || "Anonymous" });
+        if (!user) return;
+        setMe({ id: user.id, name: "you" });
+        myPublicName().then((name) => name && setMe({ id: user.id, name }), () => {});
       });
     // Your drafts: every document that isn't published yet.
     Promise.all([documentStore.list(), getPublishedSlugsByDocument().catch(() => new Map<string, string>())])
@@ -92,7 +96,8 @@ export default function PublishPage() {
       setBody("");
       setPosted(idea);
     } catch (err) {
-      setMessage(err instanceof Error ? err.message : "Could not share your idea.");
+      if (err instanceof NeedsName) setNaming(true);
+      else setMessage(err instanceof Error ? err.message : "Could not share your idea.");
     } finally {
       setPosting(false);
     }
@@ -275,6 +280,16 @@ export default function PublishPage() {
                       </button>
                     )}
                   </div>
+                  {naming && (
+                    <NameFirst
+                      onCancel={() => setNaming(false)}
+                      then={(name) => {
+                        setNaming(false);
+                        setMe((m) => m && { ...m, name });
+                        share();
+                      }}
+                    />
+                  )}
                   {message && (
                     <p role="alert" className={ERROR}>
                       {message}

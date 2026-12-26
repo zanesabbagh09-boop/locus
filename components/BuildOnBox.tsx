@@ -5,6 +5,8 @@ import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { Icon, IconButton } from "@/components/PostActions";
 import { IDEA_MAX_LENGTH, postIdea, type Idea } from "@/lib/ideas";
+import { NeedsName } from "@/lib/profile/name";
+import NameFirst from "@/components/NameFirst";
 import type { PublicationSummary } from "@/lib/publications";
 import { documentStore, newDocument } from "@/lib/documents";
 import { bibtex, citeKey } from "@/lib/social/cite";
@@ -19,6 +21,7 @@ export default function BuildOnBox({ paper, signedIn, onPosted }: { paper: Publi
   const [body, setBody] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const [naming, setNaming] = useState(false);
   const router = useRouter();
   const [starting, setStarting] = useState(false);
   // Whether the paper's author takes ideas built on it (\settings → \privacy; the database holds to it too).
@@ -64,6 +67,7 @@ export default function BuildOnBox({ paper, signedIn, onPosted }: { paper: Publi
       onPosted(await postIdea(body, paper.field, paper.id));
       setBody("");
     } catch (e) {
+      if (e instanceof NeedsName) return setNaming(true);
       const message = e instanceof Error ? e.message : "Couldn't post that";
       setError(/row-level security|violates/i.test(message) ? "You can't build on this paper." : message);
     } finally {
@@ -113,6 +117,7 @@ export default function BuildOnBox({ paper, signedIn, onPosted }: { paper: Publi
           {busy ? <Rose label={null} /> : <Icon.send />}
         </IconButton>
       </div>
+      {naming && <NameFirst onCancel={() => setNaming(false)} then={() => (setNaming(false), post())} />}
       {(error || nearLimit(body.length, IDEA_MAX_LENGTH)) && (
         <p className="flex justify-between font-mono text-[11px] text-muted">
           <span>{error && <span className="text-error">{error}</span>}</span>

@@ -1,4 +1,5 @@
 import { createClient } from "@/lib/supabase/client";
+import { nameToSign } from "@/lib/profile/name";
 import { knownMissing, noTable, rememberMissing } from "@/lib/supabase/missing";
 import { sendPulse } from "@/lib/social/pulse";
 import type { PresentState } from "@/components/PaperPresent";
@@ -58,7 +59,7 @@ export async function scheduleSeminar(paperId: string, title: string, startsAt: 
   const user = userData.user;
   if (!user) throw new Error("Sign in to hold a seminar.");
   if (!Number.isFinite(startsAt)) throw new Error("Say when it starts.");
-  const hostName = (user.user_metadata?.full_name as string | undefined)?.trim() || user.email?.split("@")[0] || "Anonymous";
+  const hostName = await nameToSign();
   const { data, error } = await supabase
     .from("seminars")
     .insert({ publication_id: paperId, host_name: hostName.slice(0, 80), title: title.replace(/\s+/g, " ").trim().slice(0, SEMINAR_LIMITS.title), starts_at: new Date(startsAt).toISOString(), minutes: Math.min(240, Math.max(5, Math.round(minutes))) })

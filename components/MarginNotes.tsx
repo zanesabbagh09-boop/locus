@@ -6,6 +6,8 @@ import CrestMark from "@/components/Crest";
 import MathText from "@/components/MathText";
 import { MARGIN_MAX, type MarginNote } from "@/lib/social/margin";
 import Rose from "@/components/Rose";
+import NameFirst from "@/components/NameFirst";
+import { NeedsName } from "@/lib/profile/name";
 import CharCount from "@/components/CharCount";
 
 // One page's margin. A strip down the page's right edge: every note left there shows as its writer's crest,
@@ -30,6 +32,7 @@ export default function PageMargin({ page, notes, actions }: { page: number; not
   const [open, setOpen] = useState<string | null>(null); // the note being read
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [naming, setNaming] = useState(false); // pressed "write it" without a public name: asked for one
   const reading = notes.find((n) => n.id === open) ?? null;
 
   const spot = (e: MouseEvent | PointerEvent) => {
@@ -66,7 +69,8 @@ export default function PageMargin({ page, notes, actions }: { page: number; not
       await actions.onAdd(page, draft.y, draft.text);
       setDraft(null);
     } catch (e) {
-      setError(e instanceof Error ? e.message : "The note couldn't be written.");
+      if (e instanceof NeedsName) setNaming(true);
+      else setError(e instanceof Error ? e.message : "The note couldn't be written.");
     } finally {
       setBusy(false);
     }
@@ -152,7 +156,12 @@ export default function PageMargin({ page, notes, actions }: { page: number; not
 
       {/* a note, being written */}
       {draft &&
-        (actions.me ? (
+        (actions.me && naming ? (
+          // (the site's own colors: it's the same line as everywhere else, on a card of its own)
+          <div className="absolute right-1 w-[250px] cursor-auto border border-rule bg-ink p-4" style={{ top: within(draft.y) }} onClick={(e) => e.stopPropagation()}>
+            <NameFirst onCancel={() => setNaming(false)} then={() => (setNaming(false), write())} />
+          </div>
+        ) : actions.me ? (
           <form
             className={`${CARD} cursor-auto`}
             style={{ top: within(draft.y) }}

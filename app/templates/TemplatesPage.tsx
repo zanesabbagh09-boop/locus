@@ -9,7 +9,7 @@ import { ERROR } from "@/components/panelUi";
 import DotCount from "@/components/dots/DotCount";
 import { MARK_NAME, glyphOf, type Mark } from "@/lib/dots/glyph";
 import { documentStore } from "@/lib/documents";
-import { myPublicName } from "@/lib/publications";
+import { myPublicName } from "@/lib/profile/name";
 import { TEMPLATES, TEMPLATE_KINDS, documentFromTemplate, kindOf, type Template, type TemplateKind } from "@/lib/templates";
 import Rose from "@/components/Rose";
 

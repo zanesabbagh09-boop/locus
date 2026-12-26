@@ -41,7 +41,7 @@ export async function prepareAvatar(file: File): Promise<Blob> {
 
 async function myId() {
   const { data } = await createClient().auth.getUser();
-  if (!data.user) throw new Error("Sign in to set a photo.");
+  if (!data.user) throw new Error("Sign in first.");
   return data.user.id;
 }
 
@@ -98,6 +98,7 @@ export async function getMyName(): Promise<string | null> {
 export async function setMyName(name: string) {
   const id = await myId();
   const clean = name.trim().slice(0, 60);
+  if (clean && !/[\p{L}\p{N}]/u.test(clean)) throw new Error("A name needs a letter in it.");
   const { error } = await createClient().from("profiles").upsert({ id, display_name: clean || null, updated_at: new Date().toISOString() });
   if (error) throw new Error(error.message);
   markStale();

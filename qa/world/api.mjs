@@ -36,7 +36,7 @@ async function build() {
   db = new PGlite();
   files.clear();
   await db.exec(readFileSync(join(sql, "tests", "supabase-stubs.sql"), "utf8"));
-  await db.exec(`alter table auth.users add column raw_user_meta_data jsonb not null default '{}', add column created_at timestamptz not null default now();`);
+  await db.exec(`alter table auth.users alter column raw_user_meta_data set default '{}', add column created_at timestamptz not null default now();`);
   for (const f of readdirSync(join(sql, "migrations")).filter((x) => x.endsWith(".sql")).sort()) await db.exec(readFileSync(join(sql, "migrations", f), "utf8"));
   tables = new Set((await db.query(`select table_name from information_schema.tables where table_schema = 'public'`)).rows.map((r) => r.table_name));
   functions = new Map((await db.query(`select proname, proretset from pg_proc p join pg_namespace n on n.oid = p.pronamespace where nspname = 'public'`)).rows.map((r) => [r.proname, r.proretset]));

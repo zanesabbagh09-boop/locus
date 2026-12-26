@@ -1,4 +1,5 @@
 import { createClient } from "@/lib/supabase/client";
+import { nameToSign } from "@/lib/profile/name";
 import { sendPulse } from "@/lib/social/pulse";
 import { knownMissing, noTable, rememberMissing } from "@/lib/supabase/missing";
 
@@ -70,7 +71,7 @@ export async function addMarginNote(paperId: string, page: number, y: number, bo
   const text = body.replace(/\s+/g, " ").trim();
   if (!text) throw new Error("Write something first.");
   if (text.length > MARGIN_MAX) throw new Error("This margin is too narrow to contain it.");
-  const authorName = (user.user_metadata?.full_name as string | undefined)?.trim() || user.email?.split("@")[0] || "Anonymous";
+  const authorName = await nameToSign();
   const { data, error } = await supabase
     .from("margin_notes")
     .insert({ publication_id: paperId, author_name: authorName.slice(0, 80), page, y: Math.round(Math.min(1, Math.max(0, y)) * 10000) / 10000, body: text })

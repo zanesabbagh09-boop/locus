@@ -1,4 +1,5 @@
 import { createClient } from "@/lib/supabase/client";
+import { nameToSign } from "@/lib/profile/name";
 import { sendPulse } from "@/lib/social/pulse";
 import { knownMissing, noTable, rememberMissing } from "@/lib/supabase/missing";
 
@@ -73,7 +74,7 @@ export async function fileReport(paperId: string, verdict: Verdict, summary: str
   if (!user) throw new Error("Sign in to referee a paper.");
   const text = summary.trim();
   if (text.length < REPORT_LIMITS.summaryMin) throw new Error("Say what the paper claims, in a sentence or two at least.");
-  const refereeName = (user.user_metadata?.full_name as string | undefined)?.trim() || user.email?.split("@")[0] || "Anonymous";
+  const refereeName = await nameToSign();
   const { data, error } = await supabase
     .from("referee_reports")
     .insert({ publication_id: paperId, referee_name: refereeName.slice(0, 80), verdict, summary: text.slice(0, REPORT_LIMITS.summary), concerns: concerns.trim().slice(0, REPORT_LIMITS.concerns) })

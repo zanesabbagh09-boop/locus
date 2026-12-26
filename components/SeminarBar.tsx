@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import SeminarRoom from "@/components/SeminarRoom";
 import type { PresentStop } from "@/components/PaperPresent";
 import { BUTTON, ERROR, HINT, INPUT, LABEL, PRIMARY, SMALL } from "@/components/panelUi";
-import { createClient } from "@/lib/supabase/client";
+import { myPublicName } from "@/lib/profile/name";
 import { cancelSeminar, isLive, isOver, listSeminars, scheduleSeminar, seminarCalendar, type Seminar } from "@/lib/social/seminar";
 import Rose from "@/components/Rose";
 
@@ -37,13 +37,7 @@ export default function SeminarBar({ paper, stops, me, className = "" }: { paper
         if (found && !isOver(found, clock())) setInside(found);
       })
       .catch(() => {});
-    createClient()
-      .auth.getSession()
-      .then(({ data }) => {
-        const user = data.session?.user;
-        if (!cancelled) setName((user?.user_metadata?.full_name as string | undefined)?.trim() || user?.email?.split("@")[0] || "");
-      })
-      .catch(() => {});
+    myPublicName().then((n) => !cancelled && setName(n), () => {});
     const tick = window.setInterval(() => setNow(clock()), 30_000);
     return () => {
       cancelled = true;
