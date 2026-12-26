@@ -221,6 +221,14 @@ function forgetOldReleases(baseUrl: string) {
   });
 }
 
+// ---------- Stopping ----------
+
+// TeX can run forever (a \loop that never ends), and the engine's worker answers nothing until it's done. Stopping puts
+// that worker away; the next compile starts a new one from what's on this device, in about a second.
+let stopRunning: ((why: string) => void) | null = null;
+export const stopCompile = () => stopRunning?.("The compile was stopped. If it never finishes, look for a \\loop or a macro that calls itself.");
+const LONGEST = 115_000; // the engine gives up on an answer at 120 s, and would leave its worker running
+
 // ---------- The compiler itself ----------
 
 export const siglumCompiler: Compiler = {
@@ -234,11 +242,23 @@ export const siglumCompiler: Compiler = {
       const { [input.mainFile]: mainSource, ...otherFiles } = input.files;
       if (typeof mainSource !== "string") throw new Error("The main file must be text");
 
-      const result = await engine.compile(mainSource, {
+      const running = engine.compile(mainSource, {
         engine: "pdflatex",
         mainFile: input.mainFile,
         additionalFiles: otherFiles,
       });
+      const stopped = new Promise<string>((resolve) => (stopRunning = resolve));
+      const limit = setTimeout(() => stopRunning?.("This took more than two minutes, so it was stopped. Look for a \\loop or a macro that calls itself."), LONGEST);
+      const result = await Promise.race([running, stopped]).finally(() => {
+        clearTimeout(limit);
+        stopRunning = null;
+      });
+      if (typeof result === "string") {
+        running.catch(() => {});
+        engine.terminate();
+        enginePromise = null;
+        return { ok: false, error: result, log: "" };
+      }
 
       if (!result.success) {
         return { ok: false, error: result.error, log: result.log ?? "" };

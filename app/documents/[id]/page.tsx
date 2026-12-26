@@ -47,17 +47,20 @@ import { findGraphInSource, replaceGraphInSource, removeGraphFromSource } from "
 import { finishGraphs, prepareGraphs, type Prepared } from "@/lib/compiler/figures";
 import { rebuildFromPublished } from "@/lib/publications/status";
 import { fieldColor, fieldHex } from "@/lib/fields";
-import { compiler, warmEngine } from "@/lib/compiler";
+import { compiler, stopCompile, warmEngine } from "@/lib/compiler";
+import { notesOn } from "@/lib/compiler/notes";
 import { getEngineStatus } from "@/lib/compiler/engineStatus";
 import EngineLine, { engineWords, useEngineStatus } from "@/components/EngineLine";
 import PdfViewer from "@/components/PdfViewer";
 import PublishBar from "@/components/PublishBar";
+import UnsavedBar from "@/components/UnsavedBar";
 import LiveBar from "@/components/LiveBar";
 import DownloadMenu, { safeTitle } from "@/components/DownloadMenu";
 import Scriptorium from "@/components/Scriptorium";
 import { buildCompileInput, type DesignSettings } from "@/lib/design/buildCompileInput";
 import { useParams } from "next/navigation";
-import { documentStore, type TheoremDocument } from "@/lib/documents";
+import type { TheoremDocument } from "@/lib/documents";
+import { openDraft, type DraftSaver, type SaveState } from "@/lib/documents/openDraft";
 import { useTheme } from "@/lib/useTheme";
 import { useEditorPrefs } from "@/lib/editorPrefs";
 import { useFieldColors } from "@/lib/fieldColors";
@@ -167,7 +170,7 @@ function ArticlePage() {
   const prefs = useEditorPrefs(); // which optional tabs (chemistry, physics) are turned on in \settings
   const [code, setCode] = useState(starterCode);
 const [draftLoaded, setDraftLoaded] = useState(false);
-const [saveStatus, setSaveStatus] = useState("Loading draft...");
+const [saveState, setSaveState] = useState<SaveState | null>(null); // null: the draft is still being read
 const [title, setTitle] = useState("Untitled Article");
 const [author, setAuthor] = useState("Your Name");
 const [abstract, setAbstract] = useState("");
@@ -230,19 +233,26 @@ const [notFound, setNotFound] = useState(false);
 const createdAtRef = useRef(Date.now()); // original creation time, kept when saving
 const originRef = useRef<PaperOrigin | undefined>(undefined); // where an imported draft came from (its license), kept when saving
 const kindRef = useRef<"coursework" | undefined>(undefined); // made from a coursework template (for the library), kept when saving
-const lastSavedRef = useRef(""); // last saved content, so just opening a document does not count as an edit
+const lastSavedRef = useRef(""); // last content given to the saver, so just opening a document does not count as an edit
+const saverRef = useRef<DraftSaver | null>(null);
+const [reads, setReads] = useState(0); // one more: read the draft again (a newer copy was saved somewhere else)
 
 // ---------- Load the document ----------
 useEffect(() => {
+  // (coming back to this page with something still unsaved: what's on screen is the newest there is)
+  if (saverRef.current?.id === documentId && saverRef.current.unsaved) return saverRef.current.flush();
   let cancelled = false;
   (async () => {
     // A paper you published whose draft is missing: the draft is made again from the published copy.
-    const doc = (await documentStore.get(documentId)) ?? (await rebuildFromPublished(documentId).catch(() => undefined));
+    const opened = (await openDraft(documentId)) ?? ((await rebuildFromPublished(documentId).catch(() => undefined)) && (await openDraft(documentId)));
     if (cancelled) return;
-    if (!doc) {
+    if (!opened) {
       setNotFound(true);
       return;
     }
+    const { doc, saver } = opened;
+    saver.onState = setSaveState;
+    saverRef.current = saver;
     createdAtRef.current = doc.createdAt;
     originRef.current = doc.metadata.origin;
     kindRef.current = doc.metadata.kind;
@@ -276,14 +286,39 @@ useEffect(() => {
     setGraphInk(doc.design.graphInk === "field" ? "field" : "black");
 
     setDraftLoaded(true);
-    setSaveStatus("Saved");
+    setSaveState({ is: "saved" });
   })();
   return () => {
     cancelled = true;
   };
-}, [documentId]);
+}, [documentId, reads]);
 
-// ---------- Autosave: 0.6 s after the last change ----------
+// Leaving with something unsaved: it's saved on the way out, or (closing the tab) the browser asks first. Coming back
+// to this tab, or to a connection: try again, and if the draft was changed elsewhere meanwhile, show that copy.
+useEffect(() => {
+  const back = () => {
+    if (document.visibilityState !== "visible") return saverRef.current?.flush();
+    const saver = saverRef.current;
+    saver?.flush();
+    saver?.isBehind().then((yes) => yes && saver === saverRef.current && setReads((n) => n + 1), () => {});
+  };
+  const ask = (e: BeforeUnloadEvent) => {
+    if (saverRef.current?.unsaved) e.preventDefault();
+  };
+  window.addEventListener("online", back);
+  window.addEventListener("focus", back);
+  document.addEventListener("visibilitychange", back);
+  window.addEventListener("beforeunload", ask);
+  return () => {
+    window.removeEventListener("online", back);
+    window.removeEventListener("focus", back);
+    document.removeEventListener("visibilitychange", back);
+    window.removeEventListener("beforeunload", ask);
+    saverRef.current?.flush();
+  };
+}, []);
+
+// ---------- Autosave: 0.6 s after the last change (lib/documents/openDraft.ts) ----------
 useEffect(() => {
   if (!draftLoaded) return;
 
@@ -309,21 +344,9 @@ useEffect(() => {
     graphs,
   };
   const snapshot = JSON.stringify(content);
-  if (snapshot === lastSavedRef.current) return; // nothing changed since the last save
-
-  setSaveStatus("Saving...");
-  const timer = setTimeout(async () => {
-    await documentStore.save({
-      id: documentId,
-      createdAt: createdAtRef.current,
-      updatedAt: Date.now(),
-      ...content,
-    });
-    lastSavedRef.current = snapshot;
-    setSaveStatus("Saved");
-  }, 600);
-
-  return () => clearTimeout(timer);
+  if (snapshot === lastSavedRef.current) return; // nothing changed since the last time
+  lastSavedRef.current = snapshot;
+  saverRef.current?.change({ id: documentId, createdAt: createdAtRef.current, updatedAt: Date.now(), ...content });
 }, [
   draftLoaded,
   documentId,
@@ -431,6 +454,8 @@ function insertSnippet(latex: string, pkg: { line: string; test: RegExp }, inlin
 }
 
 const [isCompiling, setIsCompiling] = useState(false);
+const [slowCompile, setSlowCompile] = useState(false); // it has been at it a while: \compile becomes \stop
+const [goodLog, setGoodLog] = useState(""); // what TeX said about the PDF on screen (its warnings)
 const [compileError, setCompileError] = useState("");
 const [pdfUrl, setPdfUrl] = useState<string | null>(null);
 const [pages, setPages] = useState<number | null>(null);
@@ -457,6 +482,7 @@ const monoFont = useMemo(
 const monacoRef = useRef<Monaco | null>(null);
 // Live preview bookkeeping (refs: remembered between renders, never redraw the screen)
 const compilingRef = useRef(false); // is a compile running right now?
+const compileStartRef = useRef(0);
 const firstDoneRef = useRef(false); // has any compile finished (a PDF or a TeX error)? until then, compiles don't wait for typing to pause
 const pendingRef = useRef(false); // did something change while it was running?
 const latestCompileRef = useRef<() => void>(() => {}); // always points at the newest handleCompile
@@ -590,9 +616,14 @@ async function handleCompile() {
   // The running compile will start a fresh one when it finishes.
   if (compilingRef.current) {
     pendingRef.current = true;
+    // The text has changed under a compile that's far longer than the last: it may never end, and the new text may be
+    // the fix. (Never within 20 s: an old laptop on a long paper is only slow.)
+    if (performance.now() - compileStartRef.current > Math.max(20_000, (compileMs ?? 15_000) * 3)) stopCompile();
     return;
   }
   compilingRef.current = true;
+  compileStartRef.current = performance.now();
+  const slow = setTimeout(() => setSlowCompile(true), 8000);
   setIsCompiling(true);
   setCompileError("");
   const started = performance.now();
@@ -620,12 +651,15 @@ async function handleCompile() {
       return result.pdfUrl;
     });
     setPages(result.pages);
+    setGoodLog(result.log);
     setCompileMs(performance.now() - started);
     syncRef.current = result.synctex ? parseSyncTex(result.synctex) : null;
     setCanSync(syncRef.current !== null);
   } catch {
     setCompileError("Could not connect to the compilation service.");
   } finally {
+    clearTimeout(slow);
+    setSlowCompile(false);
     setIsCompiling(false);
     compilingRef.current = false;
 
@@ -780,6 +814,7 @@ useEffect(() => {
   const outline = useMemo(() => outlineOf(code), [code]);
   const words = useMemo(() => countWords(code), [code]);
   const currentSection = outline.filter((o) => o.line <= cursor.line).at(-1)?.line ?? null;
+  const notes = useMemo(() => (problem ? [] : notesOn(code, goodLog)), [problem, code, goodLog]);
   const problemLine = problem && problem.file === "source.tex" && problem.line ? problem.line : null;
 
   // A red squiggle under the line the error is on (and its message on hover).
@@ -793,7 +828,9 @@ useEffect(() => {
       "latex",
       line && problem
         ? [{ startLineNumber: line, endLineNumber: line, startColumn: model.getLineFirstNonWhitespaceColumn(line) || 1, endColumn: model.getLineMaxColumn(line), message: problem.friendly, severity: monaco.MarkerSeverity.Error }]
-        : [],
+        : notes
+            .filter((n) => n.line <= model.getLineCount())
+            .map((n) => ({ startLineNumber: n.line, endLineNumber: n.line, startColumn: n.from, endColumn: n.to, message: n.text, severity: monaco.MarkerSeverity.Warning })),
     );
   }
   const markProblemRef = useRef(markProblem);
@@ -973,8 +1010,9 @@ useEffect(() => {
     return () => window.removeEventListener("keydown", onKey);
   }, []);
 
-  const saving = saveStatus !== "Saved";
-  const saveLabel = saveStatus === "Saved" ? "saved" : saveStatus.startsWith("Saving") ? "saving" : "loading";
+  const saving = saveState === null || saveState.is === "saving";
+  const unsaved = saveState !== null && !saving && saveState.is !== "saved";
+  const saveLabel = saveState === null ? "loading" : unsaved ? "not saved" : saveState.is;
 
   if (notFound) {
     return (
@@ -1013,16 +1051,16 @@ useEffect(() => {
 
         <div className="flex shrink-0 items-center gap-2">
           <span className="mr-1 flex items-center gap-2 font-mono text-xs text-muted md:mr-2" aria-live="polite" title={saveLabel}>
-            {saving ? <Rose label={null} /> : <span className="h-1.5 w-1.5 rounded-full bg-paper" />}
-            <span className="hidden md:inline">{saveLabel}</span>
+            {saving ? <Rose label={null} /> : <span className={`h-1.5 w-1.5 rounded-full ${unsaved ? "bg-error" : "bg-paper"}`} />}
+            <span className={unsaved ? "text-error" : "hidden md:inline"}>{saveLabel}</span>
           </span>
           <button
-            onClick={handleCompile}
-            disabled={isCompiling}
-            title="Compile now (⌘↵)"
+            onClick={slowCompile ? stopCompile : handleCompile}
+            disabled={isCompiling && !slowCompile}
+            title={slowCompile ? "Stop this compile" : "Compile now (⌘↵)"}
             className="flex items-center gap-2 border border-accent bg-accent px-3 py-1.5 font-mono text-[13px] text-ink transition-colors hover:bg-transparent hover:text-accent disabled:opacity-70"
           >
-            {isCompiling ? <><Rose label={null} /> {"\\compiling"}</> : "\\compile"}
+            {isCompiling ? <><Rose label={null} /> {slowCompile ? "\\stop" : "\\compiling"}</> : "\\compile"}
             <kbd className="hidden font-mono text-[11px] opacity-60 md:inline">⌘↵</kbd>
           </button>
           <div className="hidden items-center gap-2 md:flex">
@@ -1082,6 +1120,16 @@ useEffect(() => {
         {isCompiling && <span aria-hidden="true" className="locus-progress absolute inset-x-0 -bottom-px h-px" />}
       </header>
 
+      {saveState && (
+        <UnsavedBar
+          state={saveState}
+          onTheirs={() => {
+            saverRef.current?.drop();
+            setReads((n) => n + 1);
+          }}
+          onMine={() => void saverRef.current?.keepMine()}
+        />
+      )}
       {draftLoaded && (
         <LiveBar documentId={documentId} getDocument={getPublishDocument} getPdf={getPublishablePdf} getSync={getPublishableSync} stamp={publishOpen} />
       )}
@@ -1408,6 +1456,7 @@ useEffect(() => {
         wordWrap: editorLook.wrap ? "on" : "off",
         automaticLayout: true,
         scrollBeyondLastLine: false,
+        wordBasedSuggestions: "off", // (only LaTeX is suggested: guessing at ordinary words took the Enter that ends a line)
         padding: { top: 20, bottom: 20 },
         tabSize: 2,
         fontFamily: monoFont,
@@ -1524,6 +1573,20 @@ useEffect(() => {
                 <pre className="mt-2 max-h-56 overflow-auto whitespace-pre-wrap text-muted">{compileError}</pre>
               </details>
             </div>
+          )}
+
+          {/* It compiled, but something in it probably isn't what was meant (lib/compiler/notes.ts). */}
+          {notes.length > 0 && (
+            <ul aria-label="Worth a look" className="max-h-24 shrink-0 overflow-y-auto border-b border-rule bg-panel px-4 py-2 font-mono text-[12.5px]">
+              {notes.map((n) => (
+                <li key={`${n.line}:${n.from}`}>
+                  <button type="button" onClick={() => jumpTo(n.line)} className="flex w-full items-baseline gap-3 py-0.5 text-left text-soft transition-colors hover:text-paper">
+                    <span className="shrink-0 text-paper">l.{n.line}</span>
+                    <span>{n.text}</span>
+                  </button>
+                </li>
+              ))}
+            </ul>
           )}
 
           {/* The PDF, on a dark desk. */}

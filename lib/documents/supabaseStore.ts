@@ -29,6 +29,17 @@ function toDocument(row: DocumentRow): TheoremDocument {
   };
 }
 
+// And back.
+export const toRow = (doc: TheoremDocument) => ({
+  id: doc.id,
+  source: doc.source,
+  metadata: doc.metadata,
+  design: doc.design,
+  graphs: doc.graphs ?? EMPTY_GRAPHS,
+  created_at: new Date(doc.createdAt).toISOString(),
+  updated_at: new Date(doc.updatedAt).toISOString(),
+});
+
 // Documents saved in the signed-in user's Supabase account.
 // We never filter by user here: the database's security rules (RLS)
 // only ever return or change the signed-in user's own rows.
@@ -57,15 +68,7 @@ export const supabaseStore: DocumentStore = {
     // owner_id is filled in by the database from whoever is signed in.
     const { error } = await createClient()
       .from("documents")
-      .upsert({
-        id: doc.id,
-        source: doc.source,
-        metadata: doc.metadata,
-        design: doc.design,
-        graphs: doc.graphs ?? EMPTY_GRAPHS,
-        created_at: new Date(doc.createdAt).toISOString(),
-        updated_at: new Date(doc.updatedAt).toISOString(),
-      });
+      .upsert(toRow(doc));
     if (error) throw error;
   },
 

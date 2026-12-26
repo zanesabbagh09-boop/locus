@@ -30,6 +30,10 @@ A copy of the site on this machine against a made-up database (`qa/world/`), wit
 
 - **A1. Your email's first half was your public name** on ideas, margin notes and reports, for anyone whose sign-in had no full name. The site now uses the name they chose, or asks for one right there. **Old posts still show it until you run `20261226000000_signed_names.sql`** (number 7 in MIGRATIONS-TODO.md, needs none of the others).
 - **A5. Comment and reply put you in the box.** Before, typing a "c" threw you out to a new paper.
+- **A2, A3, A4. Drafts don't leak or get lost.** Sign out in another tab and an open draft stops saving (it used to slip into that browser for the next person). Two tabs can't overwrite each other: one catches up, or asks which copy to keep. With no connection it says so, keeps trying, and warns before you close the tab.
+- **A7. `50% of the time`** no longer vanishes without a word: the editor marks it, with lists typed as dashes and `\ref`s to nothing (which also covers part of C1 and C10).
+- **A8. Enter ends the line.** Ordinary words aren't suggested any more, only LaTeX.
+- **A10. A compile that never ends** gets a `\stop` after 8 seconds, and fixing the text is enough by itself.
 - **B8. `\texttt`, `\url` and verbatim** compile in Times, Charter and Helvetica.
 
 ## decisions for me
