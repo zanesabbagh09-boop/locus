@@ -78,13 +78,13 @@ const RULE = "locus-eyebrow mt-12 border-t border-rule pt-5";
 // One line of the contents: what it is, dots, who.
 function Entry({ href, children, who, mark }: { href: string; children: ReactNode; who?: string; mark?: ReactNode }) {
   return (
-    <li className="flex items-baseline gap-2 py-1.5">
+    <li className="flex items-baseline gap-2 py-1.5 max-sm:flex-wrap max-sm:gap-y-0">
       {mark}
-      <Link href={href} className="min-w-0 text-[17.5px] leading-snug text-paper underline-offset-4 [overflow-wrap:anywhere] hover:underline">
+      <Link href={href} className="min-w-0 max-sm:flex-1 text-[17.5px] leading-snug text-paper underline-offset-4 [overflow-wrap:anywhere] hover:underline">
         <span className="line-clamp-2">{children}</span>
       </Link>
-      <span aria-hidden="true" className="min-w-6 flex-1 -translate-y-1 border-b border-dotted border-rule-strong" />
-      {who && <span className="locus-meta shrink-0 text-muted">{who}</span>}
+      <span aria-hidden="true" className="min-w-6 flex-1 -translate-y-1 border-b border-dotted border-rule-strong max-sm:hidden" />
+      {who && <span className="locus-meta shrink-0 text-muted max-sm:w-full">{who}</span>}
     </li>
   );
 }
@@ -192,7 +192,7 @@ function Content() {
   return (
     <>
     <SiteHeader active="gazette" />
-    <main className="flex-1 bg-ink text-paper">
+    <main className="min-h-dvh flex-1 bg-ink text-paper">
       <section className="locus-wrap max-w-[960px]! pb-[72px] pt-8 lg:pb-[136px] lg:pt-12">
         {asked === null && (
           <>
@@ -425,7 +425,7 @@ export default function GazettePage() {
       fallback={
         <>
           <SiteHeader active="gazette" />
-          <main className="flex-1 bg-ink text-paper">
+          <main className="min-h-dvh flex-1 bg-ink text-paper">
             <Rose size="page" className="mt-24" />
           </main>
         </>
