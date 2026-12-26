@@ -184,7 +184,7 @@ function DocumentRow({ row, actions, sample }: { row: Row; actions: Action[]; sa
   );
   const TITLE = "block truncate text-[19px] font-bold leading-snug tracking-[-0.02em] text-paper";
   return (
-    <li className="group relative grid min-h-14 grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 border-b border-rule py-3.5 md:grid-cols-[minmax(0,1fr)_minmax(0,20.5rem)_7.5rem_auto] md:gap-x-6 md:py-3">
+    <li className="group relative grid min-h-14 grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 py-3.5">
       <div className="min-w-0">
         {sample ? (
           <span className={TITLE}>
@@ -197,12 +197,12 @@ function DocumentRow({ row, actions, sample }: { row: Row; actions: Action[]; sa
         )}
         <div className="locus-meta mt-1 flex flex-wrap items-center gap-x-4 gap-y-1 text-muted">
           {kind}
-          <span className="md:hidden">edited <When at={row.doc.updatedAt} /></span>
-          <span className="w-full md:hidden">{status}</span>
+          <span>
+            edited <When at={row.doc.updatedAt} />
+          </span>
+          {status}
         </div>
       </div>
-      <div className="locus-meta hidden md:block">{status}</div>
-      <div className="locus-meta hidden text-muted md:block">edited <When at={row.doc.updatedAt} /></div>
       <div className="self-start md:self-center">{sample ? <span className="block h-11 w-11" /> : <RowMenu title={row.title} actions={actions} />}</div>
     </li>
   );
@@ -215,7 +215,7 @@ function More({ shown, loaded, total, onMore }: { shown: number; loaded: number;
     <p className="locus-meta mt-1 flex min-h-10 flex-wrap items-center gap-x-6 text-muted">
       {shown < loaded && (
         <button type="button" onClick={onMore} className="locus-link">
-          {Math.min(PAGE, loaded - shown)} more <span aria-hidden="true">↓</span>
+          {Math.min(PAGE, loaded - shown)} more
         </button>
       )}
       <span>
@@ -444,7 +444,7 @@ export default function LibraryPage() {
   return (
     <>
       <SiteHeader active="library" />
-      <main className="min-h-dvh flex-1 bg-ink text-paper">
+      <main className="calm-page min-h-dvh flex-1 bg-ink text-paper">
         <section
           className={`locus-wrap pb-[72px] pt-8 lg:pb-[136px] lg:pt-12 ${dragging ? "outline-dashed outline-2 -outline-offset-8 outline-accent" : ""}`}
           onDragOver={(e) => {
@@ -460,10 +460,10 @@ export default function LibraryPage() {
             importFiles(Array.from(e.dataTransfer.files));
           }}
         >
-          {/* the title and what can be started, beside the shelf */}
-          <div className="locus-grid gap-y-10">
-            <div className="col-span-12 min-w-0 lg:col-span-5">
-              <h1 className="locus-head mt-4">my library.</h1>
+          {/* the title, and what can be started */}
+          <div>
+            <div className="min-w-0">
+              <h1 className="locus-head">my library.</h1>
               <div className="mt-6 flex flex-wrap items-center gap-2">
                 <Link href="/create" className={PRIMARY}>
                   {"\\create"}
@@ -524,8 +524,88 @@ export default function LibraryPage() {
                 </div>
               )}
             </div>
+          </div>
 
-            <div className="col-span-12 lg:col-span-7">
+          {/* where you left off */}
+          {last && (
+            <div className="mt-12">
+              <p className="calm-small">where you left off, edited <When at={last.doc.updatedAt} /></p>
+              <Link href={`/documents/${last.doc.id}`} className="group mt-1 flex flex-wrap items-baseline justify-between gap-x-8 gap-y-2">
+                <span className="calm-title min-w-0 max-w-full truncate decoration-1 underline-offset-[5px] group-hover:underline">
+                  <MathText inline text={last.title} />
+                </span>
+                <span className="calm-sum shrink-0 text-paper underline underline-offset-4">
+                  continue writing
+                </span>
+              </Link>
+            </div>
+          )}
+
+          {loadFailed && <LoadError what="your library" onRetry={refresh} className="mt-[72px]" />}
+
+          {/* No documents at all: one line, one arrow. */}
+          {!waiting && !loadFailed && count === 0 && (
+            <p className="locus-meta mt-[72px] flex flex-wrap items-center gap-x-5 gap-y-2 border-t border-rule pt-6 text-muted">
+              % nothing written yet.
+              <Link href="/create" className="locus-link text-paper font-mono">
+                {"\\create"}
+              </Link>
+            </p>
+          )}
+
+          {count > 0 && (
+            <>
+              {/* the tabs, with how many each holds, and find */}
+              <div className={`sticky top-[var(--bar-h)] z-20 flex flex-wrap items-center gap-x-6 border-b border-rule bg-ink mt-8`}>
+                <div className="locus-filter min-w-0" role="group" aria-label="Which documents">
+                  {(["all", "drafts", "published"] as const).map((t) => {
+                    const n = t === "all" ? count : t === "published" ? (live ? published : null) : live ? drafts : null;
+                    return (
+                      <button key={t} type="button" aria-pressed={show === t} onClick={() => pick(t)}>
+                        {t} <span className="tabular-nums text-muted">{waiting ? "" : n === null ? "?" : shortCount(n)}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+                <div className="flex items-center max-sm:w-full max-sm:border-t max-sm:border-rule sm:ml-auto">
+                  <BraceInput command="find" id="library-find" value={query} onChange={(q) => (setQuery(q), setShown(PAGE))} placeholder="a title, a field" label="Find a document" />
+                </div>
+              </div>
+
+              {live === null && (
+                <p className={`mt-4 ${ERROR}`} role="alert">
+                  % couldn&apos;t check which of these are published.{" "}
+                  <button type="button" onClick={refresh} className="locus-control">
+                    \retry
+                  </button>
+                </p>
+              )}
+              <p className="sr-only" role="status">
+                {note}
+              </p>
+
+              {listed.length === 0 ? (
+                <p className="locus-meta py-6 text-muted">% {needle ? `nothing here matches “${query.trim()}”.` : show === "drafts" ? "no drafts." : "nothing published yet."}</p>
+              ) : (
+                <>
+                  <ul aria-label={show === "all" ? "Your documents" : show === "drafts" ? "Your drafts" : "Your published papers"}>
+                    {listed.slice(0, shown).map((row) => (
+                      <DocumentRow key={row.doc.id} row={row} actions={sample ? [] : actionsFor(row)} sample={sample} />
+                    ))}
+                  </ul>
+                  <More shown={Math.min(shown, listed.length)} loaded={listed.length} total={Math.max(whole, listed.length)} onMore={() => setShown(shown + PAGE)} />
+                </>
+              )}
+            </>
+          )}
+
+          {!waiting && count > 0 && (
+            <details className="calm-fold mt-14 border-y border-rule">
+              <summary>
+                <span>the shelf</span>
+                <span className="calm-small">{waiting || words === null ? "\u2007" : `${shortCount(words)} words`}</span>
+              </summary>
+                          <div>
               <DotFrame caption={`${count > books.length ? `the shelf: your newest ${books.length} of ${shortCount(count)}` : "the shelf: a book for each document"}${sample ? " (sample)" : ""}`}>
                 {waiting ? (
                   <div className="flex min-h-[92px] items-center">
@@ -573,79 +653,7 @@ export default function LibraryPage() {
                 ))}
               </dl>
             </div>
-          </div>
-
-          {/* where you left off */}
-          {last && (
-            <div className="locus-hair mt-[72px] pt-8 lg:mt-[104px]">
-              <p className="locus-eyebrow">where you left off, edited <When at={last.doc.updatedAt} /></p>
-              <Link href={`/documents/${last.doc.id}`} className="locus-link-row mt-3 flex flex-wrap items-baseline justify-between gap-x-8 gap-y-2">
-                <span className="locus-title min-w-0 max-w-full truncate">
-                  <MathText inline text={last.title} />
-                </span>
-                <span className="locus-meta shrink-0">
-                  continue writing
-                </span>
-              </Link>
-            </div>
-          )}
-
-          {loadFailed && <LoadError what="your library" onRetry={refresh} className="mt-[72px]" />}
-
-          {/* No documents at all: one line, one arrow. */}
-          {!waiting && !loadFailed && count === 0 && (
-            <p className="locus-meta mt-[72px] flex flex-wrap items-center gap-x-5 gap-y-2 border-t border-rule pt-6 text-muted">
-              % nothing written yet.
-              <Link href="/create" className="locus-link text-paper">
-                {"\\create"}
-              </Link>
-            </p>
-          )}
-
-          {count > 0 && (
-            <>
-              {/* the tabs, with how many each holds, and find */}
-              <div className={`sticky top-[var(--bar-h)] z-20 flex flex-wrap items-center gap-x-6 border-y border-rule bg-ink ${last ? "mt-10" : "mt-[72px] lg:mt-[104px]"}`}>
-                <div className="locus-filter min-w-0" role="group" aria-label="Which documents">
-                  {(["all", "drafts", "published"] as const).map((t) => {
-                    const n = t === "all" ? count : t === "published" ? (live ? published : null) : live ? drafts : null;
-                    return (
-                      <button key={t} type="button" aria-pressed={show === t} onClick={() => pick(t)}>
-                        {t} <span className="tabular-nums text-muted">{waiting ? "" : n === null ? "?" : shortCount(n)}</span>
-                      </button>
-                    );
-                  })}
-                </div>
-                <div className="flex items-center max-sm:w-full max-sm:border-t max-sm:border-rule sm:ml-auto">
-                  <BraceInput command="find" id="library-find" value={query} onChange={(q) => (setQuery(q), setShown(PAGE))} placeholder="a title, a field" label="Find a document" />
-                </div>
-              </div>
-
-              {live === null && (
-                <p className={`mt-4 ${ERROR}`} role="alert">
-                  % couldn&apos;t check which of these are published.{" "}
-                  <button type="button" onClick={refresh} className="locus-control">
-                    \retry
-                  </button>
-                </p>
-              )}
-              <p className="sr-only" role="status">
-                {note}
-              </p>
-
-              {listed.length === 0 ? (
-                <p className="locus-meta py-6 text-muted">% {needle ? `nothing here matches “${query.trim()}”.` : show === "drafts" ? "no drafts." : "nothing published yet."}</p>
-              ) : (
-                <>
-                  <ul aria-label={show === "all" ? "Your documents" : show === "drafts" ? "Your drafts" : "Your published papers"}>
-                    {listed.slice(0, shown).map((row) => (
-                      <DocumentRow key={row.doc.id} row={row} actions={sample ? [] : actionsFor(row)} sample={sample} />
-                    ))}
-                  </ul>
-                  <More shown={Math.min(shown, listed.length)} loaded={listed.length} total={Math.max(whole, listed.length)} onMore={() => setShown(shown + PAGE)} />
-                </>
-              )}
-            </>
+            </details>
           )}
         </section>
       </main>
