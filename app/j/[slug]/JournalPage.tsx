@@ -412,7 +412,7 @@ export default function JournalPage() {
   return (
     <>
       <SiteHeader active="journals" />
-      <main className="flex-1 bg-ink text-paper">
+      <main className="min-h-dvh flex-1 bg-ink text-paper">
         <Suspense fallback={<Rose size="page" className="mt-16" />}>
           <Content />
         </Suspense>

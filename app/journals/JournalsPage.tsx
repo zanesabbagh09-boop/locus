@@ -144,11 +144,11 @@ export default function JournalsPage() {
   return (
     <>
       <SiteHeader active="journals" />
-      <main className="flex-1 bg-ink text-paper">
+      <main className="min-h-dvh flex-1 bg-ink text-paper">
         <section className="locus-wrap pb-[72px] pt-8 lg:pb-[136px] lg:pt-12">
           <h1 className="locus-head mt-4">journals.</h1>
           <p className="locus-meta mt-4 text-muted">
-            {all && `% ${count.toLocaleString()} ${count === 1 ? "journal" : "journals"}`}
+            {all && count > 0 && `% ${count.toLocaleString()} ${count === 1 ? "journal" : "journals"}`}
             {sample && " (sample)"}
           </p>
           <p className="locus-copy mt-4">anyone can found one. its editor decides what goes in.</p>
