@@ -13,6 +13,8 @@ import { is3D, type View } from "@/lib/graphs/three";
 import dynamic from "next/dynamic";
 import { isPoints, points2D, TRAIL, type Cloud2D } from "@/lib/graphs/points";
 import { paint2D, paintErrorDots } from "@/lib/graphs/paintPoints";
+import { isClean } from "@/lib/graphs/clean";
+import CleanGraph from "@/components/CleanGraph";
 
 // The 3D drawing (WebGL: lib/graphs/glPoints.ts) comes only when a 3D graph is shown: Discover and the paper page
 // mostly hold 2D ones. Its box is kept while it loads (Graph3D's own: the same width and shape), so nothing moves.
@@ -88,6 +90,14 @@ type Props = {
 export default function GraphView(props: Props) {
   const graph = useMemo(() => settled(props.graph), [props.graph]); // a moving graph keeps one window while it moves
   const at = useParam(graph.motion) ?? restParam(graph); // what the letter a is worth in this frame
+  if (isClean(graph)) {
+    const line = Math.max(props.width ?? 480, 300);
+    return (
+      <div className="mx-auto w-full text-soft" style={{ maxWidth: props.width ?? 480 }}>
+        <CleanGraph graph={graph} line={line} height={Math.min(200, (props.height ?? 300) * (line / (props.width ?? 480)))} />
+      </div>
+    );
+  }
   if (!is3D(graph)) return <Graph2D {...props} graph={graph} at={at} />;
   const [width, height] = [props.width ?? 480, props.height ?? 300];
   return (

@@ -7,6 +7,7 @@ type Props = {
   url: string;
   maxWidth?: number; // the whole page is scaled down to fit inside this box (px)
   maxHeight?: number;
+  onDrawn?: () => void; // the picture of this url is on the screen
   onDark?: boolean; // draw the lines in the page's text color with no white page behind them (for the dark themes)
 };
 
@@ -34,9 +35,13 @@ function recolor(page: HTMLCanvasElement, [r, g, b]: number[]): HTMLCanvasElemen
 }
 
 // Page 1 of a PDF, whole and scaled to fit. For one-drawing PDFs (a molecule, a circuit).
-export default function PdfPicture({ url, maxWidth = 420, maxHeight = 240, onDark = false }: Props) {
+export default function PdfPicture({ url, maxWidth = 420, maxHeight = 240, onDark = false, onDrawn }: Props) {
   const boxRef = useRef<HTMLDivElement>(null);
   const [failed, setFailed] = useState(false);
+  const drawn = useRef(onDrawn);
+  useEffect(() => {
+    drawn.current = onDrawn;
+  });
   const theme = useTheme(); // redraw in the new color when the theme flips
 
   useEffect(() => {
@@ -63,6 +68,7 @@ export default function PdfPicture({ url, maxWidth = 420, maxHeight = 240, onDar
         // onDark: the lines take the box's text color, the theme's (text-paper below): "rgb(238, 178, 31)" → [238, 178, 31]
         const rgb = (getComputedStyle(boxRef.current).color.match(/[\d.]+/g) ?? ["255", "255", "255"]).slice(0, 3).map(Number);
         boxRef.current.replaceChildren(onDark ? recolor(canvas, rgb) : canvas);
+        drawn.current?.();
       } finally {
         pdf.loadingTask.destroy();
       }

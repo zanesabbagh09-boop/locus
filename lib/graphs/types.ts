@@ -111,7 +111,8 @@ export type GraphSpec = {
   glow?: boolean; // on screen: lines and dots glow (off unless turned on)
   motion?: { from: number; to: number; seconds: number }; // the graph moves: the letter a in its formulas sweeps from → to and back (lib/graphs/motion.ts)
   spin?: boolean; // 3D, on screen: it turns slowly by itself until you take hold of it (points graphs turn unless this is false)
-  style?: "points" | "lines"; // drawn as thousands of small points (lib/graphs/points.ts) or as solid lines; missing = lines (graphs made before points)
+  style?: "clean" | "points" | "lines"; // clean: the one style new graphs have (lib/graphs/clean.ts). The others are graphs made before it: thousands of small points (lib/graphs/points.ts), or solid lines (also when missing)
+  legend?: "under" | "none"; // clean graphs: the names under the plot (missing = under)
   image?: boolean; // in the PDF: a 300 dpi picture instead of pgfplots (for very heavy graphs: compiles at once, but blurs when zoomed)
   look?: "blueprint"; // the old blueprint look, gone: kept only so stored graphs keep their data; drawn plain everywhere
   scale?: "equal" | "free"; // equal: one unit as long on x as on y; free: each axis fills the space; missing = automatic
@@ -129,7 +130,7 @@ export const axesOf = (g: Pick<GraphSpec, "axes">): Axes => (g.axes === "minimal
 export const originIn = (min: number, max: number, log = false) => (log ? min : Math.min(max, Math.max(min, 0)));
 
 // Keeps graphs small enough to store and draw quickly.
-export const GRAPH_LIMITS = { graphs: 12, series: 6, points: 500, labelLength: 80, values: 5000, groups: 12, pieces: 8, notes: 10 };
+export const GRAPH_LIMITS = { graphs: 12, series: 6, points: 500, labelLength: 80, caption: 600, values: 5000, groups: 12, pieces: 8, notes: 10 };
 
 // All of a document's graphs, plus which one (if any) is ★ featured on Discover.
 export type DocumentGraphs = { list: GraphSpec[]; featuredId: string | null };

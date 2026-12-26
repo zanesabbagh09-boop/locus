@@ -1453,8 +1453,9 @@ useEffect(() => {
       onChange={setGraphs}
       onInsert={insertGraph}
       source={code}
+      cursor={cursorOffsetRef.current}
+      design={designSettings}
       onUpdateInPaper={(id, latex) => setCode((c) => replaceGraphInSource(c, id, latex) ?? c)}
-      onRemoveFromPaper={(id) => setCode((c) => removeGraphFromSource(c, id) ?? c)}
     />
   ) : editorTab !== "design" ? (
     <div className="flex h-full flex-col">
@@ -1608,7 +1609,7 @@ useEffect(() => {
     </div>
     </div>
   ) : (
-    <DesignPanel own={own} design={designSettings} onChange={setDesign} onBack={() => setActiveEditorTab("latex")} />
+    <DesignPanel own={own} points={graphs.list.some(isPoints)} design={designSettings} onChange={setDesign} onBack={() => setActiveEditorTab("latex")} />
   )}
 </div>
 

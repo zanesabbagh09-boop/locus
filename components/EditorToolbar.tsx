@@ -1,7 +1,7 @@
 "use client";
 
 import { useRef, useState, type ReactNode } from "react";
-import { seriesError } from "@/components/GraphsPanel";
+import { graphIsReady } from "@/lib/graphs/ready";
 import type { GraphSpec } from "@/lib/graphs/types";
 import { FONTS, LINE_SPACINGS, MARGINS, NUMBER_POSITIONS, ORIENTATIONS, PAGE_SWATCHES, PAPERS, SIZES, TEXT_SWATCHES, type Option, type Swatch } from "@/lib/design/options";
 import { useMenu } from "@/lib/keyboard";
@@ -99,14 +99,6 @@ function Svg({ children }: { children: ReactNode }) {
       {children}
     </svg>
   );
-}
-
-// A graph can be inserted when it has something to draw and every formula is valid.
-// Same checks as the GRAPHS tab, for every kind of series.
-function graphIsReady(g: GraphSpec) {
-  if (g.series.length === 0 || !(g.xMax > g.xMin)) return false;
-  if (g.xLog && !(g.xMin > 0)) return false;
-  return g.series.every((s) => seriesError(s) === null);
 }
 
 export type EditorToolbarProps = {

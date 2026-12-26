@@ -190,6 +190,18 @@ On the finished code:
 
 ## decisions for me
 
+From `graphs-simple` (dec 26, not merged):
+- **Discover still draws a paper's graph in points**, whatever its style: Discover is not to be restyled. The paper page and the PDF have the new style.
+- The "★ on discover" switch went with the rest of the panel. The first graph you insert in a paper is the one shown beside it.
+- Your figure ran 15pt past the right margin. Ours is that much narrower, so it fits the text. Everything else matches.
+- With 0 to 365 the x axis says 0, 90, 180, 270, 365, as you had it by hand.
+- A paper with graphs has a row of names over the preview (figure 1, figure 2, + new). It isn't on your list, but without it there's no way to get back to a figure. No graphs, no row.
+- Deleting a graph is deleting its figure in the LaTeX.
+- `\download` hands over the PDF on screen, even if you've typed since (publishing waits for the new one). It always did. Want it to wait too?
+- `\ref` in a caption shows as ?? in the preview only. It's right in the paper.
+- /about's `\graphs` demo and the coffee template now use the new style. /about no longer says "2D or 3D".
+
+From the big pass:
 - **Dates are UTC everywhere** (like arXiv), so a paper has one date for everybody. Posting at 8pm in New York shows as the next day.
 - In a paper, its own LaTeX now beats \design for type size, paper and margins (it already did for the title). Before, \design won and nothing said so. A draft whose source says `[11pt]` but was set at 12 will come out at 11 next time it compiles; published PDFs don't change.
 - Somebody you block can't write anything new on your papers, but a report they'd already filed stays, and only they can withdraw it. Letting an author remove reports would let them hide bad reviews. Say so if you want it anyway.

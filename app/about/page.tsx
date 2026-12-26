@@ -115,7 +115,7 @@ export default function AboutPage() {
         <Part id="compile" title="it typesets as you type." says="real LaTeX, in your browser. break something and the last good page stays up, with the line that broke.">
           <CompileDemo math={MATH} />
         </Part>
-        <Part id="graphs" title="type a formula, get a figure." says="in 2D or 3D, drawn into your paper in the same type as everything else.">
+        <Part id="graphs" title="type a formula, get a figure." says="drawn into your paper, in the same type as everything else.">
           <GraphDemo />
         </Part>
         <Part id="publish" title="one press and it's out." says="it gets an address, a number, a pdf, and a dot in its field.">

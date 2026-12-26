@@ -25,9 +25,10 @@ His own calls, newest first where they conflict. This beats DESIGN.md, any skill
 
 ## Yes
 
+- **Figures in a paper: one style**, like Figure 3 of *there IS a skill ceiling*: two axis lines with small arrows, small ticks, solid lines, the legend under the plot. No box, grid or looks to pick, and a panel with only what's needed. (dec 26)
 - **Discover as it is**: the dot cloud, the huge headline, field color as the only color, hairlines. "Loves it." Don't restyle it. (dec 15)
 - **mindcorpus.org's look**: black, small crisp points, thin lines, mono labels, lots of empty space. The look only: never its text, images, wordmark or code. (dec 13)
-- **Pictures made from real data.** A dot is a real thing. Graphs drawn in small points. (dec 13)
+- **Pictures made from real data.** A dot is a real thing. Graphs on the site's own pages drawn in small points; figures in papers are lines. (dec 13, 26)
 - **The rose, r = cos 5θ**, as the mark; the old dense dot rose on /about. (dec 12, 21)
 - **Fira Sans** for UI, CMU Serif for the wordmark. (dec 21)
 - Black and white, day and night, both finished. (dec 12)
