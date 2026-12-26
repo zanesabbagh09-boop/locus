@@ -171,13 +171,13 @@ export default function SignInPage() {
   return (
     <>
     <SiteHeader />
-    <main className="flex-1 bg-ink text-paper">
-      <section className="locus-wrap grid items-start gap-x-14 gap-y-12 pb-[72px] pt-8 lg:grid-cols-[minmax(0,1fr)_320px] lg:pb-[136px] lg:pt-12">
+    <main className="calm-page calm-form flex-1 bg-ink text-paper">
+      <section className="locus-wrap flex flex-col gap-10 pb-24 pt-12 lg:pt-20">
         <div className="min-w-0">
-          <h1 className="locus-head mt-4">sign in.</h1>
+          <h1 className="locus-head">sign in.</h1>
           <p className="locus-copy mt-4">locus is free.</p>
 
-          <div className="mt-10 flex max-w-md flex-col gap-6 border-t border-rule pt-8">
+          <div className="mt-8 flex flex-col gap-6">
             <div className="flex flex-col gap-2.5">
               <label className="flex cursor-pointer items-center gap-3 text-[15px] text-paper">
                 <input ref={tick} type="checkbox" checked={agreed} onChange={(e) => agree(e.target.checked)} className="h-4 w-4 shrink-0 cursor-pointer accent-[var(--color-accent)]" />
@@ -294,21 +294,21 @@ export default function SignInPage() {
             )}
           </div>
 
-          <p className="locus-meta mt-10 flex max-w-md flex-wrap items-center gap-x-5 gap-y-2 border-t border-rule pt-6 text-muted">
+          <p className="locus-meta mt-8 flex flex-wrap items-center gap-x-5 gap-y-2 border-t border-rule pt-6 text-muted">
             % or write without an account.
-            <Link href="/create" className="locus-link text-paper">
+            <Link href="/create" className="locus-link text-paper font-mono">
               {"\\create"}
             </Link>
           </p>
         </div>
 
-        <aside className="flex flex-col items-start lg:items-stretch lg:pt-[52px]">
+        <aside className="flex flex-col">
           <p aria-live="polite" className={`hidden lg:block ${HINT}`}>
             {waiting && <Rose label={null} className="mr-2" />}
             {caption}
           </p>
-          <div className="w-full max-w-md border-t border-rule pt-5 lg:mt-8">
-            <p className="locus-eyebrow">with an account</p>
+          <div className="w-full border-t border-rule pt-5">
+            <p className="calm-small">with an account</p>
             <ul className="mt-3 flex flex-col gap-1.5 text-[16px] leading-[1.5] text-soft">
               {WITH_ACCOUNT.map((line) => (
                 <li key={line} className="flex gap-3">

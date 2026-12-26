@@ -11,7 +11,7 @@ export default function Page() {
   return (
     <>
       <SiteHeader />
-      <main className="min-h-dvh flex-1 bg-ink text-paper">
+      <main className="calm-page min-h-dvh flex-1 bg-ink text-paper">
         {/* (which step it is is in the address) */}
         <Suspense fallback={<Rose size="page" className="mt-24" />}>
           <Welcome />
