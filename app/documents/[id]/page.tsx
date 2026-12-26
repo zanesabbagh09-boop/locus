@@ -852,7 +852,7 @@ useEffect(() => {
   const paperIn = own.paper ?? paperSize;
   const sideways = own.landscape ? "landscape" : pageOrientation;
   const cover = useMemo(() => coverFromSource(code), [code]);
-  const coverMeta = () => ({ title, author, abstract, pageAspect: pageAspectOf(paperIn, sideways) });
+  const coverMeta = () => ({ title, author, abstract, textColor, pageAspect: pageAspectOf(paperIn, sideways) });
   function writeCover(source: string, next: Cover | null) {
     let out = withCover(source, next, coverMeta());
     if (next && (isPoster(next.layout) ? next.page : next.smallImage || next.background)) out = ensurePackage(out, GRAPHICX_PREAMBLE, HAS_GRAPHICX);
@@ -866,6 +866,8 @@ useEffect(() => {
     cover,
     title,
     author,
+    pageColor: backgroundColor,
+    textColor,
     pageAspect: pageAspectOf(paperIn, sideways),
     documentId,
     ready: draftLoaded,
@@ -875,7 +877,7 @@ useEffect(() => {
         return c && isPoster(c.layout) ? writeCover(current, { ...c, page, pageOf }) : current;
       }),
   });
-  // The paper's title, author or abstract (or its page shape) changed: a cover that uses them follows.
+  // The paper's title, author or abstract (or its page shape or text color) changed: a cover that uses them follows.
   useEffect(() => {
     if (!draftLoaded) return;
     changeSource((current) => {
@@ -883,7 +885,7 @@ useEffect(() => {
       return c ? writeCover(current, c) : current;
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps -- only when those change
-  }, [title, author, abstract, paperIn, sideways, draftLoaded]);
+  }, [title, author, abstract, textColor, paperIn, sideways, draftLoaded]);
 
   // \download → everything: the paper's LaTeX (as <title>.tex), a main.tex that loads the design file and reads it
   // (so the folder compiles as it is: pdflatex main.tex), the design file, every image the paper uses and its
@@ -1449,7 +1451,7 @@ useEffect(() => {
       />
     </ChemistryPanel>
   ) : editorTab === "cover" ? (
-    <CoverPanel cover={cover} defaults={{ title, author, abstract }} documentId={documentId} fieldColor={fieldHex(field || "Mathematics", theme === "white")} pageAspect={pageAspectOf(paperIn, sideways)} page={posterPage} onChange={setCover} />
+    <CoverPanel cover={cover} defaults={{ title, author, abstract, colors: { page: backgroundColor, text: textColor } }} documentId={documentId} fieldColor={fieldHex(field || "Mathematics", theme === "white")} pageAspect={pageAspectOf(paperIn, sideways)} page={posterPage} onChange={setCover} />
   ) : editorTab === "graphs" ? (
     <GraphsPanel
       graphs={graphs}

@@ -8,7 +8,7 @@
 // says why; the poster can still be saved as a picture from the panel.
 import { useEffect, useRef, useState } from "react";
 import { addDrawnImage, deleteImage, loadImage } from "@/lib/images/store";
-import { posterSpec, type Cover } from "./cover";
+import { posterSpec, type Cover, type PaperColors } from "./cover";
 import { pageSize } from "./poster";
 import { posterPicture, renderPoster } from "./renderPoster";
 
@@ -31,6 +31,8 @@ export function usePosterPage({
   cover,
   title,
   author,
+  pageColor,
+  textColor,
   pageAspect,
   documentId,
   ready,
@@ -39,13 +41,15 @@ export function usePosterPage({
   cover: Cover | null;
   title: string;
   author: string;
+  pageColor: PaperColors["page"]; // the paper's own, from \design
+  textColor: PaperColors["text"];
   pageAspect: number; // the paper's width / height
   documentId: string;
   ready: boolean; // the draft is loaded (nothing is drawn or stored before that)
   onPage: (page: string, of: string) => void; // write the page's name, and what it was drawn from, into the cover
 }): PosterPage {
   const [state, setState] = useState<PosterPage>(OFF);
-  const spec = cover ? posterSpec(cover, { title, author }) : null;
+  const spec = cover ? posterSpec(cover, { title, author, colors: { page: pageColor, text: textColor } }) : null;
   const picture = cover?.picture ?? null;
   // What the page is drawn from. The same words and look on the same paper shape: the same page.
   const drawnFrom = spec ? JSON.stringify([spec, picture, Math.round(pageAspect * 1000)]) : "";

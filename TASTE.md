@@ -26,6 +26,7 @@ His own calls, newest first where they conflict. This beats DESIGN.md, any skill
 ## Yes
 
 - **Figures in a paper: one style**, like Figure 3 of *there IS a skill ceiling*: two axis lines with small arrows, small ticks, solid lines, the legend under the plot. No box, grid or looks to pick, and a panel with only what's needed. (dec 26)
+- **Covers in the paper's own colors**, from \design. Posters differ by layout and font, not by color. (dec 26)
 - **The main thing you can do next is a visible button**, not a small grey link: `+ add a line` under a graph's lines. (dec 26)
 - **Discover as it is**: the dot cloud, the huge headline, field color as the only color, hairlines. "Loves it." Don't restyle it. (dec 15)
 - **mindcorpus.org's look**: black, small crisp points, thin lines, mono labels, lots of empty space. The look only: never its text, images, wordmark or code. (dec 13)
