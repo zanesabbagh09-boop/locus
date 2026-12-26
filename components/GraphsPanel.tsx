@@ -5,7 +5,7 @@ import CleanGraph from "@/components/CleanGraph";
 import { FONT_STACK } from "@/components/DesignPanel";
 import GraphView from "@/components/GraphView";
 import PdfPicture from "@/components/PdfPicture";
-import { CODE, Choice, ERROR, HINT, INPUT, LABEL, PRIMARY, SMALL, chip } from "@/components/panelUi";
+import { BUTTON, CODE, Choice, ERROR, HINT, INPUT, LABEL, PRIMARY, chip } from "@/components/panelUi";
 import { engineShouldWait } from "@/lib/compiler";
 import type { DesignSettings } from "@/lib/design/buildCompileInput";
 import { inSource, withSource } from "@/lib/design/inSource";
@@ -143,7 +143,7 @@ function Swatch({ color, name, onPick }: { color: string; name: string; onPick: 
         <span className="h-4 w-4" style={{ background: color }} />
       </button>
       {open && (
-        <div data-menu className="absolute right-0 top-full z-20 flex border border-rule bg-panel px-1">
+        <div data-menu className="absolute left-0 top-full z-20 flex @md:left-auto @md:right-0 border border-rule bg-panel px-1">
           {CLEAN_COLORS.map((c, i) => (
             <button
               key={c}
@@ -245,13 +245,13 @@ function Editor({ graph, onChange }: { graph: GraphSpec; onChange: (g: GraphSpec
                         if (e.key !== "Enter" || e.nativeEvent.isComposing) return;
                         e.preventDefault();
                         if (i < curves.length - 1) boxes.current[i + 1]?.focus();
-                        else if (bareExpr(c.expr)) add();
+                        else add();
                       }}
                       className="min-w-0 flex-1 bg-transparent px-2 py-2 font-mono text-sm text-paper outline-none"
                     />
                   </label>
-                  <input aria-label={`Name of curve ${i + 1}`} value={c.label} maxLength={GRAPH_LIMITS.labelLength} placeholder="name" onChange={(e) => setCurve(i, { label: e.target.value })} className={`${INPUT} min-w-0 flex-1 @md:flex-[2]`} />
                   <Swatch color={cleanColor(c, i)} name={`curve ${i + 1}`} onPick={(color) => setCurve(i, { color })} />
+                  <input aria-label={`Name of curve ${i + 1}`} value={c.label} maxLength={GRAPH_LIMITS.labelLength} placeholder="name in the legend" onChange={(e) => setCurve(i, { label: e.target.value })} className={`${INPUT} min-w-0 flex-1 @md:flex-[2]`} />
                   <button type="button" aria-label={`Remove curve ${i + 1}`} onClick={() => remove(i)} className="h-10 w-7 shrink-0 font-mono text-[15px] text-muted transition-colors hover:text-paper">
                     ×
                   </button>
@@ -261,12 +261,10 @@ function Editor({ graph, onChange }: { graph: GraphSpec; onChange: (g: GraphSpec
             );
           })}
         </div>
-        <p className={`mt-2 ${HINT}`}>x^2, 3sin(2x), exp(-x/5), ln(x), sqrt(x)</p>
-        {!full && (
-          <button type="button" onClick={add} className={`mt-1 ${SMALL}`}>
-            + curve
-          </button>
-        )}
+        <button type="button" disabled={full} onClick={add} className={`${BUTTON} mt-2 w-full`}>
+          {full ? `% max ${GRAPH_LIMITS.series} lines` : "+ add a line"}
+        </button>
+        <p className={`mt-2 ${HINT}`}>x^2, 3sin(2x), exp(-x/5), ln(x), sqrt(x). enter adds a line</p>
       </section>
 
       <section aria-label="Axes" className="flex flex-col gap-2">

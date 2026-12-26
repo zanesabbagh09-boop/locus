@@ -130,7 +130,7 @@ export const axesOf = (g: Pick<GraphSpec, "axes">): Axes => (g.axes === "minimal
 export const originIn = (min: number, max: number, log = false) => (log ? min : Math.min(max, Math.max(min, 0)));
 
 // Keeps graphs small enough to store and draw quickly.
-export const GRAPH_LIMITS = { graphs: 12, series: 6, points: 500, labelLength: 80, caption: 600, values: 5000, groups: 12, pieces: 8, notes: 10 };
+export const GRAPH_LIMITS = { graphs: 12, series: 8, points: 500, labelLength: 80, caption: 600, values: 5000, groups: 12, pieces: 8, notes: 10 };
 
 // All of a document's graphs, plus which one (if any) is ★ featured on Discover.
 export type DocumentGraphs = { list: GraphSpec[]; featuredId: string | null };
