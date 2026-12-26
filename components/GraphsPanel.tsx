@@ -15,6 +15,7 @@ import { figureNumber, previewFigure, previewSource, type FigurePreview } from "
 import { findGraphInSource } from "@/lib/graphs/paper";
 import { graphToLatex } from "@/lib/graphs/pgf";
 import { GRAPH_LIMITS, type DocumentGraphs, type FunctionSeries, type GraphSpec } from "@/lib/graphs/types";
+import { insertSpot, spotNote } from "@/lib/latex/insertSpot";
 import { useMenu } from "@/lib/keyboard";
 import { spellOut } from "@/lib/tex/macros";
 
@@ -334,6 +335,7 @@ export default function GraphsPanel({
   };
 
   const spot = at(graph);
+  const goesTo = insertSpot(source, cursor);
   const ready = isClean(graph) && cleanReady(graph);
   const latex = ready ? graphToLatex(graph) : "";
   const upToDate = spot !== null && source.slice(spot.start, spot.end) === latex;
@@ -347,7 +349,8 @@ export default function GraphsPanel({
   const full = placed.length >= GRAPH_LIMITS.graphs;
 
   return (
-    <div className="@container h-full overflow-y-auto px-4 py-5 sm:px-6">
+    <div className="flex h-full flex-col">
+    <div className="@container min-h-0 flex-1 overflow-y-auto px-4 py-5 sm:px-6">
       <div className="mx-auto flex max-w-[720px] flex-col gap-6">
         {placed.length > 0 && (
           <nav aria-label="Graphs in this paper" className="flex flex-wrap gap-1.5">
@@ -362,11 +365,8 @@ export default function GraphsPanel({
         )}
         {isClean(graph) ? (
           <>
-            <Preview key={`preview ${graph.id}`} graph={graph} source={source} cursor={cursor} design={design} />
+            <Preview key={`preview ${graph.id}`} graph={graph} source={source} cursor={goesTo.at} design={design} />
             <Editor key={graph.id} graph={graph} onChange={change} />
-            <button type="button" disabled={!ready || upToDate} onClick={() => (spot ? onUpdateInPaper(graph.id, latex) : insert())} className={`${PRIMARY} self-start`}>
-              {spot ? "\\update" : "\\insert"}
-            </button>
           </>
         ) : (
           <>
@@ -377,6 +377,19 @@ export default function GraphsPanel({
           </>
         )}
       </div>
+    </div>
+    {isClean(graph) && (
+      <div className="shrink-0 border-t border-rule px-4 py-3 sm:px-6">
+        <div className="mx-auto max-w-[720px]">
+          <button type="button" disabled={!ready || upToDate} onClick={() => (spot ? onUpdateInPaper(graph.id, latex) : insert())} className={`${PRIMARY} w-full`}>
+            {spot ? "\\update" : "\\insert"}
+          </button>
+          <p className={`mt-2 ${HINT}`} data-goes>
+            {spot ? `% ${upToDate ? "is" : "stays"} at line ${source.slice(0, spot.start).split("\n").length}` : spotNote(goesTo)}
+          </p>
+        </div>
+      </div>
+    )}
     </div>
   );
 }
