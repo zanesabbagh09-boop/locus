@@ -137,8 +137,8 @@ export function setupLatex(monaco: Monaco) {
     colors: {
       "editor.background": ground,
       "editor.foreground": "#e6e6e6",
-      "editorLineNumber.foreground": "#3d3d3d",
-      "editorLineNumber.activeForeground": "#bdbdbd",
+      "editorLineNumber.foreground": "#858585",
+      "editorLineNumber.activeForeground": "#e6e6e6",
       "editor.lineHighlightBackground": "#181818",
       "editor.lineHighlightBorder": "#00000000",
       "editor.selectionBackground": "#3a3a3a",
@@ -173,8 +173,8 @@ export function setupLatex(monaco: Monaco) {
     colors: {
       "editor.background": "#ffffff",
       "editor.foreground": "#000000",
-      "editorLineNumber.foreground": "#c2c2c2",
-      "editorLineNumber.activeForeground": "#424242",
+      "editorLineNumber.foreground": "#6b6b6b",
+      "editorLineNumber.activeForeground": "#000000",
       "editor.lineHighlightBackground": "#ededed",
       "editor.lineHighlightBorder": "#00000000",
       "editor.selectionBackground": "#c5c5c5",
