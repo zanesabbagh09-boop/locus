@@ -3,6 +3,7 @@
 import { withoutInvisible } from "@/lib/tex/plainText";
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
+import FilterRow from "@/components/FilterRow";
 import SiteHeader from "@/components/SiteHeader";
 import Feed, { type FeedPost } from "@/components/Feed";
 import MathText from "@/components/MathText";
@@ -242,25 +243,25 @@ export default function PublishPage() {
                       />
                     </label>
                     {/* math, a press away */}
-                    <div className="locus-filter mt-1" role="group" aria-label="Insert math">
+                    <FilterRow label="Insert math" className="mt-1">
                       {MATH.map(([label, before, after]) => (
                         <button key={label} type="button" onClick={() => insert(label, before, after)}>
                           {label}
                         </button>
                       ))}
-                    </div>
+                    </FilterRow>
                     <p className="locus-meta mt-2 text-muted">% $…$ inline math, $$…$$ display</p>
                   </div>
                   <div>
                     <span className="locus-eyebrow mb-1 block">field</span>
-                    <div className="locus-filter" role="group" aria-label="Its field">
+                    <FilterRow label="Its field" chosen={field}>
                       {FIELDS.map((f) => (
                         <button key={f} type="button" aria-pressed={field === f} onClick={() => setField(f)} className="inline-flex items-center gap-1.5">
                           <span className="h-1.5 w-1.5 rounded-full" style={{ background: fieldColor(f) }} aria-hidden="true" />
                           {f.toLowerCase()}
                         </button>
                       ))}
-                    </div>
+                    </FilterRow>
                   </div>
                   <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
                     {signedIn === false ? (
