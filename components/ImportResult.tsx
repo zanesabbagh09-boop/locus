@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import MathText from "@/components/MathText";
-import { HINT, SMALL } from "@/components/panelUi";
+import { HINT, Search } from "@/components/panel";
 import { listPublications, type PublicationSummary } from "@/lib/publications";
 import { bibtex, citeKey } from "@/lib/social/cite";
 import { lastName, UPRIGHT } from "@/lib/publications/named";
@@ -42,31 +42,20 @@ export default function ImportResult({ onImport }: { onImport: (r: Imported) => 
   const shown = (results ?? []).filter((r) => !q || `${r.env} ${r.title} ${r.tex} ${r.paper.authorName} ${r.paper.title}`.toLowerCase().includes(q)).slice(0, 30);
 
   return (
-    <section className="border-t border-rule pt-5">
-      <div className="flex flex-wrap items-baseline justify-between gap-3">
-        <p className="font-mono text-[13px] text-paper">
-          {"\\import"} <span className="text-muted">% state a result from another paper here, with its citation</span>
-        </p>
-        {results === null && (
-          <button type="button" onClick={load} disabled={loading} className={SMALL}>
-            {loading ? <><Rose label={null} /> opening</> : "browse the results on locus"}
-          </button>
-        )}
-      </div>
+    <div>
+      {results === null && (
+        <button type="button" onClick={load} disabled={loading} className="locus-control lowercase">
+          {loading ? <><Rose label={null} /> opening</> : "browse the results on locus"}
+        </button>
+      )}
       {results !== null && (
         <>
-          <input
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            placeholder="search: a word, a name, a paper"
-            aria-label="Search the results"
-            className="mt-3 w-full border border-rule bg-transparent px-3 py-2 font-mono text-[13px] text-paper outline-none transition-colors placeholder:text-muted focus:border-accent"
-          />
+          <Search label="Search the results" value={query} onChange={setQuery} />
           {results.length === 0 && <p className={`mt-3 ${HINT}`}>% no theorems on locus yet.</p>}
           <ul className="mt-2 divide-y divide-rule">
             {shown.map((r) => (
               <li key={r.key} className="flex items-start gap-4 py-3">
-                <p className="min-w-0 flex-1 text-[15.5px] leading-6 text-soft">
+                <p className="min-w-0 flex-1 text-[15px] leading-6 text-soft">
                   <span className="line-clamp-2">
                     <b className="text-paper">{r.env}</b>
                     {r.title && (
@@ -77,7 +66,7 @@ export default function ImportResult({ onImport }: { onImport: (r: Imported) => 
                     )}
                     <b className="text-paper">.</b> <MathText inline text={r.tex} />
                   </span>
-                  <span className="mt-0.5 block truncate font-mono text-[12px] text-muted">
+                  <span className="mt-0.5 block truncate font-mono text-[13px] text-muted">
                     {r.paper.authorName}, {r.paper.title}
                   </span>
                 </p>
@@ -89,7 +78,7 @@ export default function ImportResult({ onImport }: { onImport: (r: Imported) => 
                     setTimeout(() => setDone((key) => (key === r.key ? null : key)), 1800);
                   }}
                   title="Write it where the cursor is, and add its paper to your references"
-                  className="shrink-0 border border-rule px-2.5 py-1 font-mono text-[12px] text-soft transition-colors hover:border-accent hover:text-accent"
+                  className="locus-control shrink-0 lowercase"
                 >
                   {done === r.key ? "imported ✓" : "import"}
                 </button>
@@ -99,6 +88,6 @@ export default function ImportResult({ onImport }: { onImport: (r: Imported) => 
           {results.length > 0 && shown.length === 0 && <p className={`mt-2 ${HINT}`}>% nothing matches that.</p>}
         </>
       )}
-    </section>
+    </div>
   );
 }

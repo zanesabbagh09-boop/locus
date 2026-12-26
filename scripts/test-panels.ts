@@ -3,6 +3,8 @@
 import { EXAMPLE_LINE, EXAMPLE_REACTION, findReactionsInSource, lineFrom, lineProblem, lineToCe, lineToLatex, reactionToLatex, type ChemLine } from "../lib/chem/reaction";
 import { CIRCUIT_GALLERY } from "../lib/physics/circuit";
 import { changePart, findParts, readLoop, readValue, writeLoop, writeValue } from "../lib/physics/parts";
+import { addEntries, tidyEntry, whatIs, withoutEntry } from "../lib/references/lookup";
+import { parseBibtex } from "../lib/references/bibtex";
 
 let failed = 0;
 const check = (name: string, got: unknown, want: unknown) => {
@@ -47,5 +49,26 @@ check("another part, same value", changePart(rc, findParts(rc)[1], { kind: "L" }
 check("a value taken out", changePart(rc, findParts(rc)[1], { value: "" }), rc.replace("to[R, l=$R$]", "to[R]"));
 check("a value put on a meter", changePart("\\draw (0,0) to[ammeter] (3,0);", findParts("to[ammeter]").map((p) => ({ ...p, start: p.start + 12, end: p.end + 12 }))[0], { value: "$A$" }), "\\draw (0,0) to[ammeter, l=$A$] (3,0);");
 check("a part added to the loop", writeLoop(["battery1", "R", "L", "C"]), "\\draw (0,0) to[battery1] (0,3) to[R] (3,3) to[L] (6,3) to[C] (6,0) -- (0,0);");
+for (const [typed, want] of [
+  ["10.1038/nature12373", { kind: "doi", doi: "10.1038/nature12373" }],
+  ["https://doi.org/10.1038/nature12373.", { kind: "doi", doi: "10.1038/nature12373" }],
+  ["https://www.pnas.org/doi/full/10.1073/pnas.1805832115", { kind: "doi", doi: "10.1073/pnas.1805832115" }],
+  ["https://arxiv.org/abs/1706.03762v5", { kind: "doi", doi: "10.48550/arXiv.1706.03762" }],
+  ["1706.03762", { kind: "doi", doi: "10.48550/arXiv.1706.03762" }],
+  ["https://locus.pub/p/some-paper-1a2b", { kind: "locus", slug: "some-paper-1a2b" }],
+  ["https://example.com/a-page", { kind: "link" }],
+  ["Attention is all you need", { kind: "title", title: "Attention is all you need" }],
+  ["@book{a, title={B}}", { kind: "bibtex" }],
+] as const) check(`it's a ${want.kind}: ${typed}`, whatIs(typed), want);
+const raw = " @article{Kucsko_2013, title={Heat & $\\less$i$\\greater$light$\\less$/i$\\greater$ in <b>50%</b> of cells}, volume={500}, ISSN={1476-4687}, DOI={10.1/a_b}, journal={Nature}, author={Kucsko, G. and Müller, P.}, year={2013}, month=July, pages={54–58} }";
+const tidy = tidyEntry(raw)!;
+check("a registry's entry, made fit to print", tidy, "@article{kucsko2013heat,\n  author = {Kucsko, G. and Müller, P.},\n  title = {Heat \\& light in 50\\% of cells},\n  journal = {Nature},\n  volume = {500},\n  pages = {54--58},\n  year = {2013},\n  doi = {10.1/a_b}\n}");
+const one = addEntries("", tidy);
+check("added", one.added, ["kucsko2013heat"]);
+check("not twice", addEntries(one.text, tidy).text, one.text);
+const two = addEntries(one.text, "@string{n = {Nature}}\n@book{euler1740, author={Euler}, title={De summis}, journal=n, year=1740}");
+check("an @string comes along", [two.added, two.text.includes("@string{n = {Nature}}")], [["euler1740"], true]);
+check("one taken out leaves the other as it was", withoutEntry(two.text, parseBibtex(two.text).entries[1]).includes(tidy), true);
+check("the last one out leaves nothing", withoutEntry(one.text, parseBibtex(one.text).entries[0]).trim(), "");
 console.log(failed ? `\n${failed} failed` : "\nall ok");
 process.exit(failed ? 1 : 0);

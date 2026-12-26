@@ -2,7 +2,7 @@
 // The compiler runs real BibTeX on it; this only reads the entries so the editor can list them, offer their
 // keys after \cite{, and say which citations in the paper have nothing behind them.
 
-export type BibEntry = { key: string; type: string; fields: Record<string, string>; line: number };
+export type BibEntry = { key: string; type: string; fields: Record<string, string>; line: number; start: number; end: number }; // start, end: where it is in the text
 export type Bib = { entries: BibEntry[]; problems: string[] };
 
 export const BIB_FILE = "refs"; // \bibliography{refs}: the file the references are handed to the compiler as
@@ -97,7 +97,7 @@ export function parseBibtex(text: string): Bib {
       continue;
     }
     seen.add(key.toLowerCase());
-    entries.push({ key, type, fields, line });
+    entries.push({ key, type, fields, line, start: m.index, end: i + 1 });
   }
   if (text.trim() && entries.length === 0 && problems.length === 0) problems.push("No entries found. A reference starts with @article{key, … or @book{key, …");
   return { entries, problems };

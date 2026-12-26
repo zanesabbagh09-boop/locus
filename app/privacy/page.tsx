@@ -144,6 +144,7 @@ const SECTIONS: LegalSection[] = [
       ["\\sentry", <>Receives error reports (above).</>],
       ["\\siglum", <>Supplies the TeX engine and packages your browser downloads to compile (above).</>],
       ["\\arxiv", <>Only when you import a paper from arXiv: our server asks arXiv for it and its license, so arXiv sees our server, not you.</>],
+      ["\\crossref", <>With DataCite, a registry of DOIs. Only when you look a source up in \references: our server sends them (and, for a title, arXiv) what you typed in that box, so they see our server, not you.</>],
       ["\\ratelimits", <>Run in our own database, not by an outside service.</>],
     ],
   },

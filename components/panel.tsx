@@ -17,7 +17,7 @@ export const ERROR = "font-mono text-[13px] leading-5 text-error";
 export const QUIET =
   "font-mono text-[13px] lowercase text-soft underline-offset-4 transition-colors pointer-coarse:min-h-10 hover:text-paper hover:underline disabled:opacity-40 disabled:hover:no-underline";
 const SLIDER = "w-full accent-[var(--color-accent)]";
-const chip = (on: boolean) => `flex min-h-8 items-center border px-2.5 py-1 font-mono text-[13px] lowercase transition-colors ${on ? "border-accent text-paper" : "border-rule text-soft hover:border-accent hover:text-paper"}`;
+export const chip = (on: boolean) => `flex min-h-8 items-center border px-2.5 py-1 font-mono text-[13px] lowercase transition-colors ${on ? "border-accent text-paper" : "border-rule text-soft hover:border-accent hover:text-paper"}`;
 
 // ---------- the panel ----------
 
@@ -86,11 +86,11 @@ export function InsertFoot({ placed, latex, goes, onInsert }: { placed: InPaper;
 }
 
 // "take it out", then sure or not. (With the editor's tab closed there's no undo.)
-export function Remove({ what, sure = "yes, take it out", onRemove }: { what: string; sure?: string; onRemove: () => void }) {
+export function Remove({ what, label, sure = "yes, take it out", onRemove }: { what: string; label?: string; sure?: string; onRemove: () => void }) {
   const [asking, setAsking] = useState(false);
   if (!asking)
     return (
-      <button type="button" onClick={() => setAsking(true)} className={`shrink-0 ${QUIET}`}>
+      <button type="button" aria-label={label} onClick={() => setAsking(true)} className={`shrink-0 ${QUIET}`}>
         {what}
       </button>
     );
@@ -207,6 +207,7 @@ export function TextBox({
   rows,
   max,
   hideLabel = false,
+  onFocus,
 }: {
   label: string;
   cmd?: string;
@@ -219,6 +220,7 @@ export function TextBox({
   rows?: number; // a box of several lines
   max?: number;
   hideLabel?: boolean;
+  onFocus?: (box: HTMLInputElement | HTMLTextAreaElement) => void;
 }) {
   const id = useId();
   const box = {
@@ -228,6 +230,7 @@ export function TextBox({
     value,
     placeholder,
     maxLength: max,
+    onFocus: onFocus && ((e: React.FocusEvent<HTMLInputElement | HTMLTextAreaElement>) => onFocus(e.currentTarget)),
     className: `${code ? CODE : INPUT} ${rows ? "field-sizing-content resize-none leading-6" : ""}`,
     ...(code ? { autoComplete: "off", autoCapitalize: "off", autoCorrect: "off", spellCheck: false } : {}),
   };
@@ -433,6 +436,10 @@ export function Gallery({ label, items, at, onPick, first = 4 }: { label: string
       {found.length === 0 && <p className={HINT}>% nothing called that.</p>}
     </Section>
   );
+}
+
+export function Search({ label, value, onChange }: { label: string; value: string; onChange: (v: string) => void }) {
+  return <input type="search" aria-label={label} value={value} placeholder="search" onChange={(e) => onChange(e.target.value)} className={INPUT} />;
 }
 
 // A drawing made ahead of time (scripts/draw-gallery.ts), in the text's color on either theme.
