@@ -199,6 +199,9 @@ html:not([data-theme="white"]) .locus-bar:has(~ .locus-read) { border-bottom-col
   outline: 2px solid var(--color-accent);
   outline-offset: 3px;
 }
+/* What was reached with a click has no ring, even when a key is pressed afterwards: the browser would draw one then, for
+   any key at all (shift, or the ones that take a screenshot). components/FocusKeeper.tsx says which one that is. */
+[data-clicked]:not(input, textarea, select):focus-visible { outline: none !important; }
 /* ---------- Controls: one look for everything you can press (DESIGN.md, Components → Controls) ----------
    A box with an edge you can see, 40px tall, in the mono label face: hover fills it with `panel` and lights the edge,
    pressing darkens the fill, keyboard focus gets the ring above. On (aria-pressed, aria-current, aria-selected):
@@ -677,8 +680,8 @@ html { scrollbar-color: var(--color-rule-strong) var(--color-ink); scroll-paddin
 .locus-link:hover { text-decoration-color: currentColor; }
 /* A whole row that's a link: its title is underlined when the row is pointed at. */
 .locus-link-row:is(:hover, :focus-visible) :is(.font-bold, .locus-title, .locus-head) { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 5px; }
-/* The filter row: words on a hairline, the chosen one in full color with a line under it. It scrolls sideways
-   on a narrow screen rather than wrapping. */
+/* The filter row: words on a hairline, the chosen one in full color with a line under it (Discover's fields: in their
+   own color, --on). It scrolls sideways on a narrow screen rather than wrapping. */
 .locus-filter {
   margin-left: -0.6rem; /* (the first word lines up with the column; its focus ring has room round it) */
   display: flex;
@@ -708,7 +711,7 @@ html { scrollbar-color: var(--color-rule-strong) var(--color-ink); scroll-paddin
   transition: color 0.12s;
 }
 .locus-filter > :is(button, a):hover { color: var(--color-paper); }
-.locus-filter > :is(button, a):is([aria-pressed="true"], [aria-current]:not([aria-current="false"]), [aria-selected="true"]) { color: var(--color-paper); }
+.locus-filter > :is(button, a):is([aria-pressed="true"], [aria-current]:not([aria-current="false"]), [aria-selected="true"]) { color: var(--on, var(--color-head)); }
 .locus-filter > :is(button, a):is([aria-pressed="true"], [aria-current]:not([aria-current="false"]), [aria-selected="true"])::after {
   content: "";
   position: absolute;
@@ -716,9 +719,21 @@ html { scrollbar-color: var(--color-rule-strong) var(--color-ink); scroll-paddin
   right: 0.6rem;
   bottom: 0;
   height: 1px;
-  background: var(--color-paper);
+  background: currentColor;
 }
 .locus-filter > :is(button, a):focus-visible { outline-offset: -2px; }
+/* More to the right (components/FilterRow.tsx): the edge fades. What the keyboard reaches stops short of the fade. */
+.locus-filter[data-more] {
+  scroll-padding-inline: 4rem;
+  -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 4rem), transparent);
+  mask-image: linear-gradient(to right, #000 calc(100% - 4rem), transparent);
+}
+/* All eight fields on one line: set a little closer on a small laptop or in half a window. */
+@media (min-width: 640px) and (max-width: 1100px) {
+  .locus-filter.locus-fields { margin-left: -0.4rem; }
+  .locus-filter.locus-fields > button { padding-inline: 0.4rem; }
+  .locus-filter.locus-fields > button::after { left: 0.4rem !important; right: 0.4rem !important; }
+}
 
 /* ---------- the dot kit (components/dots) ---------- */
 .locus-frame { position: relative; border: 1px solid var(--color-rule-strong); }

@@ -8,6 +8,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import Statement from "@/components/Statement";
 import ContentsIndex from "@/components/ContentsIndex";
 import DotFrame from "@/components/dots/DotFrame";
+import FilterRow from "@/components/FilterRow";
 import DotTimeline from "@/components/dots/DotTimeline";
 import type { FieldPoint } from "@/components/dots/Field";
 import type { Glyph } from "@/lib/dots/glyph";
@@ -608,14 +609,14 @@ export default function Home() {
       </div>
       </div>
       <div className={flush ? "" : "border-b border-rule"}>
-      <div role="group" aria-label="Field" className="locus-filter">
+      <FilterRow label="Field" chosen={activeField} className="locus-fields">
         {[...(yourFields.length ? ["YOURS"] : []), "ALL", ...FIELDS].map((field) => (
-          <button key={field} type="button" aria-pressed={activeField === field} onClick={() => setActiveField(field)} title={field === "YOURS" ? "the fields you picked in \\settings" : undefined}>
+          <button key={field} type="button" aria-pressed={activeField === field} onClick={() => setActiveField(field)} style={field === "ALL" || field === "YOURS" ? undefined : ({ "--on": fieldColor(field) } as React.CSSProperties)} title={field === "YOURS" ? "the fields you picked in \\settings" : undefined}>
             {field !== "ALL" && field !== "YOURS" && <span aria-hidden="true" className="h-[7px] w-[7px] shrink-0 rounded-full" style={{ background: fieldMark(field) }} />}
             {field === "ALL" ? "all" : field === "YOURS" ? "yours" : field.toLowerCase()}
           </button>
         ))}
-      </div>
+      </FilterRow>
       </div>
     </div>
   );
