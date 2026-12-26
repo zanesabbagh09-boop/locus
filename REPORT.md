@@ -1,6 +1,64 @@
-# finetune: report (in progress)
+# finetune: report
 
-Branch `finetune`. Nothing pushed, `main` untouched, no database written to.
+Branch `finetune`, all eleven items. Nothing pushed, `main` untouched, your database never written to.
+
+## in short
+
+- **Gone**: the `\locus` page, "controversial", The Book, reading lists.
+- **New**: `\later`, search in the bar and `/search`, a welcome after sign-up, months on field pages, a citation box, `\spark` and the strip of open questions, `\tree`, `/licenses`.
+- **Redone**: /about (four things to try), profiles, the end of a paper, every legal page's opening, share pictures.
+- **Ten people** used all of it twice in a made-up copy. The table is below.
+
+## open first
+
+On your own server (`npm run dev`), signed in:
+1. http://localhost:3000/ and press `\spark`. If nobody has asked a question yet, the strip isn't there.
+2. http://localhost:3000/about, all four demos.
+3. http://localhost:3000/search?q=loop and then `\filters`.
+4. http://localhost:3000/later after pressing the bookmark on something.
+5. http://localhost:3000/privacy for the "in short" box, then the eight things to check in section 7.
+6. Any paper, scrolled to its end.
+
+Pictures of every page, both sizes and both themes: `~/Developer/theorem-shots/finetune/`.
+
+## the ten, and what came of it
+
+| who | what they found first | the last run |
+|---|---|---|
+| first-timer | `50%` ate the rest of the paragraph; their email's first half was their public name | 11 of 13 fixed. Their paper went out with a starter's abstract: fixed |
+| LaTeX pro | `[margin=1in]{geometry}` never compiled; one unknown `\cite` stopped the paper | 15 of 17. A click in the preamble moved the PDF: fixed |
+| reader | links to an idea opened the top of Discover | 8 of 11. Field pages forgot their month: fixed |
+| paper hunter | a typo or a comma found nothing | 10 of 12. Ideas came before the paper they're about: fixed |
+| idea person | you couldn't build on an idea | all but 2, both fixed since. Nobody told you your question was answered: fixed |
+| referee | people they'd blocked could still file reports | most. A reply couldn't answer a reply: fixed |
+| phone | the editor left two lines for code | most. `\buildon` made the page wider than the screen: fixed |
+| keyboard | no way out of the LaTeX editor | 14 of 19. Opening a question lost the focus: fixed |
+| slow laptop | what you typed offline was lost; pages answered nothing for 11 seconds | 11 of 14, and pages answer in 3 to 4 seconds. A save whose answer got lost looked like somebody else's newer copy: fixed. So is Discover's stutter under the pointer (13% slow frames, now 1%) |
+| troublemaker | sign out in one tab and a draft leaked into the browser | most. Nobody got at a draft, no script ran. Opening a draft saved it again: fixed |
+
+The full lists are in `qa/`, ranked in `qa/SUMMARY.md`.
+
+## SQL waiting for you
+
+Ten files in MIGRATIONS-TODO.md, in order, each safe to run twice. **If you only run one, run number 7**: until then, ideas and notes already posted show the first half of their writer's email. New this time: 7 (names), 8 (blocks), 9 (editing, ideas on ideas), 10 (real dates).
+
+## what's left
+
+- **Only you can test**: a real phone, Safari, a real screen reader, Google sign-in, two-factor, real email.
+- A paper's own type is small on a phone until you zoom. The PDF is what it is; a reading view would be a new thing to build.
+- A paper read aloud is one run of words, with no headings.
+- The editor's panel labels still look like code, and `\prime` and `\crest` on profiles aren't explained.
+- Opening an existing paper in a new browser downloads the 60 MB TeX engine by itself.
+- Papers can't be found by their number ("no. 4").
+- An endless loop, once fixed, waits for your next key or `\stop`.
+- On a very slow line the first PDF in a new browser took about 4 minutes, nearly all of it TeX downloading (measured once).
+- Your photo shows as a letter for up to 2 seconds on a slow line, and a paper asks the database for some of its lists twice.
+- Small targets remain: the settings' color squares, some editor tools.
+- The CI workflow has never run, because nothing has been pushed.
+
+---
+
+The details, item by item.
 
 ## 0. the `\locus` page is gone
 - Deleted: the route, everything only it used in `lib/locus/` and `components/locus/`, its tests, the level system, its share pictures, its step on /about, its links on profiles and papers, `\locus` in the bar, the phone menu, the command line, the keys (`g l`) and the sitemap.
@@ -20,7 +78,7 @@ Branch `finetune`. Nothing pushed, `main` untouched, no database written to.
 - `\later` is in the bar and the phone menu (`g l`). Newest saved first, by field, grey once opened, "mark unread", "remove" with an undo.
 - Stored in the `saves` table, which was already there, so there's no SQL to run. Signed out it's kept in the browser and moves into the account at the next sign-in.
 - The library's "read later" tab is gone: `\later` is the same list.
-- Not tried signed in yet: that waits for the test world (item 3).
+- Tried signed in and out, in the test world.
 
 ## 3. ten people in a test world
 
@@ -119,6 +177,16 @@ A copy of the site on this machine against a made-up database (`qa/world/`), wit
 - **\settings** no longer jumps as it loads (0.14 before, nothing measurable now). Every other page is under 0.03.
 - Toasts, the rose loader and reading times came with items 2 to 6. I checked for stray spinners and found none.
 
+## 10. checked at the end
+
+On the finished code:
+- Types, lint and taste are clean, and it builds.
+- `test:db` 213, `test:privacy` 14, `test:api` 31, `test:e2e` 31, all pass. So do the real papers, the compile errors and the ten small script tests.
+- 63 pages crawled on your data, reads only: no dead link, no console error but the seven columns and functions that wait for SQL 1, 3, 5 and 9.
+- 160 pictures in the made-up copy: no page scrolls sideways.
+- `test:levels` went with the `\locus` page.
+- After the ten went round again I fixed what they found and tested the main fixes with scripts in a browser. Some of the small ones were only checked in the code, and the ten didn't go round a third time.
+
 ## decisions for me
 
 - **Dates are UTC everywhere** (like arXiv), so a paper has one date for everybody. Posting at 8pm in New York shows as the next day.
@@ -135,3 +203,10 @@ A copy of the site on this machine against a made-up database (`qa/world/`), wit
 - Until `user_settings` exists (SQL number 3), the fields picked in the welcome are kept in that browser only.
 - An address that doesn't exist shows the 404 page, but answers with status 200 on the pages that are built ahead. Fixing that means giving up the instant first paint, so I left it.
 - Discover had its own search box; now that search is in the bar, I took that one out. Old `/?q=` links open `/search`.
+- A `\title` written in the LaTeX is now the paper's title on the site too. Before, the box beside the editor won, and the two could differ.
+- `\lineage` is called `\tree` now. "More in this field" at the end of a paper became three papers close to it by topic. Look at whether those are really close on your own papers; I could only try it on made-up ones.
+- A comment can answer a reply ("to Ada"), one level deep on the page.
+- When a paper answers a question, that's kept in the paper's `cites` as `post-<the idea's id>`. No new column.
+- People you mute are now gone from field pages, `\tree`, margin notes and reports, not only from Discover.
+- Somebody else's title or question is cleaned before it goes into your references: an emoji or a broken formula in it is left out instead of stopping your paper.
+- `/seminars` answers 404 now, like the other things switched off in `lib/features.ts`. It was open.

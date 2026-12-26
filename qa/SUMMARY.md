@@ -88,6 +88,25 @@ Everyone got where they were going in the end: papers and ideas were written, pu
 - Jumps while loading: the header when "sign in" appears, a paper's date, the footer on /f/<field>, a draft's text. (slow network)
 - Addresses: /discover is a 404, /documents/not-an-id loads forever, a cut-off link shows a bare 500, missing pages answer 200, a new author's page can stay titled "no one here". (hunter, troublemaker)
 
+## The last run
+
+The same ten, once more, on the finished site (26 Dec). Each report ends with its own "Last run". "Then" is what happened to what they found this time.
+
+| who | of the first findings | new this time | then |
+|---|---|---|---|
+| first-timer | 11 of 13 fixed | a starter's abstract got published as theirs; "answer with a paper" was signed "Your Name" | fixed |
+| LaTeX pro | 15 of 17 | a preamble click moved the PDF; cards quoted `\ref`s to nothing | fixed |
+| reader | 8 of 11 | a field page forgot its month on the way back | fixed |
+| hunter | 10 of 12 | ideas ranked over the paper they're about; a date typed as 2026-05-15 found nothing | fixed |
+| idea person | all but 2 | whoever asked a question wasn't told of the paper answering it; what you'd typed was lost when the box closed | fixed |
+| referee | most | a reply couldn't answer a reply; muted people's notes and reports still showed | fixed |
+| phone | most | hidden tooltips widened the page; the margin strip was off the screen | fixed |
+| keyboard | 14 of 19 | a question opened by keys left the focus behind; \publish didn't say aloud what was missing | fixed |
+| troublemaker | most | opening a draft saved it again; some questions couldn't be cited without breaking the paper; muted people on field pages and in trees; dates set by request | fixed, the last one by `sql` 10 |
+| slow network | 11 of 14 | a save whose answer was lost looked like somebody else's newer copy; losing the line in a first compile blamed the paper; words typed before a draft arrived were wiped | fixed, and the stutter on Discover |
+
+Still there, on purpose or for later: a missing page answers 200 (it says so, and isn't indexed); a paper read aloud is one run of words; the editor's panel labels look like code; the paper's own type is small on a phone until you zoom; an endless loop, once fixed, waits for the next key or \stop.
+
 ## What nobody covered
 
 A real phone, Safari, a real screen reader, Google sign-in, two-factor and email. Those need him.
