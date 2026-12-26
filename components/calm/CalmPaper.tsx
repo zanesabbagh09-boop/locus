@@ -14,6 +14,7 @@ import type { PaperPage, PublicationSummary } from "@/lib/publications";
 import type { PaperNext } from "@/lib/publications/links";
 import type { Hit } from "@/lib/searchResults";
 import { stay } from "@/lib/useCalm";
+import Fonts from "./Fonts";
 import "./calm.css";
 
 // A paper, opened like an article (?v=a or ?v=b in development): title, summary, who wrote it, then the paper.
@@ -147,7 +148,7 @@ function ReadNext({ v, p, next, sample }: Pick<Props, "v" | "p" | "next" | "samp
         {rows.map((x) => {
           const inner = (
             <>
-              <span className="calm-title block text-[20px]">
+              <span className="calm-title block text-[22px]!">
                 <MathText inline text={x.title || "Untitled"} />
               </span>
               <span className="calm-small mt-1 flex items-center gap-2">
@@ -267,7 +268,7 @@ export default function CalmPaper(props: Props) {
       <>
         <header className="calm-col pt-8 lg:pt-14">
           {field}
-          <h1 className="calm-h1 mt-1 text-[clamp(34px,1.3rem+2.4vw,54px)]!">
+          <h1 className="calm-h1 mt-1 text-[clamp(38px,1.4rem+3.1vw,66px)]!">
             <MathText inline text={p.title} />
           </h1>
           {abstract && <Summary text={abstract} />}
@@ -302,6 +303,7 @@ export default function CalmPaper(props: Props) {
         </div>
         {after}
         {over}
+        <Fonts />
       </>
     );
 
@@ -352,6 +354,7 @@ export default function CalmPaper(props: Props) {
         <Folds folds={folds} />
       </aside>
       {over}
+      <Fonts />
     </>
   );
 }

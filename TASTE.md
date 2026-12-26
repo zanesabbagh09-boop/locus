@@ -28,6 +28,7 @@ His own calls, newest first where they conflict. This beats DESIGN.md, any skill
 ## Yes
 
 - **As easy to follow as Substack**: one centered column, the writer first, small grey actions in one row, a page that opens like an article, few lines and boxes, always one clear next step. Learn the ideas, never copy its layout. This opens Discover to change (it was "don't restyle"); the cloud, the rose, Fira Sans, field colors and `\commands` stay. A word a newcomer could misread is a plain word. (dec 26)
+- **Version a of the calm Discover and paper page**: one column; a paper opens like an article, left-set. With titles big enough to stand out. (dec 26)
 - **Editor tabs feel like one tool**: a plain line on top, few boxes, a live picture, one big `\insert` at the foot with where it goes, the rest under "more", a working example on first open. Plain words first, the command small beside them. (dec 26)
 - **Figures in a paper: one style**, like Figure 3 of *there IS a skill ceiling*: two axis lines with small arrows, small ticks, solid lines, the legend under the plot. No box, grid or looks to pick, and a panel with only what's needed. (dec 26)
 - **Covers in the paper's own colors**, from \design. Posters differ by layout and font, not by color. (dec 26)

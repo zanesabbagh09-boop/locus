@@ -15,6 +15,7 @@ import type { Idea } from "@/lib/ideas";
 import { texToPlain } from "@/lib/tex/plain";
 import { stay } from "@/lib/useCalm";
 import { Byline, firstLine } from "./CalmRow";
+import Fonts from "./Fonts";
 import "./calm.css";
 
 // Discover, calmer (?v=a or ?v=b in development). The page (app/page.tsx) reads and decides everything; this only
@@ -56,7 +57,7 @@ const Create = ({ className = "" }: { className?: string }) => (
 
 function Tabs({ modes, mode, onMode }: Filters) {
   return (
-    <div role="group" aria-label="Order the feed" className="flex gap-5 sm:gap-6">
+    <div role="group" aria-label="Order the feed" className="flex gap-4 sm:gap-6">
       {modes.map((m) => (
         <button key={m.key} type="button" aria-pressed={mode === m.key} onClick={() => onMode(m.key)} className="calm-tab">
           {m.label}
@@ -163,7 +164,7 @@ export default function CalmDiscover(props: Props) {
   if (v === "a")
     return (
       <>
-        <section className="calm-cloud h-[196px] sm:h-[212px]">
+        <section className="calm-cloud h-[196px] sm:h-[224px]">
           <div className="locus-cloud-field">{cloud}</div>
           <div className="pointer-events-none absolute inset-x-0 bottom-0">
             <div className="calm-col flex items-end justify-between gap-6 pb-4">
@@ -175,7 +176,7 @@ export default function CalmDiscover(props: Props) {
         <section ref={sectionRef} id="feed" tabIndex={-1} className="calm-col outline-none">
           <p className="locus-if-out calm-sum pb-1">papers and ideas, open to anyone. write one, or build on someone else&apos;s.</p>
           <Create className="mb-1 mt-2 flex w-full sm:hidden" />
-          <div className="flex items-center justify-between gap-4 border-b border-rule">
+          <div className="flex items-center justify-between gap-2 border-b border-rule">
             <Tabs {...filters} />
             <FieldPick {...filters} className="text-right" />
           </div>
@@ -183,6 +184,7 @@ export default function CalmDiscover(props: Props) {
           {feed([{ at: 3, node: <Questions {...asks} /> }, ...(fortnight ? [fortnight] : [])], null)}
         </section>
         <End signedOut={signedOut} />
+        <Fonts />
       </>
     );
 
@@ -234,6 +236,7 @@ export default function CalmDiscover(props: Props) {
         </aside>
       </section>
       <End signedOut={signedOut} />
+      <Fonts />
     </>
   );
 }

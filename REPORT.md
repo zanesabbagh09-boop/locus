@@ -1,6 +1,6 @@
 # calm: report, part 1
 
-Branch `calm`, 26 December 2026, off `final`. Not pushed. No Supabase writes. Two pages, two versions each, waiting for a pick. The current pages are what everyone still gets: `?v=` only works in `npm run dev`. The report before this one is `docs/archive/REPORT-2026-12-26-final.md`.
+Branch `calm`, 26 December 2026, off `final`. Not pushed. No Supabase writes. **Zane picked a for both.** Now waiting for a font. The current pages are what everyone still gets: `?v=` only works in `npm run dev`. The report before this one is `docs/archive/REPORT-2026-12-26-final.md`.
 
 | | open | beside the current page |
 |---|---|---|
@@ -8,6 +8,14 @@ Branch `calm`, 26 December 2026, off `final`. Not pushed. No Supabase writes. Tw
 | A paper | any paper with `?v=a` or `?v=b` (links from `/?v=a` stay in a) | `compare-paper-desktop.png`, `compare-paper-phone.png` |
 
 Menus and folds, opened: `open-*.png` in the same folder. The shots use made-up papers from the test world.
+
+## Fonts to try
+
+`/?v=a` has a box at the foot of the screen (development only): eight faces and today's. The choice stays as you go from page to page; `?v=a&font=2` opens on one. Side by side: `../theorem-shots/calm/fonts-discover.png`, `fonts-paper.png`.
+
+1 Fira Sans (now), 2 Figtree, 3 Hanken Grotesk, 4 Instrument Sans, 5 Albert Sans, 6 Schibsted Grotesk, 7 Source Sans, 8 Atkinson Hyperlegible, 9 Newsreader titles with Source Sans text.
+
+Titles grew too: Discover's headline up to 56px (was 46), a row's title 31 (was 25), a paper's 66 (was 54).
 
 ## What was wrong
 
@@ -48,6 +56,6 @@ Not done until there's a pick: a full keyboard walk, the signed-out pages, very 
 
 ## Decisions for you
 
-1. Discover, a or b? The paper, a or b? They mix.
+1. Which font, 1 to 9?
 2. Discover a puts one paper first even when ideas are newer (the week's best, or the newest paper), so there's always a paper on the first screen. Keep it, or strictly newest first?
 3. Downvote is under "more", with its count. Fine, or back in the row?
