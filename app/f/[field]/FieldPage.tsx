@@ -4,6 +4,7 @@ import { Suspense, useEffect, useMemo, useState, useSyncExternalStore } from "re
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
+import FilterRow from "@/components/FilterRow";
 import SiteHeader from "@/components/SiteHeader";
 import ReadLater from "@/components/ReadLater";
 import CrestMark from "@/components/Crest";
@@ -160,14 +161,14 @@ function Content({ data }: { data: LocusData | null | undefined }) {
             <p className={HEAD}>not found</p>
             <h1 className="locus-head mt-4">no such field.</h1>
             <nav aria-label="Every field" className="mt-8 border-y border-rule">
-              <div className="locus-filter">
+              <FilterRow>
                 {FIELDS.map((f) => (
                   <Link key={f} href={`/f/${fieldSlug(f)}`}>
                     <span aria-hidden="true" className="h-[7px] w-[7px] rounded-full" style={{ background: fieldMark(f) }} />
                     {f.toLowerCase()}
                   </Link>
                 ))}
-              </div>
+              </FilterRow>
             </nav>
           </section>
         </main>
@@ -275,7 +276,7 @@ function Content({ data }: { data: LocusData | null | undefined }) {
                       {listing.name}
                     </h2>
                     <div className="mt-5 border-y border-rule">
-                      <div role="group" aria-label="When" className="locus-filter">
+                      <FilterRow label="When" chosen={listing.key}>
                         {listing.periods.map((x) => (
                           <button key={x.key} type="button" aria-pressed={listing.key === x.key} onClick={() => (setMonth(x.key), setShown(LISTED))}>
                             {x.name} <span className="tabular-nums text-muted">{x.count}</span>
@@ -284,7 +285,7 @@ function Content({ data }: { data: LocusData | null | undefined }) {
                         {!view.whole && !sample && (
                           <Link href={searchHref({ field: slug, kind: "papers", sort: "newest", to: dayKey(view.papers.at(-1)!.publishedAt) })}>older</Link>
                         )}
-                      </div>
+                      </FilterRow>
                     </div>
                     <ol className="[&>li:first-child]:border-t-0 border-b border-rule">{listing.papers.slice(0, shown).map((p) => row(p, upvoted(p)))}</ol>
                     {shown < listing.papers.length && (
@@ -493,14 +494,14 @@ function Content({ data }: { data: LocusData | null | undefined }) {
 
           {/* every field: the portal's way on */}
           <nav aria-label="Every field" className="mt-[72px] border-y border-rule lg:mt-[104px]">
-            <div className="locus-filter">
+            <FilterRow chosen={field}>
               {FIELDS.map((f) => (
                 <Link key={f} href={`/f/${fieldSlug(f)}`} aria-current={f === field ? "page" : undefined}>
                   <span aria-hidden="true" className="h-[7px] w-[7px] rounded-full" style={{ background: fieldMark(f) }} />
                   {f.toLowerCase()}
                 </Link>
               ))}
-            </div>
+            </FilterRow>
           </nav>
         </section>
       </main>
