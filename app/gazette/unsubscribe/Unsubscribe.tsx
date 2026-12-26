@@ -23,7 +23,7 @@ function Content() {
   }
   return (
     <section className="mx-auto max-w-[720px] px-6 pb-24 pt-12 lg:px-12 lg:pt-16">
-      <h1 className="text-5xl leading-none">{state === "done" ? "stopped." : "stop the gazette?"}</h1>
+      <h1 className="locus-head">{state === "done" ? "stopped." : "stop the gazette?"}</h1>
       {(state === "ask" || state === "busy" || state === "failed") && (
         <>
           <p className="mt-5 text-[19px] leading-8 text-soft">The Locus Gazette won&apos;t be emailed to you any more. It&apos;s still on the site every week.</p>
@@ -47,7 +47,7 @@ function Content() {
 
 export default function Unsubscribe() {
   return (
-    <main className="flex-1 bg-ink text-paper">
+    <main className="min-h-dvh flex-1 bg-ink text-paper">
       <SiteHeader />
       <Suspense fallback={<Rose size="page" className="mt-16" />}>
         <Content />

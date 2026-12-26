@@ -401,7 +401,7 @@ function Content() {
                 )}
               </span>
               {!future && (
-                <span className="flex gap-5">
+                <span className="flex flex-wrap gap-x-5">
                   <button type="button" onClick={email} className="locus-control" title="Copies the issue, formatted, to paste into an email or a newsletter">
                     {copied ? "copied ✓" : "copy it as an email"}
                   </button>
