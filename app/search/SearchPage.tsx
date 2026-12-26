@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
+import FilterRow from "@/components/FilterRow";
 import SiteHeader from "@/components/SiteHeader";
 import BraceInput from "@/components/BraceInput";
 import CrestMark from "@/components/Crest";
@@ -93,7 +94,7 @@ function Page({ linked, waiting = false }: { linked: Filters; waiting?: boolean 
           </div>
 
           <div className="mt-6 flex justify-between gap-x-4 border-y border-rule">
-            <div className="locus-filter min-w-0" role="group" aria-label="What to show, and in what order">
+            <FilterRow label="What to show, and in what order" className="min-w-0">
               {SORTS.map((s) => (
                 <button key={s} type="button" aria-pressed={f.sort === s} onClick={() => go({ sort: s })}>
                   {s}
@@ -105,7 +106,7 @@ function Page({ linked, waiting = false }: { linked: Filters; waiting?: boolean 
                   {name}
                 </button>
               ))}
-            </div>
+            </FilterRow>
             <div className="locus-filter shrink-0 -mr-[0.6rem]">
               <button type="button" aria-expanded={open} aria-controls="search-more" onClick={() => setOpen(!open)}>
                 {"\\filters"}
@@ -114,7 +115,7 @@ function Page({ linked, waiting = false }: { linked: Filters; waiting?: boolean 
             </div>
           </div>
           <div className="border-b border-rule">
-            <div className="locus-filter" role="group" aria-label="Field">
+            <FilterRow label="Field" chosen={f.field}>
               <button type="button" aria-pressed={!f.field} onClick={() => go({ field: "" })}>
                 all <span className="tabular-nums text-muted">{results ? total : ""}</span>
               </button>
@@ -124,7 +125,7 @@ function Page({ linked, waiting = false }: { linked: Filters; waiting?: boolean 
                   {name.toLowerCase()} <span className="tabular-nums text-muted">{results ? (results.fields[name] ?? 0) : ""}</span>
                 </button>
               ))}
-            </div>
+            </FilterRow>
           </div>
           {open && (
             <div id="search-more" className="locus-meta flex flex-wrap items-center gap-x-8 gap-y-3 border-b border-rule py-3 text-soft">
@@ -243,7 +244,7 @@ function Row({ h, terms }: { h: Hit; terms: string[] }) {
           <p className="mt-2 line-clamp-2 max-w-[72ch] text-[15px] leading-[1.5] text-muted">{h.tex ? <TexPreview text={h.line} /> : <Lit text={h.line} terms={terms} />}</p>
         )}
         <p className="locus-meta mt-2 text-muted">
-          <Link href={`/u/${h.authorId}`} className="text-soft underline-offset-4 hover:text-paper hover:underline">
+          <Link href={`/u/${h.authorId}`} className="text-soft underline decoration-rule-strong underline-offset-4 hover:text-paper hover:decoration-current">
             {h.authorName}
           </Link>
           , <When at={h.at} />
