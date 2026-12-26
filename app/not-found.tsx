@@ -6,7 +6,7 @@ export default function NotFound() {
   return (
     <>
       <SiteHeader />
-      <main className="flex-1 bg-ink text-paper">
+      <main className="min-h-dvh flex-1 bg-ink text-paper">
         <section className="locus-wrap pb-[72px] pt-8 lg:pb-[136px] lg:pt-12">
           <h1 className="locus-head mt-4">nothing here.</h1>
           <p className="locus-meta mt-4 text-soft">! LaTeX Error: File not found.</p>
