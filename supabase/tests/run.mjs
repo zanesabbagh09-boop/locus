@@ -431,6 +431,25 @@ const paper = (id, extra = "") =>
   await db.close();
 }
 
+// ---------- a block covers reports and margin notes (20261226000100_blocks_everywhere.sql) ----------
+{
+  const db = await build({ twice: true });
+  const P = "33333333-3333-4333-8333-333333333333";
+  const words = "It claims a thing and shows it. ".repeat(4);
+  await db.exec(`insert into publications (id, author_id, author_name, document_id, slug, title, field, source, pdf_path) values ('${P}', '${A}', 'A', gen_random_uuid(), 'a-paper', 'T', 'Other', 's', 'p')`);
+  const note = (who) => tryAs(db, who, `insert into margin_notes (publication_id, author_name, page, y, body) values ('${P}', 'x', 1, 0.5, 'hm')`);
+  await allowed("blocks: B can write in A's margins", note(B));
+  await allowed("blocks: B can referee A's paper", tryAs(db, B, `insert into referee_reports (publication_id, referee_name, verdict, summary) values ('${P}', 'x', 'minor', '${words}')`));
+  await allowed("blocks: A blocks B", tryAs(db, A, `insert into blocks (blocked_id) values ('${B}')`));
+  await refused("blocks: then B can't write in A's margins", note(B));
+  await refused("blocks: nor change the report into something worse", tryAs(db, B, `update referee_reports set verdict = 'reject'`));
+  await touches("blocks: A can still answer it", tryAs(db, A, `update referee_reports set reply = 'thank you'`), 1);
+  await allowed("blocks: A can write in their own margins", note(A));
+  await touches("blocks: B can withdraw it", tryAs(db, B, `delete from referee_reports`), 1);
+  await refused("blocks: but not file another", tryAs(db, B, `insert into referee_reports (publication_id, referee_name, verdict, summary) values ('${P}', 'x', 'reject', '${words}')`));
+  await db.close();
+}
+
 console.log(`database checks: ${passed} passed, ${failed.length} failed`);
 for (const f of failed) console.log(`  ✗ ${f}`);
 process.exit(failed.length ? 1 : 0);

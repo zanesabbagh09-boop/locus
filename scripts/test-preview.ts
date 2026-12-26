@@ -7,6 +7,8 @@
 //   - drawing: ^{…}, _{…}, \approx, \frac and \sqrt each reach KaTeX as written and come back as real math;
 //   - where KaTeX's HTML can't go (a share image, an email, a page's description): the same math as characters.
 import { abstractFrom, excerptFrom, needsSource, previewParts } from "../lib/tex/abstract";
+import { spellOut } from "../lib/tex/macros";
+import { extractFragments } from "../lib/publications/extractFragments";
 import { drawPreview } from "../lib/tex/draw";
 import { plainSummary, texToPlain } from "../lib/tex/plain";
 import { withTrueExcerpts } from "../lib/publications/excerpts";
@@ -143,7 +145,39 @@ A ceiling leaves 110 days (Proposition~\ref{p:budget}), as Section~\ref{s:curves
   check("no abstract in the source: nothing", abstractFrom(String.raw`\begin{document}hello\end{document}`) === "");
 }
 
+// ---------- the paper's own macros, outside the paper ----------
+
+function macros() {
+  const source = String.raw`\documentclass{article}
+% \newcommand{\no}{wrong}
+\newcommand{\norm}[1]{\left\lVert #1\right\rVert}
+\newcommand{\inner}[2]{\langle #1, #2 \rangle}
+\newcommand{\Lp}[1][2]{L^{#1}}
+\newcommand\R{\mathbb{R}}
+\def\half#1{\frac{#1}{2}}
+\DeclareMathOperator{\tr}{tr}
+\DeclareMathOperator*{\argmax}{arg\,max}
+\DeclarePairedDelimiter{\abs}{\lvert}{\rvert}
+\newcommand{\again}{\again x}
+\begin{document}
+\begin{abstract}We prove $\norm{Au} \le C\,\abs{\tr A}$ on $\R^n$.\end{abstract}
+\begin{theorem}For all $u$, $\norm{Au} \le \norm{u}$.\end{theorem}
+\end{document}`;
+  const out = (t: string) => spellOut(t, source);
+  const read = abstractFrom(source);
+  check("macros: an abstract keeps its norms, bars and operators", read === String.raw`We prove $\left\lVert Au\right\rVert \le C\,\left\lvert \operatorname{tr} A \right\rvert$ on $\mathbb{R}^n$.`, read);
+  check("macros: …and KaTeX draws every piece of it", drawPreview(read).every((p) => !p.math || p.html !== null));
+  check("macros: two arguments, one inside another", out(String.raw`\inner{\norm{a}}{b}`) === String.raw`\langle \left\lVert a\right\rVert, b \rangle`, out(String.raw`\inner{\norm{a}}{b}`));
+  check("macros: a default argument, given or not", out(String.raw`\Lp, \Lp[p]`) === "L^{2}, L^{p}", out(String.raw`\Lp, \Lp[p]`));
+  check("macros: \\def, a bare argument, a starred operator", out(String.raw`\half x \argmax`) === String.raw`\frac{x}{2} \operatorname*{arg\,max}`, out(String.raw`\half x \argmax`));
+  check("macros: one in a comment isn't one; longer names aren't it", out(String.raw`\no \Rho`) === String.raw`\no \Rho`);
+  check("macros: one that calls itself stops", out(String.raw`\again`).length < 100);
+  const card = extractFragments(source)[0];
+  check("macros: a theorem that uses them gets its card", card?.kind === "theorem" && card.tex.includes(String.raw`\lVert Au`), JSON.stringify(card));
+}
+
 lists().then(() => {
+  macros();
   drawing();
   characters();
   abstracts();

@@ -2,7 +2,7 @@
 
 Never run by me. Read-only probes of the live API (a zero-row select per table and column, with the public key) on 2026-12-21 found these missing; everything in the other migrations is there. Run them **in this order** in Supabase's SQL editor, each whole.
 
-Every file here is checked by `npm run test:db` (PGlite in memory, never the live database): each migration applied to an empty database, then all of them again (safe to re-run), then over a copy shaped like the hand-made live one. 154 checks pass.
+Every file here is checked by `npm run test:db` (PGlite in memory, never the live database): each migration applied to an empty database, then all of them again (safe to re-run), then over a copy shaped like the hand-made live one. 163 checks pass.
 
 | # | file | what errors today | safe to re-run |
 |---|---|---|---|
@@ -13,6 +13,7 @@ Every file here is checked by `npm run test:db` (PGlite in memory, never the liv
 | 5 | `20261213000200_unpublish.sql` | `publications.unpublished_at` 400: one per fresh tab, on every page that lists papers (the site then remembers it's missing for 10 minutes). | yes |
 | 6 | `20261221000000_limits.sql` | nothing errors today: this is new, from the security audit (queue item 2). | yes |
 | 7 | `20261226000000_signed_names.sql` | nothing errors: ideas, margin notes and reports already posted carry the first half of their writer's email, and any name can be sent with one. **Run this one first if you only run one.** It doesn't need the others. | yes |
+| 8 | `20261226000100_blocks_everywhere.sql` | nothing errors: somebody blocked can still file reports and write margin notes. Needs 3. | yes |
 
 One thing to know before 3 (`settings.sql`): it adds restrictive policies to publications, ideas, comments and profiles. They only hide someone who is in `account_deletions`, which is empty, so nothing disappears when it runs.
 
@@ -608,4 +609,35 @@ alter table referee_reports enable trigger referee_reports_guard;
 create trigger signed_by_author before insert or update on ideas for each row execute function signed_by_author();
 create trigger signed_by_author before insert or update on margin_notes for each row execute function signed_by_author();
 create trigger signed_by_referee before insert or update on referee_reports for each row execute function signed_by_referee();
+```
+
+## 8. `supabase/migrations/20261226000100_blocks_everywhere.sql`
+
+**errors today:** nothing errors.
+
+**what it fixes:** Somebody you blocked can't file a referee report on your papers, change the one they have, or write in their margins. What they wrote before stays.
+
+**safe to re-run:** yes. It needs 3 (`settings.sql`) to have run.
+
+```sql
+-- A block now covers referee reports and margin notes too. Until now it covered comments, votes, follows and ideas built
+-- on a paper; somebody blocked could still file a public report on your paper and write in its margins.
+--
+-- Needs 20261213000000_settings.sql (the blocks table and blocked_by). What a person wrote before you blocked them stays:
+-- a report can be answered but not taken down by the paper's author, blocked or not.
+--
+-- Safe to run again: each policy is dropped first.
+
+drop policy if exists "margin notes: not if blocked" on margin_notes;
+create policy "margin notes: not if blocked" on margin_notes as restrictive for insert to authenticated
+  with check (not blocked_by(post_author('paper', publication_id)));
+
+drop policy if exists "reports: not if blocked" on referee_reports;
+create policy "reports: not if blocked" on referee_reports as restrictive for insert to authenticated
+  with check (not blocked_by(post_author('paper', publication_id)));
+
+-- (nor rewrite the one they have; the author's own reply is an update too, and nobody blocks themselves)
+drop policy if exists "reports: not if blocked (changing)" on referee_reports;
+create policy "reports: not if blocked (changing)" on referee_reports as restrictive for update to authenticated
+  using (true) with check (not blocked_by(post_author('paper', publication_id)));
 ```

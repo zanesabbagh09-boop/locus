@@ -77,6 +77,7 @@ export async function addMarginNote(paperId: string, page: number, y: number, bo
     .insert({ publication_id: paperId, author_name: authorName.slice(0, 80), page, y: Math.round(Math.min(1, Math.max(0, y)) * 10000) / 10000, body: text })
     .select(COLUMNS)
     .single();
+  if (error && /row-level security/i.test(error.message ?? "")) throw new Error("You can't write in this paper's margins.");
   if (error || !data) throw error ?? new Error("The note couldn't be written.");
   sendPulse("note", paperId);
   return toNote(data as Row);

@@ -81,7 +81,7 @@ export async function fileReport(paperId: string, verdict: Verdict, summary: str
     .select(COLUMNS)
     .single();
   if (error?.code === "23505") throw new Error("You've already refereed this paper.");
-  if (error && /row-level security/i.test(error.message ?? "")) throw new Error("You can't referee your own paper.");
+  if (error && /row-level security/i.test(error.message ?? "")) throw new Error("You can't referee this paper.");
   if (error || !data) throw error ?? new Error("The report couldn't be filed.");
   sendPulse("report", paperId);
   return toReport(data as Row);

@@ -1,4 +1,5 @@
 import { excerptFrom, needsSource } from "@/lib/tex/abstract";
+import { spellOut } from "@/lib/tex/macros";
 import { withTrueExcerpts } from "./excerpts";
 import { createClient } from "@/lib/supabase/client";
 import { myPublicName } from "@/lib/profile/name";
@@ -534,8 +535,9 @@ export async function publishDocument(doc: TheoremDocument, pdf: Blob, sync?: Sy
     slug,
     author_name: (isPlaceholderAuthor(doc.metadata.author) ? await myPublicName() : doc.metadata.author.trim()) || "Anonymous",
     document_id: doc.id,
-    title,
-    abstract: doc.metadata.abstract.trim(),
+    // (with the paper's own macros spelled out: nothing outside its PDF knows them)
+    title: spellOut(title, doc.source),
+    abstract: spellOut(doc.metadata.abstract.trim(), doc.source),
     field: doc.metadata.field,
     source: doc.source,
     design: doc.design,

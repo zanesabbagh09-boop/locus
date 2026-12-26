@@ -1,4 +1,5 @@
 import { texToPlain } from "./plain";
+import { spellOut } from "./macros";
 import { refNumbers } from "./proofmap";
 
 // An abstract or excerpt, made ready for a card: the one place previews of a paper's words are read (Discover,
@@ -210,7 +211,7 @@ export function excerptFrom(source: string): string {
     .replace(/\\(?:sub)*section\*?\{[^}]*\}/g, " ") // headings
     .replace(/\\(?:title|author|date|maketitle|tableofcontents)\b(\{[^}]*\})?/g, " ");
   // words: their commands go (styled words keep their words); math: untouched
-  const parts = splitTex(text).map((p) =>
+  const parts = splitTex(spellOut(text, source)).map((p) =>
     p.math
       ? p.raw
       : p.raw
@@ -241,7 +242,7 @@ export function abstractFrom(source: string): string {
   const found = /\\begin\{abstract\}([\s\S]*?)\\end\{abstract\}/.exec(source.replace(/(^|[^\\])%.*$/gm, "$1"));
   if (!found) return "";
   const numbers = refNumbers(source);
-  return found[1]
+  return spellOut(found[1], source)
     .replace(/[~\s]*\\(?:ref|eqref|cref|Cref|autoref)\*?\s*\{([^}]*)\}/g, (_, keys: string) => {
       const known = keys.split(",").flatMap((key) => numbers.get(key.trim()) ?? []);
       return known.length ? ` ${known.join(", ")}` : "";
