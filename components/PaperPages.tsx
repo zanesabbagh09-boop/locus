@@ -196,7 +196,11 @@ export default function PaperPages({
   onFinds,
   margin,
   cited = NO_CITED,
+  quiet = false,
+  tools,
 }: {
+  quiet?: boolean; // the calmer page: one small bar at the foot of the screen, with only what's needed
+  tools?: React.ReactNode; // …and what the page puts in it
   url: string;
   title: string; // shown in the bar once you've scrolled past the page's own title
   download: string;
@@ -210,6 +214,7 @@ export default function PaperPages({
   margin?: { paperId: string; paperAuthorId: string; me: string | null }; // given: readers can leave notes in the margins
   cited?: PublicationSummary[]; // the papers on locus it cites
 }) {
+  const [viewing, setViewing] = useState(false); // (quiet: the zoom and the rest, asked for)
   const rootRef = useRef<HTMLDivElement>(null);
   const fitRef = useRef<HTMLDivElement>(null);
   const [doc, setDoc] = useState<PDFDocumentProxy | null>(null);
@@ -473,8 +478,57 @@ export default function PaperPages({
 
   return (
     <div ref={rootRef} className="locus-reader">
+      {quiet && (
+        <div className={`calm-reader-bar ${tools ? "" : "calm-corner"}`}>
+          <div className={`flex min-h-12 items-center ${tools && viewing ? "max-sm:flex-wrap" : ""}`}>
+            {tools}
+            <span className={`flex items-center gap-1 px-2 ${tools ? "border-l border-rule" : ""}`}>
+              <label className="flex shrink-0 items-center gap-1 text-[14px] tabular-nums text-muted">
+                <span className="sr-only">page</span>
+                <input
+                  inputMode="numeric"
+                  aria-label="Go to page"
+                  value={jump ?? String(page)}
+                  onChange={(e) => setJump(e.target.value.replace(/\D/g, "").slice(0, 4))}
+                  onFocus={(e) => e.target.select()}
+                  onBlur={() => setJump(null)}
+                  onKeyDown={(e) => {
+                    if (e.key !== "Enter") return;
+                    if (jump) go(Number(jump));
+                    setJump(null);
+                    e.currentTarget.blur();
+                  }}
+                  className="h-8 w-8 bg-transparent text-right text-[14px] text-paper outline-offset-0"
+                />
+                <span className="whitespace-nowrap">of {count || "…"}</span>
+              </label>
+              <button type="button" className={`${TOOL} font-sans! text-[14px]!`} aria-expanded={viewing} onClick={() => setViewing(!viewing)}>
+                {viewing ? "done" : "view"}
+              </button>
+              {viewing && <span className="flex items-center">
+                <button type="button" className={TOOL} disabled={!smaller} onClick={() => smaller && setZoom(smaller)} aria-label="Zoom out" title="Zoom out">
+                  −
+                </button>
+                <button type="button" className={TOOL} disabled={!bigger} onClick={() => bigger && setZoom(bigger)} aria-label="Zoom in" title="Zoom in">
+                  +
+                </button>
+                {canFull && (
+                  <button type="button" className={`${TOOL} font-sans! text-[14px]!`} aria-pressed={full} onClick={toggleFull}>
+                    {full ? "leave full screen" : "full screen"}
+                  </button>
+                )}
+                {notes !== null && (
+                  <button type="button" className={`${TOOL} font-sans! text-[14px]! ${notesShown ? "text-accent" : ""}`} aria-pressed={notesShown} onClick={() => setNotesShown(!notesShown)} title="Notes readers left in the margins. Press a page's right edge to leave one.">
+                    notes{notes.length > 0 ? ` ${notes.length}` : ""}
+                  </button>
+                )}
+              </span>}
+            </span>
+          </div>
+        </div>
+      )}
       {/* The bar that follows you down the paper. */}
-      <div className="sticky top-[var(--reader-top,0px)] z-20 max-sm:-mx-6 max-sm:px-4 border-y border-rule bg-ink">
+      {!quiet && <div className="sticky top-[var(--reader-top,0px)] z-20 max-sm:-mx-6 max-sm:px-4 border-y border-rule bg-ink">
         <div className="flex h-11 items-center gap-1 px-2 sm:px-3">
           <span className="hidden shrink-0 font-mono text-[12.5px] text-soft sm:inline">\pdf</span>
           <span className={`ml-2 hidden min-w-0 flex-1 truncate text-[15px] text-paper transition-opacity duration-300 motion-reduce:transition-none md:block ${page > 1 || progress > 0.02 ? "" : "opacity-0"}`}>{title}</span>
@@ -536,10 +590,10 @@ export default function PaperPages({
           </a>
         </div>
         <span aria-hidden="true" className="absolute -bottom-px left-0 h-px bg-accent transition-[width] duration-150 motion-reduce:transition-none" style={{ width: `${progress * 100}%` }} />
-      </div>
+      </div>}
 
       {/* the margins are open: said once, and only where they are */}
-      {marginsOpen && !full && (
+      {marginsOpen && !full && !quiet && (
         <OneTimeHint id="margins" className="mt-4">
           % margins open: press a page&apos;s right edge to write
         </OneTimeHint>
