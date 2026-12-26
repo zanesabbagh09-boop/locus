@@ -125,7 +125,7 @@ export default function SeminarsPage() {
   return (
     <>
       <SiteHeader />
-      <main className="flex-1 bg-ink text-paper">
+      <main className="min-h-dvh flex-1 bg-ink text-paper">
         <section className="locus-wrap pb-[72px] pt-8 lg:pb-[136px] lg:pt-12">
           <h1 className="locus-head mt-4">seminars.</h1>
           <p className="locus-copy mt-4">a talk on a paper, at a set time.</p>
@@ -147,7 +147,7 @@ export default function SeminarsPage() {
                 <span className="normal-case tracking-normal">{"\\upcoming"}</span>
               </h2>
           <p className="locus-meta mt-4 text-muted">
-            {every && `% ${count.toLocaleString()} coming`}
+            {count > 0 && `% ${count.toLocaleString()} coming`}
             {sample && " (sample)"}
           </p>
               {coming.length === 0 ? (
