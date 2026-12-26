@@ -29,6 +29,7 @@ export type LocusData = {
   // a field's page (fieldSnapshot): how many papers and ideas the field holds in all (`papers` and `ideas` are its
   // newest few pages), and how many papers cite each of the papers here (slug → count)
   fieldCounts?: { papers: number; ideas: number };
+  readAt?: number; // a field's page: when this was read
   citedBy?: Record<string, number>;
 };
 

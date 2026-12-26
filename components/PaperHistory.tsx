@@ -64,7 +64,16 @@ export default function PaperHistory({
 
   const versions = sample ?? read;
   const latest = versions[versions.length - 1];
-  if (!latest || latest.version < 2) return null;
+  // (one version, or a paper from before versions were kept: one line, so its date's link still has somewhere to go)
+  if (!latest || latest.version < 2)
+    return updatedAt ? (
+      <section id="history" aria-label="Versions" className={`${className} scroll-mt-20`}>
+        <p className="locus-hair locus-meta flex flex-wrap gap-x-6 pt-5 text-muted">
+          <span className="locus-eyebrow">versions</span>
+          <span>% one so far, {fullDate(updatedAt)}</span>
+        </p>
+      </section>
+    ) : null;
   const compare = async (version: number) => {
     if (diff?.version === version) return setDiff(null);
     setBusy(version);
@@ -87,7 +96,7 @@ export default function PaperHistory({
   const count = `${versions.length} ${versions.length === 1 ? "version" : "versions"}`;
 
   return (
-    <section aria-labelledby="history-head" className={className}>
+    <section id="history" aria-labelledby="history-head" className={`${className} scroll-mt-20`}>
       <div className="locus-hair locus-grid gap-y-8 pt-10">
         <div className="col-span-12 lg:col-span-4">
           <h2 id="history-head" className="locus-eyebrow">

@@ -12,6 +12,17 @@ export const FIELDS = [
 // A field's address: /f/computer-science (and its feed, /feed/computer-science).
 export const fieldSlug = (field: string) => field.toLowerCase().replace(/[^a-z]+/g, "-");
 export const fieldFromSlug = (slug: string) => FIELDS.find((f) => fieldSlug(f) === slug.toLowerCase()) ?? null;
+// What each one takes in, on its own page.
+export const FIELD_SAYS: Record<string, string> = {
+  Mathematics: "proofs, conjectures and counterexamples, from number theory to geometry.",
+  Physics: "how matter, light, space and time behave, measured or worked out.",
+  "Computer Science": "algorithms, languages, systems, learning machines, and what can't be computed.",
+  Economics: "markets, incentives, games, and how people share what there isn't enough of.",
+  Biology: "living things, from single molecules to whole ecosystems.",
+  Psychology: "minds and behavior: memory, perception, emotion, and how to measure them.",
+  Philosophy: "knowledge, language, ethics, logic, and questions nobody else will take.",
+  Other: "whatever doesn't fit in a field, or needs several at once.",
+};
 // One color per field: the dot next to posts, the legend, the points of a cloud. Two palettes, one per theme: the
 // defaults. (Anyone can choose their own: lib/fieldColors.ts. Read the colors in effect with fieldHex / fieldColor.)
 // Night's are Solarized's eight accents (the hues only; there's no Solarized theme), on black. Day's are darker and more saturated, for white.

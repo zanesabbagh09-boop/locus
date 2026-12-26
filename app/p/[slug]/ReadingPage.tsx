@@ -10,6 +10,7 @@ import GraphView from "@/components/GraphView";
 import MathText from "@/components/MathText";
 import TexPreview from "@/components/TexPreview";
 import Discussion from "@/components/Discussion";
+import CiteBox from "@/components/CiteBox";
 import BuildOnBox from "@/components/BuildOnBox";
 import PostActions from "@/components/PostActions";
 import PaperReplay from "@/components/PaperReplay";
@@ -496,7 +497,10 @@ function Paper({
                   )}
                   {updated && (
                     <span className="whitespace-nowrap">
-                      <span className="sep">, </span>updated {fullDate(p.updatedAt)}
+                      <span className="sep">, </span>
+                      <a href="#history" className="underline decoration-current/40 underline-offset-4 hover:decoration-current">
+                        updated {fullDate(p.updatedAt)}
+                      </a>
                     </span>
                   )}
                 </span>
@@ -624,6 +628,9 @@ function Paper({
             <button type="button" onClick={() => copy("page", window.location.href.split(/[?#]/)[0])} className="locus-control" title="Copy a link to this paper">
               {copied === "page" ? "copied ✓" : "\\share"}
             </button>
+            <a href={`/p/${p.slug}/source`} className="locus-control" title="Its LaTeX">
+              .tex
+            </a>
             <a href={download} className="locus-control locus-primary" title="Download the PDF">
               ↓ .pdf
             </a>
@@ -765,6 +772,8 @@ function Paper({
           {p.featuredGraph && <div className="mt-10 lg:hidden">{figure}</div>}
         </section>
       </div>
+
+      <CiteBox paper={number !== null ? { ...p, number } : p} citedBy={links.citedByCount} />
 
       {/* what it cites, what cites it, what was built on it */}
       <LinksHere paper={p} links={links} sample={sample} onBuild={openBuild} />

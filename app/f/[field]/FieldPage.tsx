@@ -10,7 +10,7 @@ import CrestMark from "@/components/Crest";
 import MathText from "@/components/MathText";
 import DotCount from "@/components/dots/DotCount";
 import type { FieldPoint } from "@/components/dots/Field";
-import { FIELDS, fieldColor, fieldFromSlug, fieldMark, fieldSlug } from "@/lib/fields";
+import { FIELD_SAYS, FIELDS, fieldColor, fieldFromSlug, fieldMark, fieldSlug } from "@/lib/fields";
 import type { LocusData } from "@/lib/locus/data";
 import type { PublicationSummary } from "@/lib/publications";
 import LoadError from "@/components/LoadError";
@@ -21,10 +21,11 @@ import type { SampleField } from "@/lib/dots/demo";
 import { shortCount } from "@/lib/count";
 import { texToPlain } from "@/lib/tex/plain";
 import Rose from "@/components/Rose";
-import { fullDate } from "@/lib/date";
+import { DAY, dayKey, fullDate, monthYear } from "@/lib/date";
+import { searchHref } from "@/lib/searchResults";
 
 // A field's own page (/f/mathematics), set out like a portal: the field's slice of the cloud (every paper here a
-// dot, its ideas smaller ones) under its name; how much there is; then what's newest, what's most upvoted, what's
+// dot, its ideas smaller ones) under its name; its papers by month; what's most upvoted, what's
 // most cited, its open problems and journals (when those are on), who writes in it, and every other field.
 //
 // Scale: the page holds the field's newest few pages of papers and ideas (lib/locus/server.ts) and counts the rest
@@ -34,7 +35,7 @@ import { fullDate } from "@/lib/date";
 const Field = dynamic(() => import("@/components/dots/Field"), { ssr: false });
 const CLOUD = 240; // papers the cloud is given, at most
 const ROWS = 5; // rows a list shows
-const STEP = 10; // …and how many more a press adds to "newest"
+const LISTED = 15; // rows of the listing, and how many more a press adds
 const COUNTED = 30; // a count this small is drawn as dots
 const HEAD = "locus-eyebrow";
 const TITLE = "text-[19px] font-bold leading-snug tracking-[-0.02em] text-paper underline-offset-4 hover:underline";
@@ -54,7 +55,8 @@ function Content({ data }: { data: LocusData | null | undefined }) {
   }, [asked, field]);
   const sample = made !== null;
   const [hot, setHot] = useState<string | null>(null); // the paper pointed at, in a list or in the cloud
-  const [shown, setShown] = useState(ROWS); // rows of "newest" on screen
+  const [month, setMonth] = useState<string | null>(null); // the listing's month ("2026-12"), "week", or null: the newest there is
+  const [shown, setShown] = useState(LISTED); // rows of the listing on screen
 
   const view = useMemo(() => {
     if (!field || (!data && !made)) return null;
@@ -101,6 +103,21 @@ function Content({ data }: { data: LocusData | null | undefined }) {
       people: [...by.entries()].sort((a, b) => b[1].papers - a[1].papers).slice(0, 10),
     };
   }, [data, field, made]);
+
+  // The listing: this week's papers when there are any, and each month that has some, newest first, with its count.
+  const now = data?.readAt ?? view?.papers[0]?.publishedAt ?? 0; // (when the server read it, so its page and this browser agree on "this week")
+  const listing = useMemo(() => {
+    const papers = view?.papers ?? [];
+    const week = papers.filter((p) => now - p.publishedAt < 7 * DAY);
+    const months = new Map<string, PublicationSummary[]>();
+    for (const p of papers) {
+      const key = dayKey(p.publishedAt).slice(0, 7);
+      months.set(key, [...(months.get(key) ?? []), p]);
+    }
+    const periods = [...(week.length ? [{ key: "week", name: "this week", papers: week }] : []), ...[...months].map(([key, list]) => ({ key, name: monthYear(list[0].publishedAt), papers: list }))];
+    const at = periods.find((x) => x.key === month) ?? periods[0];
+    return { key: at?.key, name: at ? (at.key === "week" ? "new this week." : `${at.name}.`) : "", papers: at?.papers ?? [], periods: periods.map(({ key, name, papers: list }) => ({ key, name, count: list.length })) };
+  }, [view, month, now]);
 
   // The cloud: the field's papers, and its ideas as smaller dots.
   const points = useMemo<(FieldPoint & { href: string })[]>(
@@ -198,7 +215,8 @@ function Content({ data }: { data: LocusData | null | undefined }) {
             <h1 className="locus-hero mt-3 text-[clamp(44px,7.2vw,112px)]!" style={{ color }}>
               {field.toLowerCase()}.
             </h1>
-            <p className="locus-meta mt-2 text-muted" role="status">
+            <p className="mt-2 max-w-[60ch] text-[17px] leading-[1.4] text-soft lg:text-[20px]">{FIELD_SAYS[field]}</p>
+            <p className="locus-meta mt-3 text-muted" role="status">
               {view && `${shortCount(view.papersCount)} ${view.papersCount === 1 ? "paper" : "papers"}, ${shortCount(view.ideasCount)} ${view.ideasCount === 1 ? "idea" : "ideas"}`}
               {sample && " (sample)"}
             </p>
@@ -222,59 +240,41 @@ function Content({ data }: { data: LocusData | null | undefined }) {
           {data === null && !sample && <LoadError what="this field" onRetry={retry} className="mt-12" />}
           {view && (
             <>
-              {/* in numbers: dots while they can be counted */}
-              <dl className="mt-12 grid grid-cols-2 gap-x-6 gap-y-10 sm:grid-cols-3 lg:grid-cols-5">
-                {(
-                  [
-                    [view.papersCount, "paper", "papers"],
-                    [view.ideasCount, "idea", "ideas"],
-                    view.theorems !== null && [view.theorems, "theorem", "theorems"],
-                    view.peopleCount !== null && [view.peopleCount, "person", "people"],
-                    FEATURES.problems && [open.length, "open problem", "open problems"],
-                    FEATURES.journals && [view.journals.length, "journal", "journals"],
-                  ].filter(Boolean) as [number, string, string][]
-                ).map(([n, one, many]) => (
-                  <div key={one} className="flex flex-col-reverse justify-end gap-3">
-                    <dt className={HEAD}>
-                      {n <= COUNTED && <span className="text-paper">{n} </span>}
-                      {n === 1 ? one : many}
-                    </dt>
-                    <dd className="flex h-12 items-end">
-                      <DotCount n={n} label={one} color={fieldMark(field)} max={COUNTED} cols={10} dot={6} gap={4} className="[&]:text-[clamp(24px,0.9rem+1vw,34px)]" />
-                    </dd>
-                  </div>
-                ))}
-              </dl>
-
               {view.papers.length === 0 ? (
-                <p className="locus-meta mt-[72px] flex flex-wrap items-center gap-x-5 gap-y-2 border-t border-rule pt-6 text-muted">
+                <p className="locus-meta mt-12 flex flex-wrap items-center gap-x-5 gap-y-2 border-t border-rule pt-6 text-muted">
                   % nothing published in {field.toLowerCase()} yet.
                   <Link href="/create" className="locus-link text-paper">
                     {"\\create"}
                   </Link>
                 </p>
               ) : (
-                <div className="locus-grid mt-[72px] gap-y-14 lg:mt-[104px]">
-                  <section aria-labelledby="newest-head" className="col-span-12 lg:col-span-6">
-                    <h2 id="newest-head" className={HEAD}>
-                      newest
+                <div className="locus-grid mt-10 gap-y-14 lg:mt-14">
+                  {/* every paper, newest first: this week's, or a month's */}
+                  <section aria-labelledby="listing-head" className="col-span-12">
+                    <h2 id="listing-head" className="locus-title">
+                      {listing.name}
                     </h2>
-                    <ol className="mt-4 border-b border-rule">{view.papers.slice(0, shown).map((p) => row(p, upvoted(p)))}</ol>
-                    {Math.min(shown, view.papers.length) < view.papersCount && (
-                      <p className="locus-meta mt-1 flex min-h-10 flex-wrap items-center gap-x-6 text-muted">
-                        {shown < view.papers.length && (
-                          <button type="button" onClick={() => setShown(shown + STEP)} className="locus-link">
-                            {Math.min(STEP, view.papers.length - shown)} more <span aria-hidden="true">↓</span>
+                    <div className="mt-5 border-y border-rule">
+                      <div role="group" aria-label="When" className="locus-filter">
+                        {listing.periods.map((x) => (
+                          <button key={x.key} type="button" aria-pressed={listing.key === x.key} onClick={() => (setMonth(x.key), setShown(LISTED))}>
+                            {x.name} <span className="tabular-nums text-muted">{x.count}</span>
                           </button>
+                        ))}
+                        {!view.whole && !sample && (
+                          <Link href={searchHref({ field: slug, kind: "papers", sort: "newest", to: dayKey(view.papers.at(-1)!.publishedAt) })}>older</Link>
                         )}
+                      </div>
+                    </div>
+                    <ol className="[&>li:first-child]:border-t-0 border-b border-rule">{listing.papers.slice(0, shown).map((p) => row(p, upvoted(p)))}</ol>
+                    {shown < listing.papers.length && (
+                      <p className="locus-meta mt-1 flex min-h-10 flex-wrap items-center gap-x-6 text-muted">
+                        <button type="button" onClick={() => setShown(shown + LISTED)} className="locus-link">
+                          {Math.min(LISTED, listing.papers.length - shown)} more
+                        </button>
                         <span>
-                          % {Math.min(shown, view.papers.length).toLocaleString()} of {view.papersCount.toLocaleString()}
+                          % {shown} of {listing.papers.length.toLocaleString()}
                         </span>
-                        {shown >= view.papers.length && (
-                          <Link href={`/?field=${slug}`} className="locus-link text-paper">
-                            the rest in {"\\discover"}
-                          </Link>
-                        )}
                       </p>
                     )}
                   </section>
@@ -314,6 +314,44 @@ function Content({ data }: { data: LocusData | null | undefined }) {
                           </li>
                         ))}
                       </ol>
+                    )}
+                  </section>
+
+                  <section aria-labelledby="ideas-head" className="col-span-12 lg:col-span-6">
+                    <h2 id="ideas-head" className={HEAD}>
+                      ideas and questions
+                    </h2>
+                    {view.ideas.length === 0 ? (
+                      <p className="locus-meta mt-4 border-t border-rule pt-4 text-muted">% no ideas in {field.toLowerCase()} yet.</p>
+                    ) : (
+                      <ol className="mt-4 border-b border-rule">
+                        {view.ideas.slice(0, ROWS).map((i) => (
+                          <li key={i.id} data-post-key={`idea:${i.id}`} tabIndex={-1} className="flex items-center justify-between gap-x-4 border-t border-rule py-4" onPointerEnter={() => setHot(i.id)} onPointerLeave={() => setHot(null)}>
+                            <div className="min-w-0">
+                              {sample ? (
+                                <span className="line-clamp-3 text-[17px] leading-snug text-paper">
+                                  <MathText inline text={i.body} />
+                                </span>
+                              ) : (
+                                <Link data-open href={`/#post-${i.id}`} className="line-clamp-3 text-[17px] leading-snug text-paper underline-offset-4 hover:underline">
+                                  <MathText inline text={i.body} />
+                                </Link>
+                              )}
+                              <p className="locus-meta mt-1 text-muted">
+                                {i.authorName}, <span className="whitespace-nowrap">{fullDate(i.createdAt)}</span>
+                              </p>
+                            </div>
+                            <ReadLater bare kind="idea" id={i.id} />
+                          </li>
+                        ))}
+                      </ol>
+                    )}
+                    {view.ideasCount > ROWS && !sample && (
+                      <p className="mt-1">
+                        <Link href={searchHref({ field: slug, kind: "ideas", sort: "newest" })} className="locus-link locus-meta inline-flex min-h-10 items-center">
+                          all {view.ideasCount.toLocaleString()}
+                        </Link>
+                      </p>
                     )}
                   </section>
 
@@ -406,6 +444,30 @@ function Content({ data }: { data: LocusData | null | undefined }) {
                   )}
                 </div>
               )}
+
+              {/* in numbers: dots while they can be counted */}
+              <dl className="mt-[72px] grid grid-cols-2 gap-x-6 gap-y-10 sm:grid-cols-3 lg:grid-cols-5">
+                {(
+                  [
+                    [view.papersCount, "paper", "papers"],
+                    [view.ideasCount, "idea", "ideas"],
+                    view.theorems !== null && [view.theorems, "theorem", "theorems"],
+                    view.peopleCount !== null && [view.peopleCount, "person", "people"],
+                    FEATURES.problems && [open.length, "open problem", "open problems"],
+                    FEATURES.journals && [view.journals.length, "journal", "journals"],
+                  ].filter(Boolean) as [number, string, string][]
+                ).map(([n, one, many]) => (
+                  <div key={one} className="flex flex-col-reverse justify-end gap-3">
+                    <dt className={HEAD}>
+                      {n <= COUNTED && <span className="text-paper">{n} </span>}
+                      {n === 1 ? one : many}
+                    </dt>
+                    <dd className="flex h-12 items-end">
+                      <DotCount n={n} label={one} color={fieldMark(field)} max={COUNTED} cols={10} dot={6} gap={4} className="[&]:text-[clamp(24px,0.9rem+1vw,34px)]" />
+                    </dd>
+                  </div>
+                ))}
+              </dl>
             </>
           )}
 

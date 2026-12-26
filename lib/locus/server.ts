@@ -58,7 +58,7 @@ export async function fieldSnapshot(field: string): Promise<LocusData | null> {
       or(citationCounts(papers.slice(0, 200).map((p) => p.slug)), {} as Record<string, number>),
     ]);
     cacheLife("hours");
-    return { ...empty(), papers, ideas, problems: problems ?? [], journals: journals ?? [], votes, upvotes, citedBy, fieldCounts: { papers: Math.max(papersCount, papers.length), ideas: Math.max(ideasCount, ideas.length) } };
+    return { ...empty(), readAt: Date.now(), papers, ideas, problems: problems ?? [], journals: journals ?? [], votes, upvotes, citedBy, fieldCounts: { papers: Math.max(papersCount, papers.length), ideas: Math.max(ideasCount, ideas.length) } };
   } catch {
     cacheLife("seconds");
     return null;
