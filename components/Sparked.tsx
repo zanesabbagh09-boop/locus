@@ -70,7 +70,7 @@ function Questions({ questions, now, onOpen }: { questions: Asked[]; now: number
       <ul ref={strip} className="-mx-6 flex snap-x snap-proximity scroll-px-6 overflow-x-auto px-6 [scrollbar-color:var(--color-rule-strong)_transparent] [scrollbar-width:thin] sm:mx-0 sm:scroll-px-0 sm:px-0 pointer-coarse:[scrollbar-width:none]">
         {questions.map(({ idea, about }) => (
           <li key={idea.id} className="flex w-[17.5rem] shrink-0 snap-start flex-col justify-between border-r border-rule py-5 pr-6 last:border-r-0 [&:not(:first-child)]:pl-6">
-            <button type="button" onClick={() => onOpen(idea.id)} className="block w-full text-left underline-offset-4 outline-offset-[-2px]! hover:underline">
+            <button type="button" onClick={() => onOpen(idea.id)} className="block w-full text-left underline-offset-4 outline-none! hover:underline focus-visible:underline focus-visible:decoration-2">
               <MathText inline text={idea.body} className="line-clamp-3 text-[17px] font-medium leading-[1.3] tracking-[-0.01em] text-paper [overflow-wrap:anywhere]" />
               <span className="locus-meta mt-2 block truncate" style={{ color: fieldColor(idea.field) }}>
                 <span aria-hidden="true" className="mr-2 inline-block h-[7px] w-[7px] rounded-full align-[0.08em]" style={{ background: fieldMark(idea.field) }} />

@@ -68,9 +68,11 @@ export default function BarSearch({ asked }: { asked?: Asked }) {
       router.push(to);
     } else if (e.key === "Escape") {
       e.stopPropagation();
-      if (typed && open && !asked) setTyped("");
+      // the first press closes the list and clears it, still in the box; with nothing left to close, it leaves
+      const something = open && typed !== "" && !asked;
+      if (something) setTyped("");
       shut();
-      input.current?.blur();
+      if (!something) input.current?.blur();
     }
   }
 
