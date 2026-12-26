@@ -21,10 +21,11 @@ export function ogFonts() {
   fonts ??= (async () => {
     const dir = join(process.cwd(), "lib/og/fonts");
     const load = (file: string) => readFile(join(dir, file));
-    const [sans, bold, boldExt, plex, serif, italic, mono, math, scripts] = await Promise.all([
-      load("og-sans.woff"),
-      load("og-sans-bold.woff"),
+    const [sans, bold, firaExt, fira, plex, serif, italic, mono, math, scripts] = await Promise.all([
+      load("og-haas.ttf"),
+      load("og-haas-bold.ttf"),
       load("og-sans-bold-ext.woff"),
+      load("og-sans-bold.woff"),
       load("og-plex.woff"),
       load("og-serif.ttf"),
       load("og-serif-italic.ttf"),
@@ -35,7 +36,8 @@ export function ogFonts() {
     return [
       { name: "Sans", data: sans, style: "normal" as const, weight: 400 as const },
       { name: "Sans", data: bold, style: "normal" as const, weight: 700 as const },
-      { name: "SansExt", data: boldExt, style: "normal" as const, weight: 700 as const },
+      { name: "SansExt", data: firaExt, style: "normal" as const, weight: 700 as const },
+      { name: "Fira", data: fira, style: "normal" as const, weight: 700 as const },
       { name: "Plex", data: plex, style: "normal" as const, weight: 400 as const },
       { name: "Serif", data: serif, style: "normal" as const, weight: 400 as const },
       { name: "Serif", data: italic, style: "italic" as const, weight: 400 as const },
@@ -49,7 +51,7 @@ export function ogFonts() {
 
 const SERIF = "Serif, Math, Scripts";
 const MONO = "Plex, Mono, Math, Scripts";
-const SANS = "Sans, SansExt, Serif, Math, Scripts"; // (what Fira Sans hasn't got, Computer Modern has)
+const SANS = "Sans, SansExt, Fira, Serif, Math, Scripts"; // (a letter Alte Haas hasn't got is Fira's; then Computer Modern's)
 
 // Cut at a word, with an ellipsis.
 function clip(text: string, max: number) {

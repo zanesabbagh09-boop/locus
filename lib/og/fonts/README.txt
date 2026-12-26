@@ -1,7 +1,10 @@
 Fonts for the link-preview images (lib/og/card.tsx).
 
-  og-sans.woff, og-sans-bold.woff, og-sans-bold-ext.woff
-      Fira Sans 400 and 700 (latin, latin-ext), from @fontsource/fira-sans 5.3.1. License: FIRA-SANS-OFL.txt.
+  og-haas.ttf, og-haas-bold.ttf
+      Alte Haas Grotesk 400 and 700, by Yann Le Coroller, from his own download, unchanged. Freeware; it is passed on
+      with its text file: ALTE-HAAS-LICENCE.rtf.
+  og-sans-bold.woff, og-sans-bold-ext.woff (letters Alte Haas has not got)
+      Fira Sans 700 (latin, latin-ext), from @fontsource/fira-sans 5.3.1. License: FIRA-SANS-OFL.txt.
   og-plex.woff
       IBM Plex Mono 400 (latin), from @fontsource/ibm-plex-mono 5.2.7. License: PLEX-OFL.txt.
 
