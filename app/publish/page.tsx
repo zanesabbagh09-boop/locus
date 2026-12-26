@@ -160,50 +160,20 @@ export default function PublishPage() {
   return (
     <>
       <SiteHeader active="paper" />
-      <main className="flex-1 bg-ink text-paper">
+      <main className="calm-page flex-1 bg-ink text-paper">
         <section className="locus-wrap pb-[72px] pt-8 lg:pb-[136px] lg:pt-12">
-          <h1 className="locus-head mt-4">what are you sharing?</h1>
+          <h1 className="locus-head">what are you sharing?</h1>
 
-          {/* the two ways to publish, as two rows on hairlines */}
-          <div className="mt-10 grid border-t border-rule md:grid-cols-2 md:gap-x-6">
-            <button
-              type="button"
-              onClick={() => {
-                box.current?.scrollIntoView({ behavior: "smooth", block: "center" });
-                box.current?.focus({ preventScroll: true });
-              }}
-              className="locus-link-row group flex flex-col items-start border-b border-rule py-6 text-left"
-            >
-              <span className="locus-meta text-muted">
-                <span className="mr-2 inline-block h-2 w-2 rounded-full align-middle" style={{ background: field ? fieldColor(field) : "var(--color-paper)" }} aria-hidden="true" />
-                {"\\idea"}
-              </span>
-              <span className="locus-title mt-3">share an idea.</span>
-              <span className="locus-copy mt-2">a question or a thought in progress.</span>
-              <span className="locus-meta mt-4 text-paper">
-                write it below
-              </span>
-            </button>
-            <Link href="/create" className="locus-link-row group flex flex-col items-start border-b border-rule py-6">
-              <span className="locus-meta text-muted">
-                <span className="mr-2 inline-block h-2 w-2 rounded-full border border-paper align-middle" aria-hidden="true" />
-                {"\\paper"}
-              </span>
-              <span className="locus-title mt-3">write a paper.</span>
-              <span className="locus-copy mt-2">written in LaTeX, published from the editor.</span>
-              <span className="locus-meta mt-4 text-paper">
-                open the editor
-              </span>
+          <p className="calm-sum mt-3">
+            an idea or a question goes here. a paper is written{" "}
+            <Link href="/create" className="text-paper underline underline-offset-4">
+              in the editor
             </Link>
-          </div>
+            .
+          </p>
 
-          {/* the idea, written here, with how it will look on Discover beside it */}
-          <div id="idea" className="locus-hair mt-[72px] scroll-mt-24 pt-8">
-            <h2 className="locus-eyebrow flex flex-wrap items-baseline gap-x-3">
-              <span className="normal-case tracking-normal text-paper">{"\\idea"}</span>
-              <span className="normal-case tracking-normal">% {question ? "posts as a \\question" : "write it here"}</span>
-            </h2>
-
+          {/* the idea, written here, and under it how it will look on Discover */}
+          <div id="idea" className="scroll-mt-24">
             {posted ? (
               <div ref={arrive} tabIndex={-1} role="status" className="mt-6 border-t border-rule pt-5 outline-none">
                 <p className="locus-title">shared. it&apos;s on discover now.</p>
@@ -218,12 +188,12 @@ export default function PublishPage() {
                 </div>
               </div>
             ) : (
-              <div className="mt-6 grid gap-x-10 gap-y-10 lg:grid-cols-2">
+              <div className="mt-6 flex flex-col gap-10">
                 <div className="flex min-w-0 flex-col gap-6">
                   <div>
                     <label className="block">
                       <span className="locus-eyebrow mb-2 flex justify-between">
-                        your idea
+                        {question ? "your question" : "your idea"}
                         <CharCount length={body.length} max={IDEA_MAX_LENGTH} sep=" / " className="text-paper" />
                       </span>
                       <textarea
@@ -312,14 +282,10 @@ export default function PublishPage() {
                 </div>
 
                 <div className="min-w-0">
-                  <span className="locus-eyebrow mb-2 block">how it will look on discover</span>
-                  {preview ? (
+                  {preview && <span className="calm-small block border-t border-rule pt-5">how it will look on discover</span>}
+                  {preview && (
                     <div>
                       <Feed posts={[preview]} leadId={null} badge={null} byDate={false} />
-                    </div>
-                  ) : (
-                    <div className="flex min-h-44 items-center border-t border-rule">
-                      <p className="locus-meta text-muted">% your idea appears here as you write it.</p>
                     </div>
                   )}
                 </div>
@@ -329,14 +295,11 @@ export default function PublishPage() {
 
           {/* the paper: one you've already started */}
           <div className="locus-hair mt-[72px] pt-8">
-            <h2 className="locus-eyebrow flex flex-wrap items-baseline gap-x-3">
-              <span className="normal-case tracking-normal text-paper">{"\\paper"}</span>
-              <span className="normal-case tracking-normal">% {drafts.length ? "or one you've started" : "written in the editor"}</span>
-            </h2>
+            <h2 className="calm-h2">{drafts.length ? "or finish a paper" : "or write a paper"}</h2>
             {drafts.length > 0 && (
-              <ul className="mt-5 border-t border-rule">
+              <ul className="mt-3">
                 {drafts.slice(0, 3).map((d) => (
-                  <li key={d.id} className="border-b border-rule">
+                  <li key={d.id}>
                     <Link href={`/documents/${d.id}`} className="locus-link-row flex min-h-16 items-center gap-4 py-3">
                       <span className="h-2 w-2 shrink-0 rounded-full border" style={{ borderColor: d.metadata.field ? fieldColor(d.metadata.field) : "var(--color-muted)" }} aria-hidden="true" />
                       <span className="min-w-0 flex-1">
