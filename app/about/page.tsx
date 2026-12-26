@@ -11,6 +11,7 @@ import GraphDemo from "@/components/about/GraphDemo";
 import PublishDemo from "@/components/about/PublishDemo";
 import DotRose from "@/components/dots/DotRose";
 import { FIELDS, fieldColor, fieldMark } from "@/lib/fields";
+import { dayMonth } from "@/lib/date";
 import { SITE_NAME } from "@/lib/site";
 
 // /about: what locus is, in one line and four things to try. A point becomes a locus (the dot rose at the top); you write
@@ -24,12 +25,12 @@ const DESCRIPTION =
 const OG_IMAGE = { url: "/opengraph-image", width: 1200, height: 630, alt: "locus: write, publish, and discover mathematical and academic work" };
 
 export const metadata: Metadata = {
-  title: "About",
+  title: "about",
   description: DESCRIPTION,
   alternates: { canonical: "/about" },
   // Next replaces these two objects rather than merging them with the layout's, so everything is repeated here.
-  openGraph: { type: "website", siteName: SITE_NAME, locale: "en_US", title: "About locus", description: DESCRIPTION, url: "/about", images: [OG_IMAGE] },
-  twitter: { card: "summary_large_image", title: "About locus", description: DESCRIPTION, images: [OG_IMAGE] },
+  openGraph: { type: "website", siteName: SITE_NAME, locale: "en_US", title: "about locus", description: DESCRIPTION, url: "/about", images: [OG_IMAGE] },
+  twitter: { card: "summary_large_image", title: "about locus", description: DESCRIPTION, images: [OG_IMAGE] },
 };
 
 // Math for the page and its demos, typeset here on the server: the browser gets HTML, not KaTeX.
@@ -66,7 +67,7 @@ const WEEK_ROWS = FIELDS.map((f) => ({ key: f, label: f.toLowerCase(), color: fi
 // (which field each of the fortnight's papers is in: more mathematics and computer science than philosophy, as on any week)
 const WEEK_FIELDS = [0, 2, 1, 0, 4, 2, 3, 0, 5, 1, 2, 6, 0, 4, 7, 2, 0, 1, 3, 2];
 const WEEK_ITEMS = [0.4, 1.2, 2.5, 2.9, 3.1, 4.2, 5, 5.3, 6.4, 7.7, 8.2, 8.6, 9.5, 10.1, 10.4, 11.6, 12.2, 12.4, 13.1, 13.5].map((d, i) => ({ id: `w${i}`, row: FIELDS[WEEK_FIELDS[i]], at: T0 + d * DAY, title: `a sample paper in ${FIELDS[WEEK_FIELDS[i]].toLowerCase()}` }));
-const WEEK_TICKS = [0, 7, 14].map((d) => ({ at: T0 + d * DAY, label: new Date(T0 + d * DAY).toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" }).toLowerCase() }));
+const WEEK_TICKS = [0, 7, 14].map((d) => ({ at: T0 + d * DAY, label: dayMonth(T0 + d * DAY) }));
 // One of the four: a headline, a sentence, and something to try.
 function Part({ id, title, says, children }: { id: string; title: string; says: string; children: ReactNode }) {
   return (

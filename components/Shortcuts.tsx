@@ -7,7 +7,7 @@ import { toggleSaved } from "@/lib/social/saves";
 
 // The site's keys. "?" shows them on a hairline sheet; Esc closes it. "/" goes to the bar's search
 // (components/BarSearch.tsx); g then d, l or w goes to \discover, \later or \write; c starts a new document. j and k
-// step through the papers and ideas on a page (anything with data-post-key), ↵ opens the one you're on and l keeps it.
+// step through the papers and ideas on a page (anything with data-post-key), ↵ opens the one you're on, l keeps it and b builds on it. s asks you a question at random (\spark).
 // None of them fires while you're typing (a text box, the LaTeX editor, the command line), with a modifier held,
 // or inside another site's frame (/embed).
 
@@ -18,6 +18,8 @@ const KEYS: { keys: string[]; what: string }[] = [
   { keys: ["k"], what: "the one before" },
   { keys: ["↵"], what: "open it" },
   { keys: ["l"], what: "\\readlater" },
+  { keys: ["b"], what: "\\buildon" },
+  { keys: ["s"], what: "\\spark, a question at random" },
   { keys: ["u"], what: "undo, while it's offered" },
   { keys: ["g", "d"], what: "\\discover" },
   { keys: ["g", "l"], what: "\\later" },
@@ -106,6 +108,18 @@ export default function Shortcuts() {
         const row = rowNow();
         const [kind, id] = (row?.dataset.postKey ?? row?.dataset.pageKey ?? "").split(/:(.*)/);
         if (id && (kind === "paper" || kind === "idea")) void toggleSaved(kind, id);
+        return;
+      }
+      if (key === "b") {
+        const build = rowNow()?.querySelector<HTMLElement>('[data-action="build on"]');
+        if (build) e.preventDefault(); // (or the box it opens starts with a b in it)
+        return build?.click();
+      }
+      if (key === "s") {
+        e.preventDefault();
+        setOpen(false);
+        if (window.location.pathname === "/") window.location.hash = "spark";
+        else router.push("/#spark");
         return;
       }
       if (key === "u") return document.querySelector<HTMLElement>("[data-toast]")?.click();

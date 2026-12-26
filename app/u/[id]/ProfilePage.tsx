@@ -591,7 +591,9 @@ function ProfileContent({ person, id: resolved }: { person: PersonSnapshot | nul
                       <More shown={Math.min(shown, papers.length)} loaded={papers.length} total={field ? papers.length : Math.max(papersCount, papers.length)} onMore={() => setShown(shown + STEP)} what="papers" />
                     </>
                   ) : (
-                    <p className="locus-meta py-6 text-muted">% no papers{field ? ` in ${field.toLowerCase()}` : ""} yet</p>
+                    <Empty mine={mine} href="/create" action={"\\create"}>
+                      % no papers{field ? ` in ${field.toLowerCase()}` : ""} yet
+                    </Empty>
                   ))}
 
                 {tab === "ideas" &&
@@ -642,7 +644,9 @@ function ProfileContent({ person, id: resolved }: { person: PersonSnapshot | nul
                       <More shown={Math.min(shown, ideas.length)} loaded={ideas.length} total={field ? ideas.length : Math.max(ideasCount, ideas.length)} onMore={() => setShown(shown + STEP)} what="ideas" />
                     </>
                   ) : (
-                    <p className="locus-meta py-6 text-muted">% no ideas{field ? ` in ${field.toLowerCase()}` : ""} yet</p>
+                    <Empty mine={mine} href="/publish#idea" action={"\\idea"}>
+                      % no ideas{field ? ` in ${field.toLowerCase()}` : ""} yet
+                    </Empty>
                   ))}
 
                 {tab === "upvoted" &&
@@ -756,6 +760,20 @@ function ProfileContent({ person, id: resolved }: { person: PersonSnapshot | nul
 }
 
 // The id is only known when someone visits, so the profile waits inside Suspense (required with cacheComponents).
+// Nothing in a list yet: one line, and on your own page the way to change that.
+function Empty({ mine, href, action, children }: { mine: boolean; href: string; action: string; children: React.ReactNode }) {
+  return (
+    <p className="locus-meta flex items-center justify-between gap-6 py-6 text-muted">
+      <span>{children}</span>
+      {mine && (
+        <Link href={href} className="locus-link text-paper">
+          {action}
+        </Link>
+      )}
+    </p>
+  );
+}
+
 export default function ProfilePage({ person, id }: { person: PersonSnapshot | null | "failed" | undefined; id: string | null }) {
   return (
     <Suspense

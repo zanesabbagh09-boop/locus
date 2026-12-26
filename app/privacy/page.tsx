@@ -1,7 +1,7 @@
 import LegalPage, { A, type LegalSection } from "@/components/LegalPage";
 import { CONTACT_EMAIL } from "@/lib/site";
 
-export const metadata = { title: "Privacy", description: "What locus keeps about you, why, who else handles it, and how to take it back." };
+export const metadata = { title: "privacy", description: "What locus keeps about you, why, who else handles it, and how to take it back." };
 
 // Keep this page in step with the code. Every line here should be true of what the site does today: when a
 // feature starts keeping something new, or sends it somewhere new, change this page in the same commit.

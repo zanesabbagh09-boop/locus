@@ -110,6 +110,15 @@ A copy of the site on this machine against a made-up database (`qa/world/`), wit
 - **An old bug, fixed**: "cite it in a new paper" never compiled, because the citation uses \url and the starter paper doesn't load it. Any BibTeX with \url works now.
 - Not built: a tree page for an idea by itself. Its chain opens on Discover.
 
+## 9. small touches
+
+- **Share pictures** redrawn to look like the site: a dot rose for locus itself, and new ones for every field and every person. They still had the old serif type and a colored left bar.
+- **Keys**: b builds on the row you're on, s is \spark. Both are on the ? sheet.
+- **Titles** in the tab are all lowercase. **Dates** are written one way, on previews and embeds too.
+- **Your own empty profile** offers \create and \idea.
+- **\settings** no longer jumps as it loads (0.14 before, nothing measurable now). Every other page is under 0.03.
+- Toasts, the rose loader and reading times came with items 2 to 6. I checked for stray spinners and found none.
+
 ## decisions for me
 
 - **Dates are UTC everywhere** (like arXiv), so a paper has one date for everybody. Posting at 8pm in New York shows as the next day.

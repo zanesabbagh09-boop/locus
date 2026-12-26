@@ -30,7 +30,7 @@ export async function generateMetadata({ params }: PageProps<"/u/[id]">): Promis
     title: author.name,
     description,
     alternates: { canonical: path, types: { "application/atom+xml": [{ url: `/feed/${id}`, title: `locus: papers by ${author.name}` }] } },
-    openGraph: { type: "profile", url: path, siteName: SITE_NAME, title: author.name, description, images: ["/opengraph-image"] },
+    openGraph: { type: "profile", url: path, siteName: SITE_NAME, title: author.name, description },
     twitter: { card: "summary_large_image", title: author.name, description },
     // (they asked search engines not to: \settings → \privacy)
     ...(indexable ? {} : { robots: { index: false, follow: false } }),

@@ -1,5 +1,6 @@
 "use client";
 
+import { fullDate } from "@/lib/date";
 import { useEffect, useMemo, useRef, useState } from "react";
 import CrestMark from "@/components/Crest";
 import { SMALL } from "@/components/panelUi";
@@ -19,7 +20,6 @@ import { FEATURES } from "@/lib/features";
 // the ones you haven't earned yet, and what each takes.
 
 type Honor = { key: string; title: string; why: string; earned: boolean; when?: number };
-const shortDate = (ms: number) => new Date(ms).toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" });
 
 function Certificate({ honor, name, userId, onClose }: { honor: Honor; name: string; userId: string; onClose: () => void }) {
   const sheet = useRef<SVGSVGElement>(null);
@@ -77,7 +77,7 @@ function Certificate({ honor, name, userId, onClose }: { honor: Honor; name: str
           <CrestMark seed={userId} size={88} />
         </g>
         <text x="88" y="618" fontSize="19" fill="#586e75">
-          {honor.when ? shortDate(honor.when) : ""}
+          {honor.when ? fullDate(honor.when) : ""}
         </text>
         <text x="912" y="618" textAnchor="end" fontSize="19" fill="#586e75">
           no. {primeOf(userId).toLocaleString()}

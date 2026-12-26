@@ -1,7 +1,7 @@
 import LegalPage, { A, type LegalSection } from "@/components/LegalPage";
 import { CONTACT_EMAIL } from "@/lib/site";
 
-export const metadata = { title: "Licenses", description: "What you may do with a paper on locus, and the open work locus is built from." };
+export const metadata = { title: "licenses", description: "What you may do with a paper on locus, and the open work locus is built from." };
 
 // The papers' licenses are the ones \settings offers (LICENSES, lib/settings). The rest is what's in package.json and
 // app/fonts, with the license each one ships with: change it here when one is added or dropped.

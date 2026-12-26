@@ -1,7 +1,7 @@
 import LegalPage, { A, type LegalSection } from "@/components/LegalPage";
 import { CONTACT_EMAIL } from "@/lib/site";
 
-export const metadata = { title: "Terms", description: "The rules for using locus: what's yours, what you let locus do with it, and what isn't allowed." };
+export const metadata = { title: "terms", description: "The rules for using locus: what's yours, what you let locus do with it, and what isn't allowed." };
 
 const UPDATED = "December 11, 2026";
 const mail = <A href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</A>;

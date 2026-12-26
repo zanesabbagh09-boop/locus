@@ -1,3 +1,4 @@
+import { fullDate } from "@/lib/date";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Suspense, type CSSProperties } from "react";
@@ -26,7 +27,7 @@ async function Embed({ params }: Params) {
   const p = await getPaper(slug).catch(() => null);
   if (!p) notFound();
   const link = `${SITE_URL}/p/${p.slug}`;
-  const date = new Date(p.publishedAt).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" }).toLowerCase();
+  const date = fullDate(p.publishedAt);
   return (
     <main className="min-h-screen bg-ink p-0 text-paper">
       <a href={link} target="_blank" rel="noopener" className="block h-full border border-rule px-5 py-4 transition-colors hover:border-accent" style={{ "--field": fieldColor(p.field) } as CSSProperties}>

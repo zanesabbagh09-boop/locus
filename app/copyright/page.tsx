@@ -1,7 +1,7 @@
 import LegalPage, { A, type LegalSection } from "@/components/LegalPage";
 import { CONTACT_EMAIL } from "@/lib/site";
 
-export const metadata = { title: "Copyright", description: "How to report work on locus that infringes your copyright, what happens next, and how to answer a report." };
+export const metadata = { title: "copyright", description: "How to report work on locus that infringes your copyright, what happens next, and how to answer a report." };
 
 const UPDATED = "December 11, 2026";
 

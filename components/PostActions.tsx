@@ -156,7 +156,7 @@ export function Action({
           {inside}
         </Link>
       ) : (
-        <button type="button" aria-label={label ?? (count != null ? `${name}, ${count}` : name)} aria-pressed={opens ? undefined : on} aria-expanded={opens ? !!on : undefined} disabled={disabled} onClick={onClick} className={cls}>
+        <button type="button" data-action={name} aria-label={label ?? (count != null ? `${name}, ${count}` : name)} aria-pressed={opens ? undefined : on} aria-expanded={opens ? !!on : undefined} disabled={disabled} onClick={onClick} className={cls}>
           {inside}
         </button>
       )}
