@@ -118,7 +118,9 @@ export function prepareGraphs(code: string, graphs: GraphSpec[], design: DesignS
   for (const f of [...figures].reverse()) {
     const k = kept.get(f.key);
     if (k && k !== "failed") {
-      source = `${source.slice(0, f.start)}  \\centering\n  \\includegraphics[page=${k.page}]{${k.file}}${source.slice(f.end)}`;
+      // (as many lines as before, so SyncTeX's line numbers after it are still the paper's)
+      const lines = source.slice(f.start, f.end).split("\n").length - 2;
+      source = `${source.slice(0, f.start)}  \\centering\n${"%\n".repeat(Math.max(0, lines))}  \\includegraphics[page=${k.page}]{${k.file}}${source.slice(f.end)}`;
       files[k.file] = pdfs.get(k.file)!;
       continue;
     }

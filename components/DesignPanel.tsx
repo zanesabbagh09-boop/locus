@@ -191,11 +191,13 @@ export default function DesignPanel({
   design: d,
   onChange,
   onBack,
+  points,
 }: {
   own: InSource;
   design: DesignSettings;
   onChange: (patch: Partial<DesignSettings>) => void;
   onBack: () => void;
+  points: boolean; // the paper has a graph drawn in points (made before graphs had one style): only those have an ink
 }) {
   return (
     <div className="@container h-full overflow-y-auto px-6 py-5">
@@ -294,11 +296,13 @@ export default function DesignPanel({
               </Row>
             </Group>
 
-            <Group cmd="\graphs" note="graphs drawn as points">
-              <Row label="points">
-                <Choice options={GRAPH_INKS} value={d.graphInk ?? "black"} onPick={(graphInk) => onChange({ graphInk })} />
-              </Row>
-            </Group>
+            {points && (
+              <Group cmd="\graphs" note="graphs drawn as points">
+                <Row label="points">
+                  <Choice options={GRAPH_INKS} value={d.graphInk ?? "black"} onPick={(graphInk) => onChange({ graphInk })} />
+                </Row>
+              </Group>
+            )}
 
           </div>
         </div>

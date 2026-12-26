@@ -24,6 +24,7 @@ import { createPortal } from "react-dom";
 import { coverFromSource, withCover, type Cover } from "@/lib/cover/cover";
 import { isPoster } from "@/lib/cover/poster";
 import { usePosterPage } from "@/lib/cover/usePosterPage";
+import { insertSpot } from "@/lib/latex/insertSpot";
 import { ensurePackage, syncFragmentFonts } from "@/lib/latex/fragmentFonts";
 import ChemistryPanel from "@/components/ChemistryPanel";
 import ImagesPanel from "@/components/ImagesPanel";
@@ -404,19 +405,9 @@ useEffect(() => {
   graphs,
 ]);
 // ---------- Insert a graph from the GRAPHS tab ----------
-// At the last cursor position if it is inside the document body, otherwise just before \\end{document}.
-// Adds pgfplots to the preamble if the paper does not load it yet, then switches back to the LaTeX tab.
-// Never insert inside an existing block (a figure, an equation, …) or in the middle of a line:
-// move to just after that block, or to the end of the line.
-function safeInsertPoint(source: string, at: number, end: number) {
-  const blocks = /\\begin\{(figure|table|equation|align|gather|multline|tikzpicture|tabular)(\*?)\}[\s\S]*?\\end\{\1\2\}/g;
-  for (let m = blocks.exec(source); m; m = blocks.exec(source)) {
-    if (at > m.index && at < m.index + m[0].length) return m.index + m[0].length;
-  }
-  const lineEnd = source.indexOf("\n", at);
-  const spot = lineEnd === -1 ? source.length : lineEnd;
-  return end !== -1 ? Math.min(spot, end) : spot;
-}
+// After the line the cursor is on, or the nearest place after it a figure can stand (lib/latex/insertSpot.ts); at the
+// end of the paper when the cursor was never put anywhere. Adds pgfplots to the preamble if the paper does not load it
+// yet, then switches back to the LaTeX tab, at the new graph; the PDF goes to it once it's compiled.
 
 // The package each kind of snippet needs in the preamble.
 const PGFPLOTS = { line: PGFPLOTS_PREAMBLE, test: /\\usepackage(\[[^\]]*\])?\{[^}]*pgfplots/ };
@@ -454,6 +445,7 @@ function changeSource(update: (current: string) => string) {
 }
 
 function insertGraph(latex: string) {
+  showGraphRef.current = /\\label\{fig:([^}]+)\}/.exec(latex)?.[1] ?? null;
   insertSnippet(latex, PGFPLOTS);
 }
 
@@ -470,7 +462,7 @@ function insertSnippet(latex: string, pkg: { line: string; test: RegExp }, inlin
     if (at === null || begin === -1 || at < begin + beginTag.length || (end !== -1 && at > end)) {
       at = end !== -1 ? end : source.length;
     }
-    if (!inline) at = safeInsertPoint(source, at, end);
+    if (!inline) at = insertSpot(source, cursorAt).at;
     const piece = inline ? latex : "\n" + latex + "\n";
     source = source.slice(0, at) + piece + source.slice(at);
     let after = at + piece.length; // the next Insert goes right after this one
@@ -479,6 +471,7 @@ function insertSnippet(latex: string, pkg: { line: string; test: RegExp }, inlin
       after += pkg.line.length + 2; // everything below moved down by the added lines
     }
     cursorOffsetRef.current = after;
+    if (!inline) arriveRef.current = source.slice(0, after - latex.length - 1).split("\n").length;
     return source;
   });
   setActiveEditorTab("latex");
@@ -498,10 +491,12 @@ const [cursor, setCursor] = useState({ line: 1, col: 1 });
 // Source ↔ PDF: SyncTeX's map from the latest good compile, and the spot the PDF was last asked to show.
 const syncRef = useRef<SyncMap | null>(null);
 const [canSync, setCanSync] = useState(false);
-const [pdfMark, setPdfMark] = useState<(PdfSpot & { n: number; quiet?: boolean }) | null>(null);
+const [pdfMark, setPdfMark] = useState<(PdfSpot & { n: number; quiet?: boolean; url?: string; down?: number; unlit?: boolean }) | null>(null);
 const latestJumpRef = useRef<(line: number) => void>(() => {});
 const latestShowRef = useRef<(line?: number, quiet?: boolean) => void>(() => {});
 const latestFocusRef = useRef<() => void>(() => {});
+const arriveRef = useRef<number | null>(null); // the first line of what was just inserted: the editor opens there
+const showGraphRef = useRef<string | null>(null); // a graph just inserted, for the PDF to go to when it's in it
 const loadedSourceRef = useRef<string | null>(null); // a loaded draft waiting for the editor to mount
 // The site's mono (IBM Plex Mono) for the code. Read from the page's CSS once, in the browser.
 const monoFont = useMemo(
@@ -715,6 +710,15 @@ async function handleCompile() {
     setCompileMs(performance.now() - started);
     syncRef.current = result.synctex ? parseSyncTex(result.synctex) : null;
     setCanSync(syncRef.current !== null);
+    const added = showGraphRef.current && syncRef.current ? findGraphInSource(code, showGraphRef.current) : null;
+    if (added && syncRef.current) {
+      // Its caption, low in the panel, so the graph above it is in view. (Asked again when the graph's own page is in.)
+      const lineOf = (at: number) => code.slice(0, at).split("\n").length;
+      const caption = code.slice(added.start, added.end).lastIndexOf("\\caption");
+      const spot = lineToPdf(syncRef.current, lineOf(caption === -1 ? added.end : added.start + caption));
+      if (spot) setPdfMark((before) => ({ ...spot, n: (before?.n ?? 0) + 1, url: result.pdfUrl, down: 0.8, unlit: caption === -1 }));
+      if (prepared.waiting === 0) showGraphRef.current = null;
+    }
   } catch {
     setCompileError("Could not connect to the compilation service.");
   } finally {
@@ -1453,8 +1457,9 @@ useEffect(() => {
       onChange={setGraphs}
       onInsert={insertGraph}
       source={code}
+      cursor={cursorOffsetRef.current}
+      design={designSettings}
       onUpdateInPaper={(id, latex) => setCode((c) => replaceGraphInSource(c, id, latex) ?? c)}
-      onRemoveFromPaper={(id) => setCode((c) => removeGraphFromSource(c, id) ?? c)}
     />
   ) : editorTab !== "design" ? (
     <div className="flex h-full flex-col">
@@ -1508,8 +1513,26 @@ useEffect(() => {
           if (!box || !text || box.offsetHeight < 10) return false;
           return Math.abs(text.getBoundingClientRect().top - box.getBoundingClientRect().top) < 2;
         };
+        // Back from another tab: where you were, or at what was just inserted.
+        const arrive = () => {
+          const at = cursorOffsetRef.current;
+          const model = editor.getModel();
+          const line = arriveRef.current;
+          arriveRef.current = null;
+          if (at === null || !model || editor.hasTextFocus()) return;
+          const position = model.getPositionAt(at);
+          editor.setPosition(position);
+          setCursor({ line: position.lineNumber, col: position.column });
+          if (line === null) editor.revealPositionInCenter(position);
+          else editor.revealLineNearTop(line);
+          if (line !== null && window.innerWidth >= 1024) editor.focus(); // (a phone's keyboard would cover it)
+        };
         const check = () => {
-          if (settled() || performance.now() - started > 1500) requestAnimationFrame(() => setEditorShown(true)); // (whatever happens, not later than that)
+          if (settled() || performance.now() - started > 1500)
+            requestAnimationFrame(() => {
+              arrive(); // (it has its size now: before that, it can't scroll to a line)
+              setEditorShown(true);
+            }); // (whatever happens, not later than that)
           else requestAnimationFrame(check);
         };
         requestAnimationFrame(check);
@@ -1526,7 +1549,7 @@ useEffect(() => {
         editor.onDidChangeCursorPosition((e) => {
           const position = editor.getPosition();
           const model = editor.getModel();
-          if (position && model) cursorOffsetRef.current = model.getOffsetAt(position);
+          if (position && model && e.reason !== monaco.editor.CursorChangeReason.ContentFlush) cursorOffsetRef.current = model.getOffsetAt(position); // (a flush: the draft being loaded, not you)
           if (position) setCursor({ line: position.lineNumber, col: position.column });
           // A click on another line: light that line in the PDF. (Typing and the arrow keys leave the PDF alone.)
           if (e.source === "mouse" && position && position.lineNumber !== shownLine) {
@@ -1608,7 +1631,7 @@ useEffect(() => {
     </div>
     </div>
   ) : (
-    <DesignPanel own={own} design={designSettings} onChange={setDesign} onBack={() => setActiveEditorTab("latex")} />
+    <DesignPanel own={own} points={graphs.list.some(isPoints)} design={designSettings} onChange={setDesign} onBack={() => setActiveEditorTab("latex")} />
   )}
 </div>
 

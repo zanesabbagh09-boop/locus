@@ -10,7 +10,8 @@ type PdfViewerProps = {
   onPick?: (spot: { page: number; x: number; y: number }) => void; // a click on a page: where, in PDF points from its top-left corner
   // Light the line at this spot (a baseline) for a moment, scrolling to it; `n` changes to ask again.
   // quiet: only scroll when the spot is out of view (for following the cursor, which shouldn't keep moving the page).
-  mark?: { page: number; x: number; y: number; n: number; quiet?: boolean } | null;
+  // url: the spot is in this PDF, so wait until it's the one drawn. down: how far down the panel it goes (a third). unlit: no band.
+  mark?: { page: number; x: number; y: number; n: number; quiet?: boolean; url?: string; down?: number; unlit?: boolean } | null;
   // Text selected on a page: what it says, where it starts (PDF points), and its box on screen.
   onSelectText?: (picked: { page: number; x: number; y: number; text: string; box: { left: number; top: number; bottom: number } }) => void;
 };
@@ -18,6 +19,8 @@ type PdfViewerProps = {
 export default function PdfViewer({ url, onPageCount, onPage, onPick, mark, onSelectText, className = "absolute inset-0 overflow-auto px-6 py-6" }: PdfViewerProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const [attempt, setAttempt] = useState(0); // drawing it failed (its reader didn't download): again in a moment, or once there's a connection
+  const [drawn, setDrawn] = useState(""); // the PDF whose pages are up
+  const shownRef = useRef(0); // the last mark shown (its n)
   const [width, setWidth] = useState(0); // the panel's width; 0 while it's hidden
 
   // Watch the panel's width: nothing is drawn while it's hidden (0 wide), and the pages re-fit when it's resized.
@@ -119,6 +122,7 @@ export default function PdfViewer({ url, onPageCount, onPage, onPick, mark, onSe
 
       // 2) ...then swap them all in at once: no blank flash, scroll position kept.
       container.replaceChildren(...pages);
+      setDrawn(url);
       pdf.loadingTask.destroy();
     }
 
@@ -199,22 +203,24 @@ export default function PdfViewer({ url, onPageCount, onPage, onPick, mark, onSe
   // and light the line: a gold band that holds for a moment, then fades.
   useEffect(() => {
     const el = containerRef.current;
-    if (!el || !mark) return;
+    if (!el || !mark || (mark.url && mark.url !== drawn)) return;
+    if (mark.n === shownRef.current) return; // (only new pages, for one already shown)
     const canvas = el.querySelector<HTMLElement>(`[data-page="${mark.page}"]`);
     const scale = Number(canvas?.dataset.scale);
     if (!canvas || !scale) return;
+    shownRef.current = mark.n;
     const top = canvas.offsetTop + (mark.y - 10) * scale; // a line of text above the baseline…
     const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     const inView = top > el.scrollTop + 24 && top + 14 * scale < el.scrollTop + el.clientHeight - 24;
-    if (!mark.quiet || !inView) el.scrollTo({ top: Math.max(0, top - el.clientHeight / 3), behavior: still ? "auto" : "smooth" });
+    if (!mark.quiet || !inView) el.scrollTo({ top: Math.max(0, top - el.clientHeight * (mark.down ?? 1 / 3)), behavior: still ? "auto" : "smooth" });
+    if (mark.unlit) return;
     const band = document.createElement("div");
     band.setAttribute("aria-hidden", "true");
     band.style.cssText = `position:absolute;pointer-events:none;left:${canvas.offsetLeft}px;width:${canvas.clientWidth}px;top:${top}px;height:${14 * scale}px;background:#ffc53d;mix-blend-mode:multiply;`; // …and a little below it
     el.appendChild(band);
     const fade = band.animate([{ opacity: 0.7 }, { opacity: 0.7, offset: 0.45 }, { opacity: 0 }], { duration: 2400, easing: "ease-out" });
     fade.onfinish = () => band.remove();
-    return () => band.remove();
-  }, [mark]);
+  }, [mark, drawn]);
 
   return <div ref={containerRef} className={`locus-pdf ${onPick ? `${className} [&_canvas]:cursor-pointer` : className}`} />;
 }

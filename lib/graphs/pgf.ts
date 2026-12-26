@@ -1,5 +1,6 @@
 import { axesOf, originIn, type GraphSpec } from "./types";
 import { parse, toPgf, withParam } from "./expr";
+import { cleanToLatex, isClean } from "./clean";
 import { restParam, settled } from "./motion";
 import { prepareGraph } from "./range";
 import { HEIGHT_COLORS, is3D, prepare3D, viewOf } from "./three";
@@ -30,6 +31,7 @@ export function graphToLatex(asked: GraphSpec, opts: { draft?: boolean } = {}): 
   }
 }
 function toLatex(asked: GraphSpec): string {
+  if (isClean(asked)) return cleanToLatex(asked);
   const g = settled(asked); // (a moving graph: the window it keeps on screen)
   if (g.image && isPoints(g)) return imageFigure(g);
   return withParam(restParam(g), () => (is3D(g) ? graph3DToLatex(g) : graph2DToLatex(g))); // …drawn where its sweep ends

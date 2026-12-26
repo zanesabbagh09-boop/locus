@@ -127,7 +127,7 @@ export function sanitizeGraph(raw: unknown): GraphSpec | null {
     zMin: num(g.zMin),
     zMax: num(g.zMax),
     view: view && num(view.az) !== undefined && num(view.el) !== undefined ? { az: view.az as number, el: view.el as number } : undefined,
-    title: str(g.title),
+    title: str(g.title, g.style === "clean" ? GRAPH_LIMITS.caption : undefined),
     xLabel: str(g.xLabel),
     yLabel: str(g.yLabel),
     xMin,
@@ -142,7 +142,8 @@ export function sanitizeGraph(raw: unknown): GraphSpec | null {
     look: g.look === "blueprint" ? "blueprint" : undefined, // (kept as stored; nothing draws it)
     motion: motionOf(g.motion),
     spin: typeof g.spin === "boolean" ? g.spin : undefined,
-    style: g.style === "points" || g.style === "lines" ? g.style : undefined,
+    style: g.style === "clean" || g.style === "points" || g.style === "lines" ? g.style : undefined,
+    legend: g.legend === "none" ? "none" : undefined,
     image: g.image === true ? true : undefined,
     scale: g.scale === "equal" || g.scale === "free" ? g.scale : undefined,
     axes: g.axes === "full" || g.axes === "minimal" || g.axes === "off" ? g.axes : undefined,

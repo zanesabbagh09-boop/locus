@@ -53,7 +53,7 @@ The user confirmed these as what locus does that Overleaf, arXiv or Substack can
 - **Features in the code:**
   - the live-compiling editor;
   - the design panel;
-  - a graphs tool, 2D and 3D, exported to the paper as pgfplots;
+  - a graphs tool: type formulas, get one clean figure, exported to the paper as pgfplots;
   - publishing of papers and short ideas;
   - Discover, where every paper is a dot.
 - **Rooms in the code:**

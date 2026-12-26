@@ -71,22 +71,24 @@ const COFFEE: GraphSpec = {
   xMax: 24,
   yMin: 0,
   yMax: 100,
-  style: "lines",
-  series: [{ kind: "function", expr: "95*0.5^(x/5)", label: "", fill: false }],
+  style: "clean",
+  series: [{ kind: "function", expr: "95*0.5^(x/5)", label: "" }],
 };
 const COFFEE_FIGURE = String.raw`\begin{figure}[!htbp]
   \centering
   \providecolor{locustext}{HTML}{000000}
+  \definecolor{lccoffee0}{HTML}{E0403A}
   \begin{tikzpicture}
     \begin{axis}[
-      width=0.8\linewidth, height=6cm,
-      label style={font=\large}, tick label style={font=\normalsize},
+      width=0.97\linewidth, height=7cm, axis lines=left, scaled ticks=false,
       axis line style={draw=locustext}, tick style={draw=locustext}, label style={text=locustext}, tick label style={text=locustext},
       xlabel={hours after the cup}, ylabel={caffeine left (mg)},
-      xmin=0, xmax=24,
-      ymin=0, ymax=100,
+      xmin=0, xmax=24.96,
+      xtick={0,5,10,15,20}, xticklabels={0,5,10,15,20},
+      ymin=0, ymax=107,
+      ytick={0,20,40,60,80,100}, yticklabels={0,20,40,60,80,100},
     ]
-      \addplot[thick, domain=0:24, samples=200, restrict y to domain=-500:600] {(95*(0.5^(x/5)))};
+      \addplot[lccoffee0, very thick, mark=none, domain=0:24, samples=200, restrict y to domain=-535:642] {(95*(0.5^(x/5)))};
     \end{axis}
   \end{tikzpicture}
   \caption{What is left of one cup, hour by hour.}

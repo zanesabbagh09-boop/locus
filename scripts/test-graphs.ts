@@ -1,6 +1,9 @@
 // Run with:  npx -y tsx scripts/test-graphs.ts
 import { parse, evaluate, toPgf } from "../lib/graphs/expr";
 import { graphToLatex } from "../lib/graphs/pgf";
+import { createHash } from "node:crypto";
+import { cleanLayout, cleanReady } from "../lib/graphs/clean";
+import { sanitizeGraph } from "../lib/graphs/sanitize";
 import { SPECTRUM } from "../lib/graphs/colors";
 import type { GraphSpec } from "../lib/graphs/types";
 
@@ -62,6 +65,50 @@ check("rejects sin x (no brackets)", rejects("sin x"));
   check("spectrum, points style: the data dots still each from the colormap", ptsPlots.some((l) => l.includes("scatter") && l.includes("point meta=x")) && !pts.includes("color=locusink"));
   const plain = graphToLatex({ ...curve, series: curve.series.map((x) => ({ ...x, spectrum: undefined })) });
   check("no spectrum: no colormap, nothing colored by x", !plain.includes("locusspectrum") && !plain.includes("point meta"));
+}
+
+// The one style (lib/graphs/clean.ts): the window, the ticks and what they say, and the LaTeX.
+{
+  const clean = (p: Partial<GraphSpec>, ...exprs: string[]): GraphSpec => ({ id: "c1", style: "clean", title: "", xLabel: "", yLabel: "", xMin: 0, xMax: 5, series: exprs.map((expr) => ({ kind: "function", expr, label: "" })), ...p });
+  const says = (ticks: { text: string; sup?: string }[]) => ticks.map((t) => t.text + (t.sup ? `^${t.sup}` : "")).join(" ");
+  const first = cleanLayout(clean({}, "x^2"));
+  check("clean: x^2 from 0 to 5 starts on the axis, its ticks 0 to 25", first.y.min === 0 && says(first.y.ticks) === "0 5 10 15 20 25" && says(first.x.ticks) === "0 1 2 3 4 5");
+  check("clean: the axes go on past the last tick, for their arrows", first.x.max > 5 && first.y.max > 25);
+  const percent = cleanLayout(clean({ xMax: 365, yLog: true, yLabel: "% better per day" }, "100ln(1.01)", "0.0129+0*x"));
+  check("clean: a log axis of percents says 0.01% 0.1% 1%", says(percent.y.ticks) === "0.01% 0.1% 1%" && percent.y.minor.length === 16);
+  check("clean: a year of days is cut in quarters", says(percent.x.ticks) === "0 90 180 270 365");
+  check("clean: millions over one power of ten", says(cleanLayout(clean({ xMax: 1e7 }, "x")).x.ticks) === "0 2×10^6 4×10^6 6×10^6 8×10^6 10×10^6");
+  check("clean: a log axis with less than a power of ten in it still has numbers", cleanLayout(clean({ yLog: true, yMin: 2, yMax: 8 }, "x+2")).y.ticks.length >= 2);
+  const walls = graphToLatex(clean({ xMin: -5 }, "tan(x)"));
+  check("clean: tan x is in pieces, with no wall", walls.includes("empty line=jump") && cleanLayout(clean({ xMin: -5 }, "tan(x)")).curves[0].segments.length > 2);
+  const two = clean({ title: "50% of $x_1$", yLabel: "a & b" }, "y = x", "2x", "");
+  two.series.forEach((s, i) => (s.label = ["one", "two", ""][i]));
+  const tex = graphToLatex(two);
+  check("clean: the legend is under the plot, in two columns, with no border", /legend style=\{at=\{\(0\.5,0\)\}, yshift=-[\d.]+em, anchor=north, draw=none[^\n]*legend columns=2/.test(tex));
+  check("clean: legend none has none", !/legend/.test(graphToLatex({ ...two, legend: "none" })));
+  check("clean: an empty row draws nothing, \"y = x\" reads as x", (tex.match(/\\addplot/g) ?? []).length === 2 && tex.includes("{x};"));
+  check("clean: % and & in the words are escaped, math is kept", tex.includes("\\caption{50\\% of $x_1$}") && tex.includes("ylabel={a \\& b}"));
+  check("clean: no box, grid, fill or marks", /axis lines=left/.test(tex) && !/grid|fill opacity|only marks/.test(tex));
+  check("clean: everything drawn is inside the one tikzpicture", tex.indexOf("legend") > tex.indexOf("\\begin{tikzpicture}") && tex.lastIndexOf("addlegendentry") < tex.indexOf("\\end{tikzpicture}"));
+  const stored = sanitizeGraph(JSON.parse(JSON.stringify({ ...two, title: "c".repeat(300), legend: "none" })));
+  check("clean: the style, the legend and a long caption survive being stored", stored?.style === "clean" && stored.legend === "none" && stored.title.length === 300);
+  check("clean: ready with an empty row; not with a typo, an empty graph or an upside-down axis", cleanReady(two) && !cleanReady(clean({}, "x+")) && !cleanReady(clean({}, "")) && !cleanReady(clean({ xMin: 6 }, "x")));
+}
+
+// Graphs made before the one style: their LaTeX is what it always was, to the byte. (The fingerprints were taken with the
+// code as it was before it, on dec 26 2026. A change here changes figures in papers people have already written.)
+{
+  const old = { title: "50% of a", xLabel: "$x$", yLabel: "$y$", xMin: -3, xMax: 3 };
+  const graphs: [string, GraphSpec][] = [
+    ["lines", { id: "o1", ...old, series: [{ kind: "function", expr: "x^2-1", label: "a" }, { kind: "function", expr: "tan(x)", label: "", color: "#cb4b16", dash: "dashed" }] }],
+    ["points", { id: "o2", ...old, style: "points", series: [{ kind: "function", expr: "sin(x)", label: "s", spectrum: true }] }],
+    ["a distribution", { id: "o3", ...old, series: [{ kind: "distribution", dist: "normal", params: { mu: 0, sigma: 1 }, shade: { from: -1, to: 1 }, label: "n" }] }],
+    ["a vector field", { id: "o4", ...old, series: [{ kind: "vectorfield", fx: "-y", fy: "x", density: 8, label: "" }] }],
+    ["a surface", { id: "o5", ...old, series: [{ kind: "surface", expr: "sin(x)cos(y)", label: "" }] }],
+  ];
+  const print = graphs.map(([, g]) => createHash("sha256").update(graphToLatex(g)).digest("hex").slice(0, 12));
+  const WAS = ["863402cf33fe", "fee8a52117bc", "02a97fd30980", "75a0c81c8a38", "f7662bd52dff"];
+  graphs.forEach(([name], i) => check(`older graphs: ${name}, the same bytes as before`, print[i] === WAS[i] || (console.log("     now", print[i]), false)));
 }
 
 console.log("\n--- sample LaTeX ---\n");

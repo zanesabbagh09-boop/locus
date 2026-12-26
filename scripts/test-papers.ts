@@ -22,6 +22,8 @@ import { FONTS, SIZES } from "../lib/design/options";
 import { DEFAULT_DESIGN, DEFAULT_METADATA } from "../lib/documents/defaults";
 import { readTexLog } from "../lib/compiler/texErrors";
 import { TEMPLATES } from "../lib/templates";
+import { graphToLatex, PGFPLOTS_PREAMBLE } from "../lib/graphs/pgf";
+import type { GraphSpec } from "../lib/graphs/types";
 import { circuitSource, structureSource } from "../lib/tex/preview";
 import { TEXT_SYMBOLS_FILE, TEXT_SYMBOLS_PACKAGE, TEXT_SYMBOLS_PREAMBLE, TEXT_SYMBOLS_STY } from "../lib/tex/textSymbols";
 import type { CompileInput } from "../lib/compiler";
@@ -191,6 +193,20 @@ async function withEngine() {
     for (const font of FONTS) {
       const r = await compile(`script ${font.value}`, wrapped("\\documentclass{article}\n\\usepackage{amsmath,amssymb}\n\\begin{document}\n$\\mathcal{A}\\subset\\mathcal{F}$, $\\mathbb{R}$, $\\mathfrak{g}$.\n\\end{document}", { ...DEFAULT_DESIGN, fontFamily: font.value }));
       check(`script and blackboard letters print in ${font.label}`, r.success && lostCharacters(r.log) === 0, why(r));
+    }
+    // The one style graphs have: a log axis of percents, a curve in pieces, big numbers, and words with math and % in
+    // them, on a dark page, in a serif and a sans.
+    {
+      const graph = (id: string, exprs: [string, string][], p: Partial<GraphSpec>) => graphToLatex({ id, style: "clean", title: "Half of $x_1$, 50% & more", xLabel: "day", yLabel: "% a day", xMin: 0, xMax: 365, series: exprs.map(([expr, label]) => ({ kind: "function", expr, label })), ...p });
+      const figures = [
+        graph("a", [["100ln(1.01)", "one"], ["exp(-x/90)", "$e^{-x}$"], ["1/(1+x)", "power law"], ["0.02", "flat"]], { yLog: true }),
+        graph("b", [["tan(x)", "in pieces"], ["x", ""]], { xMin: -5, xMax: 5 }),
+        graph("c", [["3x^2", "millions"]], { xMin: 1, xMax: 1e7, xLog: true, legend: "none" }),
+      ];
+      for (const font of ["Computer Modern", "Fira Sans"]) {
+        const r = await compile(`graphs ${font}`, wrapped(`\\documentclass{article}\n${PGFPLOTS_PREAMBLE}\n\\begin{document}\n${figures.join("\n")}\n\\end{document}`, { ...DEFAULT_DESIGN, fontFamily: font, backgroundColor: "#03061C", textColor: "#FFFFFF" }));
+        check(`graphs in the one style compile in ${font}, nothing wider than the line`, r.success && lostCharacters(r.log) === 0 && !/Overfull \\hbox/.test(r.log), why(r) || (r.log.match(/Overfull.*/g) ?? []).join(" | "));
+      }
     }
     // Every template compiles as it stands, on its own design, with nothing lost.
     for (const t of TEMPLATES) {

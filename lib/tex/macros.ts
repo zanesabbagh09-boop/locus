@@ -106,7 +106,9 @@ export function expandMacros(text: string, macros: Macros): string {
         i += 1 + name.length;
         continue;
       }
-      next += macro.body.replace(/#(\d)/g, (_, n: string) => given[Number(n) - 1] ?? "");
+      const said = macro.body.replace(/#(\d)/g, (_, n: string) => given[Number(n) - 1] ?? "");
+      if (/^[a-zA-Z]/.test(said) && /\\[a-zA-Z]+$/.test(next.slice(-60))) next += " "; // \ln\perf → \ln P, not \lnP
+      next += said;
       i = at;
       changed = true;
       if (next.length > LONGEST) return text;
