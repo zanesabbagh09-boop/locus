@@ -3,7 +3,7 @@ import Link from "next/link";
 import SiteHeader from "@/components/SiteHeader";
 
 // The house style for the site's rules (privacy, terms, copyright, licenses): a title, what it comes to "in short" (four
-// to six plain sentences, the full text under it is what counts), a \tableofcontents, then numbered sections, each a LaTeX description list: the term in the left column, plain words beside it, a rule between.
+// to six plain sentences, the full text under it is what counts), its contents, then the sections, each a LaTeX description list: the term in the left column, plain words beside it, a rule between.
 export type LegalItem = [term: string, body: ReactNode];
 export type LegalSection = { id: string; title: string; lead?: ReactNode; items?: LegalItem[] };
 
@@ -48,27 +48,20 @@ export default function LegalPage({ title, short, updated, sections }: { title: 
 
       <div className="locus-wrap pb-[72px] lg:pb-[136px]">
         <nav aria-label="Contents" className="pb-10 pt-4">
-          <p className="calm-small mb-4 font-mono">
-            <span className="normal-case tracking-normal">\tableofcontents</span>
-          </p>
           <ol className="grid gap-1.5">
-            {sections.map((s, i) => (
-              <li key={s.id} className="flex items-baseline gap-3 font-mono text-[13.5px] pointer-coarse:[&>a]:py-2.5">
-                <span className="w-6 shrink-0 text-muted tabular-nums">{i + 1}</span>
+            {sections.map((s) => (
+              <li key={s.id} className="flex items-baseline gap-3 text-[16px] pointer-coarse:[&>a]:py-2.5">
                 <a href={`#${s.id}`} className={`text-paper underline-offset-4 hover:underline ${FOCUS}`}>
                   {s.title}
                 </a>
-                <span aria-hidden="true" className="mx-1 hidden min-w-8 flex-1 translate-y-[-3px] border-b border-dotted border-rule-strong sm:block" />
-                <span className="hidden text-muted sm:inline">\ref{"{"}{s.id}{"}"}</span>
               </li>
             ))}
           </ol>
         </nav>
 
-        {sections.map((s, i) => (
+        {sections.map((s) => (
           <section key={s.id} id={s.id} aria-labelledby={`${s.id}-title`} className="scroll-mt-[calc(var(--bar-h)+16px)] border-t border-rule py-12 lg:py-16">
             <h2 id={`${s.id}-title`} className="locus-title">
-              <span className="locus-meta mr-3 font-normal tracking-normal text-muted tabular-nums">{i + 1}</span>
               {s.title}
             </h2>
             {s.lead && <div className="mt-5 max-w-[65ch] text-[16px] leading-[1.6] text-soft">{s.lead}</div>}

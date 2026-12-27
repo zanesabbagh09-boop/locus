@@ -33,8 +33,6 @@ const agreedBefore = () => {
   }
 };
 
-const WITH_ACCOUNT = ["your documents, on every device", "publish papers and share ideas", "upvote, comment, build on, follow"];
-
 export default function SignInPage() {
   const returnedWithError = useSyncExternalStore(never, cameBackWithError, () => false);
   const [googleFailed, setGoogleFailed] = useState(false);
@@ -204,7 +202,7 @@ export default function SignInPage() {
               {failed && <p className={ERROR}>sign-in didn&apos;t finish. try again, or use an email code below.</p>}
             </div>
 
-            <div className="flex items-center gap-3 font-mono text-[13px] text-muted" aria-hidden="true">
+            <div className="flex items-center gap-3 text-[14px] text-muted" aria-hidden="true">
               <span className="h-px flex-1 bg-rule" />
               or with an email code
               <span className="h-px flex-1 bg-rule" />
@@ -307,19 +305,6 @@ export default function SignInPage() {
             {waiting && <Rose label={null} className="mr-2" />}
             {caption}
           </p>
-          <div className="w-full border-t border-rule pt-5">
-            <p className="calm-small">with an account</p>
-            <ul className="mt-3 flex flex-col gap-1.5 text-[16px] leading-[1.5] text-soft">
-              {WITH_ACCOUNT.map((line) => (
-                <li key={line} className="flex gap-3">
-                  <span aria-hidden="true" className="text-paper">
-                    ✓
-                  </span>
-                  {line}
-                </li>
-              ))}
-            </ul>
-          </div>
         </aside>
       </section>
     </main>
