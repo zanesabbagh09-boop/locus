@@ -26,7 +26,7 @@ export default function Field({
   onOpen,
   named = 6,
   keepOut = null,
-  flow = 0,
+  turned = 0,
   room,
   roomNarrow,
   label,
@@ -43,7 +43,7 @@ export default function Field({
   keepOut?: [number, number, number, number] | null; // where no name may go (a headline lies there): x0, y0, x1, y1 as parts of the frame
   room?: Room; // where the ranked clusters go, and where a chosen field is brought to (x0, y0, x1, y1 as parts of the frame): clear of a headline
   roomNarrow?: Room; // …on a phone
-  flow?: number; // it streams along (Cloud.tsx)
+  turned?: 0 | 90 | -90; // stood on its side, as a border (Cloud.tsx)
   label: string; // what the picture is, for a screen reader
   className?: string;
 }) {
@@ -123,7 +123,7 @@ export default function Field({
           onPick={(i) => onOpen?.(built.model.things[i].id)}
           onHover={(i) => onHot?.(i === null ? null : (built.model.things[i]?.id ?? null))}
           keepOut={keepOut}
-          flow={flow}
+          turned={turned}
           label={label}
         />
       )}

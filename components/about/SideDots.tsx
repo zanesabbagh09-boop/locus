@@ -6,7 +6,8 @@ import { FIELDS } from "@/lib/fields";
 import type { FieldPoint } from "@/lib/dots/fieldModel";
 
 // Discover's band of dots (components/dots/Field.tsx), turned upright: one down each side of /about, faint, fading out
-// toward the words. They stream slowly, up one side and down the other. Here the dots are only a look: they stand for nothing, name nothing and can't be pressed.
+// toward the words. They move as
+// Discover's do: the dust drifts, all of it leans toward the pointer, and what's near the pointer stirs. Here the dots are only a look: they stand for nothing, name nothing and can't be pressed.
 // The page gives this its first place in a `relative` main; what's said on the page goes over it (z-10).
 const Field = dynamic(() => import("@/components/dots/Field"), { ssr: false });
 
@@ -21,7 +22,7 @@ function Side({ side }: { side: 0 | 1 }) {
   return (
     <div className={`absolute inset-y-0 w-[var(--side)] overflow-hidden ${side ? "right-0" : "left-0"}`}>
       <div className={`locus-cloud-field absolute! inset-auto! left-1/2! top-1/2! h-[var(--side)] w-[100svh] -translate-x-1/2 -translate-y-1/2 ${side ? "rotate-90" : "-rotate-90"}`}>
-        <Field points={points} named={0} flow={0.022} label="" className="h-full" />
+        <Field points={points} named={0} turned={side ? 90 : -90} label="" className="h-full" />
       </div>
     </div>
   );

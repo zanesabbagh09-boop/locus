@@ -8,15 +8,14 @@ import Statement from "@/components/Statement";
 import CompileDemo from "@/components/about/CompileDemo";
 import BuildDemo from "@/components/about/BuildDemo";
 import GraphDemo from "@/components/about/GraphDemo";
-import { DraftsGraph, FieldsGraph, MapGraph, ReadersGraph, VersionsGraph } from "@/components/about/Graphs";
+import DemoPaper from "@/components/about/DemoPaper";
 import SideDots from "@/components/about/SideDots";
 import { fieldMark } from "@/lib/fields";
 import { SITE_NAME } from "@/lib/site";
 
-// /about: what locus is, in one line, then a part for each thing it does. You write (the editor's own \compile and \graphs,
-// to try) and someone takes it further (\buildon); the other five are moving graphs (components/about/Graphs.tsx). What's
-// made up for the page says "(sample)", and nothing here states a real number about the site. Discover's dots stream down
-// both sides.
+// /about: what locus is, in one line, then one paper all the way through: it's typed (the editor's own \compile), a figure
+// is drawn (\graphs), it's read whole (DemoPaper.tsx, with a graph that moves), and someone builds on it (\buildon).
+// Nothing here states a number about the site. Discover's dots run down both sides.
 
 const DESCRIPTION =
   "write papers and ideas in LaTeX that typesets as you type, and publish them where people build on them.";
@@ -108,24 +107,11 @@ export default function AboutPage() {
         <Part id="graphs" title="type a formula, get a figure." says="drawn into your paper, in the same type as everything else.">
           <GraphDemo />
         </Part>
-        <Part id="drafts" title="a draft is yours alone." says="nobody else can see it. press \publish and it gets its own page, link and pdf.">
-          <DraftsGraph />
-        </Part>
-        <Part id="versions" title="every version is kept." says="change a paper after it's out and the old one stays, with its own pdf and what's different.">
-          <VersionsGraph />
+        <Part id="paper" title="and it's a paper." says="a short one, written for this page. its graph moves here, and stands still in the pdf.">
+          <DemoPaper />
         </Part>
         <Part id="build" title="then someone takes it further." says="anyone can post an idea on a paper, or cite it. both stay joined to it for good.">
           <BuildDemo color={fieldMark("Mathematics")} />
-        </Part>
-
-        <Part id="map" title="it grows into a map." says="a citation is a line you can follow, back to what a paper came from or on to what came after.">
-          <MapGraph />
-        </Part>
-        <Part id="fields" title="eight fields, one feed." says="new work from all of them lands on \discover. pick one and the rest step back.">
-          <FieldsGraph />
-        </Part>
-        <Part id="readers" title="see how far they read." says="your dashboard counts who opened a paper, who read it through, and who followed you after.">
-          <ReadersGraph />
         </Part>
 
         {/* questions */}

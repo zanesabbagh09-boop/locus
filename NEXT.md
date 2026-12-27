@@ -5,8 +5,9 @@ His taste list applied to every page, then his six answers: one title size, text
 the sides of /about instead of the flower. REPORT.md has it all. `calm` and everything before it went with it. Next: whatever he asks.
 Older reports: docs/archive/.
 
-## about, longer (dec 27): DONE on `taste`, not pushed
-Five moving graphs, streaming side dots, "one press and it's out" gone. Next: he looks, then says whether it goes to main.
+## about, one paper (dec 27): DONE on `taste`, not pushed
+The five dot sections are gone (he: fillers). A whole demo paper with a moving graph instead; side dots move as Discover's do.
+Next: he looks, then says whether it goes to main.
 
 ## Now
 SQL on the live database, read-only check on dec 26: 1, 2, 3, 4, 5, 7 and 9 are in. 6, 8 and 10 can't be seen from outside

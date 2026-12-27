@@ -29,7 +29,7 @@ His own calls, newest first where they conflict. This beats DESIGN.md, any skill
 
 ## Yes
 
-- **Moving graphs on /about**, like mindcorpus has: points and thin lines, always in motion, each showing one thing the site does. The page can be long. Its side dots stream. No em dashes. "one press and it's out" was cut. (dec 27)
+- **/about follows one paper**: typed, drawn in, read whole with a graph that moves, built on. Show the thing itself. Abstract dot pictures of features (drafts in a ring, papers as a web, readers as a stream) were "fillers and dont even relate": don't bring them back. Its side dots move as Discover's do. No em dashes. (dec 27)
 - **One way everywhere** (dec 27): "don't do A here, B here, C over there. keep A everywhere." One page-title size (`--title`), one column, one vote mark: the grey triangle and its count, as on Discover, with downvotes only on the writer's dashboard. Before adding a look, find the one the site already has.
 - Bigger titles on every page, and all text a step bigger; still on the small side. (dec 27)
 - **/about has no flower at the top.** Discover's dots run down both sides instead, faint. The rainbow word at its foot stays. (dec 27)

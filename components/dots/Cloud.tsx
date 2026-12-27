@@ -24,20 +24,13 @@ attribute float aState; // how bright just now (0: not there, 1: as built)
 uniform vec2 uYaw, uPitch;
 uniform vec3 uTarget, uCursor; // uCursor: the pointer, where the picture is drawn (-1…1), and how much it stirs what's near it
 uniform float uDist, uAspect, uPoint, uMix, uDay, uTime;
-uniform vec2 uFlow; // how far everything has streamed along, and half the width it streams across (0: it doesn't)
 varying vec3 vColor;
 varying float vAlpha;
 void main() {
   float seed = fract(sin(dot(aFrom.xy + aTo.zx, vec2(12.9898, 78.233))) * 43758.5453); // (each sets off in its own time)
   float m = smoothstep(0.0, 1.0, clamp(uMix * 1.5 - seed * 0.5, 0.0, 1.0));
   vec2 look = mix(aLookFrom, aLookTo, m);
-  vec3 p = mix(aFrom, aTo, m) + aSway.xyz * sin(uTime * 0.9 + aSway.w * 6.2832);
-  float ends = 1.0;
-  if (uFlow.y > 0.0) { // it leaves at one end and comes back at the other, faint at both
-    p.x = mod(p.x + uFlow.x + uFlow.y, 2.0 * uFlow.y) - uFlow.y;
-    ends = 1.0 - smoothstep(0.9, 1.0, abs(p.x) / uFlow.y);
-  }
-  p -= uTarget;
+  vec3 p = mix(aFrom, aTo, m) + aSway.xyz * sin(uTime * 0.9 + aSway.w * 6.2832) - uTarget;
   vec3 q = vec3(uYaw.y * p.x + uYaw.x * p.z, p.y, uYaw.y * p.z - uYaw.x * p.x);
   vec3 r = vec3(q.x, uPitch.y * q.y - uPitch.x * q.z, uPitch.x * q.y + uPitch.y * q.z);
   float z = r.z + uDist;
@@ -49,7 +42,7 @@ void main() {
   clip += normalize(away + vec2(1e-5)) * near * 0.04 * step(0.5, aSway.w) / vec2(uAspect, 1.0);
   gl_Position = z < 0.2 || aState < 0.004 || look.y < 0.002 ? vec4(2.0, 2.0, 2.0, 1.0) : vec4(clip, 0.0, 1.0);
   gl_PointSize = max(1.0, look.x * uPoint * s * mix(1.0, 1.2, uDay) * (1.0 + 0.7 * near)); // day: a little bigger
-  vAlpha = look.y * aState * ends * mix(1.0, 0.45, smoothstep(uDist - 1.0, uDist + 3.5, z)) * (1.0 + 1.1 * near);
+  vAlpha = look.y * aState * mix(1.0, 0.45, smoothstep(uDist - 1.0, uDist + 3.5, z)) * (1.0 + 1.1 * near);
   vAlpha = mix(vAlpha, min(1.0, vAlpha * 1.6), uDay); // …and more opaque: on white nothing adds up to bright
   // Day: ink on paper, not light. Each color deepened and capped in lightness (lib/locus/dayColor.ts does the same
   // sums), so the pale dust comes out dark and the field hues keep their color.
@@ -59,8 +52,9 @@ void main() {
   vColor = mix(aColor, ink, uDay);
 }`;
 const WIDTH = { aFrom: 3, aTo: 3, aColor: 3, aLookFrom: 2, aLookTo: 2, aSway: 4, aState: 1 }; // numbers a point
-const UNIFORMS = ["uYaw", "uPitch", "uTarget", "uCursor", "uDist", "uAspect", "uPoint", "uMix", "uDay", "uTime", "uFlow"] as const;
+const UNIFORMS = ["uYaw", "uPitch", "uTarget", "uCursor", "uDist", "uAspect", "uPoint", "uMix", "uDay", "uTime"] as const;
 const ease = (t: number) => t * t * (3 - 2 * t);
+const part = (v: number) => Math.min(1, Math.max(0, v)) - 0.5; // how far from the middle, to either edge at most
 const calm = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 export default function Cloud<Name extends string>({
@@ -73,7 +67,7 @@ export default function Cloud<Name extends string>({
   onPick,
   onHover,
   keepOut = null,
-  flow = 0,
+  turned = 0,
   label,
 }: {
   model: CloudModel<Name>;
@@ -85,7 +79,7 @@ export default function Cloud<Name extends string>({
   onPick?: (i: number) => void;
   onHover?: (i: number | null) => void; // the thing under the pointer, as it changes
   keepOut?: [number, number, number, number] | null; // where no name may be put (x0, y0, x1, y1 as parts of the frame: a headline lies there)
-  flow?: number; // a steady stream along its width: this much of the frame each second (names and picking don't follow it, so only for a cloud with neither)
+  turned?: 0 | 90 | -90; // the page has stood it on its side (CSS rotate), as a border: it follows the pointer wherever it is on the page, and names nothing
   label: string; // what the picture is, for a screen reader
 }) {
   const frame = useRef<HTMLDivElement>(null);
@@ -96,9 +90,9 @@ export default function Cloud<Name extends string>({
   const [failed, setFailed] = useState(false);
   const [generation, setGeneration] = useState(0); // goes up when the drawing has to be set up again, on a fresh canvas
   const tries = useRef(0);
-  const live = useRef({ callouts, hot, onPick, onHover, keepOut, flow });
+  const live = useRef({ callouts, hot, onPick, onHover, keepOut });
   useEffect(() => {
-    live.current = { callouts, hot, onPick, onHover, keepOut, flow };
+    live.current = { callouts, hot, onPick, onHover, keepOut };
   });
   // What the drawing loop shares with the effects below.
   const give = useRef<((name: keyof typeof WIDTH, data: Float32Array) => void) | null>(null);
@@ -192,7 +186,9 @@ export default function Cloud<Name extends string>({
     let hovered = -1;
     const local = (e: PointerEvent) => {
       const r = el.getBoundingClientRect();
-      return { x: e.clientX - r.left, y: e.clientY - r.top };
+      if (!turned) return { x: e.clientX - r.left, y: e.clientY - r.top };
+      const [dx, dy] = [e.clientX - (r.left + r.right) / 2, e.clientY - (r.top + r.bottom) / 2];
+      return turned > 0 ? { x: size.w / 2 + dy, y: size.h / 2 - dx } : { x: size.w / 2 - dy, y: size.h / 2 + dx };
     };
     const nearest = (at: { x: number; y: number }) => {
       let best = -1;
@@ -228,6 +224,10 @@ export default function Cloud<Name extends string>({
     };
     const heard = { pointerdown: down, pointermove: move, pointerup: up, pointercancel: cancel, pointerleave: leave, webglcontextlost: lost };
     for (const [name, on] of Object.entries(heard)) el.addEventListener(name, on as EventListener);
+    if (turned) {
+      window.addEventListener("pointermove", move);
+      document.documentElement.addEventListener("pointerleave", leave);
+    }
 
     // The names: a thin line from a thing to its name.
     const spans = calls.current!.children;
@@ -288,7 +288,7 @@ export default function Cloud<Name extends string>({
       clock += dt;
       if (m.mix < 1) m.mix = Math.min(1, m.mix + dt / 1.7);
       // it leans a little toward the pointer, and the points near the pointer stir
-      const lean = pointer && !still ? { x: pointer.x / size.w - 0.5, y: pointer.y / size.h - 0.5 } : { x: 0, y: 0 };
+      const lean = pointer && !still ? { x: part(pointer.x / size.w), y: part(pointer.y / size.h) } : { x: 0, y: 0 };
       if (pointer) Object.assign(stir, { x: (pointer.x / size.w) * 2 - 1, y: 1 - (pointer.y / size.h) * 2 });
       stir.k += ((pointer && !still ? 1 : 0) - stir.k) * (1 - Math.exp(-dt * 5)); // (reduced motion: the pointer names a dot, but stirs nothing)
       const k = still ? 1 : 1 - Math.exp(-dt * 4.5); // (reduced motion: the view is simply at its new place)
@@ -310,8 +310,6 @@ export default function Cloud<Name extends string>({
       gl.uniform1f(U.uMix, m.mix);
       gl.uniform1f(U.uDay, day ? 1 : 0);
       gl.uniform1f(U.uTime, still ? 1.7 : clock % 4000);
-      const reach = CLOUD_DIST / FOCAL * aspect * 1.06;
-      gl.uniform2f(U.uFlow, still ? 0 : (clock * live.current.flow * 2 * reach) % (2 * reach), live.current.flow ? reach : 0);
       gl.drawArrays(gl.POINTS, 0, model.count);
       el.dataset.ready ??= "1";
 
@@ -329,7 +327,7 @@ export default function Cloud<Name extends string>({
 
       // the thing pointed at (here, or from its row in a list) is named first, then the others wherever there's room
       const pointed = hovered;
-      if (!pointer) hovered = -1;
+      if (!pointer || turned) hovered = -1;
       else if (!press && ticks % 3 === 0) hovered = nearest(pointer);
       if (hovered !== pointed) live.current.onHover?.(hovered < 0 ? null : hovered);
       pen.setTransform(size.dpr, 0, 0, size.dpr, 0, 0);
@@ -354,11 +352,13 @@ export default function Cloud<Name extends string>({
       watching.disconnect();
       resized.disconnect();
       for (const [name, on] of Object.entries(heard)) el.removeEventListener(name, on as EventListener);
+      window.removeEventListener("pointermove", move);
+      document.documentElement.removeEventListener("pointerleave", leave);
       give.current = null;
       for (const buffer of Object.values(buffers)) gl.deleteBuffer(buffer);
       gl.deleteProgram(program);
     };
-  }, [model, labels, generation]);
+  }, [model, labels, generation, turned]);
   // When the cloud is put away (its page left, or kept in the background), give the picture back at once: a browser
   // only keeps so many. Coming back starts on a fresh canvas. (A new model keeps the same one.)
   useEffect(() => {
