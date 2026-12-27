@@ -92,7 +92,7 @@ function Questions({ questions, last, onSpark, onOpen }: Pick<Props, "questions"
       <ul className="mt-3 flex flex-col gap-4">
         {questions.slice(0, all ? undefined : 3).map(({ idea, about }) => (
           <li key={idea.id}>
-            <button type="button" onClick={() => onOpen(idea.id)} className="block max-w-full text-left text-[18px] leading-[1.4] text-paper underline-offset-4 hover:underline">
+            <button type="button" onClick={() => onOpen(idea.id)} className="relative block max-w-full text-left text-[18px] after:absolute after:inset-x-0 after:-inset-y-2 leading-[1.4] text-paper underline-offset-4 hover:underline">
               <MathText inline text={idea.body} className="line-clamp-3 [overflow-wrap:anywhere]" />
             </button>
             <p className="calm-small flex flex-wrap items-center gap-x-3">

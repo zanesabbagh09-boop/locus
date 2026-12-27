@@ -54,7 +54,7 @@ export function Foot({ action, disabled = false, onPress, note, children }: { ac
   return (
     <div className="shrink-0 border-t border-rule px-4 py-3 sm:px-6">
       <div className="mx-auto max-w-[720px]">
-        <button type="button" disabled={disabled} onClick={onPress} className="locus-control locus-primary w-full lowercase">
+        <button type="button" disabled={disabled} onClick={onPress} className={`locus-control locus-primary w-full lowercase ${action.startsWith("\\") ? "font-mono" : ""}`}>
           {action}
         </button>
         <div className="mt-2 flex items-baseline justify-between gap-4">

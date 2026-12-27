@@ -186,7 +186,7 @@ export default function Shortcuts() {
         className="max-h-[calc(100dvh-2rem)] w-full max-w-[420px] overflow-y-auto border border-rule bg-ink px-6 pb-5 pt-5 text-paper outline-none"
       >
         <div className="flex items-baseline justify-between">
-          <h2 id="keys-title" className="locus-eyebrow">
+          <h2 id="keys-title" className="calm-h2">
             <span className="normal-case tracking-normal">{"\\keys"}</span>
           </h2>
           <button type="button" onClick={() => setOpen(false)} className="locus-meta min-h-10 text-muted hover:text-paper">

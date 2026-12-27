@@ -100,7 +100,7 @@ export default function PaperHistory({
     <section id="history" aria-labelledby="history-head" className={`${className} scroll-mt-20`}>
       <div className="locus-hair locus-grid gap-y-8 pt-10">
         <div className="col-span-12 lg:col-span-4">
-          <h2 id="history-head" className="locus-eyebrow">
+          <h2 id="history-head" className="calm-h2">
             history{sample && " (sample)"}
           </h2>
           <p className="locus-title mt-4">v{latest.version}</p>

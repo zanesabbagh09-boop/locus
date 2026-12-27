@@ -195,7 +195,7 @@ export default function CalmPaper(props: Props) {
   }, []);
 
   const field = (
-    <Link href={`/f/${fieldSlug(p.field)}`} style={{ color }} className="inline-flex min-h-10 items-center text-[15px] font-medium underline-offset-4 hover:underline">
+    <Link href={`/f/${fieldSlug(p.field)}`} style={{ color }} className="inline-flex min-h-10 items-center pointer-coarse:min-h-11 text-[15px] font-medium underline-offset-4 hover:underline">
       {p.field.toLowerCase()}
     </Link>
   );

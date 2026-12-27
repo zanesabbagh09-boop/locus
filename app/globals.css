@@ -839,8 +839,8 @@ html[data-signed="in"] .locus-if-out { display: none; }
 }
 @property --end { syntax: "<number>"; inherits: false; initial-value: 1; }
 @keyframes locus-more { from { --end: 0; } 96% { --end: 0; } to { --end: 1; } }
-a[data-open]:not([class*="line-clamp"]) { position: relative; }
-a[data-open]:not([class*="line-clamp"])::after { content: ""; position: absolute; inset: -0.6rem 0; }
+:is(a, button)[data-open]:not([class*="line-clamp"]) { position: relative; }
+:is(a, button)[data-open]:not([class*="line-clamp"])::after { content: ""; position: absolute; inset: -0.6rem 0; }
 
 /* one set of filters: words, the chosen one bright */
 .calm-tab { min-height: 2.75rem; font-size: 16px; font-weight: 500; color: var(--color-muted); transition: color 0.12s; }

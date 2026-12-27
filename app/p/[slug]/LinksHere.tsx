@@ -50,7 +50,7 @@ export default function LinksHere({
     return (
       <section id="links" aria-labelledby="links-head" className="locus-wrap scroll-mt-8 pb-10 pt-[72px] lg:pt-[104px]">
         <div className="locus-hair flex flex-wrap items-center gap-x-8 gap-y-1 pt-5">
-          <h2 id="links-head" className="locus-eyebrow">
+          <h2 id="links-head" className="calm-h2">
             what links here{sample && " (sample)"}
           </h2>
           <p className="locus-meta text-muted">% nothing links here yet</p>
@@ -64,7 +64,7 @@ export default function LinksHere({
   return (
     <section id="links" aria-labelledby="links-head" className="locus-wrap locus-section scroll-mt-8">
       <div className="locus-hair pt-10">
-        <h2 id="links-head" className="locus-eyebrow">
+        <h2 id="links-head" className="calm-h2">
           what links here{sample && " (sample)"}
         </h2>
         <>

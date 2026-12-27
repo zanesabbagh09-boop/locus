@@ -494,7 +494,7 @@ export default function LibraryPage() {
                   importArxiv();
                 }}
               >
-                <input value={arxiv} onChange={(e) => setArxiv(e.target.value)} aria-label="An arXiv link or number" placeholder="arxiv.org/abs/2301.01234" className={`${INPUT} min-w-0 flex-1 font-mono text-[16px]! sm:text-[13px]!`} />
+                <input value={arxiv} onChange={(e) => setArxiv(e.target.value)} aria-label="An arXiv link or number" placeholder="arxiv.org/abs/2301.01234" className={`${INPUT} min-h-10 min-w-0 pointer-coarse:min-h-11 flex-1 font-mono text-[16px]! sm:text-[13px]!`} />
                 <button type="submit" className={BUTTON} disabled={importing || !arxiv.trim()}>
                   {importing && arxiv.trim() ? <><Rose label={null} /> fetching</> : "import from arXiv"}
                 </button>

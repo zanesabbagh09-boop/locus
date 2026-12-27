@@ -9,6 +9,6 @@ export const INPUT =
 export const BUTTON = "locus-control lowercase";
 export const PRIMARY = "locus-control locus-primary lowercase";
 export const SMALL =
-  "text-[14px] lowercase pointer-coarse:min-h-11 text-muted underline-offset-4 transition-colors hover:text-paper hover:underline disabled:opacity-40 disabled:hover:text-muted disabled:hover:no-underline";
+  "text-[14px] min-h-10 lowercase pointer-coarse:min-h-11 text-muted underline-offset-4 transition-colors hover:text-paper hover:underline disabled:opacity-40 disabled:hover:text-muted disabled:hover:no-underline";
 export const ERROR = "font-mono text-[13px] leading-5 text-error";
 export const HINT = "font-mono text-[13px] leading-5 text-muted";

@@ -22,7 +22,7 @@ export default function SiteFooter() {
           ))}
         </ul>
 
-        <Link href="/" aria-label="locus: home" className="flex min-h-10 items-center gap-2 text-paper lg:justify-self-center">
+        <Link href="/" aria-label="locus: home" className="flex min-h-10 items-center gap-2 pointer-coarse:min-h-11 text-paper lg:justify-self-center">
           <LocusMark size={22} />
           <span className="text-[19px] font-bold leading-none tracking-[-0.04em]">locus</span>
         </Link>

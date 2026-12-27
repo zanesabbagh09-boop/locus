@@ -79,7 +79,7 @@ typography:
     lineHeight: 1.45
   label:
     fontFamily: "IBM Plex Mono, ui-monospace, monospace"
-    fontSize: "12px"
+    fontSize: "13px"
     fontWeight: 400
     lineHeight: 1.5
   meta:
@@ -128,6 +128,18 @@ components:
 **TASTE.md wins.** Where this file and TASTE.md disagree, this file is out of date: fix it.
 
 ## Overview
+
+**The rules, in one place** (from his own calls; TASTE.md has the dates):
+1. One column, one thing to look at, one obvious next step.
+2. Big titles. Space between things, not lines. No boxes, frames, shadows or rounded corners.
+3. Alte Haas for words. Mono only for a `\command`, a `% comment` and a graph's own labels: a button that says "use this" is not mono.
+4. Nothing smaller than 13px. 40px to press, 44 on a phone.
+5. Nothing explained. No line under a title, no hint beside an option unless something surprising happens. Nothing said twice.
+6. Whatever is rarer is folded (`.calm-fold`) or under "more". A wall of zeros isn't shown.
+7. One look for the words that switch a list (`.calm-tab`: the chosen one is bold). A field that's chosen takes its color and a thin underline (`.locus-filter`).
+8. Empty is one lowercase line, six words at most, and one way on.
+9. A row or table that runs off its edge fades there (`.locus-filter[data-more]`, `.locus-more`).
+10. Field color is the only color, votes, errors and the badge aside.
 
 **The field.** A page is black with near-white type and white headlines, or pure white with black type, and is built from three things: a heavy tight headline, one short paragraph, and 1px hairlines. Everything that would be a chart, an illustration or a decoration is made of dots and thin lines. The only color anywhere is a field's color. There is a lot of empty space, and nothing moves except a slow cloud.
 
@@ -185,10 +197,10 @@ Field color appears in three places only:
 |---|---|---|
 | `.locus-hero` | 9vw, 48–168px, line-height 0.95 | one a page: three stacked lines over the cloud. Never taller than its hero can hold (see Layout) |
 | `.locus-statement` | 8vw, 44–152px, 0.95 | one sentence filling the screen |
-| `.locus-head` | 34–54px, 1.04 | a section's headline; a frame's one-word caption |
+| `.locus-head` | 34–54px, 1.04 | a page's or a section's headline |
 | `.locus-title` | 24–30px, 1.15 | a row's title: a paper, a link in a contents index |
 | `.locus-copy` | 16–17px, 1.45, max 60ch (`.locus-narrow`: 45ch) | paragraphs |
-| `.locus-eyebrow` | 14px, lowercase | a list's label, a frame's caption, a count. **Never over a heading**, never in capitals (the class keeps its old name) |
+| `.locus-eyebrow` | 14px, lowercase | a list's label, a picture's caption, a count. **Never over a heading**, never in capitals (the class keeps its old name) |
 | `.locus-meta` | 14px, tabular numbers | dates, names, counts |
 | `.calm-h1` | 34–56px | the name on Discover, a field, a profile |
 | `.calm-title` / `.calm-row-title` | 25–31px / 20–23px | a row's title in the feed / in any other list |
@@ -202,7 +214,7 @@ Math inside a headline class (`.locus-title`, `.locus-head`) is set at the headl
 
 One centered column, one thing to look at. The writer comes first, then a heavy title, one line of summary, and one row of small grey actions. Space separates things; a hairline is for the filter line and for rows that open.
 
-- **`.calm-page`** on a page's `<main>` narrows its `.locus-wrap` to 46rem and makes its grids one column. **`.calm-wide`** (60rem): pictures or numbers (templates, dashboard, tree, settings). **`.calm-form`** (28rem): one form (sign-in). /about, the editor and what's switched off keep their own widths.
+- **`.calm-page`** on a page's `<main>` narrows its `.locus-wrap` to 46rem and makes its grids one column. **`.calm-wide`** (60rem): pictures or numbers (templates, dashboard, tree). **`.calm-form`** (28rem): one form (sign-in). /about, the editor and what's switched off keep their own widths.
 - **`<ListRow>`** (`components/calm/ListRow.tsx`): one post in any list that isn't the feed (search, a profile, a field, read later). The feed's own rows are `CalmRow`, the same order one size larger.
 - **`<ListBar>`** with **`<Pick>`**: one line of filters over a list. Words on the left choose what's listed, drop-downs on the right narrow it. Never a second row of filters.
 - **`.calm-acts` / `.calm-act`**: the grey action row. What's rarer is under "more" (`PostMenu`).
@@ -219,13 +231,13 @@ One centered column, one thing to look at. The writer comes first, then a heavy 
 
 ## Controls: three kinds
 
-1. **Outlined**: `.locus-control`. 1px edge, square, mono, 40px tall.
+1. **Outlined**: `.locus-control`. 1px edge, square, in the site's face, 40px tall. One that is a `\command` adds `font-mono`.
 2. **Solid**: `.locus-control.locus-primary`, and the bar's `.locus-square`. The ground and text exchanged.
 3. **Link**: `.locus-link`. Words, thinly underlined, fully when pointed at. **No arrow.** A whole row that's a link is `.locus-link-row`: its title is underlined when the row is pointed at. At title size a link closes a section.
 
 Between words: a comma, a colon or a line of its own. Never " · ".
 
-Tabs and filters are `.locus-filter`: mono words on a hairline, the chosen one in full color with a 1px line under it. On Discover a chosen field, word and line, is in its own text color; "all" is white. All nine fit on one line down to about 910px; narrower, the row scrolls sideways and its right edge fades while there's more (`components/FilterRow.tsx`). Every control is at least 40px tall and shows a 2px focus ring for the keyboard, never after a click (a bare title in a clipped strip shows its focus as a 2px underline instead); `\search{…}` shows it round the whole command. The first Tab stops of a page are its skip links (`SiteHeader`'s `skips`).
+Words that switch a list are `.calm-tab` on a hairline, the chosen one bold. A row of fields or styles is `.locus-filter`, the chosen one in full color with a 1px line under it. On Discover a chosen field, word and line, is in its own text color; "all" is white. All nine fit on one line down to about 910px; narrower, the row scrolls sideways and its right edge fades while there's more (`components/FilterRow.tsx`). Every control is at least 40px tall and shows a 2px focus ring for the keyboard, never after a click (a bare title in a clipped strip shows its focus as a 2px underline instead); `\search{…}` shows it round the whole command. The first Tab stops of a page are its skip links (`SiteHeader`'s `skips`).
 
 Small `\words` that act (`\share`, `\tree`) are a line at least 24px tall to tap, even in a corner. A link inside running prose is exempt; so is a dot in a chart (every chart has a list of the same things). A hint over an action (`.locus-tip`) is centered over it, except for the first action in a row, where it starts at the action's left edge so it can't leave the screen. At 375px nothing is wider than the screen except inside a scroller (a filter row, an equation, the calendar); `npm run test:e2e` checks every page for it.
 
@@ -245,7 +257,7 @@ Keys (`components/Shortcuts.tsx`): `?` shows them on a hairline sheet; `/` searc
 Every graph, illustration and decoration on the site is one of these. No bar charts, no area fills, no chart library.
 
 - **`<Field>`**: the big point cloud. Each real thing is one bright dot in its field's color; a faint dust around them gives the cloud its body, so it looks full however few things there are. The dust is nothing: it has no name and can't be pointed at. Two arrangements of the same points: by time (a stream for each field, oldest left) and ranked (a cluster for each field, the best received in the middle, bigger and brighter). Choosing a field dims the others and brings it to the middle. A few dots are named unasked at the end of a 1px leader line; pointing at any dot names it; pressing it opens it. Drawn by `components/dots/Cloud.tsx` with one kind of point, a point of light (`lib/locus/gl.ts`; the model is `lib/dots/fieldModel.ts`): one WebGL canvas a page at most, paused off screen, 26k dust points (13k on a phone). It is always an extra: everything in it is also an ordinary link on the page. With few things the real dots are drawn larger (12 or fewer: 1.45×) and every one of up to eight is named; a thing with no title of its own is never called out. Cluster names in "top" are full-strength text on the ground, in the text version of the field's color.
-- **`<DotFrame>`**: a thin-bordered frame with a tiny mono caption at its top left; under it, when given, one big word and one line. Wraps any of the others.
+- **`<DotFrame>`**: the space round a picture, with a small caption at its top left and no box; under it, when given, one big word and one line. Wraps any of the others.
 - **`<DotGlyph>`**: one paper's fingerprint. A row for each section in reading order; in it one mark for each statement, equation, figure and citation, read from the paper's LaTeX (`lib/dots/glyph.ts`), so it is the same every time. The kinds differ by shape and tone inside the paper's one field color: a statement is a large dot in the field color, an equation a smaller dot in the text color, a figure a ring, a citation a speck. `<GlyphKey>` is its legend.
 - **`<DotTimeline>`**: rows are categories, x is time, one dot for each thing. Two drawings, not one scaled: a wide one with the row names in a left gutter, and from 640px down a narrow one with each name above its line, so its words stay readable. A dot with a link opens it on a press; the dots are not Tab stops (the same things are always links in a list nearby).
 - **`<DotCount>`**: a number as that many dots (10 upvotes, 10 dots); a numeral past 60.
@@ -300,12 +312,12 @@ Every page has the same shell: `<SiteHeader>` outside `<main>` (in a fragment), 
 - **The welcome** (`/welcome`, once, after signing up): fields, three writers to follow, a first paper from a starter. One step a screen, each can be skipped.
 - **Read later** (`/later`): the bookmark on every paper and idea (`<ReadLater>`, `\readlater` on hover) fills while it's kept; the button doesn't invert. The list is newest saved first, with the field as a drop-down; one you've opened since saving it is all grey, its field's dot too, with "mark unread". Signed in it's the `saves` table, signed out this browser.
 - **Toast** (`say()`, `lib/say.ts`): one mono `%` line in a thin box at the bottom of the window, with at most one link ("\later", "undo"). It leaves after four seconds, but not while it's pointed at. A failure has the error color on its edge.
-- **Templates**: the first page of each, as it's really typeset, in a thin frame with its kind in the corner; under its name a dot a section and what's in them, counted from its LaTeX.
+- **Templates**: the first page of each, as it's typeset, its name, what it's good for, "use this".
 - **Notifications**: one filter line of kinds, then rows twenty at a time. The last four weeks as day columns open from a row at the foot.
 - **Journals** (`/journals`, `/j/<slug>`), **problems**, **seminars**, **the gazette**: switched off in `lib/features.ts`, and moved all the same. A journal is its run of issues; the problems page opens on the wall; seminars on a two-week dot timeline, a row a field; the gazette on its week as day columns (a dot a paper, a ring an idea).
-- **Legal pages** (`components/LegalPage.tsx`: privacy, terms, copyright, licenses): the title, the date, "in short", four to six plain sentences, the contents, then the full text in numbered sections. It never says more than the text under it. One look for all four.
+- **Legal pages** (`components/LegalPage.tsx`: privacy, terms, copyright, licenses): the title, the date, "in short", four to six plain sentences, the contents, then the full text in sections, not numbered. It never says more than the text under it. One look for all four.
 - **Share pictures** (`lib/og/card.tsx`): black, the title in Alte Haas Grotesk 700, one dot in the field's color, the rose and "locus" at the foot. The site's own is its first line and the rose in dots. A theorem keeps Computer Modern. No bar down the side.
-- **Quiet pages** (settings, sign-in, 404, the error page, the waiting line on `/create`): type, hairlines and space only. No picture. Settings' sections start at a hairline; sign-in's form sits under one.
+- **Quiet pages** (settings, sign-in, 404, the error page, the waiting line on `/create`): type, hairlines and space only. No picture. Settings is one column of folds, "account" open; `/settings#privacy` opens that one.
 - **The editor** (`/documents/<id>`): a tool. Its layout and blueprint ground are its own; only tokens and chrome follow the system (the rose and wordmark, hairline menus without shadows, white status dots, a hairline round a page in the preview). Syntax colors keep their hues; at night they sit on ground-read, each at least 4.5:1.
 
 - **A paper's idea tree** (`/p/<slug>/tree`, `\tree`): a row a generation, oldest at the top, a dot a relative in its field's color (a paper full, an idea a ring), 1px lines from the older to the newer, ideas on ideas and the questions a paper answers included, the paper ringed in the middle; then everyone in it, oldest first, as an `<ArcList>` joined by the same lines. A paper with no relatives has no picture.
@@ -330,16 +342,16 @@ These were here before the field system and still hold. Where one names an old t
 Kept only for referee reports (`components/RefereeReports.tsx`); every page uses hairlines instead. A box drawn "the same way" (`.locus-box`): a 1px `rule-strong` outline, with two 16px corner marks (3px, top-left and bottom-right) in the field's hue. Hover tints the border and a 7% wash in that hue. Dashed means an open problem.
 
 ### Words on the Page
-Fewer words. One empty-state line per section, six words at most ("% none yet", "nothing saved yet."). No sentence explaining a feature the reader is looking at; if it's truly needed, an ⓘ (`components/InfoTip.tsx`: the post row's tooltip, ink on paper, Plex Mono 11px, wrapped to 260px; hover, keyboard focus or a tap). Never two lines that say the same thing. A section that's empty and that this reader can't act on isn't shown (the author sees no `\referee` until someone referees). Character counters (`components/CharCount.tsx`) appear only past 80% of the limit. Lowercase, `%` comments, no lists of three, no filler.
+Fewer words. One empty-state line per section, six words at most ("% none yet", "nothing saved yet."). No sentence explaining a feature the reader is looking at; if it's truly needed, an ⓘ (`components/InfoTip.tsx`: the post row's tooltip, ink on paper, Plex Mono 13px, wrapped to 260px; hover, keyboard focus or a tap). Never two lines that say the same thing. A section that's empty and that this reader can't act on isn't shown (the author sees no `\referee` until someone referees). Character counters (`components/CharCount.tsx`) appear only past 80% of the limit. Lowercase, `%` comments, no lists of three, no filler.
 
 ### Disclosures
 `details` toggles with a `›` that turns 90° when open; "read more" opens an indented column with a `rule` on its left edge.
 
 ### Stamps
-An ink stamp on a document: the problem status, the referee verdict, and the problem tag in the feed. Uppercase IBM Plex Mono at 10.5–11px with wide letter-spacing (0.2–0.26em), a 1–2px border in the status color, rotated 1–2°. Status colors are the `hue-*` tokens (deeper by day, through `hueVar()`): green for proved or accept, yellow for open or minor revision, orange for major revision, red for refuted or reject. The word always says the status, so the color never has to. On `/problems` the stamp carries no hue: an outline when open, filled when settled (a status is a shape and a word, not a color).
+An ink stamp on a document: the problem status, the referee verdict, and the problem tag in the feed. Uppercase IBM Plex Mono at 13px with wide letter-spacing (0.2–0.26em), a 1–2px border in the status color, rotated 1–2°. Status colors are the `hue-*` tokens (deeper by day, through `hueVar()`): green for proved or accept, yellow for open or minor revision, orange for major revision, red for refuted or reject. The word always says the status, so the color never has to. On `/problems` the stamp carries no hue: an outline when open, filled when settled (a status is a shape and a word, not a color).
 
 ### Print Mastheads
-Where a page is set as a printed journal (the gazette's section rules and dateline, a journal's masthead, a theorem card's header), labels are uppercase IBM Plex Mono at 11–12px, letter-spaced 0.18–0.3em, in `muted` or `faint`, often between hairline rules. The gazette and a journal's own page no longer use one: they have the heavy title, like every page. A theorem card still does.
+Where a page is set as a printed journal (the gazette's section rules and dateline, a journal's masthead, a theorem card's header), labels are uppercase IBM Plex Mono at 13px, letter-spaced 0.18–0.3em, in `muted` or `faint`, often between hairline rules. The gazette and a journal's own page no longer use one: they have the heavy title, like every page. A theorem card still does.
 
 ### The Mark
 
@@ -371,7 +383,7 @@ The row under every post (`components/PostActions.tsx`), the same on Discover, o
 
 **The No Net Score Rule.** Upvotes and downvotes are always shown apart, never as one number (not in the row, the lead badge, profile cards or a field page). Orders that rank (top, most upvoted) still use the score; only what's shown changed. Cite isn't quotation marks: in the mono face they read as "55".
 
-Cite and build on are for papers only. A small tooltip (Plex Mono 11px, `ink` on `paper`) names the action above it, the same words as its `aria-label` (the votes add their count: "upvote, 12"). You can't vote on your own work: both votes show at full color with their counts, but don't press ("not on your own work"). Signed out, the stateful ones lead to sign in. Where votes can't be cast (a profile's cards) they show as a tally: ▲ n in green, ▼ m in red.
+Cite and build on are for papers only. A small tooltip (Plex Mono 13px, `ink` on `paper`) names the action above it, the same words as its `aria-label` (the votes add their count: "upvote, 12"). You can't vote on your own work: both votes show at full color with their counts, but don't press ("not on your own work"). Signed out, the stateful ones lead to sign in. Where votes can't be cast (a profile's cards) they show as a tally: ▲ n in green, ▼ m in red.
 
 **The ⋯ menu.** What you'd rarely do to a post isn't in its row: report (someone else's) and delete (your own idea) live in the ⋯ at the post's top right (`components/PostMenu.tsx`), on Discover entries, ideas and the paper page. It opens a small hairline list; report asks for an optional reason there; delete asks once more.
 
@@ -439,16 +451,16 @@ Select text in the source, or in the PDF preview, and a small toolbar floats abo
 These were written before the pages were moved and still hold.
 
 ### The Calendar (profiles)
-`components/WritingCalendar.tsx`: one square per day for the last year, a column per week, `mon`, `wed`, `fri` down the left and month names along the top in Plex Mono 11px `muted`. A square is the text color (`paper`) at five steps of opacity (none at 9%, then 30%, 50%, 75%, full); no green, no hue. It counts papers published, ideas and comments; drafting days (editor sittings, drafts started or changed) count only on your own profile and are never read for anyone else's. Pointing at or moving onto a square names it in the post row's tooltip ("3 papers on mar 14", "no activity on mar 14"). Under it, one line ("12 contributions in the last year") and a less-to-more key; no streaks, no other stats. On phones it scrolls sideways from this week, with the day names held at the left.
+`components/WritingCalendar.tsx`: one square per day for the last year, a column per week, `mon`, `wed`, `fri` down the left and month names along the top in Plex Mono 13px `muted`. A square is the text color (`paper`) at five steps of opacity (none at 9%, then 30%, 50%, 75%, full); no green, no hue. It counts papers published, ideas and comments; drafting days (editor sittings, drafts started or changed) count only on your own profile and are never read for anyone else's. Pointing at or moving onto a square names it in the post row's tooltip ("3 papers on mar 14", "no activity on mar 14"). Under it, one line ("12 contributions in the last year") and a less-to-more key; no streaks, no other stats. On phones it scrolls sideways from this week, with the day names held at the left.
 
 ### The live line (the editor)
 In the editor, a published paper's draft carries a thin `panel` line under the header (`components/LiveBar.tsx`): "this paper is live. your edits stay private until you update the publication.", "view live version", and "update publication" (filled while there are unpublished changes, outlined and off when there are none). The library's "update publication" opens the draft with `?update=1`, and the line updates the paper as soon as the preview has compiled.
 
 ### Settings rows
-A row saves itself: switches and choices at once, text 1.2s after typing stops (or on Enter or leaving the field), then a small white dot and "saved" for a moment. On lg the list of sections stays put on the left (the one in view marked by a rule); on phones it's a select under the site bar.
+A row saves itself: switches and choices at once, text 1.2s after typing stops (or on Enter or leaving the field), then a small white dot and "saved" for a moment. A row has a hint only when something would surprise you (an email that needs confirming).
 
 ### Contents and Lists
-`\tableofcontents`: title, a dotted leader, the section's command. Lists of features are LaTeX description lists — command in the left column (11rem), text beside it, a `rule` between rows — never a grid of identical cards.
+A page's contents are its section titles, one under the other, as links. Lists of features are LaTeX description lists — command in the left column (11rem), text beside it, a `rule` between rows — never a grid of identical cards.
 
 ### Inputs
 A bare 1px `rule` box, transparent, `paper` text at 16px, `muted` placeholder, 10px 12px (12px 16px on sign-in). Focus turns the border `accent`; no glow, no fill. On phones, every field is at least 16px so iOS doesn't zoom.
@@ -458,7 +470,7 @@ A bare 1px `rule` box, transparent, `paper` text at 16px, `muted` placeholder, 1
 ### Do:
 - build a page from a headline, one short paragraph and hairlines;
 - use field color only as dots, the meta line, and one gradient word a page;
-- draw every chart and illustration with the dot kit, inside a `<DotFrame>`;
+- draw every chart and illustration with the dot kit, in a `<DotFrame>`, which draws no box;
 - keep everything in the cloud reachable as an ordinary link too;
 - keep copy to one line: an empty state is one `% comment` and one link;
 - check both themes; they are the same system and both ship.

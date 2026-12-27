@@ -72,7 +72,7 @@ async function Card({ params }: Params) {
           <CardActions slug={paper.slug} n={card.n} fileName={`${paper.slug}-${card.n}`} proof={/theorem|lemma|proposition|corollary|claim/i.test(card.label ?? "")} />
 
           <div className="locus-hair mt-[72px] pt-8">
-            <h2 className="locus-eyebrow">{card.total > 1 ? `the ${card.total} from this paper` : "one statement, with a link and a picture of its own"}</h2>
+            <h2 className="calm-h2">{card.total > 1 ? `the ${card.total} from this paper` : "one statement, with a link and a picture of its own"}</h2>
             <p className="locus-meta mt-3 max-w-2xl text-muted">% a card is one statement from inside a paper, with a link and a picture of its own. the proof is in the paper.</p>
             {card.total > 1 && (
               <nav aria-label="The statements in this paper" className="locus-filter mt-4">

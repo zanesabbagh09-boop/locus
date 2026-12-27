@@ -1186,7 +1186,7 @@ useEffect(() => {
             <Wordmark className="text-[20px]! max-md:hidden!" />
           </Link>
           <nav className="flex min-w-0 items-baseline gap-2 font-mono text-[13px]">
-            <Link href="/library" className="hidden text-muted transition-colors hover:text-paper md:inline">
+            <Link href="/library" className="hidden min-h-10 items-center text-muted transition-colors hover:text-paper md:inline-flex">
               {"\\library"}
             </Link>
             <span className="hidden text-muted md:inline">/</span>
@@ -1297,7 +1297,7 @@ useEffect(() => {
       )}
 
       {/* Narrow screens: one pane at a time. Tablets keep the project panel beside it, so only editor / pdf. */}
-      <div role="tablist" aria-label="Panes" className={`${focus ? "hidden" : "flex"} h-10 shrink-0 items-stretch gap-1 border-b border-rule px-3 font-mono text-[13px] lg:hidden`}>
+      <div role="tablist" aria-label="Panes" className={`${focus ? "hidden" : "flex"} h-11 shrink-0 items-stretch gap-1 border-b border-rule px-3 font-mono text-[13px] lg:hidden`}>
         {(["project", "editor", "pdf"] as const).map((p) => (
           <button
             key={p}
@@ -1342,7 +1342,7 @@ useEffect(() => {
                       <button
                         type="button"
                         onClick={() => jumpTo(o.line)}
-                        className={`group flex w-full items-center gap-2 py-1 text-left font-mono text-[13px] transition-colors ${here ? "text-paper" : "text-muted hover:text-paper"}`}
+                        className={`group flex min-h-8 w-full items-center gap-2 py-1 text-left pointer-coarse:min-h-11 font-mono text-[13px] transition-colors ${here ? "text-paper" : "text-muted hover:text-paper"}`}
                         style={{ paddingLeft: o.level * 14 }}
                       >
                         <span className={`h-1 w-1 shrink-0 rounded-full ${here ? "bg-accent" : "bg-rule-strong"}`} />
@@ -1376,7 +1376,7 @@ useEffect(() => {
             <Meta label={<><span className={CMD}>\field</span><span className="text-muted"> % where it shows up on discover</span></>}>
               <span className="relative block">
                 <span aria-hidden="true" className="pointer-events-none absolute left-3 top-1/2 h-2 w-2 -translate-y-1/2 rounded-full" style={{ background: field ? fieldColor(field) : "transparent", border: field ? "none" : "1px solid var(--color-faint)" }} />
-                <select disabled={!draftLoaded} value={field} onChange={(e) => setField(e.target.value)} className="w-full appearance-none border border-rule bg-ink py-2 pl-8 pr-8 font-mono text-[13px] text-paper outline-none transition-colors focus:border-accent">
+                <select disabled={!draftLoaded} value={field} onChange={(e) => setField(e.target.value)} className="w-full appearance-none border border-rule bg-ink min-h-10 pointer-coarse:min-h-11 py-2 pl-8 pr-8 font-mono text-[13px] text-paper outline-none transition-colors focus:border-accent">
                   <option value="">choose a field</option>
                   <option value="Mathematics">mathematics</option>
                   <option value="Physics">physics</option>
@@ -1396,8 +1396,8 @@ useEffect(() => {
         <section className={`${focus || pane === "editor" ? "flex" : pane === "project" ? "hidden md:flex" : "hidden"} min-w-0 flex-1 flex-col bg-panel lg:flex ${focus ? "mx-auto max-w-[940px] border-x border-rule" : ""}`}>
           {/* focus mode is the scriptorium: light a candle, write until it burns down */}
           {focus && <Scriptorium words={words} onBurning={setCandle} />}
-          <div className="flex h-11 shrink-0 items-end justify-between gap-1 border-b border-rule px-3">
-            <div className="flex h-full min-w-0 items-end overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+          <div className="flex h-[45px] shrink-0 items-end justify-between gap-1 border-b border-rule px-3">
+            <div className="locus-more flex h-full min-w-0 items-end overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
               {/* the project panel, put away or brought back (remembered) */}
               {!focus && (
                 <button
@@ -1406,7 +1406,7 @@ useEffect(() => {
                   aria-expanded={projectOpen}
                   aria-label={projectOpen ? "Hide the project panel" : "Show the project panel"}
                   title={projectOpen ? "Hide the project panel" : "Show the project panel"}
-                  className="mb-2.5 mr-1 hidden h-6 w-6 items-center justify-center border border-transparent font-mono text-[14px] text-muted transition-colors hover:border-rule hover:text-accent md:flex"
+                  className="mr-1 hidden h-10 w-8 items-center justify-center border border-transparent font-mono text-[14px] text-muted transition-colors hover:border-rule hover:text-accent md:flex"
                 >
                   {projectOpen ? "‹" : "›"}
                 </button>

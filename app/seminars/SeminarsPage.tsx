@@ -143,7 +143,7 @@ export default function SeminarsPage() {
                   </DotFrame>
                 </div>
               )}
-              <h2 className="locus-eyebrow mt-[72px]">
+              <h2 className="calm-h2 mt-[72px]">
                 <span className="normal-case tracking-normal">{"\\upcoming"}</span>
               </h2>
           <p className="locus-meta mt-4 text-muted">
@@ -183,7 +183,7 @@ export default function SeminarsPage() {
               )}
               {held.length > 0 && (
                 <>
-                  <h2 className="locus-eyebrow mt-[72px]">
+                  <h2 className="calm-h2 mt-[72px]">
                     <span className="normal-case tracking-normal">{"\\held"}</span>, the last month
                   </h2>
                   <ol className="mt-3 border-b border-rule opacity-75">

@@ -4,6 +4,7 @@ His own calls, newest first where they conflict. This beats DESIGN.md, any skill
 
 ## No
 
+- From the read-through of everything he's said (dec 27), what wasn't written here yet: boxes and frames round things that don't need one; grey text that is really a button; the same thing said twice; a section that's empty and that you can't act on; a cut-off table with no sign there's more; settings that do nothing; numbered section labels; the words "quiet", "real", "simply"; pulsing dots. Faint, washed-out text.
 - **The `\locus` page.** Deleted for good, after being redrawn many times: "not redesigning it again". No picture of everything someone has written, no levels, no share pictures of either. Don't bring it back or pitch a new one. "locus" is the site's name. (dec 26)
 - **Clip art.** A picture of the subject (a brain for psychology, a chip for CS, a tree, scales, a heart). Even made well, even in dots. (dec 22)
 - **Things drawn in different styles side by side.** One rule draws everything, or it looks like seven icon sets. (dec 22)
@@ -28,6 +29,7 @@ His own calls, newest first where they conflict. This beats DESIGN.md, any skill
 
 ## Yes
 
+- Also from that read-through (dec 27): mono for commands and small labels only; nothing in a panel smaller than 13px; 40px to press, 44 on a phone; an empty list is one short line and one way on; up is green and down is red, two counts, never one; the rose wherever something loads; one date style, the full date on hover.
 - **As easy to follow as Substack**: one centered column, the writer first, small grey actions in one row, a page that opens like an article, few lines and boxes, always one clear next step. Learn the ideas, never copy its layout. This opens Discover to change (it was "don't restyle"); the cloud, the rose, field colors and `\commands` stay. A word a newcomer could misread is a plain word. (dec 26)
 - **Version a of the calm Discover and paper page**: one column; a paper opens like an article, left-set. With titles big enough to stand out. (dec 26)
 - **Editor tabs feel like one tool**: a plain line on top, few boxes, a live picture, one big `\insert` at the foot with where it goes, the rest under "more", a working example on first open. Plain words first, the command small beside them. (dec 26)

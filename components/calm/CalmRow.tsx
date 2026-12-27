@@ -57,7 +57,7 @@ export function Byline({ post, face, note, size = 28 }: { post: FeedPost; face?:
   return (
     <div className="flex min-h-10 flex-wrap items-center gap-x-3 text-[15px]">
       {post.authorId ? (
-        <Link href={`/u/${post.authorId}`} className="inline-flex min-h-10 min-w-0 items-center gap-2.5 underline-offset-4 hover:underline">
+        <Link href={`/u/${post.authorId}`} className="inline-flex min-h-10 pointer-coarse:min-h-11 min-w-0 items-center gap-2.5 underline-offset-4 hover:underline">
           {name}
         </Link>
       ) : (

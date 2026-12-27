@@ -180,7 +180,7 @@ function PageView({
   );
 }
 
-const TOOL = "flex h-8 min-w-8 pointer-coarse:h-10 pointer-coarse:min-w-10 shrink-0 items-center justify-center whitespace-nowrap px-1.5 font-mono text-[13px] text-muted transition-colors hover:text-accent disabled:opacity-35 disabled:hover:text-muted";
+const TOOL = "flex h-10 min-w-8 pointer-coarse:h-11 pointer-coarse:min-w-11 shrink-0 items-center justify-center whitespace-nowrap px-1.5 font-mono text-[13px] text-muted transition-colors hover:text-accent disabled:opacity-35 disabled:hover:text-muted";
 
 export default function PaperPages({
   url,
@@ -480,7 +480,7 @@ export default function PaperPages({
                     setJump(null);
                     e.currentTarget.blur();
                   }}
-                  className="h-8 w-8 bg-transparent text-right text-[14px] text-paper outline-offset-0"
+                  className="h-10 w-8 pointer-coarse:h-11 bg-transparent text-right text-[14px] text-paper outline-offset-0"
                 />
                 <span className="whitespace-nowrap">of {count || "…"}</span>
               </label>
