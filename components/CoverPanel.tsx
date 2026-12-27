@@ -122,7 +122,7 @@ function saveFile(blob: Blob, name: string) {
 const fileTitle = (t: string) => t.replace(/[\\/:*?"<>|\u0000-\u001f]+/g, " ").replace(/\s+/g, " ").trim().slice(0, 60) || "untitled";
 
 // One poster drawn on a canvas as wide as its box, sharp on any screen. Dragging moves the picture.
-function PosterCanvas({ spec, picture, faces, aspect, onDrag, label, className = "" }: { spec: PosterSpec; picture: ImageBitmap | null; faces: Faces | null; aspect: number; onDrag?: (dx: number, dy: number) => void; label: string; className?: string }) {
+export function PosterCanvas({ spec, picture, faces, aspect, onDrag, label, className = "" }: { spec: PosterSpec; picture: ImageBitmap | null; faces: Faces | null; aspect: number; onDrag?: (dx: number, dy: number) => void; label: string; className?: string }) {
   const ref = useRef<HTMLCanvasElement>(null);
   const [width, setWidth] = useState(0);
   useEffect(() => {

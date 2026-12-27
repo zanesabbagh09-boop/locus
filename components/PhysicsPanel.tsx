@@ -45,7 +45,7 @@ function Label({ x, y, text, align, color }: { x: number; y: number; text: strin
 
 // The same shapes the PDF draws, as SVG. y is flipped: math has y up, the screen has y down.
 // Colors go in style (not attributes) so the theme's CSS variables work in every browser.
-function FbdPreview({ body, unit = 60, fit = false }: { body: FreeBody; unit?: number; fit?: boolean }) { // fit: as big as its box
+export function FbdPreview({ body, unit = 60, fit = false }: { body: FreeBody; unit?: number; fit?: boolean }) { // fit: as big as its box
   const shapes = fbdShapes(body);
   const pts: [number, number][] = [];
   for (const s of shapes) {

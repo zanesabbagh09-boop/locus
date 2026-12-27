@@ -5,12 +5,12 @@ His taste list applied to every page, then his six answers: one title size, text
 the sides of /about instead of the flower. REPORT.md has it all. `calm` and everything before it went with it. Next: whatever he asks.
 Older reports: docs/archive/.
 
-## about, one paper (dec 27): DONE on `taste`, not pushed
-The five dot sections are gone (he: fillers). A whole demo paper with a moving graph instead; side dots move as Discover's do.
+## about, the things in locus (dec 27): DONE on `taste`, not pushed
+The sample paper is out. A row for each tool instead, showing what it makes (`components/about/Things.tsx`), and a plainer headline.
 Next: he looks, then says whether it goes to main.
 
 ## `\graph` (dec 27): DONE on `taste`, not pushed
-The dots he liked have their own page, /graph (`components/DotGraph.tsx`), in the footer and the command line, with a button that starts a paper with that graph in it (`lib/documents/fromFormula.ts`). /about is unchanged and still "not hitting": it needs an idea that's about locus.
+The dots he liked have their own page, /graph (`components/DotGraph.tsx`), in the footer and the command line, with a button that starts a paper with that graph in it (`lib/documents/fromFormula.ts`).
 Next: he looks, then says whether it goes to main.
 
 ## Now

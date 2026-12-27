@@ -47,7 +47,7 @@ export const FONT_STACK: Record<string, string> = {
 type Paper = { title: string; author: string; abstract: string; pieces: Piece[] };
 
 // This paper's first page, small: its own words, laid out at the page's real size and scaled to the room there is.
-function SmallPage({ d, paper }: { d: DesignSettings; paper: Paper }) {
+export function SmallPage({ d, paper }: { d: DesignSettings; paper: Paper }) {
   const box = useRef<HTMLDivElement>(null);
   const [width, setWidth] = useState(0);
   useEffect(() => {

@@ -8,14 +8,14 @@ import Statement from "@/components/Statement";
 import CompileDemo from "@/components/about/CompileDemo";
 import BuildDemo from "@/components/about/BuildDemo";
 import GraphDemo from "@/components/about/GraphDemo";
-import DemoPaper from "@/components/about/DemoPaper";
+import Things from "@/components/about/Things";
 import SideDots from "@/components/about/SideDots";
 import { fieldMark } from "@/lib/fields";
 import { SITE_NAME } from "@/lib/site";
 
-// /about: what locus is, in one line, then one paper all the way through: it's typed (the editor's own \compile), a figure
-// is drawn (\graphs), it's read whole (DemoPaper.tsx, with a graph that moves), and someone builds on it (\buildon).
-// Nothing here states a number about the site. Discover's dots run down both sides.
+// /about: what locus is, in one line, then the things in it, each shown by what it makes: a paper typesets as it's typed
+// (\compile), a figure is drawn (\graphs), the rest of the tools a row each (Things.tsx), and someone builds on a paper
+// (\buildon). Nothing here states a number about the site. Discover's dots run down both sides.
 
 const DESCRIPTION =
   "write papers and ideas in LaTeX that typesets as you type, and publish them where people build on them.";
@@ -84,11 +84,10 @@ export default function AboutPage() {
         <section className="locus-wrap pb-[72px] pt-6 lg:pb-[104px]">
           <div className="locus-grid items-center gap-y-10">
             <div className="col-span-12">
-              <h1 className="locus-hero text-[clamp(52px,16vw,96px)] lg:text-[clamp(88px,9vw,148px)]">
-                every idea
+              <h1 className="locus-hero text-[clamp(36px,11.6vw,96px)] lg:text-[clamp(88px,9vw,148px)]">
+                write it here.
                 <br />
-                starts as
-                <br />a point.
+                publish it here.
               </h1>
               <p className="mt-8 max-w-[36ch] text-[20px] leading-[1.4] text-soft lg:text-[24px]">locus is a place to write it down, in LaTeX that typesets as you type, and publish it where people build on it.</p>
               <div className="mt-8 flex flex-wrap items-center gap-x-5 gap-y-3">
@@ -107,9 +106,12 @@ export default function AboutPage() {
         <Part id="graphs" title="type a formula, get a figure." says="drawn into your paper, in the same type as everything else.">
           <GraphDemo />
         </Part>
-        <Part id="paper" title="and it's a paper." says="a short one, written for this page. its graph moves here, and stands still in the pdf.">
-          <DemoPaper />
-        </Part>
+        <section id="things" aria-labelledby="things-title" className="locus-wrap scroll-mt-20 pb-[72px] lg:pb-[136px]">
+          <h2 id="things-title" className="locus-head pb-10">
+            and it&rsquo;s all in here.
+          </h2>
+          <Things />
+        </section>
         <Part id="build" title="then someone takes it further." says="anyone can post an idea on a paper, or cite it. both stay joined to it for good.">
           <BuildDemo color={fieldMark("Mathematics")} />
         </Part>

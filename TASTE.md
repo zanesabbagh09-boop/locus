@@ -31,7 +31,7 @@ His own calls, newest first where they conflict. This beats DESIGN.md, any skill
 
 - **`\graph`: a formula in dots that becomes its graph as you scroll.** "looks so sick", "so cool". Its own page, not /about: "thats not about locus". (dec 27)
 
-- **/about follows one paper**: typed, drawn in, read whole with a graph that moves, built on. Show the thing itself. Abstract dot pictures of features (drafts in a ring, papers as a web, readers as a stream) were "fillers and dont even relate": don't bring them back. Its side dots move as Discover's do. No em dashes. (dec 27)
+- **/about is about the things in locus**: "make it about the things in locus". Each tool by its command, showing what it makes, to press. No sample paper to read, and no abstract dot pictures of features ("fillers and dont even relate"). Its side dots move as Discover's do. No em dashes. (dec 27)
 - **One way everywhere** (dec 27): "don't do A here, B here, C over there. keep A everywhere." One page-title size (`--title`), one column, one vote mark: the grey triangle and its count, as on Discover, with downvotes only on the writer's dashboard. Before adding a look, find the one the site already has.
 - Bigger titles on every page, and all text a step bigger; still on the small side. (dec 27)
 - **/about has no flower at the top.** Discover's dots run down both sides instead, faint. The rainbow word at its foot stays. (dec 27)
