@@ -21,7 +21,7 @@ export function toTex(n: Node): string {
     }
     case "bin":
       if (n.op === "/") return `\\frac{${toTex(n.a)}}{${toTex(n.b)}}`;
-      if (n.op === "^") return `${wrap(n.a, 5)}^{${toTex(n.b)}}`;
+      if (n.op === "^") return `${n.a.t === "bin" || n.a.t === "fn" ? `\\left(${toTex(n.a)}\\right)` : wrap(n.a, 5)}^{${toTex(n.b)}}`;
       if (n.op === "*") {
         const b = wrap(n.b, 2);
         return `${wrap(n.a, 2)}${/^[\d-]/.test(b) ? " \\cdot " : " \\, "}${b}`;

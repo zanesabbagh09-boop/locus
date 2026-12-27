@@ -34,6 +34,7 @@ const PLACES: Record<string, string> = {
   later: "/later",
   library: "/library",
   templates: "/templates",
+  graph: "/graph",
   about: "/about",
   settings: "/settings",
   notifications: "/notifications",
@@ -93,6 +94,7 @@ export default function CommandLine() {
           go(`/documents/${doc.id}`);
         },
       },
+      { name: "graph", arg: "formula", what: "see a formula in 3D: \\graph x^2 - y^2", run: (arg) => go(arg ? `/graph?z=${encodeURIComponent(arg)}` : "/graph") },
       { name: "idea", what: "share an idea or a question", run: () => go("/publish#idea") },
       ...(FEATURES.problems ? [{ name: "problems", what: "the wall of open problems", run: () => go("/problems") }] : []),
       ...(FEATURES.journals ? [{ name: "journals", what: "journals founded here", run: () => go("/journals") }] : []),

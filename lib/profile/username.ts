@@ -6,7 +6,7 @@ import { markStale } from "@/lib/locus/stale";
 
 export const USERNAME = /^[a-z0-9_]{3,30}$/;
 // (names somebody could take for the site itself, or for one of its pages)
-const RESERVED = new Set("about admin administrator api auth comments contact copyright create dashboard discover documents editor embed feed gazette help home journals later legal library license licenses locus mod moderator new notifications null official privacy problems publish root search security seminars settings sign_in signin signup staff support system team templates terms undefined welcome write you".split(" "));
+const RESERVED = new Set("about admin administrator api auth comments contact copyright create dashboard discover documents editor embed feed gazette graph help home journals later legal library license licenses locus mod moderator new notifications null official privacy problems publish root search security seminars settings sign_in signin signup staff support system team templates terms undefined welcome write you".split(" "));
 const missing = (error: { code?: string; message?: string } | null) => !!error && (error.code === "42703" || /username/.test(error.message ?? ""));
 
 // What's wrong with a name as typed, or "" when it's fine to ask about.

@@ -9,9 +9,9 @@ Older reports: docs/archive/.
 The five dot sections are gone (he: fillers). A whole demo paper with a moving graph instead; side dots move as Discover's do.
 Next: he looks, then says whether it goes to main.
 
-## a new opening for /about (dec 27): a PROOF, waiting on him
-He said the one-paper /about is "still not hitting". `/dev/opening` (development only; /about unchanged): type a formula, dots spell it, scroll and the same dots become its graph (`components/about/Opening.tsx`).
-Next: if yes, it replaces /about's top and the typed formula carries on into the paper below. If no, delete it with `lib/graphs/tex.ts`.
+## `\graph` (dec 27): DONE on `taste`, not pushed
+The dots he liked have their own page, /graph (`components/DotGraph.tsx`), in the footer and the command line, with a button that starts a paper with that graph in it (`lib/documents/fromFormula.ts`). /about is unchanged and still "not hitting": it needs an idea that's about locus.
+Next: he looks, then says whether it goes to main.
 
 ## Now
 SQL on the live database, read-only check on dec 26: 1, 2, 3, 4, 5, 7 and 9 are in. 6, 8 and 10 can't be seen from outside

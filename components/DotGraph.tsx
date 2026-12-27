@@ -1,14 +1,16 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
+import { useRouter } from "next/navigation";
 import katex from "katex";
 import "katex/dist/katex.min.css";
 import { evaluate, parse, type Node } from "@/lib/graphs/expr";
 import { toTex } from "@/lib/graphs/tex";
+import { startPaperWithSurface } from "@/lib/documents/fromFormula";
 import { pointOf, programOf } from "@/lib/locus/gl";
 
 // A formula set in dots. Type another and the dots move into it; scroll, and the same dots become its graph,
-// z = f(x, y), worked out from what was typed. One set of dots does both, so nothing on screen is only decoration.
+// z = f(x, y), worked out from what was typed. The address follows (/graph?z=…), and the button puts it in a paper.
 const FIRST = "sin(x) cos(y)";
 const REACH = 5; // the graph runs from -5 to 5 both ways
 const HIDDEN = 99; // the height of a dot where the formula has no value
@@ -32,7 +34,7 @@ void main() {
   p = vec3(p.x, p.y * cp + p.z * sp, p.z * cp - p.y * sp);
   float near = 5. / (5. + p.z);
   float m = ease(uMix, aRand);
-  vec2 at = mix(flat2, p.xy * near * uUnit + vec2(0., uSize.y * .035), m);
+  vec2 at = mix(flat2, p.xy * near * uUnit + vec2(0., uSize.y * .05), m);
   gl_Position = vec4(at / uSize * 2., 0., 1.);
   gl_PointSize = mix(uDot, uDot * near * 1.25, m) * uDpr;
   vColor = mix(uInk, mix(uLow, uHigh, clamp(z * .5 + .5, 0., 1.)), m);
@@ -103,9 +105,10 @@ function inkOf(el: HTMLElement, n: number, w: number, h: number): Float32Array |
   return out;
 }
 
-export default function Opening() {
-  const [typed, setTyped] = useState(FIRST);
-  const [good, setGood] = useState(FIRST); // the last thing typed that reads as a formula
+export default function DotGraph({ first }: { first?: string }) {
+  const router = useRouter();
+  const [typed, setTyped] = useState(first ?? FIRST);
+  const [good, setGood] = useState(() => (first && "node" in read(first) ? first : FIRST)); // the last thing typed that reads as a formula
   const now = useMemo(() => read(typed), [typed]);
   const node = useMemo(() => read(good) as { node: Node }, [good]).node;
   const html = useMemo(() => katex.renderToString(`z = ${toTex(node)}`, { throwOnError: false }), [node]);
@@ -247,7 +250,7 @@ export default function Opening() {
       gl.uniform2f(at.size, w, h);
       gl.uniform1f(at.dpr, dpr);
       gl.uniform1f(at.dot, w < 640 ? 1.7 : 2);
-      gl.uniform1f(at.unit, Math.min(w * 0.33, h * 0.36));
+      gl.uniform1f(at.unit, Math.min(w * 0.33, h * 0.33));
       aim();
     };
     colors();
@@ -304,7 +307,18 @@ export default function Opening() {
 
   const change = (to: string) => {
     setTyped(to);
-    if ("node" in read(to)) setGood(to);
+    if (!("node" in read(to))) return;
+    setGood(to);
+    window.history.replaceState(window.history.state, "", `/graph?z=${encodeURIComponent(to)}`);
+  };
+  const [making, setMaking] = useState<"no" | "yes" | "failed">("no");
+  const make = async () => {
+    setMaking("yes");
+    try {
+      router.push(`/documents/${await startPaperWithSurface(good, REACH)}`);
+    } catch {
+      setMaking("failed");
+    }
   };
 
   return (
@@ -323,13 +337,18 @@ export default function Opening() {
         <div className={flat ? "flex flex-1 items-center justify-center text-[clamp(28px,6vw,80px)]" : "pointer-events-none absolute left-0 top-0 whitespace-nowrap text-[90px] opacity-0"}>
           <span ref={formula} className="inline-block" dangerouslySetInnerHTML={{ __html: html }} />
         </div>
-        <div className="relative z-10 mx-auto mt-auto w-full max-w-[36rem] px-6 pb-[7svh]">
-          <label className="flex items-baseline gap-3 border-b border-paper pb-2 font-mono text-[18px] sm:text-[22px]">
+        <div className="relative z-10 mx-auto mt-auto w-full max-w-[44rem] px-6 pb-[5svh]">
+          <div className="flex flex-wrap items-end gap-x-6 gap-y-4">
+          <label className="flex min-w-0 flex-[1_1_16rem] items-baseline gap-3 border-b border-paper pb-1 font-mono text-[18px] sm:text-[22px]">
             <span>z =</span>
             <input value={typed} onChange={(e) => change(e.target.value)} maxLength={60} spellCheck={false} autoCapitalize="off" autoComplete="off" aria-label="A formula in x and y" aria-invalid={"error" in now} className="min-h-11 min-w-0 flex-1 bg-transparent outline-none" />
           </label>
+            <button type="button" onClick={make} disabled={"error" in now || making === "yes"} className="locus-control locus-primary min-h-11">
+              put it in a paper
+            </button>
+          </div>
           <p role="status" className="mt-2 min-h-6 text-[15px]">
-            {"error" in now && typed.trim() ? now.error : ""}
+            {making === "failed" ? "that didn't save. try again." : "error" in now && typed.trim() ? now.error : ""}
           </p>
         </div>
       </div>
