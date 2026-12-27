@@ -29,6 +29,7 @@ His own calls, newest first where they conflict. This beats DESIGN.md, any skill
 
 ## Yes
 
+- **Each page has its own design, in locus's own colors**: "i want each page to have its unique design in a way", "colorfulness w/ all the locus colors". He pointed at solid blocks of color: a selected row filled with its color, a colored line under a heading, colored squares. The type, title size, buttons and rows stay the same everywhere; what a page is made of is its own. The library went first. (dec 27)
 - **`\graph`: a formula in dots that becomes its graph as you scroll.** "looks so sick", "so cool". Its own page, not /about: "thats not about locus". (dec 27)
 
 - **Demos you can use, with room to breathe**: "too smushed" is a demo that's too short. The auto-compile is the thing to emphasize; colors and fonts to press; a dot that moves from link to link. Say locus isn't only for papers. No blurry pictures: drawings and templates are drawn at twice the size they're shown. (dec 27)
@@ -49,7 +50,7 @@ His own calls, newest first where they conflict. This beats DESIGN.md, any skill
 - **mindcorpus.org's look**: black, small crisp points, thin lines, mono labels, lots of empty space. The look only: never its text, images, wordmark or code. (dec 13)
 - **Pictures made from real data.** A dot is a real thing. Graphs on the site's own pages drawn in small points; figures in papers are lines. (dec 13, 26)
 - **The rose, r = cos 5θ**, as the mark. (dec 12)
-- **Alte Haas Grotesk** for UI (picked from eight kinds; it's what mindcorpus uses), CMU Serif for the wordmark. (dec 26, was Fira Sans)
+- **Alte Haas Grotesk** for UI (picked from eight kinds; it's what mindcorpus uses), and in bold for the wordmark too: "same font" as /about. (dec 26, 27; the wordmark was CMU Serif)
 - Black and white, day and night, both finished. (dec 12)
 - **Softer night for long reading.** Text is `#e6e6e6`, headlines stay white; a paper and the editor sit on `#0e0e0e`. Discover, /about, the bar, the footer and every dot graphic stay pure black. (dec 26)
 - Huge type. The clearness of /about's demos. PDFs that scroll with the page. (dec 7 to 13)

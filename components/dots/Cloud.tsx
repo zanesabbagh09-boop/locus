@@ -282,6 +282,7 @@ export default function Cloud<Name extends string>({
     let ticks = 0;
     const draw = (time: number) => {
       raf = requestAnimationFrame(draw);
+      if (!words.current) return; // (the page was left between frames)
       const dt = Math.max(0, Math.min(0.07, (time - before) / 1000)); // (a frame stamped before the loop began counts as none: a negative step would push the view away)
       before = time;
       if (!seen || document.hidden) return;
