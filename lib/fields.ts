@@ -101,3 +101,12 @@ export function fieldMark(field: string): string {
   const known = FIELDS.find((f) => f === field) ?? "Other";
   return `var(--field-${fieldSlug(known)}-mark, ${FIELD_COLORS[known]})`;
 }
+
+// A document's own color, on its spine in the library and in its editor: its field's, or, while it has none, one of the
+// eight that its id picks, so it's the same in both places and stays.
+export function documentColor(id: string, field: string): string {
+  if (field) return fieldColor(field);
+  let n = 0;
+  for (const c of id) n = (n * 31 + c.charCodeAt(0)) >>> 0;
+  return fieldColor(FIELDS[n % FIELDS.length]);
+}

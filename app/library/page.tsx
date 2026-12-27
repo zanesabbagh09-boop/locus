@@ -22,7 +22,7 @@ import { libraryCounts, libraryEntries } from "@/lib/documents/library";
 import { kindOfDocument, type TemplateKind } from "@/lib/templates";
 import KindMark from "@/components/KindMark";
 import StatusMark, { type Status } from "@/components/StatusMark";
-import { FIELDS } from "@/lib/fields";
+import { documentColor, FIELDS } from "@/lib/fields";
 import Rose from "@/components/Rose";
 import LoadError from "@/components/LoadError";
 import When from "@/components/When";
@@ -439,10 +439,7 @@ export default function LibraryPage() {
     .filter((r) => field === null || r.doc.metadata.field === field)
     .filter((r) => !needle || `${r.title} ${r.doc.metadata.abstract} ${r.doc.metadata.field} ${r.kind}`.toLowerCase().includes(needle));
   const whole = needle || field !== null ? listed.length : show === "all" ? count : show === "published" ? published : drafts; // how many the list would hold, were all of them here
-  // A document's color is its field's. One with no field yet takes the next of the eight, in the order they were begun, so
-  // a library of drafts isn't grey.
-  const lent = useMemo(() => new Map(rows.filter((r) => !r.doc.metadata.field).sort((a, b) => a.doc.createdAt - b.doc.createdAt).map((r, i) => [r.doc.id, tone(FIELDS[i % FIELDS.length])])), [rows]);
-  const colorOf = (r: Row) => lent.get(r.doc.id) ?? tone(r.doc.metadata.field);
+  const colorOf = (r: Row) => documentColor(r.doc.id, r.doc.metadata.field);
   const books = rows.slice(0, PAGE).map((r) => ({ id: r.doc.id, title: r.title, field: r.doc.metadata.field, color: colorOf(r), words: r.words, published: !!r.live }));
   // The fields there are documents in, in the site's own order, the ones with none last.
   const fields = [...FIELDS, ""].map((f) => ({ field: f as string, n: rows.filter((r) => r.doc.metadata.field === f).length })).filter((f) => f.n > 0);
@@ -475,8 +472,8 @@ export default function LibraryPage() {
           {/* the title, and what can be started */}
           <div>
             <div className="min-w-0">
-              <div className="flex flex-wrap items-end justify-between gap-x-10 gap-y-6">
-                <h1 className="locus-head">my library.</h1>
+              <div className="flex flex-wrap items-end justify-between gap-x-10 gap-y-9">
+                <h1 className="locus-head text-[clamp(3.5rem,16.5vw,11rem)]! leading-[0.95]!">my library.</h1>
                 <div className="flex flex-wrap items-center gap-2">
                   <Link href="/create" className={`${PRIMARY} font-mono`}>
                     {"\\create"}

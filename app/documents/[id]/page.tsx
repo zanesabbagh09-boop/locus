@@ -54,7 +54,7 @@ import type { CompileInput } from "@/lib/compiler";
 import { findGraphInSource, replaceGraphInSource, removeGraphFromSource } from "@/lib/graphs/paper";
 import { finishGraphs, prepareGraphs, type Prepared } from "@/lib/compiler/figures";
 import { rebuildFromPublished } from "@/lib/publications/status";
-import { fieldColor, fieldHex } from "@/lib/fields";
+import { documentColor, fieldColor, fieldHex } from "@/lib/fields";
 import { compiler, engineIsHere, engineShouldWait, stopCompile, warmEngine } from "@/lib/compiler";
 import { notesOn } from "@/lib/compiler/notes";
 import { getEngineStatus } from "@/lib/compiler/engineStatus";
@@ -119,7 +119,6 @@ const pageAspectOf = (paper: string, orientation: string) => {
   const r = paper === "a4paper" ? 210 / 297 : 8.5 / 11;
   return orientation === "landscape" ? 1 / r : r;
 };
-const fileName = (title: string) => title.trim().toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "article";
 
 // One of \maketitle's fields in the side panel, labelled like the LaTeX it fills in.
 function Meta({ label, after, children }: { label: ReactNode; after?: ReactNode; children: ReactNode }) {
@@ -1176,21 +1175,21 @@ useEffect(() => {
   }
 
   return (
-    <main ref={shell} data-editor="" className="locus-read group/ed flex h-dvh flex-col overflow-hidden bg-ink text-paper">
+    <main ref={shell} data-editor="" style={{ "--tone": documentColor(documentId, field) } as React.CSSProperties} className="locus-read group/ed flex h-dvh flex-col overflow-hidden bg-ink text-paper">
       {/* (the page's heading, for a screen reader: the title is shown in the header as a word, not as one) */}
       <h1 className="sr-only">{title.trim() || "Untitled Article"}, in the editor</h1>
-      <header className={`relative flex h-14 shrink-0 group-data-[short]/ed:h-11 items-center justify-between gap-3 border-b border-rule px-4 transition-opacity duration-700 md:gap-6 md:px-5 ${candle ? "opacity-30 focus-within:opacity-100 hover:opacity-100" : ""}`}>
+      <header className={`relative flex h-14 shrink-0 group-data-[short]/ed:h-11 items-center justify-between gap-3 border-b-2 border-(--tone) px-4 transition-opacity duration-700 md:gap-6 md:px-5 ${candle ? "opacity-30 focus-within:opacity-100 hover:opacity-100" : ""}`}>
         <div className="flex min-w-0 items-center gap-3 md:gap-5">
           <Link href="/" aria-label="locus: home" className="flex min-h-10 shrink-0 items-center pointer-coarse:min-h-11 gap-2 text-accent">
             <LocusMark size={26} />
             <Wordmark className="text-[20px]! max-md:hidden!" />
           </Link>
-          <nav className="flex min-w-0 items-baseline gap-2 font-mono text-[14px]">
+          <nav className="flex min-w-0 items-center gap-2.5 font-mono text-[14px]">
             <Link href="/library" className="hidden min-h-10 items-center text-muted transition-colors hover:text-paper md:inline-flex">
               {"\\library"}
             </Link>
-            <span className="hidden text-muted md:inline">/</span>
-            <span className="truncate text-[16px] text-soft">{title.trim() || "untitled"}</span>
+            <span aria-hidden="true" className="h-3 w-3 shrink-0 bg-(--tone)" />
+            <span className="truncate font-sans text-[19px] font-bold tracking-[-0.02em] text-paper">{title.trim() || "untitled"}</span>
           </nav>
         </div>
 
@@ -1269,7 +1268,7 @@ useEffect(() => {
           </details>
         </div>
         {/* while compiling: a light running along the bottom edge */}
-        {isCompiling && <span aria-hidden="true" className="locus-progress absolute inset-x-0 -bottom-px h-px" />}
+        {isCompiling && <span aria-hidden="true" className="locus-progress absolute inset-x-0 -bottom-0.5 h-0.5" />}
       </header>
 
       {saveState && (
@@ -1306,7 +1305,7 @@ useEffect(() => {
             aria-selected={pane === p}
             onClick={() => setPane(p)}
             className={`${p === "project" ? "md:hidden" : ""} flex items-center gap-1.5 border-b-2 px-3 transition-colors ${
-              pane === p ? "border-accent text-paper" : "border-transparent text-muted hover:text-soft"
+              pane === p ? "border-(--tone) text-paper" : "border-transparent text-muted hover:text-soft"
             }`}
           >
             {"\\" + p}
@@ -1324,17 +1323,12 @@ useEffect(() => {
         <aside className={`${pane === "project" && !focus ? "flex w-full" : "hidden"} shrink-0 flex-col overflow-y-auto border-r border-rule group-data-[short]/ed:md:w-[200px] ${focus || !projectOpen ? "md:hidden" : "md:flex md:w-[272px]"}`}>
           {/* The file, and its outline: click a heading to go to it. */}
           <div className="border-b border-rule px-5 py-5">
-            <p className="font-mono text-[14px] text-muted">% project</p>
-            <div className="mt-3 flex items-center gap-2.5 font-mono text-[14px]">
-              <svg width="14" height="16" viewBox="0 0 14 16" fill="none" aria-hidden="true" className="text-accent">
-                <path d="M1.5 1.5h7l4 4v9h-11z" stroke="currentColor" />
-                <path d="M4 8h6M4 10.5h6M4 13h3.5" stroke="currentColor" strokeOpacity="0.6" />
-              </svg>
-              <span className="text-paper">{fileName(title)}.tex</span>
-              <span className="ml-auto text-muted">{words.toLocaleString()} words</span>
-            </div>
+            <p className="flex items-baseline justify-between gap-3">
+              <span className="text-[19px] font-bold tracking-[-0.02em]">sections</span>
+              <span className="text-[15px] tabular-nums text-muted">{words.toLocaleString()} words</span>
+            </p>
             {outline.length > 0 ? (
-              <ol className="mt-4 flex flex-col">
+              <ol className="-mx-2 mt-3 flex flex-col">
                 {outline.map((o) => {
                   const here = currentSection === o.line && editorTab === "latex";
                   return (
@@ -1342,12 +1336,12 @@ useEffect(() => {
                       <button
                         type="button"
                         onClick={() => jumpTo(o.line)}
-                        className={`group flex min-h-8 w-full items-center gap-2 py-1 text-left pointer-coarse:min-h-11 font-mono text-[14px] transition-colors ${here ? "text-paper" : "text-muted hover:text-paper"}`}
-                        style={{ paddingLeft: o.level * 14 }}
+                        className={`group flex min-h-9 w-full items-center gap-2.5 px-2 py-1 text-left pointer-coarse:min-h-11 text-[16px] transition-colors ${here ? "bg-[color-mix(in_oklab,var(--tone),var(--color-ink)_74%)] font-bold text-paper" : "text-soft hover:bg-panel hover:text-paper"}`}
+                        style={{ paddingLeft: 8 + o.level * 14 }}
                       >
-                        <span className={`h-1 w-1 shrink-0 rounded-full ${here ? "bg-accent" : "bg-rule-strong"}`} />
+                        <span className={`h-2 w-2 shrink-0 ${here ? "bg-(--tone)" : "bg-rule-strong"}`} />
                         <span className="truncate">{o.title.toLowerCase()}</span>
-                        <span className="ml-auto shrink-0 text-muted opacity-0 transition-opacity group-hover:opacity-100">l.{o.line}</span>
+                        <span className="ml-auto shrink-0 font-mono text-[14px] font-normal text-muted opacity-0 transition-opacity group-hover:opacity-100">l.{o.line}</span>
                       </button>
                     </li>
                   );
@@ -1375,7 +1369,7 @@ useEffect(() => {
             </Meta>
             <Meta label={<><span className={CMD}>\field</span><span className="text-muted"> % where it shows up on discover</span></>}>
               <span className="relative block">
-                <span aria-hidden="true" className="pointer-events-none absolute left-3 top-1/2 h-2 w-2 -translate-y-1/2 rounded-full" style={{ background: field ? fieldColor(field) : "transparent", border: field ? "none" : "1px solid var(--color-faint)" }} />
+                <span aria-hidden="true" className="pointer-events-none absolute left-3 top-1/2 h-2.5 w-2.5 -translate-y-1/2" style={{ background: field ? fieldColor(field) : "transparent", border: field ? "none" : "1px solid var(--color-faint)" }} />
                 <select disabled={!draftLoaded} value={field} onChange={(e) => setField(e.target.value)} className="w-full appearance-none border border-rule bg-ink min-h-10 pointer-coarse:min-h-11 py-2 pl-8 pr-8 font-mono text-[14px] text-paper outline-none transition-colors focus:border-accent">
                   <option value="">choose a field</option>
                   <option value="Mathematics">mathematics</option>
@@ -1423,7 +1417,7 @@ useEffect(() => {
                       setActiveEditorTab(key);
                       e.currentTarget.scrollIntoView({ inline: "center", block: "nearest" });
                     }}
-                    className={`h-full shrink-0 border-b-2 px-3 font-mono text-[14px] transition-colors ${on ? "border-accent text-paper" : "border-transparent text-muted hover:text-soft"}`}
+                    className={`h-full shrink-0 px-3 font-mono text-[14px] transition-colors ${on ? "bg-(--tone) font-bold text-ink" : "text-soft hover:text-paper"}`}
                   >
                     {label}
                   </button>

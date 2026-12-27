@@ -14,8 +14,8 @@ pages redrawn sharp (`scripts/draw-gallery.ts`, `draw-templates.ts`). Not used, 
 
 ## The library in color (dec 27): DONE on `taste`, not pushed
 "i want each page to have its unique design". Spines on a shelf, a band for the last document, fields to press down the left. The bar's
-"locus" is in the site's bold. `DotShelf` and `DotCount` are off this page (still in /dev/kit). Next: if he likes it, the same
-idea for the next page he picks (one at a time, one proof first).
+"locus" is in the site's bold. `DotShelf` and `DotCount` are off this page (still in /dev/kit). He likes it. Its title is far bigger now, and the
+editor wears its document's color (line, tab, section, square). Next: he looks at the editor, then \later if he wants it.
 
 ## `\graph` (dec 27): DONE on `taste`, not pushed
 The dots he liked have their own page, /graph (`components/DotGraph.tsx`), in the footer and the command line, with a button that starts a paper with that graph in it (`lib/documents/fromFormula.ts`).
