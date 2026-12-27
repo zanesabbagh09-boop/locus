@@ -14,7 +14,7 @@ import MathText from "@/components/MathText";
 import DotCount from "@/components/dots/DotCount";
 import type { FieldPoint } from "@/components/dots/Field";
 import type { Room } from "@/lib/dots/fieldModel";
-import { FIELD_SAYS, FIELDS, fieldColor, fieldFromSlug, fieldMark, fieldSlug } from "@/lib/fields";
+import { FIELDS, fieldColor, fieldFromSlug, fieldMark, fieldSlug } from "@/lib/fields";
 import type { LocusData } from "@/lib/locus/data";
 import type { PublicationSummary } from "@/lib/publications";
 import LoadError from "@/components/LoadError";
@@ -247,13 +247,12 @@ function Content({ data }: { data: LocusData | null | undefined }) {
         </section>
 
         <section className="locus-wrap pb-24">
-          <p className="calm-sum">{FIELD_SAYS[field]}</p>
           <p className="calm-small mt-2 min-h-[1lh]" role="status">
             {view && [n(view.papersCount, "paper"), n(view.ideasCount, "idea"), view.theorems && n(view.theorems, "theorem"), view.peopleCount && n(view.peopleCount, "person", "people")].filter(Boolean).join(", ")}
             {sample && " (sample)"}
           </p>
-          <p className="calm-acts mt-1">
-            <Link href={`/publish?field=${slug}#idea`} className="calm-act text-paper underline decoration-rule-strong underline-offset-4">
+          <p className="calm-acts mt-4">
+            <Link href={`/publish?field=${slug}#idea`} className="locus-control">
               share an idea
             </Link>
             <Link href={`/?field=${slug}`} className="calm-act font-mono" title="Its papers and ideas, in the feed">
