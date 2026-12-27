@@ -54,7 +54,7 @@ function Source({ e }: { e: BibEntry }) {
   const year = e.fields.year ? ` (${bibPlain(e.fields.year)})` : "";
   const where = bibPlain(e.fields.journal || e.fields.booktitle || e.fields.publisher || e.fields.howpublished || "");
   return (
-    <span className="text-[15px] leading-6 text-paper">
+    <span className="text-[16px] leading-6 text-paper">
       {(who || year) && `${who}${year}. `}
       <i>{bibPlain(e.fields.title || "untitled")}</i>
       {where && <span className="text-soft">. {where}</span>}
@@ -141,7 +141,7 @@ export default function ReferencesPanel({ references, onChange, source, onCite, 
               <li key={e.key} className="flex flex-col gap-2 border-b border-rule py-3 @md:flex-row @md:items-start @md:gap-4">
                 <div className="min-w-0 flex-1">
                   <Source e={e} />
-                  <p className="mt-0.5 break-all font-mono text-[13px] text-muted">
+                  <p className="mt-0.5 break-all font-mono text-[14px] text-muted">
                     {e.key}
                     {cited.includes(e.key) ? ", cited" : ""}
                   </p>

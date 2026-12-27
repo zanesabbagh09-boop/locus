@@ -45,7 +45,7 @@ export function SparkRows({ label, sparks }: { label: string; sparks: Spark[] })
           <li key={s.key}>
             <a href={s.href} className="group/spark flex min-h-10 items-center gap-3 py-1">
               <span aria-hidden="true" className="h-[7px] w-[7px] shrink-0 rounded-full border" style={{ borderColor: fieldMark(s.field), background: s.kind === "paper" ? fieldMark(s.field) : undefined }} />
-              <span className="min-w-0 truncate text-[16px] font-bold tracking-[-0.02em] text-paper underline-offset-4 group-hover/spark:underline">
+              <span className="min-w-0 truncate text-[17px] font-bold tracking-[-0.02em] text-paper underline-offset-4 group-hover/spark:underline">
                 <MathText inline text={s.title} />
               </span>
               <span className="locus-meta max-w-[40%] shrink-0 truncate text-muted">{s.by}</span>

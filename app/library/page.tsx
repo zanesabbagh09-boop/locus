@@ -65,7 +65,7 @@ function statusWords(row: Row) {
 
 type Action = { label: string; href?: string; run?: () => Promise<void> | void; confirm?: { question: string; yes: string }; danger?: boolean };
 
-const ITEM = "flex min-h-10 w-full items-center px-3.5 text-left text-[14px] lowercase text-soft outline-none transition-colors hover:bg-panel hover:text-paper focus-visible:bg-panel focus-visible:text-paper";
+const ITEM = "flex min-h-10 w-full items-center px-3.5 text-left text-[15px] lowercase text-soft outline-none transition-colors hover:bg-panel hover:text-paper focus-visible:bg-panel focus-visible:text-paper";
 
 // The row's actions, folded into one menu so the row stays a line of text. Arrow keys move through it, Escape
 // closes it; delete and unpublish ask first, in the menu itself.
@@ -134,12 +134,12 @@ function RowMenu({ title, actions }: { title: string; actions: Action[] }) {
         <div role="menu" aria-label={`Actions for ${title}`} className="absolute right-0 top-full z-30 mt-1 w-60 border border-rule-strong bg-ink py-1.5">
           {asking ? (
             <div className="px-3.5 pb-1.5 pt-1">
-              <p className="text-[14px] leading-5 text-soft">{asking.confirm!.question}</p>
+              <p className="text-[15px] leading-5 text-soft">{asking.confirm!.question}</p>
               <div className="mt-2.5 flex items-center gap-2">
-                <button type="button" role="menuitem" disabled={busy} onClick={() => act(asking)} className={`border px-2.5 py-1.5 text-[14px] lowercase transition-colors disabled:opacity-50 ${FOCUS} ${asking.danger ? "border-error text-error hover:bg-error hover:text-ink" : "border-accent text-accent hover:bg-accent hover:text-ink"}`}>
+                <button type="button" role="menuitem" disabled={busy} onClick={() => act(asking)} className={`border px-2.5 py-1.5 text-[15px] lowercase transition-colors disabled:opacity-50 ${FOCUS} ${asking.danger ? "border-error text-error hover:bg-error hover:text-ink" : "border-accent text-accent hover:bg-accent hover:text-ink"}`}>
                   {busy ? <Rose label="one moment" /> : asking.confirm!.yes}
                 </button>
-                <button type="button" role="menuitem" disabled={busy} onClick={() => setAsking(null)} className={`border border-rule px-2.5 py-1.5 text-[14px] lowercase text-soft transition-colors hover:border-accent hover:text-accent ${FOCUS}`}>
+                <button type="button" role="menuitem" disabled={busy} onClick={() => setAsking(null)} className={`border border-rule px-2.5 py-1.5 text-[15px] lowercase text-soft transition-colors hover:border-accent hover:text-accent ${FOCUS}`}>
                   keep it
                 </button>
               </div>
@@ -182,7 +182,7 @@ function DocumentRow({ row, actions, sample }: { row: Row; actions: Action[]; sa
       {row.kind}
     </span>
   );
-  const TITLE = "block truncate text-[19px] font-bold leading-snug tracking-[-0.02em] text-paper";
+  const TITLE = "block truncate text-[20px] font-bold leading-snug tracking-[-0.02em] text-paper";
   return (
     <li className="group relative grid min-h-14 grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 py-3.5">
       <div className="min-w-0">
@@ -494,7 +494,7 @@ export default function LibraryPage() {
                   importArxiv();
                 }}
               >
-                <input value={arxiv} onChange={(e) => setArxiv(e.target.value)} aria-label="An arXiv link or number" placeholder="arxiv.org/abs/2301.01234" className={`${INPUT} min-h-10 min-w-0 pointer-coarse:min-h-11 flex-1 font-mono text-[16px]! sm:text-[13px]!`} />
+                <input value={arxiv} onChange={(e) => setArxiv(e.target.value)} aria-label="An arXiv link or number" placeholder="arxiv.org/abs/2301.01234" className={`${INPUT} min-h-10 min-w-0 pointer-coarse:min-h-11 flex-1 font-mono text-[17px]! sm:text-[14px]!`} />
                 <button type="submit" className={BUTTON} disabled={importing || !arxiv.trim()}>
                   {importing && arxiv.trim() ? <><Rose label={null} /> fetching</> : "import from arXiv"}
                 </button>

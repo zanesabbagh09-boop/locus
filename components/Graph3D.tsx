@@ -478,7 +478,7 @@ export default function Graph3D({ graph, color: given = "#268bd2", width = 480, 
       {dots && !compact && <canvas ref={glRef} aria-hidden="true" className="absolute inset-0 h-full w-full" />}
       {dots && <canvas ref={topRef} aria-hidden="true" className="absolute inset-0 h-full w-full" />}
       {!compact && (
-        <p className={`pointer-events-none absolute bottom-0 right-1 font-mono text-[13px] text-muted transition-opacity duration-700 ${turned ? "opacity-0" : ""}`}>% drag to turn it</p>
+        <p className={`pointer-events-none absolute bottom-0 right-1 font-mono text-[14px] text-muted transition-opacity duration-700 ${turned ? "opacity-0" : ""}`}>% drag to turn it</p>
       )}
     </div>
   );

@@ -60,10 +60,10 @@ export default function CitedMarks({ spots, width }: { spots: Spot[]; width: num
           <p className="locus-meta" style={{ color: fieldColor(on.paper.field) }}>
             {on.paper.field.toLowerCase()}, {on.paper.authorName}
           </p>
-          <p className="mt-1.5 line-clamp-2 text-[17px] font-bold leading-[1.2] tracking-[-0.02em]">
+          <p className="mt-1.5 line-clamp-2 text-[18px] font-bold leading-[1.2] tracking-[-0.02em]">
             <MathText inline text={on.paper.title || "Untitled"} />
           </p>
-          <p className="mt-1.5 line-clamp-2 text-[14px] leading-[1.45] text-soft">{plainSummary(on.paper.abstract || on.paper.excerpt, 160)}</p>
+          <p className="mt-1.5 line-clamp-2 text-[15px] leading-[1.45] text-soft">{plainSummary(on.paper.abstract || on.paper.excerpt, 160)}</p>
         </div>
       )}
     </>

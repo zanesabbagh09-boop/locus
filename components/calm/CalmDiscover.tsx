@@ -92,7 +92,7 @@ function Questions({ questions, last, onSpark, onOpen }: Pick<Props, "questions"
       <ul className="mt-3 flex flex-col gap-4">
         {questions.slice(0, all ? undefined : 3).map(({ idea, about }) => (
           <li key={idea.id}>
-            <button type="button" onClick={() => onOpen(idea.id)} className="relative block max-w-full text-left text-[18px] after:absolute after:inset-x-0 after:-inset-y-2 leading-[1.4] text-paper underline-offset-4 hover:underline">
+            <button type="button" onClick={() => onOpen(idea.id)} className="relative block max-w-full text-left text-[19px] after:absolute after:inset-x-0 after:-inset-y-2 leading-[1.4] text-paper underline-offset-4 hover:underline">
               <MathText inline text={idea.body} className="line-clamp-3 [overflow-wrap:anywhere]" />
             </button>
             <p className="calm-small flex flex-wrap items-center gap-x-3">
@@ -141,7 +141,7 @@ function Questions({ questions, last, onSpark, onOpen }: Pick<Props, "questions"
 const End = ({ signedOut }: { signedOut: boolean }) => (
   <section id="contents" tabIndex={-1} className="calm-col flex flex-wrap items-center gap-x-8 gap-y-4 pb-24 pt-12 outline-none">
     <p className="calm-h2 mr-auto">{signedOut ? "every idea starts as a point." : "what are you working on?"}</p>
-    <Link href={signedOut ? "/about" : "/library"} className="calm-act text-[15px] underline underline-offset-4">
+    <Link href={signedOut ? "/about" : "/library"} className="calm-act text-[16px] underline underline-offset-4">
       {signedOut ? "what locus is" : "your documents"}
     </Link>
     <Create />

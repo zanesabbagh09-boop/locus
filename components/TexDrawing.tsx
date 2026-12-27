@@ -40,7 +40,7 @@ export default function TexDrawing({ code, ready, wrong, draw, caption }: { code
         ) : (
           <Rose />
         )}
-        {caption?.trim() && <figcaption className="text-center text-[15px] text-soft">{caption}</figcaption>}
+        {caption?.trim() && <figcaption className="text-center text-[16px] text-soft">{caption}</figcaption>}
       </Preview>
       {!skip && current && made?.error && <p className={`mt-2 ${ERROR}`}>can&rsquo;t draw this yet: {made.error}</p>}
     </div>

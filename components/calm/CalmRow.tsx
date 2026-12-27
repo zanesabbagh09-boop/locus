@@ -55,7 +55,7 @@ export function Byline({ post, face, note, size = 28 }: { post: FeedPost; face?:
     </>
   );
   return (
-    <div className="flex min-h-10 flex-wrap items-center gap-x-3 text-[15px]">
+    <div className="flex min-h-10 flex-wrap items-center gap-x-3 text-[16px]">
       {post.authorId ? (
         <Link href={`/u/${post.authorId}`} className="inline-flex min-h-10 pointer-coarse:min-h-11 min-w-0 items-center gap-2.5 underline-offset-4 hover:underline">
           {name}
@@ -68,7 +68,7 @@ export function Byline({ post, face, note, size = 28 }: { post: FeedPost; face?:
         {post.kind === "idea" && post.idea.editedAt && ", edited"}
         {note && <span className="text-soft">, {note}</span>}
       </span>
-      <span className="text-[14px]" style={{ color: fieldColor(post.field) }}>
+      <span className="text-[15px]" style={{ color: fieldColor(post.field) }}>
         {post.field.toLowerCase()}
       </span>
     </div>
@@ -134,7 +134,7 @@ export function CalmIdeaRow({ post, face, note, attrs, sparked, folded }: RowPro
   return (
     <article {...attrs} className="scroll-mt-24 py-7 first:pt-5">
       <Byline post={post} face={face} note={note} />
-      {post.editing || <MathText text={post.idea.body} className="locus-idea mt-1.5 text-[19px] leading-[1.45] text-paper [overflow-wrap:anywhere]" />}
+      {post.editing || <MathText text={post.idea.body} className="locus-idea mt-1.5 text-[20px] leading-[1.45] text-paper [overflow-wrap:anywhere]" />}
       {on && (
         <p className="calm-small mt-1.5 truncate">
           on{" "}

@@ -156,7 +156,7 @@ export default function DesignPanel({
                 <span className="flex w-full flex-1 items-center p-2">
                   <SmallPage d={withSource({ ...d, ...look.design }, own)} paper={paper} />
                 </span>
-                <span className={`w-full border-t px-2 py-1.5 text-[13px] lowercase leading-4 ${on ? "border-accent text-paper" : "border-rule text-soft group-hover/look:text-paper"}`}>{look.name}</span>
+                <span className={`w-full border-t px-2 py-1.5 text-[14px] lowercase leading-4 ${on ? "border-accent text-paper" : "border-rule text-soft group-hover/look:text-paper"}`}>{look.name}</span>
               </button>
             );
           })}

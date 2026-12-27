@@ -172,9 +172,9 @@ function Editor({ graph, onChange }: { graph: GraphSpec; onChange: (g: GraphSpec
     };
     return (
       <div className="flex flex-wrap items-center gap-2" key={a}>
-        <span className="w-4 font-mono text-[13px] text-soft">{a}</span>
+        <span className="w-4 font-mono text-[14px] text-soft">{a}</span>
         <NumberBox key={`${a}from${isLog}`} label={`${a} from`} value={graph[min]} blank={a === "x" ? (isLog ? "0.1" : "0") : "auto"} onChange={(n) => set({ [min]: n ?? (a === "x" ? (isLog ? 0.1 : 0) : undefined) })} />
-        <span className="font-mono text-[13px] text-muted">to</span>
+        <span className="font-mono text-[14px] text-muted">to</span>
         <NumberBox key={`${a}to${isLog}`} label={`${a} to`} value={graph[max]} blank={a === "x" ? (isLog ? "100" : "5") : "auto"} onChange={(n) => set({ [max]: n ?? (a === "x" ? (isLog ? 100 : 5) : undefined) })} />
         <Choice options={[{ value: "log", label: "log", title: `Log ${a} axis` }]} value={isLog ? "log" : null} onPick={toggle} />
         <input aria-label={`${a} label`} value={graph[label]} maxLength={GRAPH_LIMITS.labelLength} placeholder={`${a} label`} onChange={(e) => set({ [label]: e.target.value })} className={`${INPUT} min-w-40 flex-1`} />

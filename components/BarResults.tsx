@@ -26,7 +26,7 @@ export default function BarResults({ id, choices, at, results, failed, onPick, o
                 c.all
               ) : c.person ? (
                 <>
-                  <span className="min-w-0 flex-1 truncate font-sans text-[16px] font-bold text-paper">{c.person.name}</span>
+                  <span className="min-w-0 flex-1 truncate font-sans text-[17px] font-bold text-paper">{c.person.name}</span>
                   <span className="locus-meta shrink-0 self-center text-muted">
                     {c.person.papers} {c.person.papers === 1 ? "paper" : "papers"}
                   </span>
@@ -36,7 +36,7 @@ export default function BarResults({ id, choices, at, results, failed, onPick, o
                   <>
                     <span aria-hidden="true" className="mt-[0.5em] h-[7px] w-[7px] shrink-0 rounded-full" style={{ background: fieldMark(c.hit.field) }} />
                     <span className="min-w-0 flex-1">
-                      <span className={`line-clamp-2 font-sans text-[16px] leading-snug text-paper ${c.hit.kind === "paper" ? "font-bold" : ""}`}>
+                      <span className={`line-clamp-2 font-sans text-[17px] leading-snug text-paper ${c.hit.kind === "paper" ? "font-bold" : ""}`}>
                         <MathText inline text={c.hit.title} />
                       </span>
                       <span className="locus-meta mt-0.5 block truncate text-muted">

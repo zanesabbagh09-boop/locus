@@ -45,7 +45,7 @@ export default function ReportLink({ kind, targetId, paperId, small }: { kind: R
     }
   };
 
-  if (step === "sent") return <span className="text-[14px] text-soft">reported. thank you.</span>;
+  if (step === "sent") return <span className="text-[15px] text-soft">reported. thank you.</span>;
 
   if (step === "idle") {
     return (
@@ -65,7 +65,7 @@ export default function ReportLink({ kind, targetId, paperId, small }: { kind: R
         maxLength={500}
         placeholder="why? (optional)"
         autoFocus
-        className="h-9 w-64 max-w-full border border-rule bg-transparent px-3 text-[14px] text-paper outline-none transition-colors placeholder:text-muted focus:border-accent"
+        className="h-9 w-64 max-w-full border border-rule bg-transparent px-3 text-[15px] text-paper outline-none transition-colors placeholder:text-muted focus:border-accent"
       />
       <IconButton
         small={small}
@@ -78,7 +78,7 @@ export default function ReportLink({ kind, targetId, paperId, small }: { kind: R
       <IconButton small={small} label="Cancel" onClick={() => setStep("idle")}>
         <Icon.close />
       </IconButton>
-      {failed && <span className="text-[14px] text-error">{failed}</span>}
+      {failed && <span className="text-[15px] text-error">{failed}</span>}
     </span>
   );
 }

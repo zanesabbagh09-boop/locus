@@ -6,11 +6,11 @@ import { SIZES, SIZE_LABELS, activeFormats, unavailable, type Analysis, type For
 import { FRAGMENT_FONTS } from "@/lib/latex/fragmentFonts";
 import { FIELDS, FIELD_COLORS_DAY } from "@/lib/fields";
 
-const BTN = "flex h-8 min-w-8 items-center justify-center gap-1 border px-1.5 font-mono text-[13px] lowercase transition-colors disabled:cursor-not-allowed disabled:opacity-35";
+const BTN = "flex h-8 min-w-8 items-center justify-center gap-1 border px-1.5 font-mono text-[14px] lowercase transition-colors disabled:cursor-not-allowed disabled:opacity-35";
 const OFF = "border-transparent text-soft hover:border-accent hover:text-accent";
 const ON = "border-accent bg-accent text-ink";
 const OPEN = "border-accent text-accent";
-const ITEM = "flex w-full items-center justify-between gap-4 px-3 py-1.5 text-left font-mono text-[13px] text-soft hover:bg-panel hover:text-paper";
+const ITEM = "flex w-full items-center justify-between gap-4 px-3 py-1.5 text-left font-mono text-[14px] text-soft hover:bg-panel hover:text-paper";
 
 // Text colors: black and grey, then the eight field colors (the print ones, which read on white paper).
 const TEXT_COLORS = [{ name: "Black", value: "#111111" }, { name: "Grey", value: "#555555" }, ...FIELDS.map((f) => ({ name: f, value: FIELD_COLORS_DAY[f].toUpperCase() }))];
@@ -42,14 +42,14 @@ function Swatches({ colors, value, onPick, label }: { colors: { name: string; va
         ))}
       </div>
       <div className="mt-1.5 flex items-center justify-between gap-2">
-        <label className="flex items-center gap-2 font-mono text-[13px] lowercase text-muted">
+        <label className="flex items-center gap-2 font-mono text-[14px] lowercase text-muted">
           <span className="relative h-7 w-9 border border-rule-strong" style={{ background: value ?? "transparent" }}>
             <input type="color" value={value ?? "#888888"} onChange={(e) => onPick(e.target.value.toUpperCase())} aria-label={`${label}: any color`} className="absolute inset-0 h-full w-full cursor-pointer opacity-0" />
           </span>
           any
         </label>
         {value && (
-          <button type="button" onClick={() => onPick(null)} className="font-mono text-[13px] lowercase text-muted hover:text-accent">
+          <button type="button" onClick={() => onPick(null)} className="font-mono text-[14px] lowercase text-muted hover:text-accent">
             none
           </button>
         )}
@@ -82,9 +82,9 @@ function SizeMenu({ value, onPick }: { value: string | null; onPick: (v: string 
           onChange={(e) => setPt(e.target.value.replace(/[^\d.]/g, ""))}
           placeholder="custom"
           aria-label="Custom size in points"
-          className="h-7 w-full border border-rule bg-transparent px-2 font-mono text-[13px] text-paper outline-none placeholder:text-muted focus:border-accent"
+          className="h-7 w-full border border-rule bg-transparent px-2 font-mono text-[14px] text-paper outline-none placeholder:text-muted focus:border-accent"
         />
-        <span className="font-mono text-[13px] text-muted">pt</span>
+        <span className="font-mono text-[14px] text-muted">pt</span>
       </form>
     </div>
   );
@@ -138,7 +138,7 @@ export default function SelectionToolbar({ anchor, analysis, onApply, onClose }:
   if (!analysis.ok) {
     return (
       <div ref={ref} role="status" className={box} style={{ top, left }}>
-        <p className="px-2 py-1.5 font-mono text-[13px] lowercase text-muted">% {analysis.reason}</p>
+        <p className="px-2 py-1.5 font-mono text-[14px] lowercase text-muted">% {analysis.reason}</p>
       </div>
     );
   }
@@ -163,11 +163,11 @@ export default function SelectionToolbar({ anchor, analysis, onApply, onClose }:
       <div className="relative">
         <button type="button" title={why ?? label} aria-label={label} aria-expanded={menu === kind} disabled={!!why} onClick={() => setMenu(menu === kind ? null : kind)} className={`${BTN} ${menu === kind ? OPEN : active[kind] ? "border-rule-strong text-paper" : OFF}`}>
           {face}
-          <span className="text-[13px] text-muted">▾</span>
+          <span className="text-[14px] text-muted">▾</span>
         </button>
         {menu === kind && (
           <div ref={keepInWindow} className={`absolute left-0 z-10 border border-rule-strong bg-ink p-1 ${above ? "bottom-full mb-1.5" : "top-full mt-1.5"}`}>
-            <p className="px-3 pb-1 pt-1 font-mono text-[13px] lowercase text-muted">% {label.toLowerCase()}</p>
+            <p className="px-3 pb-1 pt-1 font-mono text-[14px] lowercase text-muted">% {label.toLowerCase()}</p>
             {body}
           </div>
         )}
@@ -179,16 +179,16 @@ export default function SelectionToolbar({ anchor, analysis, onApply, onClose }:
 
   return (
     <div ref={ref} role="toolbar" aria-label="Format the selection" className={`${box} flex items-center gap-0.5`} style={{ top, left }} onMouseDown={(e) => e.target instanceof HTMLInputElement || e.preventDefault()}>
-      {toggle("bold", "Bold", "⌘B", <span className="font-serif text-[15px] font-bold normal-case">B</span>)}
-      {toggle("italic", "Italic", "⌘I", <span className="font-serif text-[15px] italic normal-case">I</span>)}
-      {toggle("underline", "Underline", "⌘U", <span className="font-serif text-[15px] normal-case underline underline-offset-2">U</span>)}
+      {toggle("bold", "Bold", "⌘B", <span className="font-serif text-[16px] font-bold normal-case">B</span>)}
+      {toggle("italic", "Italic", "⌘I", <span className="font-serif text-[16px] italic normal-case">I</span>)}
+      {toggle("underline", "Underline", "⌘U", <span className="font-serif text-[16px] normal-case underline underline-offset-2">U</span>)}
       <span className="mx-1 h-5 w-px bg-rule" aria-hidden="true" />
       {opener("size", "Size", <span>{value("size") ? (SIZE_LABELS[value("size")!] ?? value("size")) : "size"}</span>, <SizeMenu value={value("size")} onPick={(v) => pick({ kind: "size", value: v ?? value("size") })} />)}
       {opener(
         "color",
         "Text color",
         <span className="flex flex-col items-center leading-none">
-          <span className="font-serif text-[14px] normal-case">A</span>
+          <span className="font-serif text-[15px] normal-case">A</span>
           <span className="mt-0.5 h-[3px] w-3.5" style={{ background: color ?? "currentColor" }} />
         </span>,
         <Swatches label="Text color" colors={TEXT_COLORS} value={color} onPick={(v) => pick({ kind: "color", value: v })} />,
@@ -196,7 +196,7 @@ export default function SelectionToolbar({ anchor, analysis, onApply, onClose }:
       {opener(
         "highlight",
         "Highlight",
-        <span className="px-0.5 font-serif text-[14px] normal-case text-[#111]" style={{ background: highlight ?? "#FFF59D" }}>
+        <span className="px-0.5 font-serif text-[15px] normal-case text-[#111]" style={{ background: highlight ?? "#FFF59D" }}>
           ab
         </span>,
         <Swatches label="Highlight" colors={HIGHLIGHTS} value={highlight} onPick={(v) => pick({ kind: "highlight", value: v })} />,

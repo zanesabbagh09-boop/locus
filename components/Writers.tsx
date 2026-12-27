@@ -40,14 +40,14 @@ export default function Writers({ me, fields, onFollow, className = "" }: { me: 
           <Avatar url={faces[w.id]} name={w.name} size={44} seed={w.id} />
           <div className="min-w-0 flex-1">
             <p className="flex items-center gap-2">
-              <Link href={`/u/${w.id}`} className="truncate text-[19px] font-bold tracking-[-0.02em] text-paper underline-offset-4 hover:underline">
+              <Link href={`/u/${w.id}`} className="truncate text-[20px] font-bold tracking-[-0.02em] text-paper underline-offset-4 hover:underline">
                 {w.name}
               </Link>
               {w.fields.map((f) => (
                 <span key={f} role="img" aria-label={f} title={f.toLowerCase()} className="h-[7px] w-[7px] shrink-0 rounded-full max-sm:hidden" style={{ background: fieldMark(f) }} />
               ))}
             </p>
-            <p className="mt-0.5 truncate text-[15px] text-soft">
+            <p className="mt-0.5 truncate text-[16px] text-soft">
               <MathText inline text={w.newest.title || "Untitled"} />
             </p>
           </div>

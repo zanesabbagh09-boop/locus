@@ -246,7 +246,7 @@ export function PapersTable({ papers, count = papers.length, sample = false }: {
   return (
     <>
     <div className="locus-more overflow-x-auto border-y border-rule">
-      <table className="w-full min-w-[840px] text-[14px] tabular-nums">
+      <table className="w-full min-w-[840px] text-[15px] tabular-nums">
         <thead>
           <tr className="border-b border-rule text-muted">
             <th aria-sort={aria("publishedAt")} className="sticky left-0 bg-ink pr-4 text-left font-normal">
@@ -268,7 +268,7 @@ export function PapersTable({ papers, count = papers.length, sample = false }: {
           {sorted.slice(0, shown).map((p) => (
             <tr key={p.id} className="border-b border-rule last:border-b-0">
               <td className="sticky left-0 max-w-[220px] bg-ink pr-4">
-                <Link href={`/dashboard/${p.slug}${sample ? window.location.search : ""}`} title={texToPlain(p.title)} className="block truncate py-2.5 pointer-coarse:py-3 font-sans text-[14px] font-bold tracking-[-0.01em] text-paper underline-offset-4 hover:underline">
+                <Link href={`/dashboard/${p.slug}${sample ? window.location.search : ""}`} title={texToPlain(p.title)} className="block truncate py-2.5 pointer-coarse:py-3 font-sans text-[15px] font-bold tracking-[-0.01em] text-paper underline-offset-4 hover:underline">
                   {texToPlain(p.title) || "Untitled"}
                 </Link>
               </td>

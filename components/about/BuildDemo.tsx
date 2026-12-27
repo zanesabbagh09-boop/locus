@@ -34,7 +34,7 @@ export default function BuildDemo({ color }: { color: string }) {
         {said}
       </p>
       <form onSubmit={add} className="mt-5 flex items-center gap-3">
-        <input value={text} onChange={(e) => setText(e.target.value)} disabled={full} maxLength={80} aria-label="An idea to build on it" placeholder="your idea" className="h-11 min-w-0 flex-1 border-b border-rule-strong bg-transparent text-[17px] text-paper outline-none placeholder:text-muted focus-visible:border-paper" />
+        <input value={text} onChange={(e) => setText(e.target.value)} disabled={full} maxLength={80} aria-label="An idea to build on it" placeholder="your idea" className="h-11 min-w-0 flex-1 border-b border-rule-strong bg-transparent text-[18px] text-paper outline-none placeholder:text-muted focus-visible:border-paper" />
         <button type="submit" className="locus-control locus-primary shrink-0">
           {full ? "\\again" : "\\buildon"}
         </button>

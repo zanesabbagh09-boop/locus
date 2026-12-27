@@ -8,7 +8,7 @@ His own calls, newest first where they conflict. This beats DESIGN.md, any skill
 - **The `\locus` page.** Deleted for good, after being redrawn many times: "not redesigning it again". No picture of everything someone has written, no levels, no share pictures of either. Don't bring it back or pitch a new one. "locus" is the site's name. (dec 26)
 - **Clip art.** A picture of the subject (a brain for psychology, a chip for CS, a tree, scales, a heart). Even made well, even in dots. (dec 22)
 - **Things drawn in different styles side by side.** One rule draws everything, or it looks like seven icon sets. (dec 22)
-- **Glow** anywhere but the two clouds he likes (Discover's, /about's rose): additive light, halos, bloom, soft dots. No stars or dust in a background. (dec 22)
+- **Glow** anywhere but the two clouds he likes (Discover's, and the same dots down /about's sides): additive light, halos, bloom, soft dots. No stars or dust in a background. (dec 22)
 - **Scenery**: grass, sky, sun, seasons, sprites. (dec 19, 21)
 - **Everything on screen at once.** Labels, panels, stats and links are off until asked for. (dec 22)
 - **AI-slop patterns** (dec 15):
@@ -29,7 +29,11 @@ His own calls, newest first where they conflict. This beats DESIGN.md, any skill
 
 ## Yes
 
-- Also from that read-through (dec 27): mono for commands and small labels only; nothing in a panel smaller than 13px; 40px to press, 44 on a phone; an empty list is one short line and one way on; up is green and down is red, two counts, never one; the rose wherever something loads; one date style, the full date on hover.
+- **One way everywhere** (dec 27): "don't do A here, B here, C over there. keep A everywhere." One page-title size (`--title`), one column, one vote mark: the grey triangle and its count, as on Discover, with downvotes only on the writer's dashboard. Before adding a look, find the one the site already has.
+- Bigger titles on every page, and all text a step bigger; still on the small side. (dec 27)
+- **/about has no flower at the top.** Discover's dots run down both sides instead, faint. The rainbow word at its foot stays. (dec 27)
+
+- Also from that read-through (dec 27): mono for commands and small labels only; nothing in a panel smaller than 14px; 40px to press, 44 on a phone; an empty list is one short line and one way on; the rose wherever something loads; one date style, the full date on hover.
 - **As easy to follow as Substack**: one centered column, the writer first, small grey actions in one row, a page that opens like an article, few lines and boxes, always one clear next step. Learn the ideas, never copy its layout. This opens Discover to change (it was "don't restyle"); the cloud, the rose, field colors and `\commands` stay. A word a newcomer could misread is a plain word. (dec 26)
 - **Version a of the calm Discover and paper page**: one column; a paper opens like an article, left-set. With titles big enough to stand out. (dec 26)
 - **Editor tabs feel like one tool**: a plain line on top, few boxes, a live picture, one big `\insert` at the foot with where it goes, the rest under "more", a working example on first open. Plain words first, the command small beside them. (dec 26)
@@ -39,7 +43,7 @@ His own calls, newest first where they conflict. This beats DESIGN.md, any skill
 - **Discover as it is**: the dot cloud, the huge headline, field color as the only color, hairlines. "Loves it." Don't restyle it. (dec 15)
 - **mindcorpus.org's look**: black, small crisp points, thin lines, mono labels, lots of empty space. The look only: never its text, images, wordmark or code. (dec 13)
 - **Pictures made from real data.** A dot is a real thing. Graphs on the site's own pages drawn in small points; figures in papers are lines. (dec 13, 26)
-- **The rose, r = cos 5θ**, as the mark; the old dense dot rose on /about. (dec 12, 21)
+- **The rose, r = cos 5θ**, as the mark. (dec 12)
 - **Alte Haas Grotesk** for UI (picked from eight kinds; it's what mindcorpus uses), CMU Serif for the wordmark. (dec 26, was Fira Sans)
 - Black and white, day and night, both finished. (dec 12)
 - **Softer night for long reading.** Text is `#e6e6e6`, headlines stay white; a paper and the editor sit on `#0e0e0e`. Discover, /about, the bar, the footer and every dot graphic stay pure black. (dec 26)

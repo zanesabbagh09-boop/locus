@@ -126,7 +126,7 @@ export default function PaperHistory({
             <p className="locus-meta flex min-h-10 flex-wrap items-center gap-x-4 text-muted">
               <span className={`w-10 ${v === latest ? "text-paper" : "text-soft"}`}>v{v.version}</span>
               <When at={v.createdAt} />
-              {v.note && <span className="min-w-0 font-sans text-[16px] text-soft">“{v.note}”</span>}
+              {v.note && <span className="min-w-0 font-sans text-[17px] text-soft">“{v.note}”</span>}
               <span className="ml-auto flex flex-wrap items-center gap-x-4">
                 {kept.has(v.version - 1) && !sample && (
                   <button type="button" onClick={() => compare(v.version)} disabled={busy !== null} aria-expanded={diff?.version === v.version} className="inline-flex min-h-10 items-center gap-2 text-soft underline decoration-current/40 underline-offset-4 hover:text-paper hover:decoration-current">
@@ -151,7 +151,7 @@ export default function PaperHistory({
               </span>
             </p>
             {diff?.version === v.version && (
-              <div className="mt-3 max-h-[420px] overflow-auto border border-rule py-2 font-mono text-[13px] leading-5">
+              <div className="mt-3 max-h-[420px] overflow-auto border border-rule py-2 font-mono text-[14px] leading-5">
                 <p className="px-3 pb-1 text-muted">
                   % +{diff.added} −{diff.removed} lines of source
                   {diff.added + diff.removed === 0 && ": the source is the same (the design or the figures changed)"}

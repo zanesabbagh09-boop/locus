@@ -169,7 +169,7 @@ function Controls({ p, name }: { p: Player; name: string }) {
           <Glyph d={NEXT} />
         </button>
       </div>
-      <span className="shrink-0 font-mono text-[13px] tabular-nums text-muted" aria-hidden="true">
+      <span className="shrink-0 font-mono text-[14px] tabular-nums text-muted" aria-hidden="true">
         {clockText(p.t)} <span className="text-muted">/ {clockText(p.total)}</span>
       </span>
       <div className="flex min-w-0 flex-1 gap-1" aria-hidden="true">
@@ -194,7 +194,7 @@ function Log({ p }: { p: Player }) {
       <p role="status" className="sr-only">
         {asked !== null && `step ${asked + 1}, ${p.beats[asked].title}`}
       </p>
-      <p className="px-4 pb-1 pt-3 font-mono text-[13px] text-muted">% log</p>
+      <p className="px-4 pb-1 pt-3 font-mono text-[14px] text-muted">% log</p>
       <ol className="flex flex-col pb-2">
         {p.beats.map((b, i) => {
           const on = i === p.beat;
@@ -206,13 +206,13 @@ function Log({ p }: { p: Player }) {
                 type="button"
                 onClick={() => (p.go(i), setAsked(i))}
                 aria-current={on ? "step" : undefined}
-                className={`flex w-full items-baseline gap-3 px-4 py-1.5 pointer-coarse:py-2.5 text-left font-mono text-[13px] leading-5 transition-colors hover:bg-panel ${on ? "bg-panel" : ""}`}
+                className={`flex w-full items-baseline gap-3 px-4 py-1.5 pointer-coarse:py-2.5 text-left font-mono text-[14px] leading-5 transition-colors hover:bg-panel ${on ? "bg-panel" : ""}`}
               >
                 <span className={`shrink-0 tabular-nums ${on ? "text-accent" : "text-muted"}`}>{i + 1}</span>
                 <span className={on ? "text-paper" : done ? "text-muted" : "text-muted"}>{b.title}</span>
               </button>
               {lines.length > 0 && (
-                <div className="flex flex-col gap-0.5 px-4 pb-2 pl-[2.95rem] pt-1 font-mono text-[13px] leading-[1.15rem] text-muted">
+                <div className="flex flex-col gap-0.5 px-4 pb-2 pl-[2.95rem] pt-1 font-mono text-[14px] leading-[1.15rem] text-muted">
                   {lines.map(([at, text]) => (
                     <p key={at} className="locus-fade-fast">
                       <span className="text-muted">{clockText(p.starts[i] + at)}</span> {text}

@@ -79,7 +79,7 @@ export default function SeminarBar({ paper, stops, me, className = "" }: { paper
             const live = isLive(s, now);
             return (
               <li key={s.id} className={`flex flex-wrap items-center gap-x-4 gap-y-1.5 border px-4 py-2.5 ${live ? "border-accent" : "border-rule"}`}>
-                <span className="font-mono text-[13px] text-muted">
+                <span className="font-mono text-[14px] text-muted">
                   {"\\seminar"}
                   {live && (
                     <>
@@ -87,8 +87,8 @@ export default function SeminarBar({ paper, stops, me, className = "" }: { paper
                     </>
                   )}
                 </span>
-                <span className="min-w-0 flex-1 text-[17px] leading-snug text-paper">
-                  {s.title || "A seminar on this paper"}<span className="font-mono text-[13px] text-muted">, {seminarTime(s.startsAt)}, {s.minutes} min, {s.hostName}</span>
+                <span className="min-w-0 flex-1 text-[18px] leading-snug text-paper">
+                  {s.title || "A seminar on this paper"}<span className="font-mono text-[14px] text-muted">, {seminarTime(s.startsAt)}, {s.minutes} min, {s.hostName}</span>
                 </span>
                 <button type="button" onClick={() => setInside(s)} className={live ? PRIMARY : BUTTON} title={live ? "Go into the room" : "The room is open early: the talk starts when the host arrives"}>
                   {live ? (s.hostId === me ? "start it" : "join") : s.hostId === me ? "open the room" : "wait in the room"}
@@ -128,7 +128,7 @@ export default function SeminarBar({ paper, stops, me, className = "" }: { paper
             void announce();
           }}
         >
-          <p className="font-mono text-[13px] text-muted">{"\\newseminar"}</p>
+          <p className="font-mono text-[14px] text-muted">{"\\newseminar"}</p>
           <label className="mt-3 block">
             <span className={LABEL}>what it&apos;s called (or leave it as the paper&apos;s title)</span>
             <input className={INPUT} value={form.title} maxLength={120} onChange={(e) => setForm({ ...form, title: e.target.value })} placeholder="e.g. Fixed points, slowly" />

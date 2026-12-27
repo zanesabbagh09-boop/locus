@@ -98,7 +98,7 @@ function People({ ids, total }: { ids: string[] | null; total: number }) {
           <li key={id}>
             <Link href={`/u/${id}`} className="locus-link-row flex min-h-14 items-center gap-3 py-2">
               <Avatar url={people[id]?.avatarUrl ?? undefined} name={people[id]?.name ?? "?"} size={36} seed={id} />
-              <span className="min-w-0 flex-1 truncate text-[17px] font-bold tracking-[-0.02em] text-paper">{people[id]?.name ?? "someone"}</span>
+              <span className="min-w-0 flex-1 truncate text-[18px] font-bold tracking-[-0.02em] text-paper">{people[id]?.name ?? "someone"}</span>
             </Link>
           </li>
         ))}
@@ -287,7 +287,6 @@ function ProfileContent({ person, id: resolved }: { person: PersonSnapshot | nul
   const sum = (m: Record<string, number>) => Object.values(m).reduce((a, b) => a + b, 0);
   const voteOf = (kind: "paper" | "idea", pid: string) => data?.votes[postKey(kind, pid)] ?? 0; // for ordering
   const upvotesOf = (kind: "paper" | "idea", pid: string) => data?.upvotes[postKey(kind, pid)] ?? 0; // for showing
-  const downvotesOf = (kind: "paper" | "idea", pid: string) => data?.downvotes[postKey(kind, pid)] ?? 0;
   const talkOf = (kind: "paper" | "idea", pid: string) => data?.talk[postKey(kind, pid)] ?? 0;
   const papers = (data?.papers ?? []).filter((p) => !field || p.field === field).sort((a, b) => (sort === "endorsed" ? voteOf("paper", b.id) - voteOf("paper", a.id) || b.publishedAt - a.publishedAt : b.publishedAt - a.publishedAt));
   const ideas = (data?.ideas ?? []).filter((i) => !field || i.field === field).sort((a, b) => (sort === "endorsed" ? voteOf("idea", b.id) - voteOf("idea", a.id) || b.createdAt - a.createdAt : b.createdAt - a.createdAt));
@@ -446,12 +445,12 @@ function ProfileContent({ person, id: resolved }: { person: PersonSnapshot | nul
                 <Avatar url={data.avatarUrl ?? undefined} name={data.name} size={88} seed={id} />
               </div>
               {d.affiliation && <p className="calm-sum mt-3">{d.affiliation}</p>}
-              {data.bio && <p className="mt-3 whitespace-pre-wrap text-[18px] leading-[1.5] text-paper [overflow-wrap:anywhere]">{data.bio}</p>}
+              {data.bio && <p className="mt-3 whitespace-pre-wrap text-[19px] leading-[1.5] text-paper [overflow-wrap:anywhere]">{data.bio}</p>}
               {/* what they write about, most written first */}
               {theirFields.length > 0 && (
                 <p className="mt-3 flex flex-wrap items-center gap-x-4">
                   {theirFields.map((f) => (
-                    <Link key={f} href={`/f/${fieldSlug(f)}`} className="inline-flex min-h-8 items-center text-[15px] underline-offset-4 hover:underline" style={{ color: fieldColor(f) }}>
+                    <Link key={f} href={`/f/${fieldSlug(f)}`} className="inline-flex min-h-8 items-center text-[16px] underline-offset-4 hover:underline" style={{ color: fieldColor(f) }}>
                       {f.toLowerCase()}
                     </Link>
                   ))}
@@ -461,14 +460,14 @@ function ProfileContent({ person, id: resolved }: { person: PersonSnapshot | nul
                 {!sample && !mine && <FollowButton id={id} me={me} name={data.name} onChange={(on) => {
                           setFollows((c) => c && { ...c, followers: Math.max(0, c.followers + (on ? 1 : -1)) });
                           if (me) setFollowers((list) => list && (on ? [me, ...list.filter((x) => x !== me)] : list.filter((x) => x !== me)));
-                        }} className="h-11! min-w-32! text-[15px]!" />}
+                        }} className="h-11! min-w-32! text-[16px]!" />}
                 {mine && (
                   <Link href="/settings" className="locus-control">
                     edit profile
                   </Link>
                 )}
                 {/* (its place is kept while the count comes) */}
-                <button type="button" onClick={() => showTab("followers")} className="calm-act text-[15px]">
+                <button type="button" onClick={() => showTab("followers")} className="calm-act text-[16px]">
                   <span className="font-bold text-paper">{followersCount === null ? "\u2007" : shortCount(followersCount)}</span> {followersCount === 1 ? "follower" : "followers"}
                 </button>
                 <PostMenu
@@ -529,7 +528,7 @@ function ProfileContent({ person, id: resolved }: { person: PersonSnapshot | nul
                           const talk = talkOf("paper", x.id);
                           return (
                             <ListRow key={x.id} kind="paper" id={x.id} href={sample ? undefined : `/p/${x.slug}`} title={x.title} at={x.publishedAt} field={x.field} note={best?.id === x.id && papers.length > 1 && "their most upvoted"} line={line && <TexPreview text={firstLine(line)} />} picture={x} shown={x.authorId}>
-                              <VoteTally up={upvotesOf("paper", x.id)} down={downvotesOf("paper", x.id)} />
+                              <VoteTally up={upvotesOf("paper", x.id)} />
                               {talk > 0 && <Fact>{talk} {talk === 1 ? "comment" : "comments"}</Fact>}
                               <Save kind="paper" id={x.id} />
                             </ListRow>
@@ -575,7 +574,7 @@ function ProfileContent({ person, id: resolved }: { person: PersonSnapshot | nul
                                 )
                               }
                             >
-                              <VoteTally up={upvotesOf("idea", i.id)} down={downvotesOf("idea", i.id)} />
+                              <VoteTally up={upvotesOf("idea", i.id)} />
                               {talk > 0 && <Fact>{talk} {talk === 1 ? "comment" : "comments"}</Fact>}
                               <Save kind="idea" id={i.id} />
                             </ListRow>
@@ -627,7 +626,7 @@ function ProfileContent({ person, id: resolved }: { person: PersonSnapshot | nul
                   <summary>
                     <span>about {mine ? "you" : "them"}</span>
                   </summary>
-                  <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-8 pb-8 text-[15px]">
+                  <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-8 pb-8 text-[16px]">
                     {facts.map(([k, v]) => (
                       <div key={k} className="col-span-2 grid min-h-10 grid-cols-subgrid items-center">
                         <dt className="text-muted">{k}</dt>

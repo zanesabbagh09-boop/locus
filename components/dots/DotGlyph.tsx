@@ -150,7 +150,7 @@ export function GlyphKey({ glyph, color, all = false, className = "" }: { glyph:
   const sections = sectionCount(glyph);
   const kinds = (["t", "e", "f", "c"] as Mark[]).filter((mark) => all || glyph.rows.some((row) => row.marks.includes(mark)));
   return (
-    <p className={`locus-meta flex flex-wrap gap-x-3 text-[13px] text-muted ${className}`}>
+    <p className={`locus-meta flex flex-wrap gap-x-3 text-[14px] text-muted ${className}`}>
       {glyph.pages !== null && <span>
           {glyph.pages} {glyph.pages === 1 ? "page" : "pages"}
         </span>}

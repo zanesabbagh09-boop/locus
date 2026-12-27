@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
+import { VoteTally } from "@/components/PostActions";
 import ListRow, { Fact, fieldOptions, ListBar, Pick, Save } from "@/components/calm/ListRow";
 import SiteHeader from "@/components/SiteHeader";
 import BraceInput from "@/components/BraceInput";
@@ -93,7 +94,7 @@ function Page({ linked, waiting = false }: { linked: Filters; waiting?: boolean 
             <ListBar label="What to show" chosen={f.kind} onPick={(k) => go({ kind: k as Filters["kind"] })} tabs={KINDS.map(([key, name]) => ({ key, name }))}>
               <Pick label="Field" value={f.field ? (fieldFromSlug(f.field) ?? "") : ""} onPick={(name) => go({ field: name && fieldSlug(name) })} options={fieldOptions((name) => (results ? results.fields[name] || (fieldFromSlug(f.field) === name ? null : 0) : null))} />
               <Pick label="In what order" value={f.sort} onPick={(sort) => go({ sort: sort as Sort })} options={SORTS.map((s) => [s, s === "relevance" ? "best match" : s === "top" ? "most upvoted" : s] as const)} />
-              <button type="button" className="calm-act text-[15px]" aria-expanded={open} aria-controls="search-more" onClick={() => setOpen(!open)}>
+              <button type="button" className="calm-act text-[16px]" aria-expanded={open} aria-controls="search-more" onClick={() => setOpen(!open)}>
                 filters{narrowed > 0 && ` (${narrowed})`}
               </button>
             </ListBar>
@@ -102,13 +103,13 @@ function Page({ linked, waiting = false }: { linked: Filters; waiting?: boolean 
             <div id="search-more" className="locus-meta flex flex-wrap items-center gap-x-8 gap-y-3 border-b border-rule py-3 text-soft">
               <label className="flex min-h-10 items-center gap-2">
                 from
-                <input type="date" className="h-10 border-b border-rule-strong bg-transparent font-mono text-[13px] text-paper" value={f.from} max={f.to || undefined} onChange={(e) => go({ from: e.target.value })} />
+                <input type="date" className="h-10 border-b border-rule-strong bg-transparent font-mono text-[14px] text-paper" value={f.from} max={f.to || undefined} onChange={(e) => go({ from: e.target.value })} />
               </label>
               <label className="flex min-h-10 items-center gap-2">
                 to
-                <input type="date" className="h-10 border-b border-rule-strong bg-transparent font-mono text-[13px] text-paper" value={f.to} min={f.from || undefined} onChange={(e) => go({ to: e.target.value })} />
+                <input type="date" className="h-10 border-b border-rule-strong bg-transparent font-mono text-[14px] text-paper" value={f.to} min={f.from || undefined} onChange={(e) => go({ to: e.target.value })} />
               </label>
-              <BraceInput command="author" id="search-by" value={f.by} onChange={(by) => go({ by }, true)} placeholder="a name" label="Written by" className="text-[13px]!" />
+              <BraceInput command="author" id="search-by" value={f.by} onChange={(by) => go({ by }, true)} placeholder="a name" label="Written by" className="text-[14px]!" />
               <label className="flex min-h-10 items-center gap-2">
                 <input type="checkbox" className="h-4 w-4 cursor-pointer accent-[var(--color-accent)]" checked={f.figures} onChange={(e) => go({ figures: e.target.checked })} />
                 has figures
@@ -137,7 +138,7 @@ function Page({ linked, waiting = false }: { linked: Filters; waiting?: boolean 
                 <ul aria-label="People" className="mt-2 flex flex-wrap gap-x-8 gap-y-1">
                   {results.people.map((p) => (
                     <li key={p.id}>
-                      <Link href={`/u/${p.id}`} className="flex min-h-11 items-center gap-2.5 text-[17px] font-bold text-paper underline-offset-4 hover:underline">
+                      <Link href={`/u/${p.id}`} className="flex min-h-11 items-center gap-2.5 text-[18px] font-bold text-paper underline-offset-4 hover:underline">
                         <CrestMark seed={p.id} size={24} />
                         {p.name}
                         <span className="locus-meta font-normal text-muted">
@@ -211,7 +212,7 @@ function Row({ h, terms }: { h: Hit; terms: string[] }) {
       onOpen={h.kind === "idea" ? () => markOpened("idea", h.id) : undefined}
       line={h.line && (h.tex ? <TexPreview text={h.line} /> : <Lit text={h.line} terms={terms} />)}
     >
-      {h.up > 0 && <Fact>{h.up.toLocaleString()} {h.up === 1 ? "upvote" : "upvotes"}</Fact>}
+      <VoteTally up={h.up} />
       {h.cited > 0 && <Fact>cited by {h.cited.toLocaleString()}</Fact>}
       <Save kind={h.kind} id={h.id} />
     </ListRow>

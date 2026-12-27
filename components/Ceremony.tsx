@@ -24,7 +24,7 @@ export default function Ceremony({ no, status, statement, poser, solver, paper, 
   return (
     <div role="dialog" aria-modal="true" aria-label={`Problem ${no} is settled`} className="locus-fade-fast fixed inset-0 z-[80] flex items-center justify-center overflow-y-auto bg-black/92 px-6 py-10 text-center">
       <div className="w-full max-w-[640px]">
-        <p className="locus-fade font-mono text-[13px] text-[#b3b3b3]" style={late(0.2)}>
+        <p className="locus-fade font-mono text-[14px] text-[#b3b3b3]" style={late(0.2)}>
           problem {no},{" "}
           <span className="relative inline-block">
             <span className="locus-fade text-[#8f8f8f] line-through" style={late(0.2)}>
@@ -38,13 +38,13 @@ export default function Ceremony({ no, status, statement, poser, solver, paper, 
         <p className="locus-fade mt-4 text-[24px] leading-[1.35] text-[#ffffff] md:text-[28px]" style={late(0.7)}>
           <MathText inline text={statement} />
         </p>
-        <p className="locus-fade mt-6 text-[18px] leading-8 text-[#e6e6e6]" style={late(2.9)}>
+        <p className="locus-fade mt-6 text-[19px] leading-8 text-[#e6e6e6]" style={late(2.9)}>
           Posed by <b className="font-normal text-[#ffffff]">{poser}</b>. {status === "proved" ? "Proved" : "Refuted"} by <b className="font-normal text-[#ffffff]">{solver}</b>, in <i>{paper.title}</i>.
         </p>
-        <p className="locus-fade mt-2 font-mono text-[13px] text-[#8f8f8f]" style={late(3.4)}>
+        <p className="locus-fade mt-2 font-mono text-[14px] text-[#8f8f8f]" style={late(3.4)}>
           % both names are on it now.
         </p>
-        <p className="locus-fade mt-8 flex flex-wrap items-center justify-center gap-3 font-mono text-[13px]" style={late(3.8)}>
+        <p className="locus-fade mt-8 flex flex-wrap items-center justify-center gap-3 font-mono text-[14px]" style={late(3.8)}>
           <Link href={`/problems#problem-${no}`} className="border border-[#ffffff] bg-[#ffffff] px-4 py-2 lowercase text-black transition-colors hover:bg-transparent hover:text-[#ffffff]">
             see it on \problems
           </Link>

@@ -80,7 +80,7 @@ function Entry({ href, children, who, mark }: { href: string; children: ReactNod
   return (
     <li className="flex items-baseline gap-2 py-1.5 max-sm:flex-wrap max-sm:gap-y-0">
       {mark}
-      <Link href={href} className="min-w-0 max-sm:flex-1 text-[17.5px] leading-snug text-paper underline-offset-4 [overflow-wrap:anywhere] hover:underline">
+      <Link href={href} className="min-w-0 max-sm:flex-1 text-[18.5px] leading-snug text-paper underline-offset-4 [overflow-wrap:anywhere] hover:underline">
         <span className="line-clamp-2">{children}</span>
       </Link>
       <span aria-hidden="true" className="min-w-6 flex-1 -translate-y-1 border-b border-dotted border-rule-strong max-sm:hidden" />
@@ -313,7 +313,7 @@ function Content() {
                 {(issue.top.length > 0 || issue.candle.minutes > 0 || issue.newcomers.length > 0) && (
                   <>
                     <h2 className={RULE}>notices</h2>
-                    <div className="mt-4 grid gap-x-10 gap-y-6 text-[16.5px] leading-7 text-soft sm:grid-cols-3">
+                    <div className="mt-4 grid gap-x-10 gap-y-6 text-[17.5px] leading-7 text-soft sm:grid-cols-3">
                       {issue.top.length > 0 && (
                         <div>
                           <p className="locus-eyebrow">most upvoted</p>

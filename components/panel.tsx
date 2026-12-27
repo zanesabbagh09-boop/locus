@@ -9,15 +9,15 @@ import { drawingName } from "@/lib/tex/drawingName";
 // boxes it needs, "more" for the rest, and one filled button held at the foot with a line on where the thing will go.
 // Words are plain ("how wide"); a LaTeX command may stand beside one, smaller. Nothing is under 13px.
 
-export const LABEL = "mb-1.5 flex items-baseline justify-between gap-3 font-mono text-[13px] lowercase text-soft";
-export const INPUT = "w-full border border-rule bg-transparent min-h-10 px-3 py-2 text-[15px] pointer-coarse:min-h-11 text-paper outline-none transition-colors placeholder:text-muted focus:border-accent aria-invalid:border-error";
-export const CODE = `${INPUT} font-mono text-[14px]!`;
-export const HINT = "font-mono text-[13px] leading-5 text-muted";
-export const ERROR = "font-mono text-[13px] leading-5 text-error";
+export const LABEL = "mb-1.5 flex items-baseline justify-between gap-3 font-mono text-[14px] lowercase text-soft";
+export const INPUT = "w-full border border-rule bg-transparent min-h-10 px-3 py-2 text-[16px] pointer-coarse:min-h-11 text-paper outline-none transition-colors placeholder:text-muted focus:border-accent aria-invalid:border-error";
+export const CODE = `${INPUT} font-mono text-[15px]!`;
+export const HINT = "font-mono text-[14px] leading-5 text-muted";
+export const ERROR = "font-mono text-[14px] leading-5 text-error";
 export const QUIET =
-  "text-[14px] lowercase text-soft underline-offset-4 transition-colors pointer-coarse:min-h-10 hover:text-paper hover:underline disabled:opacity-40 disabled:hover:no-underline";
+  "text-[15px] lowercase text-soft underline-offset-4 transition-colors pointer-coarse:min-h-10 hover:text-paper hover:underline disabled:opacity-40 disabled:hover:no-underline";
 const SLIDER = "w-full accent-[var(--color-accent)]";
-export const chip = (on: boolean) => `flex min-h-10 items-center border pointer-coarse:min-h-11 px-2.5 py-1 text-[14px] lowercase transition-colors ${on ? "border-accent text-paper" : "border-rule text-soft hover:border-accent hover:text-paper"}`;
+export const chip = (on: boolean) => `flex min-h-10 items-center border pointer-coarse:min-h-11 px-2.5 py-1 text-[15px] lowercase transition-colors ${on ? "border-accent text-paper" : "border-rule text-soft hover:border-accent hover:text-paper"}`;
 
 // ---------- the panel ----------
 
@@ -37,9 +37,9 @@ export function Panel({ title, cmd, foot, onEnter, children }: { title: string; 
     >
       <div className="@container min-h-0 flex-1 overflow-y-auto px-4 py-5 sm:px-6" data-panel={cmd}>
         <div className="mx-auto flex max-w-[720px] flex-col gap-6">
-          <h2 className="flex items-baseline justify-between gap-3 text-[18px] leading-6 text-paper">
+          <h2 className="flex items-baseline justify-between gap-3 text-[19px] leading-6 text-paper">
             {title}
-            <span className="font-mono text-[13px] text-muted">{cmd}</span>
+            <span className="font-mono text-[14px] text-muted">{cmd}</span>
           </h2>
           {children}
         </div>
@@ -159,7 +159,7 @@ export function Section({ name, aside, children }: { name: string; aside?: React
 export function More({ name = "more", open = false, children }: { name?: string; open?: boolean; children: ReactNode }) {
   return (
     <details open={open} className="group/more border-t border-rule">
-      <summary className="flex min-h-11 cursor-pointer list-none items-center gap-3 text-[14px] lowercase text-soft transition-colors hover:text-paper [&::-webkit-details-marker]:hidden">
+      <summary className="flex min-h-11 cursor-pointer list-none items-center gap-3 text-[15px] lowercase text-soft transition-colors hover:text-paper [&::-webkit-details-marker]:hidden">
         <span aria-hidden="true" className="w-3 shrink-0 text-muted transition-transform group-open/more:rotate-90">▸</span>
         {name}
       </summary>
@@ -190,7 +190,7 @@ export function Row({ label, cmd, aside, own, children }: { label: string; cmd?:
         </span>
         {aside}
       </p>
-      {own ? <p className="font-mono text-[14px] text-soft">{own}, set in your LaTeX</p> : children}
+      {own ? <p className="font-mono text-[15px] text-soft">{own}, set in your LaTeX</p> : children}
     </div>
   );
 }
@@ -266,7 +266,7 @@ export function Choice<T extends string>({ options, value, onPick }: { options: 
           aria-label={o.title && typeof o.label === "string" && o.label.length < 3 ? o.title : undefined}
           aria-pressed={o.value === value}
           onClick={() => onPick(o.value)}
-          className={`min-h-10 min-w-10 px-3 text-[14px] lowercase transition-colors pointer-coarse:min-h-11 ${k > 0 ? "border-l border-rule" : ""} ${o.value === value ? "bg-accent text-ink" : "text-soft hover:text-paper"}`}
+          className={`min-h-10 min-w-10 px-3 text-[15px] lowercase transition-colors pointer-coarse:min-h-11 ${k > 0 ? "border-l border-rule" : ""} ${o.value === value ? "bg-accent text-ink" : "text-soft hover:text-paper"}`}
         >
           {o.label}
         </button>
@@ -301,7 +301,7 @@ export function Range({ label, value, min, max, step, onChange, show }: { label:
 
 export function Check({ label, on, onChange }: { label: string; on: boolean; onChange: (on: boolean) => void }) {
   return (
-    <label className="flex min-h-10 items-center gap-2.5 text-[14px] lowercase text-soft">
+    <label className="flex min-h-10 items-center gap-2.5 text-[15px] lowercase text-soft">
       <input type="checkbox" checked={on} onChange={(e) => onChange(e.target.checked)} className="accent-[var(--color-accent)]" />
       {label}
     </label>
@@ -319,7 +319,7 @@ export function AddButton({ children, disabled, onClick }: { children: ReactNode
 
 export function Cross({ label, onClick }: { label: string; onClick: () => void }) {
   return (
-    <button type="button" aria-label={label} title={label} onClick={onClick} className="h-10 w-7 shrink-0 font-mono text-[15px] text-muted transition-colors hover:text-paper">
+    <button type="button" aria-label={label} title={label} onClick={onClick} className="h-10 w-7 shrink-0 font-mono text-[16px] text-muted transition-colors hover:text-paper">
       ×
     </button>
   );
@@ -357,7 +357,7 @@ export function Swatches({ label, swatches, value, onPick, none, own }: { label:
       })}
       <label
         title="Any color"
-        className={`relative ml-1 flex h-10 pointer-coarse:h-11 cursor-pointer items-center gap-2 border px-2 font-mono text-[13px] transition-colors has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-accent ${listed ? "border-rule text-soft hover:border-accent" : "border-accent text-paper"}`}
+        className={`relative ml-1 flex h-10 pointer-coarse:h-11 cursor-pointer items-center gap-2 border px-2 font-mono text-[14px] transition-colors has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-accent ${listed ? "border-rule text-soft hover:border-accent" : "border-accent text-paper"}`}
       >
         <span className="h-4 w-4 border border-rule-strong" style={{ background: shown }} />
         {shown.toLowerCase()}
@@ -429,7 +429,7 @@ export function Gallery({ label, items, at, onPick, first = 4 }: { label: string
         {few.map(({ item, i }) => (
           <button key={item.name} type="button" aria-pressed={at === i} onClick={() => onPick(i)} className={`group/ready flex flex-col border text-left transition-colors ${at === i ? "border-accent" : "border-rule hover:border-rule-strong"}`}>
             <span className="flex h-20 w-full items-center justify-center overflow-hidden px-2 text-paper">{item.picture}</span>
-            <span className={`w-full border-t px-2 py-1.5 text-[13px] lowercase leading-4 ${at === i ? "border-accent text-paper" : "border-rule text-soft group-hover/ready:text-paper"}`}>{item.name}</span>
+            <span className={`w-full border-t px-2 py-1.5 text-[14px] lowercase leading-4 ${at === i ? "border-accent text-paper" : "border-rule text-soft group-hover/ready:text-paper"}`}>{item.name}</span>
           </button>
         ))}
       </div>
@@ -453,7 +453,7 @@ export function Sheet({ rows, show }: { rows: [string, string][]; show?: (code: 
   return (
     <div>
       {rows.map(([code, meaning]) => (
-        <div key={code} className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-0.5 border-b border-rule py-2 text-[13px] leading-5">
+        <div key={code} className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-0.5 border-b border-rule py-2 text-[14px] leading-5">
           <code className="whitespace-pre-wrap font-mono text-soft">{code}</code>
           {show?.(code)}
           <span className="text-muted">{meaning}</span>

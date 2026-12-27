@@ -57,7 +57,7 @@ async function Card({ params }: Params) {
       <SiteHeader />
       <main className="locus-read flex-1 bg-ink text-paper">
         <section className="locus-wrap max-w-[960px]! pb-[72px] pt-8 lg:pb-[136px] lg:pt-12">
-          <h1 className="locus-title mt-4">{(card.label || "an equation").toLowerCase()}.</h1>
+          <h1 className="locus-head">{(card.label || "an equation").toLowerCase()}.</h1>
           <p className="locus-meta mt-4 flex flex-wrap items-center gap-x-4 gap-y-1 text-muted">
             <span className="min-w-0 [overflow-wrap:anywhere]">
               % {card.n} of {card.total} from <span className="text-soft">{texToPlain(paper.title) || "Untitled"}</span>, by {paper.authorName}

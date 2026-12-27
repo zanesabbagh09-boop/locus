@@ -48,7 +48,7 @@ export default function ListRow({
   children?: ReactNode; // the grey row under it
 }) {
   const words = <MathText inline text={title || "Untitled"} />;
-  const look = `${kind === "paper" ? "calm-row-title" : "line-clamp-4 text-[18px] leading-[1.45] [overflow-wrap:anywhere]"} ${read ? "text-muted!" : kind === "idea" ? "text-paper" : ""}`;
+  const look = `${kind === "paper" ? "calm-row-title" : "line-clamp-4 text-[19px] leading-[1.45] [overflow-wrap:anywhere]"} ${read ? "text-muted!" : kind === "idea" ? "text-paper" : ""}`;
   return (
     <li
       data-post-key={`${kind}:${id}`}
@@ -84,7 +84,7 @@ export default function ListRow({
         ) : (
           <span className={`mt-1 block ${look}`}>{words}</span>
         )}
-        {line && <div className="calm-sum mt-1 line-clamp-2 text-[16px]">{line}</div>}
+        {line && <div className="calm-sum mt-1 line-clamp-2 text-[17px]">{line}</div>}
         {children && <div className="calm-acts mt-0.5">{children}</div>}
       </div>
       {picture && (
@@ -139,4 +139,4 @@ export function Save({ kind, id }: { kind: "paper" | "idea"; id: string }) {
 }
 
 // A plain grey fact beside it.
-export const Fact = ({ children }: { children: ReactNode }) => <span className="inline-flex min-h-10 items-center text-[14px] tabular-nums text-muted">{children}</span>;
+export const Fact = ({ children }: { children: ReactNode }) => <span className="inline-flex min-h-10 items-center text-[15px] tabular-nums text-muted">{children}</span>;

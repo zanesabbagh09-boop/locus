@@ -11,7 +11,7 @@ import type { EndorseState, PostKind, Vote } from "@/lib/social/endorse";
 import { isSaved, toggleSaved, useSaves } from "@/lib/social/saves";
 import type { ReportKind } from "@/lib/reports";
 
-export const MENU_ITEM = "flex min-h-11 w-full items-center justify-between gap-6 px-4 py-2 text-left text-[15px] text-soft transition-colors hover:bg-panel hover:text-paper focus-visible:bg-panel focus-visible:text-paper";
+export const MENU_ITEM = "flex min-h-11 w-full items-center justify-between gap-6 px-4 py-2 text-left text-[16px] text-soft transition-colors hover:bg-panel hover:text-paper focus-visible:bg-panel focus-visible:text-paper";
 
 export async function copyText(text: string, what: string) {
   try {

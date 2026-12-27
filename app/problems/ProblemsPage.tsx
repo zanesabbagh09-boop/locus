@@ -37,7 +37,7 @@ const PAGE = 8; // problems shown, and how many more a press adds
 
 // The status, stamped like ink.
 function Stamp({ status }: { status: ProblemStatus }) {
-  return <span className={`inline-block -rotate-2 border-2 border-paper px-2 py-0.5 font-mono text-[13px] uppercase leading-none tracking-[0.26em] ${status === "open" ? "text-paper" : "bg-paper text-ink"}`}>{status}</span>;
+  return <span className={`inline-block -rotate-2 border-2 border-paper px-2 py-0.5 font-mono text-[14px] uppercase leading-none tracking-[0.26em] ${status === "open" ? "text-paper" : "bg-paper text-ink"}`}>{status}</span>;
 }
 
 // The wall, drawn: a mark a problem in the order they were posed, in its field's color. A ring is open; a full
@@ -89,7 +89,7 @@ function CredenceRow({ values, mine, open, signedIn, onSet }: { values: number[]
   const mid = median(values);
   const shown = draft ?? mine;
   return (
-    <div className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-2 border-t border-rule pt-3 font-mono text-[13px] text-muted">
+    <div className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-2 border-t border-rule pt-3 font-mono text-[14px] text-muted">
       <span className="text-muted">credence</span>
       <svg width="74" height="22" viewBox="0 0 74 22" role="img" aria-label="How the room is spread, from certainly false (left) to certainly true (right)">
         {bins.map((n, k) => (
@@ -202,7 +202,7 @@ function ProblemBox({
 
       <MathText text={idea.body} className="mt-4 max-w-[72ch] text-[20px] leading-[1.5] text-paper [&_.katex-display]:overflow-x-auto [&_.katex-display]:overflow-y-hidden" />
 
-      <p className="mt-4 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[15.5px] text-soft">
+      <p className="mt-4 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[16.5px] text-soft">
         <Avatar url={avatars[idea.authorId]} name={idea.authorName} size={26} seed={idea.authorId} />
         <span>
           posed by{" "}
@@ -217,7 +217,7 @@ function ProblemBox({
 
       {/* settled: by which paper, and whose */}
       {problem.status !== "open" && (
-        <p className="mt-4 flex flex-wrap items-center gap-x-2.5 gap-y-1 border-t border-rule pt-4 text-[16px] text-soft">
+        <p className="mt-4 flex flex-wrap items-center gap-x-2.5 gap-y-1 border-t border-rule pt-4 text-[17px] text-soft">
           <span className="locus-meta text-paper">
             ∎ {problem.status}
           </span>
@@ -234,9 +234,9 @@ function ProblemBox({
               </Link>
             </>
           ) : (
-            <span className="font-mono text-[13px] text-muted">% the paper that settled it is no longer published</span>
+            <span className="font-mono text-[14px] text-muted">% the paper that settled it is no longer published</span>
           )}
-          {problem.settledAt && <span className="font-mono text-[13px] text-muted">, {fullDate(problem.settledAt)}</span>}
+          {problem.settledAt && <span className="font-mono text-[14px] text-muted">, {fullDate(problem.settledAt)}</span>}
         </p>
       )}
 
@@ -247,7 +247,7 @@ function ProblemBox({
         <div className="mt-4 border-t border-rule pt-3">
           {settling ? (
             <div className="flex flex-col gap-3">
-              <div className="flex flex-wrap items-center gap-2 font-mono text-[13px]">
+              <div className="flex flex-wrap items-center gap-2 font-mono text-[14px]">
                 <span className="text-muted">it was</span>
                 {(["proved", "refuted"] as const).map((v) => (
                   <button key={v} type="button" onClick={() => setVerdict(v)} aria-pressed={verdict === v} className={`border px-2.5 py-1 transition-colors ${verdict === v ? "border-paper text-paper" : "border-rule text-muted hover:text-soft"}`}>
@@ -262,7 +262,7 @@ function ProblemBox({
                 onKeyDown={(e) => e.key === "Enter" && !busy && settle()}
                 placeholder="locus.pub/p/…"
                 aria-label="A link to the paper that settles it"
-                className="w-full max-w-xl border border-rule bg-transparent px-3 py-2 font-mono text-[13px] text-paper outline-none transition-colors placeholder:text-muted focus:border-accent"
+                className="w-full max-w-xl border border-rule bg-transparent px-3 py-2 font-mono text-[14px] text-paper outline-none transition-colors placeholder:text-muted focus:border-accent"
               />
               <div className="flex flex-wrap items-center gap-3">
                 <button type="button" onClick={settle} disabled={busy || !link.trim()} className={PRIMARY}>
@@ -371,18 +371,18 @@ function Composer({ onPosed }: { onPosed: (p: Problem, idea: Idea) => void }) {
         autoFocus
         placeholder="State it precisely. Math goes between dollar signs: $a^n + b^n = c^n$."
         aria-label="The problem"
-        className="mt-3 w-full resize-y border border-rule bg-transparent px-3.5 py-3 text-[18px] leading-7 text-paper outline-none transition-colors placeholder:text-muted focus:border-accent"
+        className="mt-3 w-full resize-y border border-rule bg-transparent px-3.5 py-3 text-[19px] leading-7 text-paper outline-none transition-colors placeholder:text-muted focus:border-accent"
       />
       {body.trim() && (
         <div className="mt-3">
           <p className={HINT}>% as it will read</p>
-          <MathText text={body} className="mt-1 text-[18px] leading-[1.55] text-paper" />
+          <MathText text={body} className="mt-1 text-[19px] leading-[1.55] text-paper" />
         </div>
       )}
       <div className="mt-4 flex flex-wrap items-center gap-3">
-        <label className="flex items-center gap-2 font-mono text-[13px] text-muted">
+        <label className="flex items-center gap-2 font-mono text-[14px] text-muted">
           field
-          <select value={field} onChange={(e) => setField(e.target.value)} className="border border-rule bg-ink px-2.5 py-1.5 font-mono text-[13px] text-paper outline-none focus:border-accent">
+          <select value={field} onChange={(e) => setField(e.target.value)} className="border border-rule bg-ink px-2.5 py-1.5 font-mono text-[14px] text-paper outline-none focus:border-accent">
             {FIELDS.map((f) => (
               <option key={f} value={f}>
                 {f.toLowerCase()}
@@ -390,7 +390,7 @@ function Composer({ onPosed }: { onPosed: (p: Problem, idea: Idea) => void }) {
             ))}
           </select>
         </label>
-        <span aria-live="polite" className={`font-mono text-[13px] ${left < 60 ? "text-error" : "text-muted"}`}>
+        <span aria-live="polite" className={`font-mono text-[14px] ${left < 60 ? "text-error" : "text-muted"}`}>
           {clipped ? `% cut at ${IDEA_MAX_LENGTH} characters` : nearLimit(IDEA_MAX_LENGTH - left, IDEA_MAX_LENGTH) ? `${left} left` : null}
         </span>
         <button type="button" onClick={pose} disabled={busy || !body.trim()} className={`ml-auto ${PRIMARY}`}>
@@ -400,7 +400,7 @@ function Composer({ onPosed }: { onPosed: (p: Problem, idea: Idea) => void }) {
           cancel
         </button>
       </div>
-      <p className="mt-3 font-mono text-[13px] text-muted">{"\\end{problem}"}</p>
+      <p className="mt-3 font-mono text-[14px] text-muted">{"\\end{problem}"}</p>
       <p className={`mt-1 ${HINT}`}>% also posted on \discover, signed</p>
       {error && <p className={`mt-2 ${ERROR}`}>{error}</p>}
     </div>

@@ -46,7 +46,7 @@ export default function EditBox({ text, max, label, onSave, onClose }: { text: s
             save();
           }
         }}
-        className="w-full border border-rule bg-transparent px-3 py-2 text-[16px] leading-6 text-paper outline-none transition-colors focus:border-accent"
+        className="w-full border border-rule bg-transparent px-3 py-2 text-[17px] leading-6 text-paper outline-none transition-colors focus:border-accent"
       />
       <p className="locus-meta flex flex-wrap items-center gap-x-5">
         <button type="button" onClick={save} disabled={busy || !body.trim()} className="locus-link min-h-10 text-paper disabled:opacity-50">

@@ -1,11 +1,12 @@
 "use client";
 
-import { Suspense, useEffect, useMemo, useState, useSyncExternalStore } from "react";
+import { Suspense, useEffect, useMemo, useState, useSyncExternalStore, type ReactNode } from "react";
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import FilterRow from "@/components/FilterRow";
 import SiteHeader from "@/components/SiteHeader";
+import { VoteTally } from "@/components/PostActions";
 import ListRow, { Fact, ListBar, Pick, Save } from "@/components/calm/ListRow";
 import TexPreview from "@/components/TexPreview";
 import { firstLine } from "@/components/calm/CalmRow";
@@ -181,16 +182,16 @@ function Content({ data }: { data: LocusData | null | undefined }) {
   const color = fieldColor(field);
   const waiting = data === undefined && !sample;
   const n = (count: number, one: string, many = `${one}s`) => `${shortCount(count)} ${count === 1 ? one : many}`;
-  const row = (p: PublicationSummary, note?: string) => {
+  const row = (p: PublicationSummary, note?: ReactNode) => {
     const line = p.abstract || p.excerpt;
     return (
       <ListRow key={p.id} kind="paper" id={p.id} href={sample ? undefined : `/p/${p.slug}`} title={p.title} by={{ id: p.authorId, name: p.authorName }} at={p.publishedAt} line={line && <TexPreview text={firstLine(line)} />} picture={p} onHot={(on) => setHot(on ? p.id : null)}>
-        {note && <Fact>{note}</Fact>}
+        {note}
         <Save kind="paper" id={p.id} />
       </ListRow>
     );
   };
-  const upvoted = (p: PublicationSummary) => (view && view.upvotes(p.id) > 0 ? n(view.upvotes(p.id), "upvote") : undefined);
+  const upvoted = (p: PublicationSummary) => (view ? <VoteTally up={view.upvotes(p.id)} /> : null);
   const lists = [
     { key: "", name: "newest" },
     { key: "top", name: "most upvoted" },
@@ -302,7 +303,7 @@ function Content({ data }: { data: LocusData | null | undefined }) {
                   </>
                 ))}
               {list === "top" && (view.top.length === 0 ? nothing("nothing upvoted yet.") : <ol>{view.top.map((p) => row(p, upvoted(p)))}</ol>)}
-              {list === "cited" && (view.cited.length === 0 ? nothing("nothing here has been cited yet.") : <ol>{view.cited.map(({ p, times }) => row(p, `cited by ${times.toLocaleString()}`))}</ol>)}
+              {list === "cited" && (view.cited.length === 0 ? nothing("nothing here has been cited yet.") : <ol>{view.cited.map(({ p, times }) => row(p, <Fact>cited by {times.toLocaleString()}</Fact>))}</ol>)}
               {list === "ideas" &&
                 (view.ideas.length === 0 ? (
                   nothing(`no ideas in ${field.toLowerCase()} yet.`, `/publish?field=${slug}#idea`, "share one")
@@ -328,8 +329,8 @@ function Content({ data }: { data: LocusData | null | undefined }) {
                     const inside = (
                       <>
                         <CrestMark seed={id} size={32} />
-                        <span className="min-w-0 flex-1 truncate text-[18px] font-bold tracking-[-0.02em] text-paper">{who.name}</span>
-                        <DotCount n={who.papers} label="paper" color={fieldMark(field)} max={12} cols={12} dot={5} gap={3} className="[&]:text-[15px]" />
+                        <span className="min-w-0 flex-1 truncate text-[19px] font-bold tracking-[-0.02em] text-paper">{who.name}</span>
+                        <DotCount n={who.papers} label="paper" color={fieldMark(field)} max={12} cols={12} dot={5} gap={3} className="[&]:text-[16px]" />
                       </>
                     );
                     return <li key={id}>{sample ? <span className="flex min-h-14 items-center gap-3">{inside}</span> : <Link href={`/u/${id}`} className="flex min-h-14 items-center gap-3 underline-offset-4 hover:underline">{inside}</Link>}</li>;
@@ -347,7 +348,7 @@ function Content({ data }: { data: LocusData | null | undefined }) {
                           <span className="calm-small">
                             problem {p.no}, {p.status}
                           </span>
-                          <span className="mt-1 line-clamp-3 block text-[18px] leading-[1.45] text-paper underline-offset-4 group-hover:underline">
+                          <span className="mt-1 line-clamp-3 block text-[19px] leading-[1.45] text-paper underline-offset-4 group-hover:underline">
                             <MathText inline text={p.idea.body} />
                           </span>
                         </Link>

@@ -38,8 +38,8 @@ const numbered = (k: number, of: number) => String(k + 1).padStart(of >= 10 ? St
 const sharesFiles = (files: File[]) =>
   typeof navigator !== "undefined" && !!navigator.canShare && matchMedia("(pointer: coarse)").matches && navigator.canShare({ files });
 
-const ITEM = "min-h-10 w-full pointer-coarse:min-h-11 px-3 py-2 text-left font-mono text-[13px] text-soft transition-colors hover:bg-panel hover:text-paper disabled:cursor-default disabled:opacity-40 disabled:hover:bg-transparent disabled:hover:text-soft";
-const BAR = "min-h-10 border border-rule px-3 pointer-coarse:min-h-11 font-mono text-[13px] text-soft transition-colors hover:border-accent hover:text-accent";
+const ITEM = "min-h-10 w-full pointer-coarse:min-h-11 px-3 py-2 text-left font-mono text-[14px] text-soft transition-colors hover:bg-panel hover:text-paper disabled:cursor-default disabled:opacity-40 disabled:hover:bg-transparent disabled:hover:text-soft";
+const BAR = "min-h-10 border border-rule px-3 pointer-coarse:min-h-11 font-mono text-[14px] text-soft transition-colors hover:border-accent hover:text-accent";
 
 export default function DownloadMenu({
   title,
@@ -144,7 +144,7 @@ export default function DownloadMenu({
   if (drafting)
     return (
       <span className={`${inline ? ITEM : BAR} pointer-events-none flex items-center gap-2 !text-muted`} aria-disabled="true" title="The graphs are being finished">
-        {"\\download"} <Rose label={null} /> <span className="text-[13px]">finishing graphs…</span>
+        {"\\download"} <Rose label={null} /> <span className="text-[14px]">finishing graphs…</span>
       </span>
     );
 
@@ -167,7 +167,7 @@ export default function DownloadMenu({
         </button>
       )}
       {open && list}
-      {error && <span role="alert" className={`${inline ? "px-3" : "absolute right-0 top-full mt-1 w-56 border border-rule bg-ink p-2"} font-mono text-[13px] text-error`}>{error}</span>}
+      {error && <span role="alert" className={`${inline ? "px-3" : "absolute right-0 top-full mt-1 w-56 border border-rule bg-ink p-2"} font-mono text-[14px] text-error`}>{error}</span>}
     </div>
   );
 }

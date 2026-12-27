@@ -10,8 +10,8 @@ import { whatWentWrong } from "@/lib/wrong";
 
 // 16px type in the boxes: phones zoom into anything smaller when you tap it.
 export const FIELD =
-  "w-full border border-rule bg-transparent min-h-11 px-3 py-2.5 text-[16px] text-paper outline-none transition-colors placeholder:text-muted focus:border-accent";
-export const SELECT = `${FIELD} pr-8 text-[15px] sm:w-60`;
+  "w-full border border-rule bg-transparent min-h-11 px-3 py-2.5 text-[17px] text-paper outline-none transition-colors placeholder:text-muted focus:border-accent";
+export const SELECT = `${FIELD} pr-8 text-[16px] sm:w-60`;
 
 // A section: its name, shut until it's wanted (a link to #its-id opens it: page.tsx).
 export function Section({ id, name, open, children }: { id: string; name: string; open?: boolean; children: ReactNode }) {
@@ -49,10 +49,10 @@ export function useSaver() {
 }
 
 export function Mark({ status }: { status: Status }) {
-  if (status.state === "saving") return <span className="inline-flex items-center gap-1.5 font-mono text-[13px] text-muted"><Rose label={null} /> saving</span>;
+  if (status.state === "saving") return <span className="inline-flex items-center gap-1.5 font-mono text-[14px] text-muted"><Rose label={null} /> saving</span>;
   if (status.state === "saved")
     return (
-      <span role="status" className="inline-flex items-center gap-1.5 font-mono text-[13px] text-muted">
+      <span role="status" className="inline-flex items-center gap-1.5 font-mono text-[14px] text-muted">
         <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-paper" /> saved
       </span>
     );
@@ -71,10 +71,10 @@ export function Row({ label, hint, status, children, htmlFor, labelId, wide = fa
   return (
     <div className={`grid items-start gap-x-8 gap-y-2.5 border-t border-rule py-4 first:border-t-0 ${wide ? "" : "sm:grid-cols-[minmax(0,1fr)_auto]"}`}>
       <div className="min-w-0">
-        <Tag {...(htmlFor ? { htmlFor } : {})} id={labelId} className="block text-[16px] leading-6 text-paper">
+        <Tag {...(htmlFor ? { htmlFor } : {})} id={labelId} className="block text-[17px] leading-6 text-paper">
           {label}
         </Tag>
-        {hint && <p className="mt-0.5 max-w-[52ch] text-[13.5px] leading-5 text-muted">{hint}</p>}
+        {hint && <p className="mt-0.5 max-w-[52ch] text-[14.5px] leading-5 text-muted">{hint}</p>}
         {status && status.state !== "idle" && (
           <p className="mt-1">
             <Mark status={status} />
@@ -89,7 +89,7 @@ export function Row({ label, hint, status, children, htmlFor, labelId, wide = fa
 // On or off, as a square box with a tick.
 export function Switch({ on, onChange, label, disabled }: { on: boolean; onChange: (on: boolean) => void; label: string; disabled?: boolean }) {
   return (
-    <button type="button" aria-pressed={on} aria-label={label} disabled={disabled} onClick={() => onChange(!on)} className="locus-control locus-icon text-[15px]">
+    <button type="button" aria-pressed={on} aria-label={label} disabled={disabled} onClick={() => onChange(!on)} className="locus-control locus-icon text-[16px]">
       <span aria-hidden="true" className={on ? "" : "opacity-0"}>
         ✓
       </span>

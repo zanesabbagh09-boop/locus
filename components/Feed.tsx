@@ -63,7 +63,7 @@ function Reply({ post, elsewhere }: { post: IdeaPost; elsewhere: boolean }) {
         </p>
         {post.menu && !elsewhere && <div className="-mr-3 -mt-3 shrink-0 sm:-mr-2 sm:-mt-1.5">{post.menu}</div>}
       </div>
-      {(!elsewhere && post.editing) || <MathText text={post.idea.body} className="mt-1.5 max-w-[60ch] text-[16px] leading-[1.45] text-paper [overflow-wrap:anywhere]" />}
+      {(!elsewhere && post.editing) || <MathText text={post.idea.body} className="mt-1.5 max-w-[60ch] text-[17px] leading-[1.45] text-paper [overflow-wrap:anywhere]" />}
       {elsewhere ? (
         <a href={`#post-${post.id}`} className="locus-link locus-meta mb-3 mt-2 text-soft hover:text-paper">
           open it

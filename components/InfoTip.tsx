@@ -57,7 +57,7 @@ export default function InfoTip({ children, label = "what's this?", className = 
         id={id}
         role="tooltip"
         hidden={!open}
-        className="pointer-events-none absolute z-50 w-max max-w-[260px] whitespace-normal bg-paper px-2 py-1 text-left font-mono text-[13px] lowercase leading-4 text-ink"
+        className="pointer-events-none absolute z-50 w-max max-w-[260px] whitespace-normal bg-paper px-2 py-1 text-left font-mono text-[14px] lowercase leading-4 text-ink"
       >
         {children}
       </span>

@@ -62,7 +62,7 @@ typography:
     letterSpacing: "-0.035em"
   head:
     fontFamily: "Alte Haas Grotesk, Helvetica Neue, Arial, sans-serif"
-    fontSize: "clamp(34px, 1.3rem + 2.4vw, 54px)"
+    fontSize: "clamp(38px, 1.4rem + 3.1vw, 66px)"
     fontWeight: 700
     lineHeight: 1
     letterSpacing: "-0.035em"
@@ -79,7 +79,7 @@ typography:
     lineHeight: 1.45
   label:
     fontFamily: "IBM Plex Mono, ui-monospace, monospace"
-    fontSize: "13px"
+    fontSize: "14px"
     fontWeight: 400
     lineHeight: 1.5
   meta:
@@ -133,7 +133,7 @@ components:
 1. One column, one thing to look at, one obvious next step.
 2. Big titles. Space between things, not lines. No boxes, frames, shadows or rounded corners.
 3. Alte Haas for words. Mono only for a `\command`, a `% comment` and a graph's own labels: a button that says "use this" is not mono.
-4. Nothing smaller than 13px. 40px to press, 44 on a phone.
+4. Nothing smaller than 14px (13 only for names over a dot cloud, code on a phone, cards and embeds). 40px to press, 44 on a phone.
 5. Nothing explained. No line under a title, no hint beside an option unless something surprising happens. Nothing said twice.
 6. Whatever is rarer is folded (`.calm-fold`) or under "more". A wall of zeros isn't shown.
 7. One look for the words that switch a list (`.calm-tab`: the chosen one is bold). A field that's chosen takes its color and a thin underline (`.locus-filter`).
@@ -181,7 +181,7 @@ Field color appears in three places only:
 3. **one gradient word a page**, at most: `.locus-gradient`, the eight field text colors left to right in legend order.
 
 ### The exceptions, all functional
-- **votes**: up is green (`--vote-up`), down is red (`--vote-down`), counts beside them, never a net score.
+- **votes**: one mark everywhere, Discover's: the grey triangle and its upvotes (`VoteTally` where it can't be pressed). It turns green (`--vote-up`) once it's yours. Downvotes are pressed under "more" and counted on the writer's `\dashboard` only.
 - **error** text, and the bell's red **badge**.
 - an author's own **figure** keeps the colors its author gave its series. A graph has no background color and no grid in any theme (the blueprint sheet is gone).
 - the editor's **blueprint** ground (below).
@@ -197,12 +197,13 @@ Field color appears in three places only:
 |---|---|---|
 | `.locus-hero` | 9vw, 48–168px, line-height 0.95 | one a page: three stacked lines over the cloud. Never taller than its hero can hold (see Layout) |
 | `.locus-statement` | 8vw, 44–152px, 0.95 | one sentence filling the screen |
-| `.locus-head` | 34–54px, 1.04 | a page's or a section's headline |
+| `--title` (`h1.locus-head`, `.calm-h1`) | 38–66px, 1.04 | every page's own title, one size |
+| `.locus-head` | 35–58px, 1.04 | a section's headline on /about |
 | `.locus-title` | 24–30px, 1.15 | a row's title: a paper, a link in a contents index |
 | `.locus-copy` | 16–17px, 1.45, max 60ch (`.locus-narrow`: 45ch) | paragraphs |
 | `.locus-eyebrow` | 14px, lowercase | a list's label, a picture's caption, a count. **Never over a heading**, never in capitals (the class keeps its old name) |
 | `.locus-meta` | 14px, tabular numbers | dates, names, counts |
-| `.calm-h1` | 34–56px | the name on Discover, a field, a profile |
+| `.calm-h1` | `--title` | the title on Discover, a paper, a field, a profile |
 | `.calm-title` / `.calm-row-title` | 25–31px / 20–23px | a row's title in the feed / in any other list |
 | `.calm-sum` / `.calm-small` | 16.5px soft / 14px muted | one line of summary / who, when, how many |
 
@@ -214,7 +215,7 @@ Math inside a headline class (`.locus-title`, `.locus-head`) is set at the headl
 
 One centered column, one thing to look at. The writer comes first, then a heavy title, one line of summary, and one row of small grey actions. Space separates things; a hairline is for the filter line and for rows that open.
 
-- **`.calm-page`** on a page's `<main>` narrows its `.locus-wrap` to 46rem and makes its grids one column. **`.calm-wide`** (60rem): pictures or numbers (templates, dashboard, tree). **`.calm-form`** (28rem): one form (sign-in). /about, the editor and what's switched off keep their own widths.
+- **`.calm-page`** on a page's `<main>` narrows its `.locus-wrap` to `--column` (49rem, the same as Discover) and makes its grids one column. **`.calm-wide`** (60rem): pictures or numbers (templates, dashboard, tree). **`.calm-form`** (28rem): one form (sign-in). /about, the editor and what's switched off keep their own widths.
 - **`<ListRow>`** (`components/calm/ListRow.tsx`): one post in any list that isn't the feed (search, a profile, a field, read later). The feed's own rows are `CalmRow`, the same order one size larger.
 - **`<ListBar>`** with **`<Pick>`**: one line of filters over a list. Words on the left choose what's listed, drop-downs on the right narrow it. Never a second row of filters.
 - **`.calm-acts` / `.calm-act`**: the grey action row. What's rarer is under "more" (`PostMenu`).
@@ -266,7 +267,7 @@ Every graph, illustration and decoration on the site is one of these. No bar cha
 - **`<Statement>`** (`components/Statement.tsx`): one sentence with its hairline row.
 - **`<DotPath>`**: an order as a path: one dot a step, left to right, joined by a thin line. A step whose field is known wears its color; one that isn't is a ring; past the steps drawn, the rest is a number ("+12"). A journal's run of issues is one (the open issue is the ring).
 - **`<DotShelf>`**: your documents as books on a shelf: a narrow spine each, its marks read from the document's own LaTeX, on a hairline. Published is filled, a draft is rings.
-- **`<DotRose>`** (`lib/dots/roseModel.ts`): the mark as a dense cloud of light, drawn as Discover's cloud is (`Cloud.tsx`: the same core, glow, fuzz, dust and haze): 240 bright points in the eight field colors and ~16,000 fine ones filling the petals, drifting and leaning toward the pointer. Three rule tabs (r = 1, r = cos 5θ, r = |cos 4θ|; cos 5θ first): a tab sends every point to where the new rule puts it. Reduced motion: a still frame. A phone: half the points. /about's hero and its one live canvas.
+- **`<DotRose>`** (only in `/dev/kit` now: Zane took it off /about on dec 27) (`lib/dots/roseModel.ts`): the mark as a dense cloud of light, drawn as Discover's cloud is (`Cloud.tsx`: the same core, glow, fuzz, dust and haze): 240 bright points in the eight field colors and ~16,000 fine ones filling the petals, drifting and leaning toward the pointer. Three rule tabs (r = 1, r = cos 5θ, r = |cos 4θ|; cos 5θ first): a tab sends every point to where the new rule puts it. Reduced motion: a still frame. A phone: half the points. /about's hero and its one live canvas.
 - `<DotCount ring>` draws the count as rings (drafts, things not yet done). Zero is one empty ring. Past its `max` a count is a numeral, and past 10,000 a short one (`shortCount`, `lib/count.ts`: "31k").
 
 Some pictures are made on their page from plain `<span>`s and SVG, in the kit's manner, because they belong to one page: **day columns** (a column a day, a dot a thing: notifications' four weeks, the gazette's week), **the wall** (`/problems`: a mark a problem, a ring open, a dot settled), **a run of issues** (`/j/<slug>`), **the dot funnel** (the dashboard: four rows of forty places). The rule for all of them: a dot is a real thing, or says how many it stands for ("a dot every 1,342").
@@ -303,7 +304,7 @@ Every list and picture is made to look right empty, small and enormous.
 Every page has the same shell: `<SiteHeader>` outside `<main>` (in a fragment), `.locus-wrap`, a heavy lowercase title ending in a period (`.locus-head`, or `.locus-hero` once) with nothing over it (a page inside another has the link back up there), any count or date as a `%` line under it, then hairlines. One signature picture a page, made from that page's real data; at most one `<Field>` canvas; every dot is also an ordinary link in a list on the same page.
 
 - **The paper** (`/p/<slug>`, `components/calm/CalmPaper.tsx`): opens like an article: a big title, the summary, the byline with follow, the grey actions, then the paper. One small bar in the corner has the page number and "view". Under it `\buildon`, the discussion, "about this paper" (contents, map, citing, citations, versions, cards, source…, each a row that opens), then "read next".
-- **/about**: one line on what locus is beside the dot rose (the page's one live canvas, no frame), `\create`, then four sections: a headline, a sentence and one thing to press each (`\compile`, `\graphs`, `\publish`, `\buildon`). A few folded questions, and the statement with `\create` again. No fifth section, no "read more".
+- **/about**: one line on what locus is with Discover's dots faint down both sides of the page (`components/about/SideDots.tsx`), `\create`, then four sections: a headline, a sentence and one thing to press each (`\compile`, `\graphs`, `\publish`, `\buildon`). A few folded questions, and the statement with `\create` again. No fifth section, no "read more".
 - **A profile** (`/u/<id>`): name and photo, where they work, bio, fields, follow; copy link, feed, mute and block under "more". Papers, ideas, upvoted, followers and following are one list. Then rows that open: their year with the calendar, the small facts, who they build on; then honors.
 - **The library** (`/library`): what you can start, "where you left off", then the documents, 24 at a time. The shelf (`<DotShelf>`) and the counts open from a row at the foot. A status is words and a shape (`components/StatusMark.tsx`), in the text color.
 - **The dashboard** (`/dashboard`, `/dashboard/<slug>`): numbers on hairlines, each with a `<DotSpark>`; "what they did" as dot counts; the funnel as four rows of dots; the day chart in points with round axis ticks; papers fifty at a time. No bars.
@@ -395,7 +396,7 @@ Cite and build on are for papers only. A small tooltip (Plex Mono 13px, `ink` on
 `\graphs`, `\cover`, `\chemistry`, `\physics`, `\images`, `\references` and `\design` are made of the same parts and have none of their own. A new tab is made of them too. (`components/panelUi.tsx` is the site's other forms: settings, sign-in, publishing.)
 - **The shape** (`Panel`), top to bottom: what you're making in a plain line, 18px, its command small at the right; what's in the paper already (`Placed`), once there is something; what kind, when there are several; the few boxes it needs, with the picture of it (`Preview`); `More`, closed; the foot.
 - **The foot** (`Foot`, `InsertFoot`) never scrolls: one filled button across it, `\insert`, or `\update` for one in the paper, and one line on where it goes ("% goes after line 42"). "take it out" sits at that line's end and asks once. A tab that changes the paper as you pick (`\design`, a cover that's on) has `\done`.
-- **Words** are plain ("how wide", "where it goes"). A LaTeX command can stand beside a label (`cmd`), in `muted`, never in its place. Labels are 13px in `soft`; nothing is smaller.
+- **Words** are plain ("how wide", "where it goes"). A LaTeX command can stand beside a label (`cmd`), in `muted`, never in its place. Labels are 14px in `soft`; nothing is smaller.
 - **It opens on a working example.** Enter in a one-line box presses the button.
 - **A mistake** is one line under the box that made it, and the box's edge turns red. Never a list at the foot.
 - **Ready-made things** (`Gallery`) are small pictures, four at first, "all 13" for the rest, a search box past six. Molecules and circuits are drawn by TeX ahead of time (`scripts/draw-gallery.ts`), so one you pick shows at once and compiles nothing.

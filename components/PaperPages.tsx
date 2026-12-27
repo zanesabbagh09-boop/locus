@@ -172,7 +172,7 @@ function PageView({
         {margin && <PageMargin page={n} notes={notes} actions={margin} inset={inset * width} />}
       </div>
       <p className="mb-4 mt-0.5 text-right">
-        <a href={`#page-${n}`} title="A link to this page" className="inline-flex min-h-6 min-w-6 items-center justify-end font-mono text-[13px] text-muted underline-offset-4 transition-colors hover:text-accent hover:underline">
+        <a href={`#page-${n}`} title="A link to this page" className="inline-flex min-h-6 min-w-6 items-center justify-end font-mono text-[14px] text-muted underline-offset-4 transition-colors hover:text-accent hover:underline">
           p. {n}
         </a>
       </p>
@@ -180,7 +180,7 @@ function PageView({
   );
 }
 
-const TOOL = "flex h-10 min-w-8 pointer-coarse:h-11 pointer-coarse:min-w-11 shrink-0 items-center justify-center whitespace-nowrap px-1.5 font-mono text-[13px] text-muted transition-colors hover:text-accent disabled:opacity-35 disabled:hover:text-muted";
+const TOOL = "flex h-10 min-w-8 pointer-coarse:h-11 pointer-coarse:min-w-11 shrink-0 items-center justify-center whitespace-nowrap px-1.5 font-mono text-[14px] text-muted transition-colors hover:text-accent disabled:opacity-35 disabled:hover:text-muted";
 
 export default function PaperPages({
   url,
@@ -465,7 +465,7 @@ export default function PaperPages({
         <div className="calm-reader-bar">
           <div className="flex min-h-12 items-center">
             <span className="flex items-center gap-1 px-2">
-              <label className="flex shrink-0 items-center gap-1 text-[14px] tabular-nums text-muted">
+              <label className="flex shrink-0 items-center gap-1 text-[15px] tabular-nums text-muted">
                 <span className="sr-only">page</span>
                 <input
                   inputMode="numeric"
@@ -480,11 +480,11 @@ export default function PaperPages({
                     setJump(null);
                     e.currentTarget.blur();
                   }}
-                  className="h-10 w-8 pointer-coarse:h-11 bg-transparent text-right text-[14px] text-paper outline-offset-0"
+                  className="h-10 w-8 pointer-coarse:h-11 bg-transparent text-right text-[15px] text-paper outline-offset-0"
                 />
                 <span className="whitespace-nowrap">of {count || "…"}</span>
               </label>
-              <button type="button" className={`${TOOL} font-sans! text-[14px]!`} aria-expanded={viewing} onClick={() => setViewing(!viewing)}>
+              <button type="button" className={`${TOOL} font-sans! text-[15px]!`} aria-expanded={viewing} onClick={() => setViewing(!viewing)}>
                 {viewing ? "done" : "view"}
               </button>
               {viewing && <span className="flex items-center">
@@ -495,12 +495,12 @@ export default function PaperPages({
                   +
                 </button>
                 {canFull && (
-                  <button type="button" className={`${TOOL} font-sans! text-[14px]!`} aria-pressed={full} onClick={toggleFull}>
+                  <button type="button" className={`${TOOL} font-sans! text-[15px]!`} aria-pressed={full} onClick={toggleFull}>
                     {full ? "leave full screen" : "full screen"}
                   </button>
                 )}
                 {notes !== null && (
-                  <button type="button" className={`${TOOL} font-sans! text-[14px]! ${notesShown ? "text-accent" : ""}`} aria-pressed={notesShown} onClick={() => setNotesShown(!notesShown)} title="Notes readers left in the margins. Press a page's right edge to leave one.">
+                  <button type="button" className={`${TOOL} font-sans! text-[15px]! ${notesShown ? "text-accent" : ""}`} aria-pressed={notesShown} onClick={() => setNotesShown(!notesShown)} title="Notes readers left in the margins. Press a page's right edge to leave one.">
                     notes{notes.length > 0 ? ` ${notes.length}` : ""}
                   </button>
                 )}
@@ -512,7 +512,7 @@ export default function PaperPages({
       <div ref={fitRef} className="max-sm:-mx-6 sm:mx-auto sm:w-full sm:max-w-full">
         <div ref={pan} className={`pt-6 ${zoom > 1 ? "overflow-x-auto" : ""}`}>
           {failed ? (
-            <p className="py-16 text-center font-mono text-[13px] text-muted">
+            <p className="py-16 text-center font-mono text-[14px] text-muted">
               the pdf couldn&apos;t be shown here.{" "}
               <a href={url} className="text-accent underline-offset-4 hover:underline">
                 download it instead

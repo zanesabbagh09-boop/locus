@@ -433,7 +433,7 @@ function Paper({
     <DotFrame caption="figure ★">
       <GraphView graph={p.featuredGraph} color={fieldHex(p.field)} width={300} height={200} />
       {p.featuredGraph.title && (
-        <p className="mt-2 text-[14px] leading-snug text-soft">
+        <p className="mt-2 text-[15px] leading-snug text-soft">
           <MathText inline text={p.featuredGraph.title} />
         </p>
       )}

@@ -76,26 +76,20 @@ export function IconButton({
           {children}
         </button>
       )}
-      {count !== undefined && count > 0 && <span className="-ml-2.5 pr-1.5 font-mono text-[13px] tabular-nums text-muted sm:-ml-1">{shortCount(count)}</span>}
+      {count !== undefined && count > 0 && <span className="-ml-2.5 pr-1.5 font-mono text-[14px] tabular-nums text-muted sm:-ml-1">{shortCount(count)}</span>}
       <Tip below={small}>{label}</Tip>
     </span>
   );
 }
 
-// Votes where they can't be cast (a profile's cards): ▲ and its count in green, ▼ and its count in red. Never a net score.
-export function VoteTally({ up, down }: { up: number; down: number }) {
+// Votes where they can't be cast (a row on a profile, a field, in search): the same grey triangle and count as on Discover.
+// How many were down is for the writer, on \\dashboard.
+export function VoteTally({ up }: { up: number }) {
   return (
-    <span className="inline-flex items-center gap-3 font-mono text-[13px] leading-none tabular-nums">
-      <span className="inline-flex items-center gap-1 text-[var(--vote-up)]">
-        <Icon.upvote />
-        {up}
-        <span className="sr-only">{up === 1 ? " upvote" : " upvotes"}</span>
-      </span>
-      <span className="inline-flex items-center gap-1 text-[var(--vote-down)]">
-        <Icon.downvote />
-        {down}
-        <span className="sr-only">{down === 1 ? " downvote" : " downvotes"}</span>
-      </span>
+    <span className="calm-act cursor-default! text-muted!">
+      <Icon.upvote />
+      {up > 0 && up.toLocaleString("en-US")}
+      <span className="sr-only">{up === 1 ? " upvote" : up === 0 ? "no upvotes" : " upvotes"}</span>
     </span>
   );
 }
@@ -105,7 +99,7 @@ export function VoteTally({ up, down }: { up: number; down: number }) {
 // screen's ("sign in to upvote", "sign in to follow").
 // `below`: under it, where above it are the words it acts on (a comment's own row).
 const Tip = ({ below = false, children }: { below?: boolean; children: ReactNode }) => (
-  <span role="tooltip" className={`locus-tip pointer-events-none absolute left-1/2 z-20 ${below ? "top-full mt-1" : "bottom-full mb-2"} -translate-x-1/2 whitespace-nowrap [.flex-wrap>.group:first-child>&]:left-0 [.flex-wrap>.group:first-child>&]:translate-x-0 bg-paper px-1.5 py-0.5 font-mono text-[13px] lowercase leading-4 text-ink`}>
+  <span role="tooltip" className={`locus-tip pointer-events-none absolute left-1/2 z-20 ${below ? "top-full mt-1" : "bottom-full mb-2"} -translate-x-1/2 whitespace-nowrap [.flex-wrap>.group:first-child>&]:left-0 [.flex-wrap>.group:first-child>&]:translate-x-0 bg-paper px-1.5 py-0.5 font-mono text-[14px] lowercase leading-4 text-ink`}>
     {children}
   </span>
 );
@@ -146,7 +140,7 @@ export function Action({
   const inside = (
     <>
       {children}
-      {count !== undefined && count !== null && <span className="font-mono text-[13px] leading-none tabular-nums">{shortCount(count)}</span>}
+      {count !== undefined && count !== null && <span className="font-mono text-[14px] leading-none tabular-nums">{shortCount(count)}</span>}
     </>
   );
   return (
@@ -227,7 +221,7 @@ export default function PostActions({
             <Icon.cite />
           </Action>
           {citing && (
-            <span data-menu="" className="absolute left-0 top-full z-30 mt-1 flex min-w-[170px] flex-col border border-rule-strong bg-ink py-1 font-mono text-[13px]">
+            <span data-menu="" className="absolute left-0 top-full z-30 mt-1 flex min-w-[170px] flex-col border border-rule-strong bg-ink py-1 font-mono text-[14px]">
               {copied ? (
                 <span role="status" className="flex min-h-10 items-center px-3 py-2 text-paper">
                   {copied}

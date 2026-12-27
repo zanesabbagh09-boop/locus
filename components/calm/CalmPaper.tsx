@@ -195,7 +195,7 @@ export default function CalmPaper(props: Props) {
   }, []);
 
   const field = (
-    <Link href={`/f/${fieldSlug(p.field)}`} style={{ color }} className="inline-flex min-h-10 items-center pointer-coarse:min-h-11 text-[15px] font-medium underline-offset-4 hover:underline">
+    <Link href={`/f/${fieldSlug(p.field)}`} style={{ color }} className="inline-flex min-h-10 items-center pointer-coarse:min-h-11 text-[16px] font-medium underline-offset-4 hover:underline">
       {p.field.toLowerCase()}
     </Link>
   );
@@ -241,7 +241,7 @@ export default function CalmPaper(props: Props) {
       <>
         <header className="calm-col pt-8 lg:pt-14">
           {field}
-          <h1 className="calm-h1 mt-1 [--h1:clamp(38px,1.4rem+3.1vw,66px)]">
+          <h1 className="calm-h1 mt-1">
             <MathText inline text={p.title} />
           </h1>
           {abstract && <Summary text={abstract} />}
@@ -250,7 +250,7 @@ export default function CalmPaper(props: Props) {
               <Avatar url={avatar} name={p.authorName} size={46} seed={p.authorId} />
             </Link>
             <div className="min-w-0 flex-1">
-              <Link href={`/u/${p.authorId}`} className="text-[17px] font-medium text-paper underline-offset-4 hover:underline">
+              <Link href={`/u/${p.authorId}`} className="text-[18px] font-medium text-paper underline-offset-4 hover:underline">
                 {p.authorName}
               </Link>
               <p className="calm-small">{when}</p>

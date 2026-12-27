@@ -344,7 +344,7 @@ function Row({ note, isNew, sample }: { note: Note; isNew: boolean; sample: bool
         {kind.icon()}
       </span>
       <div className="min-w-0 flex-1">
-        <p className="text-[17px] leading-[1.5] text-soft">
+        <p className="text-[18px] leading-[1.5] text-soft">
           {who && (
             <span className="mr-2 inline-block align-[-0.4em]">
               <Avatar url={who.avatarUrl} name={who.name} size={24} color="var(--color-muted)" seed={who.id} />
@@ -352,7 +352,7 @@ function Row({ note, isNew, sample }: { note: Note; isNew: boolean; sample: bool
           )}
           {line}
         </p>
-        {quote && <p className="mt-2 line-clamp-2 max-w-[65ch] text-[16px] leading-[1.5] text-muted">{quote}</p>}
+        {quote && <p className="mt-2 line-clamp-2 max-w-[65ch] text-[17px] leading-[1.5] text-muted">{quote}</p>}
       </div>
       <span className="locus-meta flex shrink-0 items-center gap-2 pt-1 text-muted">
         {isNew && <span role="img" aria-label="new" className="h-1.5 w-1.5 rounded-full bg-paper" />}

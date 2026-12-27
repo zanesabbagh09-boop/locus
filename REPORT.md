@@ -1,6 +1,6 @@
 # taste: report
 
-Branch `taste`, 27 December 2026, off `calm`. Not pushed. No Supabase writes, nothing saved or changed in mindcorpus.
+Branch `taste`, 27 December 2026, off `calm`. No Supabase writes, nothing saved or changed in mindcorpus.
 Your full list, with quotes and dates, is outside the repo: `../locus-taste.md` (34 likes, 28 dislikes).
 Pictures of every page, desktop and phone, night and day: `../theorem-shots/taste/`.
 
@@ -106,14 +106,15 @@ The editor's React error on every load (#419): it asked the browser about motion
 
 One browser test looked for the old words "nothing saved."; I changed it to the new line, "nothing saved yet".
 
-## Decisions for you
+## Your six answers, done
 
-1. **Counts.** Followers, words, "7 papers, 4 ideas": are they extra? A guess, so I left them.
-2. **Titles.** You asked for bigger on Discover and a paper. Every other page too? Also a guess, left.
-3. **The rainbow word** at the foot of /about: you banned colored words, then asked for one. The newer one stands. Keep it?
-4. **Votes** are grey on Discover, green and red on a profile, and words on search. One look for all three? I'd use Discover's.
-5. **Merge into `main`?** That puts `calm` and this live. You haven't answered yet, so I didn't.
-6. **Notifications** and the library's arXiv box: should the first lose its two groups, and the second hide until you want it? Left.
-7. Still open from `calm`: Discover puts one paper first even if an idea is newer; downvote is under "more".
+1. Counts stay.
+2. Every page's title is one size, 38 to 66px (it was three sizes). All text is a step bigger, 14px and up. Every list sits on Discover's column.
+3. /about: the flower at the top is gone. Discover's dots run down both sides, faint. The rainbow word stays.
+4. Votes look like Discover's everywhere: a grey triangle and its count, on profiles, fields and search. Downvotes are on your dashboard only.
+5. Notifications and the arXiv box stay as they are.
+6. Merged into `main` and pushed.
+
+The table above was filled before these; its 13px column now means 14.
 
 One limit: your mindcorpus record only holds chats about locus, so the list knows nothing you've said about other sites or apps.

@@ -23,7 +23,7 @@ function KindRow({ kind }: { kind: NoteKind }) {
   const { status: saving, save } = useSaver();
   return (
     <div className="grid grid-cols-[minmax(0,1fr)_2.75rem_2.75rem] items-center justify-items-center gap-x-4 border-t border-rule py-2.5">
-      <span className="min-w-0 justify-self-start text-[16px] text-paper">
+      <span className="min-w-0 justify-self-start text-[17px] text-paper">
         {LABELS[kind]}
         {saving.state !== "idle" && (
           <span className="ml-3">
@@ -40,7 +40,7 @@ function KindRow({ kind }: { kind: NoteKind }) {
 export function NotificationsSection() {
   return (
     <Section id="notifications" name="notifications">
-      <div className="grid grid-cols-[minmax(0,1fr)_2.75rem_2.75rem] gap-x-4 pb-2 pt-3 text-[14px] text-muted">
+      <div className="grid grid-cols-[minmax(0,1fr)_2.75rem_2.75rem] gap-x-4 pb-2 pt-3 text-[15px] text-muted">
         <span />
         <span className="text-center">bell</span>
         <span className="text-center">email</span>

@@ -73,7 +73,7 @@ function designAt(n: number): DesignSettings {
 function Row({ label, lit, children }: { label: string; lit: boolean; children: ReactNode }) {
   return (
     <div className={`flex flex-col gap-1 py-1 pl-3 pr-2 transition-colors duration-300 ${lit ? "bg-panel" : ""}`}>
-      <span className={`font-mono text-[13px] lowercase transition-colors ${lit ? "text-accent" : "text-muted"}`}>{label}</span>
+      <span className={`font-mono text-[14px] lowercase transition-colors ${lit ? "text-accent" : "text-muted"}`}>{label}</span>
       <div className="min-w-0">{children}</div>
     </div>
   );
@@ -82,9 +82,9 @@ function Row({ label, lit, children }: { label: string; lit: boolean; children: 
 function Group({ cmd, note, children }: { cmd: string; note: string; children: ReactNode }) {
   return (
     <section className="flex flex-col gap-0.5">
-      <h3 className="flex items-baseline gap-2 px-3 pb-1 font-mono text-[13px]">
+      <h3 className="flex items-baseline gap-2 px-3 pb-1 font-mono text-[14px]">
         <span className="text-paper">{cmd}</span>
-        <span className="text-[13px] text-muted">% {note}</span>
+        <span className="text-[14px] text-muted">% {note}</span>
       </h3>
       {children}
     </section>
@@ -216,7 +216,7 @@ export default function DesignDemo({ math }: { math: CompileMath }) {
                 value={d.fontFamily}
                 onChange={(e) => pick({ fontFamily: e.target.value })}
                 aria-label="font"
-                className="w-full max-w-56 border border-rule bg-transparent px-2.5 py-1.5 font-mono text-[13px] text-paper outline-none transition-colors focus:border-accent"
+                className="w-full max-w-56 border border-rule bg-transparent px-2.5 py-1.5 font-mono text-[14px] text-paper outline-none transition-colors focus:border-accent"
               >
                 {FONTS.map((f) => (
                   <option key={f.value} value={f.value} className="bg-ink">
@@ -243,7 +243,7 @@ export default function DesignDemo({ math }: { math: CompileMath }) {
               <Swatches label="Text color" swatches={TEXT_SWATCHES} value={d.textColor} onPick={(textColor) => pick({ textColor })} />
             </Row>
           </Group>
-          <p className="px-3 font-mono text-[13px] leading-5 text-muted">
+          <p className="px-3 font-mono text-[14px] leading-5 text-muted">
             {yours ? "% it's your turn now. press play to hand it back." : "% pause it anytime and pick your own."}
           </p>
         </div>
@@ -255,9 +255,9 @@ export default function DesignDemo({ math }: { math: CompileMath }) {
           </div>
           {/* Up close: the same settings at a size you can read. */}
           <div className="w-full max-w-[16rem] shrink-0">
-            <p className="mb-1.5 font-mono text-[13px] text-muted">% up close</p>
+            <p className="mb-1.5 font-mono text-[14px] text-muted">% up close</p>
             <div
-              className="border border-rule px-4 py-3 text-[15px] transition-[background-color,color,line-height] duration-700"
+              className="border border-rule px-4 py-3 text-[16px] transition-[background-color,color,line-height] duration-700"
               style={{
                 background: d.backgroundColor,
                 color: d.textColor,
@@ -274,7 +274,7 @@ export default function DesignDemo({ math }: { math: CompileMath }) {
                 </i>
               </p>
             </div>
-            <p className="mt-2 font-mono text-[13px] leading-5 text-muted">
+            <p className="mt-2 font-mono text-[14px] leading-5 text-muted">
               {FONTS.find((f) => f.value === d.fontFamily)?.label.toLowerCase()}, {d.fontSize.replace("pt", " pt")}, {d.paperSize === "a4paper" ? "a4" : "us letter"}
             </p>
           </div>

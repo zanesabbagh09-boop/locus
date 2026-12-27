@@ -75,7 +75,7 @@ export default function DotRose({ start = "rose", className = "" }: { start?: st
             <button key={r.key} type="button" aria-pressed={r.key === rule.key} onClick={() => setKey(r.key)}>
               <span className="sr-only">{r.label}</span>
               <span aria-hidden="true">
-                <MathText inline text={`$${r.tex}$`} className="text-[15px]" />
+                <MathText inline text={`$${r.tex}$`} className="text-[16px]" />
               </span>
             </button>
           ))}

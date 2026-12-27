@@ -73,12 +73,12 @@ function Found({ onFounded }: { onFounded: (j: Journal) => void }) {
         rows={3}
         placeholder="What it publishes, and what it won't. (optional)"
         aria-label="What the journal is about"
-        className="mt-4 w-full resize-y border border-rule bg-transparent px-3.5 py-3 text-[17px] leading-7 text-paper outline-none transition-colors placeholder:text-muted focus:border-accent"
+        className="mt-4 w-full resize-y border border-rule bg-transparent px-3.5 py-3 text-[18px] leading-7 text-paper outline-none transition-colors placeholder:text-muted focus:border-accent"
       />
       <div className="mt-4 flex flex-wrap items-center gap-3">
         <label className="locus-meta flex items-center gap-2 text-muted">
           field
-          <select value={field} onChange={(e) => setField(e.target.value)} className="border border-rule bg-ink px-2.5 py-1.5 font-mono text-[13px] text-paper outline-none focus:border-accent">
+          <select value={field} onChange={(e) => setField(e.target.value)} className="border border-rule bg-ink px-2.5 py-1.5 font-mono text-[14px] text-paper outline-none focus:border-accent">
             {FIELDS.map((f) => (
               <option key={f} value={f}>
                 {f.toLowerCase()}
@@ -175,7 +175,7 @@ export default function JournalsPage() {
                         <span className="locus-meta mt-3 block text-muted">
                           <span style={{ color: fieldColor(j.field) }}>{j.field.toLowerCase()}</span>, edited by {j.editorName}, no. {j.currentIssue}, {(taken[j.id] ?? 0).toLocaleString()} {taken[j.id] === 1 ? "paper" : "papers"}
                         </span>
-                        {j.about && <span className="mt-2 line-clamp-2 block max-w-[72ch] text-[16px] leading-[1.5] text-soft">{j.about}</span>}
+                        {j.about && <span className="mt-2 line-clamp-2 block max-w-[72ch] text-[17px] leading-[1.5] text-soft">{j.about}</span>}
                       </span>
                     </>
                   );

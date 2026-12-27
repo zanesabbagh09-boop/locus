@@ -42,7 +42,7 @@ const TypedLine = memo(function TypedLine({ text }: { text: string }) {
 });
 
 type PageSize = { w: number; h: number; scale: number }; // in PDF points; scale = screen pixels per point
-const BTN = "border border-rule px-3 py-1.5 font-mono text-[13px] text-soft transition-colors hover:border-accent hover:text-accent";
+const BTN = "border border-rule px-3 py-1.5 font-mono text-[14px] text-soft transition-colors hover:border-accent hover:text-accent";
 
 export default function PaperReplay({ slug, title, pdfUrl, onClose }: { slug: string; title: string; pdfUrl: string; onClose: () => void }) {
   const [source, setSource] = useState<string | null>(null);
@@ -240,8 +240,8 @@ export default function PaperReplay({ slug, title, pdfUrl, onClose }: { slug: st
   return (
     <div ref={root} tabIndex={-1} role="dialog" aria-modal="true" aria-label={`Replay of ${title}`} className="fixed inset-0 z-[60] flex flex-col bg-ink text-paper outline-none">
       <header className="flex shrink-0 flex-wrap items-center gap-x-4 gap-y-2 border-b border-rule px-4 py-2.5">
-        <p className="min-w-0 flex-1 truncate font-mono text-[13px] text-muted">
-          \replay <span className="ml-2 text-[16px] text-paper">{title}</span>
+        <p className="min-w-0 flex-1 truncate font-mono text-[14px] text-muted">
+          \replay <span className="ml-2 text-[17px] text-paper">{title}</span>
         </p>
         <div className="flex items-center gap-2">
           <button type="button" className={`${BTN} ${playing ? "" : "border-accent text-accent"}`} disabled={!plan} onClick={() => setPlaying((on) => !on)}>
@@ -273,7 +273,7 @@ export default function PaperReplay({ slug, title, pdfUrl, onClose }: { slug: st
         <pre
           ref={sourcePane}
           aria-hidden="true"
-          className="h-[36%] shrink-0 overflow-y-auto whitespace-pre-wrap break-words border-b border-rule bg-panel px-5 py-4 font-mono text-[13.5px] leading-6 text-paper [scrollbar-width:thin] lg:h-auto lg:w-[44%] lg:border-b-0 lg:border-r"
+          className="h-[36%] shrink-0 overflow-y-auto whitespace-pre-wrap break-words border-b border-rule bg-panel px-5 py-4 font-mono text-[14.5px] leading-6 text-paper [scrollbar-width:thin] lg:h-auto lg:w-[44%] lg:border-b-0 lg:border-r"
         >
           {plan ? (
             <>
@@ -314,7 +314,7 @@ export default function PaperReplay({ slug, title, pdfUrl, onClose }: { slug: st
         </div>
       </div>
 
-      <footer className="flex shrink-0 items-center justify-between gap-4 border-t border-rule px-4 py-2 font-mono text-[13px] text-muted">
+      <footer className="flex shrink-0 items-center justify-between gap-4 border-t border-rule px-4 py-2 font-mono text-[14px] text-muted">
         <span>{plan ? (done ? "∎ the paper, as published" : `line ${line + 1} of ${plan.lines.length}`) : <Rose />}</span>
         <span className="hidden sm:inline">{plan && !plan.exact ? "% an older paper: the page keeps pace with the source, roughly" : "space pauses, esc closes"}</span>
       </footer>

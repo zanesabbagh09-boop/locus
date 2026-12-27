@@ -9,14 +9,14 @@ import CompileDemo from "@/components/about/CompileDemo";
 import BuildDemo from "@/components/about/BuildDemo";
 import GraphDemo from "@/components/about/GraphDemo";
 import PublishDemo from "@/components/about/PublishDemo";
-import DotRose from "@/components/dots/DotRose";
+import SideDots from "@/components/about/SideDots";
 import { FIELDS, fieldColor, fieldMark } from "@/lib/fields";
 import { dayMonth } from "@/lib/date";
 import { SITE_NAME } from "@/lib/site";
 
-// /about: what locus is, in one line and four things to try. A point becomes a locus (the dot rose at the top); you write
-// it (the editor's own \compile and \graphs), let it out (\publish), and someone takes it further (\buildon). What's made
-// up for the page says "(sample)", and nothing here states a real number about the site. One live canvas: the rose.
+// /about: what locus is, in one line and four things to try. You write it
+// (the editor's own \compile and \graphs), let it out (\publish), and someone takes it further (\buildon). What's made
+// up for the page says "(sample)", and nothing here states a real number about the site. Discover's dots run down both sides.
 
 const DESCRIPTION =
   "write papers and ideas in LaTeX that typesets as you type, and publish them where people build on them.";
@@ -87,11 +87,13 @@ export default function AboutPage() {
   return (
     <>
       <SiteHeader active="about" />
-      <main className="flex-1 bg-ink text-paper">
-        {/* The opening: what locus is, beside what a locus is. */}
+      <main className="relative flex-1 bg-ink text-paper">
+        <SideDots />
+        <div className="relative z-10">
+        {/* The opening: what locus is, with nothing beside it. */}
         <section className="locus-wrap pb-[72px] pt-6 lg:pb-[104px]">
           <div className="locus-grid items-center gap-y-10">
-            <div className="relative z-10 col-span-12 lg:col-span-6">
+            <div className="col-span-12">
               <h1 className="locus-hero text-[clamp(52px,16vw,96px)] lg:text-[clamp(88px,9vw,148px)]">
                 every idea
                 <br />
@@ -105,9 +107,6 @@ export default function AboutPage() {
                 </Link>
                 <span className="locus-meta text-muted">% no account, nothing to install</span>
               </div>
-            </div>
-            <div className="col-span-12 lg:col-span-6 lg:-mr-10">
-              <DotRose />
             </div>
           </div>
         </section>
@@ -136,7 +135,7 @@ export default function AboutPage() {
             <div className="col-span-12 border-b border-rule lg:col-span-7">
               {QUESTIONS.map(({ q, a }) => (
                 <details key={q} className="group border-t border-rule">
-                  <summary className="flex min-h-14 cursor-pointer list-none items-center justify-between gap-4 py-3 text-[19px] font-bold tracking-[-0.02em] text-paper [&::-webkit-details-marker]:hidden">
+                  <summary className="flex min-h-14 cursor-pointer list-none items-center justify-between gap-4 py-3 text-[20px] font-bold tracking-[-0.02em] text-paper [&::-webkit-details-marker]:hidden">
                     {q}
                     <span aria-hidden="true" className="locus-meta inline-block w-3 shrink-0 text-center font-normal transition-transform group-open:rotate-90 motion-reduce:transition-none">
                       ›
@@ -152,6 +151,7 @@ export default function AboutPage() {
         <Statement label="% your move" href="/create" action="\create">
           write something worth <span className="locus-gradient">reading.</span>
         </Statement>
+        </div>
       </main>
     </>
   );

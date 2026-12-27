@@ -40,7 +40,7 @@ export default function ArcList({ entries, arcs, label, className = "" }: { entr
           const words = (
             <>
               <span className="min-w-0 flex-1">
-                <span className="block truncate text-[17px] font-bold tracking-[-0.02em] text-paper">{e.title}</span>
+                <span className="block truncate text-[18px] font-bold tracking-[-0.02em] text-paper">{e.title}</span>
                 <span className="locus-meta block truncate text-muted">
                   {e.date}
                   {e.note && `, ${e.note}`}

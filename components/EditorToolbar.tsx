@@ -8,10 +8,10 @@ import { useMenu } from "@/lib/keyboard";
 import { withSource, type InSource } from "@/lib/design/inSource";
 
 // Every toolbar button: a quiet square that lights up gold on hover, and fills in while its menu is open.
-const BTN = "flex h-10 min-w-8 pointer-coarse:h-11 pointer-coarse:min-w-11 items-center justify-center gap-1.5 border px-2 font-mono text-[13px] lowercase transition-colors";
+const BTN = "flex h-10 min-w-8 pointer-coarse:h-11 pointer-coarse:min-w-11 items-center justify-center gap-1.5 border px-2 font-mono text-[14px] lowercase transition-colors";
 const OFF = "border-rule text-muted hover:border-accent hover:text-accent";
 const ON = "border-accent bg-accent text-ink";
-const MENU_ITEM = "flex min-h-10 w-full items-center justify-between gap-4 px-3 py-2 pointer-coarse:min-h-11 text-left font-mono text-[13px] lowercase text-soft hover:bg-panel hover:text-paper";
+const MENU_ITEM = "flex min-h-10 w-full items-center justify-between gap-4 px-3 py-2 pointer-coarse:min-h-11 text-left font-mono text-[14px] lowercase text-soft hover:bg-panel hover:text-paper";
 
 // A toolbar button that opens a small menu. Closes on outside click or Escape.
 function ToolButton({
@@ -42,7 +42,7 @@ function ToolButton({
       </button>
       {open && (
         <div data-menu="" className="absolute left-0 top-full z-30 mt-1 min-w-[210px] border border-rule-strong bg-ink p-1.5">
-          <p className="px-3 pb-1.5 pt-1 font-mono text-[13px] lowercase text-muted">% {title.toLowerCase()}</p>
+          <p className="px-3 pb-1.5 pt-1 font-mono text-[14px] lowercase text-muted">% {title.toLowerCase()}</p>
           {menu(() => setOpen(false))}
         </div>
       )}
@@ -64,7 +64,7 @@ function OptionList({ options, value, onPick }: { options: Option[]; value: stri
 }
 
 // What the paper's LaTeX says itself wins (lib/design/inSource.ts): the menu says so instead of offering it.
-const Own = ({ value }: { value: string }) => <p className="px-3 py-2 text-[13px] lowercase text-soft">{value}, set in your LaTeX</p>;
+const Own = ({ value }: { value: string }) => <p className="px-3 py-2 text-[14px] lowercase text-soft">{value}, set in your LaTeX</p>;
 
 function ColorMenu({ swatches, value, onPick }: { swatches: Swatch[]; value: string; onPick: (v: string) => void }) {
   return (
@@ -76,11 +76,11 @@ function ColorMenu({ swatches, value, onPick }: { swatches: Swatch[]; value: str
               className={`h-8 w-full border ${s.value.toLowerCase() === value.toLowerCase() ? "border-2 border-accent" : "border-rule-strong"}`}
               style={{ background: s.value }}
             />
-            <span className="text-[13px] lowercase text-muted">{s.name}</span>
+            <span className="text-[14px] lowercase text-muted">{s.name}</span>
           </button>
         ))}
       </div>
-      <label className="mt-2 flex items-center justify-between text-[13px] lowercase text-muted">
+      <label className="mt-2 flex items-center justify-between text-[14px] lowercase text-muted">
         Custom
         <span className="flex items-center gap-2">
           <span className="font-mono normal-case text-muted">{value}</span>
@@ -143,7 +143,7 @@ export default function EditorToolbar(p: EditorToolbarProps) {
         <Svg><path d="M9 6h11M9 12h11M9 18h11M4.5 6h.01M4.5 12h.01M4.5 18h.01" strokeLinecap="square" /></Svg>
       </button>
       <button type="button" title="Put it in math: $…$" aria-label="Formula" onClick={p.onFormula} className={`${BTN} ${OFF}`}>
-        <span className="font-serif text-[15px] italic normal-case">x²</span>
+        <span className="font-serif text-[16px] italic normal-case">x²</span>
       </button>
 
       <ToolButton title="Font" menu={(close) => <OptionList options={FONTS} value={p.fontFamily} onPick={(v) => { p.setFontFamily(v); close(); }} />}>

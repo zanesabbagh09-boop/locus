@@ -158,7 +158,7 @@ function ForcesPanel({ body: b, onBody, kinds, source, cursor, onChangeSource, o
       <Preview tall>
         <FbdPreview body={b} unit={48} />
         {b.caption.trim() && (
-          <figcaption className="text-center text-[15px] text-soft">
+          <figcaption className="text-center text-[16px] text-soft">
             <MathText text={b.caption} />
           </figcaption>
         )}

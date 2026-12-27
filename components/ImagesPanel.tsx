@@ -145,7 +145,7 @@ export default function ImagesPanel({
           }}
           className={`flex w-full flex-col items-center justify-center gap-1.5 border border-dashed px-6 text-center transition-colors hover:border-accent ${list.length ? "py-6" : "py-14"} ${dragging ? "border-accent bg-ink" : "border-rule-strong"}`}
         >
-          <span className="text-[16px] text-paper">{full ? `that's all ${MAX_IMAGES} a paper can hold` : "drop pictures here, or click to choose"}</span>
+          <span className="text-[17px] text-paper">{full ? `that's all ${MAX_IMAGES} a paper can hold` : "drop pictures here, or click to choose"}</span>
           <span className={HINT}>{busy ? <><Rose label={null} /> {busy}</> : "png or jpeg. where it was taken is removed"}</span>
         </button>
         <input
@@ -192,7 +192,7 @@ export default function ImagesPanel({
                         <Rose />
                       )}
                     </span>
-                    <span className={`w-full truncate border-t px-2 py-1.5 text-[13px] leading-4 ${on ? "border-accent text-paper" : "border-rule text-soft"}`}>{placeOf(img.name) ? "in the paper" : settingsFor(img.name).caption || "not in yet"}</span>
+                    <span className={`w-full truncate border-t px-2 py-1.5 text-[14px] leading-4 ${on ? "border-accent text-paper" : "border-rule text-soft"}`}>{placeOf(img.name) ? "in the paper" : settingsFor(img.name).caption || "not in yet"}</span>
                   </button>
                 );
               })}
@@ -205,7 +205,7 @@ export default function ImagesPanel({
             ) : (
               <Rose />
             )}
-            {its.caption.trim() && <figcaption className="text-center text-[15px] text-soft">{its.caption}</figcaption>}
+            {its.caption.trim() && <figcaption className="text-center text-[16px] text-soft">{its.caption}</figcaption>}
           </Preview>
           <TextBox label="caption" max={200} value={its.caption} placeholder="what it shows" onChange={(caption) => change({ caption })} />
           <Range label="how wide" min={20} max={100} step={5} value={width} show={`${width}% of the text`} onChange={(w) => change({ width: w / 100 })} />

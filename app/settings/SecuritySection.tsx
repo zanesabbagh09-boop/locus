@@ -28,7 +28,7 @@ export function SecuritySection() {
   return (
     <Section id="security" name="security">
       <Row label="sign-in methods">
-        {methods === null ? <Rose /> : <span className="font-mono text-[14px] text-soft">{methods.map((m) => PROVIDERS[m] ?? m).join(", ") || "none"}</span>}
+        {methods === null ? <Rose /> : <span className="font-mono text-[15px] text-soft">{methods.map((m) => PROVIDERS[m] ?? m).join(", ") || "none"}</span>}
       </Row>
       <TwoFactor />
       <Row label="sign out everywhere" hint="this browser too." status={out.status}>
@@ -126,7 +126,7 @@ function TwoFactor() {
           </form>
           <button
             type="button"
-            className="self-start font-mono text-[13px] text-muted underline-offset-4 hover:underline"
+            className="self-start font-mono text-[14px] text-muted underline-offset-4 hover:underline"
             onClick={() => {
               createClient().auth.mfa.unenroll({ factorId: enrolling.id }).catch(() => {});
               setEnrolling(null);

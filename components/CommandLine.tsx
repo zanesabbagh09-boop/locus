@@ -195,7 +195,7 @@ export default function CommandLine() {
     <div ref={root} role="dialog" aria-modal="true" aria-label="Command line" className="fixed inset-0 z-[80] flex items-start justify-center bg-black/55 px-4 pt-[14vh]" onMouseDown={(e) => e.target === e.currentTarget && close()}>
       <div className="locus-fade-fast w-full max-w-[600px] border border-rule-strong bg-ink">
         <div className="flex items-center gap-3 border-b border-rule px-4">
-          <span aria-hidden="true" className="font-mono text-[13px] text-muted">
+          <span aria-hidden="true" className="font-mono text-[14px] text-muted">
             locus
           </span>
           <input
@@ -223,12 +223,12 @@ export default function CommandLine() {
             aria-controls="command-list"
             aria-autocomplete="list"
             aria-activedescendant={!said && chosen ? `command-${chosen.name}` : undefined}
-            className="h-12 min-w-0 flex-1 bg-transparent font-mono text-[16px] text-paper outline-none placeholder:text-muted"
+            className="h-12 min-w-0 flex-1 bg-transparent font-mono text-[17px] text-paper outline-none placeholder:text-muted"
           />
-          <kbd className="font-mono text-[13px] text-muted">esc</kbd>
+          <kbd className="font-mono text-[14px] text-muted">esc</kbd>
         </div>
         {said ? (
-          <p role="status" className="flex items-center gap-3 px-4 py-4 font-mono text-[13.5px] leading-6 text-soft">
+          <p role="status" className="flex items-center gap-3 px-4 py-4 font-mono text-[14.5px] leading-6 text-soft">
             {me && /crest/.test(said) && <CrestMark seed={me} size={34} />}
             <span>
               <span className="text-accent">! </span>
@@ -248,21 +248,21 @@ export default function CommandLine() {
                     setText(`\\${c.name} `);
                     input.current?.focus();
                   }}
-                  className={`flex w-full items-baseline gap-3 px-4 py-1.5 text-left font-mono text-[13.5px] ${c === chosen ? "bg-panel text-paper" : "text-soft"}`}
+                  className={`flex w-full items-baseline gap-3 px-4 py-1.5 text-left font-mono text-[14.5px] ${c === chosen ? "bg-panel text-paper" : "text-soft"}`}
                 >
                   <span className={c === chosen ? "text-accent" : ""}>
                     {"\\"}
                     {c.name}
                     {c.arg && <span className="text-muted">{` ‹${c.arg}›`}</span>}
                   </span>
-                  <span className="min-w-0 flex-1 truncate text-[13px] text-muted">% {c.what}</span>
+                  <span className="min-w-0 flex-1 truncate text-[14px] text-muted">% {c.what}</span>
                 </button>
               </li>
             ))}
-            {matches.length === 0 && <li className="px-4 py-3 font-mono text-[13px] text-muted">! undefined control sequence. \goto, \find, \new…</li>}
+            {matches.length === 0 && <li className="px-4 py-3 font-mono text-[14px] text-muted">! undefined control sequence. \goto, \find, \new…</li>}
           </ul>
         )}
-        <p className="flex flex-wrap gap-x-5 border-t border-rule px-4 py-2 font-mono text-[13px] text-muted">
+        <p className="flex flex-wrap gap-x-5 border-t border-rule px-4 py-2 font-mono text-[14px] text-muted">
           <span>↵ run</span>
           <span>↑↓ choose</span>
           <span>tab complete</span>

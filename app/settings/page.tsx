@@ -73,7 +73,7 @@ export default function SettingsPage() {
             <div className="divide-y divide-rule border-y border-rule">
               {me === null && (
                 <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3 py-6">
-                  <p className="text-[16px] leading-7 text-soft">sign in for your account, notifications, feed and privacy.</p>
+                  <p className="text-[17px] leading-7 text-soft">sign in for your account, notifications, feed and privacy.</p>
                   <Link href="/sign-in" className={PRIMARY}>
                     sign in
                   </Link>
@@ -93,7 +93,7 @@ export default function SettingsPage() {
               ) : (
                 <Section id="data" name="your data">
                   <div className="flex flex-wrap items-center justify-between gap-4 py-4">
-                    <p className="text-[16px] text-paper">export the drafts in this browser</p>
+                    <p className="text-[17px] text-paper">export the drafts in this browser</p>
                     <ExportWork />
                   </div>
                 </Section>

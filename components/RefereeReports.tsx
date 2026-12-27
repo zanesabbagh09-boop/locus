@@ -20,12 +20,12 @@ import { whatWentWrong } from "@/lib/wrong";
 // \referee: formal reviews of the paper, under it. Each is a signed letter: what the paper claims, what
 // worries the referee, a verdict stamped on it. One per referee; never by the author, who can reply under each.
 
-const AREA = "w-full resize-y border border-rule bg-transparent px-3.5 py-3 text-[16.5px] leading-7 text-paper outline-none transition-colors placeholder:text-muted focus:border-accent";
+const AREA = "w-full resize-y border border-rule bg-transparent px-3.5 py-3 text-[17.5px] leading-7 text-paper outline-none transition-colors placeholder:text-muted focus:border-accent";
 
 function Stamp({ verdict }: { verdict: Verdict }) {
   const v = VERDICTS[verdict];
   return (
-    <span className="inline-block -rotate-2 border-2 px-2 py-0.5 font-mono text-[13px] uppercase leading-none tracking-[0.22em]" style={{ color: hueVar(v.color), borderColor: hueVar(v.color) }}>
+    <span className="inline-block -rotate-2 border-2 px-2 py-0.5 font-mono text-[14px] uppercase leading-none tracking-[0.22em]" style={{ color: hueVar(v.color), borderColor: hueVar(v.color) }}>
       {v.label}
     </span>
   );
@@ -52,26 +52,26 @@ function Report({ report, n, me, paperAuthorId, onEdit, onChange, onGone }: { re
       <header className="flex flex-wrap items-center gap-x-3 gap-y-2">
         <h3 className="text-[23px] leading-none text-paper">referee {n}</h3>
         <Stamp verdict={report.verdict} />
-        <p className="ml-auto flex items-center gap-2 text-[15px] text-soft">
+        <p className="ml-auto flex items-center gap-2 text-[16px] text-soft">
           <Avatar name={report.refereeName} size={22} seed={report.refereeId} />
           <Link href={`/u/${report.refereeId}`} className="text-paper underline-offset-4 hover:underline">
             {report.refereeName}
           </Link>
-          <span className="font-mono text-[13px] text-muted">{fullDate(report.createdAt)}</span>
+          <span className="font-mono text-[14px] text-muted">{fullDate(report.createdAt)}</span>
         </p>
       </header>
-      <p className="mt-4 font-mono text-[13px] text-muted">% what the paper claims</p>
-      <MathText links text={report.summary} className="mt-1 text-[17.5px] leading-[1.6] text-paper [overflow-wrap:anywhere]" />
+      <p className="mt-4 font-mono text-[14px] text-muted">% what the paper claims</p>
+      <MathText links text={report.summary} className="mt-1 text-[18.5px] leading-[1.6] text-paper [overflow-wrap:anywhere]" />
       {report.concerns && (
         <>
-          <p className="mt-4 font-mono text-[13px] text-muted">% concerns</p>
-          <MathText links text={report.concerns} className="mt-1 text-[17.5px] leading-[1.6] text-soft [overflow-wrap:anywhere]" />
+          <p className="mt-4 font-mono text-[14px] text-muted">% concerns</p>
+          <MathText links text={report.concerns} className="mt-1 text-[18.5px] leading-[1.6] text-soft [overflow-wrap:anywhere]" />
         </>
       )}
       {report.reply && replying === null && (
         <div className="mt-5">
-          <p className="font-mono text-[13px] text-muted">% the author replies{report.repliedAt ? `, ${fullDate(report.repliedAt)}` : ""}</p>
-          <MathText links text={report.reply} className="mt-1 text-[17px] leading-[1.6] text-paper [overflow-wrap:anywhere]" />
+          <p className="font-mono text-[14px] text-muted">% the author replies{report.repliedAt ? `, ${fullDate(report.repliedAt)}` : ""}</p>
+          <MathText links text={report.reply} className="mt-1 text-[18px] leading-[1.6] text-paper [overflow-wrap:anywhere]" />
         </div>
       )}
       {replying !== null && (
@@ -216,16 +216,16 @@ export default function RefereeReports({ paperId, paperAuthorId, me, onCount }: 
 
       {!me || isAuthor || (mine && !changing) || !writing ? null : (
         <div className="locus-box locus-still mt-4 px-5 py-5 sm:px-7">
-          <p className="font-mono text-[13px] text-muted">{"\\begin{report}"}</p>
+          <p className="font-mono text-[14px] text-muted">{"\\begin{report}"}</p>
           <label className="mt-3 block">
-            <span className="font-mono text-[13px] text-muted">% what does the paper claim, in your words?</span>
+            <span className="font-mono text-[14px] text-muted">% what does the paper claim, in your words?</span>
             <textarea value={summary} onChange={(e) => setSummary(e.target.value.slice(0, REPORT_LIMITS.summary))} rows={4} autoFocus placeholder="The paper shows that…" className={`mt-1 ${AREA}`} />
           </label>
           <label className="mt-3 block">
-            <span className="font-mono text-[13px] text-muted">% concerns: gaps, errors, what would have to change (optional)</span>
+            <span className="font-mono text-[14px] text-muted">% concerns: gaps, errors, what would have to change (optional)</span>
             <textarea value={concerns} onChange={(e) => setConcerns(e.target.value.slice(0, REPORT_LIMITS.concerns))} rows={4} placeholder="In the proof of Lemma 2, …" className={`mt-1 ${AREA}`} />
           </label>
-          <div className="mt-4 flex flex-wrap items-center gap-2 font-mono text-[13px]">
+          <div className="mt-4 flex flex-wrap items-center gap-2 font-mono text-[14px]">
             <span className="mr-1 text-muted">verdict</span>
             {(Object.keys(VERDICTS) as Verdict[]).map((v) => (
               <button key={v} type="button" onClick={() => setVerdict(v)} aria-pressed={verdict === v} className="border px-2.5 py-1 transition-colors" style={verdict === v ? { color: hueVar(VERDICTS[v].color), borderColor: hueVar(VERDICTS[v].color) } : { color: "var(--color-muted)", borderColor: "var(--color-rule)" }}>
@@ -243,7 +243,7 @@ export default function RefereeReports({ paperId, paperAuthorId, me, onCount }: 
             <span className={HINT}>% signed and public</span>
           </div>
           {naming && <NameFirst className="mt-4" onCancel={() => setNaming(false)} then={() => (setNaming(false), file())} />}
-          <p className="mt-3 font-mono text-[13px] text-muted">{"\\end{report}"}</p>
+          <p className="mt-3 font-mono text-[14px] text-muted">{"\\end{report}"}</p>
           {error && <p className={`mt-2 ${ERROR}`}>{error}</p>}
         </div>
       )}

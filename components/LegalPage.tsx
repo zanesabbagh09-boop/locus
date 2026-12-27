@@ -37,7 +37,7 @@ export default function LegalPage({ title, short, updated, sections }: { title: 
           </h2>
           <ul className="mt-4 grid gap-y-3.5">
             {short.map((line, i) => (
-              <li key={i} className="flex gap-4 text-[18px] leading-[1.45] text-paper">
+              <li key={i} className="flex gap-4 text-[19px] leading-[1.45] text-paper">
                 <span aria-hidden="true" className="mt-[0.62em] h-[5px] w-[5px] shrink-0 rounded-full bg-paper" />
                 <span className="max-w-[60ch]">{line}</span>
               </li>
@@ -50,7 +50,7 @@ export default function LegalPage({ title, short, updated, sections }: { title: 
         <nav aria-label="Contents" className="pb-10 pt-4">
           <ol className="grid gap-1.5">
             {sections.map((s) => (
-              <li key={s.id} className="flex items-baseline gap-3 text-[16px] [&>a]:py-2 pointer-coarse:[&>a]:py-2.5">
+              <li key={s.id} className="flex items-baseline gap-3 text-[17px] [&>a]:py-2 pointer-coarse:[&>a]:py-2.5">
                 <a href={`#${s.id}`} className={`text-paper underline-offset-4 hover:underline ${FOCUS}`}>
                   {s.title}
                 </a>
@@ -64,13 +64,13 @@ export default function LegalPage({ title, short, updated, sections }: { title: 
             <h2 id={`${s.id}-title`} className="locus-title">
               {s.title}
             </h2>
-            {s.lead && <div className="mt-5 max-w-[65ch] text-[16px] leading-[1.6] text-soft">{s.lead}</div>}
+            {s.lead && <div className="mt-5 max-w-[65ch] text-[17px] leading-[1.6] text-soft">{s.lead}</div>}
             {s.items && s.items.length > 0 && (
               <dl className="mt-8 border-t border-rule [&>div:last-child]:border-b-0 [&>div:last-child]:pb-0">
                 {s.items.map(([term, body]) => (
                   <div key={term} className="grid gap-x-8 gap-y-1.5 border-b border-rule py-5 md:grid-cols-[11rem_minmax(0,1fr)]">
                     <dt className={`locus-meta pt-1 text-paper ${term.startsWith("\\") ? "font-mono" : ""}`}>{term}</dt>
-                    <dd className="max-w-[65ch] text-[16px] leading-[1.6] text-soft">{body}</dd>
+                    <dd className="max-w-[65ch] text-[17px] leading-[1.6] text-soft">{body}</dd>
                   </div>
                 ))}
               </dl>

@@ -28,7 +28,7 @@ export function Appearance() {
                   <span className="h-[3px] w-8" style={{ background: t.soft }} />
                 </span>
                 <span className="flex min-w-0 flex-1 flex-col gap-1.5">
-                  <span className="text-[17px] leading-none" style={{ color: t.paper }}>
+                  <span className="text-[18px] leading-none" style={{ color: t.paper }}>
                     A title
                   </span>
                   <span className="h-1 w-full" style={{ background: t.soft, opacity: 0.55 }} />
@@ -36,9 +36,9 @@ export function Appearance() {
                   <span className="mt-auto h-5 w-full border" style={{ background: t.panel, borderColor: t.rule }} />
                 </span>
               </span>
-              <span className="mt-3 flex items-baseline gap-2 text-[15px]">
+              <span className="mt-3 flex items-baseline gap-2 text-[16px]">
                 <span className={on ? "text-paper" : "text-soft"}>{t.name}</span>
-                {on && <span className="text-[13px] text-accent">✓ on</span>}
+                {on && <span className="text-[14px] text-accent">✓ on</span>}
               </span>
             </button>
           );

@@ -40,13 +40,13 @@ export function SidebarRecent() {
   if (!state || state.list.length === 0) return null;
   return (
     <div className="mt-8">
-      <p className="font-mono text-[13px] text-muted">% keep writing</p>
+      <p className="font-mono text-[14px] text-muted">% keep writing</p>
       <ul className="mt-2 flex flex-col gap-1.5">
         {state.list.map((d) => (
           <li key={d.id}>
-            <Link href={`/documents/${d.id}`} className="group flex items-baseline gap-2 text-[15px] leading-6 text-soft transition-colors hover:text-paper">
+            <Link href={`/documents/${d.id}`} className="group flex items-baseline gap-2 text-[16px] leading-6 text-soft transition-colors hover:text-paper">
               <span className="min-w-0 flex-1 truncate underline-offset-4 group-hover:underline">{d.title}</span>
-              <span className="shrink-0 font-mono text-[13px] text-muted"><When at={d.at} /></span>
+              <span className="shrink-0 font-mono text-[14px] text-muted"><When at={d.at} /></span>
             </Link>
           </li>
         ))}
@@ -84,8 +84,8 @@ export function RecentDrafts() {
       <p className="locus-eyebrow locus-drop-label mt-1 border-t border-rule pt-3">keep writing</p>
       {state.list.map((d) => (
         <Link key={d.id} href={`/documents/${d.id}`} className="locus-drop-row">
-          <span className="min-w-0 flex-1 truncate font-sans text-[14.5px]">{d.title}</span>
-          <span className="shrink-0 text-[13px] text-muted"><When at={d.at} /></span>
+          <span className="min-w-0 flex-1 truncate font-sans text-[15.5px]">{d.title}</span>
+          <span className="shrink-0 text-[14px] text-muted"><When at={d.at} /></span>
         </Link>
       ))}
     </>

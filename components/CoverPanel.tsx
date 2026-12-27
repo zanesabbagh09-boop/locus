@@ -96,7 +96,7 @@ function Picture({ label, name, documentId, round = false, onPick }: { label: st
         </button>
         {name && (
           <>
-            <span className="font-mono text-[13px] text-muted">{name}</span>
+            <span className="font-mono text-[14px] text-muted">{name}</span>
             <button type="button" onClick={() => onPick(null, null)} className={QUIET}>
               remove
             </button>
@@ -344,7 +344,7 @@ function PosterChoice({ cover, defaults, pageAspect, onPick }: { cover: Cover; d
         return (
           <button key={layout} type="button" aria-pressed={on} onClick={() => onPick(layout)} className={`group/poster block border text-left transition-colors ${on ? "border-accent" : "border-rule hover:border-rule-strong"}`}>
             {spec && <PosterCanvas spec={spec} picture={null} faces={faces} aspect={pageAspect} label={`The ${layout} poster`} />}
-            <span className={`block border-t px-2 py-1.5 text-[13px] lowercase leading-4 ${on ? "border-accent text-paper" : "border-rule text-soft group-hover/poster:text-paper"}`}>{LOOK[layout].name}</span>
+            <span className={`block border-t px-2 py-1.5 text-[14px] lowercase leading-4 ${on ? "border-accent text-paper" : "border-rule text-soft group-hover/poster:text-paper"}`}>{LOOK[layout].name}</span>
           </button>
         );
       })}

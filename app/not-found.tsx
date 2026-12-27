@@ -10,7 +10,7 @@ export default function NotFound() {
         <section className="locus-wrap pb-[72px] pt-8 lg:pb-[136px] lg:pt-12">
           <h1 className="locus-head">nothing here.</h1>
           <p className="locus-meta mt-4 text-soft">! LaTeX Error: File not found.</p>
-          <div className="mt-10 max-w-[60ch] border-t border-rule pt-8 text-[19px] leading-[1.6] text-soft">
+          <div className="mt-10 max-w-[60ch] border-t border-rule pt-8 text-[20px] leading-[1.6] text-soft">
             <p>
               <b className="text-paper">Theorem 404.</b> <i>There is no page at this address.</i>
             </p>

@@ -46,7 +46,7 @@ export default function CiteBox({ paper, citedBy }: { paper: Citable; citedBy: n
               copy
             </button>
           </div>
-          <p className={`mt-4 min-h-[10lh] text-[13px] leading-[1.6] text-soft [overflow-wrap:anywhere] sm:min-h-[9lh] ${form === "bibtex" ? "whitespace-pre-wrap font-mono" : "text-[17px] sm:min-h-0"}`}>{text}</p>
+          <p className={`mt-4 min-h-[10lh] text-[14px] leading-[1.6] text-soft [overflow-wrap:anywhere] sm:min-h-[9lh] ${form === "bibtex" ? "whitespace-pre-wrap font-mono" : "text-[18px] sm:min-h-0"}`}>{text}</p>
         </div>
       </div>
     </section>

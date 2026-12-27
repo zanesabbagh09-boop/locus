@@ -156,7 +156,7 @@ export default function PublishPage() {
       }
     : null;
 
-  const QUIET = "min-h-10 text-[14px] text-soft underline-offset-4 pointer-coarse:min-h-11 transition-colors hover:text-paper hover:underline";
+  const QUIET = "min-h-10 text-[15px] text-soft underline-offset-4 pointer-coarse:min-h-11 transition-colors hover:text-paper hover:underline";
   return (
     <>
       <SiteHeader active="paper" />
@@ -201,13 +201,13 @@ export default function PublishPage() {
                         maxLength={IDEA_MAX_LENGTH}
                         placeholder="what's on your mind?"
                         rows={8}
-                        className="w-full resize-y border border-rule-strong bg-transparent px-4 py-3 text-[17px] leading-7 text-paper outline-none transition-colors placeholder:text-muted focus:border-paper"
+                        className="w-full resize-y border border-rule-strong bg-transparent px-4 py-3 text-[18px] leading-7 text-paper outline-none transition-colors placeholder:text-muted focus:border-paper"
                       />
                     </label>
                     {/* math, a press away */}
                     <FilterRow label="Insert math" className="mt-1">
                       {MATH.map(([label, before, after]) => (
-                        <button key={label} type="button" className="font-mono! text-[14px]!" onClick={() => insert(label, before, after)}>
+                        <button key={label} type="button" className="font-mono! text-[15px]!" onClick={() => insert(label, before, after)}>
                           {label}
                         </button>
                       ))}
@@ -294,7 +294,7 @@ export default function PublishPage() {
                     <Link href={`/documents/${d.id}`} className="locus-link-row flex min-h-16 items-center gap-4 py-3">
                       <span className="h-2 w-2 shrink-0 rounded-full border" style={{ borderColor: d.metadata.field ? fieldColor(d.metadata.field) : "var(--color-muted)" }} aria-hidden="true" />
                       <span className="min-w-0 flex-1">
-                        <span className="block truncate text-[19px] leading-tight text-paper">
+                        <span className="block truncate text-[20px] leading-tight text-paper">
                           <MathText inline text={d.metadata.title.trim() || "Untitled"} />
                         </span>
                         <span className="locus-meta mt-1 block text-muted">

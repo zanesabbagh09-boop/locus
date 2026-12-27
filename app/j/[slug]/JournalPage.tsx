@@ -32,7 +32,7 @@ const clock = () => Date.now();
 
 function PaperLine({ paper, note }: { paper: PublicationSummary; note?: string }) {
   return (
-    <p className="min-w-0 flex-1 text-[18px] leading-snug">
+    <p className="min-w-0 flex-1 text-[19px] leading-snug">
       <Link href={`/p/${paper.slug}`} className="text-paper underline-offset-4 hover:underline">
         <MathText inline text={paper.title || "Untitled"} />
       </Link>
@@ -228,7 +228,7 @@ function Content() {
         </p>
       ) : (
         <div className="mt-6 max-w-2xl">
-          <textarea value={editing} onChange={(e) => setEditing(e.target.value.slice(0, JOURNAL_LIMITS.about))} rows={3} aria-label="What the journal is about" className="w-full resize-y border border-rule bg-transparent px-3.5 py-3 text-[17px] leading-7 text-paper outline-none focus:border-accent" />
+          <textarea value={editing} onChange={(e) => setEditing(e.target.value.slice(0, JOURNAL_LIMITS.about))} rows={3} aria-label="What the journal is about" className="w-full resize-y border border-rule bg-transparent px-3.5 py-3 text-[18px] leading-7 text-paper outline-none focus:border-accent" />
           <div className="mt-2 flex items-center gap-3">
             <button
               type="button"
@@ -301,7 +301,7 @@ function Content() {
           <span className="locus-meta font-mono text-paper">{"\\submit"}</span>
           {canSubmit.length > 0 ? (
             <>
-              <select value={pick} onChange={(e) => setPick(e.target.value)} aria-label="One of your papers" className="min-w-0 max-w-full flex-1 border border-rule bg-ink px-2.5 py-2 text-[15px] text-paper outline-none focus:border-accent">
+              <select value={pick} onChange={(e) => setPick(e.target.value)} aria-label="One of your papers" className="min-w-0 max-w-full flex-1 border border-rule bg-ink px-2.5 py-2 text-[16px] text-paper outline-none focus:border-accent">
                 <option value="">one of your published papers…</option>
                 {canSubmit.map((p) => (
                   <option key={p.id} value={p.id}>

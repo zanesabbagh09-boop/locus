@@ -101,7 +101,7 @@ function UsernameRow({ me }: { me: string }) {
         <span className={HINT}>—</span>
       </Row>
     );
-  const verdict = !changed || !name ? null : problem ? <span className="font-mono text-[13px] text-error">{problem}</span> : free === null ? <Rose label={null} /> : free ? <span className="font-mono text-[13px] text-muted">free</span> : <span className="font-mono text-[13px] text-error">taken</span>;
+  const verdict = !changed || !name ? null : problem ? <span className="font-mono text-[14px] text-error">{problem}</span> : free === null ? <Rose label={null} /> : free ? <span className="font-mono text-[14px] text-muted">free</span> : <span className="font-mono text-[14px] text-error">taken</span>;
   return (
     <Row
       label="username"
@@ -235,17 +235,17 @@ export function ProfileSection({ me, setMe }: { me: MyProfile; setMe: (p: MyProf
           <Avatar url={me.avatarUrl} name={shownName} size={56} seed={me.id} />
           <div className="min-w-0 flex-1">
             <p className="truncate text-[26px] leading-tight text-paper">{shownName}</p>
-            {(me.details.affiliation || me.details.location) && <p className="mt-1 text-[15.5px] leading-6 text-soft">{[me.details.affiliation, me.details.location].filter(Boolean).join(", ")}</p>}
-            {me.bio && <p className="mt-2 whitespace-pre-wrap text-[16px] leading-7 text-soft">{me.bio}</p>}
+            {(me.details.affiliation || me.details.location) && <p className="mt-1 text-[16.5px] leading-6 text-soft">{[me.details.affiliation, me.details.location].filter(Boolean).join(", ")}</p>}
+            {me.bio && <p className="mt-2 whitespace-pre-wrap text-[17px] leading-7 text-soft">{me.bio}</p>}
             {(site || me.details.orcid) && (
-              <p className="mt-2 flex flex-wrap gap-x-5 gap-y-1 font-mono text-[13px] text-accent">
+              <p className="mt-2 flex flex-wrap gap-x-5 gap-y-1 font-mono text-[14px] text-accent">
                 {site && <span className="break-all">{site}</span>}
                 {me.details.orcid && <span>orcid {me.details.orcid}</span>}
               </p>
             )}
           </div>
         </div>
-        <Link href={profileHref(me.id)} className="mt-3 inline-flex min-h-10 items-center pointer-coarse:min-h-11 text-[14px] text-accent underline-offset-4 hover:underline">
+        <Link href={profileHref(me.id)} className="mt-3 inline-flex min-h-10 items-center pointer-coarse:min-h-11 text-[15px] text-accent underline-offset-4 hover:underline">
           view your page
         </Link>
       </div>
@@ -259,7 +259,7 @@ export function ProfileSection({ me, setMe }: { me: MyProfile; setMe: (p: MyProf
           await setMyBio(v);
           setMe({ ...me, bio: v });
         }}
-        extra={<CharCount length={me.bio.length} max={280} sep=" / " className="mt-1 block text-right font-mono text-[13px] text-muted" />}
+        extra={<CharCount length={me.bio.length} max={280} sep=" / " className="mt-1 block text-right font-mono text-[14px] text-muted" />}
       />
       {DETAIL_ROWS.map(([key, label, placeholder, max]) => (
         <TextRow key={key} label={label} value={me.details[key]} maxLength={max} placeholder={placeholder} check={checkDetail(key)} onSave={saveDetail(key)} />

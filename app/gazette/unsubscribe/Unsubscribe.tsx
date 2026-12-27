@@ -26,7 +26,7 @@ function Content() {
       <h1 className="locus-head">{state === "done" ? "stopped." : "stop the gazette?"}</h1>
       {(state === "ask" || state === "busy" || state === "failed") && (
         <>
-          <p className="mt-5 text-[19px] leading-8 text-soft">The Locus Gazette won&apos;t be emailed to you any more. It&apos;s still on the site every week.</p>
+          <p className="mt-5 text-[20px] leading-8 text-soft">The Locus Gazette won&apos;t be emailed to you any more. It&apos;s still on the site every week.</p>
           <button type="button" className={`mt-6 ${PRIMARY}`} disabled={state === "busy" || !token} onClick={stop}>
             {state === "busy" ? <><Rose label={null} /> stopping</> : "stop sending it"}
           </button>
@@ -36,7 +36,7 @@ function Content() {
       )}
       {state === "done" && <p className={`mt-5 ${HINT}`}>% you&apos;re off the list. you can ask for it again from the gazette page.</p>}
       {state === "gone" && <p className={`mt-5 ${HINT}`}>% this link isn&apos;t on the list (you may already have stopped it).</p>}
-      <p className="mt-8 font-mono text-[13px]">
+      <p className="mt-8 font-mono text-[14px]">
         <Link href="/gazette" className="text-accent underline-offset-4 hover:underline">
           this week&apos;s gazette
         </Link>

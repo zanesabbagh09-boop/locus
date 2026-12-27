@@ -141,7 +141,7 @@ export default function Welcome() {
           {!named && (
             <label className="mt-10 block">
               <span className="locus-meta block text-muted">% the name people will see</span>
-              <input value={name} maxLength={60} autoComplete="name" onChange={(e) => setName(e.target.value)} className="mt-2 h-12 w-full max-w-md border border-rule bg-transparent px-4 text-[17px] text-paper outline-none transition-colors focus:border-accent" />
+              <input value={name} maxLength={60} autoComplete="name" onChange={(e) => setName(e.target.value)} className="mt-2 h-12 w-full max-w-md border border-rule bg-transparent px-4 text-[18px] text-paper outline-none transition-colors focus:border-accent" />
             </label>
           )}
           {error && (

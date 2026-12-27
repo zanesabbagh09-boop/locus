@@ -33,7 +33,7 @@ function PersonList({ ids, action, onAction, empty }: { ids: string[]; action: s
         {ids.map((id) => (
           <li key={id} className="flex items-center gap-3 py-1.5">
             <Avatar url={people[id]?.avatarUrl ?? undefined} name={people[id]?.name ?? "?"} size={28} seed={id} />
-            <Link href={`/u/${id}`} className="min-w-0 flex-1 truncate text-[16px] text-paper underline-offset-4 hover:underline">
+            <Link href={`/u/${id}`} className="min-w-0 flex-1 truncate text-[17px] text-paper underline-offset-4 hover:underline">
               {people[id]?.name ?? "someone"}
             </Link>
             <button type="button" className={BUTTON} onClick={() => save(() => onAction(id))}>
@@ -42,7 +42,7 @@ function PersonList({ ids, action, onAction, empty }: { ids: string[]; action: s
           </li>
         ))}
       </ul>
-      {status.state === "error" && <p className="font-mono text-[13px] text-error">{status.message}</p>}
+      {status.state === "error" && <p className="font-mono text-[14px] text-error">{status.message}</p>}
     </>
   );
 }
@@ -95,7 +95,7 @@ export function FeedSection() {
           <ul className="mt-3 flex flex-col">
             {muted.words.map((w) => (
               <li key={w.id} className="flex items-center justify-between gap-3 py-1">
-                <span className="font-mono text-[14px] text-soft">{w.word}</span>
+                <span className="font-mono text-[15px] text-soft">{w.word}</span>
                 <button type="button" className={BUTTON} onClick={() => words.save(() => unmute(w.id))}>
                   unmute
                 </button>

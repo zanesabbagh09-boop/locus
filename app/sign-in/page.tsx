@@ -15,7 +15,7 @@ import Rose from "@/components/Rose";
 
 // 16px type in the boxes: phones zoom into anything smaller when you tap it.
 const FIELD =
-  "w-full border border-rule bg-transparent px-4 py-3 text-[16px] text-paper outline-none transition-colors placeholder:text-muted focus:border-accent";
+  "w-full border border-rule bg-transparent px-4 py-3 text-[17px] text-paper outline-none transition-colors placeholder:text-muted focus:border-accent";
 const DIGITS = 6;
 const RESEND_AFTER = 30; // seconds before you can ask for another code
 
@@ -177,7 +177,7 @@ export default function SignInPage() {
 
           <div className="mt-8 flex flex-col gap-6">
             <div className="flex flex-col gap-2.5">
-              <label className="flex cursor-pointer items-center gap-3 text-[15px] text-paper">
+              <label className="flex cursor-pointer items-center gap-3 text-[16px] text-paper">
                 <input ref={tick} type="checkbox" checked={agreed} onChange={(e) => agree(e.target.checked)} className="h-4 w-4 shrink-0 cursor-pointer accent-[var(--color-accent)]" />
                 I&apos;m 13 or older
               </label>
@@ -195,14 +195,14 @@ export default function SignInPage() {
             </div>
 
             <div className="flex flex-col gap-3">
-              <button type="button" onClick={signInWithGoogle} disabled={working || done || !agreed} className={`${PRIMARY} py-3 text-[13.5px]`}>
+              <button type="button" onClick={signInWithGoogle} disabled={working || done || !agreed} className={`${PRIMARY} py-3 text-[14.5px]`}>
                 {working ? <><Rose label={null} /> opening google</> : "continue with google"}
               </button>
               {!agreed && <p className={HINT}>% tick the box above first.</p>}
               {failed && <p className={ERROR}>sign-in didn&apos;t finish. try again, or use an email code below.</p>}
             </div>
 
-            <div className="flex items-center gap-3 text-[14px] text-muted" aria-hidden="true">
+            <div className="flex items-center gap-3 text-[15px] text-muted" aria-hidden="true">
               <span className="h-px flex-1 bg-rule" />
               or with an email code
               <span className="h-px flex-1 bg-rule" />
@@ -233,7 +233,7 @@ export default function SignInPage() {
                   {waiting && <Rose label={null} className="mr-2" />}
                   {caption}
                 </p>
-                <p className="text-[15.5px] leading-7 text-soft">
+                <p className="text-[16.5px] leading-7 text-soft">
                   code sent to <span className="text-paper [overflow-wrap:anywhere]">{email.trim()}</span>. check spam too.
                 </p>
                 <label className="block">
@@ -266,7 +266,7 @@ export default function SignInPage() {
                       onChange={(e) => typeCode(e.target.value)}
                       onFocus={() => setInside(true)}
                       onBlur={() => setInside(false)}
-                      className="absolute inset-0 h-full w-full cursor-text text-[16px] opacity-0"
+                      className="absolute inset-0 h-full w-full cursor-text text-[17px] opacity-0"
                     />
                   </span>
                 </label>

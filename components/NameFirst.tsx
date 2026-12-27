@@ -53,7 +53,7 @@ export default function NameFirst({ then, onCancel, className = "" }: { then: (n
           maxLength={60}
           autoComplete="name"
           onChange={(e) => setName(e.target.value)}
-          className="mt-1 h-10 w-full max-w-sm border border-rule bg-transparent px-3 text-[16px] text-paper outline-none transition-colors focus:border-accent"
+          className="mt-1 h-10 w-full max-w-sm border border-rule bg-transparent px-3 text-[17px] text-paper outline-none transition-colors focus:border-accent"
         />
       </label>
       <span className="mt-2 flex flex-wrap items-center gap-2">
@@ -65,7 +65,7 @@ export default function NameFirst({ then, onCancel, className = "" }: { then: (n
         </button>
       </span>
       {error && (
-        <p role="alert" className="mt-2 font-mono text-[13px] text-error">
+        <p role="alert" className="mt-2 font-mono text-[14px] text-error">
           {error}
         </p>
       )}

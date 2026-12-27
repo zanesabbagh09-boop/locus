@@ -218,7 +218,7 @@ html:not([data-theme="white"]) .locus-bar:has(~ .locus-read) { border-bottom-col
   background: transparent;
   color: var(--color-paper);
   font-family: var(--font-ui);
-  font-size: 14.5px;
+  font-size: 15.5px;
   line-height: 1;
   white-space: nowrap;
   text-decoration: none;
@@ -281,7 +281,7 @@ html:not([data-theme="white"]) .locus-bar:has(~ .locus-read) { border-bottom-col
   border-bottom-width: 2px;
   color: var(--color-soft);
   font-family: var(--font-mono);
-  font-size: 13px;
+  font-size: 14px;
   line-height: 1;
   text-align: center;
 }
@@ -503,6 +503,7 @@ html { scrollbar-color: var(--color-rule-strong) var(--color-ink); scroll-paddin
 /* ---------- type ----------
    In the components layer, so a utility beside one of these (text-soft, text-[12px]) wins, as it reads. */
 @layer components {
+:root { --title: clamp(38px, 1.4rem + 3.1vw, 66px); }
 .locus-hero, .locus-statement, .locus-head, .locus-title {
   font-family: var(--font-ui);
   font-weight: 700;
@@ -513,18 +514,19 @@ html { scrollbar-color: var(--color-rule-strong) var(--color-ink); scroll-paddin
 }
 .locus-hero { font-size: clamp(48px, 9vw, 168px); line-height: 1; }           /* one a page: /about's headline over its cloud */
 .locus-statement { font-size: clamp(44px, 8vw, 152px); line-height: 0.95; }   /* one sentence filling the screen */
-.locus-head { font-size: clamp(34px, 1.4rem + 2.2vw, 54px); line-height: 1.04; } /* a page's headline, or a section's */
+.locus-head { font-size: clamp(35px, 1.45rem + 2.4vw, 58px); line-height: 1.04; } /* a section's headline (/about) */
+h1.locus-head { font-size: var(--title); } /* every page's own title is one size: --title */
 .locus-title { font-size: clamp(24px, 1.2rem + 0.75vw, 30px); line-height: 1.15; letter-spacing: -0.025em; } /* a row's title: a paper, a link in a contents index */
 .locus-title[class*="line-clamp"], .locus-head[class*="line-clamp"] { padding-bottom: 0.16em; } /* (clamped, its last line's g and y were cut off) */
 .locus-eyebrow {
   font-family: var(--font-ui);
-  font-size: 14px;
+  font-size: 15px;
   line-height: 1.45;
   color: var(--color-muted);
 }
-.locus-copy { font-size: clamp(16px, 0.95rem + 0.1vw, 17px); line-height: 1.45; max-width: 60ch; color: var(--color-soft); }
+.locus-copy { font-size: clamp(17px, 1rem + 0.1vw, 18px); line-height: 1.45; max-width: 60ch; color: var(--color-soft); }
 .locus-copy.locus-narrow { max-width: 45ch; }
-.locus-meta { font-family: var(--font-ui); font-size: 14px; line-height: 1.45; font-variant-numeric: tabular-nums; }
+.locus-meta { font-family: var(--font-ui); font-size: 15px; line-height: 1.45; font-variant-numeric: tabular-nums; }
 }
 /* The one gradient word a page may have: the eight field colors, in the legend's order. */
 .locus-gradient {
@@ -578,7 +580,7 @@ html { scrollbar-color: var(--color-rule-strong) var(--color-ink); scroll-paddin
   min-height: 2.5rem;
   padding-inline: 0.7rem;
   font-family: var(--font-mono);
-  font-size: 13px;
+  font-size: 14px;
   color: var(--color-soft);
   white-space: nowrap;
   transition: color 0.12s;
@@ -587,7 +589,7 @@ html { scrollbar-color: var(--color-rule-strong) var(--color-ink); scroll-paddin
 .locus-bar-link[aria-current]:not([aria-current="false"]) { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 7px; }
 /* Search, in the bar (components/BarSearch.tsx): \search{…} between the rose and the links, on a hairline. Under 64rem
    it's a magnifying glass, and the box takes the bar's place while it's out. */
-.locus-find { position: relative; display: flex; flex: 1 1 0; min-width: 0; max-width: 26rem; margin-right: auto; margin-left: 0.75rem; font-family: var(--font-mono); font-size: 13px; color: var(--color-muted); }
+.locus-find { position: relative; display: flex; flex: 1 1 0; min-width: 0; max-width: 26rem; margin-right: auto; margin-left: 0.75rem; font-family: var(--font-mono); font-size: 14px; color: var(--color-muted); }
 .locus-find-box { display: flex; align-items: center; width: 100%; min-width: 0; height: 2.5rem; border-bottom: 1px solid var(--color-rule-strong); background-color: var(--color-ink); padding-inline: 0.5rem; transition: border-color 0.12s, color 0.12s; }
 .locus-find-box:hover { border-color: var(--color-muted); }
 .locus-find-box:focus-within { border-color: var(--color-paper); color: var(--color-paper); }
@@ -601,7 +603,7 @@ html { scrollbar-color: var(--color-rule-strong) var(--color-ink); scroll-paddin
 @media (max-width: 63.99rem) {
   .locus-find { position: static; flex: none; margin-left: auto; margin-right: -0.25rem; }
   .locus-find-open { display: inline-flex !important; }
-  .locus-find-box { display: none; position: absolute; inset: 0; z-index: 2; height: 100%; padding-inline: 1.25rem 0.5rem; font-size: 16px; border-color: var(--color-paper); }
+  .locus-find-box { display: none; position: absolute; inset: 0; z-index: 2; height: 100%; padding-inline: 1.25rem 0.5rem; font-size: 17px; border-color: var(--color-paper); }
   .locus-find[data-out] .locus-find-box { display: flex; }
   .locus-find-key { display: none; }
   .locus-find .locus-find-shut { display: inline-flex; }
@@ -649,7 +651,7 @@ html { scrollbar-color: var(--color-rule-strong) var(--color-ink); scroll-paddin
   min-height: 2.5rem;
   padding: 0.5rem 1rem;
   font-family: var(--font-ui);
-  font-size: 15px;
+  font-size: 16px;
   color: var(--color-soft);
   transition: color 0.12s, background-color 0.12s;
 }
@@ -701,7 +703,7 @@ html { scrollbar-color: var(--color-rule-strong) var(--color-ink); scroll-paddin
   min-height: 2.75rem;
   padding-inline: 0.6rem;
   font-family: var(--font-ui);
-  font-size: 15.5px;
+  font-size: 16.5px;
   line-height: 1;
   white-space: nowrap;
   color: var(--color-muted);
@@ -796,18 +798,18 @@ html[data-signed="in"] .locus-if-out { display: none; }
 /* ================= The calm pages (DESIGN.md, "The column") =================
    One centered column. The writer first, then a heavy title, one line of summary, a row of small grey actions. Space
    does the separating: few hairlines, no boxes, no labels over things. */
-:root { --column: 42.5rem; --page: 55rem; } /* the column text is read in; a paper's own page on it */
+:root { --column: 49rem; --page: 55rem; } /* the column text is read in; a paper's own page on it */
 @layer components {
-.calm-h1 { font-family: var(--font-ui); font-size: var(--h1, clamp(34px, 1.3rem + 2.4vw, 56px)); line-height: 1.04; font-weight: 700; letter-spacing: -0.035em; color: var(--color-head); text-wrap: balance; }
-.calm-title { font-family: var(--font-ui); font-size: var(--h2, clamp(25px, 1.25rem + 0.75vw, 31px)); line-height: 1.15; font-weight: 700; letter-spacing: -0.025em; color: var(--color-head); text-wrap: pretty; overflow-wrap: anywhere; }
-.calm-row-title { font-family: var(--font-ui); font-size: clamp(20px, 1.1rem + 0.4vw, 23px); line-height: 1.2; font-weight: 700; letter-spacing: -0.02em; color: var(--color-head); text-wrap: pretty; overflow-wrap: anywhere; }
-.calm-sum { font-size: 16.5px; line-height: 1.5; color: var(--color-soft); }
-.calm-small { font-size: 14px; line-height: 1.45; color: var(--color-muted); }
-.calm-h2 { font-family: var(--font-ui); font-size: 22px; line-height: 1.2; font-weight: 700; letter-spacing: -0.025em; color: var(--color-head); }
+.calm-h1 { font-family: var(--font-ui); font-size: var(--title); line-height: 1.04; font-weight: 700; letter-spacing: -0.035em; color: var(--color-head); text-wrap: balance; }
+.calm-title { font-family: var(--font-ui); font-size: var(--h2, clamp(27px, 1.3rem + 0.85vw, 34px)); line-height: 1.15; font-weight: 700; letter-spacing: -0.025em; color: var(--color-head); text-wrap: pretty; overflow-wrap: anywhere; }
+.calm-row-title { font-family: var(--font-ui); font-size: clamp(21px, 1.15rem + 0.45vw, 25px); line-height: 1.2; font-weight: 700; letter-spacing: -0.02em; color: var(--color-head); text-wrap: pretty; overflow-wrap: anywhere; }
+.calm-sum { font-size: 17.5px; line-height: 1.5; color: var(--color-soft); }
+.calm-small { font-size: 15px; line-height: 1.45; color: var(--color-muted); }
+.calm-h2 { font-family: var(--font-ui); font-size: 25px; line-height: 1.2; font-weight: 700; letter-spacing: -0.025em; color: var(--color-head); }
 }
 .calm-col { width: 100%; max-width: calc(var(--column) + 3rem); margin-inline: auto; padding-inline: 1.5rem; }
 /* A page that is a list or a form sits on the same column: its wraps narrow to it and its grids become one column. */
-.calm-page .locus-wrap { max-width: calc(var(--calm-width, 46rem) + 3rem); padding-inline: 1.5rem; }
+.calm-page .locus-wrap { max-width: calc(var(--calm-width, var(--column)) + 3rem); padding-inline: 1.5rem; }
 .calm-page .locus-section { padding-block: 48px; }
 .calm-page .locus-grid > [class*="col-span"] { grid-column: 1 / -1; }
 .calm-wide { --calm-width: 60rem; } /* a page of pictures or numbers */
@@ -815,7 +817,9 @@ html[data-signed="in"] .locus-if-out { display: none; }
 
 /* on Discover \create is said once, large: the bar's own steps aside */
 .calm-home .locus-bar nav a.locus-control[href="/create"] { display: none; }
-.calm-create { min-height: 3rem; padding-inline: 1.5rem; font-size: 15px; }
+/* on a phone the headline over the dots keeps to one line */
+@media (max-width: 639px) { .calm-cloud .calm-h1 { font-size: min(var(--title), (100vw - 3rem) / 9.7); } }
+.calm-create { min-height: 3rem; padding-inline: 1.5rem; font-size: 16px; }
 
 /* the cloud: a band, not a screen */
 .calm-cloud { position: relative; overflow: hidden; }
@@ -823,7 +827,7 @@ html[data-signed="in"] .locus-if-out { display: none; }
 
 /* quiet actions: small, grey, one row */
 .calm-acts { display: flex; flex-wrap: wrap; align-items: center; gap: 0 1.25rem; }
-.calm-act { display: inline-flex; align-items: center; gap: 0.4rem; min-height: 2.5rem; font-size: 14px; line-height: 1; font-variant-numeric: tabular-nums; color: var(--color-muted); white-space: nowrap; cursor: pointer; transition: color 0.12s; }
+.calm-act { display: inline-flex; align-items: center; gap: 0.4rem; min-height: 2.5rem; font-size: 15px; line-height: 1; font-variant-numeric: tabular-nums; color: var(--color-muted); white-space: nowrap; cursor: pointer; transition: color 0.12s; }
 .calm-act:hover, .calm-act[aria-expanded="true"], .calm-act[aria-pressed="true"] { color: var(--color-paper); }
 .calm-act[data-up][aria-pressed="true"] { color: var(--vote-up); }
 .calm-act:disabled { cursor: default; color: var(--color-muted); }
@@ -843,14 +847,15 @@ html[data-signed="in"] .locus-if-out { display: none; }
 :is(a, button)[data-open]:not([class*="line-clamp"])::after { content: ""; position: absolute; inset: -0.65rem 0; }
 
 /* one set of filters: words, the chosen one bright */
-.calm-tab { min-height: 2.75rem; font-size: 16px; font-weight: 500; color: var(--color-muted); transition: color 0.12s; }
+.calm-tab { min-height: 2.75rem; font-size: 17px; font-weight: 500; color: var(--color-muted); transition: color 0.12s; }
+@media (max-width: 639px) { .calm-tab { font-size: 16px; } } /* (four of them fit a phone) */
 .calm-tab:hover { color: var(--color-paper); }
 .calm-tab:is([aria-pressed="true"], [aria-selected="true"]) { color: var(--color-head); font-weight: 700; }
-.calm-pick { appearance: none; padding-right: 1.1rem; background-image: linear-gradient(45deg, transparent 50%, currentColor 50%), linear-gradient(-45deg, transparent 50%, currentColor 50%); background-size: 5px 5px; background-position: right 5px center, right 0 center; background-repeat: no-repeat; min-height: 2.75rem; max-width: 12rem; background-color: var(--color-ink); color: var(--color-soft); font-size: 15px; cursor: pointer; }
+.calm-pick { appearance: none; padding-right: 1.1rem; background-image: linear-gradient(45deg, transparent 50%, currentColor 50%), linear-gradient(-45deg, transparent 50%, currentColor 50%); background-size: 5px 5px; background-position: right 5px center, right 0 center; background-repeat: no-repeat; min-height: 2.75rem; max-width: 12rem; background-color: var(--color-ink); color: var(--color-soft); font-size: 16px; cursor: pointer; }
 .calm-pick:hover { color: var(--color-paper); }
 
 /* a row that opens: contents, versions, what links here */
-.calm-fold > summary { display: flex; align-items: baseline; justify-content: space-between; gap: 1rem; min-height: 3.25rem; padding-block: 0.8rem; cursor: pointer; list-style: none; font-size: 17px; font-weight: 500; color: var(--color-paper); }
+.calm-fold > summary { display: flex; align-items: baseline; justify-content: space-between; gap: 1rem; min-height: 3.25rem; padding-block: 0.8rem; cursor: pointer; list-style: none; font-size: 18px; font-weight: 500; color: var(--color-paper); }
 .calm-fold > summary::-webkit-details-marker { display: none; }
 .calm-fold > summary::after { content: "+"; font-family: var(--font-mono); color: var(--color-muted); order: 3; }
 .calm-fold[open] > summary::after { content: "\2212"; }

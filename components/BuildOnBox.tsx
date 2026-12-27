@@ -86,7 +86,7 @@ export default function BuildOnBox({ paper, idea, signedIn, onPosted, onClose }:
   if (!allowed) {
     return (
       <div className="mt-5 flex flex-col gap-2 border-l border-rule pl-5">
-        <p className="font-mono text-[13px] text-muted">% its author doesn&apos;t take ideas built on it.{paper && " you can still cite it."}</p>
+        <p className="font-mono text-[14px] text-muted">% its author doesn&apos;t take ideas built on it.{paper && " you can still cite it."}</p>
         {writeIt}
       </div>
     );
@@ -95,7 +95,7 @@ export default function BuildOnBox({ paper, idea, signedIn, onPosted, onClose }:
   if (!signedIn) {
     return (
       <div className="mt-5 flex flex-col gap-2">
-        <Link href="/sign-in" className="block w-fit text-[14px] text-accent underline-offset-4 hover:underline">
+        <Link href="/sign-in" className="block w-fit text-[15px] text-accent underline-offset-4 hover:underline">
           sign in to build on this with an idea
         </Link>
         {writeIt}
@@ -104,7 +104,7 @@ export default function BuildOnBox({ paper, idea, signedIn, onPosted, onClose }:
   }
   return (
     <div className="mt-5 flex flex-col gap-2 border-l border-rule pl-5">
-      <p className="font-mono text-[13px] text-muted">% building on “{shortened(texToPlain(paper ? paper.title : idea.body))}” <Meaning of="buildon" className="ml-1" /></p>
+      <p className="font-mono text-[14px] text-muted">% building on “{shortened(texToPlain(paper ? paper.title : idea.body))}” <Meaning of="buildon" className="ml-1" /></p>
       <div className="flex items-end gap-3">
         <textarea
           rows={3}
@@ -121,16 +121,16 @@ export default function BuildOnBox({ paper, idea, signedIn, onPosted, onClose }:
             }
             if (e.key === "Escape" && onClose && !e.nativeEvent.isComposing) onClose(); // (what's written stays)
           }}
-          className="flex-1 border border-rule bg-transparent px-3 py-2 text-[15px] leading-6 text-paper outline-none transition-colors placeholder:text-muted focus:border-accent"
+          className="flex-1 border border-rule bg-transparent px-3 py-2 text-[16px] leading-6 text-paper outline-none transition-colors placeholder:text-muted focus:border-accent"
         />
         <IconButton label={busy ? "Posting…" : "Post idea (⌘↵)"} disabled={busy || !withoutInvisible(body).trim()} onClick={post}>
           {busy ? <Rose label={null} /> : <Icon.send />}
         </IconButton>
       </div>
-      {/\$[^$]+\$|\\\(.+\\\)|\\\[/.test(body) && <MathText text={body} className="max-w-[60ch] text-[16px] leading-[1.45] text-paper [overflow-wrap:anywhere]" />}
+      {/\$[^$]+\$|\\\(.+\\\)|\\\[/.test(body) && <MathText text={body} className="max-w-[60ch] text-[17px] leading-[1.45] text-paper [overflow-wrap:anywhere]" />}
       {naming && <NameFirst onCancel={() => setNaming(false)} then={() => (setNaming(false), post())} />}
       {(error || nearLimit(body.length, max)) && (
-        <p className="flex justify-between text-[14px] text-muted">
+        <p className="flex justify-between text-[15px] text-muted">
           <span>{error && <span className="text-error">{error}</span>}</span>
           <CharCount length={body.length} max={max} />
         </p>

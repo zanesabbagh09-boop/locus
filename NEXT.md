@@ -1,12 +1,8 @@
 # NEXT
 
-## taste (dec 27, off calm, not pushed): DONE
-Every rule he's given, applied to every page and editor tab. The table, what's left and why, and "decisions for you" are in REPORT.md.
-Half done: nothing. Next: his answers to those decisions.
-
-## Waiting on Zane
-`calm` (pushed as a branch) holds everything not on main: softer-night, graphs-simple, cover-colors, panels-simple, final. `taste` sits
-on it. Merging into main puts it live: he hasn't said yes. The older ship-1226 branch is inside it and needs nothing.
+## taste (dec 27): DONE, merged into main
+His taste list applied to every page, then his six answers: one title size, text a step bigger, one vote mark, Discover's dots down
+the sides of /about instead of the flower. REPORT.md has it all. `calm` and everything before it went with it. Next: whatever he asks.
 Older reports: docs/archive/.
 
 ## Now

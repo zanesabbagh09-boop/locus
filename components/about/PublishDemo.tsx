@@ -20,7 +20,7 @@ export default function PublishDemo({ rows, items, from, to, ticks, color, math 
             {out ? "\\paper no. 21, mathematics, today" : "% a draft. only you can see it."}
           </p>
           <p className="mt-1.5 text-[24px] font-bold leading-tight tracking-[-0.02em] text-paper">On the Basel problem</p>
-          <p className="mt-1.5 text-[16px] text-soft">
+          <p className="mt-1.5 text-[17px] text-soft">
             a short proof that <span dangerouslySetInnerHTML={{ __html: math }} />
           </p>
         </div>

@@ -6,7 +6,7 @@ export default function Waiting({ children, className = "" }: { children: string
   return (
     <div role="status" className={`flex flex-col items-center gap-4 py-10 ${className}`}>
       <Rose size="page" label={null} pad={false} className="text-accent" />
-      <p className="locus-rose-delay font-mono text-[13px] text-muted">{children}</p>
+      <p className="locus-rose-delay font-mono text-[14px] text-muted">{children}</p>
     </div>
   );
 }

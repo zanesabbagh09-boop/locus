@@ -33,7 +33,7 @@ export default function BraceInput({
 }) {
   const chars = Math.min(MAX, Math.max(placeholder.length, value.length + 1)); // +1 once typing: room for the caret
   return (
-    <div className={`group/brace flex min-h-10 w-full min-w-0 items-center font-mono text-[14px] text-muted outline-offset-2 outline-accent has-[input:focus-visible]:relative has-[input:focus-visible]:z-10 has-[input:focus-visible]:outline-2 pointer-coarse:text-base sm:w-auto ${className}`}>
+    <div className={`group/brace flex min-h-10 w-full min-w-0 items-center font-mono text-[15px] text-muted outline-offset-2 outline-accent has-[input:focus-visible]:relative has-[input:focus-visible]:z-10 has-[input:focus-visible]:outline-2 pointer-coarse:text-base sm:w-auto ${className}`}>
       {/* focus: the braces light up and the text gets an accent underline (the ring is drawn round the whole command, not the input) */}
       <label htmlFor={id} className="shrink-0 cursor-text transition-colors group-has-[input:focus-visible]/brace:text-paper">
         {"\\" + command + "{"}

@@ -55,7 +55,7 @@ export default function ImportResult({ onImport }: { onImport: (r: Imported) => 
           <ul className="mt-2 divide-y divide-rule">
             {shown.map((r) => (
               <li key={r.key} className="flex items-start gap-4 py-3">
-                <p className="min-w-0 flex-1 text-[15px] leading-6 text-soft">
+                <p className="min-w-0 flex-1 text-[16px] leading-6 text-soft">
                   <span className="line-clamp-2">
                     <b className="text-paper">{r.env}</b>
                     {r.title && (
@@ -66,7 +66,7 @@ export default function ImportResult({ onImport }: { onImport: (r: Imported) => 
                     )}
                     <b className="text-paper">.</b> <MathText inline text={r.tex} />
                   </span>
-                  <span className="mt-0.5 block truncate font-mono text-[13px] text-muted">
+                  <span className="mt-0.5 block truncate font-mono text-[14px] text-muted">
                     {r.paper.authorName}, {r.paper.title}
                   </span>
                 </p>

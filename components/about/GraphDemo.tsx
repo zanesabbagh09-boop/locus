@@ -59,7 +59,7 @@ export default function GraphDemo() {
   return (
     <Demo p={p} name="graphs" rootRef={root} summary="The graphs tab: the formula 1.5^x is typed and drawn, then 1 + x^2 beside it with both names under the plot, then the y axis is made logarithmic, and a caption is written.">
       <div className="grid md:grid-cols-[17rem_minmax(0,1fr)]">
-        <div className="flex flex-col gap-5 border-b border-rule p-4 font-mono text-[13px] text-paper md:border-b-0 md:border-r" aria-hidden="true">
+        <div className="flex flex-col gap-5 border-b border-rule p-4 font-mono text-[14px] text-paper md:border-b-0 md:border-r" aria-hidden="true">
           <div className="flex flex-col gap-2">
             {([["one", ONE], ["two", TWO]] as const).map(([row, c]) => (
               <div key={row} className="flex items-center gap-3">
@@ -77,14 +77,14 @@ export default function GraphDemo() {
               <div key={a} className="flex items-center gap-2">
                 <span className="w-4 text-soft">{a}</span>
                 <span className={`w-14 border border-rule px-2 py-1.5 ${a === "y" ? "text-muted" : ""}`}>{a === "x" ? "0" : "auto"}</span>
-                <span className="text-[13px] text-muted">to</span>
+                <span className="text-[14px] text-muted">to</span>
                 <span className={`w-14 border border-rule px-2 py-1.5 ${a === "y" ? "text-muted" : ""}`}>{a === "x" ? "15" : "auto"}</span>
                 <span className={`${chip(a === "y" && logOn)} py-1.5!`}>log</span>
               </div>
             ))}
           </div>
           <div>
-            <span className="mb-1.5 block text-[13px] text-muted">caption</span>
+            <span className="mb-1.5 block text-[14px] text-muted">caption</span>
             <div className={`${box("caption")} min-h-16 leading-5`}>
               {says("caption", CAPTION)}
               {caret("caption")}
