@@ -6,7 +6,6 @@ import ListRow, { fieldOptions, Pick } from "@/components/calm/ListRow";
 import SiteHeader from "@/components/SiteHeader";
 import Waiting from "@/components/Waiting";
 import LoadError from "@/components/LoadError";
-import { Icon } from "@/components/PostActions";
 import { getPublicationsByIds, type PublicationSummary } from "@/lib/publications";
 import { getIdeasByIds, type Idea } from "@/lib/ideas";
 import { postKey } from "@/lib/social/endorse";
@@ -113,14 +112,7 @@ export default function LaterPage() {
             <Waiting className="mt-10">% finding what you kept…</Waiting>
           ) : rows.length === 0 ? (
             <p className="locus-meta mt-10 flex flex-wrap items-center gap-x-6 gap-y-2 border-t border-rule pt-6 text-soft">
-              <span>
-                % nothing saved. press{" "}
-                <span className="inline-flex items-center gap-1 whitespace-nowrap align-middle text-paper">
-                  <Icon.readLater />
-                  <span className="font-mono">{"\\readlater"}</span>
-                </span>{" "}
-                on anything you want to come back to.
-              </span>
+              <span>% nothing saved yet</span>
               <Link href="/" className="locus-link text-paper font-mono">
                 {"\\discover"}
               </Link>

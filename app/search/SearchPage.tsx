@@ -166,6 +166,11 @@ function Page({ linked, waiting = false }: { linked: Filters; waiting?: boolean 
                       search everything
                     </button>
                   )}
+                  {!(f.field || f.kind || narrowed > 0) && (
+                    <Link href="/" className="locus-link text-paper font-mono">
+                      {"\\discover"}
+                    </Link>
+                  )}
                 </p>
               )}
               {results.hits.length < results.count && (

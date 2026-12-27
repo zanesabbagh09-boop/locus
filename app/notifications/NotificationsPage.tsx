@@ -208,7 +208,6 @@ export default function NotificationsPage() {
                   </span>
                 </p>
               )}
-              <p className="calm-small mt-4">votes are anonymous.</p>
               <details className="calm-fold mt-10 border-y border-rule">
                 <summary>
                   <span>the last four weeks</span>

@@ -3,7 +3,6 @@
 import { Suspense, memo, useCallback, useEffect, useEffectEvent, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { flushSync } from "react-dom";
 import dynamic from "next/dynamic";
-import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import DotTimeline from "@/components/dots/DotTimeline";
 import type { FieldPoint } from "@/components/dots/Field";
@@ -539,7 +538,7 @@ export default function Home() {
   const nothing = failed
     ? "discover couldn't load"
     : feedMode === "following"
-      ? "nothing from people you follow yet"
+      ? "nothing from them yet"
       : activeField === "ALL"
         ? "nothing shared yet"
         : activeField === "YOURS"
@@ -580,11 +579,7 @@ export default function Home() {
             <button type="button" onClick={() => window.location.reload()} className="locus-link locus-meta font-mono">
               {"\\retry"}
             </button>
-          ) : (
-            <Link href="/create" className="locus-link locus-meta font-mono">
-              {"\\create"}
-            </Link>
-          )}
+          ) : null}
         </div>
       )}
     </>
