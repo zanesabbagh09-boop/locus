@@ -27,15 +27,15 @@ export default function Overview() {
       ) : (
         stats && (
           <>
-            <section aria-labelledby="days-head" className="mt-10">
-              <h2 id="days-head" className="locus-eyebrow">
+            {counted && <section aria-labelledby="days-head" className="mt-10">
+              <h2 id="days-head" className="calm-h2">
                 opened and read, by {per === 1 ? "day" : `${per} days`}
               </h2>
-              <div className="mt-5">{counted ? <DayChart days={days} per={per} /> : <p className="locus-meta text-muted">% no readers counted in this range yet.</p>}</div>
-            </section>
+              <div className="mt-5"><DayChart days={days} per={per} /></div>
+            </section>}
             <Totals t={stats.all ?? totals(stats.papers)} days={days} />
             <section aria-labelledby="each-head" className="locus-hair mt-14 pt-8">
-              <h2 id="each-head" className="locus-eyebrow">
+              <h2 id="each-head" className="calm-h2">
                 each paper
               </h2>
               <div className="mt-5">

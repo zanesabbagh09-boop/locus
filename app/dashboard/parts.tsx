@@ -24,7 +24,8 @@ const pct = (v: number | null) => (v === null ? "–" : `${v}%`);
 const fmt = (v: number) => shortCount(v);
 const ROWS = 50; // papers the table shows, and how many more a press adds
 const COUNTED = 30; // a count this small is drawn as dots
-const SUB = "locus-eyebrow"; // a part's name
+const SUB = "calm-h2"; // a part's name
+const UNDER = "calm-small"; // what a number counts
 
 // `paper` undefined: not yet known, so nothing is asked.
 export function useStats(range: Range, paper: string | null | undefined = null) {
@@ -63,15 +64,15 @@ export function Frame({ back, title, range, onRange, loaded, onRetry, sample = f
             {sample && " (sample)"}
           </h1>
           <div className="mt-6 flex flex-wrap items-center gap-x-6 border-b border-rule">
-            <div className="locus-filter" role="group" aria-label="How far back">
+            <div className="flex flex-wrap gap-x-5" role="group" aria-label="How far back">
               {RANGES.map((r) => (
-                <button key={r.key} type="button" aria-pressed={range === r.key} onClick={() => onRange(r.key)}>
+                <button key={r.key} type="button" aria-pressed={range === r.key} onClick={() => onRange(r.key)} className="calm-tab">
                   {r.label}
                 </button>
               ))}
             </div>
             {loaded?.status === "ready" && (
-              <p className="locus-meta py-2 text-muted sm:ml-auto">{loaded.stats.since ? `% readers counted since ${fullDate(loaded.stats.since)}; votes and the rest, all along` : "% readers aren't counted yet; votes and the rest, all along"}</p>
+              <p className="locus-meta py-2 text-muted sm:ml-auto">{loaded.stats.since ? `% readers counted since ${fullDate(loaded.stats.since)}` : "% readers aren't counted yet"}</p>
             )}
           </div>
           {loaded === null && <Waiting className="mt-10">% counting…</Waiting>}
@@ -116,15 +117,15 @@ export function Totals({ t, days = [] }: { t: Sums; days?: Day[] }) {
   ];
   return (
     <>
-      <section aria-labelledby="readers-head" className="locus-hair mt-[72px] pt-8">
+      {(t.shown > 0 || t.opened > 0 || t.downloads > 0) && <section aria-labelledby="readers-head" className="locus-hair mt-[72px] pt-8">
         <h2 id="readers-head" className={SUB}>
           readers
         </h2>
         <dl className="mt-6 grid grid-cols-2 gap-x-6 gap-y-10 sm:grid-cols-4">
           {readers.map(([v, label, why, spark]) => (
             <div key={label} title={why} className="flex flex-col">
-              <dd className="font-mono text-[clamp(24px,0.9rem+1vw,34px)] leading-none tabular-nums text-paper">{v}</dd>
-              <dt className={`${SUB} mt-2.5`}>{label}</dt>
+              <dd className="text-[clamp(24px,0.9rem+1vw,34px)] leading-none tabular-nums text-paper">{v}</dd>
+              <dt className={`${UNDER} mt-2.5`}>{label}</dt>
               {spark && (
                 <dd className="mt-3">
                   <DotSpark values={spark} label={`${label}, over the range: ${Math.min(...spark).toLocaleString()} to ${Math.max(...spark).toLocaleString()}`} width={132} height={26} className="max-w-full" />
@@ -133,15 +134,15 @@ export function Totals({ t, days = [] }: { t: Sums; days?: Day[] }) {
             </div>
           ))}
         </dl>
-      </section>
-      <section aria-labelledby="did-head" className="locus-hair mt-14 pt-8">
+      </section>}
+      <section aria-labelledby="did-head" className={`mt-14 ${t.shown > 0 || t.opened > 0 || t.downloads > 0 ? "locus-hair pt-8" : ""}`}>
         <h2 id="did-head" className={SUB}>
           what they did
         </h2>
         <dl className="mt-6 grid grid-cols-2 gap-x-6 gap-y-10 sm:grid-cols-3 lg:grid-cols-6">
           {did.map(([n, one, many]) => (
             <div key={one} className="flex flex-col-reverse justify-end gap-3">
-              <dt className={SUB}>
+              <dt className={UNDER}>
                 {n <= COUNTED && <span className="text-paper">{n} </span>}
                 {n === 1 ? one : many}
               </dt>
@@ -244,8 +245,8 @@ export function PapersTable({ papers, count = papers.length, sample = false }: {
   const arrow = (key: Col["key"] | "publishedAt") => (sort.key === key ? (sort.down ? " ↓" : " ↑") : "");
   return (
     <>
-    <div className="overflow-x-auto border-y border-rule">
-      <table className="w-full min-w-[840px] font-mono text-[13px] tabular-nums">
+    <div className="locus-more overflow-x-auto border-y border-rule">
+      <table className="w-full min-w-[840px] text-[14px] tabular-nums">
         <thead>
           <tr className="border-b border-rule text-muted">
             <th aria-sort={aria("publishedAt")} className="sticky left-0 bg-ink py-2.5 pr-4 text-left font-normal">
