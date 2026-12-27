@@ -8,15 +8,15 @@ import Statement from "@/components/Statement";
 import CompileDemo from "@/components/about/CompileDemo";
 import BuildDemo from "@/components/about/BuildDemo";
 import GraphDemo from "@/components/about/GraphDemo";
-import PublishDemo from "@/components/about/PublishDemo";
+import { DraftsGraph, FieldsGraph, MapGraph, ReadersGraph, VersionsGraph } from "@/components/about/Graphs";
 import SideDots from "@/components/about/SideDots";
-import { FIELDS, fieldColor, fieldMark } from "@/lib/fields";
-import { dayMonth } from "@/lib/date";
+import { fieldMark } from "@/lib/fields";
 import { SITE_NAME } from "@/lib/site";
 
-// /about: what locus is, in one line and four things to try. You write it
-// (the editor's own \compile and \graphs), let it out (\publish), and someone takes it further (\buildon). What's made
-// up for the page says "(sample)", and nothing here states a real number about the site. Discover's dots run down both sides.
+// /about: what locus is, in one line, then a part for each thing it does. You write (the editor's own \compile and \graphs,
+// to try) and someone takes it further (\buildon); the other five are moving graphs (components/about/Graphs.tsx). What's
+// made up for the page says "(sample)", and nothing here states a real number about the site. Discover's dots stream down
+// both sides.
 
 const DESCRIPTION =
   "write papers and ideas in LaTeX that typesets as you type, and publish them where people build on them.";
@@ -38,7 +38,6 @@ const tex = (src: string, display = false) => katex.renderToString(src, { displa
 const MATH = {
   basel: tex(String.raw`\sum_{n=1}^{\infty} \frac{1}{n^2} = \frac{\pi^2}{6}.`, true),
   sGt1: tex("s > 1"),
-  short: tex(String.raw`\textstyle\sum 1/n^2 = \pi^2/6`),
   zeta: tex(String.raw`\zeta(s) = \prod_p \,(1 - p^{-s})^{-1}`),
 };
 const LINK = "underline decoration-current/40 underline-offset-4 transition-[text-decoration-color] hover:decoration-current";
@@ -60,15 +59,7 @@ const QUESTIONS: { q: string; a: ReactNode }[] = [
   { q: "whose is it?", a: "yours. you can take a paper down whenever you like." },
 ];
 
-// ---------- what's made up for the page: one sample paper, the fortnight it came out in, and what links to it ----------
-const DAY = 86_400_000;
-const T0 = Date.UTC(2026, 10, 30); // the sample fortnight starts here: fixed, so it's the same picture on every visit
-const WEEK_ROWS = FIELDS.map((f) => ({ key: f, label: f.toLowerCase(), color: fieldMark(f), text: fieldColor(f) }));
-// (which field each of the fortnight's papers is in: more mathematics and computer science than philosophy, as on any week)
-const WEEK_FIELDS = [0, 2, 1, 0, 4, 2, 3, 0, 5, 1, 2, 6, 0, 4, 7, 2, 0, 1, 3, 2];
-const WEEK_ITEMS = [0.4, 1.2, 2.5, 2.9, 3.1, 4.2, 5, 5.3, 6.4, 7.7, 8.2, 8.6, 9.5, 10.1, 10.4, 11.6, 12.2, 12.4, 13.1, 13.5].map((d, i) => ({ id: `w${i}`, row: FIELDS[WEEK_FIELDS[i]], at: T0 + d * DAY, title: `a sample paper in ${FIELDS[WEEK_FIELDS[i]].toLowerCase()}` }));
-const WEEK_TICKS = [0, 7, 14].map((d) => ({ at: T0 + d * DAY, label: dayMonth(T0 + d * DAY) }));
-// One of the four: a headline, a sentence, and something to try.
+// One part: a headline, a sentence, and something to try.
 function Part({ id, title, says, children }: { id: string; title: string; says: string; children: ReactNode }) {
   return (
     <section id={id} aria-labelledby={`${id}-title`} className="locus-wrap scroll-mt-20 pb-[72px] lg:pb-[136px]">
@@ -117,11 +108,24 @@ export default function AboutPage() {
         <Part id="graphs" title="type a formula, get a figure." says="drawn into your paper, in the same type as everything else.">
           <GraphDemo />
         </Part>
-        <Part id="publish" title="one press and it's out." says="it gets an address, a number, a pdf, and a dot in its field.">
-          <PublishDemo rows={WEEK_ROWS} items={WEEK_ITEMS} from={T0} to={T0 + 14 * DAY} ticks={WEEK_TICKS} color={fieldColor("Mathematics")} math={MATH.short} />
+        <Part id="drafts" title="a draft is yours alone." says="nobody else can see it. press \publish and it gets its own page, link and pdf.">
+          <DraftsGraph />
+        </Part>
+        <Part id="versions" title="every version is kept." says="change a paper after it's out and the old one stays, with its own pdf and what's different.">
+          <VersionsGraph />
         </Part>
         <Part id="build" title="then someone takes it further." says="anyone can post an idea on a paper, or cite it. both stay joined to it for good.">
           <BuildDemo color={fieldMark("Mathematics")} />
+        </Part>
+
+        <Part id="map" title="it grows into a map." says="a citation is a line you can follow, back to what a paper came from or on to what came after.">
+          <MapGraph />
+        </Part>
+        <Part id="fields" title="eight fields, one feed." says="new work from all of them lands on \discover. pick one and the rest step back.">
+          <FieldsGraph />
+        </Part>
+        <Part id="readers" title="see how far they read." says="your dashboard counts who opened a paper, who read it through, and who followed you after.">
+          <ReadersGraph />
         </Part>
 
         {/* questions */}
