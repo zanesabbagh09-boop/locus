@@ -15,9 +15,9 @@ export const CODE = `${INPUT} font-mono text-[14px]!`;
 export const HINT = "font-mono text-[13px] leading-5 text-muted";
 export const ERROR = "font-mono text-[13px] leading-5 text-error";
 export const QUIET =
-  "font-mono text-[13px] lowercase text-soft underline-offset-4 transition-colors pointer-coarse:min-h-10 hover:text-paper hover:underline disabled:opacity-40 disabled:hover:no-underline";
+  "text-[14px] lowercase text-soft underline-offset-4 transition-colors pointer-coarse:min-h-10 hover:text-paper hover:underline disabled:opacity-40 disabled:hover:no-underline";
 const SLIDER = "w-full accent-[var(--color-accent)]";
-export const chip = (on: boolean) => `flex min-h-8 items-center border px-2.5 py-1 font-mono text-[13px] lowercase transition-colors ${on ? "border-accent text-paper" : "border-rule text-soft hover:border-accent hover:text-paper"}`;
+export const chip = (on: boolean) => `flex min-h-10 items-center border pointer-coarse:min-h-11 px-2.5 py-1 text-[14px] lowercase transition-colors ${on ? "border-accent text-paper" : "border-rule text-soft hover:border-accent hover:text-paper"}`;
 
 // ---------- the panel ----------
 
@@ -159,7 +159,7 @@ export function Section({ name, aside, children }: { name: string; aside?: React
 export function More({ name = "more", open = false, children }: { name?: string; open?: boolean; children: ReactNode }) {
   return (
     <details open={open} className="group/more border-t border-rule">
-      <summary className="flex min-h-11 cursor-pointer list-none items-center gap-3 font-mono text-[13px] lowercase text-soft transition-colors hover:text-paper [&::-webkit-details-marker]:hidden">
+      <summary className="flex min-h-11 cursor-pointer list-none items-center gap-3 text-[14px] lowercase text-soft transition-colors hover:text-paper [&::-webkit-details-marker]:hidden">
         <span aria-hidden="true" className="w-3 shrink-0 text-muted transition-transform group-open/more:rotate-90">▸</span>
         {name}
       </summary>
@@ -266,7 +266,7 @@ export function Choice<T extends string>({ options, value, onPick }: { options: 
           aria-label={o.title && typeof o.label === "string" && o.label.length < 3 ? o.title : undefined}
           aria-pressed={o.value === value}
           onClick={() => onPick(o.value)}
-          className={`min-h-9 min-w-9 px-3 font-mono text-[13px] lowercase transition-colors pointer-coarse:min-h-11 ${k > 0 ? "border-l border-rule" : ""} ${o.value === value ? "bg-accent text-ink" : "text-soft hover:text-paper"}`}
+          className={`min-h-10 min-w-10 px-3 text-[14px] lowercase transition-colors pointer-coarse:min-h-11 ${k > 0 ? "border-l border-rule" : ""} ${o.value === value ? "bg-accent text-ink" : "text-soft hover:text-paper"}`}
         >
           {o.label}
         </button>
@@ -301,7 +301,7 @@ export function Range({ label, value, min, max, step, onChange, show }: { label:
 
 export function Check({ label, on, onChange }: { label: string; on: boolean; onChange: (on: boolean) => void }) {
   return (
-    <label className="flex min-h-8 items-center gap-2.5 font-mono text-[13px] lowercase text-soft">
+    <label className="flex min-h-10 items-center gap-2.5 text-[14px] lowercase text-soft">
       <input type="checkbox" checked={on} onChange={(e) => onChange(e.target.checked)} className="accent-[var(--color-accent)]" />
       {label}
     </label>

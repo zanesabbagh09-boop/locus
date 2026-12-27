@@ -38,8 +38,8 @@ const numbered = (k: number, of: number) => String(k + 1).padStart(of >= 10 ? St
 const sharesFiles = (files: File[]) =>
   typeof navigator !== "undefined" && !!navigator.canShare && matchMedia("(pointer: coarse)").matches && navigator.canShare({ files });
 
-const ITEM = "w-full px-3 py-2 text-left font-mono text-[13px] text-soft transition-colors hover:bg-panel hover:text-paper disabled:cursor-default disabled:opacity-40 disabled:hover:bg-transparent disabled:hover:text-soft";
-const BAR = "border border-rule px-3 py-1.5 font-mono text-[13px] text-soft transition-colors hover:border-accent hover:text-accent";
+const ITEM = "min-h-10 w-full pointer-coarse:min-h-11 px-3 py-2 text-left font-mono text-[13px] text-soft transition-colors hover:bg-panel hover:text-paper disabled:cursor-default disabled:opacity-40 disabled:hover:bg-transparent disabled:hover:text-soft";
+const BAR = "min-h-10 border border-rule px-3 pointer-coarse:min-h-11 font-mono text-[13px] text-soft transition-colors hover:border-accent hover:text-accent";
 
 export default function DownloadMenu({
   title,

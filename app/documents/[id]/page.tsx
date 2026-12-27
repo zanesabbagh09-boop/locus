@@ -135,8 +135,10 @@ function Meta({ label, after, children }: { label: ReactNode; after?: ReactNode;
 }
 const META_INPUT = "w-full border border-rule bg-transparent px-3 py-2 text-[15px] text-paper outline-none transition-colors placeholder:text-muted focus:border-accent";
 const CMD = "text-hue-blue"; // the editor's color for \commands
-const HEAD_BTN = "border border-rule px-3 py-1.5 font-mono text-[13px] text-soft transition-colors hover:border-accent hover:text-accent";
-const MENU_ITEM = "px-3 py-2 text-left font-mono text-[13px] text-soft transition-colors hover:bg-panel hover:text-paper";
+// (the page is drawn on the server first, where there is no matchMedia)
+const lessMotion = () => typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+const HEAD_BTN = "flex min-h-10 items-center gap-2 border border-rule px-3 pointer-coarse:min-h-11 font-mono text-[13px] text-soft transition-colors hover:border-accent hover:text-accent";
+const MENU_ITEM = "min-h-10 px-3 py-2 pointer-coarse:min-h-11 text-left font-mono text-[13px] text-soft transition-colors hover:bg-panel hover:text-paper";
 const EDITOR_TABS = [
   ["latex", "\\latex"],
   ["graphs", "\\graphs"],
@@ -165,7 +167,7 @@ function MoreTabs({ prefs, onOpen, onClosed }: { prefs: EditorPrefs; onOpen: (ta
   useMenu(ref, open, () => setOpen(false));
   return (
     <div ref={ref} className="relative shrink-0 self-center">
-      <button type="button" title="More tabs" aria-label="More tabs" aria-expanded={open} onClick={() => setOpen((o) => !o)} className="flex h-8 w-8 items-center justify-center font-mono text-[15px] text-soft transition-colors hover:text-paper">
+      <button type="button" title="More tabs" aria-label="More tabs" aria-expanded={open} onClick={() => setOpen((o) => !o)} className="flex h-10 w-10 items-center justify-center font-mono text-[15px] pointer-coarse:h-11 pointer-coarse:w-11 text-soft transition-colors hover:text-paper">
         +
       </button>
       {open && (
@@ -1193,7 +1195,7 @@ useEffect(() => {
         </div>
 
         <div className="flex shrink-0 items-center gap-2">
-          <span className="mr-1 flex items-center gap-2 font-mono text-xs text-muted md:mr-2" aria-live="polite" title={saveLabel}>
+          <span className="mr-1 flex items-center gap-2 font-mono text-[13px] text-muted md:mr-2" aria-live="polite" title={saveLabel}>
             {saving ? <Rose label={null} /> : <span className={`h-1.5 w-1.5 rounded-full ${unsaved ? "bg-error" : "bg-paper"}`} />}
             <span className={unsaved ? "text-error" : "hidden md:inline"}>{saveLabel}</span>
           </span>
@@ -1201,7 +1203,7 @@ useEffect(() => {
             onClick={slowCompile ? stopCompile : asked ? handleCompile : () => setAsked(true)}
             disabled={isCompiling && !slowCompile}
             title={slowCompile ? "Stop this compile" : "Compile now (⌘↵)"}
-            className="flex items-center gap-2 border border-accent bg-accent px-3 py-1.5 font-mono text-[13px] text-ink transition-colors hover:bg-transparent hover:text-accent disabled:opacity-70"
+            className="flex min-h-10 items-center gap-2 border border-accent bg-accent px-3 pointer-coarse:min-h-11 font-mono text-[13px] text-ink transition-colors hover:bg-transparent hover:text-accent disabled:opacity-70"
           >
             {isCompiling ? <><Rose label={null} /> {slowCompile ? "\\stop" : "\\compiling"}</> : "\\compile"}
             <kbd className="hidden font-mono text-[13px] opacity-60 md:inline">⌘↵</kbd>
@@ -1639,8 +1641,8 @@ useEffect(() => {
         tabSize: 2,
         fontFamily: monoFont,
         renderLineHighlight: "all",
-        cursorBlinking: matchMedia("(prefers-reduced-motion: reduce)").matches ? "solid" : "smooth",
-        cursorSmoothCaretAnimation: matchMedia("(prefers-reduced-motion: reduce)").matches ? "off" : "on",
+        cursorBlinking: lessMotion() ? "solid" : "smooth",
+        cursorSmoothCaretAnimation: lessMotion() ? "off" : "on",
         smoothScrolling: true,
         guides: { indentation: false },
         overviewRulerBorder: false,
