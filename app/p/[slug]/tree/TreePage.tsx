@@ -105,7 +105,7 @@ function Content({ data }: { data: LocusData | null | undefined }) {
           )}
           {tree && (
             <>
-              <h1 className="locus-title mt-4 max-w-[24ch] [overflow-wrap:anywhere]">
+              <h1 className="locus-head max-w-[24ch] [overflow-wrap:anywhere]">
                 the idea tree of <MathText inline text={tree.self.title} />.
               </h1>
               <p className="locus-meta mt-4 flex flex-wrap items-center gap-x-5 gap-y-1 text-muted">
@@ -119,13 +119,13 @@ function Content({ data }: { data: LocusData | null | undefined }) {
               </p>
 
               {everyone.length > 1 && (
-                <DotFrame className="mt-10" caption={`what it stands on, above; what grew from it, below`} line={`a dot a paper, a ring an idea${FEATURES.problems ? " or a problem" : ""}. lines run from the older to the newer.`}>
+                <DotFrame className="mt-10" line={`a dot a paper, a ring an idea${FEATURES.problems ? " or a problem" : ""}.`}>
                   <Tree rows={rows} lines={tree.lines} selfRow={tree.up.length} />
                 </DotFrame>
               )}
 
               <div className="locus-hair mt-[72px] pt-8">
-                {everyone.length > 1 && <h2 className="locus-eyebrow">all of it, oldest first</h2>}
+                {everyone.length > 1 && <h2 className="calm-h2">all of it, oldest first</h2>}
                 {everyone.length > 1 ? (
                   <ArcList
                     className="mt-4"
@@ -143,13 +143,12 @@ function Content({ data }: { data: LocusData | null | undefined }) {
                   />
                 ) : (
                   <p className="locus-meta mt-4 text-muted">
-                    % it stands on nothing here yet, and nothing has been built on it.{" "}
+                    % nothing built on it yet{" "}
                     <Link href="/" className="locus-link text-paper font-mono">
                       \discover
                     </Link>
                   </p>
                 )}
-                {everyone.length > 1 && (ancestors === 0 || descendants === 0) && <p className="locus-meta mt-4 text-muted">% {ancestors === 0 ? "it stands on nothing here yet." : "nothing has been built on it yet."}</p>}
               </div>
             </>
           )}
