@@ -10,12 +10,14 @@ import Ending from "@/components/about/Ending";
 import Prompt from "@/components/about/Prompt";
 import PublishDemo from "@/components/about/PublishDemo";
 import SideDots from "@/components/about/SideDots";
+import Wall from "@/components/about/Wall";
 import { fieldMark } from "@/lib/fields";
 import { SITE_NAME } from "@/lib/site";
 
 // /about: locus is a place to publish ideas. The page follows one: it's written (\compile), it's published (into a small
 // Discover), someone builds on it (\buildon). The tools come last, as what helps say it. Nothing here states a number
-// about the site. Discover's dots run down both sides.
+// about the site. The opening has papers
+// drifting beside it (Wall). Discover's dots run down both sides.
 
 const DESCRIPTION =
   "write papers and ideas in LaTeX that typesets as you type, and publish them where people build on them.";
@@ -62,17 +64,21 @@ export default function AboutPage() {
       <main className="relative flex-1 bg-ink text-paper">
         <SideDots />
         <div className="relative z-10">
-          <section className="locus-wrap pb-[72px] pt-6 lg:pb-[104px]">
-            <h1 className="locus-hero max-w-[12ch] text-[clamp(44px,12.6vw,96px)] lg:text-[clamp(84px,8.6vw,144px)]">a place to publish your ideas.</h1>
-            <p className="mt-8 max-w-[38ch] text-[20px] leading-[1.4] text-soft lg:text-[24px]">a short thought or a whole paper. put it where anyone can read it, and build on it.</p>
-            <div className="mt-8 flex flex-wrap items-center gap-3">
-              <Link href="/create" className="locus-control locus-primary min-h-11 font-mono">
-                \create
-              </Link>
-              <Link href="/" className="locus-control min-h-11">
-                read what&rsquo;s here
-              </Link>
+          {/* the opening: what it is, and beside it the kind of thing people put here */}
+          <section className="mb-[72px] lg:-mt-[var(--bar-h)] lg:mb-[104px] lg:grid lg:h-[100svh] lg:min-h-[600px] lg:grid-cols-2 lg:gap-10">
+            <div className="flex flex-col justify-center px-6 pb-12 pt-6 lg:pb-0 lg:pl-[max(3rem,calc((100vw-var(--wrap))/2))] lg:pr-0 lg:pt-[var(--bar-h)]">
+              <h1 className="locus-hero text-[clamp(44px,12.6vw,96px)] lg:text-[clamp(56px,min(6.2vw,12svh),112px)]">a place to publish your ideas.</h1>
+              <p className="mt-8 max-w-[34ch] text-[20px] leading-[1.4] text-soft lg:text-[24px]">a short thought or a whole paper. put it where anyone can read it, and build on it.</p>
+              <div className="mt-8 flex flex-wrap items-center gap-3">
+                <Link href="/create" className="locus-control locus-primary min-h-11 font-mono">
+                  \create
+                </Link>
+                <Link href="/" className="locus-control min-h-11">
+                  read what&rsquo;s here
+                </Link>
+              </div>
             </div>
+            <Wall className="h-[64svh] bg-ink px-3 lg:h-full lg:px-0 lg:pr-4" />
           </section>
 
           <Part id="write" title="write it." says="it typesets as you type, in your browser. break something and the last good page stays up, with the line that broke.">

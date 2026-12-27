@@ -7,7 +7,7 @@ Older reports: docs/archive/.
 
 ## /about, about publishing ideas (dec 27): DONE on `taste`, not pushed
 "make it seem its a space for publishing ideas, not cool visuals". The page follows one idea: write (the Basel demo, back), publish
-(`PublishDemo`, new), build on; the typing line is the last part. The dot film and the wall are deleted; they're in git at 0b9716a.
+(`PublishDemo`, new), build on; the typing line is the last part. The opening has three columns of papers drifting (`Wall`). The dot film is deleted; it's in git at 0b9716a.
 Not used, kept till he says: `Things`, `GraphDemo`, `DesignDemo`. Next: he looks, then says whether it goes to main.
 
 ## `\graph` (dec 27): DONE on `taste`, not pushed
