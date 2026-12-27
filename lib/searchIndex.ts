@@ -6,7 +6,7 @@ import { dayKey } from "@/lib/date";
 import { cacheLife, cacheTag } from "next/cache";
 import { pages, or } from "@/lib/locus/data";
 import { SITE_TAG } from "@/lib/locus/tag";
-import { fieldSlug } from "@/lib/fields";
+import { fieldSlug, fieldsOf } from "@/lib/fields";
 import { listCitations, listPublications, PUBLICATIONS_PAGE } from "@/lib/publications";
 import { paperTexts } from "@/lib/publications/server";
 import { IDEAS_PAGE, listIdeas } from "@/lib/ideas";
@@ -70,8 +70,8 @@ async function build(): Promise<Index> {
     const { source = "", keywords = "" } = texts.get(p.id) ?? {};
     const body = wordsOf(source);
     entries.push({
-      hit: { kind: "paper", id: p.id, slug: p.slug, title: p.title || "Untitled", authorId: p.authorId, authorName: p.authorName, field: p.field, at: p.publishedAt, line: p.abstract || p.excerpt, tex: true, up: states[postKey("paper", p.id)]?.up ?? 0, cited: cited[p.slug] ?? 0 },
-      words: searchable({ title: p.title, author: p.authorName, tags: `${p.field} ${keywords} ${when(p.publishedAt)} ${p.sections.join(" ")}`, body: `${p.abstract} ${body}` }),
+      hit: { kind: "paper", id: p.id, slug: p.slug, title: p.title || "Untitled", authorId: p.authorId, authorName: p.authorName, field: p.field, fields: p.fields, at: p.publishedAt, line: p.abstract || p.excerpt, tex: true, up: states[postKey("paper", p.id)]?.up ?? 0, cited: cited[p.slug] ?? 0 },
+      words: searchable({ title: p.title, author: p.authorName, tags: `${fieldsOf(p).join(" ")} ${keywords} ${when(p.publishedAt)} ${p.sections.join(" ")}`, body: `${p.abstract} ${body}` }),
       text: texToPlain(body).replace(/\s+/g, " "),
       figures: p.featuredGraph !== null || p.photos.length > 0 || /\\includegraphics|\\begin\{(?:figure|tikzpicture|circuitikz)\*?\}|\\addplot/.test(source),
       code: /\\begin\{(?:lstlisting|verbatim|minted|algorithm|algorithmic)\*?\}|\\lstinputlisting/.test(source),
@@ -138,8 +138,8 @@ export async function search(f: Filters, skip = 0, most = PAGE): Promise<Results
     if (hit.at < from || hit.at >= to || (by && !entry.words.author.includes(by)) || (f.figures && !entry.figures) || (f.code && !entry.code) || (f.kind && f.kind !== `${hit.kind}s`)) continue;
     const score = terms.length ? searchScore(entry.words, terms) * (hit.kind === "paper" ? 1 : 0.8) : 1; // (as good a match: the paper first)
     if (score === 0) continue;
-    fields[hit.field] = (fields[hit.field] ?? 0) + 1;
-    if (!f.field || fieldSlug(hit.field) === f.field) found.push({ entry, score });
+    for (const one of fieldsOf(hit)) fields[one] = (fields[one] ?? 0) + 1;
+    if (!f.field || fieldsOf(hit).some((one) => fieldSlug(one) === f.field)) found.push({ entry, score });
   }
   const newest = (a: Entry, b: Entry) => b.hit.at - a.hit.at;
   const well = (h: Hit) => h.up + h.cited * 2;

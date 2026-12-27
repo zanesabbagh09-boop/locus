@@ -74,6 +74,7 @@ export function paper(i: number, at: number, only: { field?: string; author?: Pe
     title,
     abstract: pick(r, OPENINGS),
     field,
+    ...(i % 3 === 1 && !only.field ? { fields: [field, FIELDS[(FIELDS.indexOf(field as (typeof FIELDS)[number]) + 3) % FIELDS.length]] } : {}), // (one in three is in two)
     publishedAt: at,
     updatedAt: at,
     pdfUrl: "",
@@ -196,7 +197,7 @@ export function sampleLibrary(n: number, now: number, shown: number) {
     const p = paper(7000 + k, now - (k * 1.7 + r()) * DAY * (n > 1000 ? 0.02 : 1));
     const rows = 2 + Math.floor(r() * 10);
     const glyph = { rows: Array.from({ length: rows }, (_, i) => ({ title: SECTIONS[i % SECTIONS.length], marks: Array.from({ length: Math.floor(r() * 5) }, () => "teefc"[Math.floor(r() * 5)]).join("") })), pages: null };
-    return { id: p.id, title: p.title, field: p.field, updatedAt: p.publishedAt, published: k % 5 === 1 || k % 5 === 3, changed: k % 10 === 3, words: 400 + Math.floor(r() * 5200), glyph };
+    return { id: p.id, title: p.title, field: p.field, fields: p.fields, updatedAt: p.publishedAt, published: k % 5 === 1 || k % 5 === 3, changed: k % 10 === 3, words: 400 + Math.floor(r() * 5200), glyph };
   });
   return { count: n, published, drafts: n - published, words: n * 2150, books };
 }

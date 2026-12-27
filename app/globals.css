@@ -503,7 +503,7 @@ html { scrollbar-color: var(--color-rule-strong) var(--color-ink); scroll-paddin
 /* ---------- type ----------
    In the components layer, so a utility beside one of these (text-soft, text-[12px]) wins, as it reads. */
 @layer components {
-:root { --title: clamp(38px, 1.4rem + 3.1vw, 66px); }
+:root { --title: clamp(38px, 1.4rem + 3.1vw, 66px); --big: clamp(54px, min(7.2vw, 12.5svh), 112px); }
 .locus-hero, .locus-statement, .locus-head, .locus-title {
   font-family: var(--font-ui);
   font-weight: 700;
@@ -515,7 +515,8 @@ html { scrollbar-color: var(--color-rule-strong) var(--color-ink); scroll-paddin
 .locus-hero { font-size: clamp(48px, 9vw, 168px); line-height: 1; }           /* one a page: /about's headline over its cloud */
 .locus-statement { font-size: clamp(44px, 8vw, 152px); line-height: 0.95; }   /* one sentence filling the screen */
 .locus-head { font-size: clamp(35px, 1.45rem + 2.4vw, 58px); line-height: 1.04; } /* a section's headline (/about) */
-h1.locus-head { font-size: var(--title); } /* every page's own title is one size: --title */
+.locus-hero.locus-big, .locus-head.locus-big, .calm-h1.locus-big { font-size: var(--big); line-height: 1; } /* the three front pages at one size: Discover, the library and /about */
+h1.locus-head:not(.locus-big) { font-size: var(--title); } /* every page's own title is one size: --title */
 .locus-title { font-size: clamp(24px, 1.2rem + 0.75vw, 30px); line-height: 1.15; letter-spacing: -0.025em; } /* a row's title: a paper, a link in a contents index */
 .locus-title[class*="line-clamp"], .locus-head[class*="line-clamp"] { padding-bottom: 0.16em; } /* (clamped, its last line's g and y were cut off) */
 .locus-eyebrow {
@@ -818,8 +819,6 @@ html[data-signed="in"] .locus-if-out { display: none; }
 
 /* on Discover \create is said once, large: the bar's own steps aside */
 .calm-home .locus-bar nav a.locus-control[href="/create"] { display: none; }
-/* on a phone the headline over the dots keeps to one line */
-@media (max-width: 639px) { .calm-cloud .calm-h1 { font-size: min(var(--title), (100vw - 3rem) / 9.7); } }
 .calm-create { min-height: 3rem; padding-inline: 1.5rem; font-size: 16px; }
 
 /* the cloud: a band, not a screen */

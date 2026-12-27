@@ -7,7 +7,7 @@ import MathText from "@/components/MathText";
 import TexPreview from "@/components/TexPreview";
 import When from "@/components/When";
 import { isFollowing, setFollowing } from "@/lib/social/follow";
-import { fieldMark, fieldSlug } from "@/lib/fields";
+import { fieldColor, fieldMark, fieldSlug, fieldsOf } from "@/lib/fields";
 import { say } from "@/lib/say";
 import { whatWentWrong } from "@/lib/wrong";
 import type { PaperPage, PublicationSummary } from "@/lib/publications";
@@ -195,9 +195,13 @@ export default function CalmPaper(props: Props) {
   }, []);
 
   const field = (
-    <Link href={`/f/${fieldSlug(p.field)}`} style={{ color }} className="inline-flex min-h-10 items-center pointer-coarse:min-h-11 text-[16px] font-medium underline-offset-4 hover:underline">
-      {p.field.toLowerCase()}
-    </Link>
+    <span className="flex flex-wrap gap-x-4">
+      {fieldsOf(p).map((f) => (
+        <Link key={f} href={`/f/${fieldSlug(f)}`} style={{ color: f === p.field ? color : fieldColor(f) }} className="inline-flex min-h-10 items-center pointer-coarse:min-h-11 text-[16px] font-medium underline-offset-4 hover:underline">
+          {f.toLowerCase()}
+        </Link>
+      ))}
+    </span>
   );
   const when = (
     <>

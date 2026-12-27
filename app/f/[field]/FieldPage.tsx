@@ -15,7 +15,7 @@ import MathText from "@/components/MathText";
 import DotCount from "@/components/dots/DotCount";
 import type { FieldPoint } from "@/components/dots/Field";
 import type { Room } from "@/lib/dots/fieldModel";
-import { FIELDS, fieldColor, fieldFromSlug, fieldMark, fieldSlug } from "@/lib/fields";
+import { FIELDS, fieldColor, fieldFromSlug, fieldMark, fieldSlug, fieldsOf } from "@/lib/fields";
 import type { LocusData } from "@/lib/locus/data";
 import type { PublicationSummary } from "@/lib/publications";
 import LoadError from "@/components/LoadError";
@@ -86,7 +86,7 @@ function Content({ data }: { data: LocusData | null | undefined }) {
     if (!field || (!data && !made)) return null;
     const known = FIELDS as readonly string[];
     const hidden = hiddenBy(muted); // (nothing by people you muted or blocked, or with your muted words)
-    const papers = made ? made.papers : data!.papers.filter((p) => !hidden.person(p.authorId) && !hidden.words(`${p.title} ${p.abstract ?? ""}`) && (known.includes(p.field) ? p.field === field : field === "Other"));
+    const papers = made ? made.papers : data!.papers.filter((p) => !hidden.person(p.authorId) && !hidden.words(`${p.title} ${p.abstract ?? ""}`) && (fieldsOf(p).includes(field) || (field === "Other" && !known.includes(p.field))));
     const ideas = made ? made.ideas : data!.ideas.filter((i) => i.field === field && !hidden.person(i.authorId) && !hidden.words(i.body));
     const score = made ? made.upvotes : data!.votes; // orders "most upvoted"
     const ups = made ? made.upvotes : (data!.upvotes ?? {}); // what's shown

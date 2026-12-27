@@ -4,6 +4,7 @@
 // lib/publications/status.ts). The counts come from the same list, so they can't disagree with it.
 import type { TheoremDocument } from "./types";
 import { DEFAULT_DESIGN, DEFAULT_METADATA } from "./defaults";
+import { fieldsOf } from "@/lib/fields";
 import { EMPTY_GRAPHS } from "@/lib/graphs/types";
 import type { DesignSettings } from "@/lib/design/buildCompileInput";
 
@@ -31,13 +32,15 @@ export type LibraryEntry<C extends PublishedCopy> = {
 // A draft made from a published copy (its LaTeX, title, author, abstract, field and design; graphs and references
 // weren't kept on the copy, though the graphs are still in the LaTeX).
 export function draftFromPublished(copy: PublishedCopy): TheoremDocument {
-  const design = copy.design && typeof copy.design === "object" ? (copy.design as Partial<DesignSettings>) : {};
+  // (its other fields are kept in with its design: lib/publications/index.ts)
+  const { fields, ...design } = (copy.design && typeof copy.design === "object" ? copy.design : {}) as Partial<DesignSettings> & { fields?: unknown };
+  const all = fieldsOf({ field: copy.field, fields });
   return {
     id: copy.documentId,
     createdAt: copy.publishedAt,
     updatedAt: copy.updatedAt,
     source: copy.source,
-    metadata: { ...DEFAULT_METADATA, title: copy.title, author: copy.authorName === "Anonymous" ? "" : copy.authorName, abstract: copy.abstract, field: copy.field },
+    metadata: { ...DEFAULT_METADATA, title: copy.title, author: copy.authorName === "Anonymous" ? "" : copy.authorName, abstract: copy.abstract, field: copy.field, ...(all.length > 1 ? { fields: all } : {}) },
     design: { ...DEFAULT_DESIGN, ...design },
     graphs: EMPTY_GRAPHS,
   };

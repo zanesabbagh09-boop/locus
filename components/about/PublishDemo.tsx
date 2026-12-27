@@ -3,6 +3,7 @@
 import { useRef, useState } from "react";
 import MathText from "@/components/MathText";
 import { Icon } from "@/components/PostActions";
+import { Pick } from "@/components/Pick";
 import { FIELDS, fieldColor } from "@/lib/fields";
 
 // Publishing, to try: write an idea, pick its field, press \publish, and it's the first row of a small Discover, over
@@ -54,13 +55,7 @@ export default function PublishDemo() {
       <form onSubmit={publish} className="lg:sticky lg:top-28 lg:self-start">
         <textarea ref={box} value={text} onChange={(e) => setText(e.target.value)} rows={4} maxLength={280} aria-label="Your idea" placeholder="your idea. $math$ works." className="block w-full resize-none border border-rule-strong bg-transparent p-4 text-[20px] leading-[1.45] text-paper outline-none placeholder:text-muted focus:border-accent" />
         <div className="mt-4 flex items-center justify-between gap-4">
-          <select aria-label="Its field" value={field} onChange={(e) => setField(e.target.value)} className="calm-pick">
-            {FIELDS.map((f) => (
-              <option key={f} value={f}>
-                {f.toLowerCase()}
-              </option>
-            ))}
-          </select>
+          <Pick label="Its field" value={field} onPick={setField} options={FIELDS.map((f) => [f, f.toLowerCase()] as const)} />
           <button type="submit" className="locus-control locus-primary min-h-11 font-mono">
             \publish
           </button>

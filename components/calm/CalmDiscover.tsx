@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import MathText from "@/components/MathText";
 import When from "@/components/When";
 import { startPaperOn } from "@/lib/documents/buildOn";
+import { Pick as Choose } from "@/components/Pick";
 import { FIELDS } from "@/lib/fields";
 import { say } from "@/lib/say";
 import type { Idea } from "@/lib/ideas";
@@ -59,17 +60,7 @@ function Tabs({ modes, mode, onMode }: Filters) {
   );
 }
 
-function FieldPick({ field, yours, onField, className = "" }: Filters & { className?: string }) {
-  return (
-    <select aria-label="Field" value={field} onChange={(e) => onField(e.target.value)} className={`calm-pick ${className}`}>
-      {[...(yours ? ["YOURS"] : []), "ALL", ...FIELDS].map((f) => (
-        <option key={f} value={f}>
-          {fieldName(f)}
-        </option>
-      ))}
-    </select>
-  );
-}
+const FieldPick = ({ field, yours, onField }: Filters) => <Choose label="Field" value={field} onPick={onField} options={[...(yours ? ["YOURS"] : []), "ALL", ...FIELDS].map((f) => [f, fieldName(f)] as const)} />;
 
 // Questions nobody has answered, a few at a time; and \spark, which picks one.
 function Questions({ questions, last, onSpark, onOpen }: Pick<Props, "questions" | "last" | "onSpark" | "onOpen">) {
@@ -155,11 +146,11 @@ export default function CalmDiscover(props: Props) {
 
   return (
       <>
-        <section className="calm-cloud h-[196px] sm:h-[224px]">
+        <section className="calm-cloud flex min-h-[260px] flex-col justify-end sm:min-h-[380px]">
           <div className="locus-cloud-field">{cloud}</div>
-          <div className="pointer-events-none absolute inset-x-0 bottom-0">
-            <div className="calm-col flex items-end justify-between gap-6 pb-4">
-              <h1 className="calm-h1">{heading}</h1>
+          <div className="pointer-events-none relative">
+            <div className="calm-col flex items-end justify-between gap-6 pb-6 pt-16">
+              <h1 className="calm-h1 locus-big min-w-0">{heading}</h1>
               <Create className="pointer-events-auto shrink-0 max-sm:hidden" />
             </div>
           </div>
@@ -169,7 +160,7 @@ export default function CalmDiscover(props: Props) {
           <Create className="mb-1 mt-2 flex w-full sm:hidden" />
           <div className="flex items-center justify-between gap-2 border-b border-rule">
             <Tabs {...filters} />
-            <FieldPick {...filters} className="text-right" />
+            <FieldPick {...filters} />
           </div>
           {notices}
           {feed([{ at: 3, node: <Questions {...asks} /> }, ...(fortnight ? [fortnight] : [])])}

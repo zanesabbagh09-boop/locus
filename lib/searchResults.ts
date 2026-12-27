@@ -23,6 +23,7 @@ export type Hit = {
   authorId: string;
   authorName: string;
   field: string;
+  fields?: string[]; // all of them, when a paper is in several
   at: number;
   line: string; // a line from it: around the words found, else how it starts
   tex: boolean; // whether that line may hold math to draw (the ones cut from the text are already plain)

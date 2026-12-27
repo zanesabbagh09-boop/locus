@@ -1,3 +1,4 @@
+import { fieldsOf } from "@/lib/fields";
 import type { TheoremDocument } from "./types";
 
 // Your documents, as a .zip of .tex files: each one's LaTeX, with its title, author and abstract written into the
@@ -39,7 +40,7 @@ export function texOf(doc: TheoremDocument): string {
   const lines = [
     `% ${m.title}`,
     `% by ${m.author}`,
-    m.field ? `% field: ${m.field}` : "",
+    m.field ? `% field: ${fieldsOf(m).join(", ")}` : "",
     `% last edited ${new Date(doc.updatedAt).toISOString().slice(0, 10)}, exported from locus.pub`,
     ...(m.abstract ? ["%", "% abstract:", ...m.abstract.split("\n").map((l) => `%   ${l}`)] : []),
     "",

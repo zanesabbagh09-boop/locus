@@ -5,7 +5,7 @@ import { texToPlain } from "@/lib/tex/plain";
 // Your library as the books in it: one spine a document, newest first, in its field's color. Solid once it's published,
 // an outline while it's a draft, and the longer it is the taller it stands. The list under it has all of them too, so
 // a keyboard or a screen reader goes there; only the empty place at the end (a new one) is a stop.
-export type SpineBook = { id: string; title: string; field: string; color: string; words: number; published: boolean };
+export type SpineBook = { id: string; title: string; fields: string[]; color: string; words: number; published: boolean };
 
 export const tone = (field: string) => (field ? fieldColor(field) : "var(--color-paper)");
 const tall = (words: number) => 46 + 54 * Math.min(1, Math.sqrt(words / 6000));
@@ -24,7 +24,7 @@ export default function Spines({ books, lit, sample }: { books: SpineBook[]; lit
             key={b.id}
             aria-hidden="true"
             title={b.title}
-            className={`min-w-10 max-w-16 max-sm:min-w-12 flex-[1_1_2.75rem] border transition-[transform,opacity] duration-200 hover:-translate-y-2 motion-reduce:transition-none ${lit !== null && lit !== b.field ? "opacity-20" : ""}`}
+            className={`min-w-10 max-w-16 max-sm:min-w-12 flex-[1_1_2.75rem] border transition-[transform,opacity] duration-200 hover:-translate-y-2 motion-reduce:transition-none ${lit !== null && !(lit ? b.fields.includes(lit) : b.fields.length === 0) ? "opacity-20" : ""}`}
             style={{ height: `${tall(b.words)}%`, borderColor: color, ...(b.published ? { background: color, color: "var(--color-ink)" } : { color }) }}
           >
             {sample ? (

@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
+import { fieldsOf } from "@/lib/fields";
 import ListRow, { fieldOptions, Pick } from "@/components/calm/ListRow";
 import SiteHeader from "@/components/SiteHeader";
 import Waiting from "@/components/Waiting";
@@ -19,7 +20,7 @@ import { useDemo } from "@/lib/dots/useDemo";
 const PAGE = 24;
 type Post = { kind: "paper"; p: PublicationSummary } | { kind: "idea"; idea: Idea };
 type Row = Saved & { post: Post };
-const fieldOf = (post: Post) => (post.kind === "paper" ? post.p.field : post.idea.field);
+const fieldsIn = (post: Post) => (post.kind === "paper" ? fieldsOf(post.p) : [post.idea.field]);
 
 // The posts behind the saved ids, in chunks the lookups take. One that's been deleted since isn't in the answer.
 async function look(items: Saved[]): Promise<Map<string, Post>> {
@@ -78,9 +79,9 @@ export default function LaterPage() {
     });
   }, [items, from]);
   const isRead = (row: Row) => (opened[postKey(row.kind, row.id)] ?? 0) > row.at;
-  const count = (f: string) => rows?.filter((r) => fieldOf(r.post) === f).length ?? 0;
+  const count = (f: string) => rows?.filter((r) => fieldsIn(r.post).includes(f)).length ?? 0;
   const inField = field && count(field) > 0 ? field : null; // (the last of a field was removed: show them all again)
-  const listed = rows?.filter((r) => !inField || fieldOf(r.post) === inField) ?? [];
+  const listed = rows?.filter((r) => !inField || fieldsIn(r.post).includes(inField)) ?? [];
   const unread = rows?.filter((r) => !isRead(r)).length ?? 0;
   const cant = failed || (saves.failed && demo === null);
 
@@ -159,7 +160,7 @@ function Entry({ row, read }: { row: Row; read: boolean }) {
       by={{ id: it.authorId, name: it.authorName }}
       at={row.at}
       saved
-      field={it.field}
+      field={fieldsIn(post)}
       note={read && "read"}
       picture={post.kind === "paper" ? post.p : undefined}
       read={read}

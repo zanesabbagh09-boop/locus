@@ -5,7 +5,8 @@ import Link from "next/link";
 import MathText from "@/components/MathText";
 import When from "@/components/When";
 import { SmallPicture } from "@/components/calm/CalmRow";
-import { FIELDS, fieldColor } from "@/lib/fields";
+import { FieldNames, Pick } from "@/components/Pick";
+import { FIELDS } from "@/lib/fields";
 import { Icon } from "@/components/PostActions";
 import { isSaved, toggleSaved, useSaves } from "@/lib/social/saves";
 import type { PublicationSummary } from "@/lib/publications";
@@ -37,7 +38,7 @@ export default function ListRow({
   by?: { id: string; name: string }; // (left out on their own page)
   at: number;
   saved?: boolean; // `at` is when it was kept, not posted
-  field?: string; // (left out on the field's own page)
+  field?: string | string[]; // (left out on the field's own page)
   note?: ReactNode;
   line?: ReactNode;
   picture?: PublicationSummary;
@@ -74,7 +75,7 @@ export default function ListRow({
             {saved && "saved "}
             <When at={at} />
           </span>
-          {field && <span style={{ color: read ? undefined : fieldColor(field) }}>{field.toLowerCase()}</span>}
+          {field && <FieldNames fields={[field].flat()} plain={read} />}
           {note && <span>{note}</span>}
         </p>
         {href ? (
@@ -113,17 +114,7 @@ export function ListBar({ label, tabs, chosen, onPick, role = "group", children 
   );
 }
 
-export function Pick({ label, value, onPick, options }: { label: string; value: string; onPick: (value: string) => void; options: readonly (readonly [value: string, name: string])[] }) {
-  return (
-    <select aria-label={label} value={value} onChange={(e) => onPick(e.target.value)} className="calm-pick">
-      {options.map(([v, name]) => (
-        <option key={v} value={v}>
-          {name}
-        </option>
-      ))}
-    </select>
-  );
-}
+export { Pick };
 
 // The fields, for a Pick: each with how many the list has, when that's known.
 export const fieldOptions = (count?: (field: string) => number | null, all = "all fields"): [string, string][] => [["", all], ...FIELDS.filter((f) => !count || count(f) !== 0).map((f): [string, string] => [f, `${f.toLowerCase()}${count?.(f) ? ` (${count(f)})` : ""}`])];

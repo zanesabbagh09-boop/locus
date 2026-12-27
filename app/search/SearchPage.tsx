@@ -11,7 +11,7 @@ import CrestMark from "@/components/Crest";
 import TexPreview from "@/components/TexPreview";
 import LoadError from "@/components/LoadError";
 import Waiting from "@/components/Waiting";
-import { fieldFromSlug, fieldSlug } from "@/lib/fields";
+import { fieldFromSlug, fieldSlug, fieldsOf } from "@/lib/fields";
 import { even, searchTerms } from "@/lib/search";
 import { readFilters, searchHref, type Filters, type Hit, type Sort } from "@/lib/searchResults";
 import { hrefOf, useSearch, useShown } from "@/lib/useSearch";
@@ -207,7 +207,7 @@ function Row({ h, terms }: { h: Hit; terms: string[] }) {
       title={h.title}
       by={{ id: h.authorId, name: h.authorName }}
       at={h.at}
-      field={h.field}
+      field={fieldsOf(h)}
       shown={h.authorId}
       onOpen={h.kind === "idea" ? () => markOpened("idea", h.id) : undefined}
       line={h.line && (h.tex ? <TexPreview text={h.line} /> : <Lit text={h.line} terms={terms} />)}

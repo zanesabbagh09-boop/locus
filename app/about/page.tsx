@@ -75,7 +75,7 @@ export default function AboutPage() {
           {/* the opening: what it is, and beside it the kind of thing people put here */}
           <section className="mb-[72px] lg:-mt-[var(--bar-h)] lg:mb-[104px] lg:grid lg:h-[100svh] lg:min-h-[600px] lg:grid-cols-2 lg:gap-10">
             <div className="flex flex-col justify-center px-6 pb-12 pt-6 lg:pb-0 lg:pl-[max(3rem,calc((100vw-var(--wrap))/2))] lg:pr-0 lg:pt-[var(--bar-h)]">
-              <h1 className="locus-hero text-[clamp(44px,12.6vw,96px)] lg:text-[clamp(56px,min(6.2vw,12svh),112px)]">a place to publish your ideas.</h1>
+              <h1 className="locus-hero locus-big">a place to publish your ideas.</h1>
               <p className="mt-8 max-w-[34ch] text-[20px] leading-[1.4] text-soft lg:text-[24px]">a short thought or a whole paper. put it where anyone can read it, and build on it.</p>
               <div className="mt-8 flex flex-wrap items-center gap-3">
                 <Link href="/create" className="locus-control locus-primary min-h-11 font-mono">

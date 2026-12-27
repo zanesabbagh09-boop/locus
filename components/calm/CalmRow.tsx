@@ -10,7 +10,8 @@ import When from "@/components/When";
 import type { FeedPost, IdeaPost, PaperPost } from "@/components/Feed";
 import { glyphOfSummary, type Glyph } from "@/lib/dots/glyph";
 import { useGlyph } from "@/lib/dots/useGlyph";
-import { fieldColor, fieldHex, fieldMark } from "@/lib/fields";
+import { FieldNames } from "@/components/Pick";
+import { fieldHex, fieldMark, fieldsOf } from "@/lib/fields";
 import { useFieldColors } from "@/lib/fieldColors";
 import type { PublicationSummary } from "@/lib/publications";
 
@@ -68,8 +69,8 @@ export function Byline({ post, face, note, size = 28 }: { post: FeedPost; face?:
         {post.kind === "idea" && post.idea.editedAt && ", edited"}
         {note && <span className="text-soft">, {note}</span>}
       </span>
-      <span className="text-[15px]" style={{ color: fieldColor(post.field) }}>
-        {post.field.toLowerCase()}
+      <span className="flex flex-wrap gap-x-3 text-[15px]">
+        <FieldNames fields={post.kind === "paper" ? fieldsOf(post.p) : [post.field]} />
       </span>
     </div>
   );

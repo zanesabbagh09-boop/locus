@@ -28,7 +28,7 @@ import ArcList, { type ArcEntry } from "@/components/dots/ArcList";
 import { useDemo } from "@/lib/dots/useDemo";
 import type { SampleProfile } from "@/lib/dots/demo";
 import { shortCount } from "@/lib/count";
-import { FIELDS, fieldColor, fieldMark, fieldSlug } from "@/lib/fields";
+import { FIELDS, fieldColor, fieldMark, fieldSlug, fieldsOf } from "@/lib/fields";
 import { citationCounts, getPublicationsByIds, type PublicationSummary } from "@/lib/publications";
 import { OPEN_PREFS, muteAccount, publicPrefs, setBlocked, type PublicPrefs } from "@/lib/settings/people";
 import { useMuted } from "@/lib/settings/useMuted";
@@ -277,10 +277,10 @@ function ProfileContent({ person, id: resolved }: { person: PersonSnapshot | nul
     setTimeout(() => URL.revokeObjectURL(link.href), 2000);
   };
   // Everything worked out from their posts.
-  const all = data ? [...data.papers.map((p) => ({ field: p.field, date: p.publishedAt })), ...data.ideas.map((i) => ({ field: i.field, date: i.createdAt }))] : [];
+  const all = data ? [...data.papers.map((p) => ({ fields: fieldsOf(p), date: p.publishedAt })), ...data.ideas.map((i) => ({ fields: [i.field], date: i.createdAt }))] : [];
   const counts: Record<string, number> = {};
-  for (const x of all) counts[x.field] = (counts[x.field] ?? 0) + 1;
-  const inTab = (f: string) => (tab === "ideas" ? data?.ideas : data?.papers)?.filter((x) => x.field === f).length ?? 0; // (the chips count the list they filter)
+  for (const x of all) for (const f of x.fields) counts[f] = (counts[f] ?? 0) + 1;
+  const inTab = (f: string) => (tab === "ideas" ? data?.ideas : data?.papers)?.filter((x) => fieldsOf(x).includes(f)).length ?? 0; // (the chips count the list they filter)
   const first = all.length ? Math.min(...all.map((x) => x.date)) : null;
   const whole = (made?.papersCount ?? data?.papersCount ?? 0) + (made?.ideasCount ?? data?.ideasCount ?? 0) <= all.length; // every post of theirs is here
   const latest = all.length ? Math.max(...all.map((x) => x.date)) : null;
@@ -288,7 +288,7 @@ function ProfileContent({ person, id: resolved }: { person: PersonSnapshot | nul
   const voteOf = (kind: "paper" | "idea", pid: string) => data?.votes[postKey(kind, pid)] ?? 0; // for ordering
   const upvotesOf = (kind: "paper" | "idea", pid: string) => data?.upvotes[postKey(kind, pid)] ?? 0; // for showing
   const talkOf = (kind: "paper" | "idea", pid: string) => data?.talk[postKey(kind, pid)] ?? 0;
-  const papers = (data?.papers ?? []).filter((p) => !field || p.field === field).sort((a, b) => (sort === "endorsed" ? voteOf("paper", b.id) - voteOf("paper", a.id) || b.publishedAt - a.publishedAt : b.publishedAt - a.publishedAt));
+  const papers = (data?.papers ?? []).filter((p) => !field || fieldsOf(p).includes(field)).sort((a, b) => (sort === "endorsed" ? voteOf("paper", b.id) - voteOf("paper", a.id) || b.publishedAt - a.publishedAt : b.publishedAt - a.publishedAt));
   const ideas = (data?.ideas ?? []).filter((i) => !field || i.field === field).sort((a, b) => (sort === "endorsed" ? voteOf("idea", b.id) - voteOf("idea", a.id) || b.createdAt - a.createdAt : b.createdAt - a.createdAt));
   const best = data?.papers.reduce<PublicationSummary | null>((top, p) => (voteOf("paper", p.id) > (top ? voteOf("paper", top.id) : 0) ? p : top), null);
   const d = data?.details;
@@ -527,7 +527,7 @@ function ProfileContent({ person, id: resolved }: { person: PersonSnapshot | nul
                           const line = x.abstract || x.excerpt;
                           const talk = talkOf("paper", x.id);
                           return (
-                            <ListRow key={x.id} kind="paper" id={x.id} href={sample ? undefined : `/p/${x.slug}`} title={x.title} at={x.publishedAt} field={x.field} note={best?.id === x.id && papers.length > 1 && "their most upvoted"} line={line && <TexPreview text={firstLine(line)} />} picture={x} shown={x.authorId}>
+                            <ListRow key={x.id} kind="paper" id={x.id} href={sample ? undefined : `/p/${x.slug}`} title={x.title} at={x.publishedAt} field={fieldsOf(x)} note={best?.id === x.id && papers.length > 1 && "their most upvoted"} line={line && <TexPreview text={firstLine(line)} />} picture={x} shown={x.authorId}>
                               <VoteTally up={upvotesOf("paper", x.id)} />
                               {talk > 0 && <Fact>{talk} {talk === 1 ? "comment" : "comments"}</Fact>}
                               <Save kind="paper" id={x.id} />
@@ -598,7 +598,7 @@ function ProfileContent({ person, id: resolved }: { person: PersonSnapshot | nul
                     <>
                       <ul>
                         {upvoted.slice(0, shown).map((x) => (
-                          <ListRow key={x.id} kind="paper" id={x.id} href={`/p/${x.slug}`} title={x.title} by={{ id: x.authorId, name: x.authorName }} at={x.publishedAt} field={x.field} picture={x} />
+                          <ListRow key={x.id} kind="paper" id={x.id} href={`/p/${x.slug}`} title={x.title} by={{ id: x.authorId, name: x.authorName }} at={x.publishedAt} field={fieldsOf(x)} picture={x} />
                         ))}
                       </ul>
                       <More shown={Math.min(shown, upvoted.length)} loaded={upvoted.length} total={upvoted.length} onMore={() => setShown(shown + STEP)} what="papers" />

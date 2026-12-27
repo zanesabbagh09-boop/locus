@@ -1,3 +1,4 @@
+import { fieldsOf } from "@/lib/fields";
 import { forgetUnpublished, upOnly } from "./unpublished";
 import { createClient } from "@/lib/supabase/client";
 import { knownMissing, rememberMissing } from "@/lib/supabase/missing";
@@ -42,7 +43,8 @@ function hash(text: string, seed: number) {
 
 // The design as it is saved: the graph ink is only written down when it isn't the default.
 function savedDesign(design: TheoremDocument["design"]) {
-  const { graphInk, ...rest } = design;
+  const { graphInk, ...rest } = design as typeof design & { fields?: unknown };
+  delete rest.fields; // (a published copy keeps its fields there: they're compared on their own)
   return graphInk === "field" ? { ...rest, graphInk } : rest;
 }
 
@@ -55,6 +57,7 @@ export function draftPrint(doc: Pick<TheoremDocument, "source" | "metadata" | "d
     author: m.author.trim(),
     abstract: m.abstract.trim(),
     field: m.field,
+    fields: fieldsOf(m).length > 1 ? fieldsOf(m) : undefined, // (only when there are several: older prints stay as they were)
     references: m.references?.trim() || undefined,
     design: savedDesign(doc.design),
     graphs: doc.graphs ?? EMPTY_GRAPHS,
@@ -178,7 +181,7 @@ export function hasUnpublishedChanges(doc: Pick<TheoremDocument, "source" | "met
     !same(m.title, live.title) ||
     (m.author.trim() || "Anonymous") !== live.authorName ||
     !same(m.abstract, live.abstract) ||
-    m.field !== live.field ||
+    fieldsOf(m).join() !== fieldsOf({ field: live.field, fields: (live.design as { fields?: unknown } | null)?.fields }).join() ||
     doc.source !== live.source ||
     stable(savedDesign(doc.design)) !== stable(savedDesign((live.design ?? {}) as TheoremDocument["design"]))
   );

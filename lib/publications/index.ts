@@ -20,6 +20,7 @@ import { referencedImages } from "@/lib/images/figure";
 import { draftPrint, noPrintColumn, printColumnKnownMissing, rememberNoPrintColumn } from "./status";
 import { isPlaceholderAuthor, withAuthorNames } from "./authorName";
 import { forgetUnpublished, hasUnpublished, upOnly } from "./unpublished";
+import { fieldsOf } from "@/lib/fields";
 import { signedInTo } from "@/lib/wrong";
 
 export { excerptFrom };
@@ -35,6 +36,7 @@ export type PublicationSummary = {
   title: string;
   abstract: string;
   field: string;
+  fields?: string[]; // all of them, when it's in several (fieldsOf, lib/fields.ts)
   publishedAt: number; // ms since 1970
   updatedAt: number;
   pdfUrl: string; // public link to the PDF (with a ?v= cache-buster)
@@ -57,7 +59,7 @@ export type Publication = PublicationSummary & {
   storedPhotos: StoredPhoto[]; // where its photos sit in storage, and which is featured
 };
 
-const SUMMARY_COLUMNS = "id, slug, author_id, author_name, title, abstract, field, published_at, updated_at, pdf_path, sections, featured_graph, excerpt, cover_path";
+const SUMMARY_COLUMNS = "id, slug, author_id, author_name, title, abstract, field, fields:design->fields, published_at, updated_at, pdf_path, sections, featured_graph, excerpt, cover_path";
 const FULL_COLUMNS = `${SUMMARY_COLUMNS}, document_id, source, design`; // author_id is already in the summary
 
 // The fragments column was added later (one line of SQL in Supabase). Until it exists, every query that
@@ -106,6 +108,7 @@ function toSummary(row: Row): PublicationSummary {
     title: row.title,
     abstract: row.abstract,
     field: row.field,
+    ...(row.fields ? { fields: fieldsOf(row as { field: string; fields: unknown }) } : {}),
     publishedAt: Date.parse(row.published_at),
     updatedAt: Date.parse(row.updated_at),
     sections: row.sections ?? [],
@@ -196,6 +199,10 @@ function makeSlug(title: string): string {
 
 export const PUBLICATIONS_PAGE = 50; // how many listPublications returns: Discover's first page
 
+// A paper's fields after its first have no column of their own: they're kept in its design (JSON), so a paper can be in
+// several with nothing to change in the database. This finds the papers in a field, whether it's their first or not.
+export const inField = (field: string) => `field.eq."${field}",design->fields.cs."[\\"${field}\\"]"`;
+
 // `before`: only papers published earlier than this (ms since 1970): the next page, going back in time.
 export async function listPublications(field?: string, before?: number): Promise<PublicationSummary[]> {
   const ask = () => {
@@ -204,7 +211,7 @@ export async function listPublications(field?: string, before?: number): Promise
       .select(withOptional(SUMMARY_COLUMNS))
       .order("published_at", { ascending: false })
       .limit(PUBLICATIONS_PAGE);
-    if (field) query = query.eq("field", field);
+    if (field) query = query.or(inField(field));
     if (before) query = query.lt("published_at", new Date(before).toISOString());
     return query;
   };
@@ -243,7 +250,7 @@ export async function listPublicationsBy(authorId: string, limit = 100, includeU
 export async function countPublicationsInField(field: string, named: readonly string[]): Promise<number> {
   const ask = () => {
     const query = upOnly(createClient().from("publications").select("id", { count: "exact", head: true }));
-    return field === "Other" ? query.or(`field.is.null,field.not.in.(${named.filter((f) => f !== "Other").map((f) => `"${f}"`).join(",")})`) : query.eq("field", field);
+    return query.or(field === "Other" ? `field.is.null,field.not.in.(${named.filter((f) => f !== "Other").map((f) => `"${f}"`).join(",")}),${inField(field)}` : inField(field));
   };
   let { count, error } = await ask();
   if (error && hasUnpublished() && forgetUnpublished(error)) ({ count, error } = await ask());
@@ -255,7 +262,7 @@ export async function listPublicationsInField(field: string, named: readonly str
   const ask = () => {
     let query = createClient().from("publications").select(withOptional(SUMMARY_COLUMNS)).order("published_at", { ascending: false }).limit(limit);
     // (no field at all counts as Other too: "not in" alone would leave those out)
-    query = field === "Other" ? query.or(`field.is.null,field.not.in.(${named.filter((f) => f !== "Other").map((f) => `"${f}"`).join(",")})`) : query.eq("field", field);
+    query = query.or(field === "Other" ? `field.is.null,field.not.in.(${named.filter((f) => f !== "Other").map((f) => `"${f}"`).join(",")}),${inField(field)}` : inField(field));
     if (before) query = query.lt("published_at", new Date(before).toISOString());
     return query;
   };
@@ -528,7 +535,7 @@ export async function publishDocument(doc: TheoremDocument, pdf: Blob, sync?: Sy
     abstract: spellOut(doc.metadata.abstract.trim(), doc.source),
     field: doc.metadata.field,
     source: doc.source,
-    design: doc.design,
+    design: fieldsOf(doc.metadata).length > 1 ? { ...doc.design, fields: fieldsOf(doc.metadata) } : doc.design,
     sections: extractSections(doc.source),
     excerpt: excerptFrom(doc.source),
     featured_graph: doc.graphs?.list.find((g) => g.id === doc.graphs?.featuredId) ?? null,

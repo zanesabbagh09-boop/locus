@@ -18,7 +18,7 @@ import Feed, { type FeedHandle, type FeedPost } from "@/components/Feed";
 import { listCitations, listPublications, listPublicationsBySlugs, PUBLICATIONS_PAGE, type PublicationSummary } from "@/lib/publications";
 import { getIdeasByIds, listIdeas, deleteIdea, editIdea, ideasCanBeEdited, IDEAS_PAGE, IDEA_MAX_LENGTH, IDEA_ON_IDEA_MAX, type Idea } from "@/lib/ideas";
 import { createClient } from "@/lib/supabase/client";
-import { FIELDS, fieldColor, fieldMark } from "@/lib/fields";
+import { FIELDS, fieldColor, fieldMark, fieldsOf } from "@/lib/fields";
 import Discussion from "@/components/Discussion";
 import { commentCountsFor } from "@/lib/social/comments";
 import { myFollowees } from "@/lib/social/follow";
@@ -42,8 +42,8 @@ type FeedItem =
   | { kind: "article"; id: string; date: number; publication: PublicationSummary }
   | { kind: "idea"; id: string; date: number; idea: Idea; linked?: true }; // linked: older than what's loaded, fetched because a link led to it
 
-function fieldOf(item: FeedItem) {
-  return item.kind === "article" ? item.publication.field : item.idea.field;
+function fieldsIn(item: FeedItem) {
+  return item.kind === "article" ? fieldsOf(item.publication) : [item.idea.field];
 }
 
 type FeedMode = "all" | "top" | "following";
@@ -69,7 +69,9 @@ function headline(mode: FeedMode, field: string, view: { newest: number | null; 
 // The cloud over the feed (components/dots/Field.tsx): every post in the feed one bright dot, in its field's color.
 // It's loaded after the page, and drawn again only when what it shows changes (`sig`), not each time the page does.
 const Field = dynamic(() => import("@/components/dots/Field"), { ssr: false });
-const BAND = { keepOut: [0.22, 0.52, 0.78, 1] as [number, number, number, number], room: [0.03, 0.12, 0.97, 0.9] as Room }; // a low band: the headline is in the middle
+type Part = [number, number, number, number];
+// the headline is over its lower part, and over more of it with a field's name in it: no title goes there
+const BAND = { keepOut: [0, 0.38, 1, 1] as Part, keepOutLong: [0, 0.12, 1, 1] as Part, room: [0.03, 0.12, 0.97, 0.72] as Room };
 type CloudPoint = FieldPoint & { href: string };
 type CloudProps = { sig: string; things: CloudPoint[]; lit: string[] | null; arrange: "time" | "ranked"; focus: string | null; hot: string | null; onHot: (id: string | null) => void };
 const Cloud = memo(
@@ -96,7 +98,7 @@ const Cloud = memo(
           if (href.startsWith("#")) window.location.hash = href; // an idea: its row, further down this page
           else router.push(href);
         }}
-        keepOut={BAND.keepOut}
+        keepOut={focus ? BAND.keepOutLong : BAND.keepOut}
         room={BAND.room}
         roomNarrow={BAND.room}
         label={`A cloud of the ${papers} ${papers === 1 ? "paper" : "papers"} and ${things.length - papers} ideas in the feed below, each one a dot in its field's color. Everything in it is also in the list.`}
@@ -433,8 +435,8 @@ export default function Home() {
       : activeField === "ALL"
         ? pool
         : activeField === "YOURS"
-          ? pool.filter((item) => yourFields.includes(fieldOf(item)))
-          : pool.filter((item) => fieldOf(item) === activeField);
+          ? pool.filter((item) => fieldsIn(item).some((f) => yourFields.includes(f)))
+          : pool.filter((item) => fieldsIn(item).includes(activeField));
   async function removeIdea(id: string) {
     if (demo) return;
     await deleteIdea(id);
@@ -617,7 +619,7 @@ export default function Home() {
     const all = sparks.get(id);
     return all && { on: all.on.filter((s) => seen(s.who)), grew: all.grew.filter((s) => seen(s.who)) }; // (nobody you've muted)
   };
-  const inField = (item: FeedItem) => activeField === "ALL" || (activeField === "YOURS" ? yourFields.includes(fieldOf(item)) : fieldOf(item) === activeField);
+  const inField = (item: FeedItem) => activeField === "ALL" || (activeField === "YOURS" ? fieldsIn(item).some((f) => yourFields.includes(f)) : fieldsIn(item).includes(activeField));
   let last: LastSpark | null = null;
   const heard = (spark: LastSpark, authors: string[]) => {
     if (authors[0] !== authors[1] && authors.every(seen) && (!last || spark.at > last.at)) last = spark;

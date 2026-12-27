@@ -1,6 +1,8 @@
 // Papers and authors, read on the server: the reading page's first paint, page titles and link previews,
 // the sitemap, the PDF at /p/<slug>.pdf. Plain REST with the public key and no cookies, so the answers
 // are the same for everyone and can be cached (for a few minutes: an update shows up soon after).
+import { fieldsOf } from "@/lib/fields";
+import { inField } from "@/lib/publications";
 import { coverFromSource } from "@/lib/cover/cover";
 import { countWords } from "@/lib/tex/words";
 import { cacheLife } from "next/cache";
@@ -13,7 +15,7 @@ import { glyphOf, type Glyph } from "@/lib/dots/glyph";
 
 const BASE = process.env.NEXT_PUBLIC_SUPABASE_URL ?? "";
 const KEY = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY ?? "";
-const COLUMNS = "id,slug,author_id,author_name,title,abstract,field,published_at,updated_at,pdf_path,sections,featured_graph,excerpt,cover_path,document_id";
+const COLUMNS = "id,slug,author_id,author_name,title,abstract,field,fields:design->fields,published_at,updated_at,pdf_path,sections,featured_graph,excerpt,cover_path,document_id";
 const SLUG = /^[a-z0-9-]{1,120}$/; // makeSlug's alphabet
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -62,6 +64,7 @@ function toPaper(r: Row): PaperPage {
     title: String(r.title ?? ""),
     abstract: String(r.abstract ?? ""),
     field: String(r.field ?? "Other"),
+    ...(r.fields ? { fields: fieldsOf({ field: String(r.field ?? "Other"), fields: r.fields }) } : {}),
     publishedAt: Date.parse(r.published_at),
     updatedAt: updated,
     sections: Array.isArray(r.sections) ? r.sections.filter((s): s is string => typeof s === "string") : [],
@@ -155,7 +158,7 @@ export async function listRecentPapers(only: { field?: string; authorId?: string
   "use cache";
   cacheLife("minutes");
   if (only.authorId && !UUID.test(only.authorId)) return [];
-  const filter = only.authorId ? `&author_id=eq.${only.authorId}` : only.field ? `&field=eq.${encodeURIComponent(only.field)}` : "";
+  const filter = only.authorId ? `&author_id=eq.${only.authorId}` : only.field ? `&or=${encodeURIComponent(`(${inField(only.field)})`)}` : "";
   const read = await rest<Record<string, unknown>[]>(`publications?select=id,slug,title,abstract,excerpt,author_name,author_id,field,published_at,updated_at&order=published_at.desc&limit=50${filter}`);
   type Read = Record<string, unknown> & { id: string; abstract: string; excerpt: string };
   const rows = await withTrueExcerpts(read.map((r): Read => ({ ...r, id: String(r.id), abstract: String(r.abstract ?? ""), excerpt: String(r.excerpt ?? "") })));

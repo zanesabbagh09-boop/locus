@@ -110,3 +110,10 @@ export function documentColor(id: string, field: string): string {
   for (const c of id) n = (n * 31 + c.charCodeAt(0)) >>> 0;
   return fieldColor(FIELDS[n % FIELDS.length]);
 }
+
+// Everything a paper is in, the first being its own field (its color, where one is needed). \field takes several: the
+// first is kept as `field`, as it always was, and all of them as `fields` when there's more than one.
+export function fieldsOf(x: { field: string; fields?: unknown }): string[] {
+  const more = Array.isArray(x.fields) ? x.fields.filter((f): f is string => (FIELDS as readonly unknown[]).includes(f)) : [];
+  return [...new Set([x.field, ...more])].filter(Boolean);
+}

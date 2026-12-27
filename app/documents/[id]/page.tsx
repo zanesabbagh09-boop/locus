@@ -54,7 +54,8 @@ import type { CompileInput } from "@/lib/compiler";
 import { findGraphInSource, replaceGraphInSource, removeGraphFromSource } from "@/lib/graphs/paper";
 import { finishGraphs, prepareGraphs, type Prepared } from "@/lib/compiler/figures";
 import { rebuildFromPublished } from "@/lib/publications/status";
-import { documentColor, fieldColor, fieldHex } from "@/lib/fields";
+import { Fields } from "@/components/Pick";
+import { documentColor, fieldHex, fieldsOf } from "@/lib/fields";
 import { compiler, engineIsHere, engineShouldWait, stopCompile, warmEngine } from "@/lib/compiler";
 import { notesOn } from "@/lib/compiler/notes";
 import { getEngineStatus } from "@/lib/compiler/engineStatus";
@@ -235,7 +236,8 @@ const [saveState, setSaveState] = useState<SaveState | null>(null); // null: the
 const [title, setTitle] = useState("Untitled Article");
 const [author, setAuthor] = useState("Your Name");
 const [abstract, setAbstract] = useState("");
-const [field, setField] = useState("");
+const [fields, setFields] = useState<string[]>([]); // what it's about, in the order picked
+const field = fields[0] ?? ""; // the first: its color
 const [references, setReferences] = useState(""); // the paper's sources, as BibTeX (the \references tab)
 const [activeEditorTab, setActiveEditorTab] = useState<"latex" | "design" | "graphs" | "cover" | "chemistry" | "physics" | "images" | "references">("latex");
 // The layout: how wide the PDF is, whether the project panel is out, and focus mode (just the source).
@@ -330,7 +332,7 @@ useEffect(() => {
     setTitle(doc.metadata.title);
     setAuthor(doc.metadata.author);
     setAbstract(doc.metadata.abstract);
-    setField(doc.metadata.field ?? "");
+    setFields(fieldsOf(doc.metadata));
     setReferences(doc.metadata.references ?? "");
     setGraphs(doc.graphs ?? EMPTY_GRAPHS);
     setBackgroundColor(doc.design.backgroundColor);
@@ -388,7 +390,7 @@ useEffect(() => {
 
   const content = {
     source: code,
-    metadata: { ...namedIn(code, { title, author }), abstract, field, ...(references.trim() ? { references } : {}), ...(originRef.current ? { origin: originRef.current } : {}), ...(kindRef.current ? { kind: kindRef.current } : {}) },
+    metadata: { ...namedIn(code, { title, author }), abstract, field, ...(fields.length > 1 ? { fields } : {}), ...(references.trim() ? { references } : {}), ...(originRef.current ? { origin: originRef.current } : {}), ...(kindRef.current ? { kind: kindRef.current } : {}) },
     design: {
       backgroundColor,
       textColor,
@@ -420,6 +422,7 @@ useEffect(() => {
   author,
   abstract,
   field,
+  fields,
   backgroundColor,
   textColor,
   fontFamily,
@@ -606,7 +609,7 @@ function getPublishDocument(): TheoremDocument {
     createdAt: createdAtRef.current,
     updatedAt: Date.now(),
     source: code,
-    metadata: { ...namedIn(code, { title, author }), abstract, field, ...(references.trim() ? { references } : {}), ...(originRef.current ? { origin: originRef.current } : {}), ...(kindRef.current ? { kind: kindRef.current } : {}) },
+    metadata: { ...namedIn(code, { title, author }), abstract, field, ...(fields.length > 1 ? { fields } : {}), ...(references.trim() ? { references } : {}), ...(originRef.current ? { origin: originRef.current } : {}), ...(kindRef.current ? { kind: kindRef.current } : {}) },
     design: designSettings,
     graphs,
   };
@@ -1367,23 +1370,13 @@ useEffect(() => {
             >
               <textarea disabled={!draftLoaded} value={draftLoaded ? abstract : ""} onChange={(e) => setAbstract(e.target.value)} placeholder="Summarize your article..." rows={5} className={`${META_INPUT} resize-y text-[15px] leading-6`} />
             </Meta>
-            <Meta label={<><span className={CMD}>\field</span><span className="text-muted"> % where it shows up on discover</span></>}>
-              <span className="relative block">
-                <span aria-hidden="true" className="pointer-events-none absolute left-3 top-1/2 h-2.5 w-2.5 -translate-y-1/2" style={{ background: field ? fieldColor(field) : "transparent", border: field ? "none" : "1px solid var(--color-faint)" }} />
-                <select disabled={!draftLoaded} value={field} onChange={(e) => setField(e.target.value)} className="w-full appearance-none border border-rule bg-ink min-h-10 pointer-coarse:min-h-11 py-2 pl-8 pr-8 font-mono text-[14px] text-paper outline-none transition-colors focus:border-accent">
-                  <option value="">choose a field</option>
-                  <option value="Mathematics">mathematics</option>
-                  <option value="Physics">physics</option>
-                  <option value="Computer Science">computer science</option>
-                  <option value="Economics">economics</option>
-                  <option value="Biology">biology</option>
-                  <option value="Psychology">psychology</option>
-                  <option value="Philosophy">philosophy</option>
-                  <option value="Other">other</option>
-                </select>
-                <span aria-hidden="true" className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 font-mono text-[14px] text-faint">▾</span>
-              </span>
-            </Meta>
+            <div>
+              <p className="mb-1.5 font-mono text-[14px]">
+                <span className={CMD}>\field</span>
+                <span className="text-muted"> % where it shows up on discover</span>
+              </p>
+              <Fields value={fields} onChange={setFields} disabled={!draftLoaded} />
+            </div>
           </div>
         </aside>
 
