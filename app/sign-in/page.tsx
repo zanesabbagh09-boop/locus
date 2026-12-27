@@ -204,7 +204,7 @@ export default function SignInPage() {
               {failed && <p className={ERROR}>sign-in didn&apos;t finish. try again, or use an email code below.</p>}
             </div>
 
-            <div className="flex items-center gap-3 font-mono text-[12px] text-muted" aria-hidden="true">
+            <div className="flex items-center gap-3 font-mono text-[13px] text-muted" aria-hidden="true">
               <span className="h-px flex-1 bg-rule" />
               or with an email code
               <span className="h-px flex-1 bg-rule" />

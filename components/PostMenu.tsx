@@ -88,7 +88,7 @@ export default function PostMenu({
                 }
               }}
             >
-              <label className="font-mono text-[12px] text-muted" htmlFor={`why-${report.targetId}`}>
+              <label className="font-mono text-[13px] text-muted" htmlFor={`why-${report.targetId}`}>
                 report: why? (optional)
               </label>
               <input
@@ -107,7 +107,7 @@ export default function PostMenu({
                   cancel
                 </button>
               </span>
-              {failed && <span className="font-mono text-[12px] text-error">{failed}</span>}
+              {failed && <span className="font-mono text-[13px] text-error">{failed}</span>}
             </form>
           )}
           {onEdit && step === "menu" && (

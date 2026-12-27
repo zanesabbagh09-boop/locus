@@ -294,7 +294,7 @@ export default function PaperReplay({ slug, title, pdfUrl, onClose }: { slug: st
             const k = i + 1;
             const cover = k < frontPage ? null : k === frontPage ? Math.min(p.h, frontY + LEAD) * p.scale : 0; // where the cover starts (null: no cover)
             return (
-              <div key={k} className="relative mx-auto mb-6 overflow-hidden shadow-[0_10px_40px_rgba(0,0,0,0.45)]" style={{ width: p.w * p.scale, height: p.h * p.scale, background: paper }}>
+              <div key={k} className="relative mx-auto mb-6 overflow-hidden shadow-[0_0_0_1px_var(--color-rule)]" style={{ width: p.w * p.scale, height: p.h * p.scale, background: paper }}>
                 <canvas
                   ref={(el) => {
                     canvases.current[i] = el;
@@ -314,7 +314,7 @@ export default function PaperReplay({ slug, title, pdfUrl, onClose }: { slug: st
         </div>
       </div>
 
-      <footer className="flex shrink-0 items-center justify-between gap-4 border-t border-rule px-4 py-2 font-mono text-[12px] text-muted">
+      <footer className="flex shrink-0 items-center justify-between gap-4 border-t border-rule px-4 py-2 font-mono text-[13px] text-muted">
         <span>{plan ? (done ? "∎ the paper, as published" : `line ${line + 1} of ${plan.lines.length}`) : <Rose />}</span>
         <span className="hidden sm:inline">{plan && !plan.exact ? "% an older paper: the page keeps pace with the source, roughly" : "space pauses, esc closes"}</span>
       </footer>

@@ -42,14 +42,14 @@ function Swatches({ colors, value, onPick, label }: { colors: { name: string; va
         ))}
       </div>
       <div className="mt-1.5 flex items-center justify-between gap-2">
-        <label className="flex items-center gap-2 font-mono text-[12px] lowercase text-muted">
+        <label className="flex items-center gap-2 font-mono text-[13px] lowercase text-muted">
           <span className="relative h-7 w-9 border border-rule-strong" style={{ background: value ?? "transparent" }}>
             <input type="color" value={value ?? "#888888"} onChange={(e) => onPick(e.target.value.toUpperCase())} aria-label={`${label}: any color`} className="absolute inset-0 h-full w-full cursor-pointer opacity-0" />
           </span>
           any
         </label>
         {value && (
-          <button type="button" onClick={() => onPick(null)} className="font-mono text-[12px] lowercase text-muted hover:text-accent">
+          <button type="button" onClick={() => onPick(null)} className="font-mono text-[13px] lowercase text-muted hover:text-accent">
             none
           </button>
         )}

@@ -65,7 +65,7 @@ export default function NameFirst({ then, onCancel, className = "" }: { then: (n
         </button>
       </span>
       {error && (
-        <p role="alert" className="mt-2 font-mono text-[12px] text-error">
+        <p role="alert" className="mt-2 font-mono text-[13px] text-error">
           {error}
         </p>
       )}

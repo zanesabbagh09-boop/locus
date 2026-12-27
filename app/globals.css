@@ -203,7 +203,7 @@ html:not([data-theme="white"]) .locus-bar:has(~ .locus-read) { border-bottom-col
    any key at all (shift, or the ones that take a screenshot). components/FocusKeeper.tsx says which one that is. */
 [data-clicked]:not(input, textarea, select):focus-visible { outline: none !important; }
 /* ---------- Controls: one look for everything you can press (DESIGN.md, Components → Controls) ----------
-   A box with an edge you can see, 40px tall, in the mono label face: hover fills it with `panel` and lights the edge,
+   A box with an edge you can see, 40px tall, in the site's face (one that's a \command adds font-mono): hover fills it with `panel` and lights the edge,
    pressing darkens the fill, keyboard focus gets the ring above. On (aria-pressed, aria-current, aria-selected):
    filled with the text color, the label inverted. */
 @layer components {
@@ -217,8 +217,8 @@ html:not([data-theme="white"]) .locus-bar:has(~ .locus-read) { border-bottom-col
   border: 1px solid var(--control-edge);
   background: transparent;
   color: var(--color-paper);
-  font-family: var(--font-mono);
-  font-size: 13.5px;
+  font-family: var(--font-ui);
+  font-size: 14.5px;
   line-height: 1;
   white-space: nowrap;
   text-decoration: none;
@@ -736,8 +736,8 @@ html { scrollbar-color: var(--color-rule-strong) var(--color-ink); scroll-paddin
 }
 
 /* ---------- the dot kit (components/dots) ---------- */
-.locus-frame { position: relative; border: 1px solid var(--color-rule-strong); }
-.locus-frame-cap { position: absolute; left: 0.75rem; top: 0.6rem; z-index: 1; pointer-events: none; }
+.locus-frame { position: relative; } /* no box: space holds a picture (TASTE.md) */
+.locus-frame-cap { position: absolute; left: 0; top: 0; z-index: 1; pointer-events: none; }
 [data-post-key]:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 4px; }
 .locus-dot-link { cursor: pointer; }
 .locus-dot-link:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 2px; }
@@ -827,7 +827,14 @@ html[data-signed="in"] .locus-if-out { display: none; }
 .calm-act:hover, .calm-act[aria-expanded="true"], .calm-act[aria-pressed="true"] { color: var(--color-paper); }
 .calm-act[data-up][aria-pressed="true"] { color: var(--vote-up); }
 .calm-act:disabled { cursor: default; color: var(--color-muted); }
-@media (pointer: coarse) { .calm-act { min-height: 2.75rem; } }
+@media (pointer: coarse) {
+  .calm-act { min-height: 2.75rem; }
+  .locus-square { width: 2.75rem; height: 2.75rem; }
+  .locus-bar-link { min-height: 2.75rem; }
+}
+/* A title is a line of type, but its target is a finger tall. */
+a[data-open]:not([class*="line-clamp"]) { position: relative; }
+a[data-open]:not([class*="line-clamp"])::after { content: ""; position: absolute; inset: -0.6rem 0; }
 
 /* one set of filters: words, the chosen one bright */
 .calm-tab { min-height: 2.75rem; font-size: 16px; font-weight: 500; color: var(--color-muted); transition: color 0.12s; }

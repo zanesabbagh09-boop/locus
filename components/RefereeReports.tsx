@@ -25,7 +25,7 @@ const AREA = "w-full resize-y border border-rule bg-transparent px-3.5 py-3 text
 function Stamp({ verdict }: { verdict: Verdict }) {
   const v = VERDICTS[verdict];
   return (
-    <span className="inline-block -rotate-2 border-2 px-2 py-0.5 font-mono text-[12px] uppercase leading-none tracking-[0.22em]" style={{ color: hueVar(v.color), borderColor: hueVar(v.color) }}>
+    <span className="inline-block -rotate-2 border-2 px-2 py-0.5 font-mono text-[13px] uppercase leading-none tracking-[0.22em]" style={{ color: hueVar(v.color), borderColor: hueVar(v.color) }}>
       {v.label}
     </span>
   );
@@ -57,20 +57,20 @@ function Report({ report, n, me, paperAuthorId, onEdit, onChange, onGone }: { re
           <Link href={`/u/${report.refereeId}`} className="text-paper underline-offset-4 hover:underline">
             {report.refereeName}
           </Link>
-          <span className="font-mono text-[12px] text-muted">{fullDate(report.createdAt)}</span>
+          <span className="font-mono text-[13px] text-muted">{fullDate(report.createdAt)}</span>
         </p>
       </header>
-      <p className="mt-4 font-mono text-[12px] text-muted">% what the paper claims</p>
+      <p className="mt-4 font-mono text-[13px] text-muted">% what the paper claims</p>
       <MathText links text={report.summary} className="mt-1 text-[17.5px] leading-[1.6] text-paper [overflow-wrap:anywhere]" />
       {report.concerns && (
         <>
-          <p className="mt-4 font-mono text-[12px] text-muted">% concerns</p>
+          <p className="mt-4 font-mono text-[13px] text-muted">% concerns</p>
           <MathText links text={report.concerns} className="mt-1 text-[17.5px] leading-[1.6] text-soft [overflow-wrap:anywhere]" />
         </>
       )}
       {report.reply && replying === null && (
         <div className="mt-5">
-          <p className="font-mono text-[12px] text-muted">% the author replies{report.repliedAt ? `, ${fullDate(report.repliedAt)}` : ""}</p>
+          <p className="font-mono text-[13px] text-muted">% the author replies{report.repliedAt ? `, ${fullDate(report.repliedAt)}` : ""}</p>
           <MathText links text={report.reply} className="mt-1 text-[17px] leading-[1.6] text-paper [overflow-wrap:anywhere]" />
         </div>
       )}
@@ -218,14 +218,14 @@ export default function RefereeReports({ paperId, paperAuthorId, me, onCount }: 
         <div className="locus-box locus-still mt-4 px-5 py-5 sm:px-7">
           <p className="font-mono text-[13px] text-muted">{"\\begin{report}"}</p>
           <label className="mt-3 block">
-            <span className="font-mono text-[12px] text-muted">% what does the paper claim, in your words?</span>
+            <span className="font-mono text-[13px] text-muted">% what does the paper claim, in your words?</span>
             <textarea value={summary} onChange={(e) => setSummary(e.target.value.slice(0, REPORT_LIMITS.summary))} rows={4} autoFocus placeholder="The paper shows that…" className={`mt-1 ${AREA}`} />
           </label>
           <label className="mt-3 block">
-            <span className="font-mono text-[12px] text-muted">% concerns: gaps, errors, what would have to change (optional)</span>
+            <span className="font-mono text-[13px] text-muted">% concerns: gaps, errors, what would have to change (optional)</span>
             <textarea value={concerns} onChange={(e) => setConcerns(e.target.value.slice(0, REPORT_LIMITS.concerns))} rows={4} placeholder="In the proof of Lemma 2, …" className={`mt-1 ${AREA}`} />
           </label>
-          <div className="mt-4 flex flex-wrap items-center gap-2 font-mono text-[12.5px]">
+          <div className="mt-4 flex flex-wrap items-center gap-2 font-mono text-[13px]">
             <span className="mr-1 text-muted">verdict</span>
             {(Object.keys(VERDICTS) as Verdict[]).map((v) => (
               <button key={v} type="button" onClick={() => setVerdict(v)} aria-pressed={verdict === v} className="border px-2.5 py-1 transition-colors" style={verdict === v ? { color: hueVar(VERDICTS[v].color), borderColor: hueVar(VERDICTS[v].color) } : { color: "var(--color-muted)", borderColor: "var(--color-rule)" }}>

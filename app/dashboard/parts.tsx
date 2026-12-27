@@ -245,7 +245,7 @@ export function PapersTable({ papers, count = papers.length, sample = false }: {
   return (
     <>
     <div className="overflow-x-auto border-y border-rule">
-      <table className="w-full min-w-[840px] font-mono text-[12.5px] tabular-nums">
+      <table className="w-full min-w-[840px] font-mono text-[13px] tabular-nums">
         <thead>
           <tr className="border-b border-rule text-muted">
             <th aria-sort={aria("publishedAt")} className="sticky left-0 bg-ink py-2.5 pr-4 text-left font-normal">

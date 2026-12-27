@@ -394,7 +394,7 @@ export default function Cloud<Name extends string>({
       </div>
       <div ref={calls} aria-hidden="true" className="pointer-events-none absolute left-0 top-0">
         {Array.from({ length: CALLOUTS + 1 }, (_, i) => (
-          <span key={i} className={`absolute left-0 top-0 -ml-1 whitespace-nowrap bg-ink px-1 font-mono text-[11px] leading-4 opacity-0 transition-opacity duration-200 motion-reduce:transition-none ${i === CALLOUTS ? "text-paper" : "text-soft"}`} />
+          <span key={i} className={`absolute left-0 top-0 -ml-1 whitespace-nowrap bg-ink px-1 font-mono text-[13px] leading-4 opacity-0 transition-opacity duration-200 motion-reduce:transition-none ${i === CALLOUTS ? "text-paper" : "text-soft"}`} />
         ))}
       </div>
     </div>

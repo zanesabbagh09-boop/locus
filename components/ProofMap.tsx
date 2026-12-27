@@ -45,7 +45,7 @@ export default function ProofMap({ nodes, pages, onPick }: { nodes: MapNode[]; p
                 onClick={() => onPick?.(n.id)}
                 disabled={!onPick || page === null}
                 title={page === null ? undefined : `Go to it in the paper (p. ${page})`}
-                className="group/row flex min-w-0 max-w-full items-baseline gap-2.5 py-[3px] text-left font-mono text-[12.5px] enabled:cursor-pointer"
+                className="group/row flex min-w-0 max-w-full items-baseline gap-2.5 py-[3px] text-left font-mono text-[13px] enabled:cursor-pointer"
               >
                 <span className="shrink-0 text-paper underline-offset-4 group-enabled/row:group-hover/row:underline">
                   {mapName(n)}
@@ -55,7 +55,7 @@ export default function ProofMap({ nodes, pages, onPick }: { nodes: MapNode[]; p
                     <TexPreview text={n.title} />
                   </span>
                 )}
-                <span className="shrink-0 text-[12px] text-muted">{[n.uses.length > 0 && `uses ${n.uses.length}`, usedBy(n.id) > 0 && `used by ${usedBy(n.id)}`, page !== null && `p. ${page}`].filter(Boolean).join(", ")}</span>
+                <span className="shrink-0 text-[13px] text-muted">{[n.uses.length > 0 && `uses ${n.uses.length}`, usedBy(n.id) > 0 && `used by ${usedBy(n.id)}`, page !== null && `p. ${page}`].filter(Boolean).join(", ")}</span>
               </button>
             </li>
           );

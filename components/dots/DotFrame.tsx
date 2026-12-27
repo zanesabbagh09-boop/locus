@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 
-// The dot kit's frame: a thin border round a graphic made of dots and thin lines, with a tiny mono caption at its
-// top left. Under it, when given: one big word, then one line of text. Every chart and illustration on the site
+// The dot kit's frame: the space round a graphic made of dots and thin lines, with a small caption at its
+// top left and no box. Under it, when given: one big word, then one line of text. Every chart and illustration on the site
 // sits in one of these (DESIGN.md, the dot kit).
 export default function DotFrame({
   caption,
@@ -22,7 +22,7 @@ export default function DotFrame({
     <figure className={className}>
       <div className="locus-frame">
         {caption && <span className="locus-frame-cap locus-eyebrow">{caption}</span>}
-        <div className={bare ? "" : `px-3 pb-3 ${caption ? "pt-9" : "pt-3"}`}>{children}</div>
+        <div className={bare ? "" : caption ? "pt-9" : ""}>{children}</div>
       </div>
       {(word || line) && (
         <figcaption className="mt-5">

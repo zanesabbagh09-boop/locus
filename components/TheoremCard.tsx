@@ -21,13 +21,13 @@ export default function TheoremCard({ card, outside = false }: { card: CardData;
     >
       <div className="h-1.5 bg-[var(--field)]" />
       <div className="px-6 pb-6 pt-5 sm:px-11 sm:pb-9 sm:pt-6">
-        <p className="flex flex-wrap justify-between gap-x-4 font-mono text-[12px] lowercase text-[#616161]">
+        <p className="flex flex-wrap justify-between gap-x-4 font-mono text-[13px] lowercase text-[#616161]">
           <span>
             locus, <span style={{ color: dayText(FIELD_COLORS[paper.field] ?? FIELD_COLORS.Other) }}>{paper.field}</span>
           </span>
           <span>{year}</span>
         </p>
-        {card.named && <p className="mt-6 font-mono text-[12.5px] text-[#383838]">★ {card.label}</p>}
+        {card.named && <p className="mt-6 font-mono text-[13px] text-[#383838]">★ {card.label}</p>}
         {/* wider than the card (a long display), the statement scrolls sideways: a region the keyboard can reach */}
         {fragment.kind === "theorem" ? (
           <p tabIndex={0} role="region" aria-label="the statement" className={`${card.named ? "mt-2" : "mt-6"} overflow-x-auto overflow-y-hidden text-[21px] leading-[1.6] outline-offset-4 sm:text-[26px]`}>

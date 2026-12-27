@@ -42,7 +42,7 @@ function PersonList({ ids, action, onAction, empty }: { ids: string[]; action: s
           </li>
         ))}
       </ul>
-      {status.state === "error" && <p className="font-mono text-[12px] text-error">{status.message}</p>}
+      {status.state === "error" && <p className="font-mono text-[13px] text-error">{status.message}</p>}
     </>
   );
 }

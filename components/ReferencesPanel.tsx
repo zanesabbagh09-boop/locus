@@ -147,7 +147,7 @@ export default function ReferencesPanel({ references, onChange, source, onCite, 
                   </p>
                 </div>
                 <div className="flex shrink-0 items-center gap-4">
-                  <button type="button" autoFocus={e.key === last} onClick={() => onCite(e.key)} title={`Write \\cite{${e.key}} where the cursor is`} className="locus-control">
+                  <button type="button" autoFocus={e.key === last} onClick={() => onCite(e.key)} title={`Write \\cite{${e.key}} where the cursor is`} className="locus-control font-mono">
                     \cite
                   </button>
                   <Remove

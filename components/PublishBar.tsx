@@ -175,7 +175,7 @@ export default function PublishBar({ getDocument, getPdf, getSync, broken = fals
   );
 
   return (
-    <div ref={bar} role="region" aria-label="Publish" tabIndex={-1} className="flex shrink-0 flex-wrap items-center gap-x-5 gap-y-2 border-b border-rule bg-panel outline-none px-6 py-2.5 font-mono text-[12.5px]">
+    <div ref={bar} role="region" aria-label="Publish" tabIndex={-1} className="flex shrink-0 flex-wrap items-center gap-x-5 gap-y-2 border-b border-rule bg-panel outline-none px-6 py-2.5 font-mono text-[13px]">
       <span className="text-muted">
         {"\\publish"} <Meaning of="publish" className="ml-1" />
       </span>
@@ -212,7 +212,7 @@ export default function PublishBar({ getDocument, getPdf, getSync, broken = fals
               placeholder="what changed? (one line, optional)"
               aria-label="What changed in this version"
               title="Kept with the new version: readers see it in the paper's history"
-              className="w-[270px] max-w-full border border-rule bg-transparent px-2.5 py-1.5 text-[12.5px] text-paper outline-none transition-colors placeholder:text-muted focus:border-accent"
+              className="w-[270px] max-w-full border border-rule bg-transparent px-2.5 py-1.5 text-[13px] text-paper outline-none transition-colors placeholder:text-muted focus:border-accent"
             />
             <button type="button" onClick={publish} disabled={busy} className={PRIMARY} title="Replace the public copy with your draft as it is now">
               {busy ? <><Rose label={null} /> updating</> : "update publication"}

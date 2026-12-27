@@ -151,7 +151,7 @@ export default function PaperHistory({
               </span>
             </p>
             {diff?.version === v.version && (
-              <div className="mt-3 max-h-[420px] overflow-auto border border-rule py-2 font-mono text-[12px] leading-5">
+              <div className="mt-3 max-h-[420px] overflow-auto border border-rule py-2 font-mono text-[13px] leading-5">
                 <p className="px-3 pb-1 text-muted">
                   % +{diff.added} −{diff.removed} lines of source
                   {diff.added + diff.removed === 0 && ": the source is the same (the design or the figures changed)"}

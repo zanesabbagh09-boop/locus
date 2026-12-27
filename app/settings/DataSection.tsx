@@ -147,7 +147,7 @@ function DeleteAccount({ me }: { me: string }) {
             });
           }}
         >
-          <label className="font-mono text-[12px] text-muted" htmlFor="confirm-delete">
+          <label className="font-mono text-[13px] text-muted" htmlFor="confirm-delete">
             type &ldquo;{word ?? "…"}&rdquo; to confirm
           </label>
           <input id="confirm-delete" className={`${FIELD} font-mono`} value={typed} autoComplete="off" spellCheck={false} autoCapitalize="none" onChange={(e) => setTyped(e.target.value)} />

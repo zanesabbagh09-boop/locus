@@ -42,7 +42,7 @@ function Certificate({ honor, name, userId, onClose }: { honor: Honor; name: str
   const serif = "var(--font-cm-serif), 'CMU Serif', 'Latin Modern Roman', Georgia, serif";
   return (
     <div role="dialog" aria-modal="true" aria-label={`Certificate: ${honor.title}`} className="fixed inset-0 z-[75] flex flex-col items-center justify-center gap-4 bg-black/75 p-4" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
-      <svg ref={sheet} xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 700" className="locus-fade-fast h-auto w-full max-w-[860px] shadow-[0_30px_90px_rgba(0,0,0,0.7)]" style={{ fontFamily: serif }}>
+      <svg ref={sheet} xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 700" className="locus-fade-fast h-auto w-full max-w-[860px]" style={{ fontFamily: serif }}>
         <rect width="1000" height="700" fill="#ffffff" />
         <rect x="26" y="26" width="948" height="648" fill="none" stroke="#000000" strokeWidth="3" />
         <rect x="38" y="38" width="924" height="624" fill="none" stroke="#000000" strokeWidth="1" />
@@ -196,7 +196,7 @@ export default function Honors({
               <span className="text-[19px] italic leading-tight text-paper">
                 {h.title}
               </span>
-              <span className="mt-1 font-mono text-[12px] leading-5 text-muted">{h.earned ? h.why : `% not yet: ${h.why.replace(/^for /, "")}`}</span>
+              <span className="mt-1 font-mono text-[13px] leading-5 text-muted">{h.earned ? h.why : `% not yet: ${h.why.replace(/^for /, "")}`}</span>
             </button>
           </li>
         ))}

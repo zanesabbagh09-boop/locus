@@ -49,10 +49,10 @@ export function useSaver() {
 }
 
 export function Mark({ status }: { status: Status }) {
-  if (status.state === "saving") return <span className="inline-flex items-center gap-1.5 font-mono text-[12px] text-muted"><Rose label={null} /> saving</span>;
+  if (status.state === "saving") return <span className="inline-flex items-center gap-1.5 font-mono text-[13px] text-muted"><Rose label={null} /> saving</span>;
   if (status.state === "saved")
     return (
-      <span role="status" className="inline-flex items-center gap-1.5 font-mono text-[12px] text-muted">
+      <span role="status" className="inline-flex items-center gap-1.5 font-mono text-[13px] text-muted">
         <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-paper" /> saved
       </span>
     );

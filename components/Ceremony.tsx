@@ -41,7 +41,7 @@ export default function Ceremony({ no, status, statement, poser, solver, paper, 
         <p className="locus-fade mt-6 text-[18px] leading-8 text-[#e6e6e6]" style={late(2.9)}>
           Posed by <b className="font-normal text-[#ffffff]">{poser}</b>. {status === "proved" ? "Proved" : "Refuted"} by <b className="font-normal text-[#ffffff]">{solver}</b>, in <i>{paper.title}</i>.
         </p>
-        <p className="locus-fade mt-2 font-mono text-[12px] text-[#8f8f8f]" style={late(3.4)}>
+        <p className="locus-fade mt-2 font-mono text-[13px] text-[#8f8f8f]" style={late(3.4)}>
           % both names are on it now.
         </p>
         <p className="locus-fade mt-8 flex flex-wrap items-center justify-center gap-3 font-mono text-[13px]" style={late(3.8)}>

@@ -126,7 +126,7 @@ function TwoFactor() {
           </form>
           <button
             type="button"
-            className="self-start font-mono text-[12px] text-muted underline-offset-4 hover:underline"
+            className="self-start font-mono text-[13px] text-muted underline-offset-4 hover:underline"
             onClick={() => {
               createClient().auth.mfa.unenroll({ factorId: enrolling.id }).catch(() => {});
               setEnrolling(null);

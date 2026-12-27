@@ -172,7 +172,7 @@ function PageView({
         {margin && <PageMargin page={n} notes={notes} actions={margin} inset={inset * width} />}
       </div>
       <p className="mb-4 mt-0.5 text-right">
-        <a href={`#page-${n}`} title="A link to this page" className="inline-flex min-h-6 min-w-6 items-center justify-end font-mono text-[12px] text-muted underline-offset-4 transition-colors hover:text-accent hover:underline">
+        <a href={`#page-${n}`} title="A link to this page" className="inline-flex min-h-6 min-w-6 items-center justify-end font-mono text-[13px] text-muted underline-offset-4 transition-colors hover:text-accent hover:underline">
           p. {n}
         </a>
       </p>
@@ -180,7 +180,7 @@ function PageView({
   );
 }
 
-const TOOL = "flex h-8 min-w-8 pointer-coarse:h-10 pointer-coarse:min-w-10 shrink-0 items-center justify-center whitespace-nowrap px-1.5 font-mono text-[12.5px] text-muted transition-colors hover:text-accent disabled:opacity-35 disabled:hover:text-muted";
+const TOOL = "flex h-8 min-w-8 pointer-coarse:h-10 pointer-coarse:min-w-10 shrink-0 items-center justify-center whitespace-nowrap px-1.5 font-mono text-[13px] text-muted transition-colors hover:text-accent disabled:opacity-35 disabled:hover:text-muted";
 
 export default function PaperPages({
   url,

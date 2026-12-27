@@ -208,7 +208,7 @@ export default function CalmPaper(props: Props) {
     </>
   );
   const editLink = edit && (
-    <Link href={edit} className="locus-control">
+    <Link href={edit} className="locus-control font-mono">
       {"\\edit"}
     </Link>
   );
@@ -216,7 +216,7 @@ export default function CalmPaper(props: Props) {
     <div className="calm-col pb-24 pt-12">
       <div className="flex flex-wrap items-center justify-between gap-x-8 gap-y-4">
         <p className="calm-h2">{mine ? "what comes next?" : "what would you add?"}</p>
-        <button type="button" onClick={onBuild} className="locus-control locus-primary calm-create">
+        <button type="button" onClick={onBuild} className="locus-control font-mono locus-primary calm-create">
           {"\\buildon"}
         </button>
       </div>

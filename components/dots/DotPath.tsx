@@ -13,7 +13,7 @@ export default function DotPath({ steps, total = steps.length, label, className 
       {steps.length === 0 && <circle cx={x(0)} cy={8} r={R - 0.6} fill="none" stroke="var(--color-muted)" strokeWidth="1" />}
       {steps.map((s, i) => (s.color ? <circle key={s.id} cx={x(i)} cy={8} r={R} fill={s.color} /> : <circle key={s.id} cx={x(i)} cy={8} r={R - 0.6} fill="var(--color-ink)" stroke="var(--color-muted)" strokeWidth="1.2" />))}
       {more > 0 && (
-        <text x={steps.length * STEP + 6} y={8} dy="0.34em" className="fill-muted font-mono text-[11px] tabular-nums">
+        <text x={steps.length * STEP + 6} y={8} dy="0.34em" className="fill-muted font-mono text-[13px] tabular-nums">
           +{more}
         </text>
       )}

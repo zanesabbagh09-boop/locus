@@ -156,7 +156,7 @@ export default function PublishPage() {
       }
     : null;
 
-  const QUIET = "font-mono text-[12.5px] text-soft underline-offset-4 transition-colors hover:text-paper hover:underline";
+  const QUIET = "font-mono text-[13px] text-soft underline-offset-4 transition-colors hover:text-paper hover:underline";
   return (
     <>
       <SiteHeader active="paper" />

@@ -78,13 +78,13 @@ export default function Kit() {
 
         <Part name="buttons and links">
           <div className="flex flex-wrap items-center gap-4">
-            <button type="button" className="locus-control">
+            <button type="button" className="locus-control font-mono">
               \outlined
             </button>
-            <button type="button" className="locus-control locus-primary">
+            <button type="button" className="locus-control font-mono locus-primary">
               \solid
             </button>
-            <button type="button" className="locus-control" disabled>
+            <button type="button" className="locus-control font-mono" disabled>
               \off
             </button>
             <Link href="/dev/kit" className="locus-link font-mono text-[13px]">

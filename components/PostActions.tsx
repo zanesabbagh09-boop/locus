@@ -105,7 +105,7 @@ export function VoteTally({ up, down }: { up: number; down: number }) {
 // screen's ("sign in to upvote", "sign in to follow").
 // `below`: under it, where above it are the words it acts on (a comment's own row).
 const Tip = ({ below = false, children }: { below?: boolean; children: ReactNode }) => (
-  <span role="tooltip" className={`locus-tip pointer-events-none absolute left-1/2 z-20 ${below ? "top-full mt-1" : "bottom-full mb-2"} -translate-x-1/2 whitespace-nowrap [.flex-wrap>.group:first-child>&]:left-0 [.flex-wrap>.group:first-child>&]:translate-x-0 bg-paper px-1.5 py-0.5 font-mono text-[12px] lowercase leading-4 text-ink`}>
+  <span role="tooltip" className={`locus-tip pointer-events-none absolute left-1/2 z-20 ${below ? "top-full mt-1" : "bottom-full mb-2"} -translate-x-1/2 whitespace-nowrap [.flex-wrap>.group:first-child>&]:left-0 [.flex-wrap>.group:first-child>&]:translate-x-0 bg-paper px-1.5 py-0.5 font-mono text-[13px] lowercase leading-4 text-ink`}>
     {children}
   </span>
 );
@@ -227,7 +227,7 @@ export default function PostActions({
             <Icon.cite />
           </Action>
           {citing && (
-            <span data-menu="" className="absolute left-0 top-full z-30 mt-1 flex min-w-[170px] flex-col border border-rule-strong bg-ink py-1 font-mono text-[12.5px]">
+            <span data-menu="" className="absolute left-0 top-full z-30 mt-1 flex min-w-[170px] flex-col border border-rule-strong bg-ink py-1 font-mono text-[13px]">
               {copied ? (
                 <span role="status" className="flex min-h-10 items-center px-3 py-2 text-paper">
                   {copied}

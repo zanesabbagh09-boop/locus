@@ -47,7 +47,7 @@ export default function SeminarRoom({ seminar, title, pdfUrl, stops, me, onClose
 
   return (
     <PaperPresent title={seminar.title || title} pdfUrl={pdfUrl} stops={stops} onClose={onClose} label={"\\seminar"} lead={host ? null : lead} onMove={host ? (state) => room.current?.move(state) : undefined}>
-      <div data-room className="absolute bottom-4 right-4 w-[min(340px,calc(100vw-2rem))] border border-[#5a5a5a] bg-black/90 font-mono text-[12.5px] text-[#b3b3b3]">
+      <div data-room className="absolute bottom-4 right-4 w-[min(340px,calc(100vw-2rem))] border border-[#5a5a5a] bg-black/90 font-mono text-[13px] text-[#b3b3b3]">
         <button type="button" onClick={() => setOpen(!open)} aria-expanded={open} className="flex w-full items-center justify-between gap-3 px-3.5 py-2 text-left">
           <span className="flex items-center gap-2">
             <span className={`h-2 w-2 rounded-full ${over ? "bg-[#5a5a5a]" : here.host ? "bg-error" : "bg-[#ffffff]"}`} />
@@ -93,7 +93,7 @@ export default function SeminarRoom({ seminar, title, pdfUrl, stops, me, onClose
                         </button>
                         <span className="min-w-0 flex-1">
                           <span className={`block text-[15.5px] leading-snug text-paper [overflow-wrap:anywhere] ${q.answered ? "line-through" : ""}`}>{q.text}</span>
-                          <span className="text-[12px] text-muted">
+                          <span className="text-[13px] text-muted">
                             {q.name}
                             {host && (
                               <button type="button" onClick={() => room.current?.answer(q.id)} className="ml-3 text-soft underline-offset-4 hover:text-accent hover:underline">
@@ -118,7 +118,7 @@ export default function SeminarRoom({ seminar, title, pdfUrl, stops, me, onClose
                     ask
                   </button>
                 </form>
-                {!host && !here.host && <p className="mt-2 text-[12px] leading-4 text-muted">% questions are kept once the host is in the room.</p>}
+                {!host && !here.host && <p className="mt-2 text-[13px] leading-4 text-muted">% questions are kept once the host is in the room.</p>}
                 {host && (
                   <button type="button" onClick={finish} className="mt-3 text-soft underline-offset-4 hover:text-error hover:underline">
                     end the seminar

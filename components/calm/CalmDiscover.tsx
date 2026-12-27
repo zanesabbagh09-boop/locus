@@ -42,7 +42,7 @@ type Props = {
 const fieldName = (field: string) => (field === "ALL" ? "all fields" : field === "YOURS" ? "your fields" : field.toLowerCase());
 
 const Create = ({ className = "" }: { className?: string }) => (
-  <Link href="/create" className={`locus-control locus-primary calm-create ${className}`}>
+  <Link href="/create" className={`locus-control font-mono locus-primary calm-create ${className}`}>
     {"\\create"}
   </Link>
 );

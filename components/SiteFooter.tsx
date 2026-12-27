@@ -5,7 +5,7 @@ import { FIELDS, fieldMark, fieldSlug } from "@/lib/fields";
 
 // One quiet row under a hairline: the eight fields as small squares on the left (each opens its field; named where nothing can be pointed at), the rose
 // and "locus" in the middle, the links on the right. On a phone the three stack, and each link is 44px tall to tap.
-const LINK = "inline-flex min-h-10 items-center font-mono text-[12.5px] text-muted transition-colors hover:text-paper max-md:min-h-11";
+const LINK = "inline-flex min-h-10 items-center font-mono text-[13px] text-muted transition-colors hover:text-paper max-md:min-h-11";
 
 export default function SiteFooter() {
   return (

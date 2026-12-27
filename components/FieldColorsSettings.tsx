@@ -21,10 +21,10 @@ function Preview({ field, page }: { field: Field; page: "night" | "day" }) {
   const text = page === "night" ? mark : `var(--field-${slug}-day-text)`;
   return (
     <span className="flex flex-col gap-1.5 border px-2.5 pb-2 pt-1.5" style={{ background: page === "night" ? "#000" : "#fff", borderColor: page === "night" ? "#262626" : "#d9d9d9" }}>
-      <span className="font-mono text-[12px] leading-none" style={{ color: page === "night" ? "#9e9e9e" : "#616161" }}>
+      <span className="font-mono text-[13px] leading-none" style={{ color: page === "night" ? "#9e9e9e" : "#616161" }}>
         {page}
       </span>
-      <span className="flex items-center gap-1.5 whitespace-nowrap font-mono text-[12px] leading-none">
+      <span className="flex items-center gap-1.5 whitespace-nowrap font-mono text-[13px] leading-none">
         <span className="h-2 w-2 shrink-0 rounded-full" style={{ background: mark }} />
         <span style={{ color: text }}>{field.toLowerCase()}</span>
       </span>
@@ -78,11 +78,11 @@ export default function FieldColorsSettings() {
                       );
                     })}
                   </span>
-                  <button type="button" disabled={!pick} onClick={() => setFieldColor(f, null)} className="font-mono text-[12px] lowercase text-muted underline-offset-4 transition-colors hover:text-paper hover:underline disabled:opacity-40 disabled:hover:text-muted disabled:hover:no-underline">
+                  <button type="button" disabled={!pick} onClick={() => setFieldColor(f, null)} className="font-mono text-[13px] lowercase text-muted underline-offset-4 transition-colors hover:text-paper hover:underline disabled:opacity-40 disabled:hover:text-muted disabled:hover:no-underline">
                     reset
                   </button>
                 </div>
-                <p className="font-mono text-[12px] leading-5 text-muted">
+                <p className="font-mono text-[13px] leading-5 text-muted">
                   {d ? (
                     <>
                       {pick}: at night <Chip hex={d.night} />
@@ -94,19 +94,19 @@ export default function FieldColorsSettings() {
                   )}
                 </p>
                 {d?.nightMoved && (
-                  <p className="font-mono text-[12px] leading-5 text-hue-yellow">
+                  <p className="font-mono text-[13px] leading-5 text-hue-yellow">
                     ⚠ too dark to read on black as picked: night shows it lighter, <Chip hex={d.night} />
                     {d.night}.
                   </p>
                 )}
                 {d?.dayMoved && (
-                  <p className="font-mono text-[12px] leading-5 text-hue-yellow">
+                  <p className="font-mono text-[13px] leading-5 text-hue-yellow">
                     ⚠ too light to read on white as picked: day shows it darker, <Chip hex={d.day} />
                     {d.day}.
                   </p>
                 )}
                 {same.length > 0 && (
-                  <p className="font-mono text-[12px] leading-5 text-hue-yellow">
+                  <p className="font-mono text-[13px] leading-5 text-hue-yellow">
                     ⚠ looks almost the same as {same.map((g) => g.toLowerCase()).join(" and ")}: they&apos;ll be hard to tell apart.
                   </p>
                 )}
@@ -116,10 +116,10 @@ export default function FieldColorsSettings() {
         })}
       </ul>
       <p className="flex flex-wrap items-baseline gap-x-5 gap-y-1">
-        <button type="button" disabled={chosen.length === 0} onClick={resetFieldColors} className="border border-rule px-3 py-1.5 font-mono text-[12.5px] lowercase text-soft transition-colors hover:border-accent hover:text-accent disabled:opacity-40 disabled:hover:border-rule disabled:hover:text-soft">
+        <button type="button" disabled={chosen.length === 0} onClick={resetFieldColors} className="border border-rule px-3 py-1.5 font-mono text-[13px] lowercase text-soft transition-colors hover:border-accent hover:text-accent disabled:opacity-40 disabled:hover:border-rule disabled:hover:text-soft">
           reset all to default
         </button>
-        <span role="status" className="font-mono text-[12px] leading-5 text-muted">
+        <span role="status" className="font-mono text-[13px] leading-5 text-muted">
           {sync === "account"
             ? "% saved to your account"
             : sync === "saving"

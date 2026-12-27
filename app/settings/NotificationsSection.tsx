@@ -40,7 +40,7 @@ function KindRow({ kind }: { kind: NoteKind }) {
 export function NotificationsSection() {
   return (
     <Section id="notifications" cmd="\notifications" note="what reaches you">
-      <div className="grid grid-cols-[minmax(0,1fr)_2.75rem_2.75rem] gap-x-4 pb-2 pt-3 font-mono text-[12px] text-muted">
+      <div className="grid grid-cols-[minmax(0,1fr)_2.75rem_2.75rem] gap-x-4 pb-2 pt-3 font-mono text-[13px] text-muted">
         <span />
         <span className="text-center">bell</span>
         <span className="text-center">email</span>

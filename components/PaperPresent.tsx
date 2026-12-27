@@ -289,11 +289,11 @@ export default function PaperPresent({
       {dot && <span aria-hidden="true" className="pointer-events-none fixed z-10 h-3.5 w-3.5 -translate-x-1/2 -translate-y-1/2 rounded-full bg-[#ff3b30]" style={{ left: dot.x, top: dot.y }} />}
 
       {/* the bar */}
-      <div className={`absolute inset-x-0 top-0 flex items-center gap-4 bg-black/80 px-4 py-2 pointer-coarse:gap-2 font-mono text-[12.5px] text-[#b3b3b3] transition-opacity duration-500 ${bar || help ? "opacity-100" : "pointer-events-none opacity-0"}`}>
+      <div className={`absolute inset-x-0 top-0 flex items-center gap-4 bg-black/80 px-4 py-2 pointer-coarse:gap-2 font-mono text-[13px] text-[#b3b3b3] transition-opacity duration-500 ${bar || help ? "opacity-100" : "pointer-events-none opacity-0"}`}>
         <span className="text-[#ffffff] max-sm:hidden">{label}</span>
         <span className="min-w-0 flex-1 truncate text-[15px] text-[#e6e6e6]">
           {title}
-          {here && <span className="ml-3 font-mono text-[12px] text-[#8f8f8f]">{here.label}</span>}
+          {here && <span className="ml-3 font-mono text-[13px] text-[#8f8f8f]">{here.label}</span>}
         </span>
         <span className="tabular-nums max-sm:hidden" role="timer" aria-label="Time since you started">
           {mmss(elapsed)}
@@ -321,7 +321,7 @@ export default function PaperPresent({
         </button>
       </div>
       {help && (
-        <dl className="absolute right-4 top-12 grid grid-cols-[auto_auto] gap-x-5 gap-y-1 border border-[#5a5a5a] bg-black/90 px-4 py-3 font-mono text-[12.5px]">
+        <dl className="absolute right-4 top-12 grid grid-cols-[auto_auto] gap-x-5 gap-y-1 border border-[#5a5a5a] bg-black/90 px-4 py-3 font-mono text-[13px]">
           {KEYS.map(([keys, what]) => (
             <div key={keys} className="contents">
               <dt className="text-[#ffffff]">{keys}</dt>

@@ -38,7 +38,7 @@ export function Appearance() {
               </span>
               <span className="mt-3 flex items-baseline gap-2 font-mono text-[14px]">
                 <span className={on ? "text-paper" : "text-soft"}>{t.name}</span>
-                {on && <span className="text-[12px] text-accent">✓ on</span>}
+                {on && <span className="text-[13px] text-accent">✓ on</span>}
               </span>
               <span className="mt-1 text-[13.5px] leading-5 text-muted">{t.note}</span>
             </button>
@@ -61,7 +61,7 @@ export function Appearance() {
       </p>
       <div className="mt-6 border-t border-rule pt-5">
         <p className="mb-4 font-mono text-[13px] text-paper">
-          \fieldcolors <span className="text-[12px] text-muted">% only you see them</span>
+          \fieldcolors <span className="text-[13px] text-muted">% only you see them</span>
         </p>
         <FieldColorsSettings />
       </div>

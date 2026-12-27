@@ -306,7 +306,7 @@ export function drawPoster(g: G, W: number, H: number, s: PosterSpec, img: Pictu
       line(g, face, face.title, px * grow[i], text, W / 2, y + (px * grow[i]) / 2, "center", ink);
       y += px * grow[i] + gap;
     });
-    const foot = [handle, [author, date].filter(Boolean).join(", ")].filter(Boolean).join("   ·   ");
+    const foot = [handle, [author, date].filter(Boolean).join(", ")].filter(Boolean).join("        ");
     if (foot) line(g, face, face.small, 2.5 * u, foot, W / 2, bottom + 0.03 * H, "center", soft);
   } else if (s.layout === "plate") {
     const m = 5 * u;
@@ -396,7 +396,7 @@ export function drawPoster(g: G, W: number, H: number, s: PosterSpec, img: Pictu
       y += px * 1.2;
     }
     if (subtitle) line(g, faces.fira, 400, Math.min(3 * u, ((left.w / width100(g, faces.fira, 400, subtitle)) * 100)), subtitle, left.x + left.w / 2, y + 3 * u, "center", soft);
-    const footText = [by, handle].filter(Boolean).join("   ·   ");
+    const footText = [by, handle].filter(Boolean).join("        ");
     if (footText) line(g, faces.fira, 500, Math.min(2.5 * u, (left.w / width100(g, faces.fira, 500, footText)) * 100), footText, left.x + left.w / 2, H - m - 1.2 * u, "center", soft);
   }
   g.restore();

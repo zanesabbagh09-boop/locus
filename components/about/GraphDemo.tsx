@@ -77,14 +77,14 @@ export default function GraphDemo() {
               <div key={a} className="flex items-center gap-2">
                 <span className="w-4 text-soft">{a}</span>
                 <span className={`w-14 border border-rule px-2 py-1.5 ${a === "y" ? "text-muted" : ""}`}>{a === "x" ? "0" : "auto"}</span>
-                <span className="text-[12px] text-muted">to</span>
+                <span className="text-[13px] text-muted">to</span>
                 <span className={`w-14 border border-rule px-2 py-1.5 ${a === "y" ? "text-muted" : ""}`}>{a === "x" ? "15" : "auto"}</span>
                 <span className={`${chip(a === "y" && logOn)} py-1.5!`}>log</span>
               </div>
             ))}
           </div>
           <div>
-            <span className="mb-1.5 block text-[12px] text-muted">caption</span>
+            <span className="mb-1.5 block text-[13px] text-muted">caption</span>
             <div className={`${box("caption")} min-h-16 leading-5`}>
               {says("caption", CAPTION)}
               {caret("caption")}

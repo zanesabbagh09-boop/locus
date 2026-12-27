@@ -144,7 +144,7 @@ export default function DownloadMenu({
   if (drafting)
     return (
       <span className={`${inline ? ITEM : BAR} pointer-events-none flex items-center gap-2 !text-muted`} aria-disabled="true" title="The graphs are being finished">
-        {"\\download"} <Rose label={null} /> <span className="text-[12px]">finishing graphs…</span>
+        {"\\download"} <Rose label={null} /> <span className="text-[13px]">finishing graphs…</span>
       </span>
     );
 
@@ -167,7 +167,7 @@ export default function DownloadMenu({
         </button>
       )}
       {open && list}
-      {error && <span role="alert" className={`${inline ? "px-3" : "absolute right-0 top-full mt-1 w-56 border border-rule bg-ink p-2"} font-mono text-[12px] text-error`}>{error}</span>}
+      {error && <span role="alert" className={`${inline ? "px-3" : "absolute right-0 top-full mt-1 w-56 border border-rule bg-ink p-2"} font-mono text-[13px] text-error`}>{error}</span>}
     </div>
   );
 }

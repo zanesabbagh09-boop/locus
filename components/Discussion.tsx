@@ -149,8 +149,8 @@ export default function Discussion({ kind, targetId, me, postAuthorId, onCount, 
             <Link href={`/u/${c.authorId}`} className="text-paper underline-offset-4 hover:underline">
               {nameOf(c.authorId)}
             </Link>
-            {to?.replyTo && !hidden.person(to.authorId) && <span className="font-mono text-[12px] text-muted">to {nameOf(to.authorId)}</span>}
-            <span className="font-mono text-[12px] text-muted">
+            {to?.replyTo && !hidden.person(to.authorId) && <span className="font-mono text-[13px] text-muted">to {nameOf(to.authorId)}</span>}
+            <span className="font-mono text-[13px] text-muted">
                 <When at={c.createdAt} />
                 {c.editedAt && ", edited"}
               </span>
@@ -193,7 +193,7 @@ export default function Discussion({ kind, targetId, me, postAuthorId, onCount, 
                   <IconButton small danger label={under ? `Delete it and ${under === 1 ? "the reply" : `the ${under} replies`} under it` : "Delete permanently"} onClick={() => remove(c)}>
                     <Icon.trash />
                   </IconButton>
-                  {under > 0 && <span className="self-center font-mono text-[12px] text-soft">% {under === 1 ? "its reply goes" : `its ${under} replies go`} too</span>}
+                  {under > 0 && <span className="self-center font-mono text-[13px] text-soft">% {under === 1 ? "its reply goes" : `its ${under} replies go`} too</span>}
                 </>
               ) : (
                 <IconButton small label={me === c.authorId ? "Delete" : "Remove from your post"} onClick={() => setConfirming(c.id)}>
@@ -235,13 +235,13 @@ export default function Discussion({ kind, targetId, me, postAuthorId, onCount, 
           sign in to join the discussion
         </Link>
       ) : open === null || comments === null ? null : open === "nobody" ? (
-        <p className="font-mono text-[12.5px] text-muted">% comments are off on this post.</p>
+        <p className="font-mono text-[13px] text-muted">% comments are off on this post.</p>
       ) : open === "following" ? (
-        <p className="font-mono text-[12.5px] text-muted">% only people the author follows can comment.</p>
+        <p className="font-mono text-[13px] text-muted">% only people the author follows can comment.</p>
       ) : (
         <div className="flex flex-col gap-2">
           {replyTo && (
-            <p className="flex items-center gap-2 font-mono text-[12px] text-muted">
+            <p className="flex items-center gap-2 font-mono text-[13px] text-muted">
               replying to {nameOf(replyTo.authorId)}
               <button type="button" aria-label="Stop replying" onClick={() => setReplyTo(null)} className="locus-control locus-icon">
                 ✕
@@ -282,7 +282,7 @@ export default function Discussion({ kind, targetId, me, postAuthorId, onCount, 
             />
           )}
           {(error || nearLimit(body.length, MAX_COMMENT)) && (
-            <p className="flex justify-between font-mono text-[12px] text-muted">
+            <p className="flex justify-between font-mono text-[13px] text-muted">
               <span>{error && <span className="text-error">{error}</span>}</span>
               <CharCount length={body.length} max={MAX_COMMENT} />
             </p>

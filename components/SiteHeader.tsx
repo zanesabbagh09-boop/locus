@@ -108,7 +108,7 @@ export default function SiteHeader({ active, over = false, skips = SKIP, asked }
           <Link href="/about" aria-current={active === "about" ? "page" : undefined} className="locus-bar-link locus-if-out">
             \about
           </Link>
-          <Link href="/create" className="locus-control ml-3">
+          <Link href="/create" className="locus-control font-mono ml-3">
             \create
           </Link>
           <NotificationBell active={active === "notifications"} className="ml-2" />
@@ -121,7 +121,7 @@ export default function SiteHeader({ active, over = false, skips = SKIP, asked }
         <div className="flex items-center gap-2 lg:hidden">
           <NotificationBell active={active === "notifications"} />
           <details className="group/menu">
-            <summary className="locus-control list-none [&::-webkit-details-marker]:hidden">\menu</summary>
+            <summary className="locus-control font-mono list-none [&::-webkit-details-marker]:hidden">\menu</summary>
             <div className="absolute inset-x-0 top-full z-50 max-h-[calc(100dvh-var(--bar-h))] overflow-y-auto border-y border-rule-strong bg-ink pb-4">
               {PILLARS.map((pillar) => (
                 <div key={pillar.key} className="border-b border-rule py-2">

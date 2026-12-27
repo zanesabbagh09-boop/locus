@@ -66,7 +66,7 @@ export default function DayChart({ days, per = 1 }: { days: Day[]; per?: number 
   return (
     <figure className="m-0">
       {/* legend: identity never by tone alone */}
-      <figcaption className="mb-3 flex flex-wrap gap-x-5 gap-y-1 font-mono text-[12px] text-muted">
+      <figcaption className="mb-3 flex flex-wrap gap-x-5 gap-y-1 font-mono text-[13px] text-muted">
         {SERIES.map((s) => (
           <span key={s.key} className="inline-flex items-center gap-2">
             <svg width="10" height="10" aria-hidden="true">
@@ -83,13 +83,13 @@ export default function DayChart({ days, per = 1 }: { days: Day[]; per?: number 
           {top.map((t) => (
             <g key={t}>
               <line x1={PAD.left} x2={w - PAD.right} y1={y(t)} y2={y(t)} stroke="var(--color-rule)" strokeWidth={1} strokeDasharray={t === 0 ? undefined : "2 4"} />
-              <text x={PAD.left - 8} y={y(t)} dy="0.32em" textAnchor="end" className="fill-muted font-mono text-[12px] tabular-nums">
+              <text x={PAD.left - 8} y={y(t)} dy="0.32em" textAnchor="end" className="fill-muted font-mono text-[13px] tabular-nums">
                 {axis(t)}
               </text>
             </g>
           ))}
           {labels.map((i) => (
-            <text key={i} x={x(i)} y={H - 6} textAnchor={i === 0 && days.length > 1 ? "start" : i === days.length - 1 && days.length > 1 ? "end" : "middle"} className="fill-muted font-mono text-[12px]">
+            <text key={i} x={x(i)} y={H - 6} textAnchor={i === 0 && days.length > 1 ? "start" : i === days.length - 1 && days.length > 1 ? "end" : "middle"} className="fill-muted font-mono text-[13px]">
               {shortDay(days[i].day)}
             </text>
           ))}
@@ -115,7 +115,7 @@ export default function DayChart({ days, per = 1 }: { days: Day[]; per?: number 
         {shown && at !== null && (
           <div
             role="status"
-            className="pointer-events-none absolute top-0 z-10 border border-rule-strong bg-ink px-3 py-2 font-mono text-[12px] leading-5"
+            className="pointer-events-none absolute top-0 z-10 border border-rule-strong bg-ink px-3 py-2 font-mono text-[13px] leading-5"
             style={x(at) > w / 2 ? { right: w - x(at) + 10 } : { left: x(at) + 10 }}
           >
             <p className="text-muted">
@@ -133,9 +133,9 @@ export default function DayChart({ days, per = 1 }: { days: Day[]; per?: number 
       </div>
       {/* the same numbers as a table */}
       <details className="mt-3">
-        <summary className="cursor-pointer font-mono text-[12px] text-muted hover:text-paper">% as a table</summary>
+        <summary className="cursor-pointer font-mono text-[13px] text-muted hover:text-paper">% as a table</summary>
         <div className="mt-2 max-h-64 overflow-y-auto">
-          <table className="w-full max-w-sm font-mono text-[12px] tabular-nums">
+          <table className="w-full max-w-sm font-mono text-[13px] tabular-nums">
             <thead>
               <tr className="text-left text-muted">
                 <th className="py-1 font-normal">{per === 1 ? "day" : "from"}</th>

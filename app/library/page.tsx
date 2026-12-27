@@ -134,12 +134,12 @@ function RowMenu({ title, actions }: { title: string; actions: Action[] }) {
         <div role="menu" aria-label={`Actions for ${title}`} className="absolute right-0 top-full z-30 mt-1 w-60 border border-rule-strong bg-ink py-1.5">
           {asking ? (
             <div className="px-3.5 pb-1.5 pt-1">
-              <p className="font-mono text-[12.5px] leading-5 text-soft">{asking.confirm!.question}</p>
+              <p className="font-mono text-[13px] leading-5 text-soft">{asking.confirm!.question}</p>
               <div className="mt-2.5 flex items-center gap-2">
-                <button type="button" role="menuitem" disabled={busy} onClick={() => act(asking)} className={`border px-2.5 py-1.5 font-mono text-[12.5px] lowercase transition-colors disabled:opacity-50 ${FOCUS} ${asking.danger ? "border-error text-error hover:bg-error hover:text-ink" : "border-accent text-accent hover:bg-accent hover:text-ink"}`}>
+                <button type="button" role="menuitem" disabled={busy} onClick={() => act(asking)} className={`border px-2.5 py-1.5 font-mono text-[13px] lowercase transition-colors disabled:opacity-50 ${FOCUS} ${asking.danger ? "border-error text-error hover:bg-error hover:text-ink" : "border-accent text-accent hover:bg-accent hover:text-ink"}`}>
                   {busy ? <Rose label="one moment" /> : asking.confirm!.yes}
                 </button>
-                <button type="button" role="menuitem" disabled={busy} onClick={() => setAsking(null)} className={`border border-rule px-2.5 py-1.5 font-mono text-[12.5px] lowercase text-soft transition-colors hover:border-accent hover:text-accent ${FOCUS}`}>
+                <button type="button" role="menuitem" disabled={busy} onClick={() => setAsking(null)} className={`border border-rule px-2.5 py-1.5 font-mono text-[13px] lowercase text-soft transition-colors hover:border-accent hover:text-accent ${FOCUS}`}>
                   keep it
                 </button>
               </div>
@@ -575,7 +575,7 @@ export default function LibraryPage() {
               {live === null && (
                 <p className={`mt-4 ${ERROR}`} role="alert">
                   % couldn&apos;t check which of these are published.{" "}
-                  <button type="button" onClick={refresh} className="locus-control">
+                  <button type="button" onClick={refresh} className="locus-control font-mono">
                     \retry
                   </button>
                 </p>

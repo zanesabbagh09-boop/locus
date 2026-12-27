@@ -171,7 +171,7 @@ export default function Scriptorium({ words, onBurning }: { words: number; onBur
   const others = Math.max(0, writers - (lit ? 1 : 0));
 
   return (
-    <div className="flex min-h-12 shrink-0 flex-wrap items-center gap-x-4 gap-y-1 border-b border-rule bg-ink px-4 py-1.5 font-mono text-[12.5px] text-muted" aria-label="The scriptorium">
+    <div className="flex min-h-12 shrink-0 flex-wrap items-center gap-x-4 gap-y-1 border-b border-rule bg-ink px-4 py-1.5 font-mono text-[13px] text-muted" aria-label="The scriptorium">
       <Candle left={burning ? 1 - elapsed / total : sealed ? 0 : 1} lit={lit} />
       {burning ? (
         <>

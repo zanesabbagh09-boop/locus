@@ -19,7 +19,7 @@ export default function OneTimeHint({ id, children, className = "" }: { id: stri
   if (!show) return null;
   return (
     <div role="note" className={`locus-fade-fast flex flex-wrap items-start justify-between gap-x-6 gap-y-2 border border-dashed border-rule-strong px-4 py-3 ${className}`}>
-      <div className="min-w-0 flex-1 font-mono text-[12.5px] leading-6 text-soft">{children}</div>
+      <div className="min-w-0 flex-1 font-mono text-[13px] leading-6 text-soft">{children}</div>
       <button
         type="button"
         onClick={() => {

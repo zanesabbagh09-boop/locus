@@ -81,6 +81,6 @@ export default function PdfPicture({ url, maxWidth = 420, maxHeight = 240, onDar
     };
   }, [url, maxWidth, maxHeight, onDark, theme]);
 
-  if (failed) return <p className="font-mono text-[12px] text-muted">% couldn&apos;t show the preview</p>;
+  if (failed) return <p className="font-mono text-[13px] text-muted">% couldn&apos;t show the preview</p>;
   return <div ref={boxRef} aria-hidden="true" className={onDark ? "max-w-full text-paper" : "max-w-full"} />;
 }

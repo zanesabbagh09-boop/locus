@@ -32,7 +32,7 @@ export default function NotificationBell({ active = false, floating = false, cla
         <path d="M8.4 17.6a1.8 1.8 0 0 0 3.2 0" />
       </svg>
       {count > 0 && (
-        <span aria-hidden="true" className="absolute -right-2 -top-2 flex h-5 min-w-5 items-center justify-center rounded-full bg-badge px-1 font-mono text-[12px] font-medium leading-none tabular-nums text-white">
+        <span aria-hidden="true" className="absolute -right-2 -top-2 flex h-5 min-w-5 items-center justify-center rounded-full bg-badge px-1 font-mono text-[13px] font-medium leading-none tabular-nums text-white">
           {count > 9 ? "9+" : count}
         </span>
       )}

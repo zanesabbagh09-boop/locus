@@ -78,7 +78,7 @@ function Found({ onFounded }: { onFounded: (j: Journal) => void }) {
       <div className="mt-4 flex flex-wrap items-center gap-3">
         <label className="locus-meta flex items-center gap-2 text-muted">
           field
-          <select value={field} onChange={(e) => setField(e.target.value)} className="border border-rule bg-ink px-2.5 py-1.5 font-mono text-[12.5px] text-paper outline-none focus:border-accent">
+          <select value={field} onChange={(e) => setField(e.target.value)} className="border border-rule bg-ink px-2.5 py-1.5 font-mono text-[13px] text-paper outline-none focus:border-accent">
             {FIELDS.map((f) => (
               <option key={f} value={f}>
                 {f.toLowerCase()}

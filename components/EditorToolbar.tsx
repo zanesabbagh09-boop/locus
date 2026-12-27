@@ -76,7 +76,7 @@ function ColorMenu({ swatches, value, onPick }: { swatches: Swatch[]; value: str
               className={`h-8 w-full border ${s.value.toLowerCase() === value.toLowerCase() ? "border-2 border-accent" : "border-rule-strong"}`}
               style={{ background: s.value }}
             />
-            <span className="text-[12px] lowercase text-muted">{s.name}</span>
+            <span className="text-[13px] lowercase text-muted">{s.name}</span>
           </button>
         ))}
       </div>

@@ -100,7 +100,7 @@ export default function AboutPage() {
               </h1>
               <p className="mt-8 max-w-[36ch] text-[20px] leading-[1.4] text-soft lg:text-[24px]">locus is a place to write it down, in LaTeX that typesets as you type, and publish it where people build on it.</p>
               <div className="mt-8 flex flex-wrap items-center gap-x-5 gap-y-3">
-                <Link href="/create" className="locus-control locus-primary">
+                <Link href="/create" className="locus-control font-mono locus-primary">
                   \create
                 </Link>
                 <span className="locus-meta text-muted">% no account, nothing to install</span>
