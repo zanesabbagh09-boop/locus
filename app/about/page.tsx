@@ -1,12 +1,21 @@
 import type { Metadata } from "next";
+import type { ReactNode } from "react";
+import Link from "next/link";
+import katex from "katex";
+import "katex/dist/katex.min.css";
 import SiteHeader from "@/components/SiteHeader";
-import Story from "@/components/about/Story";
+import BuildDemo from "@/components/about/BuildDemo";
+import CompileDemo from "@/components/about/CompileDemo";
 import Ending from "@/components/about/Ending";
+import Prompt from "@/components/about/Prompt";
+import PublishDemo from "@/components/about/PublishDemo";
 import SideDots from "@/components/about/SideDots";
+import { fieldMark } from "@/lib/fields";
 import { SITE_NAME } from "@/lib/site";
 
-// /about: one story in three parts that hand over to each other (components/about/Story.tsx), then the questions and the
-// one thing to do, with Discover's dots down both sides. Nothing here states a number about the site.
+// /about: locus is a place to publish ideas. The page follows one: it's written (\compile), it's published (into a small
+// Discover), someone builds on it (\buildon). The tools come last, as what helps say it. Nothing here states a number
+// about the site. Discover's dots run down both sides.
 
 const DESCRIPTION =
   "write papers and ideas in LaTeX that typesets as you type, and publish them where people build on them.";
@@ -23,17 +32,63 @@ export const metadata: Metadata = {
   twitter: { card: "summary_large_image", title: "about locus", description: DESCRIPTION, images: [OG_IMAGE] },
 };
 
+// Math for the page and its demos, typeset here on the server: the browser gets HTML, not KaTeX.
+const tex = (src: string, display = false) => katex.renderToString(src, { displayMode: display, throwOnError: false });
+const MATH = {
+  basel: tex(String.raw`\sum_{n=1}^{\infty} \frac{1}{n^2} = \frac{\pi^2}{6}.`, true),
+  sGt1: tex("s > 1"),
+  zeta: tex(String.raw`\zeta(s) = \prod_p \,(1 - p^{-s})^{-1}`),
+};
+
+// One part: a headline, a sentence, and something to try.
+function Part({ id, title, says, children }: { id: string; title: string; says: string; children: ReactNode }) {
+  return (
+    <section id={id} aria-labelledby={`${id}-title`} className="locus-wrap scroll-mt-20 pb-[72px] lg:pb-[136px]">
+      <div className="locus-hair pt-10">
+        <h2 id={`${id}-title`} className="locus-head max-w-[18ch]">
+          {title}
+        </h2>
+        <p className="locus-copy mt-4">{says}</p>
+        <div className="mt-10">{children}</div>
+      </div>
+    </section>
+  );
+}
+
 export default function AboutPage() {
   return (
     <>
       <SiteHeader active="about" />
-      <main className="relative -mt-[var(--bar-h)] flex-1 bg-ink text-paper">
-        <Story />
-        <div className="relative pt-[88px]">
-          <SideDots />
-          <div className="relative z-10">
-            <Ending />
-          </div>
+      <main className="relative flex-1 bg-ink text-paper">
+        <SideDots />
+        <div className="relative z-10">
+          <section className="locus-wrap pb-[72px] pt-6 lg:pb-[104px]">
+            <h1 className="locus-hero max-w-[12ch] text-[clamp(44px,12.6vw,96px)] lg:text-[clamp(84px,8.6vw,144px)]">a place to publish your ideas.</h1>
+            <p className="mt-8 max-w-[38ch] text-[20px] leading-[1.4] text-soft lg:text-[24px]">a short thought or a whole paper. put it where anyone can read it, and build on it.</p>
+            <div className="mt-8 flex flex-wrap items-center gap-3">
+              <Link href="/create" className="locus-control locus-primary min-h-11 font-mono">
+                \create
+              </Link>
+              <Link href="/" className="locus-control min-h-11">
+                read what&rsquo;s here
+              </Link>
+            </div>
+          </section>
+
+          <Part id="write" title="write it." says="it typesets as you type, in your browser. break something and the last good page stays up, with the line that broke.">
+            <CompileDemo math={MATH} />
+          </Part>
+          <Part id="publish" title="publish it." says="it&rsquo;s free, and anyone can read it. a paper gets a page of its own. an idea can be one line: try it.">
+            <PublishDemo />
+          </Part>
+          <Part id="build" title="then someone takes it further." says="anyone can post an idea on a paper, or cite it. both stay joined to it.">
+            <BuildDemo color={fieldMark("Mathematics")} />
+          </Part>
+          <Part id="tools" title="and when words aren&rsquo;t enough." says="graphs, covers, molecules, circuits. type one.">
+            <Prompt />
+          </Part>
+
+          <Ending />
         </div>
       </main>
     </>

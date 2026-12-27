@@ -5,10 +5,10 @@ His taste list applied to every page, then his six answers: one title size, text
 the sides of /about instead of the flower. REPORT.md has it all. `calm` and everything before it went with it. Next: whatever he asks.
 Older reports: docs/archive/.
 
-## /about, all three connected (dec 27): DONE on `taste`, not pushed
-He liked all three, so they're one page (`components/about/Story.tsx`): dots, which land on the typing line, whose results go on the
-wall, then `\publish` and Discover's dots. Not used any more, kept till he says: `Things`, `CompileDemo`, `GraphDemo`, `BuildDemo`
-(with `Player`), `DesignDemo`. Next: he looks, then says whether it goes to main and whether those go.
+## /about, about publishing ideas (dec 27): DONE on `taste`, not pushed
+"make it seem its a space for publishing ideas, not cool visuals". The page follows one idea: write (the Basel demo, back), publish
+(`PublishDemo`, new), build on; the typing line is the last part. The dot film and the wall are deleted; they're in git at 0b9716a.
+Not used, kept till he says: `Things`, `GraphDemo`, `DesignDemo`. Next: he looks, then says whether it goes to main.
 
 ## `\graph` (dec 27): DONE on `taste`, not pushed
 The dots he liked have their own page, /graph (`components/DotGraph.tsx`), in the footer and the command line, with a button that starts a paper with that graph in it (`lib/documents/fromFormula.ts`).

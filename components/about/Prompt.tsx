@@ -18,7 +18,7 @@ import { drawingName } from "@/lib/tex/drawingName";
 // One line to type on, and what it makes under it, by the site's own code: a graph of any formula, a cover with any
 // title, any math, the ready-made molecules and circuits, the templates. It types by itself until someone else does.
 const MOLECULES = ["glycine", "benzene", "naphthalene", "phenol", "pyridine", "toluene", "cyclohexane", "acetone", "ethene", "ethyne", "methane", "water", "carbon dioxide"];
-export const CIRCUITS = ["inverting op-amp", "series rlc (ac)", "rc with a switch", "voltage divider", "parallel resistors", "led resistor", "series rc"];
+const CIRCUITS = ["inverting op-amp", "series rlc (ac)", "rc with a switch", "voltage divider", "parallel resistors", "led resistor", "series rc"];
 const TEMPLATES = ["lecture notes", "problem set", "lab report", "article", "proof", "cv", "essay", "letter", "proposal"];
 const KINDS = [
   { name: "\\graph", line: "\\graph sin(3x) / x" },
@@ -35,7 +35,7 @@ const COLORS = [
   { page: "#FFFFFF", text: "#111111" },
 ];
 
-export type Made = { kind: "graph" | "cover" | "math" | "drawing" | "template"; of: string };
+type Made = { kind: "graph" | "cover" | "math" | "drawing" | "template"; of: string };
 type Read = { made: Made } | { hint: string } | null; // null: still being typed
 
 const pick = (list: string[], typed: string) => list.find((x) => x === typed) ?? null;
@@ -79,7 +79,7 @@ function read(line: string): Read {
 }
 
 // From -10 to 10, or from 0 where there's nothing to the left of it (a root, a log).
-export function rangeOf(expr: string): [number, number] {
+function rangeOf(expr: string): [number, number] {
   const node = parse(expr.replace(/^\s*(?:y|f\s*\(\s*x\s*\))\s*=/i, ""));
   return [-7, -4.3, -2.1, -0.6].some((x) => Number.isFinite(evaluate(node, x))) ? [-10, 10] : [0, 10];
 }
@@ -94,7 +94,7 @@ function Shows({ made, faces, layout }: { made: Made; faces: Faces | null; layou
     case "graph": {
       const [xMin, xMax] = rangeOf(made.of);
       return (
-        <div className="w-full max-w-[min(860px,95svh)]">
+        <div className="w-full max-w-[760px]">
           <CleanGraph graph={{ id: "typed", style: "clean", title: "", xLabel: "$x$", yLabel: "$y$", xMin, xMax, series: [{ kind: "function", expr: made.of, label: "", color: CLEAN_COLORS[1] }] }} line={460} />
         </div>
       );
@@ -117,8 +117,9 @@ function Shows({ made, faces, layout }: { made: Made; faces: Faces | null; layou
 const TYPE = 62;
 const STAY = 2600;
 
-// go: it may start typing by itself. onMade: told of each thing someone else makes, once they stop typing.
-export default function Prompt({ go, onMade }: { go: boolean; onMade: (made: Made, layout: number) => void }) {
+export default function Prompt() {
+  const root = useRef<HTMLDivElement>(null);
+  const [go, setGo] = useState(false); // it types only while it can be seen
   const [line, setLine] = useState(KINDS[0].line);
   const [mine, setMine] = useState(false);
   const [layout, setLayout] = useState(COLORS.length - 1); // (the next one is the first)
@@ -159,10 +160,10 @@ export default function Prompt({ go, onMade }: { go: boolean; onMade: (made: Mad
     return () => window.clearTimeout(timer);
   }, [go, mine]);
   useEffect(() => {
-    if (!mine || !now || !("made" in now)) return;
-    const timer = window.setTimeout(() => onMade(now.made, layout), 500);
-    return () => window.clearTimeout(timer);
-  }, [mine, now, layout, onMade]);
+    const seen = new IntersectionObserver(([e]) => setGo(e.isIntersecting), { threshold: 0.5 });
+    if (root.current) seen.observe(root.current);
+    return () => seen.disconnect();
+  }, []);
 
   const take = (to: string, focus = true) => {
     setMine(true);
@@ -176,9 +177,8 @@ export default function Prompt({ go, onMade }: { go: boolean; onMade: (made: Mad
   const on = (name: string) => line.startsWith(name.slice(0, name.startsWith("\\[") ? 2 : undefined));
 
   return (
-    <section aria-label="Type a command, see what it makes" className="locus-wrap flex h-full flex-col pb-[4svh] pt-[3svh]">
-      <h2 className="locus-hero text-[clamp(40px,11vw,72px)] lg:text-[clamp(56px,5.6vw,92px)]">type it, and it&rsquo;s made.</h2>
-      <label className="mt-[3svh] flex items-baseline border-b border-paper pb-2 font-mono text-[clamp(21px,3.6vw,54px)] tracking-[-0.03em]">
+    <div ref={root} className="flex h-[640px] flex-col">
+      <label className="flex items-baseline border-b border-paper pb-2 font-mono text-[clamp(21px,3vw,40px)] tracking-[-0.03em]">
         <input
           ref={box}
           value={line}
@@ -195,7 +195,7 @@ export default function Prompt({ go, onMade }: { go: boolean; onMade: (made: Mad
           className="min-w-0 flex-1 bg-transparent leading-[1.3] text-head outline-none"
         />
       </label>
-      <div className="grid min-h-0 flex-1 place-items-center py-[4svh]">
+      <div className="grid min-h-0 flex-1 place-items-center py-8">
         <div className="flex h-full min-h-0 w-full items-center justify-center">
           <Shows made={made} faces={faces} layout={layout} />
         </div>
@@ -215,6 +215,6 @@ export default function Prompt({ go, onMade }: { go: boolean; onMade: (made: Mad
           start a paper
         </Link>
       </div>
-    </section>
+    </div>
   );
 }
