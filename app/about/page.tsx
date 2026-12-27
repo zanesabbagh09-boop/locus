@@ -1,21 +1,12 @@
 import type { Metadata } from "next";
-import type { ReactNode } from "react";
-import Link from "next/link";
-import katex from "katex";
-import "katex/dist/katex.min.css";
 import SiteHeader from "@/components/SiteHeader";
-import CompileDemo from "@/components/about/CompileDemo";
-import BuildDemo from "@/components/about/BuildDemo";
-import GraphDemo from "@/components/about/GraphDemo";
-import Things from "@/components/about/Things";
+import Story from "@/components/about/Story";
 import Ending from "@/components/about/Ending";
 import SideDots from "@/components/about/SideDots";
-import { fieldMark } from "@/lib/fields";
 import { SITE_NAME } from "@/lib/site";
 
-// /about: what locus is, in one line, then the things in it, each shown by what it makes: a paper typesets as it's typed
-// (\compile), a figure is drawn (\graphs), the rest of the tools a row each (Things.tsx), and someone builds on a paper
-// (\buildon). Nothing here states a number about the site. Discover's dots run down both sides.
+// /about: one story in three parts that hand over to each other (components/about/Story.tsx), then the questions and the
+// one thing to do, with Discover's dots down both sides. Nothing here states a number about the site.
 
 const DESCRIPTION =
   "write papers and ideas in LaTeX that typesets as you type, and publish them where people build on them.";
@@ -32,72 +23,17 @@ export const metadata: Metadata = {
   twitter: { card: "summary_large_image", title: "about locus", description: DESCRIPTION, images: [OG_IMAGE] },
 };
 
-// Math for the page and its demos, typeset here on the server: the browser gets HTML, not KaTeX.
-const tex = (src: string, display = false) => katex.renderToString(src, { displayMode: display, throwOnError: false });
-const MATH = {
-  basel: tex(String.raw`\sum_{n=1}^{\infty} \frac{1}{n^2} = \frac{\pi^2}{6}.`, true),
-  sGt1: tex("s > 1"),
-  zeta: tex(String.raw`\zeta(s) = \prod_p \,(1 - p^{-s})^{-1}`),
-};
-// One part: a headline, a sentence, and something to try.
-function Part({ id, title, says, children }: { id: string; title: string; says: string; children: ReactNode }) {
-  return (
-    <section id={id} aria-labelledby={`${id}-title`} className="locus-wrap scroll-mt-20 pb-[72px] lg:pb-[136px]">
-      <div className="locus-hair pt-10">
-        <h2 id={`${id}-title`} className="locus-head max-w-[18ch]">
-          {title}
-        </h2>
-        <p className="locus-copy mt-4">{says}</p>
-        <div className="mt-10">{children}</div>
-      </div>
-    </section>
-  );
-}
-
 export default function AboutPage() {
   return (
     <>
       <SiteHeader active="about" />
-      <main className="relative flex-1 bg-ink text-paper">
-        <SideDots />
-        <div className="relative z-10">
-        {/* The opening: what locus is, with nothing beside it. */}
-        <section className="locus-wrap pb-[72px] pt-6 lg:pb-[104px]">
-          <div className="locus-grid items-center gap-y-10">
-            <div className="col-span-12">
-              <h1 className="locus-hero text-[clamp(36px,11.6vw,96px)] lg:text-[clamp(88px,9vw,148px)]">
-                write it here.
-                <br />
-                publish it here.
-              </h1>
-              <p className="mt-8 max-w-[36ch] text-[20px] leading-[1.4] text-soft lg:text-[24px]">locus is a place to write it down, in LaTeX that typesets as you type, and publish it where people build on it.</p>
-              <div className="mt-8 flex flex-wrap items-center gap-x-5 gap-y-3">
-                <Link href="/create" className="locus-control font-mono locus-primary">
-                  \create
-                </Link>
-                <span className="locus-meta text-muted">% no account, nothing to install</span>
-              </div>
-            </div>
+      <main className="relative -mt-[var(--bar-h)] flex-1 bg-ink text-paper">
+        <Story />
+        <div className="relative pt-[88px]">
+          <SideDots />
+          <div className="relative z-10">
+            <Ending />
           </div>
-        </section>
-
-        <Part id="compile" title="it typesets as you type." says="in your browser. break something and the last good page stays up, with the line that broke.">
-          <CompileDemo math={MATH} />
-        </Part>
-        <Part id="graphs" title="type a formula, get a figure." says="drawn into your paper, in the same type as everything else.">
-          <GraphDemo />
-        </Part>
-        <section id="things" aria-labelledby="things-title" className="locus-wrap scroll-mt-20 pb-[72px] lg:pb-[136px]">
-          <h2 id="things-title" className="locus-head pb-10">
-            and it&rsquo;s all in here.
-          </h2>
-          <Things />
-        </section>
-        <Part id="build" title="then someone takes it further." says="anyone can post an idea on a paper, or cite it. both stay joined to it for good.">
-          <BuildDemo color={fieldMark("Mathematics")} />
-        </Part>
-
-        <Ending />
         </div>
       </main>
     </>

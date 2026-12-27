@@ -18,7 +18,7 @@ import { drawingName } from "@/lib/tex/drawingName";
 // One line to type on, and what it makes under it, by the site's own code: a graph of any formula, a cover with any
 // title, any math, the ready-made molecules and circuits, the templates. It types by itself until someone else does.
 const MOLECULES = ["glycine", "benzene", "naphthalene", "phenol", "pyridine", "toluene", "cyclohexane", "acetone", "ethene", "ethyne", "methane", "water", "carbon dioxide"];
-const CIRCUITS = ["inverting op-amp", "series rlc (ac)", "rc with a switch", "voltage divider", "parallel resistors", "led resistor", "series rc"];
+export const CIRCUITS = ["inverting op-amp", "series rlc (ac)", "rc with a switch", "voltage divider", "parallel resistors", "led resistor", "series rc"];
 const TEMPLATES = ["lecture notes", "problem set", "lab report", "article", "proof", "cv", "essay", "letter", "proposal"];
 const KINDS = [
   { name: "\\graph", line: "\\graph sin(3x) / x" },
@@ -35,7 +35,7 @@ const COLORS = [
   { page: "#FFFFFF", text: "#111111" },
 ];
 
-type Made = { kind: "graph" | "cover" | "math" | "drawing" | "template"; of: string };
+export type Made = { kind: "graph" | "cover" | "math" | "drawing" | "template"; of: string };
 type Read = { made: Made } | { hint: string } | null; // null: still being typed
 
 const pick = (list: string[], typed: string) => list.find((x) => x === typed) ?? null;
@@ -79,7 +79,7 @@ function read(line: string): Read {
 }
 
 // From -10 to 10, or from 0 where there's nothing to the left of it (a root, a log).
-function rangeOf(expr: string): [number, number] {
+export function rangeOf(expr: string): [number, number] {
   const node = parse(expr.replace(/^\s*(?:y|f\s*\(\s*x\s*\))\s*=/i, ""));
   return [-7, -4.3, -2.1, -0.6].some((x) => Number.isFinite(evaluate(node, x))) ? [-10, 10] : [0, 10];
 }
@@ -94,13 +94,13 @@ function Shows({ made, faces, layout }: { made: Made; faces: Faces | null; layou
     case "graph": {
       const [xMin, xMax] = rangeOf(made.of);
       return (
-        <div className="w-full max-w-[min(860px,118svh)]">
+        <div className="w-full max-w-[min(860px,95svh)]">
           <CleanGraph graph={{ id: "typed", style: "clean", title: "", xLabel: "$x$", yLabel: "$y$", xMin, xMax, series: [{ kind: "function", expr: made.of, label: "", color: CLEAN_COLORS[1] }] }} line={460} />
         </div>
       );
     }
     case "cover":
-      return <div className="aspect-[8.5/11] h-full max-w-full">{faces && <Cover title={made.of} layout={layout} faces={faces} />}</div>;
+      return <div className="aspect-[8.5/11] h-full max-w-full shadow-[0_0_0_1px_var(--color-rule)]">{faces && <Cover title={made.of} layout={layout} faces={faces} />}</div>;
     case "math":
       return <div className="max-w-full overflow-x-auto overflow-y-hidden py-4 text-[clamp(26px,5vw,72px)] [&_.katex-display]:my-0" dangerouslySetInnerHTML={{ __html: katex.renderToString(made.of, { displayMode: true, throwOnError: false, trust: false, maxExpand: 500 }) }} />;
     case "drawing":
@@ -117,7 +117,8 @@ function Shows({ made, faces, layout }: { made: Made; faces: Faces | null; layou
 const TYPE = 62;
 const STAY = 2600;
 
-export default function Prompt() {
+// go: it may start typing by itself. onMade: told of each thing someone else makes, once they stop typing.
+export default function Prompt({ go, onMade }: { go: boolean; onMade: (made: Made, layout: number) => void }) {
   const [line, setLine] = useState(KINDS[0].line);
   const [mine, setMine] = useState(false);
   const [layout, setLayout] = useState(COLORS.length - 1); // (the next one is the first)
@@ -135,7 +136,7 @@ export default function Prompt() {
     };
   }, []);
   useEffect(() => {
-    if (mine || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    if (!go || mine || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     let [i, n, timer] = [0, KINDS[0].line.length, 0];
     const step = () => {
       if (document.hidden) return void (timer = window.setTimeout(step, 500));
@@ -156,7 +157,12 @@ export default function Prompt() {
     };
     timer = window.setTimeout(step, STAY);
     return () => window.clearTimeout(timer);
-  }, [mine]);
+  }, [go, mine]);
+  useEffect(() => {
+    if (!mine || !now || !("made" in now)) return;
+    const timer = window.setTimeout(() => onMade(now.made, layout), 500);
+    return () => window.clearTimeout(timer);
+  }, [mine, now, layout, onMade]);
 
   const take = (to: string, focus = true) => {
     setMine(true);
@@ -170,8 +176,8 @@ export default function Prompt() {
   const on = (name: string) => line.startsWith(name.slice(0, name.startsWith("\\[") ? 2 : undefined));
 
   return (
-    <section aria-label="Type a command, see what it makes" className="locus-wrap flex h-[calc(100svh-4rem)] min-h-[600px] flex-col pb-[4svh] pt-[3svh]">
-      <h1 className="locus-hero text-[clamp(40px,11vw,72px)] lg:text-[clamp(56px,5.6vw,92px)]">type it, and it&rsquo;s made.</h1>
+    <section aria-label="Type a command, see what it makes" className="locus-wrap flex h-full flex-col pb-[4svh] pt-[3svh]">
+      <h2 className="locus-hero text-[clamp(40px,11vw,72px)] lg:text-[clamp(56px,5.6vw,92px)]">type it, and it&rsquo;s made.</h2>
       <label className="mt-[3svh] flex items-baseline border-b border-paper pb-2 font-mono text-[clamp(21px,3.6vw,54px)] tracking-[-0.03em]">
         <input
           ref={box}

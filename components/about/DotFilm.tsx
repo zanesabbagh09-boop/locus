@@ -1,27 +1,21 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
 import katex from "katex";
 import "katex/dist/katex.min.css";
 import { inkOf } from "@/components/DotGraph";
+import { CLEAN_COLORS } from "@/lib/graphs/clean";
 import { FIELDS, fieldHex } from "@/lib/fields";
 import { pointOf, programOf } from "@/lib/locus/gl";
 
 // One set of dots, and everything in locus made of it in turn: a formula, its graph, a molecule, a circuit, a template,
 // and at the end Discover, where each paper is a dot. Scrolling moves them from one to the next. Every shape is traced
 // from what the tool itself draws (KaTeX, public/drawings, public/templates), none is a picture of the tool.
-type Scene = { cmd: string; says: string; from: { tex: string } | { ink: string; tall?: number } | "graph" | "cloud" };
-const SCENES: Scene[] = [
-  { cmd: "", says: "", from: { tex: String.raw`\displaystyle\sum\limits_{n=1}^{\infty}\frac{1}{n^2}=\frac{\pi^2}{6}` } },
-  { cmd: "\\graphs", says: "type a formula, get its graph.", from: "graph" },
-  { cmd: "\\chemistry", says: "molecules, drawn for you.", from: { ink: "/drawings/glycine.png" } },
-  { cmd: "\\physics", says: "circuits and forces, by pressing buttons.", from: { ink: "/drawings/inverting-op-amp.png" } },
-  { cmd: "\\templates", says: "a page that's already set up.", from: { ink: "/templates/problem-set.png", tall: 0.58 } },
-  { cmd: "\\discover", says: "publish it, and it's one of these.", from: "cloud" },
-];
-const LAST = SCENES.length - 1;
-const KIND = SCENES.map(({ from }) => (from === "graph" ? 1 : from === "cloud" ? 2 : 0));
+// The last scene can be "land": the dots settle on the curve of the graph inside `children`, which takes their place.
+export type Scene = { cmd: string; says: string; from: { tex: string } | { ink: string; tall?: number } | "graph" | "cloud" | "land" };
+const KINDS = { graph: 1, cloud: 2, land: 3 };
+const kindOf = ({ from }: Scene) => (typeof from === "string" ? KINDS[from] : 0);
 
 const VERTEX = `
 attribute vec2 aA, aB, aGrid;
@@ -29,7 +23,7 @@ attribute vec3 aField;
 attribute float aRand;
 uniform vec2 uSize;
 uniform float uKindA, uKindB, uMix, uTime, uUnit, uYaw, uTilt, uDpr, uDot, uLift;
-uniform vec3 uInk, uLow, uHigh;
+uniform vec3 uInk, uLow, uHigh, uLand;
 varying vec3 vColor;
 varying float vAlpha;
 float ease(float t, float wait) { t = clamp((t - wait * .4) / .6, 0., 1.); return t * t * (3. - 2. * t); }
@@ -45,6 +39,10 @@ vec3 place(float kind, vec2 at, out vec3 color) {
     float near = 5. / (5. + p.z);
     color = mix(uLow, uHigh, z * .5 + .5);
     return vec3(p.xy * near * uUnit, near);
+  }
+  if (kind > 2.5) {
+    color = uLand;
+    return vec3(at - vec2(0., uLift), .95);
   }
   if (kind > 1.5) {
     color = aField;
@@ -101,18 +99,64 @@ async function tracePicture(src: string, n: number, w: number, h: number): Promi
   return out;
 }
 
-export default function DotFilm() {
+// n points along the curve drawn inside `land`, from the middle of `el`.
+function traceCurve(land: HTMLElement | null, el: HTMLElement, n: number): Float32Array {
+  const out = new Float32Array(n * 2);
+  const path = land?.querySelector<SVGPathElement>("g[clip-path] path");
+  const to = path?.getScreenCTM();
+  const length = path?.getTotalLength();
+  if (!path || !to || !length) return out;
+  const box = el.getBoundingClientRect();
+  const steps = Array.from({ length: 900 }, (_, i) => path.getPointAtLength((i / 899) * length).matrixTransform(to));
+  for (let i = 0; i < n; i++) {
+    const p = steps[Math.floor((i / n) * 899)];
+    const q = steps[Math.floor((i / n) * 899) + 1];
+    const k = Math.random();
+    out[i * 2] = p.x + (q.x - p.x) * k - box.left - box.width / 2 + (Math.random() - 0.5) * 1.6;
+    out[i * 2 + 1] = box.top + box.height / 2 - p.y - (q.y - p.y) * k + (Math.random() - 0.5) * 1.6;
+  }
+  return out;
+}
+
+export default function DotFilm({ scenes, label, children }: { scenes: Scene[]; label: string; children?: (landed: boolean) => ReactNode }) {
+  const LAST = scenes.length - 1;
+  const lands = scenes[LAST].from === "land";
+  const land = useRef<HTMLDivElement>(null);
+  const [landed, setLanded] = useState(false);
+  const first = scenes[0].from;
+  const tex = typeof first === "object" && "tex" in first ? first.tex : "";
   const root = useRef<HTMLElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
   const formula = useRef<HTMLSpanElement>(null);
   const [at, setAt] = useState(0);
-  const html = useMemo(() => katex.renderToString((SCENES[0].from as { tex: string }).tex, { throwOnError: false }), []);
+  const html = useMemo(() => tex && katex.renderToString(tex, { throwOnError: false }), [tex]);
 
   useEffect(() => {
     const [el, section] = [canvas.current, root.current];
     const gl = el?.getContext("webgl", { alpha: true, premultipliedAlpha: true, antialias: false });
     const program = gl && programOf(gl, VERTEX, pointOf(1));
-    if (!el || !section || !gl || !program) return;
+    if (!section) return;
+    // where the page is among the scenes: 1.5 is halfway from the second to the third
+    const place = () => {
+      const r = section.getBoundingClientRect();
+      return Math.min(1, Math.max(0, -r.top / Math.max(1, r.height - window.innerHeight))) * LAST;
+    };
+    // the graph the dots land on comes up through them, once they're there
+    const arrive = (shown: number) => {
+      const on = lands ? Math.min(1, Math.max(0, (shown - LAST + 0.26) / 0.12)) : 0;
+      section.style.setProperty("--land", String(on));
+      setLanded(on > 0.5);
+    };
+    if (!el || !gl || !program) {
+      // no WebGL: the words still turn, and the line to type on still comes
+      const turn = () => {
+        setAt(Math.round(place()));
+        arrive(place());
+      };
+      turn();
+      window.addEventListener("scroll", turn, { passive: true });
+      return () => window.removeEventListener("scroll", turn);
+    }
     const calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     const [cols, rows] = window.innerWidth < 640 ? [104, 92] : [156, 126];
     const n = cols * rows;
@@ -140,7 +184,7 @@ export default function DotFilm() {
     put("aGrid", 2, grid);
     put("aRand", 1, rand);
     const [sendA, sendB, sendField] = [put("aA", 2), put("aB", 2), put("aField", 3)];
-    const names = ["uSize", "uKindA", "uKindB", "uMix", "uTime", "uUnit", "uYaw", "uTilt", "uDpr", "uDot", "uLift", "uInk", "uLow", "uHigh"] as const;
+    const names = ["uSize", "uKindA", "uKindB", "uMix", "uTime", "uUnit", "uYaw", "uTilt", "uDpr", "uDot", "uLift", "uInk", "uLow", "uHigh", "uLand"] as const;
     const u = Object.fromEntries(names.map((k) => [k, gl.getUniformLocation(program, k)])) as Record<(typeof names)[number], WebGLUniformLocation | null>;
     gl.enable(gl.BLEND);
     gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
@@ -150,6 +194,7 @@ export default function DotFilm() {
       gl.uniform3fv(u.uInk, day ? [0.04, 0.04, 0.04] : [1, 1, 1]);
       gl.uniform3fv(u.uLow, day ? [0.1, 0.38, 0.8] : [0.35, 0.65, 1]);
       gl.uniform3fv(u.uHigh, day ? [0.82, 0.16, 0.13] : [1, 0.45, 0.4]);
+      gl.uniform3fv(u.uLand, hexOf(CLEAN_COLORS[1]));
       const hues = FIELDS.map((f) => hexOf(fieldHex(f, day)));
       for (let i = 0; i < n; i++) field.set(hues[Math.floor(((rand[i] * 7919) % 1) * hues.length)], i * 3);
       sendField(field);
@@ -166,7 +211,8 @@ export default function DotFilm() {
       const phone = w < 640;
       const [fw, fh] = [w * (phone ? 0.86 : 0.66), h * (phone ? 0.42 : 0.52)];
       const next = await Promise.all(
-        SCENES.map(async ({ from }) => {
+        scenes.map(async ({ from }) => {
+          if (from === "land") return traceCurve(land.current, el, n);
           if (from === "graph") return new Float32Array(n * 2);
           if (from === "cloud") {
             const out = new Float32Array(n * 2);
@@ -196,19 +242,19 @@ export default function DotFilm() {
     const draw = (t: number) => {
       raf = requestAnimationFrame(draw);
       if (!shapes.length) return;
-      const r = section.getBoundingClientRect();
-      const to = Math.min(1, Math.max(0, -r.top / Math.max(1, r.height - window.innerHeight))) * LAST;
+      const to = place();
       shown = shown < 0 || calm ? to : shown + (to - shown) * 0.14;
       const i = Math.min(LAST - 1, Math.floor(shown));
-      let mix = Math.min(1, Math.max(0, (shown - i - 0.28) / 0.5));
+      let mix = Math.min(1, Math.max(0, (shown - i - 0.24) / 0.5));
       if (calm) mix = Math.round(mix);
       if (i !== pair) {
         pair = i;
         sendA(shapes[i]);
         sendB(shapes[i + 1]);
-        gl.uniform1f(u.uKindA, KIND[i]);
-        gl.uniform1f(u.uKindB, KIND[i + 1]);
+        gl.uniform1f(u.uKindA, kindOf(scenes[i]));
+        gl.uniform1f(u.uKindB, kindOf(scenes[i + 1]));
       }
+      arrive(shown);
       setAt(mix > 0.5 ? i + 1 : i);
       yaw += (yawTo - yaw) * 0.05;
       tilt += (tiltTo - tilt) * 0.05;
@@ -249,15 +295,16 @@ export default function DotFilm() {
       theme.disconnect();
       window.removeEventListener("pointermove", move);
     };
-  }, []);
+  }, [scenes, LAST, lands]);
 
   return (
-    <section ref={root} aria-label="What's in locus" className="relative -mt-[var(--bar-h)]" style={{ height: `${SCENES.length * 110}svh` }}>
+    <section ref={root} aria-label={label} className="relative [--land:0]" style={{ height: `${scenes.length * 110}svh` }}>
       <div className="sticky top-0 h-[100svh] overflow-hidden">
-        <canvas ref={canvas} aria-hidden="true" className="pointer-events-none absolute inset-0 h-full w-full" />
+        <canvas ref={canvas} aria-hidden="true" className="pointer-events-none absolute inset-0 h-full w-full" style={{ opacity: "calc(1 - var(--land))" }} />
         <span ref={formula} aria-hidden="true" className="pointer-events-none absolute left-0 top-0 whitespace-nowrap text-[90px] opacity-0" dangerouslySetInnerHTML={{ __html: html }} />
         <div className="absolute inset-x-0 bottom-0">
           <div className="locus-wrap grid items-end pb-[6svh]">
+            {tex && (
             <div inert={at !== 0} className={`col-start-1 row-start-1 flex flex-wrap items-end justify-between gap-x-10 gap-y-6 transition-opacity duration-300 ${at === 0 ? "" : "opacity-0"}`}>
               <h1 className="locus-hero text-[clamp(38px,11.4vw,96px)] lg:text-[clamp(72px,7.4vw,124px)]">
                 write it here.
@@ -268,14 +315,29 @@ export default function DotFilm() {
                 \create
               </Link>
             </div>
-            {SCENES.slice(1).map((s, i) => (
-              <div key={s.cmd} className={`col-start-1 row-start-1 flex flex-wrap items-baseline justify-between gap-x-10 gap-y-3 transition-opacity duration-300 ${at === i + 1 ? "" : "opacity-0"}`}>
+            )}
+            {scenes.map((s, i) => s.cmd && (
+              <div key={s.cmd} className={`col-start-1 row-start-1 flex flex-wrap items-baseline justify-between gap-x-10 gap-y-3 transition-opacity duration-300 ${at === i ? "" : "opacity-0"}`}>
                 <h2 className="font-mono text-[clamp(46px,14vw,96px)] leading-none tracking-[-0.05em] text-head lg:text-[clamp(72px,8vw,132px)]">{s.cmd}</h2>
                 <p className="text-[19px] leading-[1.35] text-paper lg:text-[24px]">{s.says}</p>
               </div>
             ))}
           </div>
         </div>
+        {children && (
+          <div
+            ref={land}
+            className={`absolute inset-x-0 bottom-0 top-[var(--bar-h)] ${landed ? "" : "pointer-events-none"}`}
+            style={{ opacity: "var(--land)" }}
+            onFocusCapture={() => {
+              // (reached with the keyboard before the dots are there: go to where they land)
+              const el = root.current;
+              if (el && !landed) window.scrollTo({ top: el.offsetTop + el.offsetHeight - window.innerHeight, behavior: "instant" });
+            }}
+          >
+            {children(landed)}
+          </div>
+        )}
       </div>
     </section>
   );

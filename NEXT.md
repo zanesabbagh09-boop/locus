@@ -5,10 +5,10 @@ His taste list applied to every page, then his six answers: one title size, text
 the sides of /about instead of the flower. REPORT.md has it all. `calm` and everything before it went with it. Next: whatever he asks.
 Older reports: docs/archive/.
 
-## /about, three kinds to pick from (dec 27): DONE on `taste`, not pushed
-He asked for three different ones. In development only: /dev/about/1 (`DotFilm`: one set of dots becomes each thing as you scroll),
-/2 (`Prompt`: type a command, it's made), /3 (`Wall`: everything it makes, drifting). /about itself is still the rows (`Things`).
-Next: he picks one. Put it in `app/about/page.tsx`, delete the other two and `app/dev/about`, then ask about main.
+## /about, all three connected (dec 27): DONE on `taste`, not pushed
+He liked all three, so they're one page (`components/about/Story.tsx`): dots, which land on the typing line, whose results go on the
+wall, then `\publish` and Discover's dots. Not used any more, kept till he says: `Things`, `CompileDemo`, `GraphDemo`, `BuildDemo`
+(with `Player`), `DesignDemo`. Next: he looks, then says whether it goes to main and whether those go.
 
 ## `\graph` (dec 27): DONE on `taste`, not pushed
 The dots he liked have their own page, /graph (`components/DotGraph.tsx`), in the footer and the command line, with a button that starts a paper with that graph in it (`lib/documents/fromFormula.ts`).
