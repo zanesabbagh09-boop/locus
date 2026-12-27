@@ -1,11 +1,8 @@
 # NEXT
 
-## taste (dec 27, off calm, never push): IN PROGRESS
-Every rule he's given, checked against every page and editor tab, then fixed. The table goes in REPORT.md.
-1. shared: mono only on \commands, 13px the smallest text, one look for tabs, 44px on a phone, no boxes, no shadows.
-2. pages, one commit each: settings (folds, no explaining), templates, dashboard, tree, profile, field, publish, library,
-   legal, sign-in, read later, search, discover's empty state, notifications, /about, the editor.
-3. fresh pictures of everything, the table again, all checks, DESIGN.md, REPORT.md. Then stop.
+## taste (dec 27, off calm, not pushed): DONE
+Every rule he's given, applied to every page and editor tab. The table, what's left and why, and "decisions for you" are in REPORT.md.
+Half done: nothing. Next: his answers to those decisions.
 
 ## Waiting on Zane
 `calm` (pushed as a branch) holds everything not on main: softer-night, graphs-simple, cover-colors, panels-simple, final. `taste` sits
