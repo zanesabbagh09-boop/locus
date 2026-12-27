@@ -16,7 +16,7 @@ export function PrivacySection() {
     markStale();
   };
   return (
-    <Section id="privacy" cmd="\privacy" note="who sees and does what">
+    <Section id="privacy" name="privacy">
       <ChoiceRow
         label="who can comment on your posts"
         value={settings.whoCanComment}
@@ -29,7 +29,7 @@ export function PrivacySection() {
         onSave={(v: WhoCanComment) => saveSettings({ whoCanComment: v })}
       />
       <SwitchRow label="let others build on your papers" on={settings.allowBuildOn} disabled={off} onSave={(on) => saveSettings({ allowBuildOn: on })} />
-      <SwitchRow label="show your upvotes on your page" hint="the papers you upvoted, listed under your profile." on={settings.showUpvotes} disabled={off} onSave={(on) => savePublic({ showUpvotes: on })} />
+      <SwitchRow label="show your upvotes on your page" on={settings.showUpvotes} disabled={off} onSave={(on) => savePublic({ showUpvotes: on })} />
       <SwitchRow label="show your writing calendar" on={settings.showCalendar} disabled={off} onSave={(on) => savePublic({ showCalendar: on })} />
       <SwitchRow label="show you on discover" hint="off: your posts still open from a link and on your page." on={settings.discoverable} disabled={off} onSave={(on) => savePublic({ discoverable: on })} />
       <SwitchRow label="let search engines index your page" on={settings.indexable} disabled={off} onSave={(on) => savePublic({ indexable: on })} />

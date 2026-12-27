@@ -39,8 +39,8 @@ function KindRow({ kind }: { kind: NoteKind }) {
 
 export function NotificationsSection() {
   return (
-    <Section id="notifications" cmd="\notifications" note="what reaches you">
-      <div className="grid grid-cols-[minmax(0,1fr)_2.75rem_2.75rem] gap-x-4 pb-2 pt-3 font-mono text-[13px] text-muted">
+    <Section id="notifications" name="notifications">
+      <div className="grid grid-cols-[minmax(0,1fr)_2.75rem_2.75rem] gap-x-4 pb-2 pt-3 text-[14px] text-muted">
         <span />
         <span className="text-center">bell</span>
         <span className="text-center">email</span>
@@ -48,7 +48,7 @@ export function NotificationsSection() {
       {NOTE_KINDS.map((k) => (
         <KindRow key={k} kind={k} />
       ))}
-      <p className={`border-t border-rule pt-3 ${HINT}`}>% email is one message a day, only when something happened. there are no @mentions on locus, so nothing to switch.</p>
+      <p className={`border-t border-rule pt-3 ${HINT}`}>% one email a day, at most.</p>
     </Section>
   );
 }

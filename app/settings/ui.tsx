@@ -5,23 +5,23 @@ import { ERROR } from "@/components/panelUi";
 import Rose from "@/components/Rose";
 import { whatWentWrong } from "@/lib/wrong";
 
-// The pieces every settings row is made of: a section headed like LaTeX, rows with a label (and at most one short
+// The pieces every settings row is made of: a section that folds, rows with a label (and at most one short
 // line) on the left and the control on the right, and a small mark that says it saved, or what went wrong.
 
 // 16px type in the boxes: phones zoom into anything smaller when you tap it.
 export const FIELD =
-  "w-full border border-rule bg-transparent px-3 py-2.5 text-[16px] text-paper outline-none transition-colors placeholder:text-muted focus:border-accent";
-export const SELECT = `${FIELD} pr-8 font-mono text-[14px] sm:w-60`;
+  "w-full border border-rule bg-transparent min-h-11 px-3 py-2.5 text-[16px] text-paper outline-none transition-colors placeholder:text-muted focus:border-accent";
+export const SELECT = `${FIELD} pr-8 text-[15px] sm:w-60`;
 
-export function Section({ id, cmd, note, children }: { id: string; cmd: string; note: string; children: ReactNode }) {
+// A section: its name, shut until it's wanted (a link to #its-id opens it: page.tsx).
+export function Section({ id, name, open, children }: { id: string; name: string; open?: boolean; children: ReactNode }) {
   return (
-    <section id={id} aria-labelledby={`${id}-h`} className="scroll-mt-[calc(var(--bar-h)+24px)] border-t border-rule pb-6 pt-6">
-      <h2 id={`${id}-h`} className="flex flex-wrap items-baseline gap-x-3">
-        <span className="font-mono text-[17px] text-paper">{cmd}</span>
-        <span className="calm-small">{note}</span>
-      </h2>
-      <div className="mt-2 flex flex-col">{children}</div>
-    </section>
+    <details id={id} open={open} className="calm-fold scroll-mt-[calc(var(--bar-h)+16px)]">
+      <summary>
+        <h2>{name}</h2>
+      </summary>
+      <div className="flex flex-col">{children}</div>
+    </details>
   );
 }
 

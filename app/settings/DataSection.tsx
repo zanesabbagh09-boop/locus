@@ -48,7 +48,7 @@ export function ExportWork() {
 
 export function DataSection() {
   return (
-    <Section id="data" cmd="\data" note="yours to take">
+    <Section id="data" name="your data">
       <Row label="export everything" hint="each paper's .tex, PDF and metadata.json, your drafts, and your account.">
         <ExportWork />
       </Row>
@@ -63,7 +63,7 @@ export function DataSection() {
 
 export function DangerSection({ me }: { me: string }) {
   return (
-    <Section id="danger" cmd="\danger" note="can't be undone from here">
+    <Section id="danger" name="danger zone">
       <UnpublishAll me={me} />
       <DeleteAccount me={me} />
     </Section>

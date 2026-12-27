@@ -23,7 +23,7 @@ export function AccountSection({ me, setMe }: { me: MyProfile; setMe: (p: MyProf
   const fileInput = useRef<HTMLInputElement>(null);
   const shownName = me.name || me.email.split("@")[0] || "you";
   return (
-    <Section id="account" cmd="\account" note="who you are here">
+    <Section id="account" name="account" open>
       <Row label="photo" status={photo.status}>
         <div className="flex items-center gap-3">
           <Avatar url={me.avatarUrl} name={shownName} size={44} seed={me.id} />
@@ -53,7 +53,6 @@ export function AccountSection({ me, setMe }: { me: MyProfile; setMe: (p: MyProf
       <EmailRow email={me.email} />
       <TextRow
         label="author name on new papers"
-        hint={`when empty, new papers start with your display name${me.name ? ` (${me.name})` : ""}.`}
         value={settings.defaultAuthor}
         maxLength={200}
         placeholder={me.name || "your name as it's printed"}
@@ -213,7 +212,7 @@ export function ProfileSection({ me, setMe }: { me: MyProfile; setMe: (p: MyProf
     }
   };
   return (
-    <Section id="profile" cmd="\profile" note="your page">
+    <Section id="profile" name="profile">
       {(() => {
         // what the page still lacks
         const empty = (
@@ -231,9 +230,8 @@ export function ProfileSection({ me, setMe }: { me: MyProfile; setMe: (p: MyProf
           .map(([label]) => label);
         return empty.length > 0 ? <p className={`mt-2 ${HINT}`}>% still empty: {empty.join(", ")}</p> : null;
       })()}
-      <div className="mb-2 mt-3 border border-rule px-4 py-4">
-        <p className={HINT}>% as others see you</p>
-        <div className="mt-3 flex items-start gap-4">
+      <div className="mb-4 mt-2">
+        <div className="flex items-start gap-4">
           <Avatar url={me.avatarUrl} name={shownName} size={56} seed={me.id} />
           <div className="min-w-0 flex-1">
             <p className="truncate text-[26px] leading-tight text-paper">{shownName}</p>
@@ -247,7 +245,7 @@ export function ProfileSection({ me, setMe }: { me: MyProfile; setMe: (p: MyProf
             )}
           </div>
         </div>
-        <Link href={profileHref(me.id)} className="mt-3 inline-block font-mono text-[13px] text-accent underline-offset-4 hover:underline">
+        <Link href={profileHref(me.id)} className="mt-3 inline-block py-2 text-[14px] text-accent underline-offset-4 hover:underline">
           view your page
         </Link>
       </div>

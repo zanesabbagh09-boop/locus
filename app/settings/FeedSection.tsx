@@ -56,8 +56,8 @@ export function FeedSection() {
   const off = !me;
   const chosen = new Set(settings.feedFields);
   return (
-    <Section id="feed" cmd="\feed" note="what discover shows you">
-      <Row label="fields you care about" hint="discover's feed shows only these. none picked: every field." status={fields.status} wide>
+    <Section id="feed" name="feed">
+      <Row label="fields you care about" hint="none picked: every field." status={fields.status} wide>
         <div role="group" aria-label="fields you care about" className="locus-tabs">
           {FIELDS.map((f) => (
             <button
@@ -74,7 +74,7 @@ export function FeedSection() {
           ))}
         </div>
       </Row>
-      <Row label="muted words" hint="papers and ideas whose title, abstract or text has one are hidden from you." status={words.status} wide>
+      <Row label="muted words" hint="posts with one are hidden from you." status={words.status} wide>
         <form
           className="flex flex-wrap gap-2"
           onSubmit={(e) => {
@@ -114,7 +114,7 @@ export function FeedSection() {
 export function BlockedSection() {
   const { muted } = useMuted();
   return (
-    <Section id="blocked" cmd="\blocked" note="people who can't reach you">
+    <Section id="blocked" name="blocked">
       <Row label="blocked accounts" hint="they can't comment, reply, vote, follow you or build on your papers, and you don't see them. block someone from their page." wide>
         <PersonList ids={muted.blocked} action="unblock" empty="no one blocked." onAction={(id) => setBlocked(id, false)} />
       </Row>

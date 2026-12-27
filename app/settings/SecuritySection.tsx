@@ -26,12 +26,12 @@ export function SecuritySection() {
       .catch(() => setMethods([]));
   }, []);
   return (
-    <Section id="security" cmd="\security" note="signing in">
+    <Section id="security" name="security">
       <Row label="sign-in methods">
         {methods === null ? <Rose /> : <span className="font-mono text-[14px] text-soft">{methods.map((m) => PROVIDERS[m] ?? m).join(", ") || "none"}</span>}
       </Row>
       <TwoFactor />
-      <Row label="sign out everywhere" hint="every browser and device signed in to this account, this one too." status={out.status}>
+      <Row label="sign out everywhere" hint="this browser too." status={out.status}>
         <button
           type="button"
           className={BUTTON}

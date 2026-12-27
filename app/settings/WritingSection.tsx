@@ -20,9 +20,9 @@ const DESIGN_ROWS: { key: keyof DesignSettings; label: string; options: { value:
 ];
 
 // The optional editor tabs (kept in this browser).
-const EXTRA_TABS: { key: keyof EditorPrefs; name: string; what: string }[] = [
-  { key: "chemistry", name: "\\chemistry tab", what: "reactions with mhchem and molecules with chemfig." },
-  { key: "physics", name: "\\physics tab", what: "free-body diagrams and circuits." },
+const EXTRA_TABS: { key: keyof EditorPrefs; name: string }[] = [
+  { key: "chemistry", name: "\\chemistry tab" },
+  { key: "physics", name: "\\physics tab" },
 ];
 
 export function WritingSection() {
@@ -31,12 +31,11 @@ export function WritingSection() {
   const prefs = useEditorPrefs();
   const design = { ...DEFAULT_DESIGN, ...settings.defaultDesign };
   return (
-    <Section id="writing" cmd="\writing" note="new papers and the editor">
-      {DESIGN_ROWS.map((row, i) => (
+    <Section id="writing" name="writing">
+      {DESIGN_ROWS.map((row) => (
         <SelectRow
           key={row.key}
           label={`default ${row.label}`}
-          hint={i === 0 ? "new papers start with this design. \\design changes it per paper." : undefined}
           value={String(design[row.key])}
           options={row.options}
           disabled={off}
@@ -65,9 +64,9 @@ export function WritingSection() {
         disabled={off}
         onSave={(v) => saveSettings({ editorFontSize: Number(v) })}
       />
-      <SwitchRow label="wrap long lines" hint="off: long lines scroll sideways." on={settings.editorWrap} disabled={off} onSave={(on) => saveSettings({ editorWrap: on })} />
+      <SwitchRow label="wrap long lines" on={settings.editorWrap} disabled={off} onSave={(on) => saveSettings({ editorWrap: on })} />
       {EXTRA_TABS.map((t) => (
-        <Row key={t.key} label={t.name} hint={t.what}>
+        <Row key={t.key} label={t.name}>
           <Switch on={prefs[t.key]} label={t.name} onChange={(on) => setEditorPrefs({ [t.key]: on })} />
         </Row>
       ))}

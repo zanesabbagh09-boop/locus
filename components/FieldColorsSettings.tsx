@@ -20,7 +20,7 @@ function Preview({ field, page }: { field: Field; page: "night" | "day" }) {
   const mark = `var(--field-${slug}-${page})`;
   const text = page === "night" ? mark : `var(--field-${slug}-day-text)`;
   return (
-    <span className="flex flex-col gap-1.5 border px-2.5 pb-2 pt-1.5" style={{ background: page === "night" ? "#000" : "#fff", borderColor: page === "night" ? "#262626" : "#d9d9d9" }}>
+    <span className="flex flex-col gap-1.5 px-2.5 pb-2 pt-1.5" style={{ background: page === "night" ? "#000" : "#fff" }}>
       <span className="font-mono text-[13px] leading-none" style={{ color: page === "night" ? "#9e9e9e" : "#616161" }}>
         {page}
       </span>
@@ -59,14 +59,14 @@ export default function FieldColorsSettings() {
           const current = pick ?? FIELD_COLORS[f];
           const same = twins(f);
           return (
-            <li key={f} className="grid gap-x-6 gap-y-3 py-4 lg:grid-cols-[minmax(0,20rem)_minmax(0,1fr)]">
-              <div className="grid grid-cols-2 gap-2">
+            <li key={f} className="grid gap-x-6 gap-y-3 py-4">
+              <div className="grid max-w-80 grid-cols-2 gap-2">
                 <Preview field={f} page="night" />
                 <Preview field={f} page="day" />
               </div>
               <div className="flex min-w-0 flex-col gap-2">
                 <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
-                  <label className="relative h-7 w-10 shrink-0 cursor-pointer border border-rule-strong" style={{ background: current }} title="any color">
+                  <label className="relative h-10 w-14 shrink-0 pointer-coarse:h-11 cursor-pointer border border-rule-strong" style={{ background: current }} title="any color">
                     <span className="sr-only">{f.toLowerCase()}: any color</span>
                     <input type="color" value={current} onChange={(e) => setFieldColor(f, e.target.value)} className="absolute inset-0 h-full w-full cursor-pointer opacity-0" />
                   </label>
@@ -74,11 +74,11 @@ export default function FieldColorsSettings() {
                     {PRESETS.map((hex) => {
                       const on = current === hex;
                       return (
-                        <button key={hex} type="button" aria-pressed={on} aria-label={`${f.toLowerCase()}: ${NAMES[hex]}`} title={NAMES[hex]} onClick={() => setFieldColor(f, hex)} className={`h-5 w-5 border transition-transform hover:scale-110 ${on ? "border-accent outline outline-1 outline-offset-1 outline-accent" : "border-transparent"}`} style={{ background: hex }} />
+                        <button key={hex} type="button" aria-pressed={on} aria-label={`${f.toLowerCase()}: ${NAMES[hex]}`} title={NAMES[hex]} onClick={() => setFieldColor(f, hex)} className={`h-10 w-10 border pointer-coarse:h-11 pointer-coarse:w-11 ${on ? "border-accent outline outline-1 outline-offset-1 outline-accent" : "border-transparent"}`} style={{ background: hex }} />
                       );
                     })}
                   </span>
-                  <button type="button" disabled={!pick} onClick={() => setFieldColor(f, null)} className="font-mono text-[13px] lowercase text-muted underline-offset-4 transition-colors hover:text-paper hover:underline disabled:opacity-40 disabled:hover:text-muted disabled:hover:no-underline">
+                  <button type="button" disabled={!pick} onClick={() => setFieldColor(f, null)} className="min-h-10 px-1 text-[14px] lowercase text-muted underline-offset-4 pointer-coarse:min-h-11 transition-colors hover:text-paper hover:underline disabled:opacity-40 disabled:hover:text-muted disabled:hover:no-underline">
                     reset
                   </button>
                 </div>
@@ -116,7 +116,7 @@ export default function FieldColorsSettings() {
         })}
       </ul>
       <p className="flex flex-wrap items-baseline gap-x-5 gap-y-1">
-        <button type="button" disabled={chosen.length === 0} onClick={resetFieldColors} className="border border-rule px-3 py-1.5 font-mono text-[13px] lowercase text-soft transition-colors hover:border-accent hover:text-accent disabled:opacity-40 disabled:hover:border-rule disabled:hover:text-soft">
+        <button type="button" disabled={chosen.length === 0} onClick={resetFieldColors} className="locus-control lowercase text-soft transition-colors hover:border-accent hover:text-accent disabled:opacity-40 disabled:hover:border-rule disabled:hover:text-soft">
           reset all to default
         </button>
         <span role="status" className="font-mono text-[13px] leading-5 text-muted">
