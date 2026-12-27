@@ -314,18 +314,13 @@ function Editor({ s }: { s: State }) {
         <span className="hidden pb-2 text-muted sm:inline">\images</span>
         <span className="ml-auto pb-2 text-[14px] text-muted">source.tex</span>
       </div>
-      <div className="relative min-h-[25rem] flex-1 py-2 font-mono text-[13px] leading-[1.25rem] sm:text-[14px] md:min-h-0 md:overflow-hidden">
+      <div className="relative min-h-[25rem] flex-1 py-4 font-mono text-[13px] leading-[1.5rem] sm:text-[15px] sm:leading-[1.65rem] md:min-h-0 md:overflow-hidden">
         {lines.map((parts, i) => (
           <div key={i} className={`grid grid-cols-[2.4rem_minmax(0,1fr)] ${i + 1 === line ? "bg-panel" : ""}`}>
             <span className={`select-none pr-3 text-right tabular-nums ${i + 1 === line ? "text-soft" : "text-muted"}`}>{i + 1}</span>
             <span className="whitespace-pre-wrap break-all pr-3">{parts.length ? parts : " "}</span>
           </div>
         ))}
-        {s.waiting !== null && (
-          <span className="absolute bottom-2 right-3 border border-dashed border-accent/60 bg-ink px-2 py-1 font-mono text-[14px] text-accent">
-            % paused, compiling in {(s.waiting / 1000).toFixed(1)}s
-          </span>
-        )}
       </div>
       <div className="flex h-8 shrink-0 items-center justify-between gap-3 border-t border-rule px-4 font-mono text-[14px] text-muted">
         <span className="truncate">
@@ -353,7 +348,7 @@ function Pdf({ s, math }: { s: State; math: CompileMath }) {
   const date = useToday();
   const errorLine = SCRIPT.final.split("\n")[15].replace("zeta", "zeat");
   return (
-    <div className="flex h-[28rem] min-w-0 flex-col md:h-full md:min-h-0">
+    <div className="flex h-[34rem] min-w-0 flex-col md:h-full md:min-h-0">
       <div className="relative flex h-9 shrink-0 items-center justify-between border-b border-rule px-4 font-mono text-[14px]">
         <span className="text-soft">\pdf</span>
         <span className="flex items-center gap-2 text-[14px] text-muted">
@@ -389,7 +384,7 @@ function Pdf({ s, math }: { s: State; math: CompileMath }) {
         </div>
       )}
 
-      <div className="locus-desk locus-desk-dots relative min-h-0 flex-1 overflow-hidden px-4 pt-5 sm:px-6">
+      <div className="locus-desk locus-desk-dots relative min-h-0 flex-1 overflow-hidden px-4 pt-6 sm:px-8 sm:pt-8">
         {s.level === 0 ? (
           <div className="mx-auto flex aspect-[8.5/11] w-full max-w-[19rem] flex-col items-center justify-center gap-4 border border-dashed border-rule-strong px-8 text-center">
             {s.compiling ? <Rose size="page" pad={false} label={null} className="text-accent" /> : <LocusMark size={30} className="text-accent opacity-60" />}
@@ -397,23 +392,23 @@ function Pdf({ s, math }: { s: State; math: CompileMath }) {
             <p className="font-mono text-[14px] leading-5 text-muted">your pdf shows up here as you write.</p>
           </div>
         ) : (
-          <div className={`mx-auto aspect-[8.5/11] w-full max-w-[26rem] bg-white px-[9%] pt-[10%] font-serif text-[#111] shadow-[0_0_0_1px_var(--color-rule)]`} style={{ WebkitTextStroke: 0 }}>
+          <div className={`mx-auto aspect-[8.5/11] w-full max-w-[31rem] @container bg-white px-[9%] pt-[10%] font-serif text-[#111] shadow-[0_0_0_1px_var(--color-rule)]`} style={{ WebkitTextStroke: 0 }}>
             <div className="text-center">
-              <p className="text-[20px] leading-tight">On the Basel problem</p>
-              <p className="mt-3 text-[14.5px]">you</p>
-              <p className="mt-1 min-h-[1.2em] text-[14.5px]">{date}</p>
+              <p className="text-[clamp(19px,5cqw,24px)] leading-tight">On the Basel problem</p>
+              <p className="mt-3 text-[clamp(14px,3.6cqw,17px)]">you</p>
+              <p className="mt-1 min-h-[1.2em] text-[clamp(14px,3.6cqw,17px)]">{date}</p>
             </div>
             {s.level >= 2 && (
-              <div key="s1" className="locus-rise mt-6 text-[14px] leading-[1.45]">
-                <p className="text-[16px] font-bold">
+              <div key="s1" className="locus-rise mt-8 text-[clamp(14px,3.5cqw,16.5px)] leading-[1.5]">
+                <p className="text-[1.2em] font-bold">
                   <span className="mr-3">1</span>The sum
                 </p>
                 <p className="mt-2">Euler showed that</p>
-                <div className="my-2 overflow-hidden text-[14px] [&_.katex-display]:my-2" dangerouslySetInnerHTML={{ __html: math.basel }} />
+                <div className="my-3 overflow-hidden [&_.katex-display]:my-2" dangerouslySetInnerHTML={{ __html: math.basel }} />
               </div>
             )}
             {s.level >= 3 && (
-              <p key="t1" className="locus-rise text-[14px] leading-[1.5]">
+              <p key="t1" className="locus-rise text-[clamp(14px,3.5cqw,16.5px)] leading-[1.5]">
                 <span className="font-bold">Theorem 1.</span>{" "}
                 <em>
                   For <span dangerouslySetInnerHTML={{ __html: math.sGt1 }} />, <span dangerouslySetInnerHTML={{ __html: math.zeta }} />.
@@ -427,6 +422,30 @@ function Pdf({ s, math }: { s: State; math: CompileMath }) {
   );
 }
 
+// What it's doing, large: nobody presses anything, so this is the thing to watch. The line under it fills while the
+// typing has stopped, and the page is typeset when it's full.
+function Doing({ s }: { s: State }) {
+  const [words, tone] = s.compiling
+    ? ["compiling", "text-head"]
+    : s.error
+      ? ["that broke, so the last good page stays", "text-error"]
+      : s.waiting !== null
+        ? [`you stopped. compiling in ${(s.waiting / 1000).toFixed(1)}s`, "text-head"]
+        : s.typing || !s.lastGood
+          ? ["typing", "text-soft"]
+          : [`compiled itself in ${secs(s.lastGood)}s`, "text-head"];
+  const full = s.compiling ? 1 : s.waiting !== null ? 1 - s.waiting / PAUSE_MS : 0;
+  return (
+    <div className="relative border-b border-rule px-4 py-5 sm:px-6 sm:py-6">
+      <p className={`flex min-h-[1.25em] items-center gap-3 text-[20px] font-bold leading-tight tracking-[-0.02em] tabular-nums sm:text-[30px] ${tone}`}>
+        {words}
+        {s.compiling && <Rose label={null} />}
+      </p>
+      <span className="absolute -bottom-px left-0 h-[3px] bg-accent" style={{ width: `${full * 100}%` }} />
+    </div>
+  );
+}
+
 export default function CompileDemo({ math }: { math: CompileMath }) {
   const root = useRef<HTMLElement>(null);
   const p = usePlayer(BEATS, root);
@@ -436,9 +455,11 @@ export default function CompileDemo({ math }: { math: CompileMath }) {
       p={p}
       name="compile"
       rootRef={root}
+      wide
       summary="The locus editor and its pdf side by side. A title is typed, and a second after typing stops the page is typeset. A section and an equation follow. A theorem with a typo, \zeat, doesn't compile: the last good pdf stays up, and the error says line 16 and suggests \zeta. Fixing it compiles again."
     >
-      <div className="grid md:h-[33rem] md:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)]">
+      <Doing s={s} />
+      <div className="grid md:h-[44rem] md:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)]">
         <Editor s={s} />
         <Pdf s={s} math={math} />
       </div>

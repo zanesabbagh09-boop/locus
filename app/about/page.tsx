@@ -6,13 +6,17 @@ import "katex/dist/katex.min.css";
 import SiteHeader from "@/components/SiteHeader";
 import BuildDemo from "@/components/about/BuildDemo";
 import CompileDemo from "@/components/about/CompileDemo";
+import DesignDemo from "@/components/about/DesignDemo";
 import Ending from "@/components/about/Ending";
 import Prompt from "@/components/about/Prompt";
 import PublishDemo from "@/components/about/PublishDemo";
 import SideDots from "@/components/about/SideDots";
+import TemplatesDemo from "@/components/about/TemplatesDemo";
 import Wall from "@/components/about/Wall";
 import { fieldMark } from "@/lib/fields";
 import { SITE_NAME } from "@/lib/site";
+import { TEMPLATES } from "@/lib/templates";
+import { ebGaramond, firaSans } from "./typefaces";
 
 // /about: locus is a place to publish ideas. The page follows one: it's written (\compile), it's published (into a small
 // Discover), someone builds on it (\buildon). The tools come last, as what helps say it. Nothing here states a number
@@ -42,8 +46,12 @@ const MATH = {
   zeta: tex(String.raw`\zeta(s) = \prod_p \,(1 - p^{-s})^{-1}`),
 };
 
+// The templates in the order they're leafed through: first the ones that aren't papers.
+const FIRST = ["letter", "cv", "problem-set", "formula-sheet", "lecture-notes", "essay"];
+const LEAFED = [...FIRST.flatMap((id) => TEMPLATES.filter((t) => t.id === id)), ...TEMPLATES.filter((t) => !FIRST.includes(t.id))].map(({ id, name, landscape }) => ({ id, name, landscape }));
+
 // One part: a headline, a sentence, and something to try.
-function Part({ id, title, says, children }: { id: string; title: string; says: string; children: ReactNode }) {
+function Part({ id, title, says, children }: { id: string; title: ReactNode; says: string; children: ReactNode }) {
   return (
     <section id={id} aria-labelledby={`${id}-title`} className="locus-wrap scroll-mt-20 pb-[72px] lg:pb-[136px]">
       <div className="locus-hair pt-10">
@@ -61,7 +69,7 @@ export default function AboutPage() {
   return (
     <>
       <SiteHeader active="about" />
-      <main className="relative flex-1 bg-ink text-paper">
+      <main className={`relative flex-1 bg-ink text-paper ${ebGaramond.variable} ${firaSans.variable}`}>
         <SideDots />
         <div className="relative z-10">
           {/* the opening: what it is, and beside it the kind of thing people put here */}
@@ -81,14 +89,20 @@ export default function AboutPage() {
             <Wall className="h-[64svh] bg-ink px-3 lg:h-full lg:px-0 lg:pr-4" />
           </section>
 
-          <Part id="write" title="write it." says="it typesets as you type, in your browser. break something and the last good page stays up, with the line that broke.">
+          <Part id="write" title={<>write it.<br />it compiles itself.</>} says="stop typing for a second and the page is there. you don&rsquo;t press anything.">
             <CompileDemo math={MATH} />
+            <h3 className="locus-head mt-20 lg:mt-28">then make it look like yours.</h3>
+            <p className="locus-copy mt-4 mb-10">press a font, a size, a color. the words don&rsquo;t change.</p>
+            <DesignDemo math={MATH} />
           </Part>
           <Part id="publish" title="publish it." says="it&rsquo;s free, and anyone can read it. a paper gets a page of its own. an idea can be one line: try it.">
             <PublishDemo />
           </Part>
           <Part id="build" title="then someone takes it further." says="anyone can post an idea on a paper, or cite it. both stay joined to it.">
             <BuildDemo color={fieldMark("Mathematics")} />
+          </Part>
+          <Part id="templates" title="it doesn&rsquo;t have to be a paper." says="a letter, or tonight&rsquo;s problem set. start from a page that&rsquo;s already set up, and change the words.">
+            <TemplatesDemo list={LEAFED} />
           </Part>
           <Part id="tools" title="and when words aren&rsquo;t enough." says="graphs, covers, molecules, circuits. type one.">
             <Prompt />

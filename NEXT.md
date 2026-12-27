@@ -8,7 +8,9 @@ Older reports: docs/archive/.
 ## /about, about publishing ideas (dec 27): DONE on `taste`, not pushed
 "make it seem its a space for publishing ideas, not cool visuals". The page follows one idea: write (the Basel demo, back), publish
 (`PublishDemo`, new), build on; the typing line is the last part. The opening has three columns of papers drifting (`Wall`). The dot film is deleted; it's in git at 0b9716a.
-Not used, kept till he says: `Things`, `GraphDemo`, `DesignDemo`. Next: he looks, then says whether it goes to main.
+The write part is taller, says what the compiler is doing in big words, and has the
+colors-and-fonts demo again (`DesignDemo`). New: a dot that walks the links, a templates part (`TemplatesDemo`), drawings and template
+pages redrawn sharp (`scripts/draw-gallery.ts`, `draw-templates.ts`). Not used, kept till he says: `Things`, `GraphDemo`. Next: he looks, then says whether it goes to main.
 
 ## `\graph` (dec 27): DONE on `taste`, not pushed
 The dots he liked have their own page, /graph (`components/DotGraph.tsx`), in the footer and the command line, with a button that starts a paper with that graph in it (`lib/documents/fromFormula.ts`).

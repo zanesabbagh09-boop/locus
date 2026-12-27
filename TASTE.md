@@ -31,6 +31,7 @@ His own calls, newest first where they conflict. This beats DESIGN.md, any skill
 
 - **`\graph`: a formula in dots that becomes its graph as you scroll.** "looks so sick", "so cool". Its own page, not /about: "thats not about locus". (dec 27)
 
+- **Demos you can use, with room to breathe**: "too smushed" is a demo that's too short. The auto-compile is the thing to emphasize; colors and fonts to press; a dot that moves from link to link. Say locus isn't only for papers. No blurry pictures: drawings and templates are drawn at twice the size they're shown. (dec 27)
 - **/about says what locus is for: a space for publishing ideas, "not cool visuals".** "we lost the plot". Write it, publish it, someone builds on it. The Basel demo that typesets as you watch stays: he likes it. The tools are one part, near the end. The dot film came off because it wasn't about this. The three columns of papers moving up and down open the page: he asked for them back. (dec 27)
 - **/about is about the things in locus**: "make it about the things in locus". Each tool by its command, showing what it makes, to press. No sample paper to read, and no abstract dot pictures of features ("fillers and dont even relate"). Its side dots move as Discover's do. No em dashes. (dec 27)
 - **One way everywhere** (dec 27): "don't do A here, B here, C over there. keep A everywhere." One page-title size (`--title`), one column, one vote mark: the grey triangle and its count, as on Discover, with downvotes only on the writer's dashboard. Before adding a look, find the one the site already has.

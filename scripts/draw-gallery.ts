@@ -36,7 +36,7 @@ async function main() {
         pdfjs.GlobalWorkerOptions.workerSrc = "/nm/pdfjs-dist/build/pdf.worker.mjs";
         const pg = await (await pdfjs.getDocument({ data: new Uint8Array(bytes) }).promise).getPage(1);
         const base = pg.getViewport({ scale: 1 });
-        const v = pg.getViewport({ scale: Math.min(512 / base.width, 256 / base.height, 4) });
+        const v = pg.getViewport({ scale: Math.min(1800 / base.width, 1000 / base.height, 14) });
         const c = document.createElement("canvas"); c.width = Math.ceil(v.width); c.height = Math.ceil(v.height);
         await pg.render({ canvas: c, viewport: v }).promise;
         const img = c.getContext("2d").getImageData(0, 0, c.width, c.height), d = img.data;

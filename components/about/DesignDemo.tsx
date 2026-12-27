@@ -4,12 +4,13 @@ import { memo, useEffect, useMemo, useRef, useState, type CSSProperties, type Re
 import { FONT_STACK } from "@/components/DesignPanel";
 import { Choice, Swatches } from "@/components/panel";
 import type { DesignSettings } from "@/lib/design/buildCompileInput";
+import { contrast } from "@/lib/cover/poster";
 import { DEFAULT_DESIGN } from "@/lib/documents/defaults";
 import { ALIGNMENTS, FONTS, LINE_SPACINGS, PAGE_SWATCHES, PAPERS, SIZES, TEXT_SWATCHES } from "@/lib/design/options";
 import { Demo, usePlayer, useToday, type Beat } from "@/components/about/Player";
 import type { CompileMath } from "@/components/about/CompileDemo";
 
-// The about page's second demo: one paper, restyled from the \design panel a setting at a time.
+// Under the about page's first demo: one paper, restyled from the \design panel a setting at a time.
 // The panel is the real one's parts, and it works: pause, pick anything, and the page follows.
 
 // EB Garamond and Fira Sans are loaded on this page only (app/about/typefaces.ts), so the page can show them.
@@ -186,7 +187,14 @@ export default function DesignDemo({ math }: { math: CompileMath }) {
   const lit = (row: string) => !yours && !p.settled && p.local < 1700 && CHANGES[p.beat].rows.includes(row);
   const pick = (patch: Partial<DesignSettings>) => {
     p.pause();
-    setMine({ design: { ...d, ...patch }, plays: p.plays });
+    const next = { ...d, ...patch };
+    // (a page and type too alike to read: whichever wasn't picked gives way)
+    if (contrast(next.backgroundColor, next.textColor) < 4.5) {
+      const other = contrast(patch.textColor ?? next.backgroundColor, "#FFFFFF") >= 4.5 ? "#FFFFFF" : "#000000";
+      if (patch.textColor) next.backgroundColor = other;
+      else next.textColor = other;
+    }
+    setMine({ design: next, plays: p.plays });
   };
 
   return (
@@ -195,10 +203,11 @@ export default function DesignDemo({ math }: { math: CompileMath }) {
       name="design"
       rootRef={root}
       interactive
+      wide
       summary="A paper restyled from the design panel, one setting at a time: EB Garamond, 14 point type with 1.5 line spacing, wide justified margins, a navy page with white type, Fira Sans on A4, page numbers on the right, any color, and back to the default. Pause it and the panel's settings can be changed by hand."
     >
       <div className="grid lg:grid-cols-[20rem_minmax(0,1fr)]">
-        <div className="flex flex-col gap-3 border-b border-rule py-4 lg:border-b-0 lg:border-r">
+        <div className="flex flex-col gap-3 border-rule py-4 max-lg:border-t lg:border-r">
           <Group cmd="\page" note="paper, margins, numbers">
             <Row label="paper" lit={lit("paper")}>
               <Choice options={PAPERS} value={d.paperSize} onPick={(paperSize) => pick({ paperSize })} />
@@ -244,17 +253,17 @@ export default function DesignDemo({ math }: { math: CompileMath }) {
             </Row>
           </Group>
           <p className="px-3 font-mono text-[14px] leading-5 text-muted">
-            {yours ? "% it's your turn now. press play to hand it back." : "% pause it anytime and pick your own."}
+            {yours ? "% yours now. press play to hand it back." : "% press anything here to take over."}
           </p>
         </div>
 
-        <div className="locus-desk locus-desk-dots @container min-w-0" aria-hidden="true">
+        <div className="locus-desk locus-desk-dots @container min-w-0 max-lg:order-first" aria-hidden="true">
           <div className="flex h-full flex-col items-center justify-center gap-5 p-5 @xl:flex-row @xl:gap-7 @xl:p-7">
-          <div ref={box} className="flex h-[24rem] w-full max-w-[19rem] items-center justify-center @md:h-[31rem] @md:max-w-[24rem]">
+          <div ref={box} className="flex h-[27rem] w-full max-w-[21rem] items-center justify-center @md:h-[40rem] @md:max-w-[31rem]">
             <Page d={d} math={math} fit={fit} />
           </div>
           {/* Up close: the same settings at a size you can read. */}
-          <div className="w-full max-w-[16rem] shrink-0">
+          <div className="w-full max-w-[16rem] shrink-0 max-sm:hidden">
             <p className="mb-1.5 font-mono text-[14px] text-muted">% up close</p>
             <div
               className="border border-rule px-4 py-3 text-[16px] transition-[background-color,color,line-height] duration-700"

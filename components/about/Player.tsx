@@ -236,6 +236,7 @@ export function Demo({
   rootRef,
   summary,
   interactive = false,
+  wide = false,
   children,
 }: {
   p: Player;
@@ -243,6 +244,7 @@ export function Demo({
   rootRef: RefObject<HTMLElement | null>;
   summary: string; // what the demo shows, for screen readers
   interactive?: boolean; // the stage has controls you can use (otherwise it's a picture, hidden from screen readers)
+  wide?: boolean; // the stage has the whole width: no log beside it
   children: ReactNode;
 }) {
   return (
@@ -251,13 +253,15 @@ export function Demo({
       className={`border border-rule bg-ink ${p.running ? "" : "locus-paused"} ${p.settled ? "locus-still" : ""}`}
     >
       <figcaption className="sr-only">{summary}</figcaption>
-      <div className="grid xl:grid-cols-[minmax(0,1fr)_16.5rem]">
+      <div className={wide ? "" : "grid xl:grid-cols-[minmax(0,1fr)_16.5rem]"}>
         <div className="relative min-w-0 overflow-hidden" aria-hidden={interactive ? undefined : true}>
           {children}
         </div>
-        <div className="border-t border-rule xl:border-l xl:border-t-0">
-          <Log p={p} />
-        </div>
+        {!wide && (
+          <div className="border-t border-rule xl:border-l xl:border-t-0">
+            <Log p={p} />
+          </div>
+        )}
       </div>
       <Controls p={p} name={name} />
     </figure>
