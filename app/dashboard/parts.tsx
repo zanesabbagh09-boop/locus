@@ -249,14 +249,14 @@ export function PapersTable({ papers, count = papers.length, sample = false }: {
       <table className="w-full min-w-[840px] text-[14px] tabular-nums">
         <thead>
           <tr className="border-b border-rule text-muted">
-            <th aria-sort={aria("publishedAt")} className="sticky left-0 bg-ink py-2.5 pr-4 text-left font-normal">
-              <button type="button" onClick={() => by("publishedAt")} className="hover:text-paper">
+            <th aria-sort={aria("publishedAt")} className="sticky left-0 bg-ink pr-4 text-left font-normal">
+              <button type="button" onClick={() => by("publishedAt")} className="min-h-10 pointer-coarse:min-h-11 hover:text-paper">
                 paper{arrow("publishedAt")}
               </button>
             </th>
             {COLS.map((c) => (
-              <th key={c.key} aria-sort={aria(c.key)} className="px-2 py-2.5 text-right font-normal">
-                <button type="button" onClick={() => by(c.key)} className="whitespace-nowrap hover:text-paper">
+              <th key={c.key} aria-sort={aria(c.key)} className="px-2 text-right font-normal">
+                <button type="button" onClick={() => by(c.key)} className="min-h-10 whitespace-nowrap pointer-coarse:min-h-11 hover:text-paper">
                   {c.label}
                   {arrow(c.key)}
                 </button>
@@ -267,8 +267,8 @@ export function PapersTable({ papers, count = papers.length, sample = false }: {
         <tbody>
           {sorted.slice(0, shown).map((p) => (
             <tr key={p.id} className="border-b border-rule last:border-b-0">
-              <td className="sticky left-0 max-w-[220px] bg-ink py-2.5 pr-4">
-                <Link href={`/dashboard/${p.slug}${sample ? window.location.search : ""}`} title={texToPlain(p.title)} className="block truncate font-sans text-[14px] font-bold tracking-[-0.01em] text-paper underline-offset-4 hover:underline">
+              <td className="sticky left-0 max-w-[220px] bg-ink pr-4">
+                <Link href={`/dashboard/${p.slug}${sample ? window.location.search : ""}`} title={texToPlain(p.title)} className="block truncate py-2.5 pointer-coarse:py-3 font-sans text-[14px] font-bold tracking-[-0.01em] text-paper underline-offset-4 hover:underline">
                   {texToPlain(p.title) || "Untitled"}
                 </Link>
               </td>

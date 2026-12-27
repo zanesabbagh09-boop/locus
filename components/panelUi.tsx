@@ -4,7 +4,7 @@
 
 export const LABEL = "mb-1.5 block font-mono text-[13px] lowercase text-muted";
 export const INPUT =
-  "w-full border border-rule bg-transparent px-3 py-2 text-sm text-paper outline-none transition-colors placeholder:text-muted focus:border-accent";
+  "w-full border border-rule bg-transparent min-h-10 px-3 py-2 text-sm pointer-coarse:min-h-11 text-paper outline-none transition-colors placeholder:text-muted focus:border-accent";
 // Buttons are the site's one control (app/globals.css: .locus-control): an edge you can see, 40px tall, a fill on hover.
 export const BUTTON = "locus-control lowercase";
 export const PRIMARY = "locus-control locus-primary lowercase";

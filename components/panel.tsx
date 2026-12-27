@@ -10,7 +10,7 @@ import { drawingName } from "@/lib/tex/drawingName";
 // Words are plain ("how wide"); a LaTeX command may stand beside one, smaller. Nothing is under 13px.
 
 export const LABEL = "mb-1.5 flex items-baseline justify-between gap-3 font-mono text-[13px] lowercase text-soft";
-export const INPUT = "w-full border border-rule bg-transparent px-3 py-2 text-[15px] text-paper outline-none transition-colors placeholder:text-muted focus:border-accent aria-invalid:border-error";
+export const INPUT = "w-full border border-rule bg-transparent min-h-10 px-3 py-2 text-[15px] pointer-coarse:min-h-11 text-paper outline-none transition-colors placeholder:text-muted focus:border-accent aria-invalid:border-error";
 export const CODE = `${INPUT} font-mono text-[14px]!`;
 export const HINT = "font-mono text-[13px] leading-5 text-muted";
 export const ERROR = "font-mono text-[13px] leading-5 text-error";
@@ -350,14 +350,14 @@ export function Swatches({ label, swatches, value, onPick, none, own }: { label:
             aria-label={`${label}: ${s.name}`}
             aria-pressed={on}
             onClick={() => onPick(s.value)}
-            className={`h-8 w-8 border transition-colors ${on ? "border-accent outline outline-1 outline-offset-2 outline-accent" : "border-rule-strong hover:border-accent"}`}
+            className={`h-10 w-10 border transition-colors pointer-coarse:h-11 pointer-coarse:w-11 ${on ? "border-accent outline outline-1 outline-offset-2 outline-accent" : "border-rule-strong hover:border-accent"}`}
             style={{ background: s.value }}
           />
         );
       })}
       <label
         title="Any color"
-        className={`relative ml-1 flex h-8 cursor-pointer items-center gap-2 border px-2 font-mono text-[13px] transition-colors has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-accent ${listed ? "border-rule text-soft hover:border-accent" : "border-accent text-paper"}`}
+        className={`relative ml-1 flex h-10 pointer-coarse:h-11 cursor-pointer items-center gap-2 border px-2 font-mono text-[13px] transition-colors has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-accent ${listed ? "border-rule text-soft hover:border-accent" : "border-accent text-paper"}`}
       >
         <span className="h-4 w-4 border border-rule-strong" style={{ background: shown }} />
         {shown.toLowerCase()}

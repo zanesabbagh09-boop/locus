@@ -191,7 +191,7 @@ function DocumentRow({ row, actions, sample }: { row: Row; actions: Action[]; sa
             <MathText inline text={row.title} />
           </span>
         ) : (
-          <Link href={open} className={`${TITLE} after:absolute after:inset-0 group-hover:underline group-hover:underline-offset-[5px] ${FOCUS}`}>
+          <Link data-open href={open} className={`${TITLE} after:absolute after:inset-0 group-hover:underline group-hover:underline-offset-[5px] ${FOCUS}`}>
             <MathText inline text={row.title} />
           </Link>
         )}
@@ -530,7 +530,7 @@ export default function LibraryPage() {
           {last && (
             <div className="mt-12">
               <p className="calm-small">where you left off, edited <When at={last.doc.updatedAt} /></p>
-              <Link href={`/documents/${last.doc.id}`} className="group mt-1 flex flex-wrap items-baseline justify-between gap-x-8 gap-y-2">
+              <Link href={`/documents/${last.doc.id}`} className="group flex min-h-10 flex-wrap items-baseline pointer-coarse:py-2 py-1 justify-between gap-x-8 gap-y-2">
                 <span className="calm-title min-w-0 max-w-full truncate decoration-1 underline-offset-[5px] group-hover:underline">
                   <MathText inline text={last.title} />
                 </span>

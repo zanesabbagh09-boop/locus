@@ -50,7 +50,7 @@ export default function LegalPage({ title, short, updated, sections }: { title: 
         <nav aria-label="Contents" className="pb-10 pt-4">
           <ol className="grid gap-1.5">
             {sections.map((s) => (
-              <li key={s.id} className="flex items-baseline gap-3 text-[16px] pointer-coarse:[&>a]:py-2.5">
+              <li key={s.id} className="flex items-baseline gap-3 text-[16px] [&>a]:py-2 pointer-coarse:[&>a]:py-2.5">
                 <a href={`#${s.id}`} className={`text-paper underline-offset-4 hover:underline ${FOCUS}`}>
                   {s.title}
                 </a>

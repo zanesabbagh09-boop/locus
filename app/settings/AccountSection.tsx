@@ -245,7 +245,7 @@ export function ProfileSection({ me, setMe }: { me: MyProfile; setMe: (p: MyProf
             )}
           </div>
         </div>
-        <Link href={profileHref(me.id)} className="mt-3 inline-block py-2 text-[14px] text-accent underline-offset-4 hover:underline">
+        <Link href={profileHref(me.id)} className="mt-3 inline-flex min-h-10 items-center pointer-coarse:min-h-11 text-[14px] text-accent underline-offset-4 hover:underline">
           view your page
         </Link>
       </div>

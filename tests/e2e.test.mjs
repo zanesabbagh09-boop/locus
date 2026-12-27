@@ -169,12 +169,12 @@ it("read later, signed out: kept in this browser, listed on \\later, grey once o
     await page.getByRole("button", { name: "mark unread" }).click();
     assert.equal(await page.locator("li[data-read]").count(), 0);
     await page.getByRole("button", { name: /^Remove/ }).click();
-    await page.getByText("nothing saved.").waitFor();
+    await page.getByText("nothing saved yet").waitFor();
     await page.getByRole("button", { name: "undo" }).click();
     assert.equal(await saved.count(), 1);
     await saved.first().focus();
     await page.keyboard.press("l"); // the key does the same
-    await page.getByText("nothing saved.").waitFor();
+    await page.getByText("nothing saved yet").waitFor();
     await page.keyboard.press("l"); // nothing on screen to save now (the paper just visited is still in the document, hidden)
     await page.waitForTimeout(300);
     assert.equal(await saved.count(), 0);
