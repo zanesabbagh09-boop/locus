@@ -86,11 +86,11 @@ function Certificate({ honor, name, userId, onClose }: { honor: Honor; name: str
           locus.pub
         </text>
       </svg>
-      <p className="flex items-center gap-5 font-mono text-[13px]">
-        <button type="button" onClick={save} className="border border-accent px-3.5 py-1.5 text-accent transition-colors hover:bg-accent hover:text-ink">
+      <p className="flex items-center gap-5 text-[15px]">
+        <button type="button" onClick={save} className="min-h-11 border border-white bg-white px-4 text-black">
           save it
         </button>
-        <button type="button" onClick={onClose} className="text-[#b3b3b3] underline-offset-4 hover:underline">
+        <button type="button" onClick={onClose} className="min-h-11 px-2 text-[#b3b3b3] underline-offset-4 hover:underline">
           close
         </button>
       </p>
@@ -177,31 +177,29 @@ export default function Honors({
   if (earned.length === 0 && !mine) return null;
   const shown = all ? honors : earned;
   return (
-    <section id="honors" aria-label="Honors" className="locus-hair mt-[72px] scroll-mt-24 pt-10 lg:mt-[104px]">
-      <p className="flex flex-wrap items-baseline gap-x-3 gap-y-1 font-mono text-[13px] text-muted">
-        {"\\honors"}
-        <span className="text-muted">
-          % {earned.length === 0 ? "none yet" : `${earned.length} earned`}
-        </span>
+    <details id="honors" className="calm-fold scroll-mt-24">
+      <summary>
+        <span>honors</span>
+        <span className="calm-small tabular-nums">{earned.length === 0 ? "none yet" : earned.length}</span>
+      </summary>
+      <div>
+        <ul>
+          {shown.map((h) => (
+            <li key={h.key}>
+              <button type="button" disabled={!h.earned} onClick={() => setShowing(h)} title={h.earned ? "see the certificate" : undefined} className="group flex min-h-11 w-full flex-wrap items-baseline justify-between gap-x-6 gap-y-0.5 py-2 text-left">
+                <span className={`text-[17px] leading-tight underline-offset-[5px] ${h.earned ? "text-paper group-hover:underline" : "text-muted"}`}>{h.title.toLowerCase()}</span>
+                <span className="calm-small">{h.earned ? h.why : `not yet: ${h.why.replace(/^for /, "")}`}</span>
+              </button>
+            </li>
+          ))}
+        </ul>
         {mine && (
-          <button type="button" onClick={() => setAll(!all)} className={`ml-auto ${SMALL}`}>
-            {all ? "only the ones earned" : `the other ${honors.length - earned.length} ›`}
+          <button type="button" onClick={() => setAll(!all)} className={`mt-3 ${SMALL}`}>
+            {all ? "only the ones earned" : `the other ${honors.length - earned.length}`}
           </button>
         )}
-      </p>
-      <ul className="mt-4 grid border-l border-t border-rule sm:grid-cols-2 lg:grid-cols-3">
-        {shown.map((h) => (
-          <li key={h.key} className="border-b border-r border-rule bg-ink">
-            <button type="button" disabled={!h.earned} onClick={() => setShowing(h)} className={`flex h-full w-full flex-col px-4 py-3.5 text-left transition-colors enabled:hover:bg-panel ${h.earned ? "" : "opacity-45"}`}>
-              <span className="text-[19px] italic leading-tight text-paper">
-                {h.title}
-              </span>
-              <span className="mt-1 font-mono text-[13px] leading-5 text-muted">{h.earned ? h.why : `% not yet: ${h.why.replace(/^for /, "")}`}</span>
-            </button>
-          </li>
-        ))}
-      </ul>
+      </div>
       {showing && <Certificate honor={showing} name={name} userId={userId} onClose={() => setShowing(null)} />}
-    </section>
+    </details>
   );
 }

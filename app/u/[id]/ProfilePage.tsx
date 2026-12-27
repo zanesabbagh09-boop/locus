@@ -400,7 +400,7 @@ function ProfileContent({ person, id: resolved }: { person: PersonSnapshot | nul
   const buildsOnCount = sample ? Math.round(ideasCount * 0.66) : (data?.ideas ?? []).filter((i) => i.buildsOn).length;
 
   const theirYear = (
-    <DotFrame caption={capped ? `${mine ? "your" : "their"} newest ${inYear.length} of ${shortCount(total)} posts` : `${mine ? "your" : "their"} year: a dot for each paper and idea`}>
+    <DotFrame caption={capped ? `the newest ${inYear.length} of ${shortCount(total)} posts` : undefined}>
       {inYear.length > 0 ? (
         <DotTimeline rows={yearRows} items={inYear} from={yearFrom} to={now} ticks={yearTicks} label={`${data?.name}'s papers and ideas by field, ${tick(yearFrom)} to today: ${inYear.length} of them`} />
       ) : (
@@ -647,9 +647,9 @@ function ProfileContent({ person, id: resolved }: { person: PersonSnapshot | nul
                     </div>
                   </details>
                 )}
+                {/* what they've earned here */}
+                {!sample && <Honors userId={id} name={data.name} papers={data.papers} votes={data.votes} sittings={sittings?.length ?? 0} citations={citations} mine={mine} />}
               </div>
-              {/* what they've earned here */}
-              {!sample && <Honors userId={id} name={data.name} papers={data.papers} votes={data.votes} sittings={sittings?.length ?? 0} citations={citations} mine={mine} />}
             </section>
           </>
         )}
