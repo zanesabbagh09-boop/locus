@@ -281,7 +281,7 @@ html:not([data-theme="white"]) .locus-bar:has(~ .locus-read) { border-bottom-col
   border-bottom-width: 2px;
   color: var(--color-soft);
   font-family: var(--font-mono);
-  font-size: 11px;
+  font-size: 13px;
   line-height: 1;
   text-align: center;
 }
@@ -648,8 +648,8 @@ html { scrollbar-color: var(--color-rule-strong) var(--color-ink); scroll-paddin
   gap: 1rem;
   min-height: 2.5rem;
   padding: 0.5rem 1rem;
-  font-family: var(--font-mono);
-  font-size: 13px;
+  font-family: var(--font-ui);
+  font-size: 15px;
   color: var(--color-soft);
   transition: color 0.12s, background-color 0.12s;
 }
@@ -830,9 +830,15 @@ html[data-signed="in"] .locus-if-out { display: none; }
 @media (pointer: coarse) {
   .calm-act { min-height: 2.75rem; }
   .locus-square { width: 2.75rem; height: 2.75rem; }
-  .locus-bar-link { min-height: 2.75rem; }
+  .locus-bar-link, .locus-drop-row { min-height: 2.75rem; }
 }
 /* A title is a line of type, but its target is a finger tall. */
+/* A wide table that scrolls sideways: its right edge fades while there's more that way, and is whole at the end. */
+@supports (animation-timeline: scroll(self inline)) {
+  .locus-more { animation: locus-more linear both; animation-timeline: scroll(self inline); mask-image: linear-gradient(to left, rgb(0 0 0 / var(--end)), #000 4rem); }
+}
+@property --end { syntax: "<number>"; inherits: false; initial-value: 1; }
+@keyframes locus-more { from { --end: 0; } 96% { --end: 0; } to { --end: 1; } }
 a[data-open]:not([class*="line-clamp"]) { position: relative; }
 a[data-open]:not([class*="line-clamp"])::after { content: ""; position: absolute; inset: -0.6rem 0; }
 

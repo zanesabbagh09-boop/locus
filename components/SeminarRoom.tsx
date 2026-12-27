@@ -88,7 +88,7 @@ export default function SeminarRoom({ seminar, title, pdfUrl, stops, me, onClose
                           title="I'd like this answered too"
                           className="flex w-8 shrink-0 flex-col items-center border border-rule py-0.5 text-paper transition-colors enabled:hover:border-accent enabled:hover:text-accent disabled:text-accent"
                         >
-                          <span className="text-[9px] leading-none">▲</span>
+                          <span className="text-[13px] leading-none">▲</span>
                           <span className="tabular-nums leading-tight">{q.votes}</span>
                         </button>
                         <span className="min-w-0 flex-1">

@@ -95,7 +95,7 @@ export default function BuildOnBox({ paper, idea, signedIn, onPosted, onClose }:
   if (!signedIn) {
     return (
       <div className="mt-5 flex flex-col gap-2">
-        <Link href="/sign-in" className="block w-fit font-mono text-[13px] text-accent underline-offset-4 hover:underline">
+        <Link href="/sign-in" className="block w-fit text-[14px] text-accent underline-offset-4 hover:underline">
           sign in to build on this with an idea
         </Link>
         {writeIt}
@@ -130,7 +130,7 @@ export default function BuildOnBox({ paper, idea, signedIn, onPosted, onClose }:
       {/\$[^$]+\$|\\\(.+\\\)|\\\[/.test(body) && <MathText text={body} className="max-w-[60ch] text-[16px] leading-[1.45] text-paper [overflow-wrap:anywhere]" />}
       {naming && <NameFirst onCancel={() => setNaming(false)} then={() => (setNaming(false), post())} />}
       {(error || nearLimit(body.length, max)) && (
-        <p className="flex justify-between font-mono text-[13px] text-muted">
+        <p className="flex justify-between text-[14px] text-muted">
           <span>{error && <span className="text-error">{error}</span>}</span>
           <CharCount length={body.length} max={max} />
         </p>

@@ -217,7 +217,7 @@ function Content() {
               </p>
               <p className="locus-meta mt-4 text-muted">
                 % written by the site, every monday
-                {shown.last && !sample && ". quiet week: this is the last issue with news"}
+                {shown.last && !sample && ". nothing this week: this is the last issue with news"}
               </p>
             </header>
 

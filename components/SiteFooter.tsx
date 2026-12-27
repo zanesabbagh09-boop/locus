@@ -14,7 +14,7 @@ export default function SiteFooter() {
         <ul aria-label="Fields" className="flex gap-x-5 max-lg:flex-wrap lg:-ml-1.5 lg:gap-x-0">
           {FIELDS.map((field) => (
             <li key={field}>
-              <Link href={`/f/${fieldSlug(field)}`} title={field.toLowerCase()} aria-label={field} className={`${LINK} gap-2 lg:h-10 lg:w-6 lg:justify-center`}>
+              <Link href={`/f/${fieldSlug(field)}`} title={field.toLowerCase()} aria-label={field} className={`${LINK} gap-2 font-sans! text-[14px]! lg:h-10 lg:w-6 lg:justify-center`}>
                 <span aria-hidden="true" className="block h-2.5 w-2.5" style={{ background: fieldMark(field) }} />
                 <span className="lg:hidden">{field.toLowerCase()}</span>
               </Link>

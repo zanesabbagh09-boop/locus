@@ -127,11 +127,11 @@ export default function SiteHeader({ active, over = false, skips = SKIP, asked }
                 <div key={pillar.key} className="border-b border-rule py-2">
                   <p className="locus-eyebrow locus-drop-label">{pillar.label}</p>
                   <Rooms pillar={pillar} active={active} />
-                  {pillar.key === "discover" && <Later active={active} className="locus-drop-row" />}
+                  {pillar.key === "discover" && <Later active={active} className="locus-drop-row font-mono text-[13px]!" />}
                 </div>
               ))}
               <div className="py-2">
-                <Link href="/create" className="locus-drop-row text-paper">
+                <Link href="/create" className="locus-drop-row font-mono text-[13px]! text-paper">
                   \create
                 </Link>
                 <BarAccount active={active} flat />

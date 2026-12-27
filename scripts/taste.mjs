@@ -26,7 +26,7 @@ for (const file of files) {
     if (/locus-below|IntersectionObserver[^]*opacity|animate-fade/.test(line)) say(n, "nothing fades in as you scroll");
     if (/drop-shadow|blur-\[|shadow-\[0_0_[1-9]/.test(line)) say(n, "no glows");
     if (/shadow-\[0_[1-9]/.test(line)) say(n, "no shadows");
-    if (/text-\[(?:[89]|1[0-2])(?:\.\d+)?px\]/.test(line)) say(n, "nothing smaller than 13px");
+    if (/text-\[(?:[89]|1[0-2])(?:\.\d+)?px\]|\btext-xs\b/.test(line)) say(n, "nothing smaller than 13px");
     if (/>[^<{]*\b(simply|seamless|effortless|endorse)\b[^<{]*</i.test(line)) say(n, "a word he doesn't use");
     if (/className="[^"]*\buppercase\b[^"]*\btracking-/.test(line) && !/TheoremCard|RefereeReports|ProblemsPage/.test(file)) say(n, "no tiny spaced capitals (a stamp or a theorem card's header only)");
     // a small label right over a page's title

@@ -149,8 +149,8 @@ export default function Discussion({ kind, targetId, me, postAuthorId, onCount, 
             <Link href={`/u/${c.authorId}`} className="text-paper underline-offset-4 hover:underline">
               {nameOf(c.authorId)}
             </Link>
-            {to?.replyTo && !hidden.person(to.authorId) && <span className="font-mono text-[13px] text-muted">to {nameOf(to.authorId)}</span>}
-            <span className="font-mono text-[13px] text-muted">
+            {to?.replyTo && !hidden.person(to.authorId) && <span className="text-[14px] text-muted">to {nameOf(to.authorId)}</span>}
+            <span className="text-[14px] text-muted">
                 <When at={c.createdAt} />
                 {c.editedAt && ", edited"}
               </span>
@@ -241,7 +241,7 @@ export default function Discussion({ kind, targetId, me, postAuthorId, onCount, 
       ) : (
         <div className="flex flex-col gap-2">
           {replyTo && (
-            <p className="flex items-center gap-2 font-mono text-[13px] text-muted">
+            <p className="flex items-center gap-2 text-[14px] text-muted">
               replying to {nameOf(replyTo.authorId)}
               <button type="button" aria-label="Stop replying" onClick={() => setReplyTo(null)} className="locus-control locus-icon">
                 ✕
@@ -282,7 +282,7 @@ export default function Discussion({ kind, targetId, me, postAuthorId, onCount, 
             />
           )}
           {(error || nearLimit(body.length, MAX_COMMENT)) && (
-            <p className="flex justify-between font-mono text-[13px] text-muted">
+            <p className="flex justify-between text-[14px] text-muted">
               <span>{error && <span className="text-error">{error}</span>}</span>
               <CharCount length={body.length} max={MAX_COMMENT} />
             </p>

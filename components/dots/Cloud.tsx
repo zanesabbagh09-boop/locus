@@ -387,7 +387,7 @@ export default function Cloud<Name extends string>({
       <canvas ref={over} aria-hidden="true" className="pointer-events-none absolute inset-0 h-full w-full" />
       <div ref={words} aria-hidden="true" className="pointer-events-none absolute left-0 top-0">
         {labels.map((l) => (
-          <span key={`${l.of} ${l.text}`} className="absolute left-0 top-0 whitespace-nowrap bg-ink px-1 font-mono text-[10.5px] opacity-0 transition-opacity duration-300 motion-reduce:transition-none" style={{ color: l.color }}>
+          <span key={`${l.of} ${l.text}`} className="absolute left-0 top-0 whitespace-nowrap bg-ink px-1 font-mono text-[13px] opacity-0 transition-opacity duration-300 motion-reduce:transition-none" style={{ color: l.color }}>
             {l.text}
           </span>
         ))}

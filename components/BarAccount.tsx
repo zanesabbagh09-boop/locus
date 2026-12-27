@@ -49,7 +49,7 @@ export default function BarAccount({ active, flat = false }: { active?: string; 
   if (signedIn === undefined) return flat ? null : <span aria-hidden="true" className="ml-1 inline-block h-10 w-[64px]" />;
   if (!signedIn)
     return (
-      <Link href="/sign-in" className={flat ? "locus-drop-row" : "locus-bar-link ml-1 min-w-[64px] justify-center"}>
+      <Link href="/sign-in" className={flat ? "locus-drop-row" : "locus-bar-link ml-1 min-w-[64px] font-sans! text-[14.5px]! justify-center"}>
         sign in
       </Link>
     );
@@ -60,10 +60,10 @@ export default function BarAccount({ active, flat = false }: { active?: string; 
       <Link href={me ? `/u/${me.id}` : "/settings"} aria-current={active === "profile" ? "page" : undefined} className="locus-drop-row">
         <span className="min-w-0 truncate font-sans text-[15px] font-bold text-paper">{name}</span>
       </Link>
-      <Link href="/dashboard" aria-current={active === "dashboard" ? "page" : undefined} className="locus-drop-row">
+      <Link href="/dashboard" aria-current={active === "dashboard" ? "page" : undefined} className="locus-drop-row font-mono text-[13px]!">
         \dashboard
       </Link>
-      <Link href="/settings" aria-current={active === "settings" ? "page" : undefined} className="locus-drop-row">
+      <Link href="/settings" aria-current={active === "settings" ? "page" : undefined} className="locus-drop-row font-mono text-[13px]!">
         \settings
       </Link>
       <button type="button" onClick={signOut} className="locus-drop-row w-full text-left">

@@ -112,7 +112,7 @@ export default function AboutPage() {
           </div>
         </section>
 
-        <Part id="compile" title="it typesets as you type." says="real LaTeX, in your browser. break something and the last good page stays up, with the line that broke.">
+        <Part id="compile" title="it typesets as you type." says="in your browser. break something and the last good page stays up, with the line that broke.">
           <CompileDemo math={MATH} />
         </Part>
         <Part id="graphs" title="type a formula, get a figure." says="drawn into your paper, in the same type as everything else.">

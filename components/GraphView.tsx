@@ -139,7 +139,7 @@ function Graph2D({ graph, color: given = "#268bd2", width = 480, height = 300, c
   const specId = `spec${uid}`;
   const glow = graph.glow === true;
   if (!(graph.xMax > graph.xMin)) {
-    return <p className="font-mono text-xs lowercase text-muted">set x-max above x-min</p>;
+    return <p className="font-mono text-[13px] lowercase text-muted">set x-max above x-min</p>;
   }
   // The y window, breaks at asymptotes and one shared scale are worked out in prepareGraph, which the PDF uses too.
   const P = withParam(at, () => prepareGraph(graph, compact ? 80 : 200));
