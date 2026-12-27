@@ -71,10 +71,9 @@ async function Card({ params }: Params) {
 
           <CardActions slug={paper.slug} n={card.n} fileName={`${paper.slug}-${card.n}`} proof={/theorem|lemma|proposition|corollary|claim/i.test(card.label ?? "")} />
 
-          <div className="locus-hair mt-[72px] pt-8">
-            <h2 className="calm-h2">{card.total > 1 ? `the ${card.total} from this paper` : "one statement, with a link and a picture of its own"}</h2>
-            <p className="locus-meta mt-3 max-w-2xl text-muted">% a card is one statement from inside a paper, with a link and a picture of its own. the proof is in the paper.</p>
-            {card.total > 1 && (
+          {card.total > 1 && (
+            <div className="locus-hair mt-[72px] pt-8">
+              <h2 className="calm-h2">{`the ${card.total} from this paper`}</h2>
               <nav aria-label="The statements in this paper" className="locus-filter mt-4">
                 {Array.from({ length: card.total }, (_, i) => i + 1).map((k) => (
                   <Link key={k} href={`/p/${paper.slug}/card/${k}`} aria-current={k === card.n ? "page" : undefined} aria-label={`statement ${k} of ${card.total}`}>
@@ -82,8 +81,8 @@ async function Card({ params }: Params) {
                   </Link>
                 ))}
               </nav>
-            )}
-          </div>
+            </div>
+          )}
           <p className="sr-only">{texToPlain(fragment.tex)}</p>
         </section>
       </main>

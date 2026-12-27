@@ -52,30 +52,35 @@ export default function PaperDashboard() {
                 </Link>
               )}
             </p>
-            <div className="locus-grid mt-10 gap-y-12">
-              <section aria-labelledby="funnel-head" className="col-span-12 lg:col-span-7">
-                <h2 id="funnel-head" className="calm-h2">
-                  from shown to followed
-                </h2>
-                <div className="mt-4 border-t border-rule">
-                  <Funnel p={paper} />
+            {/* readers: only once someone has been counted, like the overview */}
+            {(paper.shown > 0 || paper.opened > 0 || paper.downloads > 0) && (
+              <>
+                <div className="locus-grid mt-10 gap-y-12">
+                  <section aria-labelledby="funnel-head" className="col-span-12 lg:col-span-7">
+                    <h2 id="funnel-head" className="calm-h2">
+                      from shown to followed
+                    </h2>
+                    <div className="mt-4 border-t border-rule">
+                      <Funnel p={paper} />
+                    </div>
+                  </section>
+                  <section aria-labelledby="from-head" className="col-span-12 lg:col-span-5">
+                    <h2 id="from-head" className="calm-h2">
+                      where readers came from
+                    </h2>
+                    <div className="mt-4 border-t border-rule">
+                      <Sources rows={stats.sources} />
+                    </div>
+                  </section>
                 </div>
-              </section>
-              <section aria-labelledby="from-head" className="col-span-12 lg:col-span-5">
-                <h2 id="from-head" className="calm-h2">
-                  where readers came from
-                </h2>
-                <div className="mt-4 border-t border-rule">
-                  <Sources rows={stats.sources} />
-                </div>
-              </section>
-            </div>
-            <section aria-labelledby="days-head" className="locus-hair mt-14 pt-8">
-              <h2 id="days-head" className="calm-h2">
-                opened and read, by {per === 1 ? "day" : `${per} days`}
-              </h2>
-              <div className="mt-5">{days.some((d) => d.opened + d.read > 0) ? <DayChart days={days} per={per} /> : <p className="locus-meta text-muted">% no readers counted in this range yet.</p>}</div>
-            </section>
+                <section aria-labelledby="days-head" className="locus-hair mt-14 pt-8">
+                  <h2 id="days-head" className="calm-h2">
+                    opened and read, by {per === 1 ? "day" : `${per} days`}
+                  </h2>
+                  <div className="mt-5">{days.some((d) => d.opened + d.read > 0) ? <DayChart days={days} per={per} /> : <p className="locus-meta text-muted">% no readers counted in this range yet.</p>}</div>
+                </section>
+              </>
+            )}
             <Totals t={paper} />
           </>
         )
