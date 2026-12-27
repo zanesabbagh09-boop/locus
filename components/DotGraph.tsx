@@ -51,7 +51,7 @@ const read = (src: string): { node: Node } | { error: string } => {
 
 // Where the ink of a typeset formula is: its letters, rules and roots painted from where KaTeX put them.
 // n points, from left to right, around the middle, as large as fits w by h.
-function inkOf(el: HTMLElement, n: number, w: number, h: number): Float32Array | null {
+export function inkOf(el: HTMLElement, n: number, w: number, h: number): Float32Array | null {
   const box = el.getBoundingClientRect();
   if (!box.width || !box.height) return null;
   const k = Math.min(w / box.width, h / box.height, 2.4);
