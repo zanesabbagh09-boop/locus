@@ -65,7 +65,7 @@ function statusWords(row: Row) {
 
 type Action = { label: string; href?: string; run?: () => Promise<void> | void; confirm?: { question: string; yes: string }; danger?: boolean };
 
-const ITEM = "flex min-h-10 w-full items-center px-3.5 text-left font-mono text-[13px] lowercase text-soft outline-none transition-colors hover:bg-panel hover:text-paper focus-visible:bg-panel focus-visible:text-paper";
+const ITEM = "flex min-h-10 w-full items-center px-3.5 text-left text-[14px] lowercase text-soft outline-none transition-colors hover:bg-panel hover:text-paper focus-visible:bg-panel focus-visible:text-paper";
 
 // The row's actions, folded into one menu so the row stays a line of text. Arrow keys move through it, Escape
 // closes it; delete and unpublish ask first, in the menu itself.
@@ -134,12 +134,12 @@ function RowMenu({ title, actions }: { title: string; actions: Action[] }) {
         <div role="menu" aria-label={`Actions for ${title}`} className="absolute right-0 top-full z-30 mt-1 w-60 border border-rule-strong bg-ink py-1.5">
           {asking ? (
             <div className="px-3.5 pb-1.5 pt-1">
-              <p className="font-mono text-[13px] leading-5 text-soft">{asking.confirm!.question}</p>
+              <p className="text-[14px] leading-5 text-soft">{asking.confirm!.question}</p>
               <div className="mt-2.5 flex items-center gap-2">
-                <button type="button" role="menuitem" disabled={busy} onClick={() => act(asking)} className={`border px-2.5 py-1.5 font-mono text-[13px] lowercase transition-colors disabled:opacity-50 ${FOCUS} ${asking.danger ? "border-error text-error hover:bg-error hover:text-ink" : "border-accent text-accent hover:bg-accent hover:text-ink"}`}>
+                <button type="button" role="menuitem" disabled={busy} onClick={() => act(asking)} className={`border px-2.5 py-1.5 text-[14px] lowercase transition-colors disabled:opacity-50 ${FOCUS} ${asking.danger ? "border-error text-error hover:bg-error hover:text-ink" : "border-accent text-accent hover:bg-accent hover:text-ink"}`}>
                   {busy ? <Rose label="one moment" /> : asking.confirm!.yes}
                 </button>
-                <button type="button" role="menuitem" disabled={busy} onClick={() => setAsking(null)} className={`border border-rule px-2.5 py-1.5 font-mono text-[13px] lowercase text-soft transition-colors hover:border-accent hover:text-accent ${FOCUS}`}>
+                <button type="button" role="menuitem" disabled={busy} onClick={() => setAsking(null)} className={`border border-rule px-2.5 py-1.5 text-[14px] lowercase text-soft transition-colors hover:border-accent hover:text-accent ${FOCUS}`}>
                   keep it
                 </button>
               </div>
@@ -465,7 +465,7 @@ export default function LibraryPage() {
             <div className="min-w-0">
               <h1 className="locus-head">my library.</h1>
               <div className="mt-6 flex flex-wrap items-center gap-2">
-                <Link href="/create" className={PRIMARY}>
+                <Link href="/create" className={`${PRIMARY} font-mono`}>
                   {"\\create"}
                 </Link>
                 <Link href="/templates" className={BUTTON}>
@@ -546,7 +546,7 @@ export default function LibraryPage() {
           {/* No documents at all: one line, one arrow. */}
           {!waiting && !loadFailed && count === 0 && (
             <p className="locus-meta mt-[72px] flex flex-wrap items-center gap-x-5 gap-y-2 border-t border-rule pt-6 text-muted">
-              % nothing written yet.
+              % nothing written yet
               <Link href="/create" className="locus-link text-paper font-mono">
                 {"\\create"}
               </Link>
@@ -557,12 +557,12 @@ export default function LibraryPage() {
             <>
               {/* the tabs, with how many each holds, and find */}
               <div className={`sticky top-[var(--bar-h)] z-20 flex flex-wrap items-center gap-x-6 border-b border-rule bg-ink mt-8`}>
-                <div className="locus-filter min-w-0" role="group" aria-label="Which documents">
+                <div className="flex min-w-0 flex-wrap gap-x-5" role="group" aria-label="Which documents">
                   {(["all", "drafts", "published"] as const).map((t) => {
                     const n = t === "all" ? count : t === "published" ? (live ? published : null) : live ? drafts : null;
                     return (
-                      <button key={t} type="button" aria-pressed={show === t} onClick={() => pick(t)}>
-                        {t} <span className="tabular-nums text-muted">{waiting ? "" : n === null ? "?" : shortCount(n)}</span>
+                      <button key={t} type="button" aria-pressed={show === t} onClick={() => pick(t)} className="calm-tab">
+                        {t} <span className="font-normal tabular-nums text-muted">{waiting ? "" : n === null ? "?" : shortCount(n)}</span>
                       </button>
                     );
                   })}
@@ -606,7 +606,7 @@ export default function LibraryPage() {
                 <span className="calm-small">{waiting || words === null ? "\u2007" : `${shortCount(words)} words`}</span>
               </summary>
                           <div>
-              <DotFrame caption={`${count > books.length ? `the shelf: your newest ${books.length} of ${shortCount(count)}` : "the shelf: a book for each document"}${sample ? " (sample)" : ""}`}>
+              <DotFrame caption={`${count > books.length ? `the shelf: your newest ${books.length} of ${shortCount(count)}` : ""}${sample ? " (sample)" : ""}`}>
                 {waiting ? (
                   <div className="flex min-h-[92px] items-center">
                     <Rose />

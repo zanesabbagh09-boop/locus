@@ -156,21 +156,13 @@ export default function PublishPage() {
       }
     : null;
 
-  const QUIET = "font-mono text-[13px] text-soft underline-offset-4 transition-colors hover:text-paper hover:underline";
+  const QUIET = "min-h-10 text-[14px] text-soft underline-offset-4 pointer-coarse:min-h-11 transition-colors hover:text-paper hover:underline";
   return (
     <>
       <SiteHeader active="paper" />
       <main className="calm-page flex-1 bg-ink text-paper">
         <section className="locus-wrap pb-[72px] pt-8 lg:pb-[136px] lg:pt-12">
           <h1 className="locus-head">what are you sharing?</h1>
-
-          <p className="calm-sum mt-3">
-            an idea or a question goes here. a paper is written{" "}
-            <Link href="/create" className="text-paper underline underline-offset-4">
-              in the editor
-            </Link>
-            .
-          </p>
 
           {/* the idea, written here, and under it how it will look on Discover */}
           <div id="idea" className="scroll-mt-24">
@@ -215,12 +207,11 @@ export default function PublishPage() {
                     {/* math, a press away */}
                     <FilterRow label="Insert math" className="mt-1">
                       {MATH.map(([label, before, after]) => (
-                        <button key={label} type="button" onClick={() => insert(label, before, after)}>
+                        <button key={label} type="button" className="font-mono! text-[14px]!" onClick={() => insert(label, before, after)}>
                           {label}
                         </button>
                       ))}
                     </FilterRow>
-                    <p className="locus-meta mt-2 text-muted">% $…$ inline math, $$…$$ display</p>
                   </div>
                   <div>
                     <span className="locus-eyebrow mb-1 block">field</span>
@@ -318,12 +309,9 @@ export default function PublishPage() {
                 ))}
               </ul>
             )}
-            <p className="locus-copy mt-5">
-              press <span className="font-mono text-[14px] text-paper">\publish</span> in the editor&apos;s top bar.
-            </p>
             <div className="mt-5 flex flex-wrap items-center gap-2">
               <Link href="/create" className="locus-control">
-                + new document
+                new document
               </Link>
               <Link href="/templates" className="locus-control">
                 start from a template
