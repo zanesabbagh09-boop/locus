@@ -108,7 +108,7 @@ export function ListBar({ label, tabs, chosen, onPick, role = "group", children 
           </button>
         ))}
       </div>
-      {children && <div className="flex items-center gap-x-5">{children}</div>}
+      {children && <div className="flex flex-wrap items-center gap-x-4 sm:gap-x-5">{children}</div>}
     </div>
   );
 }
