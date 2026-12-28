@@ -2,7 +2,7 @@
 
 import { memo, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { FONT_STACK } from "@/components/DesignPanel";
-import { Choice, Swatches } from "@/components/panel";
+import { Choice, Pick, Swatches } from "@/components/panel";
 import type { DesignSettings } from "@/lib/design/buildCompileInput";
 import { contrast } from "@/lib/cover/poster";
 import { DEFAULT_DESIGN } from "@/lib/documents/defaults";
@@ -221,18 +221,9 @@ export default function DesignDemo({ math }: { math: CompileMath }) {
           </Group>
           <Group cmd="\type" note="font, size, spacing">
             <Row label="font" lit={lit("font")}>
-              <select
-                value={d.fontFamily}
-                onChange={(e) => pick({ fontFamily: e.target.value })}
-                aria-label="font"
-                className="w-full max-w-56 border border-rule bg-transparent px-2.5 py-1.5 font-mono text-[14px] text-paper outline-none transition-colors focus:border-accent"
-              >
-                {FONTS.map((f) => (
-                  <option key={f.value} value={f.value} className="bg-ink">
-                    {f.label}
-                  </option>
-                ))}
-              </select>
+              <div className="w-full max-w-56">
+                <Pick label="font" value={d.fontFamily} onPick={(fontFamily) => pick({ fontFamily })} options={FONTS} />
+              </div>
             </Row>
             <Row label="size" lit={lit("size")}>
               <Choice options={SIZES} value={d.fontSize} onPick={(fontSize) => pick({ fontSize })} />

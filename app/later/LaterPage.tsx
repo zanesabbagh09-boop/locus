@@ -2,8 +2,9 @@
 
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import { fieldsOf } from "@/lib/fields";
-import ListRow, { fieldOptions, Pick } from "@/components/calm/ListRow";
+import { FIELDS, fieldColor, fieldsOf } from "@/lib/fields";
+import ListRow from "@/components/calm/ListRow";
+import SideList from "@/components/SideList";
 import SiteHeader from "@/components/SiteHeader";
 import Waiting from "@/components/Waiting";
 import LoadError from "@/components/LoadError";
@@ -13,10 +14,11 @@ import { postKey } from "@/lib/social/endorse";
 import { retrySaves, toggleSaved, useSaves, type Saved } from "@/lib/social/saves";
 import { forgetOpened, markOpened, useOpened } from "@/lib/social/opened";
 import { texToPlain } from "@/lib/tex/plain";
+import { shortCount } from "@/lib/count";
 import { useDemo } from "@/lib/dots/useDemo";
 
 // \later: what you kept to come back to, newest saved first. One you've opened since saving it goes grey ("mark
-// unread" brings it back). A page of rows at a time. ?demo=N (development) is a made-up list of N.
+// unread" brings it back). Laid out as the library is: the fields down the left, the chosen one's color over the list. A page of rows at a time. ?demo=N (development) is a made-up list of N.
 const PAGE = 24;
 type Post = { kind: "paper"; p: PublicationSummary } | { kind: "idea"; idea: Idea };
 type Row = Saved & { post: Post };
@@ -82,21 +84,16 @@ export default function LaterPage() {
   const count = (f: string) => rows?.filter((r) => fieldsIn(r.post).includes(f)).length ?? 0;
   const inField = field && count(field) > 0 ? field : null; // (the last of a field was removed: show them all again)
   const listed = rows?.filter((r) => !inField || fieldsIn(r.post).includes(inField)) ?? [];
-  const unread = rows?.filter((r) => !isRead(r)).length ?? 0;
+  const unread = listed.filter((r) => !isRead(r)).length;
   const cant = failed || (saves.failed && demo === null);
 
   return (
     <>
       <SiteHeader active="later" />
-      <main className="calm-page min-h-dvh flex-1 bg-ink text-paper">
+      <main className="min-h-dvh flex-1 bg-ink text-paper">
         <section className="locus-wrap pb-[72px] pt-8 lg:pb-[136px] lg:pt-12">
-          <h1 className="locus-head">read later.</h1>
+          <h1 className="locus-head locus-big">read later.</h1>
           <div className="locus-meta mt-3 flex flex-wrap items-center gap-x-6 text-muted">
-            {rows && rows.length > 0 && (
-              <p role="status">
-                {rows.length} saved, {unread} unread{demo !== null && " (sample)"}
-              </p>
-            )}
             {!saves.account && saves.items && demo === null && (
               <p>
                 % kept in this browser. saving across devices needs{" "}
@@ -119,10 +116,20 @@ export default function LaterPage() {
               </Link>
             </p>
           ) : (
-            <>
-              <div className="mt-4 flex justify-end border-b border-rule">
-                <Pick label="Field" value={inField ?? ""} onPick={(f) => (setField(f || null), setShown(PAGE))} options={fieldOptions(count)} />
-              </div>
+            <div className="mt-12 grid gap-x-14 gap-y-8 lg:grid-cols-[15rem_minmax(0,1fr)]">
+              <SideList
+                label="Which field"
+                chosen={inField ?? ""}
+                onPick={(f) => (setField(f || null), setShown(PAGE))}
+                items={[
+                  { key: "", name: "everything", color: "var(--color-accent)", count: shortCount(rows.length) },
+                  ...FIELDS.filter((f) => count(f) > 0).map((f) => ({ key: f, name: f.toLowerCase(), color: fieldColor(f), count: shortCount(count(f)) })),
+                ]}
+              />
+              <div className="min-w-0 max-w-[52rem]">
+              <p role="status" className="locus-meta border-b-2 pb-3 text-muted" style={{ borderColor: inField ? fieldColor(inField) : "var(--color-rule-strong)" }}>
+                {unread} unread{demo !== null && " (sample)"}
+              </p>
               <ul aria-label="Saved to read later">
                 {listed.slice(0, shown).map((row) => (
                   <Entry key={postKey(row.kind, row.id)} row={row} read={isRead(row)} />
@@ -138,7 +145,8 @@ export default function LaterPage() {
                   </span>
                 </p>
               )}
-            </>
+              </div>
+            </div>
           )}
         </section>
       </main>

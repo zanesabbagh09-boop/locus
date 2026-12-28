@@ -1,6 +1,7 @@
 "use client";
 
 import { useId, useRef, useState, type ReactNode } from "react";
+import { Pick as DropDown } from "@/components/Pick";
 import { useMenu } from "@/lib/keyboard";
 import { drawingName } from "@/lib/tex/drawingName";
 
@@ -277,13 +278,7 @@ export function Choice<T extends string>({ options, value, onPick }: { options: 
 
 export function Pick({ label, value, options, onPick }: { label: string; value: string; options: { value: string; label: string }[]; onPick: (v: string) => void }) {
   return (
-    <select aria-label={label} value={value} onChange={(e) => onPick(e.target.value)} className={CODE}>
-      {options.map((o) => (
-        <option key={o.value} value={o.value} className="bg-ink">
-          {o.label}
-        </option>
-      ))}
-    </select>
+    <DropDown boxed label={label} value={value} onPick={onPick} options={options.map((o) => [o.value, o.label] as const)} />
   );
 }
 

@@ -14,11 +14,21 @@ type Options = readonly (readonly [value: string, name: string])[];
 function Drop({ label, chosen, options, many = false, wide = many, disabled, onPress, look, children }: { label: string; chosen: string[]; options: Options; many?: boolean; wide?: boolean; disabled?: boolean; onPress: (value: string) => void; look: string; children: ReactNode }) {
   const box = useRef<HTMLDivElement>(null);
   const [open, setOpen] = useState<string | null>(null); // which way it opens: toward the room there is
+  const [tall, setTall] = useState(448); // and how tall it can be there
   useMenu(box, open !== null, () => setOpen(null));
   const toggle = () => {
     if (open !== null || !box.current) return setOpen(null);
     const at = box.current.getBoundingClientRect();
-    const up = window.innerHeight - at.bottom < options.length * 44 + 24 && at.top > window.innerHeight - at.bottom;
+    // (the room is the window's, less whatever frame it sits in cuts off)
+    let [top, bottom] = [0, window.innerHeight];
+    for (let el = box.current.parentElement; el && el !== document.body; el = el.parentElement) {
+      if (getComputedStyle(el).overflowY === "visible") continue;
+      const frame = el.getBoundingClientRect();
+      [top, bottom] = [Math.max(top, frame.top), Math.min(bottom, frame.bottom)];
+    }
+    const [above, below] = [at.top - top, bottom - at.bottom];
+    const up = below < Math.min(options.length * 44 + 24, 448) && above > below;
+    setTall(Math.max(120, Math.min(448, (up ? above : below) - 12)));
     setOpen(`${up ? "bottom-full mb-1" : "top-full mt-1"} ${at.left + at.width / 2 < window.innerWidth / 2 ? "left-0" : "right-0"}`);
   };
   return (
@@ -27,7 +37,7 @@ function Drop({ label, chosen, options, many = false, wide = many, disabled, onP
         {children}
       </button>
       {open !== null && (
-        <div data-menu="" role="menu" aria-label={label} className={`absolute z-40 max-h-[min(28rem,70dvh)] overflow-y-auto border border-rule-strong bg-ink p-1.5 ${wide ? "w-full" : "w-max min-w-48 max-w-[calc(100vw-3rem)]"} ${open}`}>
+        <div data-menu="" role="menu" aria-label={label} className={`absolute z-40 overflow-y-auto border border-rule-strong bg-ink p-1.5 ${wide ? "w-full" : "w-max min-w-48 max-w-[calc(100vw-3rem)]"} ${open}`} style={{ maxHeight: tall }}>
           {options.map(([value, name]) => {
             const on = chosen.includes(value);
             return (
@@ -69,7 +79,7 @@ const Chevron = () => (
 // boxed: a setting in a form, not a word in a line of filters.
 export function Pick({ label, value, onPick, options, boxed = false, disabled }: { label: string; value: string; onPick: (value: string) => void; options: Options; boxed?: boolean; disabled?: boolean }) {
   return (
-    <Drop label={label} chosen={[value]} options={options} onPress={onPick} wide={boxed} disabled={disabled} look={boxed ? `${BOXED} sm:w-60` : "calm-pick flex items-center gap-2 whitespace-nowrap"}>
+    <Drop label={label} chosen={[value]} options={options} onPress={onPick} wide={boxed} disabled={disabled} look={boxed ? BOXED : "calm-pick flex items-center gap-2 whitespace-nowrap"}>
       {isField(value) && <Square field={value} className="h-2.5! w-2.5!" />}
       <span className={`truncate ${boxed ? "flex-1" : ""}`}>{options.find(([v]) => v === value)?.[1] ?? label.toLowerCase()}</span>
       {boxed && <Chevron />}

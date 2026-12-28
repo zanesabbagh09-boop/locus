@@ -37,7 +37,7 @@ export default function SettingsPage() {
   }, [attempt]);
   const listed = SECTIONS.filter((s) => me || !s.mine);
   // /settings#privacy opens that one, and the one that's open is in the address. (Signed out, one that's only for an
-  // account opens \\appearance.)
+  // account opens \appearance.)
   const [asked, setAsked] = useState("");
   useEffect(() => {
     const go = () => setAsked(window.location.hash.slice(1));

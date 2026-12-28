@@ -2,7 +2,7 @@
 
 import { useEffect, useState, type ReactNode } from "react";
 import Link from "next/link";
-import { ListBar } from "@/components/calm/ListRow";
+import SideList from "@/components/SideList";
 import SiteHeader from "@/components/SiteHeader";
 import Avatar from "@/components/Avatar";
 import LoadError from "@/components/LoadError";
@@ -14,6 +14,7 @@ import { shortCount } from "@/lib/count";
 import { citedHow, loadNotifications, markSeen, seenAt, type Note, type Person } from "@/lib/social/notifications";
 import { loadSettings } from "@/lib/settings";
 import { loadMuted } from "@/lib/settings/people";
+import { fieldColor } from "@/lib/fields";
 import { DAY } from "@/lib/date";
 import When from "@/components/When";
 
@@ -30,14 +31,14 @@ const PAGE = 20; // rows shown, and how many more a press adds
 const TALL = 6; // dots in a day's column, at most
 
 type Kind = "comments" | "replies" | "endorsements" | "buildons" | "followers" | "referees" | "cites";
-const KINDS: { key: Kind; label: string; icon: () => ReactNode }[] = [
-  { key: "comments", label: "comments", icon: Icon.comment },
-  { key: "replies", label: "replies", icon: Icon.comment },
-  { key: "endorsements", label: "upvotes", icon: Icon.upvote },
-  { key: "buildons", label: "build-ons", icon: Icon.buildOn },
-  { key: "followers", label: "followers", icon: Icon.userPlus },
-  { key: "referees", label: "referee reports", icon: Icon.comment },
-  { key: "cites", label: "cites", icon: Icon.cite },
+const KINDS: { key: Kind; label: string; icon: () => ReactNode; color: string }[] = [
+  { key: "comments", label: "comments", icon: Icon.comment, color: fieldColor("Mathematics") },
+  { key: "replies", label: "replies", icon: Icon.comment, color: fieldColor("Computer Science") },
+  { key: "endorsements", label: "upvotes", icon: Icon.upvote, color: fieldColor("Economics") },
+  { key: "buildons", label: "build-ons", icon: Icon.buildOn, color: fieldColor("Biology") },
+  { key: "followers", label: "followers", icon: Icon.userPlus, color: fieldColor("Psychology") },
+  { key: "referees", label: "referee reports", icon: Icon.comment, color: fieldColor("Other") },
+  { key: "cites", label: "cites", icon: Icon.cite, color: fieldColor("Physics") },
 ];
 const KIND_OF: Record<Note["kind"], Kind> = { comment: "comments", reply: "replies", upvotes: "endorsements", buildon: "buildons", follow: "followers", referee: "referees", margin: "comments", answer: "replies", cite: "cites" };
 const kindOf = (note: Note): Kind => KIND_OF[note.kind];
@@ -142,7 +143,6 @@ export default function NotificationsPage() {
   if (made) for (const [kind, n] of Object.entries(made.kinds)) counts[KIND_OF[kind as Note["kind"]]] += n;
   else for (const n of notes) counts[kindOf(n)]++; // lines, not votes: all of a post's upvotes are one line
   const all = made ? made.count : notes.length; // (yours: the newest LOADED at most)
-  const fresh = made ? made.fresh : notes.filter(isNew).length;
   const week = made ? made.week : notes.filter((n) => now - n.at < 7 * DAY).length;
   const days = made ? made.days : daysOf(notes, now, loaded?.seen ?? 0);
 
@@ -160,11 +160,10 @@ export default function NotificationsPage() {
   return (
     <>
       <SiteHeader active="notifications" />
-      <main className="calm-page min-h-dvh flex-1 bg-ink text-paper">
+      <main className="min-h-dvh flex-1 bg-ink text-paper">
         <section className="locus-wrap pb-[72px] pt-8 lg:pb-[136px] lg:pt-12">
           {/* the title, and what happened in dots */}
-          <h1 className="locus-head">what happened.</h1>
-          {loaded && fresh > 0 && <p className="locus-meta mt-4 text-muted">% {fresh.toLocaleString()} new.</p>}
+          <h1 className="locus-head locus-big">what happened.</h1>
 
           {state === null && !sample && <Waiting className="mt-10">% looking…</Waiting>}
           {state === "signed-out" && !sample && (
@@ -187,11 +186,16 @@ export default function NotificationsPage() {
           )}
 
           {loaded && all > 0 && (
-            <>
+            <div className="mt-12 grid gap-x-14 gap-y-8 lg:grid-cols-[15rem_minmax(0,1fr)]">
               {/* one kind, or all of them */}
-              <div className="mt-4">
-                <ListBar label="Which kind" chosen={only ?? ""} onPick={(k) => pick((k || null) as Kind | null)} tabs={[{ key: "", name: "all", count: shortCount(all) }, ...KINDS.filter((k) => counts[k.key] > 0).map((k) => ({ key: k.key, name: k.label, count: shortCount(counts[k.key]) }))]} />
-              </div>
+              <SideList
+                label="Which kind"
+                chosen={only ?? ""}
+                onPick={(k) => pick((k || null) as Kind | null)}
+                items={[{ key: "", name: "everything", color: "var(--color-accent)", count: shortCount(all) }, ...KINDS.filter((k) => counts[k.key] > 0).map((k) => ({ key: k.key, name: k.label, color: k.color, count: shortCount(counts[k.key]) }))]}
+              />
+              <div className="min-w-0 max-w-[52rem]">
+              <div aria-hidden="true" className="h-0.5" style={{ background: KINDS.find((k) => k.key === only)?.color ?? "var(--color-rule-strong)" }} />
 
               {groups.map(([title, list]) => list.length > 0 && <Group key={title} title={title} notes={list} isNew={title === "new"} sample={sample} />)}
 
@@ -217,7 +221,8 @@ export default function NotificationsPage() {
                   <FourWeeks days={days} />
                 </div>
               </details>
-            </>
+              </div>
+            </div>
           )}
         </section>
       </main>
@@ -339,8 +344,8 @@ function Row({ note, isNew, sample }: { note: Note; isNew: boolean; sample: bool
   }
   const inside = (
     <>
-      {/* what kind of thing: its mark (full for a new one, dim once seen) */}
-      <span aria-hidden="true" className={`flex h-8 w-6 shrink-0 items-center justify-center ${isNew ? "text-paper" : "text-muted"}`}>
+      {/* what kind of thing: its mark (in its color for a new one, dim once seen) */}
+      <span aria-hidden="true" className={`flex h-8 w-6 shrink-0 items-center justify-center ${isNew ? "" : "text-muted"}`} style={isNew ? { color: kind.color } : undefined}>
         {kind.icon()}
       </span>
       <div className="min-w-0 flex-1">

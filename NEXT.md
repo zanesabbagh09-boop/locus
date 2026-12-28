@@ -17,7 +17,8 @@ pages redrawn sharp (`scripts/draw-gallery.ts`, `draw-templates.ts`). Not used, 
 "locus" is in the site's bold. `DotShelf` and `DotCount` are off this page (still in /dev/kit). He likes it. Its title is far bigger now, and the
 editor wears its document's color (line, tab, section, square). Its title, Discover's and /about's are one
 size now (`--big`). `\field` takes several fields (their colors blend, `documentPaint`), in the site's own drop-down (`components/Pick.tsx`), and so do the list filters. \settings is laid out
-like the library (`components/SideList.tsx`, shared). Left as the computer's own menus: fonts in \design and \cover. Next: those if he wants them, then \later.
+like the library (`components/SideList.tsx`, shared). So are \later and
+notifications (on `taste`, not pushed), and the last computer's menus are the site's own. Next: he looks.
 
 ## `\graph` (dec 27): DONE, on `main`
 The dots he liked have their own page, /graph (`components/DotGraph.tsx`), in the footer and the command line, with a button that starts a paper with that graph in it (`lib/documents/fromFormula.ts`).

@@ -149,7 +149,9 @@ export function SelectRow({ label, hint, value, options, onSave, disabled }: { l
   const { status, save } = useSaver();
   return (
     <Row label={label} hint={hint} status={status}>
-      <Pick boxed label={label} value={value} disabled={disabled} onPick={(v) => v !== value && save(() => onSave(v))} options={options.map((o) => [o.value, o.label] as const)} />
+      <div className="w-full sm:w-60">
+        <Pick boxed label={label} value={value} disabled={disabled} onPick={(v) => v !== value && save(() => onSave(v))} options={options.map((o) => [o.value, o.label] as const)} />
+      </div>
     </Row>
   );
 }
