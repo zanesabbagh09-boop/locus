@@ -31,6 +31,8 @@ export async function POST(request: Request) {
   const { data } = await supabase.auth.getUser();
   const user = data.user;
   if (!user) return say(401, "Sign in first.");
+  // With an authenticator app on, both steps. (proxy.ts sends pages to the second one; routes check for themselves.)
+  if (user.factors?.some((f) => f.status === "verified") && (await supabase.auth.getClaims()).data?.claims.aal !== "aal2") return say(403, "Give the code from your authenticator app first.");
 
   // What they had to type: their username, or the words when they have none.
   const { data: profile } = await supabase.from("profiles").select("username").eq("id", user.id).maybeSingle();
