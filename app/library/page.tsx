@@ -23,7 +23,7 @@ import { kindOfDocument, type TemplateKind } from "@/lib/templates";
 import KindMark from "@/components/KindMark";
 import StatusMark, { type Status } from "@/components/StatusMark";
 import { FieldNames } from "@/components/Pick";
-import { documentColor, FIELDS, fieldsOf } from "@/lib/fields";
+import { documentPaint, FIELDS, fieldsOf } from "@/lib/fields";
 import Rose from "@/components/Rose";
 import LoadError from "@/components/LoadError";
 import When from "@/components/When";
@@ -164,7 +164,7 @@ function RowMenu({ title, actions }: { title: string; actions: Action[] }) {
 
 // One document, one line: its title (the whole row opens it), its kind, its status and when it was last edited,
 // and a menu for the rest. (A sample row opens nothing.)
-function DocumentRow({ row, color, actions, sample }: { row: Row; color: string; actions: Action[]; sample: boolean }) {
+function DocumentRow({ row, paint, actions, sample }: { row: Row; paint: CSSProperties; actions: Action[]; sample: boolean }) {
   const open = `/documents/${row.doc.id}`;
   const status = (
     <span className="flex items-start gap-2">
@@ -182,8 +182,8 @@ function DocumentRow({ row, color, actions, sample }: { row: Row; color: string;
   );
   const TITLE = "block truncate text-[20px] font-bold leading-snug tracking-[-0.02em] text-paper";
   return (
-    <li className="group relative -mx-3 grid min-h-14 grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-4 px-3 py-3.5 transition-colors hover:bg-[color-mix(in_oklab,var(--tone),var(--color-ink)_84%)]" style={{ "--tone": color } as CSSProperties}>
-      <span aria-hidden="true" className="mt-[7px] block h-3.5 w-3.5 self-start border border-(--tone)" style={{ background: row.live ? "var(--tone)" : undefined }} />
+    <li className="group relative -mx-3 grid min-h-14 grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-4 px-3 py-3.5 transition-colors hover:[background:var(--wash)]" style={paint}>
+      <span aria-hidden="true" className="mt-[7px] block h-3.5 w-3.5 self-start border [border-image:var(--ombre)_1]" style={{ background: row.live ? "var(--ombre)" : undefined }} />
       <div className="min-w-0">
         {sample ? (
           <span className={TITLE}>
@@ -208,15 +208,14 @@ function DocumentRow({ row, color, actions, sample }: { row: Row; color: string;
   );
 }
 
-function LastOne({ href, color, children }: { href?: string; color: string; children: ReactNode }) {
-  const look = "mt-12 block bg-(--tone) p-6 text-ink sm:p-8";
-  const style = { "--tone": color } as CSSProperties;
+function LastOne({ href, paint, children }: { href?: string; paint: CSSProperties; children: ReactNode }) {
+  const look = "mt-12 block [background:var(--ombre)] p-6 text-ink sm:p-8";
   return href ? (
-    <Link href={href} className={`${look} transition-opacity hover:opacity-90`} style={style}>
+    <Link href={href} className={`${look} transition-opacity hover:opacity-90`} style={paint}>
       {children}
     </Link>
   ) : (
-    <div className={look} style={style}>
+    <div className={look} style={paint}>
       {children}
     </div>
   );
@@ -439,8 +438,8 @@ export default function LibraryPage() {
     .filter((r) => field === null || fieldsOf(r.doc.metadata).includes(field) || (field === "" && !r.doc.metadata.field))
     .filter((r) => !needle || `${r.title} ${r.doc.metadata.abstract} ${fieldsOf(r.doc.metadata).join(" ")} ${r.kind}`.toLowerCase().includes(needle));
   const whole = needle || field !== null ? listed.length : show === "all" ? count : show === "published" ? published : drafts; // how many the list would hold, were all of them here
-  const colorOf = (r: Row) => documentColor(r.doc.id, r.doc.metadata.field);
-  const books = rows.slice(0, PAGE).map((r) => ({ id: r.doc.id, title: r.title, fields: fieldsOf(r.doc.metadata), color: colorOf(r), words: r.words, published: !!r.live }));
+  const paintOf = (r: Row) => documentPaint(r.doc.id, fieldsOf(r.doc.metadata)) as CSSProperties;
+  const books = rows.slice(0, PAGE).map((r) => ({ id: r.doc.id, title: r.title, fields: fieldsOf(r.doc.metadata), paint: paintOf(r), words: r.words, published: !!r.live }));
   // The fields there are documents in, in the site's own order, the ones with none last.
   const fields = [...FIELDS, ""].map((f) => ({ field: f as string, n: rows.filter((r) => (f ? fieldsOf(r.doc.metadata).includes(f) : !r.doc.metadata.field)).length })).filter((f) => f.n > 0);
   const partly = rows.length < count; // (a sample holds only its newest: no counting a field from those)
@@ -559,7 +558,7 @@ export default function LibraryPage() {
 
           {/* where you left off, on its field's color */}
           {last && (
-            <LastOne href={sample ? undefined : `/documents/${last.doc.id}`} color={colorOf(last)}>
+            <LastOne href={sample ? undefined : `/documents/${last.doc.id}`} paint={paintOf(last)}>
               <span className="block text-[16px]">
                 where you left off, <When at={last.doc.updatedAt} />
               </span>
@@ -641,7 +640,7 @@ export default function LibraryPage() {
                 <>
                   <ul aria-label={show === "all" ? "Your documents" : show === "drafts" ? "Your drafts" : "Your published papers"}>
                     {listed.slice(0, shown).map((row) => (
-                      <DocumentRow key={row.doc.id} row={row} color={colorOf(row)} actions={sample ? [] : actionsFor(row)} sample={sample} />
+                      <DocumentRow key={row.doc.id} row={row} paint={paintOf(row)} actions={sample ? [] : actionsFor(row)} sample={sample} />
                     ))}
                   </ul>
                   <More shown={Math.min(shown, listed.length)} loaded={listed.length} total={Math.max(whole, listed.length)} onMore={() => setShown(shown + PAGE)} />

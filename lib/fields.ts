@@ -117,3 +117,17 @@ export function fieldsOf(x: { field: string; fields?: unknown }): string[] {
   const more = Array.isArray(x.fields) ? x.fields.filter((f): f is string => (FIELDS as readonly unknown[]).includes(f)) : [];
   return [...new Set([x.field, ...more])].filter(Boolean);
 }
+
+// A document's colors as CSS variables, for whatever is painted in them (its editor, its spine and rows in the library):
+// --tone, the first; --ombre and --ombre-down, all its fields' run into each other, across and down; --wash, the same
+// faint, for behind text. In one field, each is that one color.
+export function documentPaint(id: string, fields: string[]): Record<string, string> {
+  const colors = fields.length > 1 ? fields.map(fieldColor) : [documentColor(id, fields[0] ?? "")];
+  const run = (way: string, list: string[]) => `linear-gradient(${way} in oklab, ${(list.length > 1 ? list : [list[0], list[0]]).join(", ")})`;
+  return {
+    "--tone": colors[0],
+    "--ombre": run("90deg", colors),
+    "--ombre-down": run("180deg", colors),
+    "--wash": run("90deg", colors.map((c) => `color-mix(in oklab, ${c}, var(--color-ink) 76%)`)),
+  };
+}

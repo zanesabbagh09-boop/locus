@@ -55,7 +55,7 @@ import { findGraphInSource, replaceGraphInSource, removeGraphFromSource } from "
 import { finishGraphs, prepareGraphs, type Prepared } from "@/lib/compiler/figures";
 import { rebuildFromPublished } from "@/lib/publications/status";
 import { Fields } from "@/components/Pick";
-import { documentColor, fieldHex, fieldsOf } from "@/lib/fields";
+import { documentPaint, fieldHex, fieldsOf } from "@/lib/fields";
 import { compiler, engineIsHere, engineShouldWait, stopCompile, warmEngine } from "@/lib/compiler";
 import { notesOn } from "@/lib/compiler/notes";
 import { getEngineStatus } from "@/lib/compiler/engineStatus";
@@ -1178,10 +1178,10 @@ useEffect(() => {
   }
 
   return (
-    <main ref={shell} data-editor="" style={{ "--tone": documentColor(documentId, field) } as React.CSSProperties} className="locus-read group/ed flex h-dvh flex-col overflow-hidden bg-ink text-paper">
+    <main ref={shell} data-editor="" style={documentPaint(documentId, fields) as React.CSSProperties} className="locus-read group/ed flex h-dvh flex-col overflow-hidden bg-ink text-paper">
       {/* (the page's heading, for a screen reader: the title is shown in the header as a word, not as one) */}
       <h1 className="sr-only">{title.trim() || "Untitled Article"}, in the editor</h1>
-      <header className={`relative flex h-14 shrink-0 group-data-[short]/ed:h-11 items-center justify-between gap-3 border-b-2 border-(--tone) px-4 transition-opacity duration-700 md:gap-6 md:px-5 ${candle ? "opacity-30 focus-within:opacity-100 hover:opacity-100" : ""}`}>
+      <header className={`relative flex h-14 shrink-0 group-data-[short]/ed:h-11 items-center justify-between gap-3 border-b-2 [border-image:var(--ombre)_1] px-4 transition-opacity duration-700 md:gap-6 md:px-5 ${candle ? "opacity-30 focus-within:opacity-100 hover:opacity-100" : ""}`}>
         <div className="flex min-w-0 items-center gap-3 md:gap-5">
           <Link href="/" aria-label="locus: home" className="flex min-h-10 shrink-0 items-center pointer-coarse:min-h-11 gap-2 text-accent">
             <LocusMark size={26} />
@@ -1191,7 +1191,7 @@ useEffect(() => {
             <Link href="/library" className="hidden min-h-10 items-center text-muted transition-colors hover:text-paper md:inline-flex">
               {"\\library"}
             </Link>
-            <span aria-hidden="true" className="h-3 w-3 shrink-0 bg-(--tone)" />
+            <span aria-hidden="true" className="h-3 w-3 shrink-0 [background:var(--ombre)]" />
             <span className="truncate font-sans text-[19px] font-bold tracking-[-0.02em] text-paper">{title.trim() || "untitled"}</span>
           </nav>
         </div>
@@ -1308,7 +1308,7 @@ useEffect(() => {
             aria-selected={pane === p}
             onClick={() => setPane(p)}
             className={`${p === "project" ? "md:hidden" : ""} flex items-center gap-1.5 border-b-2 px-3 transition-colors ${
-              pane === p ? "border-(--tone) text-paper" : "border-transparent text-muted hover:text-soft"
+              pane === p ? "[border-image:var(--ombre)_1] text-paper" : "border-transparent text-muted hover:text-soft"
             }`}
           >
             {"\\" + p}
@@ -1339,10 +1339,10 @@ useEffect(() => {
                       <button
                         type="button"
                         onClick={() => jumpTo(o.line)}
-                        className={`group flex min-h-9 w-full items-center gap-2.5 px-2 py-1 text-left pointer-coarse:min-h-11 text-[16px] transition-colors ${here ? "bg-[color-mix(in_oklab,var(--tone),var(--color-ink)_74%)] font-bold text-paper" : "text-soft hover:bg-panel hover:text-paper"}`}
+                        className={`group flex min-h-9 w-full items-center gap-2.5 px-2 py-1 text-left pointer-coarse:min-h-11 text-[16px] transition-colors ${here ? "[background:var(--wash)] font-bold text-paper" : "text-soft hover:bg-panel hover:text-paper"}`}
                         style={{ paddingLeft: 8 + o.level * 14 }}
                       >
-                        <span className={`h-2 w-2 shrink-0 ${here ? "bg-(--tone)" : "bg-rule-strong"}`} />
+                        <span className={`h-2 w-2 shrink-0 ${here ? "[background:var(--ombre)]" : "bg-rule-strong"}`} />
                         <span className="truncate">{o.title.toLowerCase()}</span>
                         <span className="ml-auto shrink-0 font-mono text-[14px] font-normal text-muted opacity-0 transition-opacity group-hover:opacity-100">l.{o.line}</span>
                       </button>
@@ -1410,7 +1410,7 @@ useEffect(() => {
                       setActiveEditorTab(key);
                       e.currentTarget.scrollIntoView({ inline: "center", block: "nearest" });
                     }}
-                    className={`h-full shrink-0 px-3 font-mono text-[14px] transition-colors ${on ? "bg-(--tone) font-bold text-ink" : "text-soft hover:text-paper"}`}
+                    className={`h-full shrink-0 px-3 font-mono text-[14px] transition-colors ${on ? "[background:var(--ombre)] font-bold text-ink" : "text-soft hover:text-paper"}`}
                   >
                     {label}
                   </button>

@@ -30,7 +30,7 @@ His own calls, newest first where they conflict. This beats DESIGN.md, any skill
 ## Yes
 
 - **Each page has its own design, in locus's own colors**: "i want each page to have its unique design in a way", "colorfulness w/ all the locus colors". He pointed at solid blocks of color: a selected row filled with its color, a colored line under a heading, colored squares. The type, title size, buttons and rows stay the same everywhere; what a page is made of is its own. The library went first. (dec 27)
-- **No menus from the Mac**: a drop-down is "inside the website", with the field's square of color to the left of its name, and a paper can be in several fields. (dec 27)
+- **No menus from the Mac**: a drop-down is "inside the website", with the field's square of color to the left of its name, and a paper can be in several fields: "an ombre of the colors not just the first one". (dec 27)
 - **Discover, the library and /about open at one title size** ("all same font size"): `--big`. (dec 27)
 - **The library in color**: "looks so sick". The editor in the same style, but "dont make it over the top": one color, the document's own, in four places. (dec 27)
 - **`\graph`: a formula in dots that becomes its graph as you scroll.** "looks so sick", "so cool". Its own page, not /about: "thats not about locus". (dec 27)

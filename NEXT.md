@@ -16,7 +16,7 @@ pages redrawn sharp (`scripts/draw-gallery.ts`, `draw-templates.ts`). Not used, 
 "i want each page to have its unique design". Spines on a shelf, a band for the last document, fields to press down the left. The bar's
 "locus" is in the site's bold. `DotShelf` and `DotCount` are off this page (still in /dev/kit). He likes it. Its title is far bigger now, and the
 editor wears its document's color (line, tab, section, square). Its title, Discover's and /about's are one
-size now (`--big`). `\field` takes several fields, in the site's own drop-down (`components/Pick.tsx`), and so do the list filters. Left as the
+size now (`--big`). `\field` takes several fields (their colors blend, `documentPaint`), in the site's own drop-down (`components/Pick.tsx`), and so do the list filters. Left as the
 computer's own menus: \settings, and fonts in \design and \cover. Next: those if he wants them, then \later.
 
 ## `\graph` (dec 27): DONE on `taste`, not pushed
