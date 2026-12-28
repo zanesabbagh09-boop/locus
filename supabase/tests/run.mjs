@@ -15,6 +15,9 @@ import { fileURLToPath } from "node:url";
 const here = dirname(fileURLToPath(import.meta.url));
 const dir = join(here, "..", "migrations");
 const migrations = readdirSync(dir).filter((f) => f.endsWith(".sql")).sort();
+// EXTRA_SQL: one more file, run after the migrations (SQL that isn't in the repo yet)
+const extra = process.env.EXTRA_SQL ? [[process.env.EXTRA_SQL, readFileSync(process.env.EXTRA_SQL, "utf8")]] : [];
+const steps = [...migrations.map((f) => [f, readFileSync(join(dir, f), "utf8")]), ...extra];
 const stubs = readFileSync(join(here, "supabase-stubs.sql"), "utf8");
 
 const A = "00000000-0000-4000-8000-00000000000a";
@@ -35,9 +38,9 @@ async function build({ before = "", twice = false } = {}) {
   await db.exec(`insert into auth.users (id, email) values ('${A}', 'a@example.test'), ('${B}', 'b@example.test');`);
   if (before) await db.exec(before);
   for (let round = 0; round < (twice ? 2 : 1); round++) {
-    for (const f of migrations) {
+    for (const [f, sql] of steps) {
       try {
-        await db.exec(readFileSync(join(dir, f), "utf8"));
+        await db.exec(sql);
       } catch (e) {
         throw new Error(`${f}${round ? " (second run)" : ""}: ${e.message}`);
       }
@@ -70,7 +73,7 @@ const allowed = async (name, p) => {
   check(name, r.ok, r.error);
   return r;
 };
-const refused = async (name, p, like = /row-level security|permission denied|violates/i) => {
+const refused = async (name, p, like = /row-level security|permission denied|violates|own folder/i) => {
   const r = await p;
   check(name, !r.ok && like.test(r.error), r.ok ? `allowed (${r.n} rows)` : r.error);
 };
@@ -81,7 +84,7 @@ const touches = async (name, p, n) => {
 
 const paper = (id, extra = "") =>
   `insert into publications (id, author_name, slug, title, field, pdf_path${extra ? ", author_id" : ""})
-   values ('${id}', 'Someone', 'p-${id.slice(-4)}', 'A paper', 'mathematics', 'x/${id}.pdf'${extra ? `, '${extra}'` : ""})`;
+   values ('${id}', 'Someone', 'p-${id.slice(-4)}', 'A paper', 'mathematics', coalesce(auth.uid()::text, 'x') || '/${id}.pdf'${extra ? `, '${extra}'` : ""})`;
 
 // 1. A fresh database, built from the repo alone (twice over: every migration must be safe to re-run). --------
 {
@@ -192,7 +195,7 @@ const paper = (id, extra = "") =>
   check("rate limits: B's 21st comment in ten minutes is refused, in plain words", counted.rows[0].n === 20 && /Slow down/.test(limited?.error ?? ""), JSON.stringify({ limited, kept: counted.rows[0].n }));
   let republished = true;
   for (let i = 0; i < 25; i++) {
-    const r = await tryAs(db, A, `insert into publications (id, author_name, slug, title, field, pdf_path) values ('${PAPER}', 'A', 'p-00f1', 'v${i}', 'mathematics', 'x.pdf')
+    const r = await tryAs(db, A, `insert into publications (id, author_name, slug, title, field, pdf_path) values ('${PAPER}', 'A', 'p-00f1', 'v${i}', 'mathematics', auth.uid()::text || '/x.pdf')
       on conflict (id) do update set title = excluded.title`);
     if (!r.ok) republished = r.error;
   }
@@ -501,7 +504,7 @@ const paper = (id, extra = "") =>
 
   // whose draft
   await allowed("drafts: A has one", tryAs(db, A, `insert into documents (id, source) values ('${DRAFT}', 'mine')`));
-  const row = (who, doc, slug) => tryAs(db, who, `insert into publications (id, author_name, document_id, slug, title, field, pdf_path) values (gen_random_uuid(), 'x', '${doc}', '${slug}', 'T', 'Other', 'x/y.pdf')`);
+  const row = (who, doc, slug) => tryAs(db, who, `insert into publications (id, author_name, document_id, slug, title, field, pdf_path) values (gen_random_uuid(), 'x', '${doc}', '${slug}', 'T', 'Other', auth.uid()::text || '/y.pdf')`);
   await refused("drafts: B can't publish a row that claims it", row(B, DRAFT, "claimed"), /isn't yours/);
   await allowed("drafts: A can publish it", row(A, DRAFT, "real"));
   await allowed("drafts: B can publish their own, saved or not", row(B, "55555555-5555-4555-8555-555555555555", "bs-own"));
@@ -515,7 +518,7 @@ const paper = (id, extra = "") =>
   const db = await build({ twice: true });
   const P = "33333333-3333-4333-8333-333333333333";
   const day = async (table, col = "created_at") => (await db.query(`select abs(extract(epoch from now() - ${col})) < 60 as today, extract(year from ${col}) as year from ${table} limit 1`)).rows[0];
-  await allowed("dates: A publishes, dated 2099", tryAs(db, A, `insert into publications (id, author_name, document_id, slug, title, field, pdf_path, published_at) values ('${P}', 'A', gen_random_uuid(), 'a-paper', 'T', 'Other', 'x/y.pdf', '2099-01-01')`));
+  await allowed("dates: A publishes, dated 2099", tryAs(db, A, `insert into publications (id, author_name, document_id, slug, title, field, pdf_path, published_at) values ('${P}', 'A', gen_random_uuid(), 'a-paper', 'T', 'Other', auth.uid()::text || '/y.pdf', '2099-01-01')`));
   check("dates: the paper is from today", (await day("publications", "published_at")).today === true);
   await touches("dates: A changes the title and the date", tryAs(db, A, `update publications set title = 'Better', published_at = '2001-01-01'`), 1);
   check("dates: only the title changed", (await day("publications", "published_at")).today === true && (await db.query("select title from publications")).rows[0].title === "Better");

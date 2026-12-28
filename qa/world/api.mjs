@@ -8,6 +8,7 @@
 //
 //   sign in     any address, with the code 123456 (a new address makes an account, as on the real site)
 //   seed        WORLD_SEED=<folder> loads what qa/world/seed.ts made (people, papers and their PDFs, ideas…)
+//   EXTRA_SQL=<file>    one more file of SQL, run after the migrations
 //   POST /world/reset   back to the seed          GET /world/who   the seeded people
 import { PGlite } from "@electric-sql/pglite";
 import crypto from "node:crypto";
@@ -38,6 +39,7 @@ async function build() {
   await db.exec(readFileSync(join(sql, "tests", "supabase-stubs.sql"), "utf8"));
   await db.exec(`alter table auth.users alter column raw_user_meta_data set default '{}', add column created_at timestamptz not null default now();`);
   for (const f of readdirSync(join(sql, "migrations")).filter((x) => x.endsWith(".sql")).sort()) await db.exec(readFileSync(join(sql, "migrations", f), "utf8"));
+  if (process.env.EXTRA_SQL) await db.exec(readFileSync(process.env.EXTRA_SQL, "utf8")); // (SQL that isn't in the repo yet)
   tables = new Set((await db.query(`select table_name from information_schema.tables where table_schema = 'public'`)).rows.map((r) => r.table_name));
   functions = new Map((await db.query(`select proname, proretset from pg_proc p join pg_namespace n on n.oid = p.pronamespace where nspname = 'public'`)).rows.map((r) => [r.proname, r.proretset]));
   const fixtures = SEED && join(SEED, "fixtures.json");
@@ -159,7 +161,7 @@ const OPS = { eq: "=", neq: "<>", gt: ">", gte: ">=", lt: "<", lte: "<=", like: 
 function condition(column, rule) {
   const not = rule.startsWith("not.");
   const [, op, raw] = /^(\w+)\.(.*)$/s.exec(not ? rule.slice(4) : rule) ?? [];
-  const col = column.includes("->") ? column.replace(/^(\w+)/, '"$1"').replace(/(->>?)(\w+)/g, "$1'$2'") : id(column);
+  const col = at(column);
   let said;
   if (op === "is") said = `${col} is ${/^(null|true|false|unknown)$/.test(raw) ? raw : "null"}`;
   else if (op === "in") {
@@ -188,7 +190,20 @@ function wheres(params) {
   }
   return all.length ? ` where ${all.join(" and ")}` : "";
 }
-const columnsOf = (select) => (!select || select === "*" ? "*" : split(select).map((c) => c.trim()).map((c) => (c === "*" ? "*" : c.includes(":") ? `${id(c.split(":")[1])} as ${id(c.split(":")[0])}` : c.includes("(") ? (() => { throw Object.assign(new Error(`the test world doesn't embed: ${c}`), { code: "PGRST200" }); })() : id(c))).join(", "));
+// (a column, or a path into one: design->fields)
+const at = (c) => (c.includes("->") ? c.replace(/^(\w+)/, '"$1"').replace(/(->>?)(\w+)/g, "$1'$2'") : id(c));
+const columnsOf = (select) =>
+  !select || select === "*"
+    ? "*"
+    : split(select)
+        .map((c) => c.trim())
+        .map((c) => {
+          if (c === "*") return "*";
+          if (c.includes("(")) throw Object.assign(new Error(`the test world doesn't embed: ${c}`), { code: "PGRST200" });
+          const [, name, from] = /^(?:(\w+):)?(.+)$/.exec(c);
+          return name ? `${at(from)} as ${id(name)}` : at(c);
+        })
+        .join(", ");
 function tail(params, headers) {
   const order = params.get("order");
   const range = /^(\d+)-(\d*)$/.exec(headers.range ?? "");
@@ -303,9 +318,9 @@ async function storage(req, path, body, raw, send) {
   const had = (await db.query(`select 1 from storage.objects where bucket_id = ${lit(bucket)} and name = ${lit(name)}`)).rows.length > 0;
   if (had && req.headers["x-upsert"] !== "true" && req.method !== "PUT") return fail(409, "The resource already exists");
   if (had) {
-    const { rows } = await as(who, `update storage.objects set created_at = now() where bucket_id = ${lit(bucket)} and name = ${lit(name)} returning name`);
+    const { rows } = await as(who, `update storage.objects set created_at = now(), metadata = ${lit(JSON.stringify({ size: file.body.length }))}::jsonb where bucket_id = ${lit(bucket)} and name = ${lit(name)} returning name`);
     if (!rows.length) return fail(403, "new row violates row-level security policy");
-  } else await as(who, `insert into storage.objects (bucket_id, name) values (${lit(bucket)}, ${lit(name)})`);
+  } else await as(who, `insert into storage.objects (bucket_id, name, metadata) values (${lit(bucket)}, ${lit(name)}, ${lit(JSON.stringify({ size: file.body.length }))}::jsonb)`);
   files.set(`${bucket}/${name}`, file);
   return send(200, { Id: crypto.randomUUID(), Key: `${bucket}/${name}` });
 }
