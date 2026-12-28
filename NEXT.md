@@ -1,5 +1,9 @@
 # NEXT
 
+## Poppier links in the top bar (dec 28): on `bar-pop`, not pushed
+Bigger, a color each, a 4px line under the one you're in, `\create` and the phone's `\menu` solid (`SiteHeader.tsx`, `.locus-bar-link`).
+Next: his look, then his yes to push.
+
 ## A story's words on Discover (dec 28): DONE, on `main`
 He picked `inside`: five lines of the abstract, the section titles, "keep reading, 6 min" (`components/calm/Teaser.tsx`, `lib/tex/opening.ts`,
 `/api/opening/<id>`). The other two demos (whole abstract, one big sentence) are in git at 0812bf7.

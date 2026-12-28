@@ -582,15 +582,18 @@ h1.locus-head:not(.locus-big) { font-size: var(--title); } /* every page's own t
   display: inline-flex;
   align-items: center;
   min-height: 2.5rem;
-  padding-inline: 0.7rem;
+  margin-inline: 0.65rem;
   font-family: var(--font-mono);
-  font-size: 14px;
-  color: var(--color-soft);
+  font-size: 17px;
+  font-weight: 500;
+  color: var(--tone, var(--color-paper)); /* (its own color: SiteHeader.tsx) */
   white-space: nowrap;
-  transition: color 0.12s;
+  background: linear-gradient(currentColor, currentColor) 0 100% / 0 4px no-repeat;
+  transition: background-size 0.16s;
 }
-.locus-bar-link:hover, .locus-bar-link[aria-current]:not([aria-current="false"]) { color: var(--color-paper); }
-.locus-bar-link[aria-current]:not([aria-current="false"]) { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 7px; }
+.locus-bar-link:hover, .locus-menu:hover > .locus-bar-link, .locus-bar-link[aria-current]:not([aria-current="false"]) { background-size: 100% 4px; }
+.locus-drop-tone { font-family: var(--font-mono); font-size: 17px; font-weight: 500; color: var(--tone, var(--color-paper)); }
+.locus-drop-row.locus-drop-tone, .locus-drop-row.locus-drop-tone:is(:hover, [aria-current="page"]) { font-family: var(--font-mono); font-size: 17px; color: var(--tone, var(--color-paper)); }
 /* Search, in the bar (components/BarSearch.tsx): \search{…} between the rose and the links, on a hairline. Under 64rem
    it's a magnifying glass, and the box takes the bar's place while it's out. */
 .locus-find { position: relative; display: flex; flex: 1 1 0; min-width: 0; max-width: 26rem; margin-right: auto; margin-left: 0.75rem; font-family: var(--font-mono); font-size: 14px; color: var(--color-muted); }
@@ -663,7 +666,7 @@ h1.locus-head:not(.locus-big) { font-size: var(--title); } /* every page's own t
 .locus-drop-row:hover { background-color: var(--color-panel); }
 .locus-drop-label { padding: 0.6rem 1rem 0.2rem; }
 @media (prefers-reduced-motion: reduce) {
-  .locus-bar, .locus-wordmark, .locus-drop { transition: none; }
+  .locus-bar, .locus-bar-link, .locus-wordmark, .locus-drop { transition: none; }
 }
 
 /* ---------- links and rows ---------- */
