@@ -527,6 +527,8 @@ export default function Home() {
   );
   const lit = feed && source && feed.length < source.length ? feed.map((item) => item.id) : null;
   const sig = `${things.map((t) => `${t.id}:${t.weight}`).join("|")}/${lit ? lit.join("|") : "*"}`;
+  const share: Record<string, number> = {};
+  for (const item of source ?? []) for (const f of fieldsIn(item)) share[f] = (share[f] ?? 0) + 1;
   const oneField = activeField !== "ALL" && activeField !== "YOURS" ? activeField : null;
   // (the newest row of its own: an idea tucked under the paper it builds on doesn't make the feed "today")
   const ownRow = (item: FeedItem) => {
@@ -683,9 +685,9 @@ export default function Home() {
         <AddressWatch onChange={addressMoved} />
       </Suspense>
       <CalmDiscover
-        heading={lines.join(" ").trim()}
+        heading={oneField && lines[2] === oneField.toLowerCase() ? <>{lines[0]} {lines[1]} <span style={{ color: fieldColor(oneField) }}>{lines[2]}</span></> : lines.join(" ").trim()}
         cloud={source === null ? <div className="flex h-full items-center justify-center"><Rose size="page" pad={false} /></div> : <Cloud sig={sig} things={things} lit={lit} arrange={feedMode === "top" ? "ranked" : "time"} focus={oneField} hot={rowHot} onHot={setDotHot} />}
-        filters={{ modes: modes.map((m) => ({ key: m, label: m === "following" ? "following" : MODE_NAME[m] })), mode: feedMode, onMode: (m) => setFeedMode(m as FeedMode), field: activeField, yours: yourFields.length > 0, onField: setActiveField }}
+        filters={{ modes: modes.map((m) => ({ key: m, label: m === "following" ? "following" : MODE_NAME[m] })), mode: feedMode, onMode: (m) => setFeedMode(m as FeedMode), field: activeField, share, yours: yourFields.length > 0, onField: setActiveField }}
         sectionRef={feedSection}
         questions={feedMode === "all" ? questions.slice(0, 10).map((idea) => ({ idea, about: about(idea) })) : []}
         last={feedMode === "all" ? last : null}
@@ -695,7 +697,7 @@ export default function Home() {
         between={
           feedMode !== "top" && fortnight ? (
             <section aria-label="The last two weeks">
-              <h2 className="calm-h2 mb-5">the last two weeks, a dot a paper</h2>
+              <h2 className="calm-h2 calm-h2-big mb-6">the last two weeks, a dot a paper</h2>
               {fortnight}
             </section>
           ) : null
@@ -707,6 +709,7 @@ export default function Home() {
               ref={feedRef}
               key={`${feedMode}|${activeField}`}
               after={after}
+              opens
               posts={ordered}
               leadId={lead?.item.id ?? null}
               badge={lead?.badge ?? null}

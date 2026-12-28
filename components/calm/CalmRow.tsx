@@ -13,6 +13,7 @@ import { useGlyph } from "@/lib/dots/useGlyph";
 import { FieldNames } from "@/components/Pick";
 import { fieldHex, fieldMark, fieldsOf } from "@/lib/fields";
 import { useFieldColors } from "@/lib/fieldColors";
+import Tile from "@/components/calm/Tile";
 import type { PublicationSummary } from "@/lib/publications";
 
 // One line of summary: its first sentence, or as many whole words as fit, never cut inside its math.
@@ -100,32 +101,33 @@ export function SmallPicture({ p, glyph: given, width = 136, height = 96 }: { p:
   );
 }
 
-type RowProps = { face?: string; note: string | null; attrs: Record<string, unknown>; sparked: ReactNode; folded: ReactNode };
+type RowProps = { big?: boolean; face?: string; note: string | null; attrs: Record<string, unknown>; sparked: ReactNode; folded: ReactNode };
 
-export function CalmPaperRow({ post, glyph, face, note, attrs, sparked, folded }: RowProps & { post: PaperPost; glyph?: Glyph }) {
+// (big: the one the page opens with)
+export function CalmPaperRow({ big, post, glyph, face, note, attrs, sparked, folded }: RowProps & { post: PaperPost; glyph?: Glyph }) {
   const p = post.p;
   const line = p.abstract || p.excerpt;
   const href = `/p/${p.slug}`;
   return (
-    <article {...attrs} className="scroll-mt-24 py-7 first:pt-5">
-      <Byline post={post} face={face} note={note} />
-      <div className="mt-1.5 flex items-start justify-between gap-6 sm:gap-8">
-        <div className="min-w-0 flex-1">
-          <h2 className="calm-title line-clamp-3">
+    <article {...attrs} data-big={big || undefined} className="calm-post scroll-mt-24">
+      <div className="calm-post-in">
+        <div className="min-w-0">
+          <Byline post={post} face={face} note={note} />
+          <h2 className="calm-title calm-post-title mt-1.5 line-clamp-4">
             <Link data-open href={href} className="decoration-1 underline-offset-[5px] hover:underline">
               <MathText inline text={p.title} />
             </Link>
           </h2>
-          {line && <TexPreview text={firstLine(line)} className="calm-sum mt-1.5 block [&_.katex]:text-[1em]" />}
+          {line && <TexPreview text={firstLine(line)} className="calm-sum mt-2 block max-w-[60ch] [&_.katex]:text-[1em]" />}
+          <div className="mt-1.5">{post.bar}</div>
+          {sparked}
         </div>
-        <Link href={href} tabIndex={-1} aria-hidden="true" className="mt-1 shrink-0 max-sm:hidden">
-          <SmallPicture p={p} glyph={glyph} />
+        <Link href={href} tabIndex={-1} aria-hidden="true" className="calm-post-tile">
+          <Tile p={p} glyph={glyph} big={big} />
         </Link>
       </div>
-      <div className="mt-1.5">{post.bar}</div>
-      {sparked}
-      {post.thread && <div className="pt-2">{post.thread}</div>}
-      {folded}
+      {post.thread && <div className="max-w-(--column) pt-2">{post.thread}</div>}
+      {folded && <div className="max-w-(--column)">{folded}</div>}
     </article>
   );
 }
@@ -133,9 +135,9 @@ export function CalmPaperRow({ post, glyph, face, note, attrs, sparked, folded }
 export function CalmIdeaRow({ post, face, note, attrs, sparked, folded }: RowProps & { post: IdeaPost }) {
   const on = post.parent ? { href: `/p/${post.parent.slug}`, text: post.parent.title } : post.from ? { href: `#post-${post.from.id}`, text: post.from.body ?? "an idea" } : null;
   return (
-    <article {...attrs} className="scroll-mt-24 py-7 first:pt-5">
+    <article {...attrs} className="calm-post max-w-(--column) scroll-mt-24">
       <Byline post={post} face={face} note={note} />
-      {post.editing || <MathText text={post.idea.body} className="locus-idea mt-1.5 text-[20px] leading-[1.45] text-paper [overflow-wrap:anywhere]" />}
+      {post.editing || <MathText text={post.idea.body} className="locus-idea mt-1.5 text-[22px] leading-[1.45] text-paper [overflow-wrap:anywhere]" />}
       {on && (
         <p className="calm-small mt-1.5 truncate">
           on{" "}

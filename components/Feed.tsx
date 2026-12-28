@@ -105,7 +105,9 @@ export default function Feed({
   onHot,
   ref,
   after,
+  opens = false,
 }: {
+  opens?: boolean; // the first paper is drawn larger (Discover)
   after?: { at: number; node: ReactNode }[]; // …and what stands between them, after so many rows
   posts: FeedPost[];
   leadId: string | null;
@@ -165,7 +167,7 @@ export default function Feed({
       cancelled = true;
     };
   }, [authors]);
-  const entry = (post: FeedPost) => {
+  const entry = (post: FeedPost, first: boolean) => {
     const sparks = post.sparks ?? NO_SPARKS;
     const ideas = replies.get(post.id) ?? [];
     const open = unfolded.has(post.id);
@@ -195,14 +197,14 @@ export default function Feed({
         </div>
       ),
     };
-    return post.kind === "paper" ? <CalmPaperRow post={post} glyph={given?.[post.id]} {...row} /> : <CalmIdeaRow post={post} {...row} />;
+    return post.kind === "paper" ? <CalmPaperRow big={first && opens} post={post} glyph={given?.[post.id]} {...row} /> : <CalmIdeaRow post={post} {...row} />;
   };
   return (
-      <div>
+      <div className="calm-feed">
         {shown.map((post, i) => (
           <Fragment key={post.id}>
             {after?.find((x) => x.at === i)?.node}
-            {entry(post)}
+            {entry(post, i === 0)}
           </Fragment>
         ))}
         {!more && after?.filter((x) => x.at >= shown.length).map((x) => <Fragment key={x.at}>{x.node}</Fragment>)}

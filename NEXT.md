@@ -1,5 +1,9 @@
 # NEXT
 
+## Discover in color (dec 28): on `discover-color`, not pushed
+The cloud lands on a bar of the fields' colors (`components/calm/FieldBar.tsx`, instead of the drop-down); every paper has a block of its color
+with its figure, equation or shape in it (`Tile.tsx`); open questions are bars of color; the page is as wide as the others. Next: he looks.
+
 ## erasing accounts, private PDFs (dec 28): DONE, on `main`
 A deleted account is erased for good after 14 days (`app/api/account/erase`, daily). Papers' files come through the site at `/file/…`
 (`lib/publications/file.ts`) instead of straight from storage. SQL: 11, then 12 once the site with /file is live (MIGRATIONS-TODO.md). Covers are still public.

@@ -82,7 +82,7 @@ export function paper(i: number, at: number, only: { field?: string; author?: Pe
     featuredGraph: null,
     excerpt: "",
     coverUrl: null,
-    fragments: [],
+    fragments: r() < 0.5 ? [{ kind: "equation" as const, tex: pick(r, ["e^{i\\pi} + 1 = 0", "\\sum_{n=1}^{\\infty} \\frac{1}{n^2} = \\frac{\\pi^2}{6}", "\\nabla \\cdot \\mathbf{E} = \\frac{\\rho}{\\varepsilon_0}", "p(x \\mid y) \\propto p(y \\mid x)\\, p(x)", "\\int_{-\\infty}^{\\infty} e^{-x^2}\\, dx = \\sqrt{\\pi}"]) }] : [],
     photos: [],
   };
 }
