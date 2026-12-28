@@ -527,7 +527,7 @@ function ProfileContent({ person, id: resolved }: { person: PersonSnapshot | nul
                           const line = x.abstract || x.excerpt;
                           const talk = talkOf("paper", x.id);
                           return (
-                            <ListRow key={x.id} kind="paper" id={x.id} href={sample ? undefined : `/p/${x.slug}`} title={x.title} at={x.publishedAt} field={fieldsOf(x)} note={best?.id === x.id && papers.length > 1 && "their most upvoted"} line={line && <TexPreview text={firstLine(line)} />} picture={x} shown={x.authorId}>
+                            <ListRow lined key={x.id} kind="paper" id={x.id} href={sample ? undefined : `/p/${x.slug}`} title={x.title} at={x.publishedAt} field={fieldsOf(x)} note={best?.id === x.id && papers.length > 1 && "their most upvoted"} line={line && <TexPreview text={firstLine(line)} />} picture={x} shown={x.authorId}>
                               <VoteTally up={upvotesOf("paper", x.id)} />
                               {talk > 0 && <Fact>{talk} {talk === 1 ? "comment" : "comments"}</Fact>}
                               <Save kind="paper" id={x.id} />
@@ -552,6 +552,7 @@ function ProfileContent({ person, id: resolved }: { person: PersonSnapshot | nul
                           const talk = talkOf("idea", i.id);
                           return (
                             <ListRow
+                              lined
                               key={i.id}
                               kind="idea"
                               id={i.id}
@@ -598,7 +599,7 @@ function ProfileContent({ person, id: resolved }: { person: PersonSnapshot | nul
                     <>
                       <ul>
                         {upvoted.slice(0, shown).map((x) => (
-                          <ListRow key={x.id} kind="paper" id={x.id} href={`/p/${x.slug}`} title={x.title} by={{ id: x.authorId, name: x.authorName }} at={x.publishedAt} field={fieldsOf(x)} picture={x} />
+                          <ListRow lined key={x.id} kind="paper" id={x.id} href={`/p/${x.slug}`} title={x.title} by={{ id: x.authorId, name: x.authorName }} at={x.publishedAt} field={fieldsOf(x)} picture={x} />
                         ))}
                       </ul>
                       <More shown={Math.min(shown, upvoted.length)} loaded={upvoted.length} total={upvoted.length} onMore={() => setShown(shown + STEP)} what="papers" />

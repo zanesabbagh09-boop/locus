@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import MathText from "@/components/MathText";
 import TexPreview from "@/components/TexPreview";
 import type { PublicationSummary } from "@/lib/publications";
+import { readingMinutes } from "@/lib/tex/words";
 import { openingOf } from "@/lib/tex/opening";
 
 type Opening = { text: string; words: number };
@@ -31,7 +32,7 @@ function useOpening(p: PublicationSummary): Opening {
   return read.get(key) ?? { text: openingOf("", p.abstract || p.excerpt), words: 0 };
 }
 
-const PLAIN = /^(?:introduction|conclusions?|main discussion|discussion|references|acknowledge?ments?|appendix)$/i; // (every paper has them: they say nothing)
+export const PLAIN = /^(?:introduction|conclusions?|main discussion|discussion|references|acknowledge?ments?|appendix)$/i; // (every paper has them: they say nothing)
 
 // What a story on Discover says under its drawing: a longer opening (its abstract), what its sections are called, and the way in.
 export default function Teaser({ p, big }: { p: PublicationSummary; big: boolean }) {
@@ -51,7 +52,7 @@ export default function Teaser({ p, big }: { p: PublicationSummary; big: boolean
         </ul>
       )}
       <Link href={`/p/${p.slug}`} className="tease-go">
-        keep reading{words > 0 && `, ${Math.max(1, Math.round(words / 220))} min`}
+        keep reading{words > 0 && `, ${readingMinutes(words)} min`}
       </Link>
     </div>
   );

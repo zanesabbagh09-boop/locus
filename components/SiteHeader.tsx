@@ -98,8 +98,8 @@ export default function SiteHeader({ active, over = false, skips = SKIP, asked }
           {PILLARS.map((pillar) => {
             const on = inPillar(pillar, active);
             return (
-              <div key={pillar.key} className="locus-menu">
-                <Link href={pillar.href} aria-current={on ? (pillar.key === active ? "page" : "true") : undefined} aria-haspopup="true" style={TONES[pillar.key]} className="locus-bar-link">
+              <div key={pillar.key} style={TONES[pillar.key]} className="locus-menu">
+                <Link href={pillar.href} aria-current={on ? (pillar.key === active ? "page" : "true") : undefined} aria-haspopup="true" className="locus-bar-link">
                   {pillar.label}
                 </Link>
                 <div className="locus-drop">
@@ -128,8 +128,8 @@ export default function SiteHeader({ active, over = false, skips = SKIP, asked }
             <summary className="locus-control locus-primary font-mono text-[16px]! list-none [&::-webkit-details-marker]:hidden">\menu</summary>
             <div className="absolute inset-x-0 top-full z-50 max-h-[calc(100dvh-var(--bar-h))] overflow-y-auto border-y border-rule-strong bg-ink pb-4">
               {PILLARS.map((pillar) => (
-                <div key={pillar.key} className="border-b border-rule py-2">
-                  <p style={TONES[pillar.key]} className="locus-drop-label locus-drop-tone">{pillar.label}</p>
+                <div key={pillar.key} style={TONES[pillar.key]} className="border-b border-rule py-2">
+                  <p className="locus-drop-label locus-drop-tone">{pillar.label}</p>
                   <Rooms pillar={pillar} active={active} />
                   {pillar.key === "discover" && <Later active={active} className="locus-drop-row locus-drop-tone" />}
                 </div>

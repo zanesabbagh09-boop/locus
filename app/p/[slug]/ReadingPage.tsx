@@ -33,7 +33,8 @@ import { journalsOfPaper, volumeOf, type Journal } from "@/lib/social/journals";
 import { mapName, proofMap, type MapNode } from "@/lib/tex/proofmap";
 import { paperNumber } from "@/lib/publications/number";
 import { markOpened } from "@/lib/social/opened";
-import { fieldColor, fieldHex, fieldMark } from "@/lib/fields";
+import { fieldColor, fieldHex, fieldMark, documentPaint, fieldsOf } from "@/lib/fields";
+import { PLAIN } from "@/components/calm/Teaser";
 import { getPaperPage, getPaperSource, type PaperPage, getPaperOrigin, getPaperLicense } from "@/lib/publications";
 import { LINKS_SHOWN, MORE_SHOWN, NO_LINKS, NO_NEXT, paperLinks, paperNext, type PaperLinks, type PaperNext } from "@/lib/publications/links";
 import type { PaperVersion } from "@/lib/publications/versions";
@@ -428,6 +429,27 @@ function Paper({
       })}
     </ol>
   );
+  // What's inside, under the actions: its section titles in its color, as its story on Discover lists them, each going to its place.
+  const told = sections.flatMap((s, i) => (s.level === 1 && s.title.trim() && !PLAIN.test(s.title.trim()) ? [{ title: s.title, at: places[i] ?? null }] : [])).slice(0, 8);
+  const inside = told.length > 1 && (
+    <nav aria-label="What's inside">
+      <ul className="tease-inside paper-inside">
+        {told.map(({ title, at }, i) => (
+          <li key={i}>
+            {at ? (
+              <a href={`#page-${at.page}`} onClick={(e) => goTo(e, at)}>
+                <MathText inline text={title} />
+              </a>
+            ) : (
+              <span>
+                <MathText inline text={title} />
+              </span>
+            )}
+          </li>
+        ))}
+      </ul>
+    </nav>
+  );
   // Its ★ figure, drawn at the size it's shown at (so its numbers stay readable).
   const figure = p.featuredGraph && (
     <DotFrame caption="figure ★">
@@ -535,7 +557,7 @@ function Paper({
     },
   ];
   return (
-    <article data-page-key={`paper:${p.id}`} className="calm" style={{ "--field": color, "--tone": color } as CSSProperties}>
+    <article data-page-key={`paper:${p.id}`} className="calm" style={{ "--field": color, ...documentPaint(p.id, fieldsOf(p)) } as CSSProperties}>
       <CalmPaper
         p={p}
         me={me}
@@ -577,6 +599,7 @@ function Paper({
             )}
           />
         }
+        inside={inside}
         buildBox={building !== null && (
           <div id="build" className="scroll-mt-24">
             <BuildOnBox paper={p} signedIn={me !== null} onPosted={onIdea} onClose={() => setBuilding(null)} />

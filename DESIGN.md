@@ -228,7 +228,8 @@ One centered column, one thing to look at. The writer comes first, then a heavy 
 - **The column**: `.locus-wrap`, 1160px with 24px sides. `.locus-grid`: 12 columns, 24px gutters.
 - **Sections**: `.locus-section`, 136px above and below on a desktop, 72px on a phone. `.locus-hair`: a hairline above.
 - **A cloud hero** (`.locus-cloud`): full-bleed, 72vh (Discover: 44vh signed in, so the first row is in view on a laptop; 50vh on a phone). The cloud fades into the ground at its bottom edge. The headline sits bottom left in the column, 9vw (15vw on a phone), capped by the hero's height and by the screen's width so three lines always fit.
-- **The footer** (`components/SiteFooter.tsx`): one row. The eight field squares on the left, the rose and wordmark in the middle, small `\links` on the right.
+- **The bar's color, carried on** (`match-bar`): a paper opens under a 4px line of its color, lists its section titles in it (`.paper-inside`, each goes to its place), and its later headings stand on a short line of it; rows in search and on profiles sit under one (`ListRow lined`); a row in the bar's menus takes its link's color; the bar's search stands on a 4px line.
+- **The footer** (`components/SiteFooter.tsx`): one row. The eight field squares on the left, the rose and wordmark in the middle, `\links` at 16px on the right, a 4px line in a color of its own under the one you point at.
 
 ## Controls: three kinds
 

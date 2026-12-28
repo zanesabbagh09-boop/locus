@@ -596,17 +596,19 @@ h1.locus-head:not(.locus-big) { font-size: var(--title); } /* every page's own t
 .locus-drop-row.locus-drop-tone, .locus-drop-row.locus-drop-tone:is(:hover, [aria-current="page"]) { font-family: var(--font-mono); font-size: 17px; color: var(--tone, var(--color-paper)); }
 /* Search, in the bar (components/BarSearch.tsx): \search{…} between the rose and the links, on a hairline. Under 64rem
    it's a magnifying glass, and the box takes the bar's place while it's out. */
-.locus-find { position: relative; display: flex; flex: 1 1 0; min-width: 0; max-width: 26rem; margin-right: auto; margin-left: 0.75rem; font-family: var(--font-mono); font-size: 14px; color: var(--color-muted); }
-.locus-find-box { display: flex; align-items: center; width: 100%; min-width: 0; height: 2.5rem; border-bottom: 1px solid var(--color-rule-strong); background-color: var(--color-ink); padding-inline: 0.5rem; transition: border-color 0.12s, color 0.12s; }
-.locus-find-box:hover { border-color: var(--color-muted); }
+.locus-find { position: relative; display: flex; flex: 1 1 0; min-width: 0; max-width: 26rem; margin-right: auto; margin-left: 0.75rem; font-family: var(--font-mono); font-size: 16px; color: var(--color-soft); }
+.locus-find-box { display: flex; align-items: center; width: 100%; min-width: 0; height: 2.5rem; border-bottom: 4px solid var(--color-rule-strong); background-color: var(--color-ink); padding-inline: 0.5rem; transition: border-color 0.12s, color 0.12s; }
+.locus-find-box:hover { border-color: var(--color-paper); }
 .locus-find-box:focus-within { border-color: var(--color-paper); color: var(--color-paper); }
 .locus-find input { flex: 1 1 0; min-width: 0; height: 100%; padding-inline: 0.15rem; background: transparent; color: var(--color-paper); outline: none; }
-.locus-find input::placeholder { color: var(--color-muted); opacity: 1; }
+.locus-find input::placeholder { color: var(--color-soft); opacity: 1; }
+.locus-found-title[data-at] { text-decoration: underline; text-decoration-color: var(--tone); text-decoration-thickness: 3px; text-underline-offset: 5px; }
 .locus-find input::-webkit-search-cancel-button { display: none; }
 .locus-find :is(.locus-find-open, .locus-find-shut) { display: none; }
 .locus-find-key { margin-left: 0.5rem; flex: none; }
 .locus-find-box:focus-within .locus-find-key { visibility: hidden; }
 .locus-found { position: absolute; top: calc(100% + 0.5rem); left: 0; width: max(100%, 26rem); max-height: calc(100dvh - var(--bar-h) - 1rem); overflow-y: auto; border: 1px solid var(--color-rule-strong); background-color: var(--color-ink); }
+@media (min-width: 64rem) and (max-width: 79.99rem) { .locus-find { font-size: 14px; } } /* (room for its words) */
 @media (max-width: 63.99rem) {
   .locus-find { position: static; flex: none; margin-left: auto; margin-right: -0.25rem; }
   .locus-find-open { display: inline-flex !important; }
@@ -662,7 +664,7 @@ h1.locus-head:not(.locus-big) { font-size: var(--title); } /* every page's own t
   color: var(--color-soft);
   transition: color 0.12s, background-color 0.12s;
 }
-.locus-drop-row:hover, .locus-drop-row[aria-current="page"] { color: var(--color-paper); }
+.locus-drop-row:hover, .locus-drop-row[aria-current="page"] { color: var(--tone, var(--color-paper)); } /* (the color of the link it opened from) */
 .locus-drop-row:hover { background-color: var(--color-panel); }
 .locus-drop-label { padding: 0.6rem 1rem 0.2rem; }
 @media (prefers-reduced-motion: reduce) {
@@ -867,6 +869,22 @@ html[data-signed="in"] .locus-if-out { display: none; }
 .tease-inside li { padding-block: 0.5rem; border-bottom: 1px solid var(--color-rule); font-size: 16px; line-height: 1.35; font-weight: 700; color: var(--tone); }
 @media (min-width: 900px) { .tease[data-big] .tease-inside { columns: 2; column-gap: 2.5rem; } .tease-inside li { break-inside: avoid; } }
 .tease-go { display: inline-flex; align-items: center; min-height: 2.75rem; margin-top: 0.35rem; font-size: 17px; font-weight: 700; text-decoration: underline; text-decoration-color: var(--tone); text-decoration-thickness: 3px; text-underline-offset: 6px; }
+
+/* the same color carried on: a paper's own page, its row in a list, the footer */
+.paper-line { height: 4px; margin-bottom: 0.6rem; background: var(--ombre); }
+.paper-inside { margin-top: 1.5rem; }
+.paper-inside li { padding-block: 0; font-size: 17px; }
+.paper-inside li > * { display: block; padding-block: 0.6rem; }
+.paper-inside a:hover { text-decoration: underline; text-decoration-thickness: 3px; text-underline-offset: 6px; }
+@media (min-width: 640px) { .paper-inside { columns: 2; column-gap: 2.5rem; } }
+.calm h2.calm-h2 { width: fit-content; border-bottom: 4px solid var(--tone); padding-bottom: 0.3rem; }
+.row-lined { margin-bottom: 1.25rem; padding-top: 0.6rem; border-top: 4px solid; border-image: var(--ombre) 1; }
+:is(ol, ul):has(> .row-lined) { margin-top: 1.5rem; }
+.row-lined .calm-row-title { font-size: clamp(25px, 1.1rem + 0.9vw, 31px); line-height: 1.12; letter-spacing: -0.03em; }
+.row-lined[data-read] { border-image: none; border-color: var(--color-rule-strong); }
+.locus-foot-link { display: inline-flex; align-items: center; min-height: 2.75rem; font-family: var(--font-mono); font-size: 16px; font-weight: 500; color: var(--color-paper); background: linear-gradient(var(--tone), var(--tone)) 0 100% / 0 4px no-repeat; transition: background-size 0.16s; }
+.locus-foot-link:hover { background-size: 100% 4px; }
+@media (prefers-reduced-motion: reduce) { .locus-foot-link { transition: none; } }
 
 /* quiet actions: small, grey, one row */
 .calm-acts { display: flex; flex-wrap: wrap; align-items: center; gap: 0 1.25rem; }

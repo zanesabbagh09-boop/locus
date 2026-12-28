@@ -28,6 +28,7 @@ type Props = {
   facts: string[]; // "1 min read", "2 pages"
   origin: ReactNode; // where an imported paper came from, and its license: always in sight
   actions: ReactNode;
+  inside: ReactNode; // its section titles, to press
   buildBox: ReactNode;
   pages: ReactNode; // the paper itself
   folds: Fold[];
@@ -89,7 +90,7 @@ function Summary({ text }: { text: string }) {
   const long = text.length > 420;
   return (
     <div className="mt-5">
-      <TexPreview text={text} className={`block text-[clamp(18px,1rem+0.25vw,20px)] leading-[1.5] text-soft [&_.katex]:text-[1em] ${long && !all ? "line-clamp-4" : ""}`} />
+      <TexPreview text={text} className={`text-[clamp(18px,1rem+0.25vw,20px)] leading-[1.5] text-soft [&_.katex]:text-[1em] ${long && !all ? "line-clamp-4" : "block"}`} />
       {long && (
         <button type="button" aria-expanded={all} onClick={() => setAll(!all)} className="calm-act underline underline-offset-4">
           {all ? "less" : "all of it"}
@@ -175,7 +176,7 @@ function ReadNext({ p, next, sample }: Pick<Props, "p" | "next" | "sample">) {
 }
 
 export default function CalmPaper(props: Props) {
-  const { p, me, mine, avatar, color, abstract, facts, origin, actions, buildBox, pages, folds, edit, download, onBuild, discussion, comments, next, sample, over } = props;
+  const { p, me, mine, avatar, color, abstract, facts, origin, actions, inside, buildBox, pages, folds, edit, download, onBuild, discussion, comments, next, sample, over } = props;
   // An address that names something folded away (#history, #links, #cite, #referee) unfolds it.
   useEffect(() => {
     const unfold = () => {
@@ -244,6 +245,7 @@ export default function CalmPaper(props: Props) {
   return (
       <>
         <header className="calm-col pt-8 lg:pt-14">
+          <div aria-hidden="true" className="paper-line" />
           {field}
           <h1 className="calm-h1 mt-1">
             <MathText inline text={p.title} />
@@ -271,6 +273,7 @@ export default function CalmPaper(props: Props) {
               </a>
             </div>
           </div>
+          {inside}
         </header>
         <div id="paper" className="mx-auto mt-6 max-w-[var(--page)] scroll-mt-20 px-6 lg:px-0">
           {pages}

@@ -1,12 +1,12 @@
 "use client";
 
-import type { ReactNode } from "react";
+import type { CSSProperties, ReactNode } from "react";
 import Link from "next/link";
 import MathText from "@/components/MathText";
 import When from "@/components/When";
 import { SmallPicture } from "@/components/calm/CalmRow";
 import { FieldNames, Pick } from "@/components/Pick";
-import { FIELDS } from "@/lib/fields";
+import { documentPaint, FIELDS } from "@/lib/fields";
 import { Icon } from "@/components/PostActions";
 import { isSaved, toggleSaved, useSaves } from "@/lib/social/saves";
 import type { PublicationSummary } from "@/lib/publications";
@@ -26,6 +26,7 @@ export default function ListRow({
   line,
   picture,
   read,
+  lined,
   shown,
   onOpen,
   onHot,
@@ -43,6 +44,7 @@ export default function ListRow({
   line?: ReactNode;
   picture?: PublicationSummary;
   read?: boolean;
+  lined?: boolean; // under a thick line of its color, as Discover's stories are
   shown?: string; // its author, where being seen here counts for their dashboard
   onOpen?: () => void;
   onHot?: (on: boolean) => void;
@@ -57,7 +59,8 @@ export default function ListRow({
       data-shown-paper={shown && kind === "paper" ? id : undefined}
       data-shown-author={shown}
       tabIndex={-1}
-      className="flex items-start justify-between gap-6 py-5 sm:gap-8"
+      className={`flex items-start justify-between gap-6 py-5 sm:gap-8 ${lined ? "row-lined" : ""}`}
+      style={lined ? (documentPaint(id, [field ?? ""].flat()) as CSSProperties) : undefined}
       onPointerEnter={onHot && (() => onHot(true))}
       onPointerLeave={onHot && (() => onHot(false))}
     >

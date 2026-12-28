@@ -1,8 +1,9 @@
 "use client";
 
+import type { CSSProperties } from "react";
 import Link from "next/link";
 import MathText from "@/components/MathText";
-import { fieldMark } from "@/lib/fields";
+import { fieldColor, fieldMark } from "@/lib/fields";
 import type { Hit, Results } from "@/lib/searchResults";
 import { kindOf } from "@/lib/useSearch";
 
@@ -34,13 +35,13 @@ export default function BarResults({ id, choices, at, results, failed, onPick, o
               ) : (
                 c.hit && (
                   <>
-                    <span aria-hidden="true" className="mt-[0.5em] h-[7px] w-[7px] shrink-0 rounded-full" style={{ background: fieldMark(c.hit.field) }} />
-                    <span className="min-w-0 flex-1">
-                      <span className={`line-clamp-2 font-sans text-[17px] leading-snug text-paper ${c.hit.kind === "paper" ? "font-bold" : ""}`}>
+                    <span aria-hidden="true" className="mt-[0.4em] h-3 w-3 shrink-0" style={{ background: fieldMark(c.hit.field) }} />
+                    <span className="min-w-0 flex-1" style={{ "--tone": fieldColor(c.hit.field) } as CSSProperties}>
+                      <span data-at={i === at || undefined} className={`locus-found-title line-clamp-2 font-sans text-[17px] leading-snug text-paper ${c.hit.kind === "paper" ? "font-bold" : ""}`}>
                         <MathText inline text={c.hit.title} />
                       </span>
                       <span className="locus-meta mt-0.5 block truncate text-muted">
-                        {kindOf(c.hit)} by {c.hit.authorName}, {c.hit.field.toLowerCase()}
+                        {kindOf(c.hit)} by {c.hit.authorName}, <span className="font-medium text-(--tone)">{c.hit.field.toLowerCase()}</span>
                       </span>
                     </span>
                   </>

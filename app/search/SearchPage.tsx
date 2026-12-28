@@ -201,6 +201,7 @@ function Lit({ text, terms }: { text: string; terms: string[] }) {
 function Row({ h, terms }: { h: Hit; terms: string[] }) {
   return (
     <ListRow
+      lined
       kind={h.kind}
       id={h.id}
       href={hrefOf(h)}
