@@ -1,5 +1,9 @@
 # NEXT
 
+## Unpublishing a paper whose draft is gone (dec 28): on `unpublish-fix`, not pushed
+The library hid "unpublish" for a published paper with no draft (himoth, looney, lon 2). Now it's there: a draft is saved from the published
+copy first, and only then does the paper come down (`takeDown`, app/library/page.tsx). Next: his yes to push.
+
 ## Discover as a front page (dec 28): done
 He picked `front`. `components/calm/Front.tsx` lays out the posts, `Tile.tsx` draws them; the blocks, the bar of color, the other demos and
 the switch are gone (they're in git: 1228d4d, a93f058, 27556ba). "for now": he may come back to it.

@@ -18,7 +18,7 @@ import { importLegacyDraft } from "@/lib/documents/importLegacyDraft";
 import { documentFromTex, importTexFiles } from "@/lib/documents/importTex";
 import { createClient } from "@/lib/supabase/client";
 import { getPublicationForDocument, unpublish } from "@/lib/publications";
-import { getLiveCopies, hasUnpublishedChanges, type LiveCopy } from "@/lib/publications/status";
+import { getLiveCopies, hasUnpublishedChanges, rebuildFromPublished, type LiveCopy } from "@/lib/publications/status";
 import { libraryCounts, libraryEntries } from "@/lib/documents/library";
 import { kindOfDocument, type TemplateKind } from "@/lib/templates";
 import KindMark from "@/components/KindMark";
@@ -373,20 +373,29 @@ export default function LibraryPage() {
     setNote(`deleted “${row.title}”.`);
     refresh();
   }
-  // Take the paper down; the draft stays, as it is.
+  // Take the paper down; the draft stays, as it is. One whose draft is gone gets a new one from the published copy first:
+  // nothing comes down until that draft is saved and can be read back.
   async function takeDown(row: Row) {
+    if (row.rebuilt && !((await rebuildFromPublished(row.doc.id)) && (await documentStore.get(row.doc.id)))) throw new Error("couldn't save a draft of it first, so it's still up. try again.");
     const publication = await getPublicationForDocument(row.doc.id);
-    if (publication) await unpublish(publication);
-    setNote(`unpublished “${row.title}”. the draft is still here.`);
+    if (!publication) throw new Error("couldn't find the published paper. reload and try again.");
+    await unpublish(publication);
+    setNote(row.rebuilt ? `unpublished “${row.title}”. it's a draft now.` : `unpublished “${row.title}”. the draft is still here.`);
     refresh();
   }
   function actionsFor(row: Row): Action[] {
     const open = `/documents/${row.doc.id}`;
     const copy: Action = { label: "duplicate", run: () => duplicate(row.doc) };
     if (row.status === "unknown") return [{ label: "open", href: open }, copy]; // (not knowing, nothing that could take a paper down)
-    // A published paper with no draft: opening it makes the draft again from the published copy. Nothing to
-    // delete, and no unpublishing a paper whose only copy is the published one.
-    if (row.rebuilt && row.live) return [{ label: "open draft", href: open }, { label: "view live version", href: `/p/${row.live.slug}` }, { label: "stats", href: `/dashboard/${row.live.slug}` }];
+    // A published paper with no draft: opening it, or taking it down, makes the draft again from the published copy.
+    // (Pictures uploaded to the old draft went with it: only the paper's PDF still has them.)
+    if (row.rebuilt && row.live)
+      return [
+        { label: "open draft", href: open },
+        { label: "view live version", href: `/p/${row.live.slug}` },
+        { label: "stats", href: `/dashboard/${row.live.slug}` },
+        { label: "unpublish", danger: true, run: () => takeDown(row), confirm: { question: "sure? the paper comes down and becomes a draft again, without any pictures you uploaded.", yes: "unpublish" } },
+      ];
     if (!row.live)
       return [
         { label: "open", href: open },
