@@ -207,9 +207,9 @@ export default function Feed({
   };
   if (look)
     return (
-      <div className="look">
+      <div className="look locus-wrap">
         <LookFeed look={look} pieces={shown.map((post) => ({ post, glyph: given?.[post.id], ...rowOf(post) }))} after={after ?? []} more={more} />
-        {more ? <div ref={end} aria-hidden="true" className="h-px" /> : footer && <div className="locus-wrap">{footer}</div>}
+        {more ? <div ref={end} aria-hidden="true" className="h-px" /> : footer}
       </div>
     );
   return (

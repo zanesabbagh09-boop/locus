@@ -4,6 +4,7 @@ His own calls, newest first where they conflict. This beats DESIGN.md, any skill
 
 ## No
 
+- **Discover in blocks**: papers in filled boxes of color, a bar of color, a big solid panel: "i dont really like the blocked like format". There, the color goes in lines, words and the drawings, on the page itself. (dec 28)
 - From the read-through of everything he's said (dec 27), what wasn't written here yet: boxes and frames round things that don't need one; grey text that is really a button; the same thing said twice; a section that's empty and that you can't act on; a cut-off table with no sign there's more; settings that do nothing; numbered section labels; the words "quiet", "real", "simply"; pulsing dots. Faint, washed-out text.
 - **The `\graph` page** (a formula in dots that became its graph): "remove it fully, want it out". Don't bring it back. The editor's graphs stay. (dec 28)
 - **The `\locus` page.** Deleted for good, after being redrawn many times: "not redesigning it again". No picture of everything someone has written, no levels, no share pictures of either. Don't bring it back or pitch a new one. "locus" is the site's name. (dec 26)
@@ -31,7 +32,7 @@ His own calls, newest first where they conflict. This beats DESIGN.md, any skill
 ## Yes
 
 - **Each page has its own design, in locus's own colors**: "i want each page to have its unique design in a way", "colorfulness w/ all the locus colors". He pointed at solid blocks of color: a selected row filled with its color, a colored line under a heading, colored squares. The type, title size, buttons and rows stay the same everywhere; what a page is made of is its own. The library went first. (dec 27)
-- **Discover joins the color** (dec 28: "looks good, but try again. make 3 demos"; the three are waiting for his pick): "change the discover page to the mindcorpus style … keep the same idea but now same UI. be creative". The cloud and the feed stay; the cloud lands on a bar of solid color that picks a field, and each paper has a block of its color with its own figure or equation in it.
+- **Discover joins the color** (dec 28: "looks good, but try again", then no to the blocks, see No): "change the discover page to the mindcorpus style … keep the same idea but now same UI. be creative". The cloud and the feed stay; the cloud lands on a bar of solid color that picks a field, and each paper has a block of its color with its own figure or equation in it.
 - **Same style, another format on each page**: `\later` and notifications with the library's squares and left column were "exact like others". Notifications' huge colored counts: "like the notifications alot". `\later` as a pile of solid bars: "retry"; as huge titles in color: "looks good". Reuse the color and the bold, not the layout. "dont make too much": not search, fields, profiles or papers. No menus from the Mac left. (dec 27)
 - **Settings in the library's design**: "change the settings with this design". (dec 27)
 - **No menus from the Mac**: a drop-down is "inside the website", with the field's square of color to the left of its name, and a paper can be in several fields: "an ombre of the colors not just the first one". (dec 27)

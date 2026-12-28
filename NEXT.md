@@ -1,9 +1,10 @@
 # NEXT
 
 ## Discover, three demos (dec 28): on `discover-demos`, not pushed
-"looks good, but try again. make 3 demos". `/?look=wall`, `posters`, `window` (`components/calm/Looks.tsx`, `.look-*` in globals.css), with a
-switch at the foot of the screen. Without `?look=` Discover is the version before (`discover-color`). Next: he picks one; make it the page,
-delete the other two and the switch, and rewrite Discover's section in DESIGN.md.
+The first three (wall, posters, window) were filled blocks: "i dont really like the blocked like format". Now nothing is filled in:
+`/?look=line`, `front`, `margin` (`components/calm/Looks.tsx`, `.look-*` in globals.css), with a switch at the foot of the screen. Without
+`?look=` Discover is still the blocks. Next: he picks one; make it the page, delete the others, the switch, FieldBar and the block styles,
+and rewrite Discover's section in DESIGN.md.
 
 ## Discover in color (dec 28): on `discover-color`, not pushed
 The cloud lands on a bar of the fields' colors (`components/calm/FieldBar.tsx`, instead of the drop-down); every paper has a block of its color
