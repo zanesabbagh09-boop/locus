@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
-import { bodyOf, fromThisSite } from "@/lib/http/guard";
+import { bodyOf, fromThisSite, tooMany } from "@/lib/http/guard";
 
 // Where the readers' browsers send what the dashboard counts (lib/track/client.ts). Written with the site's own key
 // into paper_events, which nobody can read directly (supabase/migrations/20261213000100_paper_stats.sql).
@@ -19,21 +19,7 @@ const KINDS = new Set(["shown", "opened", "read", "download"]);
 const SOURCES = new Set(["discover", "profile", "search", "other", "direct"]);
 const BOTS = /bot|crawl|spider|slurp|facebookexternalhit|embedly|preview|headless|lighthouse|pingdom|monitor|curl|wget|python|httpclient|java\/|go-http|node-fetch|axios|scrapy/i;
 
-// At most 120 events a minute from one address (per server instance; kept in memory only, never stored).
-const WINDOW = 60_000;
-const MOST = 120;
-const seen = new Map<string, { n: number; until: number }>();
-function tooMany(ip: string, n: number): boolean {
-  const now = Date.now();
-  if (seen.size > 10_000) for (const [k, v] of seen) if (v.until < now) seen.delete(k);
-  const hit = seen.get(ip);
-  if (!hit || hit.until < now) {
-    seen.set(ip, { n, until: now + WINDOW });
-    return n > MOST;
-  }
-  hit.n += n;
-  return hit.n > MOST;
-}
+const MOST = 120; // events a minute from one address
 
 type In = { p?: unknown; k?: unknown; s?: unknown; r?: unknown; d?: unknown };
 
@@ -52,8 +38,7 @@ export async function POST(request: Request) {
   const sid = typeof body?.sid === "string" && SID.test(body.sid) ? body.sid : null;
   const events = Array.isArray(body?.events) ? (body.events as In[]).slice(0, 50) : [];
   if (!sid || events.length === 0) return say(400);
-  const ip = (request.headers.get("x-forwarded-for") ?? "").split(",")[0].trim() || "unknown";
-  if (tooMany(ip, events.length)) return say(429);
+  if (tooMany(request, "track", MOST, events.length)) return say(429);
 
   const rows = events.flatMap((e) => {
     if (typeof e.p !== "string" || !UUID.test(e.p) || typeof e.k !== "string" || !KINDS.has(e.k)) return [];

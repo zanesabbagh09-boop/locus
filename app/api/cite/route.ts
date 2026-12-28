@@ -1,4 +1,5 @@
 import { arxivId } from "@/lib/arxiv/source";
+import { tooMany } from "@/lib/http/guard";
 import { tidyEntry, whatIs } from "@/lib/references/lookup";
 
 // /api/cite?q=…: a DOI, an arXiv link or a title, for the \references tab. The DOI registries (Crossref, DataCite) keep
@@ -96,6 +97,7 @@ async function byTitle(title: string): Promise<{ entries: string[]; whole: boole
 
 export async function GET(request: Request) {
   const asked = whatIs((new URL(request.url).searchParams.get("q") ?? "").slice(0, 500));
+  if (tooMany(request, "cite", 40)) return say(429, "that's a lot of lookups at once. wait a minute, then try again.");
   try {
     if (asked.kind === "doi") {
       const entry = await byDoi(asked.doi);

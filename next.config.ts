@@ -4,6 +4,7 @@ const nextConfig: NextConfig = {
   experimental: {
     agentFeedback: false, // (on, `next dev` rewrites AGENTS.md on every start and asks agents to send Next.js reports from this repo)
   },
+  poweredByHeader: false,
   cacheComponents: true,
   // A few safe defaults on every response. Only /embed/… may be framed by other sites (it's made for that);
   // everything else may be framed by locus itself and no one else.
