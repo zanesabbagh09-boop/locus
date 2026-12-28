@@ -18,6 +18,7 @@ export function safeNext(raw: string | null | undefined): string {
   }
   if (url.origin !== "https://locus.invalid") return HOME;
   const path = url.pathname;
+  if (path.startsWith("//")) return HOME; // ("/.//elsewhere.com" tidies up to "//elsewhere.com", which is another site)
   if (path === "/sign-in" || path === "/welcome" || path.startsWith("/auth/")) return HOME;
   // Drafts kept in this browser aren't in the account the moment you sign in;
   // the library is where they're offered "move into your account".
