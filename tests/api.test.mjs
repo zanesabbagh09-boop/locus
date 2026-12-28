@@ -87,6 +87,9 @@ for (const path of ["/api/gazette/send", "/api/notifications/digest"]) {
       if (res.status === 200) assert.match(body.why, /switched off/);
     }
   });
+  it(`${path}: a stranger isn't told how the host is set up`, async () => {
+    assert.doesNotMatch(await (await ask(path)).text(), /_KEY|SECRET/);
+  });
 }
 it("gazette unsubscribe: a token that isn't one is refused before the database", async () => {
   assert.equal((await ask("/api/gazette/unsubscribe?t=1%27%20or%201=1", { method: "POST" })).status, 400);

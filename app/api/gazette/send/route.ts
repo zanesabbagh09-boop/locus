@@ -19,7 +19,10 @@ export async function GET(request: Request) {
   if (!FEATURES.gazette) return say(200, { sent: 0, why: "the gazette is switched off (lib/features.ts)" });
   const secret = process.env.CRON_SECRET;
   const missing = [!process.env.RESEND_API_KEY && "RESEND_API_KEY", !process.env.SUPABASE_SERVICE_ROLE_KEY && "SUPABASE_SERVICE_ROLE_KEY", !secret && "CRON_SECRET"].filter(Boolean);
-  if (missing.length > 0) return say(503, { sent: 0, why: `not set up: ${missing.join(", ")} missing on the host` });
+  if (missing.length > 0) {
+    console.error(`${new URL(request.url).pathname}: not set up, ${missing.join(", ")} missing on the host`); // (for the host's log: a stranger isn't told which)
+    return say(503, { sent: 0, why: "not set up" });
+  }
   if (!isTheTimer(request, secret!)) return say(401, { sent: 0, why: "not the timer" });
   const dry = new URL(request.url).searchParams.get("dry") === "1";
 
