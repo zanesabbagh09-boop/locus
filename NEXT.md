@@ -5,21 +5,21 @@ His taste list applied to every page, then his six answers: one title size, text
 the sides of /about instead of the flower. REPORT.md has it all. `calm` and everything before it went with it. Next: whatever he asks.
 Older reports: docs/archive/.
 
-## /about, about publishing ideas (dec 27): DONE on `taste`, not pushed
+## /about, about publishing ideas (dec 27): DONE, on `main`
 "make it seem its a space for publishing ideas, not cool visuals". The page follows one idea: write (the Basel demo, back), publish
 (`PublishDemo`, new), build on; the typing line is the last part. The opening has three columns of papers drifting (`Wall`). The dot film is deleted; it's in git at 0b9716a.
 The write part is taller, says what the compiler is doing in big words, and has the
 colors-and-fonts demo again (`DesignDemo`). New: a dot that walks the links, a templates part (`TemplatesDemo`), drawings and template
 pages redrawn sharp (`scripts/draw-gallery.ts`, `draw-templates.ts`). Not used, kept till he says: `Things`, `GraphDemo`. Next: he looks, then says whether it goes to main.
 
-## The library in color (dec 27): DONE on `taste`, not pushed
+## The library in color (dec 27): DONE, on `main`
 "i want each page to have its unique design". Spines on a shelf, a band for the last document, fields to press down the left. The bar's
 "locus" is in the site's bold. `DotShelf` and `DotCount` are off this page (still in /dev/kit). He likes it. Its title is far bigger now, and the
 editor wears its document's color (line, tab, section, square). Its title, Discover's and /about's are one
 size now (`--big`). `\field` takes several fields (their colors blend, `documentPaint`), in the site's own drop-down (`components/Pick.tsx`), and so do the list filters. \settings is laid out
 like the library (`components/SideList.tsx`, shared). Left as the computer's own menus: fonts in \design and \cover. Next: those if he wants them, then \later.
 
-## `\graph` (dec 27): DONE on `taste`, not pushed
+## `\graph` (dec 27): DONE, on `main`
 The dots he liked have their own page, /graph (`components/DotGraph.tsx`), in the footer and the command line, with a button that starts a paper with that graph in it (`lib/documents/fromFormula.ts`).
 Next: he looks, then says whether it goes to main.
 
