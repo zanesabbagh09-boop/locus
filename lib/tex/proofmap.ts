@@ -2,7 +2,7 @@
 // Read from the source: every theorem-like environment is a result; a \ref inside a result's statement or
 // its proof to another result's \label is a dependency. Numbers follow the paper's own \newtheorem lines
 // (shared counters, numbering within sections), so "Lemma 2.3" here is "Lemma 2.3" on the page.
-import { uncomment } from "./source";
+import { readable, uncomment } from "./source";
 
 export type MapNode = {
   id: number; // its place in the paper, from 0
@@ -35,7 +35,7 @@ export function refNumbers(source: string): Map<string, string> {
 const BOXED = /^(equation|align|gather|multline|eqnarray|subequations|figure|table|tikzpicture|axis)\*?$/;
 
 function read(source: string): { nodes: MapNode[]; places: Map<string, string> } {
-  const text = uncomment(source);
+  const text = uncomment(readable(source));
   const start = text.indexOf("\\begin{document}");
   const preamble = start >= 0 ? text.slice(0, start) : "";
   const body = start >= 0 ? text.slice(start) : text;
@@ -43,7 +43,7 @@ function read(source: string): { nodes: MapNode[]; places: Map<string, string> }
   // The environments: the usual names, then the paper's own \newtheorem{name}[shares]{Title}[within].
   const envs: Record<string, Env> = {};
   for (const [name, title] of Object.entries(KNOWN)) envs[name] = { title, counter: name, within: null, numbered: true };
-  for (const m of preamble.matchAll(/\\newtheorem(\*?)\s*\{([a-zA-Z]+)\}(?:\[([a-zA-Z]+)\])?\s*\{([^}]+)\}(?:\[([a-zA-Z]+)\])?/g)) {
+  for (const m of preamble.matchAll(/\\newtheorem(\*?)\s{0,20}\{([a-zA-Z]{1,40})\}(?:\[([a-zA-Z]{1,40})\])?\s{0,20}\{([^}]{1,200})\}(?:\[([a-zA-Z]{1,40})\])?/g)) {
     envs[m[2]] = { title: m[4].trim(), counter: m[3] ?? m[2], within: m[5] ?? null, numbered: m[1] !== "*" };
   }
   // A shared counter is numbered within whatever its owner is.
@@ -62,7 +62,7 @@ function read(source: string): { nodes: MapNode[]; places: Map<string, string> }
   let proving: number | null = null; // the result whose proof we're inside
   let last: number | null = null; // the result stated most recently (a proof belongs to it)
 
-  const token = /\\(section|subsection|subsubsection|begin|end|label|ref|eqref|cref|Cref|autoref)(\*?)\s*\{([^}]*)\}(?:\[([^\]]*)\])?/g;
+  const token = /\\(section|subsection|subsubsection|begin|end|label|ref|eqref|cref|Cref|autoref)(\*?)\s{0,20}\{([^}]{0,1000})\}(?:\[([^\]]{0,1000})\])?/g;
   for (const m of body.matchAll(token)) {
     const [, command, star, arg, option] = m;
     if (command === "subsection" || command === "subsubsection") {

@@ -1,4 +1,4 @@
-import { braced, uncomment } from "./source";
+import { braced, readable, uncomment } from "./source";
 
 // A paper's headings as LaTeX numbers them: \section{A}, \subsection{B}, \section*{C} → 1 A, 1.1 B, C.
 export type Heading = { title: string; level: number; number: string }; // title: its LaTeX; level: 1 for a \section; number: "" when it has none
@@ -6,15 +6,15 @@ const LEVELS: Record<string, number> = { chapter: 0, section: 1, subsection: 2, 
 const MOST = 60;
 
 export function headings(source: string): Heading[] {
-  const text = uncomment(source);
+  const text = uncomment(readable(source));
   const start = text.indexOf("\\begin{document}");
   const body = start >= 0 ? text.slice(start) : text;
-  const deepest = Number(/\\setcounter\s*\{secnumdepth\}\s*\{(-?\d+)\}/.exec(text)?.[1] ?? 3);
+  const deepest = Number(/\\setcounter\s{0,20}\{secnumdepth\}\s{0,20}\{(-?\d+)\}/.exec(text)?.[1] ?? 3);
   const counts = [0, 0, 0, 0];
   const top = /\\chapter\b/.test(body) ? 0 : 1;
   let appendix = false;
   const found: Heading[] = [];
-  for (const m of body.matchAll(/\\(?:(appendix)\b|(chapter|section|subsection|subsubsection)(\*?)\s*(?:\[[^\]]*\]\s*)?\{)/g)) {
+  for (const m of body.matchAll(/\\(?:(appendix)\b|(chapter|section|subsection|subsubsection)(\*?)\s{0,20}(?:\[[^\]]{0,1000}\]\s{0,20})?\{)/g)) {
     if (m[1]) {
       appendix = true;
       counts.fill(0);

@@ -11,6 +11,7 @@
 // picture filling page 1, so the PDF shows exactly what the panel shows, in fonts LaTeX doesn't have. Until that
 // picture exists (nobody signed in to keep it, or it's still being drawn) the minimal cover stands in.
 import { fontByName, fontSwitch } from "@/lib/latex/fragmentFonts";
+import { readable } from "@/lib/tex/source";
 import { contrast, isPoster, type PosterFont, type PosterLayout, type PosterSpec, type Treatment } from "./poster";
 
 export type CoverLayout = "classic" | "image" | "minimal" | PosterLayout;
@@ -139,7 +140,7 @@ const BLOCK = /%[ \t]*cover: generated, edit in the \\cover panel[^\n]*\n[\s\S]*
 // ---------- reading the source ----------
 
 export function coverFromSource(source: string): Cover | null {
-  const block = source.match(BLOCK)?.[0];
+  const block = source.includes(COVER_END.slice(2)) ? readable(source).match(BLOCK)?.[0] : null; // (never closed: not looked for)
   if (!block) return null;
   const line = block.split("\n").find((l) => l.startsWith(SETTINGS));
   try {

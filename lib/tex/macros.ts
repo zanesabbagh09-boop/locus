@@ -5,6 +5,7 @@ export type Macro = { args: number; first: string | null; body: string }; // fir
 export type Macros = Map<string, Macro>;
 
 const LONGEST = 60_000; // a macro that keeps growing stops here
+const LONGEST_BODY = 5_000; // one argument or one definition
 
 const space = (s: string, i: number) => {
   while (i < s.length && /\s/.test(s[i])) i++;
@@ -15,7 +16,8 @@ function enclosed(s: string, i: number, open: "{" | "[" = "{"): [string, number]
   if (s[i] !== open) return null;
   const close = open === "{" ? "}" : "]";
   let braces = 0;
-  for (let j = i + 1; j < s.length; j++) {
+  const far = Math.min(s.length, i + LONGEST_BODY);
+  for (let j = i + 1; j < far; j++) {
     if (s[j] === "\\") j++;
     else if (braces === 0 && s[j] === close) return [s.slice(i + 1, j), j + 1];
     else if (s[j] === "{") braces++;
@@ -34,7 +36,7 @@ function argument(s: string, from: number): [string, number] | null {
 
 export function macrosOf(source: string): Macros {
   const macros: Macros = new Map();
-  const text = source.split("\\begin{document}")[0].replace(/(^|[^\\])%.*$/gm, "$1");
+  const text = source.split("\\begin{document}")[0].slice(0, 200_000).replace(/(^|[^\\])%.*$/gm, "$1");
   const define = /\\(newcommand|renewcommand|providecommand|DeclareRobustCommand|DeclareMathOperator|DeclarePairedDelimiter|def)(\*?)\s*(?:\{\s*\\([a-zA-Z]+)\s*\}|\\([a-zA-Z]+))/g;
   for (const m of text.matchAll(define)) {
     const [, how, star] = m;

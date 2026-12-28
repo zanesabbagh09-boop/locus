@@ -51,18 +51,26 @@ function group(s: string, i: number): [string, number] {
   return [s.slice(i + 1), s.length];
 }
 
+// (sticky: read where they stand, without cutting the text at every command)
+const ONE = /\\([a-zA-Z]+|.)/y;
+const COMMAND = /\\([a-zA-Z]+)\*?|\\(.)/y;
+
 // The next argument: a {group}, or a single character / command.
 function argument(s: string, i: number): [string, number] {
   while (s[i] === " ") i++;
   if (s[i] === "{") return group(s, i);
   if (s[i] === "\\") {
-    const m = /^\\([a-zA-Z]+|.)/.exec(s.slice(i));
+    ONE.lastIndex = i;
+    const m = ONE.exec(s);
     return m ? [m[0], i + m[0].length] : ["", i + 1];
   }
   return [s[i] ?? "", i + 1];
 }
 
-function convert(s: string): string {
+const DEEPEST = 40; // braces inside braces: past this it's nobody's sentence, and each level is a call inside a call
+
+function convert(s: string, depth = 0): string {
+  if (depth > DEEPEST) return s.replace(/[\\{}$^_]/g, "");
   let out = "";
   for (let i = 0; i < s.length; ) {
     const c = s[i];
@@ -81,7 +89,7 @@ function convert(s: string): string {
     }
     if (c === "^" || c === "_") {
       const [arg, next] = argument(s, i + 1);
-      out += script(convert(arg), c === "^" ? SUPER : SUB, c);
+      out += script(convert(arg, depth + 1), c === "^" ? SUPER : SUB, c);
       i = next;
       continue;
     }
@@ -91,7 +99,8 @@ function convert(s: string): string {
       continue;
     }
     // A command.
-    const m = /^\\([a-zA-Z]+)\*?|^\\(.)/.exec(s.slice(i));
+    COMMAND.lastIndex = i;
+    const m = COMMAND.exec(s);
     if (!m) {
       i++;
       continue;
@@ -106,8 +115,8 @@ function convert(s: string): string {
     if (name === "frac" || name === "dfrac" || name === "tfrac") {
       const [a, j] = argument(s, i);
       const [b, k] = argument(s, j);
-      const top = convert(a);
-      const bottom = convert(b);
+      const top = convert(a, depth + 1);
+      const bottom = convert(b, depth + 1);
       const wrap = (t: string) => (/^[\p{L}\p{N}.′]+$/u.test(t) ? t : `(${t})`);
       out += `${wrap(top)}/${wrap(bottom)}`;
       i = k;
@@ -115,14 +124,14 @@ function convert(s: string): string {
     }
     if (name === "sqrt") {
       const [arg, j] = argument(s, i);
-      const inner = convert(arg);
+      const inner = convert(arg, depth + 1);
       out += /^[\p{L}\p{N}]+$/u.test(inner) ? `√${inner}` : `√(${inner})`;
       i = j;
       continue;
     }
     if (name === "mathbb" || name === "mathbf" || name === "boldsymbol") {
       const [arg, j] = argument(s, i);
-      out += name === "mathbb" ? [...arg].map((ch) => BLACKBOARD[ch] ?? ch).join("") : convert(arg);
+      out += name === "mathbb" ? [...arg].map((ch) => BLACKBOARD[ch] ?? ch).join("") : convert(arg, depth + 1);
       i = j;
       continue;
     }
@@ -143,7 +152,7 @@ function convert(s: string): string {
     }
     if (s[i] === "{") {
       const [arg, j] = group(s, i);
-      out += convert(arg);
+      out += convert(arg, depth + 1);
       i = j;
     }
   }
@@ -152,8 +161,7 @@ function convert(s: string): string {
 
 export function texToPlain(tex: string): string {
   return convert(tex)
-    .replace(/[ \t]*\n[ \t]*/g, " ")
-    .replace(/ {2,}/g, " ")
+    .replace(/[ \t\n]+/g, " ")
     .replace(/ ([,.;:!?)])/g, "$1")
     .trim();
 }

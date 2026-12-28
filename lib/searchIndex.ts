@@ -15,9 +15,9 @@ import { hiddenAuthors } from "@/lib/settings/hidden";
 import { even, nearestWord, searchable, searchScore, searchTerms, type Searchable } from "@/lib/search";
 import { PAGE, type Filters, type Hit, type Results } from "@/lib/searchResults";
 import { texToPlain } from "@/lib/tex/plain";
+import { proseOf } from "@/lib/tex/words";
 
 const PAGES = 20; // how far back it goes: a thousand papers, and as many pages of ideas
-const LONGEST = 60_000; // characters of a paper's text it keeps
 
 type Entry = { hit: Hit; words: Searchable; text: string; figures: boolean; code: boolean };
 type Index = { entries: Entry[]; vocabulary: Map<string, number> };
@@ -30,22 +30,6 @@ async function stamp(): Promise<number> {
   return Date.now();
 }
 
-// A paper's own words, out of its LaTeX: what's between \begin{document} and \end{document}, without comments,
-// drawing code, or the commands that only set things up.
-function wordsOf(source: string): string {
-  const start = source.indexOf("\\begin{document}");
-  const end = source.lastIndexOf("\\end{document}");
-  return source
-    .slice(start < 0 ? 0 : start + 16, end < 0 ? undefined : end)
-    .replace(/(?<!\\)%.*$/gm, "")
-    .replace(/\\begin\{(tikzpicture|circuitikz|pgfpicture)\}[\s\S]*?\\end\{\1\}/g, " ")
-    .replace(/\\(?:label|ref|eqref|autoref|[cC]ref|pageref|nameref|cite[a-z]*|bibitem|includegraphics|definecolor|vspace|hspace|setlength|bibliographystyle|thispagestyle)\*?(?:\[[^\]]*\])?(?:\{[^}]*\})+/g, " ")
-    .replace(/\\begin\{(?:tabular[x*]?|array|thebibliography|longtable)\}(?:\[[^\]]*\])?(?:\{(?:[^{}]|\{[^{}]*\})*\})*/g, " ") // (a table's columns aren't words)
-    .replace(/\\(?:begin|end)\{[^}]*\}(?:\[[^\]]*\])?/g, " ")
-    .replace(/\\(?:hline|toprule|midrule|bottomrule)\b|(?<!\\)&|\\\\(?:\[[^\]]*\])?/g, " ")
-    .replace(/\\(?:maketitle|centering|item|newpage|clearpage|noindent|tableofcontents)\b/g, " ")
-    .slice(0, LONGEST);
-}
 const when = (ms: number) => `${new Date(ms).toLocaleDateString("en-US", { timeZone: "UTC", month: "long", day: "numeric", year: "numeric" })} ${even(dayKey(ms))}`; // (and as 2026-05-15, read the way what's typed is)
 
 async function build(): Promise<Index> {
@@ -68,7 +52,7 @@ async function build(): Promise<Index> {
   for (const p of papers) {
     if (hidden.has(p.authorId)) continue; // (asked not to be on Discover: \settings, \privacy)
     const { source = "", keywords = "" } = texts.get(p.id) ?? {};
-    const body = wordsOf(source);
+    const body = proseOf(source);
     entries.push({
       hit: { kind: "paper", id: p.id, slug: p.slug, title: p.title || "Untitled", authorId: p.authorId, authorName: p.authorName, field: p.field, fields: p.fields, at: p.publishedAt, line: p.abstract || p.excerpt, tex: true, up: states[postKey("paper", p.id)]?.up ?? 0, cited: cited[p.slug] ?? 0 },
       words: searchable({ title: p.title, author: p.authorName, tags: `${fieldsOf(p).join(" ")} ${keywords} ${when(p.publishedAt)} ${p.sections.join(" ")}`, body: `${p.abstract} ${body}` }),

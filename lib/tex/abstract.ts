@@ -1,6 +1,7 @@
 import { texToPlain } from "./plain";
 import { spellOut } from "./macros";
 import { refNumbers } from "./proofmap";
+import { readable, uncomment, withoutDisplays, withoutEnvironments } from "./source";
 
 // An abstract or excerpt, made ready for a card: the one place previews of a paper's words are read (Discover,
 // search, a field's page, profiles, the library: components/TexPreview.tsx), and where excerpts are cut
@@ -37,14 +38,18 @@ function group(s: string, i: number): [string, number] {
   return [s.slice(i + 1), s.length];
 }
 
+const NAME = /[a-zA-Z]+\*?/y; // (sticky: read where it stands)
+
 // The words between the math: LaTeX out, characters in.
-export function cleanWords(s: string): string {
+export function cleanWords(s: string, depth = 0): string {
+  if (depth > 40) return s.replace(/[\\{}]/g, ""); // (braces inside braces inside braces: each level is a call inside a call)
   let out = "";
   let i = 0;
   while (i < s.length) {
     const c = s[i];
     if (c === "\\") {
-      const name = /^[a-zA-Z]+\*?/.exec(s.slice(i + 1))?.[0];
+      NAME.lastIndex = i + 1;
+      const name = NAME.exec(s)?.[0];
       if (!name) {
         const next = s[i + 1] ?? "";
         if (next === "\\") out += " ";
@@ -78,7 +83,7 @@ export function cleanWords(s: string): string {
         continue;
       }
       if (args.some((a) => a.trim())) {
-        out += cleanWords(args[args.length - 1]); // \href{url}{words} → words; \emph{x} → x
+        out += cleanWords(args[args.length - 1], depth + 1); // \href{url}{words} → words; \emph{x} → x
         continue;
       }
       const sym = texToPlain(`\\${bare}`);
@@ -140,6 +145,7 @@ export function splitTex(s: string): ({ math: false; raw: string } | { math: tru
     }
     return -1;
   };
+  const never = new Set<string>(); // closings that don't come any more: not looked for again
   while (i < s.length) {
     let open: string | null = null;
     let end = "";
@@ -152,8 +158,9 @@ export function splitTex(s: string): ({ math: false; raw: string } | { math: tru
       i += 2;
       continue;
     }
-    if (open) {
+    if (open && !never.has(end)) {
       const j = close(end, i + open.length);
+      if (j < 0) never.add(end);
       if (j > i + open.length) {
         if (words) parts.push({ math: false, raw: words });
         words = "";
@@ -178,7 +185,7 @@ export function previewParts(text: string): Part[] {
   const out: Part[] = [];
   for (const p of splitTex(text)) {
     if (!p.math) {
-      const words = cleanWords(p.raw).replace(/[ \t]*\n[ \t]*/g, " ");
+      const words = cleanWords(p.raw).replace(/[ \t\n]+/g, " ");
       const last = out[out.length - 1];
       if (last && !last.math) last.text += words;
       else out.push({ math: false, text: words });
@@ -190,7 +197,7 @@ export function previewParts(text: string): Part[] {
     }
   }
   // spaces a dropped \cite{…} left before punctuation, and doubled spaces
-  for (const p of out) if (!p.math) p.text = p.text.replace(/ {2,}/g, " ").replace(/ +([,.;:!?)])/g, "$1");
+  for (const p of out) if (!p.math) p.text = p.text.replace(/ {2,}/g, " ").replace(/ ([,.;:!?)])/g, "$1");
   return out;
 }
 
@@ -203,13 +210,11 @@ export const mathFallback = (tex: string) => texToPlain(`$${tex}$`).replace(/^\$
 // trusted (needsSource, below).
 export function excerptFrom(source: string): string {
   const body = (source.split("\\begin{document}")[1] ?? source).split("\\end{document}")[0];
-  const text = body
-    .replace(/(^|[^\\])%.*$/gm, "$1") // comments
-    .replace(/\\begin\{(figure|table|tikzpicture|axis|equation|align|gather|multline|circuitikz)\*?\}[\s\S]*?\\end\{\1\*?\}/g, " ") // pictures, display math
-    .replace(/\$\$[\s\S]*?\$\$/g, " ")
-    .replace(/\\\[[\s\S]*?\\\]/g, " ")
-    .replace(/\\(?:sub)*section\*?\{[^}]*\}/g, " ") // headings
-    .replace(/\\(?:title|author|date|maketitle|tableofcontents)\b(\{[^}]*\})?/g, " ");
+  const prose = withoutDisplays(withoutEnvironments(uncomment(readable(body)), "figure|table|tikzpicture|axis|equation|align|gather|multline|circuitikz")); // pictures, display math
+  const text = prose
+    .slice(0, 30_000) // (240 characters come out of it)
+    .replace(/\\(?:sub){0,2}section\*?\{[^}]{0,2000}\}/g, " ") // headings
+    .replace(/\\(?:title|author|date|maketitle|tableofcontents)\b(\{[^}]{0,2000}\})?/g, " ");
   // A sentence that leans on a number ("by [3]", "see Section 2") says nothing without it: it's left out, unless they all do.
   const leans = /\\(?:eq|page|c|C|auto|name)?ref\*?\{|\b(?:after|by|in|of|see|and|or|from|to|with|following|extends?|on)[~\s]*\\[cC]ite[a-zA-Z]*\*?[[{]|^\s*\\[cC]ite/;
   const sentences = text.split(/(?<=[.!?])\s+(?=[A-Z\\$])/);
@@ -220,8 +225,8 @@ export function excerptFrom(source: string): string {
     p.math
       ? p.raw
       : p.raw
-          .replace(/\\(?:textbf|textit|emph|underline|text|textsc|texttt)\{([^}]*)\}/g, "$1")
-          .replace(/\\[a-zA-Z]+\*?(\[[^\]]*\])?(\{[^}]*\})?/g, " ")
+          .replace(/\\(?:textbf|textit|emph|underline|text|textsc|texttt)\{([^}]{0,2000})\}/g, "$1")
+          .replace(/\\[a-zA-Z]+\*?(\[[^\]]{0,1000}\])?(\{[^}]{0,2000}\})?/g, " ")
           .replace(/(^|[^\\])[{}]/g, "$1 ")
           .replace(/(^|[^\\])~/g, "$1 ")
           .replace(/\s+/g, " ")
@@ -245,11 +250,13 @@ export function excerptFrom(source: string): string {
 // can't be numbered here just goes). "" when it has none. (The paper's page shows it when the stored abstract is
 // empty: read, never rewritten.)
 export function abstractFrom(source: string): string {
-  const found = /\\begin\{abstract\}([\s\S]*?)\\end\{abstract\}/.exec(source.replace(/(^|[^\\])%.*$/gm, "$1"));
-  if (!found) return "";
+  const text = uncomment(readable(source));
+  const from = text.indexOf("\\begin{abstract}");
+  const to = text.indexOf("\\end{abstract}", from);
+  if (from < 0 || to < 0) return "";
   const numbers = refNumbers(source);
-  return spellOut(found[1], source)
-    .replace(/[~\s]*\\(?:ref|eqref|cref|Cref|autoref)\*?\s*\{([^}]*)\}/g, (_, keys: string) => {
+  return spellOut(text.slice(from + 16, to).slice(0, 20_000), source)
+    .replace(/(?:~|\s){0,20}\\(?:ref|eqref|cref|Cref|autoref)\*?\s{0,20}\{([^}]{0,1000})\}/g, (_, keys: string) => {
       const known = keys.split(",").flatMap((key) => numbers.get(key.trim()) ?? []);
       return known.length ? ` ${known.join(", ")}` : "";
     })

@@ -1,4 +1,4 @@
-import { braced, uncomment } from "../tex/source";
+import { braced, readable, uncomment } from "../tex/source";
 
 // A paper's glyph: its fingerprint as dots (components/dots/DotGlyph.tsx). One row for each section in reading
 // order; in a row, one mark for each theorem, display equation, figure and citation in that section, in the order
@@ -19,20 +19,21 @@ const FIGURES = ["figure", "tikzpicture", "wrapfigure", "subfigure"];
 
 const plain = (tex: string) =>
   tex
-    .replace(/\\[a-zA-Z]+\*?(\[[^\]]*\])?/g, " ")
+    .replace(/\\[a-zA-Z]+\*?(\[[^\]]{0,500}\])?/g, " ")
     .replace(/[{}$~]/g, " ")
     .replace(/\s+/g, " ")
     .trim()
     .slice(0, 80);
 
 export function glyphOf(source: string, pages: number | null = null): Glyph {
+  source = readable(source);
   let tex = uncomment(source);
   const start = tex.indexOf("\\begin{document}");
   if (start >= 0) tex = tex.slice(start + 16);
   const end = tex.indexOf("\\end{document}");
   if (end >= 0) tex = tex.slice(0, end);
   // the paper's own statement environments: \newtheorem{name}…
-  const own = [...source.matchAll(/\\newtheorem\*?\s*\{([a-zA-Z]+)\}/g)].map((m) => m[1].toLowerCase());
+  const own = [...source.matchAll(/\\newtheorem\*?\s{0,20}\{([a-zA-Z]{1,40})\}/g)].map((m) => m[1].toLowerCase());
   const statements = new Set([...STATEMENTS, ...own]);
 
   const rows: GlyphRow[] = [{ title: "", marks: "" }];
@@ -41,7 +42,7 @@ export function glyphOf(source: string, pages: number | null = null): Glyph {
     if (row.marks.length < MAX_MARKS) row.marks += mark.repeat(Math.min(times, MAX_MARKS - row.marks.length));
   };
   // One pass, in reading order: a section, an environment's start or end, \[, $$, a picture, a citation.
-  const TOKEN = /\\appendix\b|\\section\*?\s*(?:\[[^\]]*\])?\s*\{|\\(begin|end)\{([a-zA-Z]+)\*?\}|\\\\|\\\[|\$\$|\\includegraphics|\\(?:[a-zA-Z]*cite[a-zA-Z]*)\*?(?:\[[^\]]*\])*\{([^}]*)\}/g;
+  const TOKEN = /\\appendix\b|\\section\*?\s{0,20}(?:\[[^\]]{0,1000}\])?\s{0,20}\{|\\(begin|end)\{([a-zA-Z]+)\*?\}|\\\\|\\\[|\$\$|\\includegraphics|\\(?:[a-zA-Z]{0,12}cite[a-zA-Z]{0,12})\*?(?:\[[^\]]{0,500}\]){0,2}\{([^}]{0,1000})\}/g;
   let inFigure = 0; // inside a figure: its pictures are that figure, not more figures
   let inDisplay = 0; // inside display math: nothing in it is counted again
   let dollars = false;
