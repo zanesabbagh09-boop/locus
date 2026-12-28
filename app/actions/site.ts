@@ -2,6 +2,7 @@
 
 import { updateTag } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
+import { tooOften } from "@/lib/http/guard";
 import { SITE_TAG } from "@/lib/locus/tag";
 
 // Something public just changed (a paper published, updated or taken down; an idea posted or deleted; a name,
@@ -13,7 +14,7 @@ export async function siteChanged(): Promise<void> {
   const supabase = await createClient();
   const { data } = await supabase.auth.getUser();
   const who = data.user?.id;
-  if (!who) return;
+  if (!who || tooOften(`changed ${who}`, 30)) return; // (nobody changes thirty things a minute, and reading it all again isn't free)
   updateTag(SITE_TAG);
   updateTag(`person:${who}`);
 }

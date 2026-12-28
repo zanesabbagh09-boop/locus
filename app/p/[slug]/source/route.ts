@@ -12,7 +12,7 @@ export async function GET(_request: Request, { params }: { params: Promise<{ slu
     if (source === null) return text("no paper here.\n", 404);
     return text(source, 200, {
       "content-disposition": `inline; filename="${slug}.tex"`,
-      "cache-control": "public, max-age=0, s-maxage=300, stale-while-revalidate=3600",
+      "cache-control": "public, max-age=0, s-maxage=300, stale-while-revalidate=300",
     });
   } catch {
     return text("the source couldn't be read just now. try again in a moment.\n", 503, { "cache-control": "no-store" });

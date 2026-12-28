@@ -1,5 +1,6 @@
 import { createClient } from "@/lib/supabase/client";
 import { deleteAllImages } from "@/lib/images/store";
+import { DEFAULT_DESIGN } from "./defaults";
 import type { DocumentStore, TheoremDocument } from "./types";
 import { EMPTY_GRAPHS, type DocumentGraphs } from "@/lib/graphs/types";
 
@@ -16,13 +17,15 @@ type DocumentRow = {
 
 const COLUMNS = "id, source, metadata, design, graphs, created_at, updated_at";
 
+const EMPTY = { title: "", author: "", abstract: "", field: "" };
+
 // Database row → the TheoremDocument shape the rest of the app uses.
 function toDocument(row: DocumentRow): TheoremDocument {
   return {
     id: row.id,
     source: row.source,
-    metadata: row.metadata,
-    design: row.design,
+    metadata: { ...EMPTY, ...(row.metadata as Partial<TheoremDocument["metadata"]>) }, // (a draft missing one of them still opens)
+    design: { ...DEFAULT_DESIGN, ...row.design },
     graphs: row.graphs ?? EMPTY_GRAPHS,
     createdAt: Date.parse(row.created_at),
     updatedAt: Date.parse(row.updated_at),

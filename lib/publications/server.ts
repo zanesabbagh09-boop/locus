@@ -6,7 +6,8 @@ import { fieldsOf } from "@/lib/fields";
 import { inField } from "@/lib/publications";
 import { coverFromSource } from "@/lib/cover/cover";
 import { countWords } from "@/lib/tex/words";
-import { cacheLife } from "next/cache";
+import { cacheLife, cacheTag } from "next/cache";
+import { SITE_TAG } from "@/lib/locus/tag";
 import { sanitizeGraph } from "@/lib/graphs/sanitize";
 import type { PaperPage } from "@/lib/publications";
 import { sanitizeFragments, type Fragment } from "@/lib/publications/fragments";
@@ -91,12 +92,17 @@ export async function paperTexts(ids: string[]): Promise<Map<string, { source: s
   return found;
 }
 
+// What's kept of a paper goes when its writer changes something (app/actions/site.ts), so one that's taken down is down at
+// once. (No such paper: it may be put back up, by anybody.)
+const keptFor = (author: unknown) => cacheTag(author ? `person:${author}` : SITE_TAG);
+
 // One paper by its slug; null when there's no such paper.
 export async function getPaper(slug: string): Promise<PaperPage | null> {
   "use cache";
   cacheLife("minutes");
   if (!SLUG.test(slug)) return null;
   const rows = await rest<Row[]>(`publications?select=${COLUMNS}&slug=eq.${slug}&limit=1`);
+  keptFor(rows[0]?.author_id);
   const paper = rows[0] ? (await withTrueExcerpts(await withAuthorNames([toPaper(rows[0])], accountNames)))[0] : null;
   if (!paper || paper.abstract.trim()) return paper;
   // No abstract was stored with it: its page shows the one in its source, if it wrote one. (Read, never written back.)
@@ -111,7 +117,8 @@ export async function getPaperGlyph(slug: string): Promise<{ glyph: Glyph; words
   "use cache";
   cacheLife("minutes");
   if (!SLUG.test(slug)) return null;
-  const rows = await rest<{ source?: string | null }[]>(`publications?select=source&slug=eq.${slug}&limit=1`);
+  const rows = await rest<{ source?: string | null; author_id?: string }[]>(`publications?select=source,author_id&slug=eq.${slug}&limit=1`);
+  keptFor(rows[0]?.author_id);
   return rows[0] ? { glyph: glyphOf(rows[0].source ?? ""), words: countWords(rows[0].source ?? "") } : null; // (its words: for how long it takes to read)
 }
 
@@ -121,7 +128,8 @@ export async function getPaperFragments(slug: string): Promise<Fragment[]> {
   cacheLife("minutes");
   if (!SLUG.test(slug)) return [];
   try {
-    const rows = await rest<{ fragments?: unknown }[]>(`publications?select=fragments&slug=eq.${slug}&limit=1`);
+    const rows = await rest<{ fragments?: unknown; author_id?: string }[]>(`publications?select=fragments,author_id&slug=eq.${slug}&limit=1`);
+    keptFor(rows[0]?.author_id);
     return sanitizeFragments(rows[0]?.fragments);
   } catch {
     return [];
@@ -158,6 +166,7 @@ export type FeedPaper = { slug: string; title: string; summary: string; authorNa
 export async function listRecentPapers(only: { field?: string; authorId?: string } = {}): Promise<FeedPaper[]> {
   "use cache";
   cacheLife("minutes");
+  cacheTag(SITE_TAG);
   if (only.authorId && !UUID.test(only.authorId)) return [];
   const filter = only.authorId ? `&author_id=eq.${only.authorId}` : only.field ? `&or=${encodeURIComponent(`(${inField(only.field)})`)}` : "";
   const read = await rest<Record<string, unknown>[]>(`publications?select=id,slug,title,abstract,excerpt,author_name,author_id,field,published_at,updated_at&order=published_at.desc&limit=50${filter}`);
@@ -179,6 +188,7 @@ export async function listRecentPapers(only: { field?: string; authorId?: string
 export async function listPaperLinks(): Promise<{ slug: string; updatedAt: number; authorId: string }[]> {
   "use cache";
   cacheLife("hours");
+  cacheTag(SITE_TAG);
   const rows = await rest<{ slug: string; updated_at: string; author_id: string }[]>(`publications?select=slug,updated_at,author_id&order=published_at.desc&limit=5000`);
   return rows.map((r) => ({ slug: r.slug, updatedAt: readDate(r.updated_at), authorId: r.author_id }));
 }
@@ -187,6 +197,7 @@ export async function listPaperLinks(): Promise<{ slug: string; updatedAt: numbe
 export async function getAuthor(id: string): Promise<{ name: string; bio: string | null; papers: number; ideas: number } | null> {
   "use cache";
   if (!UUID.test(id)) return cacheLife("hours"), null;
+  cacheTag(`person:${id}`);
   const [profiles, papers, ideas] = await Promise.all([
     rest<{ display_name: string | null; bio: string | null }[]>(`profiles?select=display_name,bio&id=eq.${id}&limit=1`),
     rest<{ author_name: string }[]>(`publications?select=author_name&author_id=eq.${id}&order=published_at.desc&limit=500`),

@@ -48,11 +48,10 @@ export async function bytesOf(answer: Response, most: number): Promise<Uint8Arra
 // stored. `what`: each route counts its own.
 const WINDOW = 60_000;
 const asked = new Map<string, { n: number; until: number }>();
-export function tooMany(request: Request, what: string, most: number, n = 1): boolean {
-  const ip = (request.headers.get("x-forwarded-for") ?? "").split(",")[0].trim() || "unknown";
+export const tooMany = (request: Request, what: string, most: number, n = 1) => tooOften(`${what} ${(request.headers.get("x-forwarded-for") ?? "").split(",")[0].trim() || "unknown"}`, most, n);
+export function tooOften(key: string, most: number, n = 1): boolean {
   const now = Date.now();
   if (asked.size > 10_000) for (const [k, v] of asked) if (v.until < now) asked.delete(k);
-  const key = `${what} ${ip}`;
   const hit = asked.get(key);
   if (!hit || hit.until < now) {
     asked.set(key, { n, until: now + WINDOW });
