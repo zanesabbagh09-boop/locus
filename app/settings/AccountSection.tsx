@@ -23,7 +23,7 @@ export function AccountSection({ me, setMe }: { me: MyProfile; setMe: (p: MyProf
   const fileInput = useRef<HTMLInputElement>(null);
   const shownName = me.name || me.email.split("@")[0] || "you";
   return (
-    <Section id="account" name="account" open>
+    <Section id="account" name="account">
       <Row label="photo" status={photo.status}>
         <div className="flex items-center gap-3">
           <Avatar url={me.avatarUrl} name={shownName} size={44} seed={me.id} />

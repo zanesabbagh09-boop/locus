@@ -5,6 +5,7 @@ import BraceInput from "@/components/BraceInput";
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type DragEvent, type ReactNode } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import SideList from "@/components/SideList";
 import SiteHeader from "@/components/SiteHeader";
 import MathText from "@/components/MathText";
 import { BUTTON, ERROR, INPUT, PRIMARY } from "@/components/panelUi";
@@ -585,25 +586,15 @@ export default function LibraryPage() {
 
           {count > 0 && (
             <div className="mt-14 grid gap-x-14 gap-y-6 lg:grid-cols-[15rem_minmax(0,1fr)]">
-              <div role="group" aria-label="Which field" className="flex flex-wrap gap-1.5 self-start lg:sticky lg:top-[calc(var(--bar-h)+1.5rem)] lg:flex-col lg:gap-0">
-                {[{ field: null, n: count }, ...fields].map(({ field: f, n }) => {
-                  const on = field === f;
-                  return (
-                    <button
-                      key={f ?? "all"}
-                      type="button"
-                      aria-pressed={on}
-                      onClick={() => (setField(f), setShown(PAGE))}
-                      className={`flex min-h-11 items-center gap-3 px-3 text-left text-[18px] transition-colors ${on ? "bg-(--tone) font-bold text-ink" : "text-paper hover:bg-[color-mix(in_oklab,var(--tone),var(--color-ink)_78%)]"}`}
-                      style={{ "--tone": f === null ? "var(--color-accent)" : tone(f) } as CSSProperties}
-                    >
-                      <span aria-hidden="true" className={`h-3 w-3 shrink-0 ${on ? "bg-ink" : "bg-(--tone)"}`} />
-                      <span className="flex-1">{f === null ? "everything" : f === "" ? "no field yet" : f.toLowerCase()}</span>
-                      {(f === null || !partly) && <span className="text-[16px] font-normal tabular-nums">{waiting ? "" : shortCount(n)}</span>}
-                    </button>
-                  );
-                })}
-              </div>
+              <SideList
+                label="Which field"
+                chosen={field ?? "all"}
+                onPick={(key) => (setField(key === "all" ? null : key), setShown(PAGE))}
+                items={[
+                  { key: "all", name: "everything", color: "var(--color-accent)", count: waiting ? "" : shortCount(count) },
+                  ...fields.map(({ field: f, n }) => ({ key: f, name: f === "" ? "no field yet" : f.toLowerCase(), color: tone(f), count: partly ? undefined : shortCount(n) })),
+                ]}
+              />
               <div className="min-w-0">
               {/* the tabs, with how many each holds, and find */}
               <div className={`sticky top-[var(--bar-h)] z-20 flex flex-wrap items-center gap-x-6 border-b-2 bg-ink`} style={{ borderColor: field === null ? "var(--color-rule-strong)" : tone(field) }}>

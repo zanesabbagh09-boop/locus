@@ -233,6 +233,8 @@ html:not([data-theme="white"]) .locus-bar:has(~ .locus-read) { border-bottom-col
   background-color: var(--color-accent);
   color: var(--color-ink);
 }
+/* on a page with a color of its own (\\settings' sections), what's on is filled with it */
+.locus-toned .locus-control[aria-pressed="true"] { border-color: var(--tone); background-color: var(--tone); }
 .locus-control:disabled, .locus-control[aria-disabled="true"] { opacity: 0.4; cursor: not-allowed; }
 .locus-control:disabled:hover, .locus-control[aria-disabled="true"]:hover { border-color: var(--control-edge); background-color: transparent; }
 /* The one filled action of a view (\create, ↓ .pdf): filled at rest, emptied on hover. */
@@ -515,7 +517,7 @@ html { scrollbar-color: var(--color-rule-strong) var(--color-ink); scroll-paddin
 .locus-hero { font-size: clamp(48px, 9vw, 168px); line-height: 1; }           /* one a page: /about's headline over its cloud */
 .locus-statement { font-size: clamp(44px, 8vw, 152px); line-height: 0.95; }   /* one sentence filling the screen */
 .locus-head { font-size: clamp(35px, 1.45rem + 2.4vw, 58px); line-height: 1.04; } /* a section's headline (/about) */
-.locus-hero.locus-big, .locus-head.locus-big, .calm-h1.locus-big { font-size: var(--big); line-height: 1; } /* the three front pages at one size: Discover, the library and /about */
+.locus-hero.locus-big, .locus-head.locus-big, .calm-h1.locus-big { font-size: var(--big); line-height: 1; } /* one size: Discover, the library, /about and \\settings */
 h1.locus-head:not(.locus-big) { font-size: var(--title); } /* every page's own title is one size: --title */
 .locus-title { font-size: clamp(24px, 1.2rem + 0.75vw, 30px); line-height: 1.15; letter-spacing: -0.025em; } /* a row's title: a paper, a link in a contents index */
 .locus-title[class*="line-clamp"], .locus-head[class*="line-clamp"] { padding-bottom: 0.16em; } /* (clamped, its last line's g and y were cut off) */

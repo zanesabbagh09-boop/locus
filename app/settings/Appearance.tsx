@@ -20,7 +20,7 @@ export function Appearance() {
         {THEMES.map((t) => {
           const on = theme === t.key;
           return (
-            <button key={t.key} type="button" aria-pressed={on} onClick={() => setTheme(t.key)} className={`group flex flex-col border p-3 text-left transition-colors ${on ? "border-accent" : "border-rule hover:border-accent"}`}>
+            <button key={t.key} type="button" aria-pressed={on} onClick={() => setTheme(t.key)} className={`group flex flex-col border p-3 text-left transition-colors ${on ? "border-(--tone) outline outline-1 outline-(--tone)" : "border-rule hover:border-accent"}`}>
               <span aria-hidden="true" className="flex h-24 gap-3 border px-3 py-2.5" style={{ background: t.ink, borderColor: t.rule }}>
                 <span className="flex w-14 shrink-0 flex-col gap-2 border-r pr-2 pt-1" style={{ borderColor: t.rule }}>
                   <span className="h-[3px] w-9" style={{ background: t.paper }} />
@@ -38,7 +38,7 @@ export function Appearance() {
               </span>
               <span className="mt-3 flex items-baseline gap-2 text-[16px]">
                 <span className={on ? "text-paper" : "text-soft"}>{t.name}</span>
-                {on && <span className="text-[14px] text-accent">✓ on</span>}
+                {on && <span className="text-[14px] text-(--tone)">✓ on</span>}
               </span>
             </button>
           );

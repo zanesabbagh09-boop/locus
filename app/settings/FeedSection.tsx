@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, type CSSProperties } from "react";
 import Link from "next/link";
 import Avatar from "@/components/Avatar";
 import { BUTTON, HINT } from "@/components/panelUi";
@@ -66,9 +66,10 @@ export function FeedSection() {
               aria-pressed={chosen.has(f)}
               disabled={settingsStatus !== "ready" && settingsStatus !== "unavailable"} // (without the settings table they're kept in this browser)
               className="locus-control"
+              style={{ "--tone": fieldColor(f) } as CSSProperties}
               onClick={() => fields.save(() => pickFeedFields(chosen.has(f) ? settings.feedFields.filter((x) => x !== f) : [...settings.feedFields, f]))}
             >
-              <span aria-hidden="true" className="h-2 w-2 shrink-0 rounded-full" style={{ background: fieldColor(f) }} />
+              <span aria-hidden="true" className="h-2.5 w-2.5 shrink-0" style={{ background: chosen.has(f) ? "currentColor" : fieldColor(f) }} />
               {f.toLowerCase()}
             </button>
           ))}

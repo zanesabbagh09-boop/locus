@@ -9,7 +9,8 @@ import Waiting from "@/components/Waiting";
 import { createClient } from "@/lib/supabase/client";
 import { getMyProfile, type MyProfile } from "@/lib/profile/avatar";
 import { useSettings } from "@/lib/settings/useSettings";
-import { Section } from "./ui";
+import SideList from "@/components/SideList";
+import { OpenSection, Section, SECTIONS } from "./ui";
 import { AccountSection, ProfileSection } from "./AccountSection";
 import { WritingSection } from "./WritingSection";
 import { Appearance } from "./Appearance";
@@ -19,7 +20,8 @@ import { PrivacySection } from "./PrivacySection";
 import { SecuritySection } from "./SecuritySection";
 import { DangerSection, DataSection, ExportWork } from "./DataSection";
 
-// Settings: one column, a line for each section, and each opens in place. /settings#privacy opens that one.
+// Settings, laid out as the library is: the sections down the left, each with its color, and the one picked beside them.
+// /settings#privacy opens that one.
 // Every row saves on its own and says so; every setting here changes what the site does (REPORT.md lists the ones
 // left out, and why). Signed out: the editor's tabs, how locus looks, and exporting this browser's drafts.
 
@@ -33,26 +35,31 @@ export default function SettingsPage() {
       .then(setMe)
       .catch(() => setFailed(true)); // (blank fields would look like yours, and save over them)
   }, [attempt]);
-  // Arriving at /settings#privacy: opened, and there, once the sections are drawn.
-  const ready = me !== undefined;
+  const listed = SECTIONS.filter((s) => me || !s.mine);
+  // /settings#privacy opens that one, and the one that's open is in the address. (Signed out, one that's only for an
+  // account opens \\appearance.)
+  const [asked, setAsked] = useState("");
   useEffect(() => {
-    if (!ready) return;
-    const go = () => {
-      const at = document.getElementById(window.location.hash.slice(1));
-      if (at instanceof HTMLDetailsElement) at.open = true;
-      at?.scrollIntoView({ block: "start" });
-    };
-    if (window.location.hash) go();
+    const go = () => setAsked(window.location.hash.slice(1));
+    const first = requestAnimationFrame(go);
     window.addEventListener("hashchange", go);
-    return () => window.removeEventListener("hashchange", go);
-  }, [ready]);
+    return () => {
+      cancelAnimationFrame(first);
+      window.removeEventListener("hashchange", go);
+    };
+  }, []);
+  const open = listed.find((s) => s.id === asked)?.id ?? (me ? "account" : "appearance"); // (\writing is off until you sign in)
+  const pick = (id: string) => {
+    setAsked(id);
+    window.history.replaceState(window.history.state, "", `#${id}`);
+  };
 
   return (
     <>
     <SiteHeader active="settings" />
-    <main className="calm-page min-h-[100svh] flex-1 bg-ink text-paper">
+    <main className="min-h-[100svh] flex-1 bg-ink text-paper">
       <section className="locus-wrap pb-[72px] pt-8 lg:pb-[136px] lg:pt-12">
-        <h1 className="locus-head">settings.</h1>
+        <h1 className="locus-head locus-big">settings.</h1>
         {me && status === "unavailable" && <p className={`mt-4 ${HINT}`}>% settings aren&apos;t set up on this server yet. the rows show the defaults.</p>}
 
         {failed ? (
@@ -69,16 +76,19 @@ export default function SettingsPage() {
             <Waiting>% loading your settings…</Waiting>
           </div>
         ) : (
-          <div className="mt-8">
-            <div className="divide-y divide-rule border-y border-rule">
+          <div className="mt-12">
               {me === null && (
-                <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3 py-6">
+                <div className="mb-10 flex flex-wrap items-center gap-x-6 gap-y-3">
                   <p className="text-[17px] leading-7 text-soft">sign in for your account, notifications, feed and privacy.</p>
                   <Link href="/sign-in" className={PRIMARY}>
                     sign in
                   </Link>
                 </div>
               )}
+            <OpenSection value={open}>
+            <div className="grid gap-x-14 gap-y-8 lg:grid-cols-[15rem_minmax(0,1fr)]">
+              <SideList label="Which settings" chosen={open} onPick={pick} items={listed.map((s) => ({ key: s.id, name: s.name, color: s.color }))} />
+              <div className="min-w-0 max-w-[52rem] lg:min-h-[32rem]">
               {me && <AccountSection me={me} setMe={setMe} />}
               {me && <ProfileSection me={me} setMe={setMe} />}
               <WritingSection />
@@ -99,9 +109,11 @@ export default function SettingsPage() {
                 </Section>
               )}
               {me && <DangerSection me={me.id} />}
+              </div>
             </div>
+            </OpenSection>
               {me && (
-                <p className="calm-small mt-6">
+                <p className="calm-small mt-10">
                   signed in as {me.email}{" "}
                   <button
                     type="button"

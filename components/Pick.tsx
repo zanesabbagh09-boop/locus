@@ -11,7 +11,7 @@ const isField = (value: string) => (FIELDS as readonly string[]).includes(value)
 export const Square = ({ field, className = "" }: { field: string; className?: string }) => <span aria-hidden="true" className={`inline-block h-3 w-3 shrink-0 ${className}`} style={{ background: fieldMark(field) }} />;
 
 type Options = readonly (readonly [value: string, name: string])[];
-function Drop({ label, chosen, options, many = false, disabled, onPress, look, children }: { label: string; chosen: string[]; options: Options; many?: boolean; disabled?: boolean; onPress: (value: string) => void; look: string; children: ReactNode }) {
+function Drop({ label, chosen, options, many = false, wide = many, disabled, onPress, look, children }: { label: string; chosen: string[]; options: Options; many?: boolean; wide?: boolean; disabled?: boolean; onPress: (value: string) => void; look: string; children: ReactNode }) {
   const box = useRef<HTMLDivElement>(null);
   const [open, setOpen] = useState<string | null>(null); // which way it opens: toward the room there is
   useMenu(box, open !== null, () => setOpen(null));
@@ -22,12 +22,12 @@ function Drop({ label, chosen, options, many = false, disabled, onPress, look, c
     setOpen(`${up ? "bottom-full mb-1" : "top-full mt-1"} ${at.left + at.width / 2 < window.innerWidth / 2 ? "left-0" : "right-0"}`);
   };
   return (
-    <div ref={box} className={`relative ${many ? "w-full" : ""}`}>
+    <div ref={box} className={`relative ${wide ? "w-full" : ""}`}>
       <button type="button" disabled={disabled} aria-haspopup="menu" aria-expanded={open !== null} aria-label={`${label}: ${options.filter(([v]) => chosen.includes(v)).map(([, name]) => name).join(", ") || "none"}`} onClick={toggle} className={look}>
         {children}
       </button>
       {open !== null && (
-        <div data-menu="" role="menu" aria-label={label} className={`absolute z-40 max-h-[min(28rem,70dvh)] overflow-y-auto border border-rule-strong bg-ink p-1.5 ${many ? "w-full" : "w-max min-w-48 max-w-[calc(100vw-3rem)]"} ${open}`}>
+        <div data-menu="" role="menu" aria-label={label} className={`absolute z-40 max-h-[min(28rem,70dvh)] overflow-y-auto border border-rule-strong bg-ink p-1.5 ${wide ? "w-full" : "w-max min-w-48 max-w-[calc(100vw-3rem)]"} ${open}`}>
           {options.map(([value, name]) => {
             const on = chosen.includes(value);
             return (
@@ -59,11 +59,20 @@ function Drop({ label, chosen, options, many = false, disabled, onPress, look, c
   );
 }
 
-export function Pick({ label, value, onPick, options }: { label: string; value: string; onPick: (value: string) => void; options: Options }) {
+const BOXED = "flex min-h-11 w-full items-center gap-3 border border-rule bg-ink px-3 py-2 text-left text-[16px] text-paper outline-none transition-colors hover:border-accent focus-visible:border-accent aria-expanded:border-accent disabled:opacity-40";
+const Chevron = () => (
+  <svg aria-hidden="true" width="10" height="6" viewBox="0 0 10 6" fill="none" stroke="currentColor" strokeWidth="1.5" className="shrink-0 text-muted">
+    <path d="m1 1 4 4 4-4" />
+  </svg>
+);
+
+// boxed: a setting in a form, not a word in a line of filters.
+export function Pick({ label, value, onPick, options, boxed = false, disabled }: { label: string; value: string; onPick: (value: string) => void; options: Options; boxed?: boolean; disabled?: boolean }) {
   return (
-    <Drop label={label} chosen={[value]} options={options} onPress={onPick} look="calm-pick flex items-center gap-2 whitespace-nowrap">
+    <Drop label={label} chosen={[value]} options={options} onPress={onPick} wide={boxed} disabled={disabled} look={boxed ? `${BOXED} sm:w-60` : "calm-pick flex items-center gap-2 whitespace-nowrap"}>
       {isField(value) && <Square field={value} className="h-2.5! w-2.5!" />}
-      <span className="truncate">{options.find(([v]) => v === value)?.[1] ?? label.toLowerCase()}</span>
+      <span className={`truncate ${boxed ? "flex-1" : ""}`}>{options.find(([v]) => v === value)?.[1] ?? label.toLowerCase()}</span>
+      {boxed && <Chevron />}
     </Drop>
   );
 }
@@ -79,7 +88,7 @@ export function Fields({ value, onChange, disabled }: { value: string[]; onChang
       options={ALL}
       disabled={disabled}
       onPress={(f) => onChange(value.includes(f) ? value.filter((x) => x !== f) : [...value, f])}
-      look="flex min-h-11 w-full items-center gap-3 border border-rule bg-ink px-3 py-2 text-left text-[16px] text-paper outline-none transition-colors hover:border-accent focus-visible:border-accent aria-expanded:border-accent"
+      look={BOXED}
     >
       <span className="flex min-w-0 flex-1 flex-wrap gap-x-4 gap-y-1">
         {value.length === 0 && <span className="text-soft">choose fields</span>}
@@ -90,9 +99,7 @@ export function Fields({ value, onChange, disabled }: { value: string[]; onChang
           </span>
         ))}
       </span>
-      <svg aria-hidden="true" width="10" height="6" viewBox="0 0 10 6" fill="none" stroke="currentColor" strokeWidth="1.5" className="shrink-0 text-muted">
-        <path d="m1 1 4 4 4-4" />
-      </svg>
+      <Chevron />
     </Drop>
   );
 }

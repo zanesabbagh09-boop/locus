@@ -1,6 +1,8 @@
 "use client";
 
-import { useEffect, useId, useRef, useState, type ReactNode } from "react";
+import { createContext, useContext, useEffect, useId, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { Pick } from "@/components/Pick";
+import { fieldColor } from "@/lib/fields";
 import { ERROR } from "@/components/panelUi";
 import Rose from "@/components/Rose";
 import { whatWentWrong } from "@/lib/wrong";
@@ -11,17 +13,35 @@ import { whatWentWrong } from "@/lib/wrong";
 // 16px type in the boxes: phones zoom into anything smaller when you tap it.
 export const FIELD =
   "w-full border border-rule bg-transparent min-h-11 px-3 py-2.5 text-[17px] text-paper outline-none transition-colors placeholder:text-muted focus:border-accent";
-export const SELECT = `${FIELD} pr-8 text-[16px] sm:w-60`;
 
-// A section: its name, shut until it's wanted (a link to #its-id opens it: page.tsx).
-export function Section({ id, name, open, children }: { id: string; name: string; open?: boolean; children: ReactNode }) {
+// The sections, in the order they're listed, each with its color (the site's eight, round again; the danger zone is red).
+// `mine`: only for someone signed in.
+export const SECTIONS = [
+  { id: "account", name: "account", color: fieldColor("Mathematics"), mine: true },
+  { id: "profile", name: "profile", color: fieldColor("Physics"), mine: true },
+  { id: "writing", name: "writing", color: fieldColor("Computer Science"), mine: false },
+  { id: "appearance", name: "appearance", color: fieldColor("Economics"), mine: false },
+  { id: "notifications", name: "notifications", color: fieldColor("Biology"), mine: true },
+  { id: "feed", name: "feed", color: fieldColor("Psychology"), mine: true },
+  { id: "privacy", name: "privacy", color: fieldColor("Other"), mine: true },
+  { id: "blocked", name: "blocked", color: fieldColor("Mathematics"), mine: true },
+  { id: "security", name: "security", color: fieldColor("Physics"), mine: true },
+  { id: "data", name: "your data", color: fieldColor("Computer Science"), mine: false },
+  { id: "danger", name: "danger zone", color: fieldColor("Philosophy"), mine: true },
+];
+export const OpenSection = createContext(""); // the id of the one on screen
+
+// A section: its name over a line in its color, on screen when it's the one picked. (The others stay on the page unseen,
+// so what's half typed in one is still there.)
+export function Section({ id, name, children }: { id: string; name: string; children: ReactNode }) {
+  const open = useContext(OpenSection) === id;
   return (
-    <details id={id} open={open} className="calm-fold scroll-mt-[calc(var(--bar-h)+16px)]">
-      <summary>
-        <h2>{name}</h2>
-      </summary>
-      <div className="flex flex-col">{children}</div>
-    </details>
+    <section hidden={!open} aria-labelledby={`${id}-name`} className="locus-toned" style={{ "--tone": SECTIONS.find((s) => s.id === id)?.color } as CSSProperties}>
+      <h2 id={`${id}-name`} className="calm-title border-b-2 border-(--tone) pb-3">
+        {name}
+      </h2>
+      <div className="flex flex-col pt-2">{children}</div>
+    </section>
   );
 }
 
@@ -127,16 +147,9 @@ export function ChoiceRow<T extends string>({ label, hint, value, options, onSav
 // A drop-down, saved at once.
 export function SelectRow({ label, hint, value, options, onSave, disabled }: { label: string; hint?: ReactNode; value: string; options: { value: string; label: string }[]; onSave: (value: string) => Promise<unknown>; disabled?: boolean }) {
   const { status, save } = useSaver();
-  const id = useId();
   return (
-    <Row label={label} hint={hint} status={status} htmlFor={id}>
-      <select id={id} className={SELECT} value={value} disabled={disabled} onChange={(e) => save(() => onSave(e.target.value))}>
-        {options.map((o) => (
-          <option key={o.value} value={o.value}>
-            {o.label}
-          </option>
-        ))}
-      </select>
+    <Row label={label} hint={hint} status={status}>
+      <Pick boxed label={label} value={value} disabled={disabled} onPick={(v) => v !== value && save(() => onSave(v))} options={options.map((o) => [o.value, o.label] as const)} />
     </Row>
   );
 }
