@@ -83,7 +83,7 @@ test("an error report says what broke, not what somebody wrote", () => {
       message: `Unexpected token 'S', "SECRET words" is not valid JSON`,
       exception: { values: [{ type: "ParseError", value: "KaTeX parse error: Expected 'EOF' at position 3: SECRET" }, { type: "TypeError", value: "x.map is not a function" }] },
       request: { url: "https://locus.pub/search?q=SECRET", method: "GET", cookies: "SECRET", data: "SECRET" },
-      breadcrumbs: [{ message: "SECRET" }], user: { email: "SECRET" }, extra: { a: "SECRET" },
+      breadcrumbs: [{ message: "SECRET" }], user: { email: "SECRET" }, contexts: { nextjs: { request_path: "/search?q=SECRET" } }, extra: { a: "SECRET" },
     }),
   );
   assert.doesNotMatch(sent, /SECRET/);

@@ -14,12 +14,14 @@ export const unquoted = (message: string) =>
     .replace(/https?:\/\/\S+/g, (url) => url.split(/[?#]/)[0])
     .replace(/(["'`“‘])[^]*(["'`”’])/g, "$1…$2")
     .slice(0, 200);
-type Report = { message?: string; exception?: { values?: { value?: string }[] }; request?: { url?: string; method?: string }; breadcrumbs?: unknown; user?: unknown; extra?: unknown };
+type Report = { message?: string; exception?: { values?: { value?: string }[] }; request?: { url?: string; method?: string }; breadcrumbs?: unknown; user?: unknown; extra?: unknown; contexts?: { nextjs?: { request_path?: string } } };
 export function withoutWords<E>(event: E): E {
   const e = event as Report;
   if (e.message) e.message = unquoted(e.message);
   for (const one of e.exception?.values ?? []) if (one.value) one.value = unquoted(one.value);
   if (e.request) e.request = { method: e.request.method, url: e.request.url?.split(/[?#]/)[0] };
+  const next = e.contexts?.nextjs;
+  if (next?.request_path) next.request_path = next.request_path.split(/[?#]/)[0];
   delete e.breadcrumbs;
   delete e.user;
   delete e.extra;
