@@ -32,6 +32,7 @@ His own calls, newest first where they conflict. This beats DESIGN.md, any skill
 ## Yes
 
 - **Each page has its own design, in locus's own colors**: "i want each page to have its unique design in a way", "colorfulness w/ all the locus colors". He pointed at solid blocks of color: a selected row filled with its color, a colored line under a heading, colored squares. The type, title size, buttons and rows stay the same everywhere; what a page is made of is its own. The library went first. (dec 27)
+- **A story says what's inside it**: a longer opening, its section titles, "keep reading, 6 min": "i like 3 inside idea", out of the whole abstract, one big sentence, and this. One grey cut-off line didn't reel anyone in. (dec 28)
 - **Discover as a newspaper's front page**: a huge lead, two beside it, then threes, each under a thin line of its color, the drawings on the page itself. "let just do 2 front for now", out of line, front and margin. (dec 28)
 - **Same style, another format on each page**: `\later` and notifications with the library's squares and left column were "exact like others". Notifications' huge colored counts: "like the notifications alot". `\later` as a pile of solid bars: "retry"; as huge titles in color: "looks good". Reuse the color and the bold, not the layout. "dont make too much": not search, fields, profiles or papers. No menus from the Mac left. (dec 27)
 - **Settings in the library's design**: "change the settings with this design". (dec 27)

@@ -3,10 +3,9 @@
 import Link from "next/link";
 import { Fragment, type CSSProperties, type ReactNode } from "react";
 import MathText from "@/components/MathText";
-import TexPreview from "@/components/TexPreview";
 import type { FeedPost, IdeaPost, PaperPost } from "@/components/Feed";
-import { Byline, firstLine } from "@/components/calm/CalmRow";
-import Story, { type Teaser } from "@/components/calm/Teaser";
+import { Byline } from "@/components/calm/CalmRow";
+import Teaser from "@/components/calm/Teaser";
 import Tile from "@/components/calm/Tile";
 import type { Glyph } from "@/lib/dots/glyph";
 import { documentPaint, FIELDS, fieldColor, fieldsOf } from "@/lib/fields";
@@ -46,19 +45,9 @@ const Title = ({ post }: { post: PaperPost }) => (
   </h2>
 );
 
-// A post's words: who, what, a sentence, and what you can do. (`mid`: goes between the title and the sentence)
-function Words({ x, mid, teaser, big }: { x: Piece; mid: ReactNode; teaser: Teaser | null; big: boolean }) {
+// A post's words: who, what, how it opens, and what you can do. (`mid`: goes between the title and the opening)
+function Words({ x, mid, big }: { x: Piece; mid: ReactNode; big: boolean }) {
   const { post } = x;
-  if (teaser && post.kind === "paper")
-    return (
-      <>
-        <Byline post={post} face={x.face} note={x.note} />
-        <Story p={post.p} teaser={teaser} big={big} picture={mid} title={<Title post={post} />} />
-        <div className="mt-1">{post.bar}</div>
-        {x.sparked}
-      </>
-    );
-  const line = post.kind === "paper" ? post.p.abstract || post.p.excerpt : "";
   return (
     <>
       <Byline post={post} face={x.face} note={x.note} />
@@ -78,7 +67,7 @@ function Words({ x, mid, teaser, big }: { x: Piece; mid: ReactNode; teaser: Teas
         </>
       )}
       {mid}
-      {line && <TexPreview text={firstLine(line)} className="calm-sum mt-2 block max-w-[56ch] [&_.katex]:text-[1em]" />}
+      {post.kind === "paper" && <Teaser p={post.p} big={big} />}
       <div className="mt-1.5">{post.bar}</div>
       {x.sparked}
     </>
@@ -93,7 +82,7 @@ const Open = ({ x }: { x: Piece }) =>
   ) : null;
 
 // (`opens`: the first is the lead. Without it they come one under another, as /publish shows the one you're writing.)
-export default function Front({ pieces, after, more, opens, teaser }: { pieces: Piece[]; after: After; more: boolean; opens: boolean; teaser: Teaser | null }) {
+export default function Front({ pieces, after, more, opens }: { pieces: Piece[]; after: After; more: boolean; opens: boolean }) {
   const [lead, ...rest] = pieces;
   if (!lead) return null;
   const side = rest.slice(0, 2);
@@ -105,7 +94,7 @@ export default function Front({ pieces, after, more, opens, teaser }: { pieces: 
   }
   const story = (x: Piece, big = false) => (
     <article key={x.post.id} {...x.attrs} data-lead={big || undefined} className="front-story scroll-mt-24" style={paint(x.post) as CSSProperties}>
-      <Words x={x} teaser={teaser} big={big} mid={<Picture x={x} />} />
+      <Words x={x} big={big} mid={<Picture x={x} />} />
       <Open x={x} />
     </article>
   );

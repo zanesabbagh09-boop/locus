@@ -1,13 +1,12 @@
 # NEXT
 
-## A story's words on Discover, three demos (dec 28): on `abstract-demos` (which has `unpublish-fix` in it), not pushed
-"work on the abstract at the bottom to reel in more viewers". `/?words=abstract`, `hook`, `inside` (`components/calm/Teaser.tsx`,
-`lib/tex/opening.ts`, `/api/opening/<id>`), with a switch at the foot. Without `?words=` it's as before. Next: he picks one; make it the
-page, delete the others and the switch, and say it in DESIGN.md.
+## A story's words on Discover (dec 28): DONE, on `main`
+He picked `inside`: five lines of the abstract, the section titles, "keep reading, 6 min" (`components/calm/Teaser.tsx`, `lib/tex/opening.ts`,
+`/api/opening/<id>`). The other two demos (whole abstract, one big sentence) are in git at 0812bf7.
 
-## Unpublishing a paper whose draft is gone (dec 28): on `unpublish-fix`, not pushed
+## Unpublishing a paper whose draft is gone (dec 28): DONE, on `main`
 The library hid "unpublish" for a published paper with no draft (himoth, looney, lon 2). Now it's there: a draft is saved from the published
-copy first, and only then does the paper come down (`takeDown`, app/library/page.tsx). Next: his yes to push.
+copy first, and only then does the paper come down (`takeDown`, app/library/page.tsx). 
 
 ## Discover as a front page (dec 28): done
 He picked `front`. `components/calm/Front.tsx` lays out the posts, `Tile.tsx` draws them; the blocks, the bar of color, the other demos and
