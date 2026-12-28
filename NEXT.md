@@ -18,7 +18,7 @@ pages redrawn sharp (`scripts/draw-gallery.ts`, `draw-templates.ts`). Not used, 
 editor wears its document's color (line, tab, section, square). Its title, Discover's and /about's are one
 size now (`--big`). `\field` takes several fields (their colors blend, `documentPaint`), in the site's own drop-down (`components/Pick.tsx`), and so do the list filters. \settings is laid out
 like the library (`components/SideList.tsx`, shared). \later is huge
-colored titles (third try) and notifications open with huge colored counts (he likes those; on `taste`, not pushed), and the last computer's menus are the site's own. Next: he looks.
+colored titles (third try) and notifications open with huge colored counts (he likes both; on `main`), and the last computer's menus are the site's own. Next: whatever he asks.
 
 ## `\graph` (dec 27): DONE, on `main`
 The dots he liked have their own page, /graph (`components/DotGraph.tsx`), in the footer and the command line, with a button that starts a paper with that graph in it (`lib/documents/fromFormula.ts`).
