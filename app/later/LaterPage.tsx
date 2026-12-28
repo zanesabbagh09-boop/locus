@@ -19,8 +19,8 @@ import { shortCount } from "@/lib/count";
 import { useDemo } from "@/lib/dots/useDemo";
 
 // \later: what you kept to come back to, newest saved first. One you've opened since saving it goes grey ("mark
-// unread" brings it back). A pile: the library's books stand on
-// a shelf, these lie flat, each in its fields' colors, solid until it's been read and hollow after. A page of rows at a time. ?demo=N (development) is a made-up list of N.
+// unread" brings it back). The titles are the page:
+// huge, each in its fields' colors, grey once it's been read. A page of rows at a time. ?demo=N (development) is a made-up list of N.
 const PAGE = 24;
 type Post = { kind: "paper"; p: PublicationSummary } | { kind: "idea"; idea: Idea };
 type Row = Saved & { post: Post };
@@ -127,7 +127,7 @@ export default function LaterPage() {
                   ...FIELDS.filter((f) => count(f) > 0).map((f) => ({ key: f, name: f.toLowerCase(), color: fieldColor(f), count: shortCount(count(f)) })),
                 ]}
               />
-              <ul aria-label="Saved to read later" className="mt-8 flex flex-col gap-[3px]">
+              <ul aria-label="Saved to read later" className="mt-6 divide-y divide-rule border-b border-rule">
                 {listed.slice(0, shown).map((row) => (
                   <Entry key={postKey(row.kind, row.id)} row={row} read={isRead(row)} />
                 ))}
@@ -156,23 +156,25 @@ function Entry({ row, read }: { row: Row; read: boolean }) {
   const it = post.kind === "paper" ? post.p : post.idea;
   const title = post.kind === "paper" ? post.p.title : post.idea.body;
   const words = <MathText inline text={title || "Untitled"} />;
-  const look = "line-clamp-2 text-[20px] font-bold leading-[1.25] tracking-[-0.01em] [overflow-wrap:anywhere] sm:text-[24px]";
-  const act = "min-h-10 underline-offset-4 hover:underline pointer-coarse:min-h-11";
+  const fields = fieldsIn(post);
+  const paint = documentPaint(it.id, fields) as CSSProperties;
+  // (several fields run into each other across the letters; not with math in it, whose fraction lines would vanish)
+  const ombre = !read && fields.length > 1 && !/[$\\]/.test(title);
+  const look = `line-clamp-3 w-fit max-w-full pb-1 text-[clamp(30px,4vw,56px)] font-bold leading-[1.1] tracking-[-0.025em] [overflow-wrap:anywhere] ${read ? "text-muted" : ombre ? "bg-clip-text text-transparent [background-image:var(--ombre)]" : "text-(--tone)"}`;
+  const act = "min-h-10 underline-offset-4 hover:text-paper hover:underline pointer-coarse:min-h-11";
   return (
     <li
       data-post-key={`${post.kind}:${it.id}`}
       data-read={read || undefined}
       tabIndex={-1}
-      className={`flex flex-wrap items-center gap-x-8 gap-y-1 border px-4 py-3 transition-transform duration-200 [border-image:var(--ombre)_1] motion-reduce:transition-none sm:min-h-[76px] sm:flex-nowrap sm:px-6 sm:hover:translate-x-2 ${read ? "text-muted" : "text-ink [background:var(--ombre)]"}`}
-      style={documentPaint(it.id, fieldsIn(post)) as CSSProperties}
+      className="py-6 sm:py-8"
+      style={paint}
     >
-      <div className="min-w-0 max-sm:w-full sm:flex-1">
-          <Link data-open href={post.kind === "paper" ? `/p/${post.p.slug}` : `/#post-${it.id}`} onClick={idea ? () => markOpened("idea", idea.id) : undefined} className={`${look} decoration-2 underline-offset-4 hover:underline`}>
-            {words}
-          </Link>
-      </div>
-      <div className="flex shrink-0 flex-wrap items-center gap-x-5 text-[16px]">
-        <Link href={`/u/${it.authorId}`} className="underline-offset-4 hover:underline">
+      <Link data-open href={post.kind === "paper" ? `/p/${post.p.slug}` : `/#post-${it.id}`} onClick={idea ? () => markOpened("idea", idea.id) : undefined} className={`${look} transition-opacity hover:opacity-75`}>
+        {words}
+      </Link>
+      <div className="mt-1 flex flex-wrap items-center gap-x-5 text-[16px] text-muted">
+        <Link href={`/u/${it.authorId}`} className="text-soft underline-offset-4 hover:underline">
           {it.authorName}
         </Link>
         <When at={row.at} />
