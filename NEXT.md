@@ -1,5 +1,9 @@
 # NEXT
 
+## launch check (dec 28): DONE on `launch`, not pushed
+The whole site used on a demo copy in three browsers, and a round of fixes, one commit each. New: `npm run test:unit`. The report is outside
+the repo, in ../locus-security/REPORT.md. Next: Zane does its steps in order (the database first, then the push).
+
 ## taste (dec 27): DONE, merged into main
 His taste list applied to every page, then his six answers: one title size, text a step bigger, one vote mark, Discover's dots down
 the sides of /about instead of the flower. REPORT.md has it all. `calm` and everything before it went with it. Next: whatever he asks.
