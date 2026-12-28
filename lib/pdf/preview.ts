@@ -1,19 +1,19 @@
 // Opening a PDF just to draw its first page (Discover's torn page tops, the library's thumbnails).
 // pdf.js can fetch only the parts of a file a page needs, but it only tries when the server says
-// "Accept-Ranges: bytes" — and Supabase's CORS headers hide that header from the browser, so pdf.js
-// quietly downloads the whole file. Supabase does answer Range requests (206), so we ask for the
+// "Accept-Ranges: bytes" and how big the file is, which a big one sent whole doesn't (lib/publications/file.ts).
+// Range requests are always answered (206), so we ask for the
 // ranges ourselves and hand them to pdf.js: page 1 of a long paper costs a few chunks, not the paper.
 import type { PDFDocumentLoadingTask, PDFDocumentProxy } from "pdfjs-dist";
 
 const CHUNK = 64 * 1024; // bytes per request
 
 export async function openForPreview(url: string): Promise<PDFDocumentProxy> {
-  // pdf.js itself, how big the file is, and its first chunk, all at the same time.
-  const [pdfjs, head, first] = await Promise.all([import("pdfjs-dist"), fetch(url, { method: "HEAD" }), fetch(url, { headers: { Range: `bytes=0-${CHUNK - 1}` } })]);
+  // pdf.js itself and the file's first chunk (which says how big the whole is), at the same time.
+  const [pdfjs, first] = await Promise.all([import("pdfjs-dist"), fetch(url, { headers: { Range: `bytes=0-${CHUNK - 1}` } })]);
   pdfjs.GlobalWorkerOptions.workerSrc = "/pdfjs/pdf.worker.min.mjs";
   if (!first.ok) throw new Error(`The PDF couldn't be loaded (${first.status}).`);
   const start = new Uint8Array(await first.arrayBuffer());
-  const length = head.ok ? Number(head.headers.get("content-length")) || 0 : 0;
+  const length = Number(first.headers.get("content-range")?.split("/")[1]) || 0; // "bytes 0-65535/125642"
 
   // The whole file is already here (the server ignored the range, or the file is smaller than a chunk).
   if (first.status === 200 || (length > 0 && start.length >= length)) return pdfjs.getDocument({ data: start }).promise;

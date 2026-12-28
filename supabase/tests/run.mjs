@@ -180,8 +180,8 @@ const paper = (id, extra = "") =>
   await touches("storage: B can't list A's private figures", tryAs(db, B, `select * from storage.objects where bucket_id = 'figures'`), 0);
   await touches("storage: B can't remove A's files", tryAs(db, B, `delete from storage.objects`), 0);
   const buckets = await db.query(`select id, public from storage.buckets order by id`);
-  check("storage: four buckets, figures private", JSON.stringify(buckets.rows) === JSON.stringify([
-    { id: "avatars", public: true }, { id: "covers", public: true }, { id: "figures", public: false }, { id: "publications", public: true },
+  check("storage: four buckets, figures and papers private", JSON.stringify(buckets.rows) === JSON.stringify([
+    { id: "avatars", public: true }, { id: "covers", public: true }, { id: "figures", public: false }, { id: "publications", public: false },
   ]), JSON.stringify(buckets.rows));
 
   // Rate limits
@@ -529,6 +529,54 @@ const paper = (id, extra = "") =>
   for (const table of ["ideas", "comments", "margin_notes", "referee_reports"]) check(`dates: ${table} are from today`, (await day(table)).today === true);
   await db.exec(`update ideas set created_at = '2020-05-05'`);
   check("dates: you can still set one by hand", Number((await day("ideas")).year) === 2020);
+  await db.close();
+}
+
+// ---------- papers' files are private, and go with the paper (20261228000100_private_pdfs.sql) ----------
+{
+  // (with a rule somebody once made by hand that lets anyone read everything: it mustn't matter)
+  const db = await build({ twice: true, before: `create policy "old: anyone reads" on storage.objects for select using (true)` });
+  const pdfs = (who, like = "%") => tryAs(db, who, `select name from storage.objects where bucket_id = 'publications' and name like '${like}'`);
+  await as(db, A, paper(PAPER));
+  for (const name of [`${PAPER}.pdf`, `${PAPER}.v2.pdf`, `${PAPER}.sync.json`, `${PAPER_B}.pdf`, "notes.pdf"]) await as(db, A, `insert into storage.objects (bucket_id, name) values ('publications', '${A}/${name}')`);
+  await touches("files: signed out, a paper's three open and nothing else in its writer's folder", pdfs("anon"), 3);
+  await touches("files: the same for B", pdfs(B), 3);
+  await touches("files: A sees all of A's own", pdfs(A), 5);
+  await as(db, B, paper(PAPER_B));
+  await touches("files: B's paper doesn't open a file of the same name in A's folder", pdfs(B, `%${PAPER_B}.pdf`), 0);
+  await as(db, A, `update publications set unpublished_at = now()`);
+  await touches("files: unpublished, none open signed out", pdfs("anon"), 0);
+  await touches("files: nor for B", pdfs(B), 0);
+  await touches("files: A still has them", pdfs(A), 5);
+  await as(db, A, `update publications set unpublished_at = null`);
+  await touches("files: published again, they're back", pdfs("anon"), 3);
+  await as(db, "service", `insert into account_deletions (user_id) values ('${A}')`);
+  await touches("files: A deletes the account, none open", pdfs("anon"), 0);
+  await db.close();
+}
+
+// ---------- erasing for good (20261228000000_erase_accounts.sql) ----------
+{
+  const db = await build({ twice: true });
+  const left = async (table, where) => (await db.query(`select count(*)::int n from ${table} where ${where}`)).rows[0].n;
+  await as(db, A, paper(PAPER));
+  await as(db, B, paper(PAPER_B));
+  await db.exec(`insert into paper_events (paper_id, kind) values ('${PAPER}', 'opened'), ('${PAPER_B}', 'opened')`);
+  const NOT_DUE = /isn't due/;
+  const erase = (who, uid) => tryAs(db, who, `select erase_account('${uid}')`);
+  await refused("erase: signed out can't", erase("anon", A));
+  await refused("erase: B can't erase A", erase(B, A));
+  await refused("erase: nor the site, someone who never asked", erase("service", A), NOT_DUE);
+  await db.exec(`insert into account_deletions (user_id, requested_at) values ('${A}', now() - interval '13 days')`);
+  await refused("erase: not before the 14 days are up", erase("service", A), NOT_DUE);
+  await db.exec(`update account_deletions set requested_at = 'infinity'`);
+  await refused("erase: never an account that was stopped, not deleted", erase("service", A), NOT_DUE);
+  check("erase: refused, nothing is gone", (await left("publications", `author_id = '${A}'`)) === 1);
+  await db.exec(`update account_deletions set requested_at = now() - interval '15 days'`);
+  await allowed("erase: once they're up, the site can", erase("service", A));
+  await allowed("erase: and again, if the day before didn't finish", erase("service", A));
+  check("erase: A's paper and its counts are gone", (await left("publications", `author_id = '${A}'`)) + (await left("paper_events", `paper_id = '${PAPER}'`)) === 0);
+  check("erase: B's are untouched", (await left("publications", `author_id = '${B}'`)) === 1 && (await left("paper_events", `paper_id = '${PAPER_B}'`)) === 1);
   await db.close();
 }
 

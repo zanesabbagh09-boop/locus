@@ -161,8 +161,8 @@ const SECTIONS: LegalSection[] = [
       [
         "\\delete",
         <>
-          <A href="/settings#danger">delete your account</A>, in \settings, hides your account at once: your page, papers, ideas and comments disappear for everyone, you&apos;re signed out everywhere and can&apos;t sign back in. Then
-          the account and everything in it is erased for good: papers with their PDFs and versions, ideas, comments, margin notes, votes, follows, lists, profile and drafts, along with comments others left on your work. Export first.
+          <A href="/settings#danger">delete your account</A>, in \settings, hides your account at once: your page, papers, ideas and comments disappear for everyone, you&apos;re signed out everywhere and can&apos;t sign back in. 14 days
+          later the account and everything in it is erased for good: papers with their PDFs and versions, ideas, comments, margin notes, votes, follows, lists, profile and drafts, along with comments others left on your work and replies to yours. Export first. If you change your mind before then, write to {mail}.
           Copies can stay in our hosts&apos; backups for a short time, until those expire.
         </>,
       ],

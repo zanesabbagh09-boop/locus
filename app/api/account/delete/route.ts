@@ -8,13 +8,13 @@ import { bodyOf, fromThisSite } from "@/lib/http/guard";
 // Delete the signed-in person's account, softly: it's recorded in account_deletions, which hides their profile,
 // papers, ideas and comments from everyone at once (restrictive policies in supabase/migrations/
 // 20261213000000_settings.sql); their sign-in is banned so they can't come back in; and every session they have is
-// signed out. Nothing is erased here: that's the purge job, to be set up later (lib/account/purge.ts).
+// signed out. Nothing is erased here: that's the daily timer's, 14 days later (app/api/account/erase).
 // Asked for from \settings, which makes them type their username (or, with none, the words) first.
 //
 // Only a same-site POST with the confirming JSON gets through: a form on another site can't send JSON, and the
 // sign-in cookie isn't sent with cross-site POSTs anyway.
 const say = (status: number, error?: string) => Response.json(error ? { error } : { ok: true }, { status, headers: { "cache-control": "no-store" } });
-const FOREVER = "876000h"; // a hundred years: banned until the purge removes the sign-in
+const FOREVER = "876000h"; // a hundred years: banned until the timer removes the sign-in
 
 export async function POST(request: Request) {
   if (!fromThisSite(request)) return say(403, "That request came from another site.");

@@ -57,7 +57,6 @@ type Row = Record<string, unknown> & { pdf_path: string; updated_at: string; pub
 
 function toPaper(r: Row): PaperPage {
   const updated = readDate(r.updated_at);
-  const file = storageUrl("publications", r.pdf_path);
   return {
     id: String(r.id),
     slug: String(r.slug),
@@ -75,7 +74,7 @@ function toPaper(r: Row): PaperPage {
     coverUrl: typeof r.cover_path === "string" && r.cover_path ? storageUrl("covers", r.cover_path) : null,
     fragments: [], // Discover's pieces; the reading page doesn't show them
     photos: [],
-    pdfUrl: `${file}?v=${updated}`, // new link after every update, like the client's
+    pdfUrl: `/file/${r.pdf_path}?v=${updated}`, // new link after every update, like the client's
     documentId: typeof r.document_id === "string" ? r.document_id : null,
   };
 }

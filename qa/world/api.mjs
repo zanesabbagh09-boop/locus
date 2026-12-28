@@ -296,8 +296,13 @@ async function storage(req, path, body, raw, send) {
   if (!rules) return fail(404, "Bucket not found");
   if (req.method === "GET" || req.method === "HEAD") {
     const file = files.get(`${bucket}/${name}`);
-    const may = rules.public || (await as(who, `select 1 from storage.objects where bucket_id = ${lit(bucket)} and name = ${lit(name)}`)).rows.length;
+    const may = path.startsWith("object/public/") ? rules.public : (await as(who, `select 1 from storage.objects where bucket_id = ${lit(bucket)} and name = ${lit(name)}`)).rows.length;
     if (!file || !may) return fail(400, "Object not found");
+    const [, from, to] = /^bytes=(\d+)-(\d*)$/.exec(req.headers.range ?? "") ?? [];
+    if (from !== undefined && Number(from) < file.body.length) {
+      const end = Math.min(to ? Number(to) : Infinity, file.body.length - 1);
+      return send(206, file.body.subarray(Number(from), end + 1), { "content-type": file.type, "content-range": `bytes ${from}-${end}/${file.body.length}` });
+    }
     return send(200, file.body, { "content-type": file.type, "cache-control": "max-age=60" });
   }
   if (req.method === "DELETE") {
@@ -413,7 +418,7 @@ const server = http.createServer(async (req, res) => {
   const open = { "access-control-allow-origin": "*", "access-control-allow-headers": req.headers["access-control-request-headers"] ?? "*", "access-control-allow-methods": "GET, HEAD, POST, PUT, PATCH, DELETE, OPTIONS", "access-control-expose-headers": "*", "access-control-max-age": "600" };
   const send = (status, body, more = {}) => {
     const bytes = body === undefined ? "" : Buffer.isBuffer(body) ? body : JSON.stringify(body);
-    res.writeHead(status, { "content-type": "application/json", ...open, ...more }).end(req.method === "HEAD" ? undefined : bytes);
+    res.writeHead(status, { "content-type": "application/json", ...(status === 204 ? {} : { "content-length": Buffer.byteLength(bytes) }), ...open, ...more }).end(req.method === "HEAD" ? undefined : bytes);
   };
   if (req.method === "OPTIONS") return send(204);
   try {

@@ -1,6 +1,7 @@
 {
   "crons": [
     { "path": "/api/gazette/send", "schedule": "0 14 * * 1" },
-    { "path": "/api/notifications/digest", "schedule": "0 13 * * *" }
+    { "path": "/api/notifications/digest", "schedule": "0 13 * * *" },
+    { "path": "/api/account/erase", "schedule": "0 9 * * *" }
   ]
 }

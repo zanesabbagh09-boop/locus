@@ -1,4 +1,5 @@
 import { glyphOf, pdfPages } from "@/lib/dots/glyph";
+import { fromStorage } from "@/lib/publications/file";
 
 // /api/glyph/<paper id>: a published paper's glyph (lib/dots/glyph.ts), worked out from its LaTeX on the server so a
 // feed never has to download the source: which marks each section holds, and how many pages its PDF has. Read with
@@ -20,7 +21,7 @@ export async function GET(_request: Request, { params }: RouteContext<"/api/glyp
     if (!row) return none(404);
     let pages: number | null = null;
     if (row.pdf_path) {
-      const file = await fetch(encodeURI(`${BASE}/storage/v1/object/public/publications/${row.pdf_path.replace(/^\/+/, "")}`), { signal: AbortSignal.timeout(10_000) }).catch(() => null);
+      const file = await fromStorage(row.pdf_path, { wait: 10_000 });
       if (file?.ok && Number(file.headers.get("content-length") ?? 0) < BIG) pages = await pdfPages(new Uint8Array(await file.arrayBuffer())).catch(() => null);
       else void file?.body?.cancel().catch(() => {}); // (not waited for: on an answer that failed it never finishes)
     }

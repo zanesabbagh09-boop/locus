@@ -16,6 +16,8 @@ Every file here is checked by `npm run test:db` (PGlite in memory, never the liv
 | 8 | `20261226000100_blocks_everywhere.sql` | nothing errors: somebody blocked can still file reports and write margin notes. Needs 3. | yes |
 | 9 | `20261226000200_editing_and_threads.sql` | `comments.edited_at` and `ideas.edited_at` 400, once per fresh tab (the site then remembers for 10 minutes). Needs 3. | yes |
 | 10 | `20261226000300_real_dates.sql` | nothing errors: a request made by hand can date an idea 2099, and it then stays at the top of Discover. Doesn't need the others. | yes |
+| 11 | `20261228000000_erase_accounts.sql` | the daily timer (`/api/account/erase`) erases nobody. Needs 3 and `20261211000400_delete_account.sql`. | yes |
+| 12 | `20261228000100_private_pdfs.sql` | nothing errors. **Run this one only after the site with `/file/…` is live**: the site before it links straight to storage, and its PDFs would stop opening. | yes |
 
 One thing to know before 3 (`settings.sql`): it adds restrictive policies to publications, ideas, comments and profiles. They only hide someone who is in `account_deletions`, which is empty, so nothing disappears when it runs.
 
@@ -834,4 +836,75 @@ drop trigger if exists dated_on_arrival on referee_reports;
 create trigger dated_on_arrival before insert or update on referee_reports for each row execute function dated_on_arrival();
 drop trigger if exists published_on_arrival on publications;
 create trigger published_on_arrival before insert or update on publications for each row execute function published_on_arrival();
+```
+
+## 11. `supabase/migrations/20261228000000_erase_accounts.sql`
+
+**errors today:** nothing.
+
+**what it fixes:** A deleted account is erased for good 14 days after it asked, as /privacy says. The database refuses to erase anyone who didn't ask, or whose time isn't up. Running it erases nothing; the site's daily timer does, once SUPABASE_SERVICE_ROLE_KEY and CRON_SECRET are on Vercel.
+
+**safe to re-run:** yes.
+
+```sql
+-- Erasing for good the accounts that asked to be deleted, 14 days after they asked. (Until then they're only hidden.)
+-- The site's daily timer calls this (app/api/account/erase), then removes the files and the sign-in (lib/account/purge.ts).
+--
+-- The database holds the lock, not the site: whatever it's asked, it erases nobody who isn't in account_deletions, and
+-- nobody whose 14 days aren't over. An account you stopped yourself is put there with requested_at = 'infinity', so its
+-- time never comes.
+--
+-- Needs 20261211000400_delete_account.sql and 20261213000000_settings.sql. Running this erases nothing. Safe to run again.
+create or replace function erase_account(uid uuid) returns void
+language plpgsql security definer set search_path = public, pg_temp as $$
+begin
+  if not exists (select 1 from account_deletions where user_id = uid and requested_at <= now() - interval '14 days') then
+    raise exception using errcode = 'P0001', message = 'That account isn''t due to be erased.';
+  end if;
+  delete from paper_events where paper_id in (select id from publications where author_id = uid);   -- (its papers' counts)
+  perform delete_account(uid);
+end $$;
+revoke all on function erase_account(uuid) from public, anon, authenticated;
+grant execute on function erase_account(uuid) to service_role;
+```
+
+## 12. `supabase/migrations/20261228000100_private_pdfs.sql`
+
+**errors today:** nothing. **After the push, not before.**
+
+**what it fixes:** PDFs, earlier versions and line maps open only while their paper does.
+
+**safe to re-run:** yes.
+
+```sql
+-- Papers' PDFs, private. A PDF, its earlier versions and its line map open only while their paper does: an unpublished
+-- paper's, or a deleted account's, open for nobody else, whoever kept the address.
+--
+-- RUN THIS AFTER the site that asks for PDFs at /file/… is live (app/file). The site before it links straight to storage,
+-- and every PDF on it would stop opening. Links people copied straight to storage stop working too; /p/<paper>.pdf goes on.
+-- To undo: update storage.buckets set public = true where id = 'publications';
+-- (Running 20261211000100_storage.sql again makes the bucket public again: run this one after it.)
+-- Safe to run again.
+
+-- Whose file is it? "<writer>/<paper>.pdf", "<writer>/<paper>.v2.pdf" or "<writer>/<paper>.sync.json". Yes if it's yours, or
+-- if you can read that paper (this runs as whoever is asking, so the rules on publications decide).
+create or replace function may_read_paper_file(file text) returns boolean
+language sql stable set search_path = public, pg_temp as $$
+  select split_part(file, '/', 1) = auth.uid()::text or exists (
+    select 1 from publications p
+    where p.id = (substring(file from '^[0-9a-f-]{36}/([0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12})(?:\.v[0-9]+)?\.(?:pdf|sync\.json)$'))::uuid
+      and p.author_id::text = split_part(file, '/', 1))
+$$;
+revoke all on function may_read_paper_file(text) from public;
+grant execute on function may_read_paper_file(text) to anon, authenticated;
+
+drop policy if exists "locus files: a paper's, with the paper" on storage.objects;
+create policy "locus files: a paper's, with the paper" on storage.objects for select to anon, authenticated
+  using (bucket_id = 'publications' and may_read_paper_file(name));
+-- …and nothing wider, whatever older rule is on the bucket (rules add up; a restrictive one doesn't).
+drop policy if exists "locus files: a paper's, never without it" on storage.objects;
+create policy "locus files: a paper's, never without it" on storage.objects as restrictive for select to anon, authenticated
+  using (bucket_id <> 'publications' or may_read_paper_file(name));
+
+update storage.buckets set public = false where id = 'publications';
 ```

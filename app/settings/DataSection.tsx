@@ -118,7 +118,7 @@ function UnpublishAll({ me }: { me: string }) {
 }
 
 // Deleting your account: hidden at once (profile, papers, ideas, comments), you're signed out everywhere and can't
-// sign back in. Nothing is erased yet: that happens later (app/api/account/delete, supabase/migrations/…_settings.sql).
+// sign back in. It's erased for good 14 days later (app/api/account/erase).
 function DeleteAccount({ me }: { me: string }) {
   const [word, setWord] = useState<string | null>(null);
   const [typed, setTyped] = useState("");
@@ -130,7 +130,7 @@ function DeleteAccount({ me }: { me: string }) {
       .catch(() => setWord(CONFIRM_DELETE));
   }, [me]);
   return (
-    <Row label="delete your account" hint="your page, papers, ideas and comments disappear at once and you're signed out. export first if you want a copy." status={status}>
+    <Row label="delete your account" hint="your page, papers, ideas and comments disappear at once and you're signed out. everything is erased for good 14 days later. export first if you want a copy." status={status}>
       {!open ? (
         <button type="button" className={DANGER} onClick={() => setOpen(true)}>
           delete account…

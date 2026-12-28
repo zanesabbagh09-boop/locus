@@ -120,7 +120,7 @@ function toSummary(row: Row): PublicationSummary {
     fragments: sanitizeFragments(row.fragments),
     photos: sanitizePhotos(row.photos, photoUrl),
     // new link after every update → no stale PDFs
-    pdfUrl: `${createClient().storage.from("publications").getPublicUrl(row.pdf_path).data.publicUrl}?v=${readDate(row.updated_at)}`,
+    pdfUrl: `/file/${row.pdf_path}?v=${readDate(row.updated_at)}`,
   };
 }
 
@@ -498,13 +498,13 @@ export async function publishDocument(doc: TheoremDocument, pdf: Blob, sync?: Sy
   // 1) Upload the PDF (replaces the old file on update).
   const { error: uploadError } = await supabase.storage
     .from("publications")
-    .upload(pdfPath, pdf, { upsert: true, contentType: "application/pdf" });
+    .upload(pdfPath, pdf, { upsert: true, contentType: "application/pdf", cacheControl: "60" });
   if (uploadError) throw uploadError;
   // …and, beside it, where each line of the source landed (for \replay). Best effort: a paper without it still replays, less exactly.
   if (sync?.some((line) => line)) {
     await supabase.storage
       .from("publications")
-      .upload(`${user.id}/${id}.sync.json`, new Blob([JSON.stringify(sync)], { type: "application/json" }), { upsert: true, contentType: "application/json" })
+      .upload(`${user.id}/${id}.sync.json`, new Blob([JSON.stringify(sync)], { type: "application/json" }), { upsert: true, contentType: "application/json", cacheControl: "60" })
       .catch(() => {});
   }
 

@@ -1,5 +1,9 @@
 # NEXT
 
+## erasing accounts, private PDFs (dec 28): DONE on `launch`, not pushed
+A deleted account is erased for good after 14 days (`app/api/account/erase`, daily). Papers' files come through the site at `/file/…`
+(`lib/publications/file.ts`) instead of straight from storage. SQL: 11 before the push, 12 after it (MIGRATIONS-TODO.md). Covers are still public.
+
 ## launch check (dec 28): DONE on `launch`, not pushed
 The whole site used on a demo copy in three browsers, and a round of fixes, one commit each. New: `npm run test:unit`. The report is outside
 the repo, in ../locus-security/REPORT.md. Next: Zane does its steps in order (the database first, then the push).

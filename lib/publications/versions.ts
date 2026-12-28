@@ -19,7 +19,7 @@ export async function listVersions(paperId: string): Promise<PaperVersion[]> {
     version: Number(r.version),
     note: String(r.note ?? ""),
     title: String(r.title ?? ""),
-    pdfUrl: supabase.storage.from("publications").getPublicUrl(String(r.pdf_path)).data.publicUrl,
+    pdfUrl: `/file/${r.pdf_path}`,
     createdAt: Date.parse(String(r.created_at)),
   }));
 }
@@ -40,7 +40,7 @@ export async function recordVersion(paper: { id: string; title: string; source: 
     if (error) return void (noTable(error) && rememberMissing("publication_versions"));
     const version = last?.[0] ? Number(last[0].version) + 1 : isUpdate ? 2 : 1;
     const path = `${userId}/${paper.id}.v${version}.pdf`;
-    const upload = await supabase.storage.from("publications").upload(path, pdf, { upsert: true, contentType: "application/pdf" });
+    const upload = await supabase.storage.from("publications").upload(path, pdf, { upsert: true, contentType: "application/pdf", cacheControl: "60" });
     if (upload.error) return;
     await supabase.from("publication_versions").insert({ publication_id: paper.id, version, title: paper.title, note: note.trim().slice(0, VERSION_NOTE_MAX), pdf_path: path, source: paper.source });
   } catch {

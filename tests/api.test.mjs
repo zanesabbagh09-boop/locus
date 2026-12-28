@@ -91,6 +91,25 @@ for (const path of ["/api/gazette/send", "/api/notifications/digest"]) {
     assert.doesNotMatch(await (await ask(path)).text(), /_KEY|SECRET/);
   });
 }
+it("account erase: only the host's timer, and a stranger isn't told how the host is set up", async () => {
+  for (const headers of [{}, { authorization: "Bearer wrong" }, { authorization: "Bearer " }]) {
+    const res = await ask("/api/account/erase", { headers });
+    const words = await res.text();
+    assert.ok([401, 503].includes(res.status), `${res.status}`);
+    assert.equal(JSON.parse(words).erased, 0);
+    assert.doesNotMatch(words, /_KEY|SECRET/);
+  }
+});
+
+// --- papers' files --------------------------------------------------------------------------------------------------
+it("file: a path that isn't a paper's opens nothing", async () => {
+  const id = "00000000-0000-4000-8000-000000000000";
+  for (const path of [`${id}/${id}.pdf`, `${id}/${id}.sync.json`, `${id}/notes.pdf`, `${id}/..%2f${id}.pdf`, "..%2f..%2fcovers/x.jpg", `${id}/${id}.pdf%3fx`, "x"]) {
+    const res = await ask(`/file/${path}`);
+    assert.equal(res.status, 404, path);
+  }
+});
+
 it("gazette unsubscribe: a token that isn't one is refused before the database", async () => {
   assert.equal((await ask("/api/gazette/unsubscribe?t=1%27%20or%201=1", { method: "POST" })).status, 400);
   assert.equal((await ask("/api/gazette/unsubscribe", { method: "POST" })).status, 400);
