@@ -1,0 +1,92 @@
+// Small checks of the code itself, no server and no database: `npm run test:unit`.
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { safeNext } from "../lib/auth/next.ts";
+import { fieldHex } from "../lib/fields.ts";
+import * as dates from "../lib/date.ts";
+import * as guard from "../lib/http/guard.ts";
+import * as sentry from "../lib/monitoring/sentry.ts";
+import { plainSummary, texToPlain } from "../lib/tex/plain.ts";
+import { abstractFrom, cleanWords, excerptFrom, previewParts, splitTex } from "../lib/tex/abstract.ts";
+import * as words from "../lib/tex/words.ts";
+import { headings } from "../lib/tex/headings.ts";
+import { macrosOf } from "../lib/tex/macros.ts";
+import { proofMap } from "../lib/tex/proofmap.ts";
+import { glyphOf } from "../lib/dots/glyph.ts";
+import { coverFromSource } from "../lib/cover/cover.ts";
+import { atom } from "../lib/feed.ts";
+
+test("after signing in you stay on this site", () => {
+  for (const path of ["//elsewhere.example", "/\\elsewhere.example", "/.//elsewhere.example", "/x/..//elsewhere.example", "/%2e//elsewhere.example", "/\t/elsewhere.example", "https://elsewhere.example", "javascript:alert(1)"]) {
+    const next = safeNext(path);
+    assert.equal(new URL(next, "https://locus.pub").host, "locus.pub", path);
+    assert.ok(!next.startsWith("//"), `${path} gave ${next}`);
+  }
+  assert.equal(safeNext("/p/a-paper?x=1#y"), "/p/a-paper?x=1#y");
+});
+
+test("a field that isn't one still has a color", () => {
+  for (const field of ["constructor", "__proto__", "toString", "nothing"]) assert.match(String(fieldHex(field)), /^#/);
+});
+
+test("a date that can't be read is a date all the same", () => {
+  for (const value of ["infinity", "-infinity", "", null, "tomorrow"]) assert.doesNotThrow(() => new Date(dates.readDate(value)).toISOString());
+  assert.equal(dates.readDate("2026-01-02T00:00:00Z"), Date.UTC(2026, 0, 2));
+});
+
+// Papers are written by anybody and read by the server for everybody: nothing in one may make it wait, or fall over.
+const PIECES = ["\\begin{tikzpicture}", "\\begin{abstract}", "\\begin{equation}", "\\section{", "\\section[", "{", "$", "$$", "$a", "\\(", "\\[", "\\", " ", "\n", "%", "\\a{", "\\a ", "\\cite{", "\\cite[", "^{", "_{", "\\frac{", "\\text{", "\\newcommand{\\a}{", "\\begin{tabular}{", "\\begin{", "\\newtheorem{", "\\label{", "\\ref{", "a", "% ---", "\\begin{figure}", "\\usepackage["];
+const READERS: Record<string, (s: string) => unknown> = { texToPlain, plainSummary, cleanWords: (s) => cleanWords(s), previewParts, splitTex, abstractFrom, excerptFrom, countWords: words.countWords, proseOf: words.proseOf, headings, macrosOf, proofMap, glyphOf: (s) => glyphOf(s), coverFromSource };
+for (const [name, read] of Object.entries(READERS))
+  test(`reading a hostile paper: ${name}`, () => {
+    for (const piece of PIECES)
+      for (const before of ["", "\\begin{document}"]) {
+        const started = performance.now();
+        read(before + piece.repeat(Math.ceil(120_000 / piece.length)));
+        const took = performance.now() - started;
+        assert.ok(took < 700, `${JSON.stringify(before + piece)} took ${Math.round(took)} ms`);
+      }
+  });
+
+test("an ordinary paper reads as it did", () => {
+  const paper = "\\documentclass{article}\\newcommand{\\R}{\\mathbb{R}}\\begin{document}\n\\begin{abstract}We bound $\\R$ by \\emph{two} things~\\cite{a}.\\end{abstract}\n\\section{One}\nLet $x$ be. % no\n\\begin{equation}\\label{e} a=b \\end{equation}\n\\[ c \\]\nThen \\textbf{done}, 50\\% of it.\n\\end{document}";
+  assert.match(abstractFrom(paper), /^We bound \$.*mathbb\{R\}.*\$ by \\emph\{two\} things/);
+  assert.equal(words.countWords(paper), 16);
+  assert.match(excerptFrom(paper), /Let \$x\$ be\.\s+Then done, 50\\% of it\./);
+  assert.match(words.proseOf(paper), /Let \$x\$ be/);
+  assert.doesNotMatch(words.proseOf(paper), /no\n|cite/);
+  assert.equal(headings(paper)[0].title, "One");
+  assert.equal(texToPlain("a  \n b, $x^2$ {c}"), "a b, x² c");
+});
+
+test("a feed holds whatever a paper says", async () => {
+  const xml = await atom([{ slug: 'x"/><script>', title: "\\a{".repeat(4000), summary: "^{".repeat(6000), authorName: "<b>", authorId: "a", field: "Other", publishedAt: 0, updatedAt: 0 }], "t", "/feed.xml").text();
+  assert.doesNotMatch(xml, /<script|<b>/);
+});
+
+test("an answer from elsewhere is read no further than it may be", async () => {
+  const endless = () => new Response(new ReadableStream({ pull: (c) => c.enqueue(new Uint8Array(100_000)) }));
+  assert.equal(await guard.bytesOf(endless(), 1_000_000), null);
+  assert.equal((await guard.bytesOf(new Response("hello"), 10))?.length, 5);
+});
+
+test("one address can't ask without end, and the next one still can", () => {
+  const from = (ip: string) => new Request("https://locus.pub/", { headers: { "x-forwarded-for": ip } });
+  for (let i = 0; i < 10; i++) assert.equal(guard.tooMany(from("192.0.2.1"), "test", 10), false);
+  assert.equal(guard.tooMany(from("192.0.2.1"), "test", 10), true);
+  assert.equal(guard.tooMany(from("192.0.2.2"), "test", 10), false);
+});
+
+test("an error report says what broke, not what somebody wrote", () => {
+  const sent = JSON.stringify(
+    sentry.withoutWords({
+      message: `Unexpected token 'S', "SECRET words" is not valid JSON`,
+      exception: { values: [{ type: "ParseError", value: "KaTeX parse error: Expected 'EOF' at position 3: SECRET" }, { type: "TypeError", value: "x.map is not a function" }] },
+      request: { url: "https://locus.pub/search?q=SECRET", method: "GET", cookies: "SECRET", data: "SECRET" },
+      breadcrumbs: [{ message: "SECRET" }], user: { email: "SECRET" }, extra: { a: "SECRET" },
+    }),
+  );
+  assert.doesNotMatch(sent, /SECRET/);
+  assert.match(sent, /x\.map is not a function/);
+  assert.match(sent, /locus\.pub\/search/);
+});

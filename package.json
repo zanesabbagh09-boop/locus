@@ -9,6 +9,7 @@
     "lint": "eslint",
     "postinstall": "node scripts/copy-workers.mjs",
     "test:db": "node supabase/tests/run.mjs",
+    "test:unit": "node --import ./tests/ts.mjs --test tests/unit.test.ts",
     "test:api": "node --test tests/api.test.mjs tests/meta.test.mjs",
     "test:e2e": "node --test --test-concurrency=1 tests/e2e.test.mjs",
     "test:privacy": "node --test --test-concurrency=1 tests/privacy.test.mjs",

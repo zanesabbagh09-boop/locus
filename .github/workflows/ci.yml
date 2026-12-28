@@ -39,6 +39,8 @@ jobs:
         run: npm run typecheck
       - name: taste (what TASTE.md says no to)
         run: npm run taste
+      - name: unit
+        run: npm run test:unit
       - name: database (migrations + row-level security)
         run: npm run test:db
       - name: build
