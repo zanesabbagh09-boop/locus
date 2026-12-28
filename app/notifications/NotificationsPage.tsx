@@ -2,12 +2,11 @@
 
 import { useEffect, useState, type ReactNode } from "react";
 import Link from "next/link";
-import SideList from "@/components/SideList";
+import ColorTabs from "@/components/ColorTabs";
 import SiteHeader from "@/components/SiteHeader";
 import Avatar from "@/components/Avatar";
 import LoadError from "@/components/LoadError";
 import Waiting from "@/components/Waiting";
-import { Icon } from "@/components/PostActions";
 import { useDemo } from "@/lib/dots/useDemo";
 import type { SampleNotifications } from "@/lib/dots/demo";
 import { shortCount } from "@/lib/count";
@@ -20,7 +19,7 @@ import When from "@/components/When";
 
 // Your notifications: what happened. Opening the page marks them read.
 // Under the title, the last four weeks drawn a day a column, a dot a thing that happened (the new ones full, the
-// ones you've seen dim); then a tab for each kind of thing (comments, replies, upvotes, build-ons, followers) to
+// ones you've seen dim); then how many of each kind of thing, in its color (comments, replies, upvotes, build-ons, followers) to
 // see only that kind, and the list, by when it happened: new since you last looked, today, this week, earlier.
 //
 // Scale: the page reads your newest LOADED notes and shows PAGE rows at a time. ?demo=N (development) is N made-up
@@ -31,14 +30,14 @@ const PAGE = 20; // rows shown, and how many more a press adds
 const TALL = 6; // dots in a day's column, at most
 
 type Kind = "comments" | "replies" | "endorsements" | "buildons" | "followers" | "referees" | "cites";
-const KINDS: { key: Kind; label: string; icon: () => ReactNode; color: string }[] = [
-  { key: "comments", label: "comments", icon: Icon.comment, color: fieldColor("Mathematics") },
-  { key: "replies", label: "replies", icon: Icon.comment, color: fieldColor("Computer Science") },
-  { key: "endorsements", label: "upvotes", icon: Icon.upvote, color: fieldColor("Economics") },
-  { key: "buildons", label: "build-ons", icon: Icon.buildOn, color: fieldColor("Biology") },
-  { key: "followers", label: "followers", icon: Icon.userPlus, color: fieldColor("Psychology") },
-  { key: "referees", label: "referee reports", icon: Icon.comment, color: fieldColor("Other") },
-  { key: "cites", label: "cites", icon: Icon.cite, color: fieldColor("Physics") },
+const KINDS: { key: Kind; label: string; color: string }[] = [
+  { key: "comments", label: "comments", color: fieldColor("Mathematics") },
+  { key: "replies", label: "replies", color: fieldColor("Computer Science") },
+  { key: "endorsements", label: "upvotes", color: fieldColor("Economics") },
+  { key: "buildons", label: "build-ons", color: fieldColor("Biology") },
+  { key: "followers", label: "followers", color: fieldColor("Psychology") },
+  { key: "referees", label: "referee reports", color: fieldColor("Other") },
+  { key: "cites", label: "cites", color: fieldColor("Physics") },
 ];
 const KIND_OF: Record<Note["kind"], Kind> = { comment: "comments", reply: "replies", upvotes: "endorsements", buildon: "buildons", follow: "followers", referee: "referees", margin: "comments", answer: "replies", cite: "cites" };
 const kindOf = (note: Note): Kind => KIND_OF[note.kind];
@@ -186,17 +185,15 @@ export default function NotificationsPage() {
           )}
 
           {loaded && all > 0 && (
-            <div className="mt-12 grid gap-x-14 gap-y-8 lg:grid-cols-[15rem_minmax(0,1fr)]">
+            <>
               {/* one kind, or all of them */}
-              <SideList
+              <ColorTabs
+                big
                 label="Which kind"
                 chosen={only ?? ""}
                 onPick={(k) => pick((k || null) as Kind | null)}
-                items={[{ key: "", name: "everything", color: "var(--color-accent)", count: shortCount(all) }, ...KINDS.filter((k) => counts[k.key] > 0).map((k) => ({ key: k.key, name: k.label, color: k.color, count: shortCount(counts[k.key]) }))]}
+                items={[{ key: "", name: "everything", color: "var(--color-head)", count: shortCount(all) }, ...KINDS.filter((k) => counts[k.key] > 0).map((k) => ({ key: k.key, name: k.label, color: k.color, count: shortCount(counts[k.key]) }))]}
               />
-              <div className="min-w-0 max-w-[52rem]">
-              <div aria-hidden="true" className="h-0.5" style={{ background: KINDS.find((k) => k.key === only)?.color ?? "var(--color-rule-strong)" }} />
-
               {groups.map(([title, list]) => list.length > 0 && <Group key={title} title={title} notes={list} isNew={title === "new"} sample={sample} />)}
 
               {shown.length < total && (
@@ -221,8 +218,7 @@ export default function NotificationsPage() {
                   <FourWeeks days={days} />
                 </div>
               </details>
-              </div>
-            </div>
+            </>
           )}
         </section>
       </main>
@@ -251,10 +247,15 @@ function Group({ title, notes, isNew, sample }: { title: string; notes: Note[]; 
 }
 
 const Title = ({ children }: { children: ReactNode }) => <i className="text-paper">{children}</i>;
+const Did = ({ kind, children }: { kind: Kind; children: ReactNode }) => (
+  <b className="font-bold" style={{ color: KINDS.find((k) => k.key === kind)!.color }}>
+    {children}
+  </b>
+);
 const Name = ({ children }: { children: ReactNode }) => <b className="font-bold text-paper">{children}</b>;
 
 function Row({ note, isNew, sample }: { note: Note; isNew: boolean; sample: boolean }) {
-  const kind = KINDS.find((k) => k.key === kindOf(note))!;
+  const kind = kindOf(note);
   let href: string;
   let who: Person | null = null;
   let line: ReactNode;
@@ -266,7 +267,7 @@ function Row({ note, isNew, sample }: { note: Note; isNew: boolean; sample: bool
       who = note.who;
       line = (
         <>
-          <Name>{note.who.name}</Name> {note.kind === "reply" ? "replied to your comment on" : `commented on your ${note.post.kind}`} <Title>{note.post.title}</Title>
+          <Name>{note.who.name}</Name> <Did kind={kind}>{note.kind === "reply" ? "replied" : "commented"}</Did> {note.kind === "reply" ? "to your comment on" : `on your ${note.post.kind}`} <Title>{note.post.title}</Title>
         </>
       );
       quote = note.text;
@@ -276,11 +277,11 @@ function Row({ note, isNew, sample }: { note: Note; isNew: boolean; sample: bool
       line =
         note.fresh > 0 && note.fresh < note.count ? (
           <>
-            {plural(note.fresh, "new upvote")} on <Title>{note.post.title}</Title> <span className="text-muted">({note.count} in all)</span>
+            <Did kind={kind}>{plural(note.fresh, "new upvote")}</Did> on <Title>{note.post.title}</Title> <span className="text-muted">({note.count} in all)</span>
           </>
         ) : (
           <>
-            {plural(note.count, "upvote")} on <Title>{note.post.title}</Title>
+            <Did kind={kind}>{plural(note.count, "upvote")}</Did> on <Title>{note.post.title}</Title>
           </>
         );
       break;
@@ -289,7 +290,7 @@ function Row({ note, isNew, sample }: { note: Note; isNew: boolean; sample: bool
       who = note.who;
       line = (
         <>
-          <Name>{note.who.name}</Name> built on <Title>{note.paper.title}</Title>
+          <Name>{note.who.name}</Name> <Did kind={kind}>built</Did> on <Title>{note.paper.title}</Title>
         </>
       );
       quote = note.text;
@@ -299,7 +300,7 @@ function Row({ note, isNew, sample }: { note: Note; isNew: boolean; sample: bool
       who = note.who;
       line = (
         <>
-          <Name>{note.who.name}</Name> refereed <Title>{note.paper.title}</Title> <span className="text-muted">({note.verdict === "minor" ? "minor revision" : note.verdict === "major" ? "major revision" : note.verdict})</span>
+          <Name>{note.who.name}</Name> <Did kind={kind}>refereed</Did> <Title>{note.paper.title}</Title> <span className="text-muted">({note.verdict === "minor" ? "minor revision" : note.verdict === "major" ? "major revision" : note.verdict})</span>
         </>
       );
       break;
@@ -308,7 +309,7 @@ function Row({ note, isNew, sample }: { note: Note; isNew: boolean; sample: bool
       who = note.who;
       line = (
         <>
-          <Name>{note.who.name}</Name> wrote in the margin of <Title>{note.paper.title}</Title>
+          <Name>{note.who.name}</Name> <Did kind={kind}>wrote</Did> in the margin of <Title>{note.paper.title}</Title>
         </>
       );
       quote = note.text;
@@ -318,7 +319,7 @@ function Row({ note, isNew, sample }: { note: Note; isNew: boolean; sample: bool
       who = note.who;
       line = (
         <>
-          <Name>{note.who.name}</Name> answered your report on <Title>{note.paper.title}</Title>
+          <Name>{note.who.name}</Name> <Did kind={kind}>answered</Did> your report on <Title>{note.paper.title}</Title>
         </>
       );
       quote = note.text;
@@ -328,7 +329,7 @@ function Row({ note, isNew, sample }: { note: Note; isNew: boolean; sample: bool
       who = note.who;
       line = (
         <>
-          <Name>{note.who.name}</Name> {citedHow(note.paper)} <Title>{note.paper.title}</Title> in <Title>{note.by.title}</Title>
+          <Name>{note.who.name}</Name> <Did kind={kind}>{citedHow(note.paper)}</Did> <Title>{note.paper.title}</Title> in <Title>{note.by.title}</Title>
         </>
       );
       break;
@@ -337,19 +338,15 @@ function Row({ note, isNew, sample }: { note: Note; isNew: boolean; sample: bool
       who = note.who;
       line = (
         <>
-          <Name>{note.who.name}</Name> followed you
+          <Name>{note.who.name}</Name> <Did kind={kind}>followed</Did> you
         </>
       );
       break;
   }
   const inside = (
     <>
-      {/* what kind of thing: its mark (in its color for a new one, dim once seen) */}
-      <span aria-hidden="true" className={`flex h-8 w-6 shrink-0 items-center justify-center ${isNew ? "" : "text-muted"}`} style={isNew ? { color: kind.color } : undefined}>
-        {kind.icon()}
-      </span>
       <div className="min-w-0 flex-1">
-        <p className="text-[18px] leading-[1.5] text-soft">
+        <p className="text-[20px] leading-[1.45] text-soft">
           {who && (
             <span className="mr-2 inline-block align-[-0.4em]">
               <Avatar url={who.avatarUrl} name={who.name} size={24} color="var(--color-muted)" seed={who.id} />

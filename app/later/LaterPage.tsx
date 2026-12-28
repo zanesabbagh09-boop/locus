@@ -1,10 +1,11 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, type CSSProperties } from "react";
 import Link from "next/link";
-import { FIELDS, fieldColor, fieldsOf } from "@/lib/fields";
-import ListRow from "@/components/calm/ListRow";
-import SideList from "@/components/SideList";
+import { FIELDS, documentPaint, fieldColor, fieldsOf } from "@/lib/fields";
+import ColorTabs from "@/components/ColorTabs";
+import MathText from "@/components/MathText";
+import When from "@/components/When";
 import SiteHeader from "@/components/SiteHeader";
 import Waiting from "@/components/Waiting";
 import LoadError from "@/components/LoadError";
@@ -18,7 +19,8 @@ import { shortCount } from "@/lib/count";
 import { useDemo } from "@/lib/dots/useDemo";
 
 // \later: what you kept to come back to, newest saved first. One you've opened since saving it goes grey ("mark
-// unread" brings it back). Laid out as the library is: the fields down the left, the chosen one's color over the list. A page of rows at a time. ?demo=N (development) is a made-up list of N.
+// unread" brings it back). A pile: the library's books stand on
+// a shelf, these lie flat, each in its fields' colors, solid until it's been read and hollow after. A page of rows at a time. ?demo=N (development) is a made-up list of N.
 const PAGE = 24;
 type Post = { kind: "paper"; p: PublicationSummary } | { kind: "idea"; idea: Idea };
 type Row = Saved & { post: Post };
@@ -84,7 +86,6 @@ export default function LaterPage() {
   const count = (f: string) => rows?.filter((r) => fieldsIn(r.post).includes(f)).length ?? 0;
   const inField = field && count(field) > 0 ? field : null; // (the last of a field was removed: show them all again)
   const listed = rows?.filter((r) => !inField || fieldsIn(r.post).includes(inField)) ?? [];
-  const unread = listed.filter((r) => !isRead(r)).length;
   const cant = failed || (saves.failed && demo === null);
 
   return (
@@ -116,27 +117,23 @@ export default function LaterPage() {
               </Link>
             </p>
           ) : (
-            <div className="mt-12 grid gap-x-14 gap-y-8 lg:grid-cols-[15rem_minmax(0,1fr)]">
-              <SideList
+            <>
+              <ColorTabs
                 label="Which field"
                 chosen={inField ?? ""}
                 onPick={(f) => (setField(f || null), setShown(PAGE))}
                 items={[
-                  { key: "", name: "everything", color: "var(--color-accent)", count: shortCount(rows.length) },
+                  { key: "", name: "everything", color: "var(--color-head)", count: shortCount(rows.length) },
                   ...FIELDS.filter((f) => count(f) > 0).map((f) => ({ key: f, name: f.toLowerCase(), color: fieldColor(f), count: shortCount(count(f)) })),
                 ]}
               />
-              <div className="min-w-0 max-w-[52rem]">
-              <p role="status" className="locus-meta border-b-2 pb-3 text-muted" style={{ borderColor: inField ? fieldColor(inField) : "var(--color-rule-strong)" }}>
-                {unread} unread{demo !== null && " (sample)"}
-              </p>
-              <ul aria-label="Saved to read later">
+              <ul aria-label="Saved to read later" className="mt-8 flex flex-col gap-[3px]">
                 {listed.slice(0, shown).map((row) => (
                   <Entry key={postKey(row.kind, row.id)} row={row} read={isRead(row)} />
                 ))}
               </ul>
               {listed.length > shown && (
-                <p className="locus-meta mt-1 flex flex-wrap items-center gap-x-6 text-muted">
+                <p className="locus-meta mt-4 flex flex-wrap items-center gap-x-6 text-muted">
                   <button type="button" onClick={() => setShown(shown + PAGE)} className="locus-link">
                     {Math.min(PAGE, listed.length - shown)} more
                   </button>
@@ -145,8 +142,7 @@ export default function LaterPage() {
                   </span>
                 </p>
               )}
-              </div>
-            </div>
+            </>
           )}
         </section>
       </main>
@@ -159,29 +155,36 @@ function Entry({ row, read }: { row: Row; read: boolean }) {
   const idea = post.kind === "idea" ? post.idea : null;
   const it = post.kind === "paper" ? post.p : post.idea;
   const title = post.kind === "paper" ? post.p.title : post.idea.body;
+  const words = <MathText inline text={title || "Untitled"} />;
+  const look = "line-clamp-2 text-[20px] font-bold leading-[1.25] tracking-[-0.01em] [overflow-wrap:anywhere] sm:text-[24px]";
+  const act = "min-h-10 underline-offset-4 hover:underline pointer-coarse:min-h-11";
   return (
-    <ListRow
-      kind={post.kind}
-      id={it.id}
-      href={post.kind === "paper" ? `/p/${post.p.slug}` : `/#post-${it.id}`}
-      title={title}
-      by={{ id: it.authorId, name: it.authorName }}
-      at={row.at}
-      saved
-      field={fieldsIn(post)}
-      note={read && "read"}
-      picture={post.kind === "paper" ? post.p : undefined}
-      read={read}
-      onOpen={idea ? () => markOpened("idea", idea.id) : undefined}
+    <li
+      data-post-key={`${post.kind}:${it.id}`}
+      data-read={read || undefined}
+      tabIndex={-1}
+      className={`flex flex-wrap items-center gap-x-8 gap-y-1 border px-4 py-3 transition-transform duration-200 [border-image:var(--ombre)_1] motion-reduce:transition-none sm:min-h-[76px] sm:flex-nowrap sm:px-6 sm:hover:translate-x-2 ${read ? "text-muted" : "text-ink [background:var(--ombre)]"}`}
+      style={documentPaint(it.id, fieldsIn(post)) as CSSProperties}
     >
-      <button type="button" className="calm-act" aria-label={`Remove “${texToPlain(title).slice(0, 80)}” from read later`} onClick={() => void toggleSaved(row.kind, row.id)}>
-        remove
-      </button>
-      {read && (
-        <button type="button" className="calm-act" onClick={() => forgetOpened(row.kind, row.id)}>
-          mark unread
+      <div className="min-w-0 max-sm:w-full sm:flex-1">
+          <Link data-open href={post.kind === "paper" ? `/p/${post.p.slug}` : `/#post-${it.id}`} onClick={idea ? () => markOpened("idea", idea.id) : undefined} className={`${look} decoration-2 underline-offset-4 hover:underline`}>
+            {words}
+          </Link>
+      </div>
+      <div className="flex shrink-0 flex-wrap items-center gap-x-5 text-[16px]">
+        <Link href={`/u/${it.authorId}`} className="underline-offset-4 hover:underline">
+          {it.authorName}
+        </Link>
+        <When at={row.at} />
+        {read && (
+          <button type="button" className={act} onClick={() => forgetOpened(row.kind, row.id)}>
+            mark unread
+          </button>
+        )}
+        <button type="button" className={act} aria-label={`Remove “${texToPlain(title).slice(0, 80)}” from read later`} onClick={() => void toggleSaved(row.kind, row.id)}>
+          remove
         </button>
-      )}
-    </ListRow>
+      </div>
+    </li>
   );
 }
