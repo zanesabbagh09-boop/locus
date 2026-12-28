@@ -1,8 +1,8 @@
 # NEXT
 
 ## The rest of the site to match the bar (dec 28): on `match-bar` (on top of `bar-pop`), not pushed
-All five he asked to see: paper page, footer, the bar's menus, search, profiles. See DESIGN.md, "The bar's color, carried on".
-Next: which of them he keeps, then his yes to push. TASTE.md gets a line once he's said.
+Paper page, footer, the bar's menus, search, profiles ("looks good"), then the editor's top bar and the tabs over every list.
+See DESIGN.md, "The bar's color, carried on". Next: his yes to push.
 
 ## Poppier links in the top bar (dec 28): on `bar-pop`, not pushed
 Bigger, a color each, a 4px line under the one you're in, `\create` and the phone's `\menu` solid (`SiteHeader.tsx`, `.locus-bar-link`).

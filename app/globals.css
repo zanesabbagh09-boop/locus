@@ -591,7 +591,7 @@ h1.locus-head:not(.locus-big) { font-size: var(--title); } /* every page's own t
   background: linear-gradient(currentColor, currentColor) 0 100% / 0 4px no-repeat;
   transition: background-size 0.16s;
 }
-.locus-bar-link:hover, .locus-menu:hover > .locus-bar-link, .locus-bar-link[aria-current]:not([aria-current="false"]) { background-size: 100% 4px; }
+.locus-bar-link:hover, .locus-menu:hover > .locus-bar-link, .locus-bar-link[aria-current]:not([aria-current="false"]), .locus-bar-link:is([aria-pressed="true"], [aria-expanded="true"]), details[open] > .locus-bar-link { background-size: 100% 4px; }
 .locus-drop-tone { font-family: var(--font-mono); font-size: 17px; font-weight: 500; color: var(--tone, var(--color-paper)); }
 .locus-drop-row.locus-drop-tone, .locus-drop-row.locus-drop-tone:is(:hover, [aria-current="page"]) { font-family: var(--font-mono); font-size: 17px; color: var(--tone, var(--color-paper)); }
 /* Search, in the bar (components/BarSearch.tsx): \search{…} between the rose and the links, on a hairline. Under 64rem
@@ -908,10 +908,11 @@ html[data-signed="in"] .locus-if-out { display: none; }
 :is(a, button)[data-open]:not([class*="line-clamp"])::after { content: ""; position: absolute; inset: -0.65rem 0; }
 
 /* one set of filters: words, the chosen one bright */
-.calm-tab { min-height: 2.75rem; font-size: 17px; font-weight: 500; color: var(--color-muted); transition: color 0.12s; }
+.calm-tab { min-height: 2.75rem; font-size: 17px; font-weight: 700; color: var(--color-soft); background: linear-gradient(currentColor, currentColor) 0 100% / 0 4px no-repeat; transition: color 0.12s, background-size 0.16s; }
+@media (prefers-reduced-motion: reduce) { .calm-tab { transition: none; } }
 @media (max-width: 639px) { .calm-tab { font-size: 16px; } } /* (four of them fit a phone) */
 .calm-tab:hover { color: var(--color-paper); }
-.calm-tab:is([aria-pressed="true"], [aria-selected="true"]) { color: var(--color-head); font-weight: 700; }
+.calm-tab:is([aria-pressed="true"], [aria-selected="true"]) { color: var(--color-head); background-size: 100% 4px; }
 .calm-pick { appearance: none; padding-right: 1.1rem; background-image: linear-gradient(45deg, transparent 50%, currentColor 50%), linear-gradient(-45deg, transparent 50%, currentColor 50%); background-size: 5px 5px; background-position: right 5px center, right 0 center; background-repeat: no-repeat; min-height: 2.75rem; max-width: 12rem; background-color: var(--color-ink); color: var(--color-soft); font-size: 16px; cursor: pointer; }
 .calm-pick:hover { color: var(--color-paper); }
 

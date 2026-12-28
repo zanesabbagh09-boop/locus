@@ -137,7 +137,8 @@ const META_INPUT = "w-full border border-rule bg-transparent px-3 py-2 text-[16p
 const CMD = "text-hue-blue"; // the editor's color for \commands
 // (the page is drawn on the server first, where there is no matchMedia)
 const lessMotion = () => typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-const HEAD_BTN = "flex min-h-10 items-center gap-2 border border-rule px-3 pointer-coarse:min-h-11 font-mono text-[14px] text-soft transition-colors hover:border-accent hover:text-accent";
+const HEAD_BTN = "locus-bar-link gap-2 text-[16px]!"; // the site bar's links (globals.css), each in a color of its own
+const tone = (field: string) => ({ "--tone": `var(--field-${field})` }) as React.CSSProperties;
 const MENU_ITEM = "min-h-10 px-3 py-2 pointer-coarse:min-h-11 text-left font-mono text-[14px] text-soft transition-colors hover:bg-panel hover:text-paper";
 const EDITOR_TABS = [
   ["latex", "\\latex"],
@@ -1185,10 +1186,10 @@ useEffect(() => {
         <div className="flex min-w-0 items-center gap-3 md:gap-5">
           <Link href="/" aria-label="locus: home" className="flex min-h-10 shrink-0 items-center pointer-coarse:min-h-11 gap-2 text-accent">
             <LocusMark size={26} />
-            <Wordmark className="text-[20px]! max-md:hidden!" />
+            <Wordmark className="text-[20px]! max-lg:hidden!" />
           </Link>
           <nav className="flex min-w-0 items-center gap-2.5 font-mono text-[14px]">
-            <Link href="/library" className="hidden min-h-10 items-center text-muted transition-colors hover:text-paper md:inline-flex">
+            <Link href="/library" style={tone("biology")} className={`${HEAD_BTN} ml-0! max-lg:hidden!`}>
               {"\\library"}
             </Link>
             <span aria-hidden="true" className="h-3 w-3 shrink-0 [background:var(--ombre)]" />
@@ -1205,22 +1206,22 @@ useEffect(() => {
             onClick={slowCompile ? stopCompile : asked ? handleCompile : () => setAsked(true)}
             disabled={isCompiling && !slowCompile}
             title={slowCompile ? "Stop this compile" : "Compile now (⌘↵)"}
-            className="flex min-h-10 items-center gap-2 border border-accent bg-accent px-3 pointer-coarse:min-h-11 font-mono text-[14px] text-ink transition-colors hover:bg-transparent hover:text-accent disabled:opacity-70"
+            className="flex min-h-10 items-center gap-2 border border-accent bg-accent px-3.5 pointer-coarse:min-h-11 font-mono text-[16px] text-ink transition-colors hover:bg-transparent hover:text-accent disabled:opacity-70"
           >
             {isCompiling ? <><Rose label={null} /> {slowCompile ? "\\stop" : "\\compiling"}</> : "\\compile"}
-            <kbd className="hidden font-mono text-[14px] opacity-60 md:inline">⌘↵</kbd>
+            <kbd className="hidden font-mono text-[14px] opacity-60 lg:inline">⌘↵</kbd>
           </button>
           <div className="hidden items-center gap-2 md:flex">
             {/* what the editor can do, at a glance */}
             <details
-              className="relative"
+              className="relative max-lg:hidden"
               onKeyDown={(e) => {
                 if (e.key !== "Escape") return;
                 e.currentTarget.open = false;
                 e.currentTarget.querySelector("summary")?.focus();
               }}
             >
-              <summary title="What the editor can do" className={`${HEAD_BTN} cursor-pointer list-none [&::-webkit-details-marker]:hidden`}>
+              <summary title="What the editor can do" style={tone("physics")} className={`${HEAD_BTN} cursor-pointer list-none [&::-webkit-details-marker]:hidden`}>
                 \keys
               </summary>
               <div className="absolute right-0 top-full z-40 mt-1 w-[360px] border border-rule-strong bg-ink p-4">
@@ -1235,10 +1236,10 @@ useEffect(() => {
                 </dl>
               </div>
             </details>
-            <button onClick={toggleFocus} aria-pressed={focus} title={focus ? "Bring the panels back (⌘⇧F)" : "Just the source (⌘⇧F)"} className={`${HEAD_BTN} ${focus ? "border-accent text-accent" : ""}`}>
+            <button onClick={toggleFocus} aria-pressed={focus} title={focus ? "Bring the panels back (⌘⇧F)" : "Just the source (⌘⇧F)"} style={tone("mathematics")} className={HEAD_BTN}>
               {focus ? "\\unfocus" : "\\focus"}
             </button>
-            <button onClick={() => setPublishOpen(true)} className={HEAD_BTN}>
+            <button onClick={() => setPublishOpen(true)} aria-expanded={publishOpen} style={tone("psychology")} className={HEAD_BTN}>
               {"\\publish"}
             </button>
             <DownloadMenu title={title} pdfUrl={pdfUrl && !problem ? pdfUrl : null} drafting={drafting} tex={() => code} everything={everythingFiles} />
@@ -1299,7 +1300,7 @@ useEffect(() => {
       )}
 
       {/* Narrow screens: one pane at a time. Tablets keep the project panel beside it, so only editor / pdf. */}
-      <div role="tablist" aria-label="Panes" className={`${focus ? "hidden" : "flex"} h-11 shrink-0 items-stretch gap-1 border-b border-rule px-3 font-mono text-[14px] lg:hidden`}>
+      <div role="tablist" aria-label="Panes" className={`${focus ? "hidden" : "flex"} h-11 shrink-0 items-stretch gap-1 border-b border-rule px-3 font-mono text-[16px] font-medium lg:hidden`}>
         {(["project", "editor", "pdf"] as const).map((p) => (
           <button
             key={p}
@@ -1307,7 +1308,7 @@ useEffect(() => {
             role="tab"
             aria-selected={pane === p}
             onClick={() => setPane(p)}
-            className={`${p === "project" ? "md:hidden" : ""} flex items-center gap-1.5 border-b-2 px-3 transition-colors ${
+            className={`${p === "project" ? "md:hidden" : ""} flex items-center gap-1.5 border-b-4 px-3 transition-colors ${
               pane === p ? "[border-image:var(--ombre)_1] text-paper" : "border-transparent text-muted hover:text-soft"
             }`}
           >

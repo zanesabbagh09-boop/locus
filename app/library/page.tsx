@@ -483,17 +483,17 @@ export default function LibraryPage() {
             <div className="min-w-0">
               <div className="flex flex-wrap items-end justify-between gap-x-10 gap-y-9">
                 <h1 className="locus-head locus-big">my library.</h1>
-                <div className="flex flex-wrap items-center gap-2">
+                <div className="flex flex-wrap items-center gap-x-6 gap-y-2">
                   <Link href="/create" className={`${PRIMARY} font-mono`}>
                     {"\\create"}
                   </Link>
-                  <Link href="/templates" className={BUTTON}>
+                  <Link href="/templates" style={{ "--tone": "var(--field-psychology)" } as CSSProperties} className="locus-bar-link mx-0! gap-2 font-sans! font-bold! disabled:opacity-50">
                     from a template
                   </Link>
-                  <button type="button" className={BUTTON} disabled={importing} onClick={() => fileInput.current?.click()}>
+                  <button type="button" style={{ "--tone": "var(--field-mathematics)" } as CSSProperties} className="locus-bar-link mx-0! gap-2 font-sans! font-bold! disabled:opacity-50" disabled={importing} onClick={() => fileInput.current?.click()}>
                     {importing ? <><Rose label={null} /> importing</> : "import .tex"}
                   </button>
-                  <button type="button" className={BUTTON} aria-expanded={asking} onClick={() => setAsking(!asking)}>
+                  <button type="button" style={{ "--tone": "var(--field-economics)" } as CSSProperties} className="locus-bar-link mx-0! gap-2 font-sans! font-bold! disabled:opacity-50" aria-expanded={asking} onClick={() => setAsking(!asking)}>
                     from arXiv
                   </button>
                   <input
