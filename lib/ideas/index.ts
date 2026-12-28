@@ -1,3 +1,4 @@
+import { readDate } from "@/lib/date";
 import { createClient } from "@/lib/supabase/client";
 import { sendPulse } from "@/lib/social/pulse";
 import { nameToSign } from "@/lib/profile/name";
@@ -42,10 +43,10 @@ function toIdea(row: Row): Idea {
     authorName: row.author_name,
     field: row.field,
     body: text,
-    createdAt: Date.parse(row.created_at),
+    createdAt: readDate(row.created_at),
     buildsOn: row.builds_on ?? null,
     buildsOnIdea: on,
-    editedAt: row.edited_at ? Date.parse(row.edited_at) : null,
+    editedAt: row.edited_at ? readDate(row.edited_at) : null,
   };
 }
 

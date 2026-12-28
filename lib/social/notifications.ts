@@ -183,7 +183,7 @@ export async function loadNotifications(
     raw.push({ kind: "reply", key: `c:${c.id}`, at: Date.parse(c.created_at), whoId: c.author_id, postKind: c.kind, postId: c.target_id, text: shorten(c.body, 140) });
   }
   for (const c of onPosts?.data ?? []) {
-    if (counted.has(c.id) || gone(c.author_id)) continue;
+    if (counted.has(c.id) || gone(c.author_id) || posts.get(c.target_id)?.kind !== c.kind) continue;
     raw.push({ kind: "comment", key: `c:${c.id}`, at: Date.parse(c.created_at), whoId: c.author_id, postKind: c.kind, postId: c.target_id, text: shorten(c.body, 140) });
   }
   // Upvotes: one line per post, with how many in all and how many are new.

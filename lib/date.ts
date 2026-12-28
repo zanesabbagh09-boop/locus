@@ -26,3 +26,10 @@ export function when(ms: number, now: number) {
   if (d < DAY) return `${Math.floor(d / HOUR)}h ago`;
   return new Date(ms).getFullYear() === new Date(now).getFullYear() ? tickHere(ms) : here(ms, { month: "short", day: "numeric", year: "numeric" });
 }
+
+// A date out of the database. "infinity" is one Postgres keeps and JavaScript can't write down (every page with that paper
+// on it stopped), so what can't be read is the beginning of time.
+export const readDate = (value: unknown) => {
+  const at = Date.parse(String(value));
+  return Number.isFinite(at) ? at : 0;
+};

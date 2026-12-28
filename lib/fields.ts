@@ -87,7 +87,7 @@ export function fieldPalettes(): Palettes {
 // A field's mark color (a dot, a point, a petal) in night's or day's version.
 export function fieldHex(field: string, day = false): string {
   const palette = fieldPalettes()[day ? "day" : "night"];
-  return palette[field] ?? palette.Other;
+  return Object.hasOwn(palette, field) ? palette[field] : palette.Other; // (a field is whatever the row says: "constructor" isn't a color)
 }
 
 // For page styles: the field's color in whichever theme is on, as a CSS variable (globals.css), so it follows the

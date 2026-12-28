@@ -1,4 +1,5 @@
 // Discussion under papers and ideas. A reply (reply_to) can answer a comment or another reply; they are shown one level deep, like Substack.
+import { readDate } from "@/lib/date";
 import { createClient } from "@/lib/supabase/client";
 import { knownMissing, noFunction, rememberMissing } from "@/lib/supabase/missing";
 import { withoutInvisible } from "@/lib/tex/plainText";
@@ -16,8 +17,8 @@ const toComment = (r: Row): Comment => ({
   authorId: r.author_id,
   replyTo: r.reply_to,
   body: r.body,
-  createdAt: Date.parse(r.created_at),
-  editedAt: r.edited_at ? Date.parse(r.edited_at) : null,
+  createdAt: readDate(r.created_at),
+  editedAt: r.edited_at ? readDate(r.edited_at) : null,
 });
 
 // Every comment count on the feed, in one query.

@@ -1,6 +1,7 @@
 // Papers and authors, read on the server: the reading page's first paint, page titles and link previews,
 // the sitemap, the PDF at /p/<slug>.pdf. Plain REST with the public key and no cookies, so the answers
 // are the same for everyone and can be cached (for a few minutes: an update shows up soon after).
+import { readDate } from "@/lib/date";
 import { fieldsOf } from "@/lib/fields";
 import { inField } from "@/lib/publications";
 import { coverFromSource } from "@/lib/cover/cover";
@@ -54,7 +55,7 @@ async function withTrueExcerpts<T extends { id: string; abstract: string; excerp
 type Row = Record<string, unknown> & { pdf_path: string; updated_at: string; published_at: string };
 
 function toPaper(r: Row): PaperPage {
-  const updated = Date.parse(r.updated_at);
+  const updated = readDate(r.updated_at);
   const file = storageUrl("publications", r.pdf_path);
   return {
     id: String(r.id),
@@ -65,7 +66,7 @@ function toPaper(r: Row): PaperPage {
     abstract: String(r.abstract ?? ""),
     field: String(r.field ?? "Other"),
     ...(r.fields ? { fields: fieldsOf({ field: String(r.field ?? "Other"), fields: r.fields }) } : {}),
-    publishedAt: Date.parse(r.published_at),
+    publishedAt: readDate(r.published_at),
     updatedAt: updated,
     sections: Array.isArray(r.sections) ? r.sections.filter((s): s is string => typeof s === "string") : [],
     featuredGraph: sanitizeGraph(r.featured_graph),
@@ -169,8 +170,8 @@ export async function listRecentPapers(only: { field?: string; authorId?: string
     authorName: String(r.author_name ?? ""),
     authorId: String(r.author_id ?? ""),
     field: String(r.field ?? "Other"),
-    publishedAt: Date.parse(String(r.published_at)),
-    updatedAt: Date.parse(String(r.updated_at)),
+    publishedAt: readDate(r.published_at),
+    updatedAt: readDate(r.updated_at),
   })), accountNames);
 }
 
@@ -179,7 +180,7 @@ export async function listPaperLinks(): Promise<{ slug: string; updatedAt: numbe
   "use cache";
   cacheLife("hours");
   const rows = await rest<{ slug: string; updated_at: string; author_id: string }[]>(`publications?select=slug,updated_at,author_id&order=published_at.desc&limit=5000`);
-  return rows.map((r) => ({ slug: r.slug, updatedAt: Date.parse(r.updated_at), authorId: r.author_id }));
+  return rows.map((r) => ({ slug: r.slug, updatedAt: readDate(r.updated_at), authorId: r.author_id }));
 }
 
 // Someone's public name, bio and how much they've shared; null when there's no one by that id.

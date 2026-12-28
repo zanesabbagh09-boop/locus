@@ -10,10 +10,10 @@ export function atom(papers: FeedPaper[], title: string, path: string): Response
   const updated = new Date(Math.max(0, ...papers.map((p) => p.updatedAt))).toISOString();
   const entries = papers.map(
     (p) => `  <entry>
-    <id>${SITE_URL}/p/${p.slug}</id>
+    <id>${SITE_URL}/p/${esc(p.slug)}</id>
     <title>${esc(texToPlain(p.title) || "Untitled")}</title>
-    <link href="${SITE_URL}/p/${p.slug}"/>
-    <link rel="related" type="application/pdf" href="${SITE_URL}/p/${p.slug}.pdf"/>
+    <link href="${SITE_URL}/p/${esc(p.slug)}"/>
+    <link rel="related" type="application/pdf" href="${SITE_URL}/p/${esc(p.slug)}.pdf"/>
     <published>${new Date(p.publishedAt).toISOString()}</published>
     <updated>${new Date(p.updatedAt).toISOString()}</updated>
     <author><name>${esc(p.authorName || "Anonymous")}</name><uri>${SITE_URL}/u/${p.authorId}</uri></author>

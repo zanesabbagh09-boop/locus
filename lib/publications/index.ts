@@ -1,3 +1,5 @@
+import { readDate } from "@/lib/date";
+import { safeHttpUrl } from "@/lib/safeUrl";
 import { excerptFrom, needsSource } from "@/lib/tex/abstract";
 import { headings } from "@/lib/tex/headings";
 import { spellOut } from "@/lib/tex/macros";
@@ -109,16 +111,16 @@ function toSummary(row: Row): PublicationSummary {
     abstract: row.abstract,
     field: row.field,
     ...(row.fields ? { fields: fieldsOf(row as { field: string; fields: unknown }) } : {}),
-    publishedAt: Date.parse(row.published_at),
-    updatedAt: Date.parse(row.updated_at),
-    sections: row.sections ?? [],
+    publishedAt: readDate(row.published_at),
+    updatedAt: readDate(row.updated_at),
+    sections: Array.isArray(row.sections) ? row.sections.filter((s) => typeof s === "string") : [], // (a row says what its writer sent: words here broke every list the paper was in)
     featuredGraph: sanitizeGraph(row.featured_graph),
     excerpt: row.excerpt ?? "",
     coverUrl: row.cover_path ? createClient().storage.from("covers").getPublicUrl(row.cover_path).data.publicUrl : null,
     fragments: sanitizeFragments(row.fragments),
     photos: sanitizePhotos(row.photos, photoUrl),
     // new link after every update → no stale PDFs
-    pdfUrl: `${createClient().storage.from("publications").getPublicUrl(row.pdf_path).data.publicUrl}?v=${Date.parse(row.updated_at)}`,
+    pdfUrl: `${createClient().storage.from("publications").getPublicUrl(row.pdf_path).data.publicUrl}?v=${readDate(row.updated_at)}`,
   };
 }
 
@@ -316,7 +318,7 @@ export async function getPaperOrigin(id: string): Promise<PaperOrigin | null> {
     return null;
   }
   const o = (data as { origin?: Partial<PaperOrigin> | null } | null)?.origin;
-  return o && typeof o.arxiv === "string" && typeof o.license === "string" ? { arxiv: o.arxiv, license: o.license, licenseUrl: typeof o.licenseUrl === "string" ? o.licenseUrl : null } : null;
+  return o && typeof o.arxiv === "string" && typeof o.license === "string" ? { arxiv: o.arxiv, license: o.license, licenseUrl: safeHttpUrl(typeof o.licenseUrl === "string" ? o.licenseUrl : null) } : null;
 }
 
 export async function getPublicationBySlug(slug: string): Promise<Publication | undefined> {
