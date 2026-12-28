@@ -16,7 +16,7 @@ const BASE = (process.env.LOCUS_URL ?? "http://localhost:3000").replace(/\/$/, "
 const CHANNEL = process.env.PW_CHANNEL ?? (process.env.CI ? undefined : "chrome");
 const PAPER = process.env.LOCUS_PAPER;
 const PAGES = [
-  "/", "/about", "/library", "/create", "/templates", "/graph", "/later", "/privacy", "/terms",
+  "/", "/about", "/library", "/create", "/templates", "/later", "/privacy", "/terms",
   "/copyright", "/licenses", "/search", "/sign-in", "/publish", "/settings", "/notifications", "/f/mathematics",
   ...(PAPER ? [`/p/${PAPER}`, `/p/${PAPER}/tree`, `/p/${PAPER}/card/1`, `/embed/p/${PAPER}`, `/embed/card/${PAPER}/1`] : []),
 ];

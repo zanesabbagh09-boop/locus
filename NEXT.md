@@ -1,10 +1,10 @@
 # NEXT
 
-## erasing accounts, private PDFs (dec 28): DONE on `launch`, not pushed
+## erasing accounts, private PDFs (dec 28): DONE, on `main`
 A deleted account is erased for good after 14 days (`app/api/account/erase`, daily). Papers' files come through the site at `/file/…`
-(`lib/publications/file.ts`) instead of straight from storage. SQL: 11 before the push, 12 after it (MIGRATIONS-TODO.md). Covers are still public.
+(`lib/publications/file.ts`) instead of straight from storage. SQL: 11, then 12 once the site with /file is live (MIGRATIONS-TODO.md). Covers are still public.
 
-## launch check (dec 28): DONE on `launch`, not pushed
+## launch check (dec 28): DONE, on `main`
 The whole site used on a demo copy in three browsers, and a round of fixes, one commit each. New: `npm run test:unit`. The report is outside
 the repo, in ../locus-security/REPORT.md. Next: Zane does its steps in order (the database first, then the push).
 
@@ -27,10 +27,6 @@ editor wears its document's color (line, tab, section, square). Its title, Disco
 size now (`--big`). `\field` takes several fields (their colors blend, `documentPaint`), in the site's own drop-down (`components/Pick.tsx`), and so do the list filters. \settings is laid out
 like the library (`components/SideList.tsx`, shared). \later is huge
 colored titles (third try) and notifications open with huge colored counts (he likes both; on `main`), and the last computer's menus are the site's own. Next: whatever he asks.
-
-## `\graph` (dec 27): DONE, on `main`
-The dots he liked have their own page, /graph (`components/DotGraph.tsx`), in the footer and the command line, with a button that starts a paper with that graph in it (`lib/documents/fromFormula.ts`).
-Next: he looks, then says whether it goes to main.
 
 ## Now
 SQL on the live database, read-only check on dec 26: 1, 2, 3, 4, 5, 7 and 9 are in. 6, 8 and 10 can't be seen from outside

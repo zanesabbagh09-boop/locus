@@ -5,6 +5,7 @@ His own calls, newest first where they conflict. This beats DESIGN.md, any skill
 ## No
 
 - From the read-through of everything he's said (dec 27), what wasn't written here yet: boxes and frames round things that don't need one; grey text that is really a button; the same thing said twice; a section that's empty and that you can't act on; a cut-off table with no sign there's more; settings that do nothing; numbered section labels; the words "quiet", "real", "simply"; pulsing dots. Faint, washed-out text.
+- **The `\graph` page** (a formula in dots that became its graph): "remove it fully, want it out". Don't bring it back. The editor's graphs stay. (dec 28)
 - **The `\locus` page.** Deleted for good, after being redrawn many times: "not redesigning it again". No picture of everything someone has written, no levels, no share pictures of either. Don't bring it back or pitch a new one. "locus" is the site's name. (dec 26)
 - **Clip art.** A picture of the subject (a brain for psychology, a chip for CS, a tree, scales, a heart). Even made well, even in dots. (dec 22)
 - **Things drawn in different styles side by side.** One rule draws everything, or it looks like seven icon sets. (dec 22)
@@ -35,7 +36,6 @@ His own calls, newest first where they conflict. This beats DESIGN.md, any skill
 - **No menus from the Mac**: a drop-down is "inside the website", with the field's square of color to the left of its name, and a paper can be in several fields: "an ombre of the colors not just the first one". (dec 27)
 - **Discover, the library and /about open at one title size** ("all same font size"): `--big`. (dec 27)
 - **The library in color**: "looks so sick". The editor in the same style, but "dont make it over the top": one color, the document's own, in four places. (dec 27)
-- **`\graph`: a formula in dots that becomes its graph as you scroll.** "looks so sick", "so cool". Its own page, not /about: "thats not about locus". (dec 27)
 
 - **Demos you can use, with room to breathe**: "too smushed" is a demo that's too short. The auto-compile is the thing to emphasize; colors and fonts to press; a dot that moves from link to link. Say locus isn't only for papers. No blurry pictures: drawings and templates are drawn at twice the size they're shown. (dec 27)
 - **/about says what locus is for: a space for publishing ideas, "not cool visuals".** "we lost the plot". Write it, publish it, someone builds on it. The Basel demo that typesets as you watch stays: he likes it. The tools are one part, near the end. The dot film came off because it wasn't about this. The three columns of papers moving up and down open the page: he asked for them back. (dec 27)
