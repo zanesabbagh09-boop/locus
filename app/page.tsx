@@ -26,6 +26,7 @@ import { listProblems, type ProblemStatus } from "@/lib/social/problems";
 import { endorsementsFor, postKey, setVote, type EndorseState, type PostKind, type Vote } from "@/lib/social/endorse";
 import { FEATURES } from "@/lib/features";
 import Rose from "@/components/Rose";
+import { LOOKS } from "@/components/calm/Looks";
 import CalmDiscover, { type LastSpark } from "@/components/calm/CalmDiscover";
 import QuietActions from "@/components/calm/QuietActions";
 import { useSettings } from "@/lib/settings/useSettings";
@@ -123,6 +124,7 @@ const SKIP_FEED = [{ href: "#feed", label: "skip to the feed" }];
 const SKIPS = [...SKIP_FEED, { href: "#contents", label: "skip past the feed" }];
 const sortInAddress = () => new URLSearchParams(window.location.search).get("sort") ?? "";
 const fieldInAddress = () => new URLSearchParams(window.location.search).get("field") ?? "";
+const lookInAddress = () => new URLSearchParams(window.location.search).get("look") ?? ""; // a demo of another layout (components/calm/Looks.tsx)
 // Tells when the address's query changes by the router's doing (the wordmark's link home, Back, a link to a view).
 function AddressWatch({ onChange }: { onChange: () => void }) {
   const query = useSearchParams().toString();
@@ -132,7 +134,7 @@ function AddressWatch({ onChange }: { onChange: () => void }) {
   }, [query, onChange]);
   return null;
 }
-function keepInAddress(key: "sort" | "field", value: string | null) {
+function keepInAddress(key: "sort" | "field" | "look", value: string | null) {
   const url = new URL(window.location.href);
   if (value) url.searchParams.set(key, value);
   else url.searchParams.delete(key);
@@ -174,6 +176,8 @@ export default function Home() {
   const [pickedMode, setPickedMode] = useState<FeedMode | null>(null);
   const linkedSort = useSyncExternalStore(onAddressChange, sortInAddress, () => "");
   const feedMode: FeedMode = pickedMode ?? (linkedSort === "top" || linkedSort === "following" ? linkedSort : "all"); // (any other ?sort=, an old link: newest)
+  const linkedLook = useSyncExternalStore(onAddressChange, lookInAddress, () => "");
+  const look = LOOKS.find((l) => l === linkedLook) ?? null;
   const [meeting, setMeeting] = useState(false); // picking people to follow, in an empty \following
   function setFeedMode(mode: FeedMode) {
     setMeeting(false);
@@ -685,6 +689,8 @@ export default function Home() {
         <AddressWatch onChange={addressMoved} />
       </Suspense>
       <CalmDiscover
+        look={look}
+        onLook={(l) => keepInAddress("look", l)}
         heading={oneField && lines[2] === oneField.toLowerCase() ? <>{lines[0]} {lines[1]} <span style={{ color: fieldColor(oneField) }}>{lines[2]}</span></> : lines.join(" ").trim()}
         cloud={source === null ? <div className="flex h-full items-center justify-center"><Rose size="page" pad={false} /></div> : <Cloud sig={sig} things={things} lit={lit} arrange={feedMode === "top" ? "ranked" : "time"} focus={oneField} hot={rowHot} onHot={setDotHot} />}
         filters={{ modes: modes.map((m) => ({ key: m, label: m === "following" ? "following" : MODE_NAME[m] })), mode: feedMode, onMode: (m) => setFeedMode(m as FeedMode), field: activeField, share, yours: yourFields.length > 0, onField: setActiveField }}
@@ -710,6 +716,7 @@ export default function Home() {
               key={`${feedMode}|${activeField}`}
               after={after}
               opens
+              look={look}
               posts={ordered}
               leadId={lead?.item.id ?? null}
               badge={lead?.badge ?? null}

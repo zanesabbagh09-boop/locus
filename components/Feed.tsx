@@ -13,6 +13,7 @@ import type { ProblemStatus } from "@/lib/social/problems";
 import { sameDay } from "@/lib/date";
 import When from "@/components/When";
 import { CalmIdeaRow, CalmPaperRow } from "@/components/calm/CalmRow";
+import { LookFeed, type Look } from "@/components/calm/Looks";
 import { avatarsFor } from "@/lib/profile/avatar";
 
 // Discover's feed: one list with space between its rows, each with its own date (components/calm/CalmRow.tsx draws them).
@@ -106,7 +107,9 @@ export default function Feed({
   ref,
   after,
   opens = false,
+  look = null,
 }: {
+  look?: Look | null; // one of the demos
   opens?: boolean; // the first paper is drawn larger (Discover)
   after?: { at: number; node: ReactNode }[]; // …and what stands between them, after so many rows
   posts: FeedPost[];
@@ -167,13 +170,13 @@ export default function Feed({
       cancelled = true;
     };
   }, [authors]);
-  const entry = (post: FeedPost, first: boolean) => {
+  const rowOf = (post: FeedPost) => {
     const sparks = post.sparks ?? NO_SPARKS;
     const ideas = replies.get(post.id) ?? [];
     const open = unfolded.has(post.id);
     const on = post.kind === "paper" ? sparks.on : NO_SPARKS.on;
     const links = on.length + sparks.grew.length;
-    const row = {
+    return {
       face: faces[post.authorId],
       note: post.id === leadId ? badge : null,
       attrs: { ...ident(post), ...pointing(post, { hot, onHot }) },
@@ -197,8 +200,18 @@ export default function Feed({
         </div>
       ),
     };
+  };
+  const entry = (post: FeedPost, first: boolean) => {
+    const row = rowOf(post);
     return post.kind === "paper" ? <CalmPaperRow big={first && opens} post={post} glyph={given?.[post.id]} {...row} /> : <CalmIdeaRow post={post} {...row} />;
   };
+  if (look)
+    return (
+      <div className="look">
+        <LookFeed look={look} pieces={shown.map((post) => ({ post, glyph: given?.[post.id], ...rowOf(post) }))} after={after ?? []} more={more} />
+        {more ? <div ref={end} aria-hidden="true" className="h-px" /> : footer && <div className="locus-wrap">{footer}</div>}
+      </div>
+    );
   return (
       <div className="calm-feed">
         {shown.map((post, i) => (

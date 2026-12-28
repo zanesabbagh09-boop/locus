@@ -15,7 +15,7 @@ import type { PublicationSummary } from "@/lib/publications";
 // A paper with none of those gets the first letter of its title.
 const LIGHT = "var(--color-ink)";
 // (whatever is drawn in it takes the light color for every line and word)
-const ALL_LIGHT = Object.fromEntries(["paper", "head", "soft", "muted", "rule", "rule-strong", "faint", "bright"].map((name) => [`--color-${name}`, LIGHT]));
+export const ALL_LIGHT = Object.fromEntries(["paper", "head", "soft", "muted", "rule", "rule-strong", "faint", "bright"].map((name) => [`--color-${name}`, LIGHT]));
 
 function equationOf(p: PublicationSummary): string | null {
   for (const f of p.fragments ?? []) {
@@ -47,7 +47,7 @@ function Shape({ glyph, width, height }: { glyph: Glyph; width: number; height: 
 }
 
 // Its equation, as large as fits.
-function Equation({ html }: { html: string }) {
+function Equation({ html, most }: { html: string; most: number }) {
   const box = useRef<HTMLDivElement>(null);
   const [size, setSize] = useState(1);
   useEffect(() => {
@@ -57,18 +57,18 @@ function Equation({ html }: { html: string }) {
     const fit = () => {
       const now = parseFloat(getComputedStyle(math).fontSize);
       const { width, height } = math.getBoundingClientRect();
-      if (width > 0 && height > 0) setSize(Math.max(13, Math.min(46, now * Math.min(el.clientWidth / width, el.clientHeight / height))));
+      if (width > 0 && height > 0) setSize(Math.max(13, Math.min(most, now * Math.min(el.clientWidth / width, el.clientHeight / height))));
     };
     fit();
     const watcher = new ResizeObserver(fit);
     watcher.observe(el);
     void document.fonts.ready.then(fit);
     return () => watcher.disconnect();
-  }, [html]);
+  }, [html, most]);
   return <div ref={box} className="calm-tile-math" style={{ fontSize: size }} dangerouslySetInnerHTML={{ __html: html }} />;
 }
 
-export default function Tile({ p, glyph: given, big = false }: { p: PublicationSummary; glyph?: Glyph; big?: boolean }) {
+export default function Tile({ p, glyph: given, big = false, huge = false }: { p: PublicationSummary; glyph?: Glyph; big?: boolean; huge?: boolean }) {
   const box = useRef<HTMLDivElement>(null);
   const [near, setNear] = useState(false);
   const [room, setRoom] = useState<[number, number] | null>(null); // inside its edges: a figure is drawn to fit
@@ -96,7 +96,7 @@ export default function Tile({ p, glyph: given, big = false }: { p: PublicationS
       {figure ? (
         near && room && <GraphView graph={figure} color={light} width={room[0]} height={room[1]} compact />
       ) : equation ? (
-        <Equation html={equation} />
+        <Equation html={equation} most={huge ? 88 : 46} />
       ) : marked ? (
         <Shape glyph={glyph} width={big ? 400 : 240} height={big ? 240 : 132} />
       ) : (
