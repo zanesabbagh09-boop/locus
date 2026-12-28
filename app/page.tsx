@@ -26,6 +26,7 @@ import { listProblems, type ProblemStatus } from "@/lib/social/problems";
 import { endorsementsFor, postKey, setVote, type EndorseState, type PostKind, type Vote } from "@/lib/social/endorse";
 import { FEATURES } from "@/lib/features";
 import Rose from "@/components/Rose";
+import { TEASERS, TeaserSwitch } from "@/components/calm/Teaser";
 import CalmDiscover, { type LastSpark } from "@/components/calm/CalmDiscover";
 import QuietActions from "@/components/calm/QuietActions";
 import { useSettings } from "@/lib/settings/useSettings";
@@ -123,6 +124,7 @@ const SKIP_FEED = [{ href: "#feed", label: "skip to the feed" }];
 const SKIPS = [...SKIP_FEED, { href: "#contents", label: "skip past the feed" }];
 const sortInAddress = () => new URLSearchParams(window.location.search).get("sort") ?? "";
 const fieldInAddress = () => new URLSearchParams(window.location.search).get("field") ?? "";
+const wordsInAddress = () => new URLSearchParams(window.location.search).get("words") ?? ""; // a demo (components/calm/Teaser.tsx)
 // Tells when the address's query changes by the router's doing (the wordmark's link home, Back, a link to a view).
 function AddressWatch({ onChange }: { onChange: () => void }) {
   const query = useSearchParams().toString();
@@ -132,7 +134,7 @@ function AddressWatch({ onChange }: { onChange: () => void }) {
   }, [query, onChange]);
   return null;
 }
-function keepInAddress(key: "sort" | "field", value: string | null) {
+function keepInAddress(key: "sort" | "field" | "words", value: string | null) {
   const url = new URL(window.location.href);
   if (value) url.searchParams.set(key, value);
   else url.searchParams.delete(key);
@@ -174,6 +176,8 @@ export default function Home() {
   const [pickedMode, setPickedMode] = useState<FeedMode | null>(null);
   const linkedSort = useSyncExternalStore(onAddressChange, sortInAddress, () => "");
   const feedMode: FeedMode = pickedMode ?? (linkedSort === "top" || linkedSort === "following" ? linkedSort : "all"); // (any other ?sort=, an old link: newest)
+  const linkedWords = useSyncExternalStore(onAddressChange, wordsInAddress, () => "");
+  const teaser = TEASERS.find((t) => t === linkedWords) ?? null;
   const [meeting, setMeeting] = useState(false); // picking people to follow, in an empty \following
   function setFeedMode(mode: FeedMode) {
     setMeeting(false);
@@ -710,6 +714,7 @@ export default function Home() {
               key={`${feedMode}|${activeField}`}
               after={after}
               opens
+              teaser={teaser}
               posts={ordered}
               leadId={lead?.item.id ?? null}
               badge={lead?.badge ?? null}
@@ -728,6 +733,7 @@ export default function Home() {
           )
         }
       />
+      {teaser && <TeaserSwitch teaser={teaser} onTeaser={(t) => keepInAddress("words", t)} />}
     </main>
   );
 }

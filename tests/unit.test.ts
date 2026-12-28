@@ -90,3 +90,25 @@ test("an error report says what broke, not what somebody wrote", () => {
   assert.match(sent, /x\.map is not a function/);
   assert.match(sent, /locus\.pub\/search/);
 });
+
+// ---------- what a story on Discover says (lib/tex/opening.ts) ----------
+test("a paper's opening is its whole abstract, without pointers into the paper or the starter's words", async () => {
+  const { openingOf } = await import("../lib/tex/opening");
+  const tex = (abstract: string, body = "") => `\\documentclass{article}\\begin{document}${abstract && `\\begin{abstract}${abstract}\\end{abstract}`}${body}\\end{document}`;
+  const long = "Words of it. ".repeat(60).trim();
+  assert.equal(openingOf(tex(long)), long);
+  assert.equal(openingOf(tex("You get 110 of them, ever (Proposition~\\ref{p}). It holds (see Section 3).")), "You get 110 of them, ever. It holds.");
+  assert.equal(openingOf(tex("", "\\section{Introduction} Begin writing your article here.")), "");
+  assert.equal(openingOf(tex("From the source."), "The stored one."), "The stored one.");
+});
+test("the hook is a sentence of the paper's own, or none", async () => {
+  const { hookOf, sentencesOf } = await import("../lib/tex/opening");
+  const skill = "A popular claim says you will be about 37 times better after a year. The arithmetic is right: $1.01^{365} \\approx 37.8$. This paper takes that literally. A year of it would turn a 30-minute 5k into a 48-second one.";
+  assert.equal(hookOf(skill), "A year of it would turn a 30-minute 5k into a 48-second one.");
+  assert.equal(hookOf("We study a problem. The results follow."), null);
+  assert.equal(hookOf(""), null);
+  assert.deepEqual(sentencesOf("One, e.g. This. Let $a. B$ be it. Two?"), ["One, e.g. This.", "Let $a. B$ be it.", "Two?"]);
+  const at = Date.now();
+  hookOf("a. ".repeat(1000) + "$".repeat(1000));
+  assert.ok(Date.now() - at < 500);
+});

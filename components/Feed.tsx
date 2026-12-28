@@ -12,6 +12,7 @@ import type { Idea } from "@/lib/ideas";
 import type { ProblemStatus } from "@/lib/social/problems";
 import { sameDay } from "@/lib/date";
 import When from "@/components/When";
+import type { Teaser } from "@/components/calm/Teaser";
 import Front from "@/components/calm/Front";
 import { avatarsFor } from "@/lib/profile/avatar";
 
@@ -106,7 +107,9 @@ export default function Feed({
   ref,
   after,
   opens = false,
+  teaser = null,
 }: {
+  teaser?: Teaser | null; // one of the demos (components/calm/Teaser.tsx)
   opens?: boolean; // the first is the lead story (Discover)
   after?: { at: number; node: ReactNode }[]; // …and what stands between them, after so many rows
   posts: FeedPost[];
@@ -200,7 +203,7 @@ export default function Feed({
   };
   return (
     <div className="front">
-      <Front pieces={shown.map((post) => ({ post, glyph: given?.[post.id], ...rowOf(post) }))} after={after ?? []} more={more} opens={opens} />
+      <Front pieces={shown.map((post) => ({ post, glyph: given?.[post.id], ...rowOf(post) }))} after={after ?? []} more={more} opens={opens} teaser={teaser} />
       {more ? <div ref={end} aria-hidden="true" className="h-px" /> : footer}
     </div>
   );

@@ -204,11 +204,11 @@ export function previewParts(text: string): Part[] {
 // Math KaTeX can't draw, as readable text: the source with its commands made characters (≈, ³…), never half-drawn.
 export const mathFallback = (tex: string) => texToPlain(`$${tex}$`).replace(/^\$|\$$/g, "").trim();
 
-// The first ~240 characters of the paper's own words: LaTeX structure stripped, inline math kept whole (it's drawn
+// The first ~240 characters (`most`) of the paper's own words: LaTeX structure stripped, inline math kept whole (it's drawn
 // by KaTeX on the card), text escapes like \% kept for the card to read. Never cut inside math. This is what a
 // paper's excerpt is cut with when it's published, and what a preview is cut with when the stored one can't be
 // trusted (needsSource, below).
-export function excerptFrom(source: string): string {
+export function excerptFrom(source: string, most = 240): string {
   const body = (source.split("\\begin{document}")[1] ?? source).split("\\end{document}")[0];
   const prose = withoutDisplays(withoutEnvironments(uncomment(readable(body)), "figure|table|tikzpicture|axis|equation|align|gather|multline|circuitikz")); // pictures, display math
   const text = prose
@@ -234,9 +234,9 @@ export function excerptFrom(source: string): string {
   );
   let out = "";
   for (const part of parts) {
-    if (out.length + part.length > 240) {
+    if (out.length + part.length > most) {
       if (part.startsWith("$") || part.startsWith("\\(")) break; // math doesn't get cut
-      out += part.slice(0, 240 - out.length);
+      out += part.slice(0, most - out.length);
       return out.trim().replace(/\\$/, "") + "…";
     }
     out += part;
