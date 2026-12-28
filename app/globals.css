@@ -827,100 +827,35 @@ html[data-signed="in"] .locus-if-out { display: none; }
 .calm-cloud { position: relative; overflow: hidden; }
 .calm-cloud .locus-cloud-field { position: absolute; inset: 0; }
 
-/* …and what it lands on: a block of solid color for each field (components/calm/FieldBar.tsx) */
-.calm-bar { display: flex; flex-wrap: wrap; }
-.calm-block { flex: 1 1 auto; min-height: 4.5rem; padding: 0.7rem 1rem; display: flex; align-items: flex-end; text-align: left; font-size: 17px; line-height: 1.1; font-weight: 700; letter-spacing: -0.01em; white-space: nowrap; color: var(--tone); background: color-mix(in oklab, var(--tone), var(--color-ink) 86%); transition: flex-grow 0.35s cubic-bezier(0.2, 0.8, 0.2, 1), background-color 0.15s, color 0.15s; }
-.calm-block[data-solid] { color: var(--color-ink); background: var(--tone); }
-.calm-block:hover { background: color-mix(in oklab, var(--tone), var(--color-ink) 72%); }
-.calm-block[data-solid]:hover { background: color-mix(in oklab, var(--tone), var(--color-paper) 18%); }
-.calm-block:focus-visible { outline-offset: -4px; }
-@media (max-width: 639px) { .calm-block { min-height: 2.75rem; align-items: center; padding: 0.4rem 0.75rem; font-size: 16px; } }
-
-/* a post on Discover: the words, and a paper's block of color beside them (components/calm/Tile.tsx) */
-.calm-post { padding-block: 1.75rem; }
-.calm-post-in { display: grid; gap: 1.25rem; }
-.calm-post-tile { transition: opacity 0.12s; }
-.calm-post-tile:hover { opacity: 0.88; }
-.calm-tile { display: grid; place-items: center; width: 100%; height: 11.5rem; padding: 1.4rem; overflow: hidden; color: var(--color-ink); background: var(--ombre); }
+/* Discover's posts, as a newspaper's front page (components/calm/Front.tsx). Nothing filled in: the color is in lines, words and drawings. */
+.calm-tile { display: grid; place-items: center; width: 100%; height: 100%; overflow: hidden; color: var(--tone); }
 .calm-tile > svg { min-width: 0; min-height: 0; }
 .calm-tile-math { display: grid; place-items: center; width: 100%; height: 100%; min-width: 0; min-height: 0; }
 .calm-tile-math .katex-display { margin: 0; }
 .calm-tile-math .katex { font-size: 1em; }
 .calm-tile-math .katex-display > .katex > .katex-html { display: inline-block; width: max-content; padding-inline: 0; }
-.calm-tile-letter { font-size: 9.5rem; font-weight: 700; line-height: 0.8; letter-spacing: -0.05em; }
 .calm-h2-big { font-size: clamp(28px, 1.3rem + 1.3vw, 42px); line-height: 1.05; }
 .calm-tab.calm-tab-big { font-size: 21px; }
-.calm-ask + .calm-ask { margin-top: 3px; }
-.calm-ask { padding: 1.1rem 1.25rem 0.5rem; color: var(--color-ink); background: var(--tone); }
-.calm-feed { container-type: inline-size; } /* (the list is wide on Discover and narrow on \\publish) */
-@container (min-width: 44rem) {
-  .calm-post-in { grid-template-columns: minmax(0, 1fr) 19rem; gap: 3rem; }
-  .calm-post[data-big] .calm-post-in { grid-template-columns: minmax(0, 1fr) min(31rem, 44%); }
-  .calm-tile[data-big] { height: 21rem; padding: 1.75rem; }
-  .calm-post[data-big] .calm-post-title { font-size: clamp(34px, 3.6vw, 54px); line-height: 1.04; letter-spacing: -0.035em; }
-}
-/* Three demos of Discover (components/calm/Looks.tsx): /?look=line, front, margin. Nothing filled in. */
-.look-word { min-height: 2.75rem; font-size: 17px; font-weight: 700; color: var(--tone); text-underline-offset: 7px; text-decoration-thickness: 3px; }
-.look-word[data-none] { color: var(--color-muted); font-weight: 500; }
-.look-word:hover, .look-word[aria-pressed="true"] { text-decoration-line: underline; }
-.look .calm-ask { padding: 0.9rem 0 0.4rem; color: var(--tone); background: none; border-top: 1px solid var(--color-rule); }
-.look .calm-ask + .calm-ask { margin-top: 0; }
-.look .calm-ask p { color: var(--color-soft); }
-.look-picture { display: block; min-width: 0; }
-.look-picture:has([data-bare][data-empty]) { visibility: hidden; height: 0 !important; margin: 0 !important; padding: 0 !important; } /* (still laid out: its shape may be read once it comes near) */
-.calm-tile[data-bare] { height: 100%; padding: 0; color: var(--tone); background: none; }
-.look-title { margin-top: 0.4rem; font-size: clamp(28px, 1.2rem + 1.2vw, 42px); line-height: 1.08; font-weight: 700; letter-spacing: -0.03em; color: var(--color-head); overflow-wrap: anywhere; text-wrap: balance; }
-.look-said { margin-top: 0.4rem; font-size: 22px; line-height: 1.4; overflow-wrap: anywhere; }
-
-/* line: down the middle, words on one side and the drawing on the other, turn about. On a phone, down the left edge. */
-.look-stop { --x: 0.6rem; position: relative; display: grid; gap: 1.25rem; padding: 0 0 4rem 2.5rem; }
-.look-stop::before { content: ""; position: absolute; left: calc(var(--x) - 1.5px); top: 1.25rem; bottom: -1.25rem; width: 3px; background: linear-gradient(in oklab, var(--tone), var(--next)); }
-.look-dot { position: absolute; left: var(--x); top: 1.25rem; width: 1.25rem; height: 1.25rem; border-radius: 50%; translate: -50% -50%; background: var(--tone); }
-.look-stop[data-idea] .look-dot { width: 0.8rem; height: 0.8rem; border: 3px solid var(--tone); background: var(--color-ink); }
-.look-stop .look-picture { height: 11rem; }
-.look-break { position: relative; padding-bottom: 2rem; }
-.look-break:empty { display: none; }
-@media (min-width: 900px) {
-  .look-stop { --x: 50%; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: start; gap: 0 9rem; padding: 0 0 6rem; }
-  .look-stop .look-picture { height: 17rem; }
-  .look-stop[data-side="right"] .look-stop-words { grid-area: 1 / 2; }
-  .look-stop[data-side="right"] .look-picture { grid-area: 1 / 1; }
-  .look-stop .look-title { font-size: clamp(34px, 3.4vw, 54px); line-height: 1.03; letter-spacing: -0.035em; }
-}
+.front-word { min-height: 2.75rem; font-size: 17px; font-weight: 700; color: var(--tone); text-underline-offset: 7px; text-decoration-thickness: 3px; }
+.front-word[data-none] { color: var(--color-muted); font-weight: 500; }
+.front-word:hover, .front-word[aria-pressed="true"] { text-decoration-line: underline; }
+.calm-ask { padding: 0.9rem 0 0.4rem; color: var(--tone); border-top: 1px solid var(--color-rule); }
+.calm-ask p { color: var(--color-soft); }
+.front-picture { display: block; min-width: 0; }
+.front-picture:has(.calm-tile[data-empty]) { visibility: hidden; height: 0 !important; margin: 0 !important; padding: 0 !important; } /* (still laid out: its shape may be read once it comes near) */
+.front-title { margin-top: 0.4rem; font-size: clamp(28px, 1.2rem + 1.2vw, 42px); line-height: 1.08; font-weight: 700; letter-spacing: -0.03em; color: var(--color-head); overflow-wrap: anywhere; text-wrap: balance; }
+.front-said { margin-top: 0.4rem; font-size: 22px; line-height: 1.4; overflow-wrap: anywhere; }
 
 /* front: a lead and two beside it, then threes; each under a line of its color */
-.look-story { min-width: 0; padding-block: 0.6rem 2.5rem; border-top: 4px solid; border-image: var(--ombre) 1; }
-.look-story .look-title { font-size: clamp(26px, 1rem + 1vw, 34px); }
-.look-story .look-picture { height: 10rem; margin-block: 1.25rem; }
-.look-story[data-lead] .look-title { font-size: clamp(44px, 6.2vw, 100px); line-height: 0.96; letter-spacing: -0.045em; }
-.look-story[data-lead] .look-picture { height: clamp(13rem, 27vw, 25rem); margin-block: 2rem; }
+.front-story { min-width: 0; padding-block: 0.6rem 2.5rem; border-top: 4px solid; border-image: var(--ombre) 1; }
+.front-story .front-title { font-size: clamp(26px, 1rem + 1vw, 34px); }
+.front-story .front-picture { height: 10rem; margin-block: 1.25rem; }
+.front-story[data-lead] .front-title { font-size: clamp(44px, 6.2vw, 100px); line-height: 0.96; letter-spacing: -0.045em; }
+.front-story[data-lead] .front-picture { height: clamp(13rem, 27vw, 25rem); margin-block: 2rem; }
 @media (min-width: 900px) {
-  .look-lead { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: 3rem; }
-  .look-thirds { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 3rem; }
+  .front-lead { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: 3rem; }
+  .front-thirds { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 3rem; }
 }
-
-/* margin: the list, and one drawing in the space beside it */
-.look-item { padding-block: 1.75rem; }
-.look-item .look-title { transition: color 0.15s; }
-.look-inline .look-picture { height: 11rem; margin-block: 1rem; }
-.look-aside { display: none; }
-@media (min-width: 900px) {
-  .look-margin { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 5rem; }
-  .look-inline { display: none; }
-  .look-aside { display: block; position: sticky; top: var(--bar-h); height: calc(100dvh - var(--bar-h)); }
-  .look-now { height: 100%; animation: look-in 0.3s ease-out; }
-  .look-now .look-picture { height: 100%; padding-block: 18%; }
-  .look-item .look-title { font-size: clamp(34px, 3.4vw, 54px); line-height: 1.03; letter-spacing: -0.035em; }
-  .look-item[data-at] .look-title { color: var(--tone); }
-}
-@keyframes look-in { from { opacity: 0; } }
-@media (prefers-reduced-motion: reduce) { .look-now { animation: none; } }
-
-.look-switch { position: fixed; left: 50%; bottom: 1.25rem; z-index: 45; display: flex; translate: -50% 0; background: var(--color-head); }
-.look-switch button { min-height: 2.75rem; padding-inline: 1.1rem; font-size: 16px; font-weight: 700; white-space: nowrap; color: var(--color-ink); }
-.look-switch button[aria-pressed="true"] { background: var(--color-ink); color: var(--color-head); box-shadow: inset 0 0 0 2px var(--color-head); }
-.calm-post-title { padding-bottom: 0.12em; } /* (a title cut at four lines clips what hangs under its last) */
-@media (min-width: 640px) and (max-width: 1099px) { .calm-block { min-height: 3rem; } } /* (two rows of them) */
 
 /* quiet actions: small, grey, one row */
 .calm-acts { display: flex; flex-wrap: wrap; align-items: center; gap: 0 1.25rem; }

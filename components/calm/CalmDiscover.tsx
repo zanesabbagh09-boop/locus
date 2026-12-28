@@ -6,16 +6,14 @@ import { useRouter } from "next/navigation";
 import MathText from "@/components/MathText";
 import When from "@/components/When";
 import { startPaperOn } from "@/lib/documents/buildOn";
-import FieldBar from "@/components/calm/FieldBar";
-import { FieldWords, LookSwitch, type Look } from "@/components/calm/Looks";
+import { FieldWords } from "@/components/calm/Front";
 import { fieldColor } from "@/lib/fields";
 import { say } from "@/lib/say";
 import type { Idea } from "@/lib/ideas";
 import { texToPlain } from "@/lib/tex/plain";
 
-// Discover, laid out. The page (app/page.tsx) reads and decides everything. The cloud with the headline and
-// \\create in it, landing on a bar of the fields' colors (FieldBar.tsx) that picks one; then the posts, each paper beside a
-// block of its color (Tile.tsx); the open questions after the third, the last two weeks after the seventh.
+// Discover, laid out. The page (app/page.tsx) reads and decides everything. The cloud with the headline and \\create in it;
+// the order and the fields; then the posts as a front page (Front.tsx), the open questions after the lead, the last two weeks after the first row of three.
 export type Asked = { idea: Idea; about: string | null }; // a question nobody has answered (about: what it was asked of)
 export type LastSpark = { by: string; on: string; what: "paper" | "idea" | "question"; how: "built on" | "cited" | "answered"; title: string; at: number; href: string }; // the last time somebody built on somebody else's work
 type Filters = {
@@ -28,8 +26,6 @@ type Filters = {
   onField: (field: string) => void;
 };
 type Props = {
-  look: Look | null; // one of the demos (Looks.tsx)
-  onLook: (look: Look) => void;
   cloud: ReactNode;
   heading: ReactNode;
   filters: Filters;
@@ -140,7 +136,7 @@ const End = ({ signedOut }: { signedOut: boolean }) => (
 );
 
 export default function CalmDiscover(props: Props) {
-  const { look, onLook, cloud, heading, filters, sectionRef, questions, last, onSpark, onOpen, notices, feed, between, signedOut } = props;
+  const { cloud, heading, filters, sectionRef, questions, last, onSpark, onOpen, notices, feed, between, signedOut } = props;
   const asks = { questions, last, onSpark, onOpen };
   const fortnight = between && { at: 7, node: <div className="py-10">{between}</div> };
 
@@ -155,21 +151,19 @@ export default function CalmDiscover(props: Props) {
             </div>
           </div>
         </section>
-        {!look && <FieldBar share={filters.share} field={filters.field} yours={filters.yours} onField={filters.onField} />}
-        <section ref={sectionRef} id="feed" tabIndex={-1} className={look ? "pt-6 outline-none" : "locus-wrap pt-6 outline-none"}>
-          <div className={look ? "locus-wrap pb-6" : undefined}>
+        <section ref={sectionRef} id="feed" tabIndex={-1} className="locus-wrap pt-6 outline-none">
+          <div className="pb-6">
           <p className="locus-if-out calm-sum pb-1">papers and ideas, open to anyone. write one, or build on someone else&apos;s.</p>
           <Create className="mb-1 mt-2 flex w-full sm:hidden" />
-          <div className={look ? "flex flex-wrap items-center justify-between gap-x-10" : undefined}>
+          <div className="flex flex-wrap items-center justify-between gap-x-10">
             <Tabs {...filters} />
-            {look && <FieldWords share={filters.share} field={filters.field} yours={filters.yours} onField={filters.onField} />}
+            <FieldWords share={filters.share} field={filters.field} yours={filters.yours} onField={filters.onField} />
           </div>
           {notices}
           </div>
           {feed([{ at: 3, node: <Questions {...asks} /> }, ...(fortnight ? [fortnight] : [])])}
         </section>
         <End signedOut={signedOut} />
-        {look && <LookSwitch look={look} onLook={onLook} />}
       </>
     );
 }

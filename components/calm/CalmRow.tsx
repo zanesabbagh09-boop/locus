@@ -1,19 +1,16 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import Avatar from "@/components/Avatar";
 import GraphView from "@/components/GraphView";
-import MathText from "@/components/MathText";
-import TexPreview from "@/components/TexPreview";
 import When from "@/components/When";
-import type { FeedPost, IdeaPost, PaperPost } from "@/components/Feed";
+import type { FeedPost } from "@/components/Feed";
 import { glyphOfSummary, type Glyph } from "@/lib/dots/glyph";
 import { useGlyph } from "@/lib/dots/useGlyph";
 import { FieldNames } from "@/components/Pick";
 import { fieldHex, fieldMark, fieldsOf } from "@/lib/fields";
 import { useFieldColors } from "@/lib/fieldColors";
-import Tile from "@/components/calm/Tile";
 import type { PublicationSummary } from "@/lib/publications";
 
 // One line of summary: its first sentence, or as many whole words as fit, never cut inside its math.
@@ -98,65 +95,5 @@ export function SmallPicture({ p, glyph: given, width = 136, height = 96 }: { p:
     <div ref={box} className="overflow-hidden" style={{ width, height }}>
       {figure ? near && <GraphView graph={figure} color={hex} width={width} height={height} compact /> : marked && <Shape glyph={glyph} color={fieldMark(p.field)} width={width} height={height} />}
     </div>
-  );
-}
-
-type RowProps = { big?: boolean; face?: string; note: string | null; attrs: Record<string, unknown>; sparked: ReactNode; folded: ReactNode };
-
-// (big: the one the page opens with)
-export function CalmPaperRow({ big, post, glyph, face, note, attrs, sparked, folded }: RowProps & { post: PaperPost; glyph?: Glyph }) {
-  const p = post.p;
-  const line = p.abstract || p.excerpt;
-  const href = `/p/${p.slug}`;
-  return (
-    <article {...attrs} data-big={big || undefined} className="calm-post scroll-mt-24">
-      <div className="calm-post-in">
-        <div className="min-w-0">
-          <Byline post={post} face={face} note={note} />
-          <h2 className="calm-title calm-post-title mt-1.5 line-clamp-4">
-            <Link data-open href={href} className="decoration-1 underline-offset-[5px] hover:underline">
-              <MathText inline text={p.title} />
-            </Link>
-          </h2>
-          {line && <TexPreview text={firstLine(line)} className="calm-sum mt-2 block max-w-[60ch] [&_.katex]:text-[1em]" />}
-          <div className="mt-1.5">{post.bar}</div>
-          {sparked}
-        </div>
-        <Link href={href} tabIndex={-1} aria-hidden="true" className="calm-post-tile">
-          <Tile p={p} glyph={glyph} big={big} />
-        </Link>
-      </div>
-      {post.thread && <div className="max-w-(--column) pt-2">{post.thread}</div>}
-      {folded && <div className="max-w-(--column)">{folded}</div>}
-    </article>
-  );
-}
-
-export function CalmIdeaRow({ post, face, note, attrs, sparked, folded }: RowProps & { post: IdeaPost }) {
-  const on = post.parent ? { href: `/p/${post.parent.slug}`, text: post.parent.title } : post.from ? { href: `#post-${post.from.id}`, text: post.from.body ?? "an idea" } : null;
-  return (
-    <article {...attrs} className="calm-post max-w-(--column) scroll-mt-24">
-      <Byline post={post} face={face} note={note} />
-      {post.editing || <MathText text={post.idea.body} className="locus-idea mt-1.5 text-[22px] leading-[1.45] text-paper [overflow-wrap:anywhere]" />}
-      {on && (
-        <p className="calm-small mt-1.5 truncate">
-          on{" "}
-          <Link href={on.href} className="text-soft underline decoration-rule-strong underline-offset-4 hover:text-paper">
-            <MathText inline text={on.text} />
-          </Link>
-        </p>
-      )}
-      {post.problem && (
-        <p className="calm-small mt-1">
-          <Link href={`/problems#problem-${post.problem.no}`} className="text-soft underline underline-offset-4">
-            problem {post.problem.no}, {post.problem.status}
-          </Link>
-        </p>
-      )}
-      <div className="mt-1">{post.bar}</div>
-      {sparked}
-      {post.thread && <div className="pt-2">{post.thread}</div>}
-      {folded}
-    </article>
   );
 }

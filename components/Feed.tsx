@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { Fragment, useEffect, useImperativeHandle, useRef, useState, type ReactNode, type Ref } from "react";
+import { useEffect, useImperativeHandle, useRef, useState, type ReactNode, type Ref } from "react";
 import { flushSync } from "react-dom";
 import MathText from "@/components/MathText";
 import SparkLine, { SparkRows } from "@/components/SparkLine";
@@ -12,11 +12,10 @@ import type { Idea } from "@/lib/ideas";
 import type { ProblemStatus } from "@/lib/social/problems";
 import { sameDay } from "@/lib/date";
 import When from "@/components/When";
-import { CalmIdeaRow, CalmPaperRow } from "@/components/calm/CalmRow";
-import { LookFeed, type Look } from "@/components/calm/Looks";
+import Front from "@/components/calm/Front";
 import { avatarsFor } from "@/lib/profile/avatar";
 
-// Discover's feed: one list with space between its rows, each with its own date (components/calm/CalmRow.tsx draws them).
+// Discover's feed: one list with space between its rows, each with its own date (components/calm/Front.tsx lays them out).
 // Ideas shared the same day as the paper they build on are folded under it. Ten rows are drawn, and ten more each time
 // you near the end.
 
@@ -107,10 +106,8 @@ export default function Feed({
   ref,
   after,
   opens = false,
-  look = null,
 }: {
-  look?: Look | null; // one of the demos
-  opens?: boolean; // the first paper is drawn larger (Discover)
+  opens?: boolean; // the first is the lead story (Discover)
   after?: { at: number; node: ReactNode }[]; // …and what stands between them, after so many rows
   posts: FeedPost[];
   leadId: string | null;
@@ -201,27 +198,10 @@ export default function Feed({
       ),
     };
   };
-  const entry = (post: FeedPost, first: boolean) => {
-    const row = rowOf(post);
-    return post.kind === "paper" ? <CalmPaperRow big={first && opens} post={post} glyph={given?.[post.id]} {...row} /> : <CalmIdeaRow post={post} {...row} />;
-  };
-  if (look)
-    return (
-      <div className="look locus-wrap">
-        <LookFeed look={look} pieces={shown.map((post) => ({ post, glyph: given?.[post.id], ...rowOf(post) }))} after={after ?? []} more={more} />
-        {more ? <div ref={end} aria-hidden="true" className="h-px" /> : footer}
-      </div>
-    );
   return (
-      <div className="calm-feed">
-        {shown.map((post, i) => (
-          <Fragment key={post.id}>
-            {after?.find((x) => x.at === i)?.node}
-            {entry(post, i === 0)}
-          </Fragment>
-        ))}
-        {!more && after?.filter((x) => x.at >= shown.length).map((x) => <Fragment key={x.at}>{x.node}</Fragment>)}
-        {more ? <div ref={end} aria-hidden="true" className="h-px" /> : footer}
-      </div>
-    );
+    <div className="front">
+      <Front pieces={shown.map((post) => ({ post, glyph: given?.[post.id], ...rowOf(post) }))} after={after ?? []} more={more} opens={opens} />
+      {more ? <div ref={end} aria-hidden="true" className="h-px" /> : footer}
+    </div>
+  );
 }

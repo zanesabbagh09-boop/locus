@@ -1,14 +1,8 @@
 # NEXT
 
-## Discover, three demos (dec 28): on `discover-demos`, not pushed
-The first three (wall, posters, window) were filled blocks: "i dont really like the blocked like format". Now nothing is filled in:
-`/?look=line`, `front`, `margin` (`components/calm/Looks.tsx`, `.look-*` in globals.css), with a switch at the foot of the screen. Without
-`?look=` Discover is still the blocks. Next: he picks one; make it the page, delete the others, the switch, FieldBar and the block styles,
-and rewrite Discover's section in DESIGN.md.
-
-## Discover in color (dec 28): on `discover-color`, not pushed
-The cloud lands on a bar of the fields' colors (`components/calm/FieldBar.tsx`, instead of the drop-down); every paper has a block of its color
-with its figure, equation or shape in it (`Tile.tsx`); open questions are bars of color; the page is as wide as the others. Next: he looks.
+## Discover as a front page (dec 28): done
+He picked `front`. `components/calm/Front.tsx` lays out the posts, `Tile.tsx` draws them; the blocks, the bar of color, the other demos and
+the switch are gone (they're in git: 1228d4d, a93f058, 27556ba). "for now": he may come back to it.
 
 ## erasing accounts, private PDFs (dec 28): DONE, on `main`
 A deleted account is erased for good after 14 days (`app/api/account/erase`, daily). Papers' files come through the site at `/file/…`
