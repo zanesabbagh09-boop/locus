@@ -494,3 +494,7 @@ A bare 1px `rule` box, transparent, `paper` text at 16px, `muted` placeholder, 1
 - no invented papers, counts or activity on a real page. Made-up data lives behind `?demo=N` in development and on /about, labelled "(sample)";
 - no pdf, source or replay buttons on Discover's rows; no net vote score; no "you are here"; no small flowers;
 - don't restyle mathematics, and don't touch the editor's blueprint ground or its layout: only its tokens follow this system.
+
+## A paper's share picture and its line
+
+Seen small, in somebody's messages: black, a thick line in the paper's colors on top, the title as large as it goes, one line of words, and at the side its own graph (or one short equation) in its color. No address, date or `\paper`. The one line is the one its writer chose while publishing; on Discover the same line stands under the title, bold, in the field's color, and isn't said again in the opening under it.

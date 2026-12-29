@@ -23,6 +23,7 @@ import { draftPrint, noPrintColumn, printColumnKnownMissing, rememberNoPrintColu
 import { isPlaceholderAuthor, withAuthorNames } from "./authorName";
 import { forgetUnpublished, hasUnpublished, upOnly } from "./unpublished";
 import { fieldsOf } from "@/lib/fields";
+import { hookText } from "@/lib/tex/opening";
 import { signedInTo } from "@/lib/wrong";
 
 export { excerptFrom };
@@ -44,6 +45,7 @@ export type PublicationSummary = {
   pdfUrl: string; // public link to the PDF (with a ?v= cache-buster)
   sections: string[]; // section titles, one dot each in the Discover point cloud
   featuredGraph: GraphSpec | null; // the author’s ★ graph, drawn next to the PDF preview
+  hook?: string; // the line its writer chose for people to meet it with
   excerpt: string; // the start of the paper's own words, for cards when there's no abstract
   coverUrl: string | null; // optional cover image
   fragments: Fragment[]; // statements and equations taken from inside the paper, for their own tiles on Discover
@@ -61,7 +63,7 @@ export type Publication = PublicationSummary & {
   storedPhotos: StoredPhoto[]; // where its photos sit in storage, and which is featured
 };
 
-const SUMMARY_COLUMNS = "id, slug, author_id, author_name, title, abstract, field, fields:design->fields, published_at, updated_at, pdf_path, sections, featured_graph, excerpt, cover_path";
+const SUMMARY_COLUMNS = "id, slug, author_id, author_name, title, abstract, field, fields:design->fields, hook:design->hook, published_at, updated_at, pdf_path, sections, featured_graph, excerpt, cover_path";
 const FULL_COLUMNS = `${SUMMARY_COLUMNS}, document_id, source, design`; // author_id is already in the summary
 
 // The fragments column was added later (one line of SQL in Supabase). Until it exists, every query that
@@ -111,6 +113,7 @@ function toSummary(row: Row): PublicationSummary {
     abstract: row.abstract,
     field: row.field,
     ...(row.fields ? { fields: fieldsOf(row as { field: string; fields: unknown }) } : {}),
+    ...(hookText(row.hook) ? { hook: hookText(row.hook) } : {}),
     publishedAt: readDate(row.published_at),
     updatedAt: readDate(row.updated_at),
     sections: Array.isArray(row.sections) ? row.sections.filter((s) => typeof s === "string") : [], // (a row says what its writer sent: words here broke every list the paper was in)
@@ -480,8 +483,9 @@ export type SyncLine = [number, number] | null;
 export const syncUrlFor = (pdfUrl: string) => pdfUrl.replace(/\.pdf(\?|$)/, ".sync.json$1");
 
 // `note`: one line on what changed (kept with this version: lib/publications/versions.ts).
+// hook: the line people meet it with ("": none; left out: the one it has).
 // featuredPhoto: the image name ("i3kd92x.jpg") the author ticked "feature this photo" for, if any.
-export async function publishDocument(doc: TheoremDocument, pdf: Blob, sync?: SyncLine[] | null, note = "", featuredPhoto: string | null = null): Promise<Publication> {
+export async function publishDocument(doc: TheoremDocument, pdf: Blob, sync?: SyncLine[] | null, note = "", featuredPhoto: string | null = null, hook?: string): Promise<Publication> {
   const supabase = createClient();
   const user = await signedInTo("publish");
 
@@ -494,6 +498,7 @@ export async function publishDocument(doc: TheoremDocument, pdf: Blob, sync?: Sy
   const slug = existing?.slug ?? makeSlug(title); // the link never changes on update
   const pdfPath = `${user.id}/${id}.pdf`; // inside the author's own folder (storage rules require it)
   const now = new Date().toISOString();
+  const line = hookText(hook ?? existing?.hook);
 
   // 1) Upload the PDF (replaces the old file on update).
   const { error: uploadError } = await supabase.storage
@@ -537,7 +542,7 @@ export async function publishDocument(doc: TheoremDocument, pdf: Blob, sync?: Sy
     abstract: spellOut(doc.metadata.abstract.trim(), doc.source),
     field: doc.metadata.field,
     source: doc.source,
-    design: fieldsOf(doc.metadata).length > 1 ? { ...doc.design, fields: fieldsOf(doc.metadata) } : doc.design,
+    design: { ...doc.design, ...(fieldsOf(doc.metadata).length > 1 ? { fields: fieldsOf(doc.metadata) } : {}), ...(line ? { hook: line } : {}) },
     sections: extractSections(doc.source),
     excerpt: excerptFrom(doc.source),
     featured_graph: doc.graphs?.list.find((g) => g.id === doc.graphs?.featuredId) ?? null,

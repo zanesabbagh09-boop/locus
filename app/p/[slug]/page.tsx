@@ -30,7 +30,7 @@ export async function generateMetadata({ params }: PageProps<"/p/[slug]">): Prom
   if (!p) notFound(); // a real 404 (not a page that says "no paper here"), so it drops out of search
 
   const title = texToPlain(p.title) || "Untitled";
-  const description = plainSummary(p.abstract || p.excerpt || `A ${p.field.toLowerCase()} paper by ${p.authorName}.`, 200);
+  const description = p.hook || plainSummary(p.abstract || p.excerpt || `A ${p.field.toLowerCase()} paper by ${p.authorName}.`, 200);
   const path = `/p/${p.slug}`;
   return {
     title,

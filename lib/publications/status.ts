@@ -43,7 +43,8 @@ function hash(text: string, seed: number) {
 
 // The design as it is saved: the graph ink is only written down when it isn't the default.
 function savedDesign(design: TheoremDocument["design"]) {
-  const { graphInk, ...rest } = design as typeof design & { fields?: unknown };
+  const { graphInk, ...rest } = design as typeof design & { fields?: unknown; hook?: unknown };
+  delete rest.hook; // (chosen as it's published, and kept there)
   delete rest.fields; // (a published copy keeps its fields there: they're compared on their own)
   return graphInk === "field" ? { ...rest, graphInk } : rest;
 }

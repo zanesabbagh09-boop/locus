@@ -13,11 +13,12 @@ import type { PaperPage } from "@/lib/publications";
 import { sanitizeFragments, type Fragment } from "@/lib/publications/fragments";
 import { isPlaceholderAuthor, withAuthorNames } from "@/lib/publications/authorName";
 import { abstractFrom, excerptFrom, needsSource } from "@/lib/tex/abstract";
+import { hookText } from "@/lib/tex/opening";
 import { glyphOf, type Glyph } from "@/lib/dots/glyph";
 
 const BASE = process.env.NEXT_PUBLIC_SUPABASE_URL ?? "";
 const KEY = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY ?? "";
-const COLUMNS = "id,slug,author_id,author_name,title,abstract,field,fields:design->fields,published_at,updated_at,pdf_path,sections,featured_graph,excerpt,cover_path,document_id";
+const COLUMNS = "id,slug,author_id,author_name,title,abstract,field,fields:design->fields,hook:design->hook,published_at,updated_at,pdf_path,sections,featured_graph,excerpt,cover_path,document_id";
 const SLUG = /^[a-z0-9-]{1,120}$/; // makeSlug's alphabet
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -66,6 +67,7 @@ function toPaper(r: Row): PaperPage {
     abstract: String(r.abstract ?? ""),
     field: String(r.field ?? "Other"),
     ...(r.fields ? { fields: fieldsOf({ field: String(r.field ?? "Other"), fields: r.fields }) } : {}),
+    ...(hookText(r.hook) ? { hook: hookText(r.hook) } : {}),
     publishedAt: readDate(r.published_at),
     updatedAt: updated,
     sections: Array.isArray(r.sections) ? r.sections.filter((s): s is string => typeof s === "string") : [],

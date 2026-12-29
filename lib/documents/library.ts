@@ -33,7 +33,8 @@ export type LibraryEntry<C extends PublishedCopy> = {
 // weren't kept on the copy, though the graphs are still in the LaTeX).
 export function draftFromPublished(copy: PublishedCopy): TheoremDocument {
   // (its other fields are kept in with its design: lib/publications/index.ts)
-  const { fields, ...design } = (copy.design && typeof copy.design === "object" ? copy.design : {}) as Partial<DesignSettings> & { fields?: unknown };
+  const { fields, ...design } = (copy.design && typeof copy.design === "object" ? copy.design : {}) as Partial<DesignSettings> & { fields?: unknown; hook?: unknown };
+  delete design.hook;
   const all = fieldsOf({ field: copy.field, fields });
   return {
     id: copy.documentId,

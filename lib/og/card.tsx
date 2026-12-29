@@ -4,6 +4,8 @@
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { FIELDS, fieldHex } from "@/lib/fields";
+import type { GraphSpec } from "@/lib/graphs/types";
+import { prepareGraph } from "@/lib/graphs/range";
 import { MARK_PATH, MARK_VIEWBOX, markWeight } from "@/lib/locusMark";
 
 export const OG_SIZE = { width: 1200, height: 630 };
@@ -60,6 +62,11 @@ function clip(text: string, max: number) {
   const space = cut.lastIndexOf(" ");
   return `${(space > max * 0.6 ? cut.slice(0, space) : cut).replace(/[\s,;:.]+$/, "")}…`;
 }
+// The same, ending with a sentence if one ends in time.
+function clipLine(text: string, max: number) {
+  const whole = text.length <= max ? text : (/^.{40,}[.?!](?=\s)/.exec(text.slice(0, max + 1))?.[0] ?? "");
+  return whole || clip(text, max);
+}
 
 // The locus mark: the rose r = cos 5θ around a centre dot (lib/locusMark.ts), heavier when it's small.
 function Mark({ size, color }: { size: number; color: string }) {
@@ -100,20 +107,56 @@ function Meta({ word, field, right }: { word: string; field?: string; right?: st
 }
 const FRAME = { width: "100%", height: "100%", display: "flex", flexDirection: "column" as const, background: INK, padding: "56px 72px 48px" };
 
-// A paper: \paper, its field and date, the title, who wrote it, the start of the abstract, and where it lives.
-export function PaperImage({ title, field, author, date, summary, path }: { title: string; field: string; author: string; date: string; summary: string; path: string }) {
-  const shown = clip(title || "Untitled", 150);
-  const size = shown.length <= 40 ? 88 : shown.length <= 72 ? 70 : shown.length <= 110 ? 58 : 48;
-  const room = size >= 70 ? 150 : size >= 58 ? 110 : 0; // how much abstract fits under it
+// A paper's own graph, in its field's color: the curves and dots, two axis lines, no numbers (they'd be too small).
+function Drawing({ graph, color, width, height }: { graph: GraphSpec; color: string; width: number; height: number }) {
+  const g = prepareGraph(graph, 160);
+  const at = (v: number, min: number, max: number, log: boolean) => (log ? (Math.log10(v) - Math.log10(min)) / (Math.log10(max) - Math.log10(min)) : (v - min) / (max - min));
+  const x = (v: number) => 8 + at(v, g.xMin, g.xMax, g.xLog) * (width - 16);
+  const y = (v: number) => height - 8 - at(v, g.yMin, g.yMax, g.yLog) * (height - 16);
+  const kept = (ps: [number, number][]) => ps.map(([a, b]) => [x(a), Math.min(height * 2, Math.max(-height, y(b)))]).filter(([a, b]) => Number.isFinite(a) && Number.isFinite(b));
+  const line = (ps: [number, number][]) => kept(ps).map(([a, b], i) => `${i ? "L" : "M"}${a.toFixed(1)} ${b.toFixed(1)}`).join("");
   return (
-    <div style={FRAME}>
-      <Meta word={"\\paper"} field={field} right={date} />
-      <div style={{ display: "flex", flexDirection: "column", flex: 1, justifyContent: "center" }}>
-        <div style={{ fontFamily: SANS, fontWeight: 700, fontSize: size, lineHeight: 1.02, letterSpacing: "-0.035em", color: PAPER }}>{shown}</div>
-        <div style={{ marginTop: 24, fontFamily: SANS, fontSize: 32, color: fieldHex(field) }}>{author}</div>
-        {room > 0 && summary && <div style={{ marginTop: 18, fontFamily: SANS, fontSize: 26, lineHeight: 1.4, color: SOFT }}>{clip(summary, room)}</div>}
+    <svg width={width} height={height} viewBox={`0 0 ${width} ${height}`}>
+      <path d={`M4 0V${height - 4}H${width}`} fill="none" stroke={FAINT} strokeWidth={3} />
+      {g.series.flatMap(({ s, segments, points }, i) => [
+        ...segments.map((seg, k) => <path key={`${i}-${k}`} d={line(seg)} fill="none" stroke={color} strokeWidth={7} strokeOpacity={i ? 0.6 : 1} strokeLinejoin="round" strokeLinecap="round" />),
+        ...(s.kind !== "function" && s.style === "line" && !segments.length ? [<path key={`${i}-l`} d={line(points)} fill="none" stroke={color} strokeWidth={7} strokeOpacity={i ? 0.6 : 1} strokeLinejoin="round" />] : []),
+        ...(s.kind !== "function" && s.style === "bar" ? kept(points).map(([a, b], k) => <path key={`${i}-b${k}`} d={`M${a} ${height - 6}V${b}`} stroke={color} strokeWidth={Math.max(6, (width / (points.length + 1)) * 0.6)} />) : []),
+        ...(s.kind !== "function" && s.style !== "line" && s.style !== "bar" ? kept(points).slice(0, 300).map(([a, b], k) => <circle key={`${i}-d${k}`} cx={a} cy={b} r={6} fill={color} />) : []),
+      ])}
+    </svg>
+  );
+}
+
+// A paper, to be seen small in somebody's messages: a thick line in its fields' colors, the title as large as it goes, the
+// line its writer chose (or how it opens), who wrote it, and at the side its own graph or equation.
+export function PaperImage({ title, fields, author, line, graph, equation }: { title: string; fields: string[]; author: string; line: string; graph?: GraphSpec | null; equation?: string }) {
+  const color = fieldHex(fields[0]);
+  const beside = !!graph || !!equation;
+  const shown = clip(title || "Untitled", beside ? 100 : 130);
+  const n = shown.length;
+  const size = beside ? (n <= 26 ? 92 : n <= 50 ? 72 : n <= 75 ? 60 : 50) : n <= 30 ? 118 : n <= 60 ? 92 : n <= 95 ? 74 : 62;
+  return (
+    <div style={{ ...FRAME, padding: 0 }}>
+      <div style={{ height: 18, width: "100%", backgroundImage: `linear-gradient(90deg, ${(fields.length > 1 ? fields : [fields[0], fields[0]]).map((f) => fieldHex(f)).join(", ")})` }} />
+      <div style={{ display: "flex", flex: 1, padding: "44px 64px 0", gap: 48, alignItems: "center" }}>
+        <div style={{ display: "flex", flexDirection: "column", flex: 1 }}>
+          <div style={{ fontFamily: SANS, fontWeight: 700, fontSize: size, lineHeight: 1, letterSpacing: "-0.04em", color: PAPER }}>{shown}</div>
+          {line && <div style={{ marginTop: 28, fontFamily: SANS, fontSize: 34, lineHeight: 1.28, color: PAPER }}>{clipLine(line, size >= 72 ? 130 : 90)}</div>}
+        </div>
+        {graph && <Drawing graph={graph} color={color} width={400} height={320} />}
+        {!graph && equation && <div style={{ display: "flex", width: 400, justifyContent: "center", fontFamily: SERIF, fontSize: Math.min(110, Math.floor(700 / equation.length)), color }}>{equation}</div>}
       </div>
-      <Footer path={path} />
+      <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "0 64px 40px", fontFamily: SANS, fontSize: 34 }}>
+        <div style={{ display: "flex", gap: 20 }}>
+          <span style={{ color: PAPER, fontWeight: 700 }}>{clip(author, 34)}</span>
+          <span style={{ color }}>{fields[0].toLowerCase()}</span>
+        </div>
+        <div style={{ display: "flex", alignItems: "center", gap: 14 }}>
+          <Mark size={48} color={PAPER} />
+          <span style={{ color: PAPER, fontWeight: 700, letterSpacing: "-0.04em" }}>locus</span>
+        </div>
+      </div>
     </div>
   );
 }
