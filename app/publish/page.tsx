@@ -1,10 +1,11 @@
 "use client";
 
 import { withoutInvisible } from "@/lib/tex/plainText";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from "react";
 import Link from "next/link";
 import FilterRow from "@/components/FilterRow";
 import SiteHeader from "@/components/SiteHeader";
+import Voice from "@/components/calm/Voice";
 import Feed, { type FeedPost } from "@/components/Feed";
 import MathText from "@/components/MathText";
 import { ERROR } from "@/components/panelUi";
@@ -14,15 +15,15 @@ import { myPublicName, NeedsName } from "@/lib/profile/name";
 import NameFirst from "@/components/NameFirst";
 import { documentStore, type TheoremDocument } from "@/lib/documents";
 import { getPublishedSlugsByDocument } from "@/lib/publications";
-import { FIELDS, fieldColor, fieldFromSlug } from "@/lib/fields";
+import { documentPaint, FIELDS, fieldColor, fieldFromSlug, fieldsOf } from "@/lib/fields";
 import Rose from "@/components/Rose";
 import CharCount from "@/components/CharCount";
 import When, { useNow } from "@/components/When";
 import { whatWentWrong } from "@/lib/wrong";
 
 // Publishing: an idea, written right here, or a paper, written in the editor.
-// Two rows say which is which. Under them the idea is written with
-// the post beside it exactly as Discover will show it, and your unpublished drafts wait to be opened.
+// The idea is the page: written as large as a title, on nothing, with what you've typed as a wave of points under it
+// (components/calm/Voice.tsx), in its field's color. Math and the preview are a press away; your drafts wait below.
 // What you've written is kept in this browser until it's shared, so signing in (or closing the tab) loses nothing.
 
 const DRAFT = "locus-idea-draft";
@@ -55,6 +56,8 @@ export default function PublishPage() {
   const [posting, setPosting] = useState(false);
   const [message, setMessage] = useState("");
   const [naming, setNaming] = useState(false); // pressed share without a public name: asked for one
+  const [maths, setMaths] = useState(false); // the math to press is out
+  const [looking, setLooking] = useState(false); // the preview is
   const [posted, setPosted] = useState<Idea | null>(null);
   const [drafts, setDrafts] = useState<TheoremDocument[]>([]); // documents not published yet, newest first
   const box = useRef<HTMLTextAreaElement>(null);
@@ -92,6 +95,20 @@ export default function PublishPage() {
     });
     return () => cancelAnimationFrame(frame);
   }, []);
+
+  // The box is as tall as what's in it: the page is what scrolls. (And again when the window changes width.)
+  useLayoutEffect(() => {
+    const fit = () => {
+      const el = box.current;
+      if (!el) return;
+      el.style.height = "auto";
+      el.style.height = `${el.scrollHeight}px`;
+    };
+    fit();
+    window.addEventListener("resize", fit);
+    document.fonts.ready.then(fit).catch(() => {});
+    return () => window.removeEventListener("resize", fit);
+  }, [body, posted]);
 
   // Keep what's written, as it's written.
   useEffect(() => {
@@ -156,16 +173,15 @@ export default function PublishPage() {
       }
     : null;
 
-  const QUIET = "min-h-10 text-[15px] text-soft underline-offset-4 pointer-coarse:min-h-11 transition-colors hover:text-paper hover:underline";
   return (
     <>
       <SiteHeader active="paper" />
       <main className="calm-page flex-1 bg-ink text-paper">
         <section className="locus-wrap pb-[72px] pt-8 lg:pb-[136px] lg:pt-12">
-          <h1 className="locus-head">what are you sharing?</h1>
+          <h1 className="sr-only">share an idea</h1>
 
           {/* the idea, written here, and under it how it will look on Discover */}
-          <div id="idea" className="scroll-mt-24">
+          <div id="idea" className="scroll-mt-24" style={{ "--tone": field ? fieldColor(field) : "var(--color-paper)" } as CSSProperties}>
             {posted ? (
               <div ref={arrive} tabIndex={-1} role="status" className="mt-6 border-t border-rule pt-5 outline-none">
                 <p className="locus-title">shared. it&apos;s on discover now.</p>
@@ -180,106 +196,109 @@ export default function PublishPage() {
                 </div>
               </div>
             ) : (
-              <div className="mt-6 flex flex-col gap-10">
-                <div className="flex min-w-0 flex-col gap-6">
-                  <div>
-                    <label className="block">
-                      <span className="locus-eyebrow mb-2 flex justify-between">
-                        {question ? "your question" : "your idea"}
-                        <CharCount length={body.length} max={IDEA_MAX_LENGTH} sep=" / " className="text-paper" />
-                      </span>
-                      <textarea
-                        ref={box}
-                        value={body}
-                        onChange={(e) => setBody(e.target.value)}
-                        onKeyDown={(e) => {
-                          if (e.key === "Enter" && (e.metaKey || e.ctrlKey) && !next && !posting && signedIn) {
-                            e.preventDefault();
-                            share(); // ⌘↵ shares
-                          }
-                        }}
-                        maxLength={IDEA_MAX_LENGTH}
-                        placeholder="what's on your mind?"
-                        rows={8}
-                        className="w-full resize-y border border-rule-strong bg-transparent px-4 py-3 text-[18px] leading-7 text-paper outline-none transition-colors placeholder:text-muted focus:border-paper"
-                      />
-                    </label>
-                    {/* math, a press away */}
-                    <FilterRow label="Insert math" className="mt-1">
-                      {MATH.map(([label, before, after]) => (
-                        <button key={label} type="button" className="font-mono! text-[15px]!" onClick={() => insert(label, before, after)}>
-                          {label}
-                        </button>
-                      ))}
-                    </FilterRow>
-                  </div>
-                  <div>
-                    <span className="locus-eyebrow mb-1 block">field</span>
-                    <FilterRow label="Its field" chosen={field}>
-                      {FIELDS.map((f) => (
-                        <button key={f} type="button" aria-pressed={field === f} onClick={() => setField(f)} className="inline-flex items-center gap-1.5">
-                          <span className="h-1.5 w-1.5 rounded-full" style={{ background: fieldColor(f) }} aria-hidden="true" />
-                          {f.toLowerCase()}
-                        </button>
-                      ))}
-                    </FilterRow>
-                  </div>
-                  <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-                    {signedIn === false ? (
-                      <Link href="/sign-in" className="locus-control locus-primary">
-                        sign in to share
-                      </Link>
-                    ) : (
-                      <button type="button" onClick={share} disabled={posting || next !== null || !signedIn} className="locus-control locus-primary">
-                        {posting ? (
-                          <>
-                            <Rose label={null} /> sharing
-                          </>
-                        ) : (
-                          "share idea"
-                        )}
+              <div>
+                <label className="block">
+                  <span className="sr-only">{question ? "your question" : "your idea"}</span>
+                  <textarea
+                    ref={box}
+                    value={body}
+                    onChange={(e) => setBody(e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter" && (e.metaKey || e.ctrlKey) && !next && !posting && signedIn) {
+                        e.preventDefault();
+                        share(); // ⌘↵ shares
+                      }
+                    }}
+                    maxLength={IDEA_MAX_LENGTH}
+                    placeholder="what's on your mind?"
+                    rows={2}
+                    data-long={body.length > 320 ? "very" : body.length > 110 ? "yes" : undefined}
+                    className="say-box"
+                  />
+                </label>
+                <Voice text={body} />
+
+                <div className="mt-6 flex flex-wrap items-center gap-x-5 gap-y-1 sm:gap-x-3 sm:[&_.front-word]:text-[16px]" role="group" aria-label="Its field">
+                  {FIELDS.map((f) => (
+                    <button key={f} type="button" aria-pressed={field === f} onClick={() => setField(f)} className="front-word" style={{ "--tone": fieldColor(f) } as CSSProperties}>
+                      {f.toLowerCase()}
+                    </button>
+                  ))}
+                </div>
+
+                <div className="mt-8 flex flex-wrap items-center gap-x-5 gap-y-3">
+                  {signedIn === false ? (
+                    <Link href="/sign-in" className="locus-control locus-primary">
+                      sign in to share
+                    </Link>
+                  ) : (
+                    <button type="button" onClick={share} disabled={posting || next !== null || !signedIn} className="locus-control locus-primary">
+                      {posting ? (
+                        <>
+                          <Rose label={null} /> sharing
+                        </>
+                      ) : (
+                        "share it"
+                      )}
+                    </button>
+                  )}
+                  {next ? <span className="locus-meta text-muted">% next: {next}</span> : signedIn === false ? <span className="locus-meta text-muted">% kept while you sign in</span> : <span className="locus-meta text-muted max-md:hidden">% ⌘↵ shares it</span>}
+                  <span className="flex flex-wrap items-center gap-x-6 sm:ml-auto">
+                    <CharCount length={body.length} max={IDEA_MAX_LENGTH} sep=" / " className="text-paper" />
+                    <button type="button" aria-expanded={maths} onClick={() => setMaths(!maths)} className="calm-tab">
+                      add math
+                    </button>
+                    {written && (
+                      <button type="button" aria-expanded={looking} onClick={() => setLooking(!looking)} className="calm-tab">
+                        preview
                       </button>
                     )}
-                    {next ? <span className="locus-meta text-muted">% next: {next}</span> : signedIn === false ? <span className="locus-meta text-muted">% kept while you sign in</span> : <span className="locus-meta text-muted max-md:hidden">% ⌘↵ shares it</span>}
                     {written && (
                       <button
                         type="button"
-                        className={`ml-auto ${QUIET}`}
+                        className="calm-tab"
                         onClick={() => {
                           setBody("");
                           setField("");
                           setMessage("");
+                          box.current?.focus();
                         }}
                       >
                         clear
                       </button>
                     )}
+                  </span>
+                </div>
+                {maths && (
+                  <FilterRow label="Insert math" className="mt-3">
+                    {MATH.map(([label, before, after]) => (
+                      <button key={label} type="button" className="font-mono! text-[15px]!" onClick={() => insert(label, before, after)}>
+                        {label}
+                      </button>
+                    ))}
+                  </FilterRow>
+                )}
+                {naming && (
+                  <NameFirst
+                    onCancel={() => setNaming(false)}
+                    then={(name) => {
+                      setNaming(false);
+                      setMe((m) => m && { ...m, name });
+                      share();
+                    }}
+                  />
+                )}
+                {message && (
+                  <p role="alert" className={`mt-4 ${ERROR}`}>
+                    {message}
+                  </p>
+                )}
+                {/* the post, as Discover will show it: shown by itself once there's math in it to set */}
+                {preview && (looking || /\$[^$]+\$/.test(body)) && (
+                  <div className="mt-10">
+                    <Feed posts={[preview]} leadId={null} badge={null} byDate={false} />
                   </div>
-                  {naming && (
-                    <NameFirst
-                      onCancel={() => setNaming(false)}
-                      then={(name) => {
-                        setNaming(false);
-                        setMe((m) => m && { ...m, name });
-                        share();
-                      }}
-                    />
-                  )}
-                  {message && (
-                    <p role="alert" className={ERROR}>
-                      {message}
-                    </p>
-                  )}
-                </div>
-
-                <div className="min-w-0">
-                  {preview && <span className="calm-small block border-t border-rule pt-5">how it will look on discover</span>}
-                  {preview && (
-                    <div>
-                      <Feed posts={[preview]} leadId={null} badge={null} byDate={false} />
-                    </div>
-                  )}
-                </div>
+                )}
               </div>
             )}
           </div>
@@ -288,13 +307,12 @@ export default function PublishPage() {
           <div className="locus-hair mt-[72px] pt-8">
             <h2 className="calm-h2">{drafts.length ? "or finish a paper" : "or write a paper"}</h2>
             {drafts.length > 0 && (
-              <ul className="mt-3">
+              <ul>
                 {drafts.slice(0, 3).map((d) => (
-                  <li key={d.id}>
-                    <Link href={`/documents/${d.id}`} className="locus-link-row flex min-h-16 items-center gap-4 py-3">
-                      <span className="h-2 w-2 shrink-0 rounded-full border" style={{ borderColor: d.metadata.field ? fieldColor(d.metadata.field) : "var(--color-muted)" }} aria-hidden="true" />
+                  <li key={d.id} className="row-lined" style={documentPaint(d.id, fieldsOf(d.metadata)) as CSSProperties}>
+                    <Link href={`/documents/${d.id}`} className="locus-link-row flex min-h-14 items-center gap-4">
                       <span className="min-w-0 flex-1">
-                        <span className="block truncate text-[20px] leading-tight text-paper">
+                        <span className="calm-row-title block truncate font-bold text-paper">
                           <MathText inline text={d.metadata.title.trim() || "Untitled"} />
                         </span>
                         <span className="locus-meta mt-1 block text-muted">
