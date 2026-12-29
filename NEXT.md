@@ -1,6 +1,6 @@
 # NEXT
 
-## First paper, share pictures, a line of your own (dec 28): DONE, on branch `first-paper`, not pushed
+## First paper, share pictures, a line of your own (dec 28): DONE, on `main`
 - Signing in to publish brings the draft into the account and opens it with `\publish` open (`lib/documents/adopt.ts`, `safeNext`), not the welcome and the library.
 - `\publish` asks for the title, name and field itself, and for the line people meet the paper with: typed, or one of its own sentences
   (`hooksOf`). It's kept in the published row's `design.hook`, so no SQL. Discover shows it in the field's color; the share picture and description use it.
@@ -8,7 +8,7 @@
 - Signed in with 50 papers: library, dashboard, notifications, settings, \later and the profile looked at, both themes, 1440 and 390. The shelf fits its tallest book now.
 - The first publish waits for TeX however slow the line (it gave up after two minutes), says so in the bar, and "cancel" stops it.
 - A graph's label typed as `$factor of improvement$` keeps its spaces. His paper gets it once that graph is updated and the paper published again.
-Next: he looks, then says whether it's pushed. Half done: nothing.
+Next: maybe serve the TeX files ourselves (the download took 15 s to over 2 min). Half done: nothing.
 
 ## Color carried on, and the old top bar in white (dec 28): DONE, on `main`
 In color ("looks good"): paper page, footer, search results, profiles, the library's buttons, the tabs over a list. The bigger, colored top bar
