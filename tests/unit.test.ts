@@ -1,7 +1,7 @@
 // Small checks of the code itself, no server and no database: `npm run test:unit`.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { safeNext } from "../lib/auth/next.ts";
+import { safeNext, welcomeFirst } from "../lib/auth/next.ts";
 import { fieldHex } from "../lib/fields.ts";
 import * as dates from "../lib/date.ts";
 import * as guard from "../lib/http/guard.ts";
@@ -23,6 +23,11 @@ test("after signing in you stay on this site", () => {
     assert.ok(!next.startsWith("//"), `${path} gave ${next}`);
   }
   assert.equal(safeNext("/p/a-paper?x=1#y"), "/p/a-paper?x=1#y");
+  const draft = "/documents/03b10e2a-99ed-46e1-8817-6d8dd13d8c41";
+  assert.equal(safeNext(`${draft}?publish=1`), `${draft}?publish=1`); // (signing in to publish: back to the draft, not past it to the welcome)
+  assert.equal(welcomeFirst(`${draft}?publish=1`, new Date().toISOString()), `${draft}?publish=1`);
+  assert.equal(safeNext(draft), "/library");
+  assert.equal(safeNext("/documents/../p/x?publish=1"), "/p/x?publish=1");
 });
 
 test("a field that isn't one still has a color", () => {
@@ -100,4 +105,21 @@ test("a paper's opening is its whole abstract, without pointers into the paper o
   assert.equal(openingOf(tex("You get 110 of them, ever (Proposition~\\ref{p}). It holds (see Section 3).")), "You get 110 of them, ever. It holds.");
   assert.equal(openingOf(tex("", "\\section{Introduction} Begin writing your article here.")), "");
   assert.equal(openingOf(tex("From the source."), "The stored one."), "The stored one.");
+});
+
+test("the line a writer chooses is one short line, and the ones offered are the paper's own", async () => {
+  const { hooksOf, hookText } = await import("../lib/tex/opening");
+  assert.equal(hookText("  a\n  line "), "a line");
+  assert.equal(hookText({ a: 1 }), "");
+  assert.equal(hookText("x".repeat(900)).length, 160);
+  const text = "This paper is about running. A year of it would turn a 30-minute 5k into a 48-second one. We prove $x$ is small.";
+  assert.equal(hooksOf(text)[0], "A year of it would turn a 30-minute 5k into a 48-second one.");
+  assert.deepEqual(hooksOf("A year of 1\\% days is more than you think."), ["A year of 1% days is more than you think."]);
+  for (const line of hooksOf(text)) assert.ok(text.includes(line));
+});
+
+test("words between dollars keep their spaces, and math stays math", async () => {
+  const { wordsNotMath } = await import("../lib/tex/plainText");
+  assert.equal(wordsNotMath("$factor of improvement$"), "factor of improvement");
+  for (const math of ["$x$", "$f(x)$", "$x y$", "$\\sin x$", "$days$", "from $x$ to $y$"]) assert.equal(wordsNotMath(math), math);
 });

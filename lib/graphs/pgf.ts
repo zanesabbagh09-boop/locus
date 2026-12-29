@@ -1,4 +1,5 @@
 import { axesOf, originIn, type GraphSpec } from "./types";
+import { wordsNotMath } from "@/lib/tex/plainText";
 import { parse, toPgf, withParam } from "./expr";
 import { cleanToLatex, isClean } from "./clean";
 import { restParam, settled } from "./motion";
@@ -10,7 +11,7 @@ import { boxOf, CLOUD, isPoints, nearness, PDF_CAP_2D, PDF_CAP_3D, points2D, poi
 // Lines the paper needs once, before \begin{document}, to draw graphs.
 export const PGFPLOTS_PREAMBLE = "\\usepackage{pgfplots}\n\\pgfplotsset{compat=1.18}";
 
-const escapeText = (s: string) => s.replace(/([&%#])/g, "\\$1"); // characters that break LaTeX in plain text
+const escapeText = (s: string) => wordsNotMath(s).replace(/([&%#])/g, "\\$1"); // characters that break LaTeX in plain text
 const num = (n: number) => String(Math.round(n * 1e6) / 1e6); // no 0.30000000000000004 in the PDF
 const hex = (c: unknown) => (typeof c === "string" && /^#[0-9a-fA-F]{6}$/.test(c) ? c.slice(1).toUpperCase() : null);
 const MARKS = { circle: "*", square: "square*", triangle: "triangle*", none: "none" } as const;

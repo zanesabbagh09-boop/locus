@@ -18,8 +18,11 @@ const SYMBOL: Record<string, string> = {
 const symbols = (s: string) => s.replace(/[^\u0000-\u00ff]/g, (c) => (SYMBOL[c] ? `\\ensuremath{${SYMBOL[c]}}` : c));
 const hashes = (s: string) => s.replace(/(?<!\\)([%#])/g, "\\$1");
 
+// Words typed between dollars ("$factor of improvement$") are words: as math, LaTeX runs them together.
+export const wordsNotMath = (s: string) => s.replace(/\$\s*([A-Za-z]{2,}(?:\s+[A-Za-z]{2,})+)\s*\$/g, "$1");
+
 export function texFromText(typed: string): string {
-  const s = withoutInvisible(typed);
+  const s = wordsNotMath(withoutInvisible(typed));
   let out = "";
   const open: number[] = []; // where, in out, each { still open was written
   for (let i = 0; i < s.length; ) {
