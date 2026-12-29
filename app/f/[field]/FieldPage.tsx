@@ -87,7 +87,7 @@ function Content({ data }: { data: LocusData | null | undefined }) {
     const known = FIELDS as readonly string[];
     const hidden = hiddenBy(muted); // (nothing by people you muted or blocked, or with your muted words)
     const papers = made ? made.papers : data!.papers.filter((p) => !hidden.person(p.authorId) && !hidden.words(`${p.title} ${p.abstract ?? ""}`) && (fieldsOf(p).includes(field) || (field === "Other" && !known.includes(p.field))));
-    const ideas = made ? made.ideas : data!.ideas.filter((i) => i.field === field && !hidden.person(i.authorId) && !hidden.words(i.body));
+    const ideas = made ? made.ideas : data!.ideas.filter((i) => fieldsOf(i).includes(field) && !hidden.person(i.authorId) && !hidden.words(i.body));
     const score = made ? made.upvotes : data!.votes; // orders "most upvoted"
     const ups = made ? made.upvotes : (data!.upvotes ?? {}); // what's shown
     const citedBy = made ? made.citedBy : (data!.citedBy ?? {});

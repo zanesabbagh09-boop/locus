@@ -15,7 +15,7 @@ import { documentPaint, FIELDS, fieldColor, fieldsOf } from "@/lib/fields";
 export type Piece = { post: FeedPost; glyph?: Glyph; face?: string; note: string | null; attrs: Record<string, unknown>; sparked: ReactNode; folded: ReactNode };
 type After = { at: number; node: ReactNode }[];
 
-const paint = (post: FeedPost) => documentPaint(post.id, post.kind === "paper" ? fieldsOf(post.p) : [post.field]);
+const paint = (post: FeedPost) => documentPaint(post.id, post.kind === "paper" ? fieldsOf(post.p) : fieldsOf(post.idea));
 
 const Picture = ({ x }: { x: Piece }) =>
   x.post.kind === "paper" ? (

@@ -1,16 +1,17 @@
 "use client";
 
 import { withoutInvisible } from "@/lib/tex/plainText";
-import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from "react";
+import { useEffect, useRef, useState, Fragment, type CSSProperties } from "react";
 import Link from "next/link";
 import FilterRow from "@/components/FilterRow";
 import SiteHeader from "@/components/SiteHeader";
+import { fieldsSaid } from "@/lib/fieldWords";
 import Voice from "@/components/calm/Voice";
 import Feed, { type FeedPost } from "@/components/Feed";
 import MathText from "@/components/MathText";
 import { ERROR } from "@/components/panelUi";
 import { createClient } from "@/lib/supabase/client";
-import { postIdea, IDEA_MAX_LENGTH, type Idea } from "@/lib/ideas";
+import { ideaMax, postIdea, IDEA_MAX_LENGTH, type Idea } from "@/lib/ideas";
 import { myPublicName, NeedsName } from "@/lib/profile/name";
 import NameFirst from "@/components/NameFirst";
 import { documentStore, type TheoremDocument } from "@/lib/documents";
@@ -27,6 +28,7 @@ import { whatWentWrong } from "@/lib/wrong";
 // What you've written is kept in this browser until it's shared, so signing in (or closing the tab) loses nothing.
 
 const DRAFT = "locus-idea-draft";
+const ASK = "what's on your mind?";
 // Math to drop in at the cursor. [what the button says, what goes before the cursor, what goes after].
 const MATH: [string, string, string][] = [
   ["$ inline $", "$", "$"],
@@ -52,7 +54,7 @@ export default function PublishPage() {
   const [signedIn, setSignedIn] = useState<boolean | null>(null); // null = still checking
   const [me, setMe] = useState<{ id: string; name: string } | null>(null); // for the preview's byline
   const [body, setBody] = useState("");
-  const [field, setField] = useState("");
+  const [fields, setFields] = useState<string[]>([]); // in the order they were pressed: the first is its own
   const [posting, setPosting] = useState(false);
   const [message, setMessage] = useState("");
   const [naming, setNaming] = useState(false); // pressed share without a public name: asked for one
@@ -82,11 +84,11 @@ export default function PublishPage() {
       try {
         const saved = JSON.parse(localStorage.getItem(DRAFT) ?? "null");
         if (saved && typeof saved.body === "string") setBody(saved.body.slice(0, IDEA_MAX_LENGTH));
-        if (saved && typeof saved.field === "string" && (FIELDS as readonly string[]).includes(saved.field)) setField(saved.field);
+        if (saved) setFields(fieldsOf({ field: "", fields: Array.isArray(saved.fields) ? saved.fields : [saved.field] }));
       } catch {}
       // came to write an idea (/publish?field=physics#idea): the cursor is in its box, and its field is picked
       const asked = fieldFromSlug(new URLSearchParams(window.location.search).get("field") ?? "");
-      if (asked) setField(asked);
+      if (asked) setFields([asked]);
       if (window.location.hash === "#idea") {
         document.getElementById("idea")?.scrollIntoView({ block: "start" });
         if (!window.matchMedia("(pointer: coarse)").matches) box.current?.focus({ preventScroll: true });
@@ -96,34 +98,20 @@ export default function PublishPage() {
     return () => cancelAnimationFrame(frame);
   }, []);
 
-  // The box is as tall as what's in it: the page is what scrolls. (And again when the window changes width.)
-  useLayoutEffect(() => {
-    const fit = () => {
-      const el = box.current;
-      if (!el) return;
-      el.style.height = "auto";
-      el.style.height = `${el.scrollHeight}px`;
-    };
-    fit();
-    window.addEventListener("resize", fit);
-    document.fonts.ready.then(fit).catch(() => {});
-    return () => window.removeEventListener("resize", fit);
-  }, [body, posted]);
-
   // Keep what's written, as it's written.
   useEffect(() => {
     if (!restored.current) return;
     try {
-      if (body.trim() || field) localStorage.setItem(DRAFT, JSON.stringify({ body, field }));
+      if (body.trim() || fields.length) localStorage.setItem(DRAFT, JSON.stringify({ body, fields }));
       else localStorage.removeItem(DRAFT);
     } catch {}
-  }, [body, field]);
+  }, [body, fields]);
 
   async function share() {
     setPosting(true);
     setMessage("");
     try {
-      const idea = await postIdea(body, field);
+      const idea = await postIdea(body, fields);
       setBody("");
       setPosted(idea);
     } catch (err) {
@@ -145,7 +133,7 @@ export default function PublishPage() {
     const open = (wrap ? "$" : "") + before;
     const close = after + (wrap ? "$" : "");
     const next = body.slice(0, from) + open + body.slice(from, to) + close + body.slice(to);
-    if (next.length > IDEA_MAX_LENGTH) return;
+    if (next.length > most) return;
     setBody(next);
     requestAnimationFrame(() => {
       el.focus();
@@ -154,21 +142,24 @@ export default function PublishPage() {
   }
 
   const now = useNow();
+  const said = fieldsSaid(body); // the fields named in it, each word in its field's color
+  const most = ideaMax(fields); // (naming several fields takes a little of the room)
+  const paint = (fields.length ? documentPaint("", fields) : { "--tone": "var(--color-paper)" }) as CSSProperties;
   const written = withoutInvisible(body).trim() !== "";
   const question = body.trim().endsWith("?");
-  const next = !written ? "write your idea" : !field ? "choose its field" : null; // what's still missing
+  const next = !written ? "write your idea" : body.length > most ? "make it shorter" : !fields.length ? "choose its fields" : null; // what's still missing
   // The post, as Discover's feed will draw it.
   const preview: FeedPost | null = written
     ? {
         kind: "idea",
         id: "preview",
         when: now ?? 0, // ("just now", as it will say)
-        field: field || "Other",
+        field: fields[0] ?? "Other",
         author: me?.name ?? "you",
         authorId: me?.id ?? "",
         bar: null,
         thread: null,
-        idea: { id: "preview", authorId: me?.id ?? "", authorName: me?.name ?? "you", field: field || "Other", body, createdAt: 0, buildsOn: null },
+        idea: { id: "preview", authorId: me?.id ?? "", authorName: me?.name ?? "you", field: fields[0] ?? "Other", fields, body, createdAt: 0, buildsOn: null },
         parent: null,
       }
     : null;
@@ -176,12 +167,12 @@ export default function PublishPage() {
   return (
     <>
       <SiteHeader active="paper" />
-      <main className="calm-page flex-1 bg-ink text-paper">
+      <main className="calm-page say-page flex-1 bg-ink text-paper">
         <section className="locus-wrap pb-[72px] pt-8 lg:pb-[136px] lg:pt-12">
           <h1 className="sr-only">share an idea</h1>
 
           {/* the idea, written here, and under it how it will look on Discover */}
-          <div id="idea" className="scroll-mt-24" style={{ "--tone": field ? fieldColor(field) : "var(--color-paper)" } as CSSProperties}>
+          <div id="idea" className="scroll-mt-24" style={paint}>
             {posted ? (
               <div ref={arrive} tabIndex={-1} role="status" className="mt-6 border-t border-rule pt-5 outline-none">
                 <p className="locus-title">shared. it&apos;s on discover now.</p>
@@ -199,28 +190,40 @@ export default function PublishPage() {
               <div>
                 <label className="block">
                   <span className="sr-only">{question ? "your question" : "your idea"}</span>
-                  <textarea
-                    ref={box}
-                    value={body}
-                    onChange={(e) => setBody(e.target.value)}
-                    onKeyDown={(e) => {
-                      if (e.key === "Enter" && (e.metaKey || e.ctrlKey) && !next && !posting && signedIn) {
-                        e.preventDefault();
-                        share(); // ⌘↵ shares
-                      }
-                    }}
-                    maxLength={IDEA_MAX_LENGTH}
-                    placeholder="what's on your mind?"
-                    rows={2}
-                    data-long={body.length > 320 ? "very" : body.length > 110 ? "yes" : undefined}
-                    className="say-box"
-                  />
+                  <span className="say-box" data-long={body.length > 320 ? "very" : body.length > 90 ? "yes" : undefined}>
+                    {/* the same words, drawn under the ones being typed (which are clear): these can be in color, and give the box its height */}
+                    <span aria-hidden="true">
+                      {said.map((w, i) => (
+                        <Fragment key={i}>
+                          {body.slice(said[i - 1]?.to ?? 0, w.from)}
+                          <span style={{ color: fieldColor(w.field) }}>{body.slice(w.from, w.to)}</span>
+                        </Fragment>
+                      ))}
+                      {body.slice(said.at(-1)?.to ?? 0) || (body ? "" : ASK)}
+                      {"\u200b"}
+                    </span>
+                    <textarea
+                      ref={box}
+                      value={body}
+                      onChange={(e) => setBody(e.target.value)}
+                      onKeyDown={(e) => {
+                        if (e.key === "Enter" && (e.metaKey || e.ctrlKey) && !next && !posting && signedIn) {
+                          e.preventDefault();
+                          share(); // ⌘↵ shares
+                        }
+                      }}
+                      maxLength={most}
+                      placeholder={ASK}
+                    />
+                  </span>
                 </label>
-                <Voice text={body} />
+                <div className="mt-6">
+                  <Voice text={body} fields={fields} said={said} />
+                </div>
 
-                <div className="mt-6 flex flex-wrap items-center gap-x-5 gap-y-1 sm:gap-x-3 sm:[&_.front-word]:text-[16px]" role="group" aria-label="Its field">
+                <div className="mt-6 flex flex-wrap items-center gap-x-5 gap-y-1 sm:gap-x-3 sm:[&_.front-word]:text-[16px]" role="group" aria-label="Its fields">
                   {FIELDS.map((f) => (
-                    <button key={f} type="button" aria-pressed={field === f} onClick={() => setField(f)} className="front-word" style={{ "--tone": fieldColor(f) } as CSSProperties}>
+                    <button key={f} type="button" aria-pressed={fields.includes(f)} onClick={() => setFields(fields.includes(f) ? fields.filter((x) => x !== f) : [...fields, f])} className="front-word" style={{ "--tone": fieldColor(f) } as CSSProperties}>
                       {f.toLowerCase()}
                     </button>
                   ))}
@@ -244,7 +247,7 @@ export default function PublishPage() {
                   )}
                   {next ? <span className="locus-meta text-muted">% next: {next}</span> : signedIn === false ? <span className="locus-meta text-muted">% kept while you sign in</span> : <span className="locus-meta text-muted max-md:hidden">% ⌘↵ shares it</span>}
                   <span className="flex flex-wrap items-center gap-x-6 sm:ml-auto">
-                    <CharCount length={body.length} max={IDEA_MAX_LENGTH} sep=" / " className="text-paper" />
+                    <CharCount length={body.length} max={most} sep=" / " className="text-paper" />
                     <button type="button" aria-expanded={maths} onClick={() => setMaths(!maths)} className="calm-tab">
                       add math
                     </button>
@@ -259,7 +262,7 @@ export default function PublishPage() {
                         className="calm-tab"
                         onClick={() => {
                           setBody("");
-                          setField("");
+                          setFields([]);
                           setMessage("");
                           box.current?.focus();
                         }}

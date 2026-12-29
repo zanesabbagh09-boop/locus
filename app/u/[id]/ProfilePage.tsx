@@ -277,7 +277,7 @@ function ProfileContent({ person, id: resolved }: { person: PersonSnapshot | nul
     setTimeout(() => URL.revokeObjectURL(link.href), 2000);
   };
   // Everything worked out from their posts.
-  const all = data ? [...data.papers.map((p) => ({ fields: fieldsOf(p), date: p.publishedAt })), ...data.ideas.map((i) => ({ fields: [i.field], date: i.createdAt }))] : [];
+  const all = data ? [...data.papers.map((p) => ({ fields: fieldsOf(p), date: p.publishedAt })), ...data.ideas.map((i) => ({ fields: fieldsOf(i), date: i.createdAt }))] : [];
   const counts: Record<string, number> = {};
   for (const x of all) for (const f of x.fields) counts[f] = (counts[f] ?? 0) + 1;
   const inTab = (f: string) => (tab === "ideas" ? data?.ideas : data?.papers)?.filter((x) => fieldsOf(x).includes(f)).length ?? 0; // (the chips count the list they filter)
@@ -289,7 +289,7 @@ function ProfileContent({ person, id: resolved }: { person: PersonSnapshot | nul
   const upvotesOf = (kind: "paper" | "idea", pid: string) => data?.upvotes[postKey(kind, pid)] ?? 0; // for showing
   const talkOf = (kind: "paper" | "idea", pid: string) => data?.talk[postKey(kind, pid)] ?? 0;
   const papers = (data?.papers ?? []).filter((p) => !field || fieldsOf(p).includes(field)).sort((a, b) => (sort === "endorsed" ? voteOf("paper", b.id) - voteOf("paper", a.id) || b.publishedAt - a.publishedAt : b.publishedAt - a.publishedAt));
-  const ideas = (data?.ideas ?? []).filter((i) => !field || i.field === field).sort((a, b) => (sort === "endorsed" ? voteOf("idea", b.id) - voteOf("idea", a.id) || b.createdAt - a.createdAt : b.createdAt - a.createdAt));
+  const ideas = (data?.ideas ?? []).filter((i) => !field || fieldsOf(i).includes(field)).sort((a, b) => (sort === "endorsed" ? voteOf("idea", b.id) - voteOf("idea", a.id) || b.createdAt - a.createdAt : b.createdAt - a.createdAt));
   const best = data?.papers.reduce<PublicationSummary | null>((top, p) => (voteOf("paper", p.id) > (top ? voteOf("paper", top.id) : 0) ? p : top), null);
   const d = data?.details;
   const site = d?.website ? d.website.replace(/^https?:\/\//, "").replace(/\/$/, "") : "";
@@ -559,7 +559,7 @@ function ProfileContent({ person, id: resolved }: { person: PersonSnapshot | nul
                               href={sample ? undefined : `/#post-${i.id}`}
                               title={i.body}
                               at={i.createdAt}
-                              field={i.field}
+                              field={fieldsOf(i)}
                               line={
                                 on && (
                                   <span className="calm-small">

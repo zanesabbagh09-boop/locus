@@ -64,8 +64,8 @@ async function build(): Promise<Index> {
   for (const i of ideas) {
     if (hidden.has(i.authorId)) continue;
     entries.push({
-      hit: { kind: "idea", id: i.id, slug: "", title: i.body, authorId: i.authorId, authorName: i.authorName, field: i.field, at: i.createdAt, line: "", tex: false, up: states[postKey("idea", i.id)]?.up ?? 0, cited: 0 },
-      words: searchable({ author: i.authorName, tags: `${i.field} ${when(i.createdAt)} ${i.body.trim().endsWith("?") ? "question" : ""}`, body: i.body }),
+      hit: { kind: "idea", id: i.id, slug: "", title: i.body, authorId: i.authorId, authorName: i.authorName, field: i.field, fields: i.fields, at: i.createdAt, line: "", tex: false, up: states[postKey("idea", i.id)]?.up ?? 0, cited: 0 },
+      words: searchable({ author: i.authorName, tags: `${fieldsOf(i).join(" ")} ${when(i.createdAt)} ${i.body.trim().endsWith("?") ? "question" : ""}`, body: i.body }),
       text: "",
       figures: false,
       code: false,

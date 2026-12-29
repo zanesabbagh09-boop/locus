@@ -24,7 +24,7 @@ import { useDemo } from "@/lib/dots/useDemo";
 const PAGE = 24;
 type Post = { kind: "paper"; p: PublicationSummary } | { kind: "idea"; idea: Idea };
 type Row = Saved & { post: Post };
-const fieldsIn = (post: Post) => (post.kind === "paper" ? fieldsOf(post.p) : [post.idea.field]);
+const fieldsIn = (post: Post) => (post.kind === "paper" ? fieldsOf(post.p) : fieldsOf(post.idea));
 
 // The posts behind the saved ids, in chunks the lookups take. One that's been deleted since isn't in the answer.
 async function look(items: Saved[]): Promise<Map<string, Post>> {

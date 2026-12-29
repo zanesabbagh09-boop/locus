@@ -123,3 +123,20 @@ test("words between dollars keep their spaces, and math stays math", async () =>
   assert.equal(wordsNotMath("$factor of improvement$"), "factor of improvement");
   for (const math of ["$x$", "$f(x)$", "$x y$", "$\\sin x$", "$days$", "from $x$ to $y$"]) assert.equal(wordsNotMath(math), math);
 });
+
+test("the fields named in an idea are found, whole words only", async () => {
+  const { fieldsSaid } = await import("../lib/fieldWords");
+  const named = (s: string) => fieldsSaid(s).map((w) => `${s.slice(w.from, w.to)}=${w.field}`);
+  assert.deepEqual(named("Biology, then computer science and maths."), ["Biology=Biology", "computer science=Computer Science", "maths=Mathematics"]);
+  assert.deepEqual(named("the other physicsy microbiology aftermath csv"), []);
+});
+
+test("an idea's fields and what it builds on are kept in its last lines, and never shown", async () => {
+  const { ideaMax, splitIdea } = await import("../lib/ideas");
+  const id = "03b10e2a-99ed-46e1-8817-6d8dd13d8c41";
+  assert.deepEqual(splitIdea(`words\n\\fields{biology,computer-science}\n\\buildson{${id}}`), { text: "words", on: id, fields: ["Biology", "Computer Science"] });
+  assert.deepEqual(splitIdea("words\n\\fields{biology,nonsense}"), { text: "words", on: null, fields: ["Biology"] });
+  assert.deepEqual(splitIdea("just words"), { text: "just words", on: null, fields: [] });
+  assert.equal(ideaMax(["Biology"]), 1000);
+  assert.equal(ideaMax(["Biology", "Physics"]), 1000 - "\n\\fields{biology,physics}".length);
+});

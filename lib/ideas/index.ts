@@ -4,6 +4,7 @@ import { sendPulse } from "@/lib/social/pulse";
 import { nameToSign } from "@/lib/profile/name";
 import { markStale } from "@/lib/locus/stale";
 import { withoutInvisible } from "@/lib/tex/plainText";
+import { fieldFromSlug, fieldSlug } from "@/lib/fields";
 import { signedInTo } from "@/lib/wrong";
 import { knownMissing, rememberMissing } from "@/lib/supabase/missing";
 
@@ -12,6 +13,7 @@ export type Idea = {
   authorId: string;
   authorName: string;
   field: string;
+  fields?: string[]; // all of them, when it's in several (fieldsOf, lib/fields.ts)
   body: string; // text with $math$ and $$display math$$
   createdAt: number; // ms since 1970
   buildsOn: string | null; // the paper this idea builds on, if any
@@ -25,10 +27,19 @@ export const IDEA_MAX_LENGTH = 1000; // must match the database rule
 // taken off before anybody sees it. (A table that knows only papers can keep it that way, today and without a change;
 // the database reads the same line to hold to blocks: supabase/migrations/20261226000200_editing_and_threads.sql.)
 const ON_IDEA = /\s*\\buildson\{([0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12})\}\s*$/i;
-export function splitIdea(body: string): { text: string; on: string | null } {
+// Its fields, when there are several, are kept the same way, just before it: \fields{biology,physics}. (The first is in the
+// field column as well, as it always was.)
+const IN_FIELDS = /\s*\\fields\{([a-z,-]*)\}\s*$/;
+export function splitIdea(body: string): { text: string; on: string | null; fields: string[] } {
   const m = ON_IDEA.exec(body);
-  return m ? { text: body.slice(0, m.index), on: m[1].toLowerCase() } : { text: body, on: null };
+  const said = m ? body.slice(0, m.index) : body;
+  const f = IN_FIELDS.exec(said);
+  return { text: f ? said.slice(0, f.index) : said, on: m ? m[1].toLowerCase() : null, fields: f ? f[1].split(",").flatMap((slug) => fieldFromSlug(slug) ?? []) : [] };
 }
+const fieldsLine = (fields: string[]) => (fields.length > 1 ? `\n\\fields{${fields.map(fieldSlug).join(",")}}` : "");
+export const ideaMax = (fields: string[]) => IDEA_MAX_LENGTH - fieldsLine(fields).length; // (what's left for the words)
+// In a field: its own, or one of several. (A pattern: whoever asks looks again, with fieldsOf.)
+const inField = (field: string) => `field.eq."${field}",body.like."*fields{*${fieldSlug(field)}*}*"`;
 const onIdea = (id: string) => `\n\\buildson{${id}}`;
 export const IDEA_ON_IDEA_MAX = IDEA_MAX_LENGTH - onIdea("0".repeat(36)).length; // (what's left for the words)
 
@@ -36,12 +47,13 @@ export const IDEA_ON_IDEA_MAX = IDEA_MAX_LENGTH - onIdea("0".repeat(36)).length;
 type Row = Record<string, any>;
 
 function toIdea(row: Row): Idea {
-  const { text, on } = splitIdea(row.body);
+  const { text, on, fields } = splitIdea(row.body);
   return {
     id: row.id,
     authorId: row.author_id,
     authorName: row.author_name,
     field: row.field,
+    ...(fields.length > 1 ? { fields } : {}),
     body: text,
     createdAt: readDate(row.created_at),
     buildsOn: row.builds_on ?? null,
@@ -70,7 +82,7 @@ export const IDEAS_PAGE = 50; // how many listIdeas returns: Discover's first pa
 export async function listIdeas(field?: string, before?: number): Promise<Idea[]> {
   return read((columns) => {
     let query = createClient().from("ideas").select(columns).order("created_at", { ascending: false }).limit(IDEAS_PAGE);
-    if (field) query = query.eq("field", field);
+    if (field) query = query.or(inField(field));
     if (before) query = query.lt("created_at", new Date(before).toISOString());
     return query;
   });
@@ -79,7 +91,7 @@ export async function listIdeas(field?: string, before?: number): Promise<Idea[]
 // One person's ideas, newest first.
 // How many ideas a field holds (a head request: no rows).
 export async function countIdeasInField(field: string): Promise<number> {
-  const { count, error } = await createClient().from("ideas").select("id", { count: "exact", head: true }).eq("field", field);
+  const { count, error } = await createClient().from("ideas").select("id", { count: "exact", head: true }).or(inField(field));
   if (error) throw error;
   return count ?? 0;
 }
@@ -134,12 +146,14 @@ export async function getIdeasByIds(ids: string[]): Promise<Idea[]> {
   return read((columns) => createClient().from("ideas").select(columns).in("id", unique));
 }
 
-export async function postIdea(body: string, field: string, on: { paper?: string | null; idea?: string | null } = {}): Promise<Idea> {
+export async function postIdea(body: string, into: string | string[], on: { paper?: string | null; idea?: string | null } = {}): Promise<Idea> {
   const supabase = createClient();
   await signedInTo("share an idea");
 
   const text = withoutInvisible(splitIdea(body).text).trim();
-  const most = on.idea ? IDEA_ON_IDEA_MAX : IDEA_MAX_LENGTH;
+  const fields = [into].flat();
+  const field = fields[0];
+  const most = (on.idea ? IDEA_ON_IDEA_MAX : IDEA_MAX_LENGTH) - fieldsLine(fields).length;
   if (!text) throw new Error("Write something first.");
   if (text.length > most) throw new Error(`Ideas are limited to ${most} characters.`);
   if (!field) throw new Error("Choose a field.");
@@ -148,7 +162,7 @@ export async function postIdea(body: string, field: string, on: { paper?: string
 
   const { data, error } = await supabase
     .from("ideas")
-    .insert({ author_name: authorName, field, body: on.idea ? text + onIdea(on.idea) : text, builds_on: on.paper ?? null })
+    .insert({ author_name: authorName, field, body: text + fieldsLine(fields) + (on.idea ? onIdea(on.idea) : ""), builds_on: on.paper ?? null })
     .select(COLUMNS)
     .single();
   if (error) throw error;
@@ -161,9 +175,11 @@ export async function editIdea(idea: Idea, body: string): Promise<Idea> {
   await signedInTo("change an idea");
   const text = withoutInvisible(splitIdea(body).text).trim();
   if (!text) throw new Error("Write something first.");
+  const most = (idea.buildsOnIdea ? IDEA_ON_IDEA_MAX : IDEA_MAX_LENGTH) - fieldsLine(idea.fields ?? []).length;
+  if (text.length > most) throw new Error(`Ideas are limited to ${most} characters.`);
   const { data, error } = await createClient()
     .from("ideas")
-    .update({ body: idea.buildsOnIdea ? text + onIdea(idea.buildsOnIdea) : text })
+    .update({ body: text + fieldsLine(idea.fields ?? []) + (idea.buildsOnIdea ? onIdea(idea.buildsOnIdea) : "") })
     .eq("id", idea.id)
     .select(`${COLUMNS}, edited_at`)
     .single();

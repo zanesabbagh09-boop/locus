@@ -31,6 +31,7 @@ His own calls, newest first where they conflict. This beats DESIGN.md, any skill
 
 ## Yes
 
+- **Sharing an idea is one big box**: outlined in white (black by day), the words bigger than a title, several fields to pick, and a field named in the text in its color: "if they mention biology, make it green". (dec 28)
 - **Each page has its own design, in locus's own colors**: "i want each page to have its unique design in a way", "colorfulness w/ all the locus colors". He pointed at solid blocks of color: a selected row filled with its color, a colored line under a heading, colored squares. The type, title size, buttons and rows stay the same everywhere; what a page is made of is its own. The library went first. (dec 27)
 - **The small top bar, in white**: bigger links in a color each were built and dropped: "actually nah bring back the old top bar but make the color white". Black by day. The paper page, footer, search and profiles in color stay: "looks good". (dec 28)
 - **A story says what's inside it**: a longer opening, its section titles, "keep reading, 6 min": "i like 3 inside idea", out of the whole abstract, one big sentence, and this. One grey cut-off line didn't reel anyone in. (dec 28)

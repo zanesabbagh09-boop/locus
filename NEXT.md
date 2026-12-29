@@ -1,9 +1,11 @@
 # NEXT
 
-## Sharing an idea, as one big page to write on (dec 28): on branch `share-idea`, not pushed, waiting for him to look
-"change the share an idea to the flow app/mindcorpus style". "Flow" was read as Wispr Flow (a guess). `/publish`: the words are the page, as big as a
-title and smaller as they grow; under them a wave of points, a column a letter (`components/calm/Voice.tsx`), in the field's color.
-Math and the preview are a press away (the preview comes by itself once there's math). Next: his yes or no; a line in TASTE.md then.
+## Sharing an idea, as one big page to write on (dec 28): on branch `share-idea`, not pushed, waiting for his yes
+"change the share an idea to the flow app/mindcorpus style" ("flow" read as Wispr Flow, a guess), then "a white box around it, larger, multiselect, and a
+discipline in the text turns its color". `/publish`: one outlined box, words bigger than a title and smaller as they grow; a field's name in them takes its color
+as it's typed (`lib/fieldWords.ts`; not yet on the shared post); a wave of points under it, a column a letter (`components/calm/Voice.tsx`).
+Several fields: kept in the idea's own last line, `\fields{biology,physics}` (`splitIdea`, lib/ideas), so no SQL; the first is still in the column.
+Next: push on his yes. Half done: nothing.
 
 ## First paper, share pictures, a line of your own (dec 28): DONE, on `main`
 - Signing in to publish brings the draft into the account and opens it with `\publish` open (`lib/documents/adopt.ts`, `safeNext`), not the welcome and the library.

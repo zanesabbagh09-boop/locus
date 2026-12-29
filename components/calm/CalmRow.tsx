@@ -68,7 +68,7 @@ export function Byline({ post, face, note, size = 28 }: { post: FeedPost; face?:
         {note && <span className="text-soft">, {note}</span>}
       </span>
       <span className="flex flex-wrap gap-x-3 text-[15px]">
-        <FieldNames fields={post.kind === "paper" ? fieldsOf(post.p) : [post.field]} />
+        <FieldNames fields={post.kind === "paper" ? fieldsOf(post.p) : fieldsOf(post.idea)} />
       </span>
     </div>
   );

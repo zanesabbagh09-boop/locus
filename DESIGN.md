@@ -498,3 +498,7 @@ A bare 1px `rule` box, transparent, `paper` text at 16px, `muted` placeholder, 1
 ## A paper's share picture and its line
 
 Seen small, in somebody's messages: black, a thick line in the paper's colors on top, the title as large as it goes, one line of words, and at the side its own graph (or one short equation) in its color. No address, date or `\paper`. The one line is the one its writer chose while publishing; on Discover the same line stands under the title, bold, in the field's color, and isn't said again in the opening under it.
+
+## Sharing an idea
+
+One outlined box, as wide as Discover, and what's typed in it larger than a title, in three sizes as it grows. A field's name in the words is in the field's color. Under it a wave of points: a column a letter, as tall as the letter is far down the alphabet, in the colors of the fields picked. Fields are bold words, as many as you like, underlined when picked. Math and the preview are out only when asked for.

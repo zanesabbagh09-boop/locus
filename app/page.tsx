@@ -43,7 +43,7 @@ type FeedItem =
   | { kind: "idea"; id: string; date: number; idea: Idea; linked?: true }; // linked: older than what's loaded, fetched because a link led to it
 
 function fieldsIn(item: FeedItem) {
-  return item.kind === "article" ? fieldsOf(item.publication) : [item.idea.field];
+  return item.kind === "article" ? fieldsOf(item.publication) : fieldsOf(item.idea);
 }
 
 type FeedMode = "all" | "top" | "following";
