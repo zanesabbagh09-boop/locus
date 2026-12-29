@@ -1,8 +1,8 @@
 # NEXT
 
-## Color carried on, and the old top bar in white (dec 28): on `match-bar`, not pushed
+## Color carried on, and the old top bar in white (dec 28): DONE, on `main`
 In color ("looks good"): paper page, footer, search results, profiles, the library's buttons, the tabs over a list. The bigger, colored top bar
-was dropped: the old one is back, white instead of grey, the editor's too. The colored one is in git at 7bb6a36. Next: his yes to push.
+was dropped: the old one is back, white instead of grey, the editor's too. The colored one is in git at 7bb6a36.
 
 ## A story's words on Discover (dec 28): DONE, on `main`
 He picked `inside`: five lines of the abstract, the section titles, "keep reading, 6 min" (`components/calm/Teaser.tsx`, `lib/tex/opening.ts`,
