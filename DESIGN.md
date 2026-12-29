@@ -501,4 +501,4 @@ Seen small, in somebody's messages: black, a thick line in the paper's colors on
 
 ## Sharing an idea
 
-Written on the page itself, in no box, at one size: 30px, a little over a heading's 25. A field's name in the words is in the field's color. Under it a wave of points: a column a letter, as tall as the letter is far down the alphabet, in the colors of the fields picked. Fields are bold words, as many as you like, underlined when picked. Math and the preview are out only when asked for.
+One outlined box (2px, white at night, black by day). At its top four words to press, and no more: subheading, color, bold, italic; color opens a row of squares, the fields' colors and the text's own. The words are 40px, 32 on a phone, regular weight so bold shows; a subheading is a quarter larger, bold. A shared idea keeps its looks in the feed. A field's name in the words is in the field's color. Under it a wave of points: a column a letter, as tall as the letter is far down the alphabet, in the colors of the fields picked. Fields are bold words, as many as you like, underlined when picked. Math and the preview are out only when asked for.

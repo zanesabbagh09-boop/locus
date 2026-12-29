@@ -16,7 +16,7 @@ import EditBox from "@/components/EditBox";
 import { ideaOfRef, isQuestion, sparksOf } from "@/lib/ideas/sparks";
 import Feed, { type FeedHandle, type FeedPost } from "@/components/Feed";
 import { listCitations, listPublications, listPublicationsBySlugs, PUBLICATIONS_PAGE, type PublicationSummary } from "@/lib/publications";
-import { getIdeasByIds, listIdeas, deleteIdea, editIdea, ideasCanBeEdited, IDEAS_PAGE, IDEA_MAX_LENGTH, IDEA_ON_IDEA_MAX, type Idea } from "@/lib/ideas";
+import { getIdeasByIds, listIdeas, deleteIdea, editIdea, ideasCanBeEdited, IDEAS_PAGE, IDEA_MAX_LENGTH, IDEA_ON_IDEA_MAX, ideaMax, type Idea } from "@/lib/ideas";
 import { createClient } from "@/lib/supabase/client";
 import { FIELDS, fieldColor, fieldMark, fieldsOf } from "@/lib/fields";
 import Discussion from "@/components/Discussion";
@@ -447,8 +447,9 @@ export default function Home() {
   const editIdeaBox = (idea: Idea) =>
     editing === idea.id && (
       <EditBox
-        text={idea.body}
-        max={idea.buildsOnIdea ? IDEA_ON_IDEA_MAX : IDEA_MAX_LENGTH}
+        rich
+        text={idea.rich ?? idea.body}
+        max={ideaMax(idea.fields ?? []) - (idea.buildsOnIdea ? IDEA_MAX_LENGTH - IDEA_ON_IDEA_MAX : 0)}
         label="Your idea"
         onSave={async (text) => {
           const next = await editIdea(idea, text);

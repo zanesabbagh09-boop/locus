@@ -114,7 +114,7 @@ export async function exportMyWork(onStep: (what: string) => void = () => {}): P
       exported_at: new Date().toISOString(),
       account: { id: user.id, email: user.email, signed_up: user.created_at, signs_in_with: user.app_metadata?.provider ?? "email" },
       profile: profile.data ?? null,
-      ideas: (ideas.data ?? []).map(({ body, ...idea }) => ({ ...idea, body: splitIdea(body).text, ...(splitIdea(body).fields.length ? { fields: splitIdea(body).fields } : {}), builds_on_idea: splitIdea(body).on })),
+      ideas: (ideas.data ?? []).map(({ body, ...idea }) => ({ ...idea, body: splitIdea(body).rich ?? splitIdea(body).text, ...(splitIdea(body).fields.length ? { fields: splitIdea(body).fields } : {}), builds_on_idea: splitIdea(body).on })),
       comments: comments.data ?? [],
     };
     entries.push(text("account.json", JSON.stringify(account, null, 2)));

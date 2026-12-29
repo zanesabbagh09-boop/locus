@@ -6,6 +6,7 @@ import MathText from "@/components/MathText";
 import type { FeedPost, IdeaPost, PaperPost } from "@/components/Feed";
 import { Byline } from "@/components/calm/CalmRow";
 import Teaser from "@/components/calm/Teaser";
+import IdeaText from "@/components/calm/IdeaText";
 import Tile from "@/components/calm/Tile";
 import type { Glyph } from "@/lib/dots/glyph";
 import { documentPaint, FIELDS, fieldColor, fieldsOf } from "@/lib/fields";
@@ -55,7 +56,7 @@ function Words({ x, mid, big }: { x: Piece; mid: ReactNode; big: boolean }) {
         <Title post={post} />
       ) : (
         <>
-          {post.editing || <MathText text={post.idea.body} className="front-said" />}
+          {post.editing || <IdeaText idea={post.idea} className="front-said" />}
           <On post={post} />
           {post.problem && (
             <p className="calm-small mt-1">

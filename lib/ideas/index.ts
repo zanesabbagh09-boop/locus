@@ -4,6 +4,7 @@ import { sendPulse } from "@/lib/social/pulse";
 import { nameToSign } from "@/lib/profile/name";
 import { markStale } from "@/lib/locus/stale";
 import { withoutInvisible } from "@/lib/tex/plainText";
+import { plainOf, readRich } from "@/lib/ideas/rich";
 import { fieldFromSlug, fieldSlug } from "@/lib/fields";
 import { signedInTo } from "@/lib/wrong";
 import { knownMissing, rememberMissing } from "@/lib/supabase/missing";
@@ -15,6 +16,7 @@ export type Idea = {
   field: string;
   fields?: string[]; // all of them, when it's in several (fieldsOf, lib/fields.ts)
   body: string; // text with $math$ and $$display math$$
+  rich?: string; // the same words with their looks (rich.ts), when they have any: `body` is without
   createdAt: number; // ms since 1970
   buildsOn: string | null; // the paper this idea builds on, if any
   buildsOnIdea?: string | null; // or the idea
@@ -30,11 +32,13 @@ const ON_IDEA = /\s*\\buildson\{([0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12})\}\
 // Its fields, when there are several, are kept the same way, just before it: \fields{biology,physics}. (The first is in the
 // field column as well, as it always was.)
 const IN_FIELDS = /\s*\\fields\{([a-z,-]*)\}\s*$/;
-export function splitIdea(body: string): { text: string; on: string | null; fields: string[] } {
+export function splitIdea(body: string): { text: string; rich?: string; on: string | null; fields: string[] } {
   const m = ON_IDEA.exec(body);
   const said = m ? body.slice(0, m.index) : body;
   const f = IN_FIELDS.exec(said);
-  return { text: f ? said.slice(0, f.index) : said, on: m ? m[1].toLowerCase() : null, fields: f ? f[1].split(",").flatMap((slug) => fieldFromSlug(slug) ?? []) : [] };
+  const raw = f ? said.slice(0, f.index) : said;
+  const text = plainOf(readRich(raw));
+  return { text, ...(text === raw ? {} : { rich: raw }), on: m ? m[1].toLowerCase() : null, fields: f ? f[1].split(",").flatMap((slug) => fieldFromSlug(slug) ?? []) : [] };
 }
 const fieldsLine = (fields: string[]) => (fields.length > 1 ? `\n\\fields{${fields.map(fieldSlug).join(",")}}` : "");
 export const ideaMax = (fields: string[]) => IDEA_MAX_LENGTH - fieldsLine(fields).length; // (what's left for the words)
@@ -47,7 +51,7 @@ export const IDEA_ON_IDEA_MAX = IDEA_MAX_LENGTH - onIdea("0".repeat(36)).length;
 type Row = Record<string, any>;
 
 function toIdea(row: Row): Idea {
-  const { text, on, fields } = splitIdea(row.body);
+  const { text, rich, on, fields } = splitIdea(row.body);
   return {
     id: row.id,
     authorId: row.author_id,
@@ -55,6 +59,7 @@ function toIdea(row: Row): Idea {
     field: row.field,
     ...(fields.length > 1 ? { fields } : {}),
     body: text,
+    ...(rich ? { rich } : {}),
     createdAt: readDate(row.created_at),
     buildsOn: row.builds_on ?? null,
     buildsOnIdea: on,
@@ -150,7 +155,8 @@ export async function postIdea(body: string, into: string | string[], on: { pape
   const supabase = createClient();
   await signedInTo("share an idea");
 
-  const text = withoutInvisible(splitIdea(body).text).trim();
+  const { text: words, rich } = splitIdea(body);
+  const text = words.trim() && withoutInvisible(rich ?? words).trim();
   const fields = [into].flat();
   const field = fields[0];
   const most = (on.idea ? IDEA_ON_IDEA_MAX : IDEA_MAX_LENGTH) - fieldsLine(fields).length;
@@ -173,7 +179,8 @@ export async function postIdea(body: string, into: string | string[], on: { pape
 // Change an idea's words. What it builds on, its field and its date stay.
 export async function editIdea(idea: Idea, body: string): Promise<Idea> {
   await signedInTo("change an idea");
-  const text = withoutInvisible(splitIdea(body).text).trim();
+  const { text: words, rich } = splitIdea(body);
+  const text = words.trim() && withoutInvisible(rich ?? words).trim();
   if (!text) throw new Error("Write something first.");
   const most = (idea.buildsOnIdea ? IDEA_ON_IDEA_MAX : IDEA_MAX_LENGTH) - fieldsLine(idea.fields ?? []).length;
   if (text.length > most) throw new Error(`Ideas are limited to ${most} characters.`);

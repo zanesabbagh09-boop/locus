@@ -951,13 +951,36 @@ html[data-signed="in"] .locus-if-out { display: none; }
   .calm-acts { gap: 0 0.95rem; }
 }
 
-/* Writing an idea (/publish): the words stand on the page itself, one size, a tad over a heading's. They're there
-   twice: drawn, with the fields they name in color, and typed over that, clear but for the caret. */
-.say-box { display: grid; min-height: 5.2em; font-family: var(--font-ui); font-weight: 700; font-size: 30px; line-height: 1.3; letter-spacing: -0.025em; cursor: text; }
-.say-box > * { grid-area: 1 / 1; min-width: 0; margin: 0; padding: 0 0 0.12em; border: 0; font: inherit; letter-spacing: inherit; font-kerning: none; white-space: pre-wrap; overflow-wrap: anywhere; }
-.say-box > span { color: var(--color-head); }
-.say-box > span:has(+ textarea:placeholder-shown) { color: var(--color-muted); }
-.say-box > textarea { display: block; width: 100%; height: 100%; resize: none; overflow: hidden; outline: none; background: none; color: transparent; caret-color: var(--color-paper); }
-.say-box > textarea::placeholder { color: transparent; }
-.say-box > textarea::selection { color: transparent; background: color-mix(in oklab, var(--tone), transparent 65%); }
-@media (forced-colors: active) { .say-box > span { visibility: hidden; } .say-box > textarea { color: CanvasText; } }
+/* Writing an idea (components/calm/RichBox.tsx): one outlined box, the four things to press at its top, and the words as
+   they'll look. A color chosen is a <font color>, matched here to its field's own, so it follows the theme. */
+.say-box { border: 2px solid var(--color-paper); padding: clamp(0.75rem, 1.6vw, 1.25rem) clamp(1rem, 2.2vw, 1.75rem) clamp(1rem, 2.2vw, 1.75rem); }
+.say-tools { display: flex; flex-wrap: wrap; align-items: center; column-gap: 1.5rem; margin-bottom: 0.75rem; }
+.say-swatch { display: grid; place-items: center; flex: 0 1 2.75rem; min-width: 0; height: 2.75rem; }
+.say-swatch:first-child { justify-items: start; flex-basis: 2rem; }
+.say-swatch > span { width: 1.15rem; height: 1.15rem; }
+.say-swatch:is(:hover, [aria-pressed="true"]) > span { outline: 2px solid var(--color-paper); outline-offset: 3px; }
+.say-words { position: relative; min-height: 3.9em; font-family: var(--font-ui); font-size: clamp(32px, 1.6rem + 1vw, 40px); line-height: 1.25; letter-spacing: -0.02em; color: var(--color-head); caret-color: var(--color-paper); outline: none; white-space: pre-wrap; overflow-wrap: anywhere; cursor: text; }
+.say-words[data-ask]::before { content: attr(data-ask); position: absolute; inset: 0 0 auto; color: var(--color-muted); pointer-events: none; }
+.say-words h3 { font-size: 1.25em; line-height: 1.15; font-weight: 700; letter-spacing: -0.03em; }
+.say-words b { font-weight: 700; }
+.say-words i { font-style: italic; }
+.say-box[data-small] { border-width: 1px; padding: 0.5rem 0.9rem 0.8rem; }
+.say-box[data-small] .say-words { min-height: 4em; font-size: 19px; line-height: 1.45; letter-spacing: 0; }
+.say-words font[color="#010101"] { color: var(--color-head); }
+.say-words font[color="#268bd2"] { color: var(--field-mathematics); }
+.say-words font[color="#6c71c4"] { color: var(--field-physics); }
+.say-words font[color="#2aa198"] { color: var(--field-computer-science); }
+.say-words font[color="#cb4b16"] { color: var(--field-economics); }
+.say-words font[color="#859900"] { color: var(--field-biology); }
+.say-words font[color="#d33682"] { color: var(--field-psychology); }
+.say-words font[color="#dc322f"] { color: var(--field-philosophy); }
+.say-words font[color="#b58900"] { color: var(--field-other); }
+::highlight(said-mathematics) { color: var(--field-mathematics); }
+::highlight(said-physics) { color: var(--field-physics); }
+::highlight(said-computer-science) { color: var(--field-computer-science); }
+::highlight(said-economics) { color: var(--field-economics); }
+::highlight(said-biology) { color: var(--field-biology); }
+::highlight(said-psychology) { color: var(--field-psychology); }
+::highlight(said-philosophy) { color: var(--field-philosophy); }
+.idea-sub { display: block; font-size: 1.2em; line-height: 1.2; font-weight: 700; letter-spacing: -0.02em; margin-block: 0.35em 0.2em; }
+.idea-sub:first-child { margin-top: 0; }

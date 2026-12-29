@@ -140,3 +140,18 @@ test("an idea's fields and what it builds on are kept in its last lines, and nev
   assert.equal(ideaMax(["Biology"]), 1000);
   assert.equal(ideaMax(["Biology", "Physics"]), 1000 - "\n\\fields{biology,physics}".length);
 });
+
+test("an idea's looks: read, written back the same, and gone from its plain words", async () => {
+  const { plainOf, readRich, writeRich } = await import("../lib/ideas/rich");
+  const rich = "\\subsection*{A title}\nsome \\textbf{bold}, \\textit{slanted} and \\textcolor{biology}{\\textbf{green}} words, $\\textbf{x}^{2}$";
+  assert.equal(writeRich(readRich(rich)), rich);
+  assert.equal(plainOf(readRich(rich)), "A title\nsome bold, slanted and green words, $\\textbf{x}^{2}$");
+  for (const plain of ["", "just words", "a {brace", "\\textbf{never closed", "\\textcolor{url(x)}{no}", "$$\na\n$$\nb", "one\n\ntwo\n"]) assert.equal(plainOf(readRich(plain)), plain);
+  assert.equal(writeRich([{ sub: false, runs: [{ text: "a } b", bold: true }] }]), "a } b"); // (it can't be put in a group)
+  const { splitIdea } = await import("../lib/ideas");
+  assert.deepEqual(splitIdea(`${rich.split("\n")[0]}\n\\fields{biology,physics}`), { text: "A title", rich: "\\subsection*{A title}", on: null, fields: ["Biology", "Physics"] });
+  const nested = "\\textbf{".repeat(4000);
+  const began = performance.now();
+  plainOf(readRich(nested.slice(0, 1000)));
+  assert.ok(performance.now() - began < 300);
+});
