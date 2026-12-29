@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import Meaning from "@/components/Meaning";
 import Link from "next/link";
-import { PRIMARY, SMALL } from "@/components/panelUi";
+import { BUTTON, PRIMARY, SMALL } from "@/components/panelUi";
 import { createClient } from "@/lib/supabase/client";
 import { VERSION_NOTE_MAX } from "@/lib/publications/versions";
 import {
@@ -19,7 +19,13 @@ import { fieldColor } from "@/lib/fields";
 import { referencedImages } from "@/lib/images/figure";
 import { loadImage } from "@/lib/images/store";
 import { captionFor, MAX_PHOTOS } from "@/lib/publications/photos";
+import { Fields } from "@/components/Pick";
+import { myPublicName } from "@/lib/profile/name";
+import { setMyName } from "@/lib/profile/avatar";
+import { HOOK_MAX, hooksOf, openingOf } from "@/lib/tex/opening";
+import EngineLine from "@/components/EngineLine";
 import Rose from "@/components/Rose";
+import { copyText } from "@/components/calm/QuietActions";
 import { say } from "@/lib/say";
 import { coverFromSource } from "@/lib/cover/cover";
 import { isPoster } from "@/lib/cover/poster";
@@ -30,6 +36,9 @@ type PublishBarProps = {
   getPdf: () => Promise<Blob>; // the current, error-free preview PDF (throws if not ready)
   getSync?: () => SyncLine[] | null; // where each line of the source landed in that PDF (for \replay)
   broken?: boolean; // the paper has an error in it: nothing to publish until it's fixed
+  // what a paper needs first, to fill in right here; a \title or \author written in the LaTeX wins, and isn't asked for
+  front: { title: string; author: string; fields: string[]; setTitle: (v: string) => void; setAuthor: (v: string) => void; setFields: (v: string[]) => void };
+  first: boolean; // no pdf yet: publishing waits for TeX to come down
   onClose: () => void;
 };
 
@@ -41,13 +50,19 @@ type PublishBarProps = {
 const TITLE_MAX = 500; // (the database's own limit: supabase/migrations/20261221000000_limits.sql)
 const CLOSE = "px-1 text-muted transition-colors hover:text-paper";
 
-export default function PublishBar({ getDocument, getPdf, getSync, broken = false, onClose }: PublishBarProps) {
+export default function PublishBar({ getDocument, getPdf, getSync, broken = false, front, first, onClose }: PublishBarProps) {
   const [signedIn, setSignedIn] = useState<boolean | null>(null); // null = still checking
   const [publication, setPublication] = useState<Publication | null | undefined>(undefined); // undefined = loading
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<{ text: string; error?: boolean; about?: string } | null>(null); // about: the source it was said of; edited since, it goes
   const [confirmingUnpublish, setConfirmingUnpublish] = useState(false);
   const [note, setNote] = useState(""); // updating: one line on what changed, kept with the new version
+  const closed = useRef(false);
+  useEffect(() => {
+    closed.current = false;
+    return () => void (closed.current = true);
+  }, []);
+  const [hook, setHook] = useState(""); // the line people meet it with
   const [featured, setFeatured] = useState<string | null>(null); // the image name ticked "feature this photo"
   const [thumbs, setThumbs] = useState<Record<string, string>>({}); // image name → a picture of it, to choose by
 
@@ -69,6 +84,12 @@ export default function PublishBar({ getDocument, getPdf, getSync, broken = fals
       try {
         const found = (await getPublicationForDocument(doc.id)) ?? null;
         setPublication(found);
+        setHook(found?.hook ?? "");
+        // the account's name, on a paper still signed "Your Name"
+        if (!found && (!doc.metadata.author.trim() || doc.metadata.author === DEFAULT_METADATA.author)) {
+          const name = await myPublicName().catch(() => "");
+          if (name) front.setAuthor(name);
+        }
         // updating: the photo featured last time stays ticked
         setFeatured(found?.storedPhotos.find((photo) => photo.featured)?.path.split("/").pop() ?? null);
       } catch {
@@ -95,7 +116,10 @@ export default function PublishBar({ getDocument, getPdf, getSync, broken = fals
     const isUpdate = !!publication;
     try {
       const pdf = await getPdf(); // waits for the preview to have the last edit in it; refuses if the paper has errors
-      const result = await publishDocument(latest.current.getDocument(), pdf, latest.current.getSync?.(), isUpdate ? note : "", featured);
+      if (!isUpdate && closed.current) return; // (cancelled while it waited)
+      const result = await publishDocument(latest.current.getDocument(), pdf, latest.current.getSync?.(), isUpdate ? note : "", featured, hook);
+      // a new account is called what its first paper is signed with
+      if (!isUpdate && !(await myPublicName().catch(() => "?"))) await setMyName(latest.current.getDocument().metadata.author.split(",")[0]).catch(() => {});
       setNote("");
       setPublication(result);
       setMessage({ text: isUpdate ? "updated: the public copy matches your draft now." : "published. it's on discover now.", about: latest.current.getDocument().source });
@@ -132,11 +156,11 @@ export default function PublishBar({ getDocument, getPdf, getSync, broken = fals
   // "Untitled Article" and "Your Name" count as missing: a paper isn't published under the placeholders.
   const missing =
     !title || title === DEFAULT_METADATA.title
-      ? "give it a title (\\title, in the project panel)"
+      ? "a title"
       : !author || author === DEFAULT_METADATA.author
-        ? "put your name on it (\\author, in the project panel)"
+        ? "your name"
         : !field
-          ? "choose a field (\\field, in the project panel)"
+          ? "a field"
           : title.length > TITLE_MAX
             ? `a shorter title (it's ${title.length} characters, and ${TITLE_MAX} fit)`
             : abstractIsStarters(doc.metadata)
@@ -168,6 +192,51 @@ export default function PublishBar({ getDocument, getPdf, getSync, broken = fals
       })}
     </div>
   );
+  // Filled in here, not hunted for in the project panel.
+  const box = "mt-1 h-11 w-full border border-rule-strong bg-ink px-3 font-sans text-[17px] text-paper outline-none transition-colors placeholder:text-muted focus:border-accent";
+  const mine = (v: string, starter: string) => (v === starter ? "" : v);
+  const lines = hooksOf(openingOf(doc.source, abstractIsStarters(doc.metadata) ? "" : doc.metadata.abstract));
+  const ask = signedIn && publication !== undefined && (
+    <div className="grid w-full gap-x-5 gap-y-4 py-2 font-sans text-[15px] text-soft md:grid-cols-3">
+      {!publication && (
+        <>
+          {title === front.title.trim() && (
+            <label>
+              title
+              <input value={mine(front.title, DEFAULT_METADATA.title)} maxLength={TITLE_MAX} onChange={(e) => front.setTitle(e.target.value)} className={box} />
+            </label>
+          )}
+          {author === front.author.trim() && (
+            <label>
+              your name
+              <input value={mine(front.author, DEFAULT_METADATA.author)} autoComplete="name" onChange={(e) => front.setAuthor(e.target.value)} className={box} />
+            </label>
+          )}
+          <div>
+            field
+            <div className="mt-1 [&_button]:min-h-11 [&_button]:text-[17px]">
+              <Fields value={front.fields} onChange={front.setFields} />
+            </div>
+          </div>
+        </>
+      )}
+      <div className="md:col-span-3">
+        <label>
+          the line that makes people open it, if you want one
+          <input value={hook} maxLength={HOOK_MAX} onChange={(e) => setHook(e.target.value)} className={box} />
+        </label>
+        {lines.some((l) => l !== hook) && (
+          <div className="mt-1 flex flex-col items-start">
+            {lines.filter((l) => l !== hook).map((l) => (
+              <button key={l} type="button" onClick={() => setHook(l)} className="min-h-10 py-1 text-left text-[16px] leading-snug text-paper underline decoration-rule-strong decoration-2 underline-offset-4 hover:decoration-current pointer-coarse:min-h-11">
+                {l}
+              </button>
+            ))}
+          </div>
+        )}
+      </div>
+    </div>
+  );
   const close = (
     <button type="button" onClick={onClose} className={CLOSE} aria-label="Close" title="Close">
       ✕
@@ -182,9 +251,9 @@ export default function PublishBar({ getDocument, getPdf, getSync, broken = fals
 
       {signedIn === false ? (
         <>
-          <span className="text-soft">publishing needs an account.</span>
+          <span className="text-soft">publishing needs an account. your draft comes with you.</span>
           <span className="ml-auto flex items-center gap-4">
-            <Link href="/sign-in" className={PRIMARY}>
+            <Link href={`/sign-in?next=${encodeURIComponent(`/documents/${doc.id}?publish=1`)}`} className={PRIMARY}>
               sign in to publish
             </Link>
             {close}
@@ -214,6 +283,9 @@ export default function PublishBar({ getDocument, getPdf, getSync, broken = fals
               title="Kept with the new version: readers see it in the paper's history"
               className="w-[270px] max-w-full border border-rule bg-transparent px-2.5 py-1.5 text-[14px] text-paper outline-none transition-colors placeholder:text-muted focus:border-accent"
             />
+            <button type="button" onClick={() => void copyText(`${window.location.origin}/p/${publication.slug}`, "link")} className={BUTTON}>
+              copy link
+            </button>
             <button type="button" onClick={publish} disabled={busy} className={PRIMARY} title="Replace the public copy with your draft as it is now">
               {busy ? <><Rose label={null} /> updating</> : "update publication"}
             </button>
@@ -257,6 +329,12 @@ export default function PublishBar({ getDocument, getPdf, getSync, broken = fals
         </>
       )}
 
+      {ask}
+      {busy && first && (
+        <p role="status" className="w-full pb-1 font-sans text-[16px] text-paper">
+          getting TeX first, only this once. keep this page open and it publishes by itself. <EngineLine compiling onRetry={() => {}} rose={false} className="text-soft" />
+        </p>
+      )}
       {photos}
 
       {message && (message.about === undefined || message.about === getDocument().source) && (

@@ -6,6 +6,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import Rose from "@/components/Rose";
 import Writers from "@/components/Writers";
 import { safeNext } from "@/lib/auth/next";
+import { engineShouldWait, warmEngine } from "@/lib/compiler";
 import { documentStore } from "@/lib/documents";
 import { fieldMark, FIELDS } from "@/lib/fields";
 import { setMyName } from "@/lib/profile/avatar";
@@ -59,6 +60,11 @@ export default function Welcome() {
       });
   }, [router]);
 
+  // (somebody still here at the second screen is likely to write: TeX is on its way before they pick what)
+  useEffect(() => {
+    if (step >= 2 && !engineShouldWait()) warmEngine().catch(() => {});
+  }, [step]);
+
   const seen = () => {
     try {
       if (me) localStorage.setItem(WELCOMED, me);
@@ -95,6 +101,7 @@ export default function Welcome() {
     setBusy(t.id);
     try {
       const doc = documentFromTemplate(t, (await myPublicName().catch(() => "")) || undefined);
+      if (fields.length === 1) doc.metadata = { ...doc.metadata, field: fields[0] }; // (one field read: most likely the one they write in)
       await documentStore.save(doc);
       router.push(`/documents/${doc.id}`);
     } catch (e) {

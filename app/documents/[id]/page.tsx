@@ -71,6 +71,7 @@ import { inSource } from "@/lib/design/inSource";
 import { buildCompileInput, type DesignSettings } from "@/lib/design/buildCompileInput";
 import { useParams } from "next/navigation";
 import type { TheoremDocument } from "@/lib/documents";
+import { adoptDraft } from "@/lib/documents/adopt";
 import { openDraft, type DraftSaver, type SaveState } from "@/lib/documents/openDraft";
 import { useTheme } from "@/lib/useTheme";
 import { setEditorPrefs, useEditorPrefs, type EditorPrefs } from "@/lib/editorPrefs";
@@ -308,6 +309,17 @@ useEffect(() => {
   let cancelled = false;
   (async () => {
     if (!UUID.test(documentId)) return setNotFound(true); // (a cut-off or mistyped address)
+    // Back from signing in, to publish or to add a picture: the draft written before comes along.
+    const address = new URL(window.location.href);
+    const publishing = address.searchParams.has("publish");
+    if (publishing || address.searchParams.has("keep")) {
+      await adoptDraft(documentId).catch(() => {}); // (it stays in this browser, and the library offers it)
+      if (cancelled) return;
+      address.searchParams.delete("publish");
+      address.searchParams.delete("keep");
+      window.history.replaceState(null, "", address); // (null: Next takes this address as its own, and doesn't put the old one back)
+      if (publishing) setPublishOpen(true);
+    }
     // A paper you published whose draft is missing: the draft is made again from the published copy.
     const opened = (await openDraft(documentId)) ?? ((await rebuildFromPublished(documentId).catch(() => undefined)) && (await openDraft(documentId)));
     if (cancelled) return;
@@ -669,9 +681,15 @@ useEffect(() => {
 });
 // The same, waited for: publishing right after an edit means "with that edit in it".
 async function getPublishablePdf(): Promise<Blob> {
-  for (const until = Date.now() + 120_000; Date.now() < until; await new Promise((r) => setTimeout(r, 300))) {
+  const asleep = Date.now() + 900_000;
+  for (let until = Date.now() + 120_000; Date.now() < until; await new Promise((r) => setTimeout(r, 300))) {
+    // (a first paper waits for TeX to come down, on however slow a line; the last of it comes during the first compile,
+    // so that one isn't timed either. The two minutes are for a paper that has compiled before.)
+    const { phase } = getEngineStatus();
+    if (!lastGoodInputRef.current && Date.now() < asleep) until = Date.now() + 120_000;
     const pdf = await pdfIfCurrentRef.current();
     if (pdf) return pdf;
+    if (phase === "failed") throw new Error("TeX didn't download, so there's no pdf to publish yet. Check your connection and try again.");
   }
   throw new Error("The preview hasn't finished. Try again when it has.");
 }
@@ -1294,6 +1312,8 @@ useEffect(() => {
           getPdf={getPublishablePdf}
           getSync={getPublishableSync}
           broken={!!problem && !isCompiling}
+          first={!pdfUrl}
+          front={{ title, author, fields, setTitle, setAuthor, setFields }}
           onClose={() => setPublishOpen(false)}
         />
       )}
@@ -1791,7 +1811,10 @@ useEffect(() => {
                   <p className="font-mono text-[14px] text-soft">{engine.phase !== "failed" && (isCompiling || !draftLoaded) ? "\\compiling" : "\\pdf"}</p>
                   <p className="font-mono text-[14px] leading-5 text-muted">
                     {engineWords(engine, isCompiling) ? (
-                      <EngineLine compiling={isCompiling} onRetry={retryEngine} rose={false} />
+                      <>
+                        <EngineLine compiling={isCompiling} onRetry={retryEngine} rose={false} />
+                        {engine.phase === "downloading" && <span className="mt-2 block">only the first time. keep writing.</span>}
+                      </>
                     ) : draftLoaded && !asked && engineShouldWait() ? (
                       <>
                         TeX is 60 MB, once per device. it comes when you change something, or{" "}

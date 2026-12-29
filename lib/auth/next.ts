@@ -6,6 +6,7 @@ export const NEXT_COOKIE = "locus-next"; // carries the page through Google's si
 const LAST_PAGE = "locus:last-page"; // sessionStorage: this tab only
 
 const HOME = "/library";
+const DRAFT = /^\/documents\/[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
 
 // Only a page on this site; never back to sign-in itself. Anything else goes to the library.
 export function safeNext(raw: string | null | undefined): string {
@@ -20,6 +21,8 @@ export function safeNext(raw: string | null | undefined): string {
   const path = url.pathname;
   if (path.startsWith("//")) return HOME; // ("/.//elsewhere.com" tidies up to "//elsewhere.com", which is another site)
   if (path === "/sign-in" || path === "/welcome" || path.startsWith("/auth/")) return HOME;
+  // "sign in to publish": back to that draft, which goes into the account as it opens (lib/documents/adopt.ts)
+  if (DRAFT.test(path) && (url.searchParams.has("publish") || url.searchParams.has("keep"))) return path + url.search;
   // Drafts kept in this browser aren't in the account the moment you sign in;
   // the library is where they're offered "move into your account".
   if (path === "/create" || path.startsWith("/documents/")) return HOME;
@@ -51,6 +54,7 @@ export function carryNextThroughGoogle(next: string) {
 // A new account's first sign-in goes by /welcome, which then goes on to where they were headed. New: made within the
 // hour. (Signing in again that hour: the welcome knows it has been seen in this browser, and goes straight on.)
 export function welcomeFirst(next: string, madeAt: string | undefined): string {
+  if (next.startsWith("/documents/")) return next; // (they're in the middle of something)
   const age = Date.now() - Date.parse(madeAt ?? "");
   return age < 60 * 60 * 1000 ? `/welcome?next=${encodeURIComponent(next)}` : next;
 }

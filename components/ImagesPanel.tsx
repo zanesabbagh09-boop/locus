@@ -162,7 +162,7 @@ export default function ImagesPanel({
         {needsSignIn ? (
           <p className={`mt-2 ${HINT}`}>
             % pictures are kept in your account.{" "}
-            <Link href="/sign-in" className="text-paper underline underline-offset-4">
+            <Link href={`/sign-in?next=${encodeURIComponent(`${typeof window === "undefined" ? "/library" : window.location.pathname}?keep=1`)}`} className="text-paper underline underline-offset-4">
               \sign-in
             </Link>
           </p>

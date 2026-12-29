@@ -872,6 +872,8 @@ html[data-signed="in"] .locus-if-out { display: none; }
 
 /* a story's words (components/calm/Teaser.tsx): how it opens, what's inside, the way in */
 .tease-text { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 5; overflow: hidden; margin-top: 0.75rem; font-size: 17.5px; line-height: 1.5; color: var(--color-paper); overflow-wrap: anywhere; }
+.tease-hook { margin-top: 0.75rem; font-size: 22px; line-height: 1.25; font-weight: 700; letter-spacing: -0.02em; color: var(--tone); overflow-wrap: anywhere; text-wrap: pretty; }
+.tease[data-big] .tease-hook { font-size: clamp(24px, 1.1rem + 1vw, 32px); }
 .tease[data-big] .tease-text { font-size: clamp(18px, 1rem + 0.3vw, 21px); }
 .tease-inside { margin-top: 1rem; border-top: 1px solid var(--color-rule); }
 .tease-inside li { padding-block: 0.5rem; border-bottom: 1px solid var(--color-rule); font-size: 16px; line-height: 1.35; font-weight: 700; color: var(--tone); }

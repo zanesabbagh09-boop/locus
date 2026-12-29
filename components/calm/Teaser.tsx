@@ -32,16 +32,21 @@ function useOpening(p: PublicationSummary): Opening {
   return read.get(key) ?? { text: openingOf("", p.abstract || p.excerpt), words: 0 };
 }
 
+// The opening, less the line that already stands over it. (In the LaTeX its % is \%.)
+const without = (text: string, hook: string) => [hook, hook.replace(/[%&#_]/g, "\\$&")].reduce((t, line) => t.replace(line, () => ""), text).replace(/\s+/g, " ").trim();
+
 export const PLAIN = /^(?:introduction|conclusions?|main discussion|discussion|references|acknowledge?ments?|appendix)$/i; // (every paper has them: they say nothing)
 
 // What a story on Discover says under its drawing: a longer opening (its abstract), what its sections are called, and the way in.
 export default function Teaser({ p, big }: { p: PublicationSummary; big: boolean }) {
-  const { text, words } = useOpening(p);
+  const { text: opening, words } = useOpening(p);
+  const text = p.hook ? without(opening, p.hook) : opening;
   const sections = p.sections.filter((s) => s.trim() && !PLAIN.test(s.trim())).slice(0, big ? 5 : 3);
-  if (!text) return null;
+  if (!text && !p.hook) return null;
   return (
     <div className="tease" data-big={big || undefined}>
-      <TexPreview text={text} className="tease-text [&_.katex]:text-[1em]" />
+      {p.hook && <p className="tease-hook">{p.hook}</p>}
+      {text && <TexPreview text={text} className="tease-text [&_.katex]:text-[1em]" />}
       {sections.length > 1 && (
         <ul className="tease-inside">
           {sections.map((s, i) => (

@@ -43,7 +43,7 @@ export default function LiveBar({ documentId, getDocument, getPdf, getSync, publ
         const url = new URL(window.location.href);
         if (url.searchParams.get("update") !== "1") return;
         url.searchParams.delete("update");
-        window.history.replaceState(window.history.state, "", url);
+        window.history.replaceState(null, "", url); // (null: Next takes this address as its own)
         if (copy && !started.current && hasUnpublishedChanges(latest.current.getDocument(), copy)) {
           started.current = true;
           update();
