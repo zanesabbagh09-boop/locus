@@ -487,13 +487,13 @@ export default function LibraryPage() {
                   <Link href="/create" className={`${PRIMARY} font-mono`}>
                     {"\\create"}
                   </Link>
-                  <Link href="/templates" style={{ "--tone": "var(--field-psychology)" } as CSSProperties} className="locus-bar-link mx-0! gap-2 font-sans! font-bold! disabled:opacity-50">
+                  <Link href="/templates" style={{ "--tone": "var(--field-psychology)" } as CSSProperties} className="locus-tone-link gap-2 disabled:opacity-50">
                     from a template
                   </Link>
-                  <button type="button" style={{ "--tone": "var(--field-mathematics)" } as CSSProperties} className="locus-bar-link mx-0! gap-2 font-sans! font-bold! disabled:opacity-50" disabled={importing} onClick={() => fileInput.current?.click()}>
+                  <button type="button" style={{ "--tone": "var(--field-mathematics)" } as CSSProperties} className="locus-tone-link gap-2 disabled:opacity-50" disabled={importing} onClick={() => fileInput.current?.click()}>
                     {importing ? <><Rose label={null} /> importing</> : "import .tex"}
                   </button>
-                  <button type="button" style={{ "--tone": "var(--field-economics)" } as CSSProperties} className="locus-bar-link mx-0! gap-2 font-sans! font-bold! disabled:opacity-50" aria-expanded={asking} onClick={() => setAsking(!asking)}>
+                  <button type="button" style={{ "--tone": "var(--field-economics)" } as CSSProperties} className="locus-tone-link gap-2 disabled:opacity-50" aria-expanded={asking} onClick={() => setAsking(!asking)}>
                     from arXiv
                   </button>
                   <input

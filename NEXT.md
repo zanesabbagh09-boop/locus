@@ -1,12 +1,8 @@
 # NEXT
 
-## The rest of the site to match the bar (dec 28): on `match-bar` (on top of `bar-pop`), not pushed
-Paper page, footer, the bar's menus, search, profiles ("looks good"), then the editor's top bar and the tabs over every list.
-See DESIGN.md, "The bar's color, carried on". Next: his yes to push.
-
-## Poppier links in the top bar (dec 28): on `bar-pop`, not pushed
-Bigger, a color each, a 4px line under the one you're in, `\create` and the phone's `\menu` solid (`SiteHeader.tsx`, `.locus-bar-link`).
-Next: his look, then his yes to push.
+## Color carried on, and the old top bar in white (dec 28): on `match-bar`, not pushed
+In color ("looks good"): paper page, footer, search results, profiles, the library's buttons, the tabs over a list. The bigger, colored top bar
+was dropped: the old one is back, white instead of grey, the editor's too. The colored one is in git at 7bb6a36. Next: his yes to push.
 
 ## A story's words on Discover (dec 28): DONE, on `main`
 He picked `inside`: five lines of the abstract, the section titles, "keep reading, 6 min" (`components/calm/Teaser.tsx`, `lib/tex/opening.ts`,

@@ -49,7 +49,7 @@ export default function BarAccount({ active, flat = false }: { active?: string; 
   if (signedIn === undefined) return flat ? null : <span aria-hidden="true" className="ml-1 inline-block h-10 w-[64px]" />;
   if (!signedIn)
     return (
-      <Link href="/sign-in" className={flat ? "locus-drop-row" : "locus-bar-link ml-1 min-w-[64px] font-sans! font-bold! justify-center"}>
+      <Link href="/sign-in" className={flat ? "locus-drop-row" : "locus-bar-link ml-1 min-w-[64px] font-sans! text-[15.5px]! justify-center"}>
         sign in
       </Link>
     );

@@ -1,4 +1,3 @@
-import type { CSSProperties } from "react";
 import Wordmark from "@/components/Wordmark";
 import Link from "next/link";
 import BarShell from "@/components/BarShell";
@@ -15,9 +14,6 @@ export type NavKey = "discover" | "later" | "paper" | "problems" | "journals" | 
 // locus is two things: what's been made (\discover), and making it (\write). Everything else is a room off one of
 // them, and opens under it; but for \later, what you kept from the first, which has its own place between them.
 type Room = { key: NavKey; label: string; href: string; feature?: Feature }; // feature: shown only while it's on (lib/features.ts)
-// Each link in the bar has its own of locus's colors (globals.css, .locus-bar-link).
-const tone = (field: string) => ({ "--tone": `var(--field-${field})` }) as CSSProperties;
-const TONES = { discover: tone("mathematics"), later: tone("psychology"), write: tone("biology"), about: tone("economics") };
 const PILLARS: { key: "discover" | "write"; label: string; href: string; rooms: Room[]; also?: NavKey[] }[] = [
   {
     key: "discover",
@@ -61,14 +57,14 @@ function Rooms({ pillar, active }: { pillar: (typeof PILLARS)[number]; active?: 
 }
 
 const Later = ({ active, className }: { active?: NavKey; className: string }) => (
-  <Link href="/later" aria-current={active === "later" ? "page" : undefined} style={TONES.later} className={className}>
+  <Link href="/later" aria-current={active === "later" ? "page" : undefined} className={className}>
     \later
   </Link>
 );
 
 // The top bar, on every page but the editor. Nearly invisible: the rose and "locus" on the left (after 80px of
-// scroll, just the rose); then \search{…}, on every page; on the right \discover, \later and \write as bold links, each in its own color, a thick line under the one you're in, the first and last opening their rooms (the
-// drafts you were last in are under \write), \create as the solid button, the bell and the theme as solid
+// scroll, just the rose); then \search{…}, on every page; on the right \discover, \later and \write as small text links, the first and last opening their rooms (the
+// drafts you were last in are under \write), \create as the one outlined button, the bell and the theme as solid
 // squares, then you. On a narrow screen the links fold into \menu.
 // `active` = the page you're on. `over`: the page's own first section sits under the bar (a full-bleed hero);
 // otherwise the bar's height is kept clear above the page.
@@ -98,7 +94,7 @@ export default function SiteHeader({ active, over = false, skips = SKIP, asked }
           {PILLARS.map((pillar) => {
             const on = inPillar(pillar, active);
             return (
-              <div key={pillar.key} style={TONES[pillar.key]} className="locus-menu">
+              <div key={pillar.key} className="locus-menu">
                 <Link href={pillar.href} aria-current={on ? (pillar.key === active ? "page" : "true") : undefined} aria-haspopup="true" className="locus-bar-link">
                   {pillar.label}
                 </Link>
@@ -109,10 +105,10 @@ export default function SiteHeader({ active, over = false, skips = SKIP, asked }
             );
           }).toSpliced(1, 0, <Later key="later" active={active} className="locus-bar-link" />)}
           {/* (once you're in, it's under \discover) */}
-          <Link href="/about" aria-current={active === "about" ? "page" : undefined} style={TONES.about} className="locus-bar-link locus-if-out">
+          <Link href="/about" aria-current={active === "about" ? "page" : undefined} className="locus-bar-link locus-if-out">
             \about
           </Link>
-          <Link href="/create" className="locus-control locus-primary font-mono ml-3 text-[16px]!">
+          <Link href="/create" className="locus-control font-mono ml-3">
             \create
           </Link>
           <NotificationBell active={active === "notifications"} className="ml-2" />
@@ -125,17 +121,17 @@ export default function SiteHeader({ active, over = false, skips = SKIP, asked }
         <div className="flex items-center gap-2 lg:hidden">
           <NotificationBell active={active === "notifications"} />
           <details className="group/menu">
-            <summary className="locus-control locus-primary font-mono text-[16px]! list-none [&::-webkit-details-marker]:hidden">\menu</summary>
+            <summary className="locus-control font-mono list-none [&::-webkit-details-marker]:hidden">\menu</summary>
             <div className="absolute inset-x-0 top-full z-50 max-h-[calc(100dvh-var(--bar-h))] overflow-y-auto border-y border-rule-strong bg-ink pb-4">
               {PILLARS.map((pillar) => (
-                <div key={pillar.key} style={TONES[pillar.key]} className="border-b border-rule py-2">
-                  <p className="locus-drop-label locus-drop-tone">{pillar.label}</p>
+                <div key={pillar.key} className="border-b border-rule py-2">
+                  <p className="locus-eyebrow locus-drop-label">{pillar.label}</p>
                   <Rooms pillar={pillar} active={active} />
-                  {pillar.key === "discover" && <Later active={active} className="locus-drop-row locus-drop-tone" />}
+                  {pillar.key === "discover" && <Later active={active} className="locus-drop-row font-mono text-[14px]!" />}
                 </div>
               ))}
               <div className="py-2">
-                <Link href="/create" className="locus-drop-row locus-drop-tone">
+                <Link href="/create" className="locus-drop-row font-mono text-[14px]! text-paper">
                   \create
                 </Link>
                 <BarAccount active={active} flat />

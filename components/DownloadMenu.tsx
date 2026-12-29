@@ -1,7 +1,7 @@
 "use client";
 // \download: the paper as a PDF, its pages as pictures (as printed, or made for a phone screen), its LaTeX, or
 // everything in one .zip. In the editor's top bar (a dropdown) and in its phone menu (the same list, inline).
-import { useRef, useState, type CSSProperties } from "react";
+import { useRef, useState } from "react";
 import { useMenu } from "@/lib/keyboard";
 import { zip } from "@/lib/documents/exportZip";
 import Rose from "@/components/Rose";
@@ -39,7 +39,7 @@ const sharesFiles = (files: File[]) =>
   typeof navigator !== "undefined" && !!navigator.canShare && matchMedia("(pointer: coarse)").matches && navigator.canShare({ files });
 
 const ITEM = "min-h-10 w-full pointer-coarse:min-h-11 px-3 py-2 text-left font-mono text-[14px] text-soft transition-colors hover:bg-panel hover:text-paper disabled:cursor-default disabled:opacity-40 disabled:hover:bg-transparent disabled:hover:text-soft";
-const BAR = "locus-bar-link gap-2 text-[16px]!"; // (its color: the wrapper's)
+const BAR = "min-h-10 border border-rule px-3 pointer-coarse:min-h-11 font-mono text-[14px] text-accent transition-colors hover:border-accent";
 
 export default function DownloadMenu({
   title,
@@ -151,7 +151,6 @@ export default function DownloadMenu({
   return (
     <div
       className={inline ? "flex flex-col" : "relative"}
-      style={{ "--tone": "var(--field-economics)" } as CSSProperties}
       ref={box}
     >
       {handOver ? (
