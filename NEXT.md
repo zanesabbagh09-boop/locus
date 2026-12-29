@@ -1,8 +1,8 @@
 # NEXT
 
-## Sharing an idea, as one big page to write on (dec 28): on branch `share-idea`, not pushed, waiting for his yes
+## Sharing an idea, written on the page (dec 28): on branch `share-idea`, not pushed, waiting for his yes
 "change the share an idea to the flow app/mindcorpus style" ("flow" read as Wispr Flow, a guess), then "a white box around it, larger, multiselect, and a
-discipline in the text turns its color". `/publish`: one outlined box, words bigger than a title and smaller as they grow; a field's name in them takes its color
+discipline in the text turns its color". `/publish`: no box (tried, "remove the box"), words at 30px, one size; a field's name in them takes its color
 as it's typed (`lib/fieldWords.ts`; not yet on the shared post); a wave of points under it, a column a letter (`components/calm/Voice.tsx`).
 Several fields: kept in the idea's own last line, `\fields{biology,physics}` (`splitIdea`, lib/ideas), so no SQL; the first is still in the column.
 Next: push on his yes. Half done: nothing.

@@ -23,7 +23,7 @@ import When, { useNow } from "@/components/When";
 import { whatWentWrong } from "@/lib/wrong";
 
 // Publishing: an idea, written right here, or a paper, written in the editor.
-// The idea is the page: written as large as a title, on nothing, with what you've typed as a wave of points under it
+// The idea is written on the page itself, in no box, with what you've typed as a wave of points under it
 // (components/calm/Voice.tsx), in its field's color. Math and the preview are a press away; your drafts wait below.
 // What you've written is kept in this browser until it's shared, so signing in (or closing the tab) loses nothing.
 
@@ -167,7 +167,7 @@ export default function PublishPage() {
   return (
     <>
       <SiteHeader active="paper" />
-      <main className="calm-page say-page flex-1 bg-ink text-paper">
+      <main className="calm-page flex-1 bg-ink text-paper">
         <section className="locus-wrap pb-[72px] pt-8 lg:pb-[136px] lg:pt-12">
           <h1 className="sr-only">share an idea</h1>
 
@@ -190,7 +190,7 @@ export default function PublishPage() {
               <div>
                 <label className="block">
                   <span className="sr-only">{question ? "your question" : "your idea"}</span>
-                  <span className="say-box" data-long={body.length > 320 ? "very" : body.length > 90 ? "yes" : undefined}>
+                  <span className="say-box">
                     {/* the same words, drawn under the ones being typed (which are clear): these can be in color, and give the box its height */}
                     <span aria-hidden="true">
                       {said.map((w, i) => (

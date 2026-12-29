@@ -47,7 +47,7 @@ function Wave({ text, fields, said, most, className }: { text: string; fields: s
 export default function Voice(props: { text: string; fields: string[]; said: Said[] }) {
   return (
     <div>
-      <Wave {...props} most={110} className="max-sm:hidden" />
+      <Wave {...props} most={96} className="max-sm:hidden" />
       <Wave {...props} most={48} className="sm:hidden" />
     </div>
   );

@@ -501,4 +501,4 @@ Seen small, in somebody's messages: black, a thick line in the paper's colors on
 
 ## Sharing an idea
 
-One outlined box, as wide as Discover, and what's typed in it larger than a title, in three sizes as it grows. A field's name in the words is in the field's color. Under it a wave of points: a column a letter, as tall as the letter is far down the alphabet, in the colors of the fields picked. Fields are bold words, as many as you like, underlined when picked. Math and the preview are out only when asked for.
+Written on the page itself, in no box, at one size: 30px, a little over a heading's 25. A field's name in the words is in the field's color. Under it a wave of points: a column a letter, as tall as the letter is far down the alphabet, in the colors of the fields picked. Fields are bold words, as many as you like, underlined when picked. Math and the preview are out only when asked for.
