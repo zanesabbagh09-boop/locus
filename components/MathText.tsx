@@ -2,6 +2,8 @@ import type { ReactNode } from "react";
 import katex from "katex";
 import "katex/contrib/mhchem"; // adds \ce{…} (chemistry) to KaTeX
 import "katex/dist/katex.min.css";
+import { fieldColor } from "@/lib/fields";
+import { fieldsSaid } from "@/lib/fieldWords";
 
 // Splits text into plain parts and math parts:
 //   $$ ... $$  → display math (its own centered line)
@@ -21,9 +23,25 @@ const linked = (text: string): ReactNode =>
     ),
   );
 
+// Plain words, with the fields they name in those fields' colors.
+const named = (text: string): ReactNode => {
+  const said = fieldsSaid(text);
+  if (!said.length) return text;
+  return [
+    ...said.flatMap((w, i) => [
+      text.slice(said[i - 1]?.to ?? 0, w.from),
+      <span key={i} style={{ color: fieldColor(w.field) }}>
+        {text.slice(w.from, w.to)}
+      </span>,
+    ]),
+    text.slice(said[said.length - 1].to),
+  ];
+};
+
+// said: a field named in it is in its color (ideas).
 // links: addresses in it can be pressed (comments, reports).
 // inline: render as a <span> inside running text (line breaks fold into spaces).
-export default function MathText({ text, className, inline, links }: { text: string; className?: string; inline?: boolean; links?: boolean }) {
+export default function MathText({ text, className, inline, links, said }: { text: string; className?: string; inline?: boolean; links?: boolean; said?: boolean }) {
   const parts = text.split(MATH);
   const Tag = inline ? "span" : "div";
 
@@ -33,7 +51,7 @@ export default function MathText({ text, className, inline, links }: { text: str
         const display = part.startsWith("$$") && part.endsWith("$$") && part.length > 4;
         const inline = !display && part.startsWith("$") && part.endsWith("$") && part.length > 2;
 
-        if (!display && !inline) return <span key={i}>{links ? linked(part) : part}</span>; // plain text (React escapes it safely)
+        if (!display && !inline) return <span key={i}>{links ? linked(part) : said ? named(part) : part}</span>; // plain text (React escapes it safely)
 
         const tex = display ? part.slice(2, -2) : part.slice(1, -1);
         // throwOnError: false → a typo shows red LaTeX instead of crashing the page.

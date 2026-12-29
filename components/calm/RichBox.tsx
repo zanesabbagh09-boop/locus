@@ -1,17 +1,15 @@
 "use client";
 
 import { useEffect, useImperativeHandle, useRef, useState, type KeyboardEvent, type Ref } from "react";
-import { FIELD_COLORS, fieldColor, FIELDS, fieldSlug } from "@/lib/fields";
+import { FIELDS, fieldSlug } from "@/lib/fields";
 import { fieldsSaid } from "@/lib/fieldWords";
 import { plainOf, readRich, writeRich, type Line, type Run } from "@/lib/ideas/rich";
 
-// Where an idea is written: a box whose words look as they will, with four things to press: subheading, color, bold,
+// Where an idea is written: a box whose words look as they will, with three things to press: subheading, bold,
 // italic. The browser does the editing (so undo is its own); what comes out is lib/ideas/rich.ts's text, and anything
 // else pasted in arrives as plain words. A field's name in the words shows in its color without being changed.
 export type RichBoxHandle = { set: (raw: string) => void; focus: () => void; put: (before: string, after: string, math: boolean) => void };
 
-const NO_COLOR = "#010101"; // (what "no color" is written as; the stylesheet gives it the text's own)
-const colorOf = (el: Element) => FIELDS.find((f) => FIELD_COLORS[f] === el.getAttribute("color")?.toLowerCase());
 const BLOCK = /^(?:DIV|P|H[1-6]|LI|UL|OL|BLOCKQUOTE)$/;
 
 function readBox(root: HTMLElement): Line[] {
@@ -46,7 +44,6 @@ function readBox(root: HTMLElement): Line[] {
         const next = { ...look };
         if (/^(?:B|STRONG)$/.test(child.tagName)) next.bold = true;
         if (/^(?:I|EM)$/.test(child.tagName)) next.italic = true;
-        if (child.tagName === "FONT" && child.hasAttribute("color")) next.color = colorOf(child);
         walk(child, next, heads);
         if (block && child.nextSibling && !BLOCK.test(child.nextSibling.nodeName)) {
           fresh = false;
@@ -65,15 +62,13 @@ function drawBox(root: HTMLElement, raw: string) {
       const el = document.createElement(sub ? "h3" : "div");
       for (const r of runs) {
         let node: Node = document.createTextNode(r.text);
-        const inside = (tag: string, color?: string) => {
+        const inside = (tag: string) => {
           const wrap = document.createElement(tag);
-          if (color) wrap.setAttribute("color", color);
           wrap.append(node);
           node = wrap;
         };
         if (r.italic) inside("i");
         if (r.bold) inside("b");
-        if (r.color) inside("font", FIELD_COLORS[r.color]);
         el.append(node);
       }
       if (!runs.length) el.append(document.createElement("br"));
@@ -88,7 +83,6 @@ function tint(root: HTMLElement) {
   const found = new Map<string, Range[]>();
   const nodes = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
   for (let n = nodes.nextNode(); n; n = nodes.nextNode()) {
-    if (n.parentElement?.closest(`font[color]:not([color="${NO_COLOR}"])`)) continue; // (a color they chose stands)
     for (const { from, to, field } of fieldsSaid(n.nodeValue ?? "")) {
       const range = document.createRange();
       range.setStart(n, from);
@@ -103,12 +97,11 @@ function tint(root: HTMLElement) {
   }
 }
 
-type Now = { bold: boolean; italic: boolean; sub: boolean; color: string | undefined };
+type Now = { bold: boolean; italic: boolean; sub: boolean };
 export default function RichBox({ ref, label, placeholder = "", start = "", small = false, begin = false, onChange, onKeyDown }: { begin?: boolean; ref?: Ref<RichBoxHandle>; label: string; placeholder?: string; start?: string; small?: boolean; onChange: (raw: string, plain: string) => void; onKeyDown?: (e: KeyboardEvent) => void }) {
   const box = useRef<HTMLDivElement>(null);
   const spot = useRef<Range | null>(null); // where the cursor was in here, for a press that takes the focus
-  const [now, setNow] = useState<Now>({ bold: false, italic: false, sub: false, color: undefined });
-  const [colors, setColors] = useState(false); // the colors are out
+  const [now, setNow] = useState<Now>({ bold: false, italic: false, sub: false });
   const [empty, setEmpty] = useState(!start);
 
   const look = () => {
@@ -116,9 +109,8 @@ export default function RichBox({ ref, label, placeholder = "", start = "", smal
     if (!box.current || !at?.rangeCount || !box.current.contains(at.anchorNode)) return;
     spot.current = at.getRangeAt(0).cloneRange();
     const el = at.anchorNode instanceof Element ? at.anchorNode : at.anchorNode?.parentElement;
-    const font = el?.closest("font[color]");
     const sub = !!el?.closest("h3");
-    setNow({ bold: !sub && document.queryCommandState("bold"), italic: document.queryCommandState("italic"), sub, color: font && box.current.contains(font) ? colorOf(font) : undefined });
+    setNow({ bold: !sub && document.queryCommandState("bold"), italic: document.queryCommandState("italic"), sub });
   };
   const changed = () => {
     const root = box.current;
@@ -167,11 +159,6 @@ export default function RichBox({ ref, label, placeholder = "", start = "", smal
     if (document.activeElement !== box.current) focus();
     run("formatBlock", inSub() ? "div" : "h3");
   }; // (a subheading is bold already)
-  const paint = (field?: string) => {
-    run("foreColor", field ? FIELD_COLORS[field] : NO_COLOR);
-    setNow((n) => ({ ...n, color: field }));
-    setColors(false);
-  };
 
   useImperativeHandle(ref, () => ({
     set: draw,
@@ -209,19 +196,11 @@ export default function RichBox({ ref, label, placeholder = "", start = "", smal
   }, []);
 
   const hold = (e: React.SyntheticEvent) => e.preventDefault(); // (a press leaves the cursor, and what's selected, where they are)
-  const swatch = (field?: string) => (
-    <button key={field ?? ""} type="button" onMouseDown={hold} onClick={() => paint(field)} aria-label={field?.toLowerCase() ?? "no color"} title={field?.toLowerCase() ?? "no color"} aria-pressed={now.color === field} className="say-swatch">
-      <span style={{ background: field ? fieldColor(field) : "var(--color-paper)" }} />
-    </button>
-  );
   return (
     <div className="say-box" data-small={small || undefined}>
       <div role="toolbar" aria-label="How it looks" className="say-tools">
         <button type="button" onMouseDown={hold} onClick={heading} aria-pressed={now.sub} className="calm-tab">
           subheading
-        </button>
-        <button type="button" onMouseDown={hold} onClick={() => setColors(!colors)} aria-expanded={colors} className="calm-tab inline-flex items-center gap-2">
-          color <span aria-hidden="true" className="h-3 w-3" style={{ background: now.color ? fieldColor(now.color) : "var(--color-paper)" }} />
         </button>
         <button type="button" onMouseDown={hold} onClick={bold} aria-pressed={now.bold} aria-disabled={now.sub} className="calm-tab aria-disabled:opacity-40">
           bold
@@ -229,12 +208,6 @@ export default function RichBox({ ref, label, placeholder = "", start = "", smal
         <button type="button" onMouseDown={hold} onClick={() => run("italic")} aria-pressed={now.italic} className="calm-tab italic">
           italic
         </button>
-        {colors && (
-          <span role="group" aria-label="Color" className="flex w-full">
-            {swatch()}
-            {FIELDS.map(swatch)}
-          </span>
-        )}
       </div>
       <div
         ref={box}

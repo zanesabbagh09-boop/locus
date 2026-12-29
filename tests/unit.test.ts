@@ -143,9 +143,10 @@ test("an idea's fields and what it builds on are kept in its last lines, and nev
 
 test("an idea's looks: read, written back the same, and gone from its plain words", async () => {
   const { plainOf, readRich, writeRich } = await import("../lib/ideas/rich");
-  const rich = "\\subsection*{A title}\nsome \\textbf{bold}, \\textit{slanted} and \\textcolor{biology}{\\textbf{green}} words, $\\textbf{x}^{2}$";
+  const rich = "\\subsection*{A title}\nsome \\textbf{bold}, \\textit{slanted} and \\textbf{\\textit{both}} words, $\\textbf{x}^{2}$";
   assert.equal(writeRich(readRich(rich)), rich);
-  assert.equal(plainOf(readRich(rich)), "A title\nsome bold, slanted and green words, $\\textbf{x}^{2}$");
+  assert.equal(plainOf(readRich(rich)), "A title\nsome bold, slanted and both words, $\\textbf{x}^{2}$");
+  assert.equal(writeRich(readRich("a \\textcolor{biology}{\\textbf{green}} word")), "a \\textbf{green} word"); // (the color button is gone)
   for (const plain of ["", "just words", "a {brace", "\\textbf{never closed", "\\textcolor{url(x)}{no}", "$$\na\n$$\nb", "one\n\ntwo\n"]) assert.equal(plainOf(readRich(plain)), plain);
   assert.equal(writeRich([{ sub: false, runs: [{ text: "a } b", bold: true }] }]), "a } b"); // (it can't be put in a group)
   const { splitIdea } = await import("../lib/ideas");

@@ -1,11 +1,11 @@
 import MathText from "@/components/MathText";
-import { fieldColor } from "@/lib/fields";
 import type { Idea } from "@/lib/ideas";
 import { readRich, type Run } from "@/lib/ideas/rich";
 
-// An idea's words as they were set: subheadings, colors, bold, italic (lib/ideas/rich.ts), and its math.
+// An idea's words as they were set: subheadings, bold, italic (lib/ideas/rich.ts), its math, and the fields
+// it names in their colors, as they were in the box it was written in.
 export default function IdeaText({ idea, className }: { idea: Pick<Idea, "body" | "rich">; className?: string }) {
-  if (!idea.rich) return <MathText text={idea.body} className={className} />;
+  if (!idea.rich) return <MathText said text={idea.body} className={className} />;
   // the lines between two subheadings go together: a formula can run over several
   const parts: { sub: boolean; runs: Run[] }[] = [];
   for (const line of readRich(idea.rich)) {
@@ -17,12 +17,12 @@ export default function IdeaText({ idea, className }: { idea: Pick<Idea, "body" 
     const joined: Run[] = [];
     for (const r of runs) {
       const last = joined.at(-1);
-      if (last && !last.bold === !r.bold && !last.italic === !r.italic && last.color === r.color) last.text += r.text;
+      if (last && !last.bold === !r.bold && !last.italic === !r.italic) last.text += r.text;
       else joined.push({ ...r });
     }
     return joined.map((r, i) => (
-      <span key={i} style={{ fontWeight: r.bold ? 700 : undefined, fontStyle: r.italic ? "italic" : undefined, color: r.color && fieldColor(r.color) }}>
-        <MathText inline text={r.text} />
+      <span key={i} style={{ fontWeight: r.bold ? 700 : undefined, fontStyle: r.italic ? "italic" : undefined }}>
+        <MathText inline said text={r.text} />
       </span>
     ));
   };

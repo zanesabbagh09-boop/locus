@@ -951,14 +951,10 @@ html[data-signed="in"] .locus-if-out { display: none; }
   .calm-acts { gap: 0 0.95rem; }
 }
 
-/* Writing an idea (components/calm/RichBox.tsx): one outlined box, the four things to press at its top, and the words as
-   they'll look. A color chosen is a <font color>, matched here to its field's own, so it follows the theme. */
+/* Writing an idea (components/calm/RichBox.tsx): one outlined box, the three things to press at its top, and the words as
+   they'll look. */
 .say-box { border: 2px solid var(--color-paper); padding: clamp(0.75rem, 1.6vw, 1.25rem) clamp(1rem, 2.2vw, 1.75rem) clamp(1rem, 2.2vw, 1.75rem); }
 .say-tools { display: flex; flex-wrap: wrap; align-items: center; column-gap: 1.5rem; margin-bottom: 0.75rem; }
-.say-swatch { display: grid; place-items: center; flex: 0 1 2.75rem; min-width: 0; height: 2.75rem; }
-.say-swatch:first-child { justify-items: start; flex-basis: 2rem; }
-.say-swatch > span { width: 1.15rem; height: 1.15rem; }
-.say-swatch:is(:hover, [aria-pressed="true"]) > span { outline: 2px solid var(--color-paper); outline-offset: 3px; }
 .say-words { position: relative; min-height: 3.9em; font-family: var(--font-ui); font-size: clamp(32px, 1.6rem + 1vw, 40px); line-height: 1.25; letter-spacing: -0.02em; color: var(--color-head); caret-color: var(--color-paper); outline: none; white-space: pre-wrap; overflow-wrap: anywhere; cursor: text; }
 .say-words[data-ask]::before { content: attr(data-ask); position: absolute; inset: 0 0 auto; color: var(--color-muted); pointer-events: none; }
 .say-words h3 { font-size: 1.25em; line-height: 1.15; font-weight: 700; letter-spacing: -0.03em; }
@@ -966,15 +962,6 @@ html[data-signed="in"] .locus-if-out { display: none; }
 .say-words i { font-style: italic; }
 .say-box[data-small] { border-width: 1px; padding: 0.5rem 0.9rem 0.8rem; }
 .say-box[data-small] .say-words { min-height: 4em; font-size: 19px; line-height: 1.45; letter-spacing: 0; }
-.say-words font[color="#010101"] { color: var(--color-head); }
-.say-words font[color="#268bd2"] { color: var(--field-mathematics); }
-.say-words font[color="#6c71c4"] { color: var(--field-physics); }
-.say-words font[color="#2aa198"] { color: var(--field-computer-science); }
-.say-words font[color="#cb4b16"] { color: var(--field-economics); }
-.say-words font[color="#859900"] { color: var(--field-biology); }
-.say-words font[color="#d33682"] { color: var(--field-psychology); }
-.say-words font[color="#dc322f"] { color: var(--field-philosophy); }
-.say-words font[color="#b58900"] { color: var(--field-other); }
 ::highlight(said-mathematics) { color: var(--field-mathematics); }
 ::highlight(said-physics) { color: var(--field-physics); }
 ::highlight(said-computer-science) { color: var(--field-computer-science); }

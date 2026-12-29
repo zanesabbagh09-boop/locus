@@ -1,8 +1,9 @@
-import { fieldFromSlug, fieldSlug } from "@/lib/fields";
+import { fieldFromSlug } from "@/lib/fields";
 
-// How an idea's words can look: a subheading, a color (a field's), bold, italic. Nothing else. They're kept in its text as
-// the LaTeX they'd be: \subsection*{…}, \textcolor{biology}{…}, \textbf{…}, \textit{…}. Math is left as it is.
-export type Run = { text: string; bold?: boolean; italic?: boolean; color?: string };
+// How an idea's words can look: a subheading, bold, italic. Nothing else. They're kept in its text as
+// the LaTeX they'd be: \subsection*{…}, \textbf{…}, \textit{…}. Math is left as it is.
+// (A color to pick was there for a day: a \textcolor{biology}{…} from then is read as its words.)
+export type Run = { text: string; bold?: boolean; italic?: boolean };
 export type Line = { sub: boolean; runs: Run[] };
 
 const MATH = /\$\$[\s\S]+?\$\$|\$[^$\n]+?\$/y;
@@ -19,7 +20,7 @@ function closes(s: string, from: number, end: number): number {
   return -1;
 }
 
-const alike = (a: Run, b: Run) => !a.bold === !b.bold && !a.italic === !b.italic && a.color === b.color;
+const alike = (a: Run, b: Run) => !a.bold === !b.bold && !a.italic === !b.italic;
 
 export function readRich(raw: string): Line[] {
   const lines: Line[] = [{ sub: false, runs: [] }];
@@ -44,15 +45,14 @@ export function readRich(raw: string): Line[] {
         continue;
       }
       const open = raw[i] === "\\" && deep < 8 ? OPENS.exec(raw) : null;
-      const color = open?.[2] ? fieldFromSlug(open[2]) : null;
       const inside = i + (open?.[0].length ?? 0);
-      const close = open && (open[1] || color) ? closes(raw, inside, end) : -1;
+      const close = open && (open[1] || fieldFromSlug(open[2])) ? closes(raw, inside, end) : -1;
       if (!open || close < 0) {
         i++;
         continue;
       }
       put(raw.slice(plain, i), look, sub);
-      const next = open[1] === "textbf" ? { ...look, bold: true } : open[1] === "textit" ? { ...look, italic: true } : color ? { ...look, color } : look;
+      const next = open[1] === "textbf" ? { ...look, bold: true } : open[1] === "textit" ? { ...look, italic: true } : look;
       walk(inside, close, next, sub || open[1] === "subsection*", deep + 1);
       i = plain = close + 1;
     }
@@ -73,7 +73,6 @@ export const writeRich = (lines: Line[]): string =>
           let t = r.text;
           if (r.italic) t = wrap("textit", t);
           if (r.bold && !sub) t = wrap("textbf", t);
-          if (r.color) t = wrap(`textcolor{${fieldSlug(r.color)}}`, t);
           return t;
         })
         .join("");
