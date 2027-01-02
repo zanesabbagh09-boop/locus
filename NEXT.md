@@ -1,10 +1,10 @@
 # NEXT
 
-## The front door (dec 31): committed on `front-door`, NOT pushed (he says when)
+## The front door (dec 31): DONE, on `main`
 Signed out, `/` is the about page (`components/about/FrontDoor.tsx`, also at `/about`); signed in, the same address shows Discover. Decided in
 `lib/supabase/proxy.ts`. Discover is `/discover` for everyone (`app/discover`); old `/?field=…` links go there. An old `/#post-…` link is sent on by a line
 in the layout's head script (a server never sees a #). New on the page: the newest papers (`NewPapers.tsx`), one line on what latex is, "free. try it
-without an account." The wall, the dots and each demo load late (`Later.tsx`). Half done: nothing. Next: his yes, then `front-door` goes to `main`.
+without an account." The wall, the dots and each demo load late (`Later.tsx`). Half done: nothing. Next: whatever he asks.
 
 ## Sharing an idea, in a box with three looks (dec 29): DONE, on `main`
 "change the share an idea to the flow app/mindcorpus style" ("flow" read as Wispr Flow, a guess), then "a white box around it, larger, multiselect, and a
