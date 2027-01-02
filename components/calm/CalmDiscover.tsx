@@ -12,7 +12,7 @@ import { say } from "@/lib/say";
 import type { Idea } from "@/lib/ideas";
 import { texToPlain } from "@/lib/tex/plain";
 
-// Discover, laid out. The page (app/page.tsx) reads and decides everything. The cloud with the headline and \\create in it;
+// Discover, laid out. The page (app/discover/Discover.tsx) reads and decides everything. The cloud with the headline and \\create in it;
 // the order and the fields; then the posts as a front page (Front.tsx), the open questions after the lead, the last two weeks after the first row of three.
 export type Asked = { idea: Idea; about: string | null }; // a question nobody has answered (about: what it was asked of)
 export type LastSpark = { by: string; on: string; what: "paper" | "idea" | "question"; how: "built on" | "cited" | "answered"; title: string; at: number; href: string }; // the last time somebody built on somebody else's work

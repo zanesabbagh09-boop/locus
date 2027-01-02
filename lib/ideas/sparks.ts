@@ -12,7 +12,7 @@ export const ideaOfRef = (ref: string) => /^post-([0-9a-f]{8}(?:-[0-9a-f]{4}){3}
 export const isQuestion = (body: string) => body.trim().endsWith("?");
 
 export const paperSpark = (p: PublicationSummary): Spark => ({ key: `paper:${p.id}`, kind: "paper", id: p.id, title: p.title || "Untitled", by: p.authorName, who: p.authorId, field: p.field, at: p.publishedAt, href: `/p/${p.slug}` });
-export const ideaSpark = (i: Idea): Spark => ({ key: `idea:${i.id}`, kind: "idea", id: i.id, title: i.body, by: i.authorName, who: i.authorId, field: i.field, at: i.createdAt, href: `/#post-${i.id}` });
+export const ideaSpark = (i: Idea): Spark => ({ key: `idea:${i.id}`, kind: "idea", id: i.id, title: i.body, by: i.authorName, who: i.authorId, field: i.field, at: i.createdAt, href: `/discover#post-${i.id}` });
 
 // Every one of these posts' links, from the posts and what each paper cites ({ slug: [slugs and post-ids] }).
 export function sparksOf(papers: PublicationSummary[], ideas: Idea[], cites: Record<string, string[]>): Map<string, Sparks> {

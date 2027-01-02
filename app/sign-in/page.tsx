@@ -49,7 +49,7 @@ export default function SignInPage() {
   const [wait, setWait] = useState(0); // seconds until another code can be sent
   const [resent, setResent] = useState(false);
   const [done, setDone] = useState(false); // the code was right: on the way to the library
-  const [goingBack, setGoingBack] = useState(false); // ...or back to the page the reader came from
+  const [opening, setOpening] = useState<string | null>(null); // ...or back to the page the reader came from
   const [newHere, setNewHere] = useState(false); // ...or, the first time, to the welcome
   const remembered = useSyncExternalStore(never, agreedBefore, () => false);
   const [ticked, setTicked] = useState<boolean | null>(null);
@@ -128,7 +128,7 @@ export default function SignInPage() {
     }
     const next = welcomeFirst(nextAfterSignIn(), data.user?.created_at);
     setNewHere(next.startsWith("/welcome"));
-    setGoingBack(next !== "/library");
+    setOpening(next === "/library" ? "your library" : next === "/discover" ? "discover" : null);
     setDone(true);
     // Full page load so every part of the site sees the new session.
     window.location.assign(next);
@@ -153,9 +153,9 @@ export default function SignInPage() {
   const caption = done
     ? newHere
       ? "% you're in."
-      : goingBack
-      ? "% you're in. taking you back…"
-      : "% you're in. opening your library…"
+      : opening
+      ? `% you're in. opening ${opening}…`
+      : "% you're in. taking you back…"
     : working
       ? "% opening google…"
       : emailWorking

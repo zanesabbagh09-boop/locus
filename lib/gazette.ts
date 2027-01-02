@@ -105,7 +105,7 @@ export function gazetteOf(data: LocusData, week: Week): GazetteIssue {
   const newcomers = [...firstSeen.entries()].filter(([, who]) => during(who.at)).map(([id, who]) => ({ id, name: who.name }));
   const top = [
     ...papers.map((p) => ({ title: p.title || "Untitled", href: `/p/${p.slug}`, votes: data.votes[`paper:${p.id}`] ?? 0 })),
-    ...ideas.map((i) => ({ title: i.body, href: `/#post-${i.id}`, votes: data.votes[`idea:${i.id}`] ?? 0 })),
+    ...ideas.map((i) => ({ title: i.body, href: `/discover#post-${i.id}`, votes: data.votes[`idea:${i.id}`] ?? 0 })),
   ]
     .filter((t) => t.votes > 0)
     .sort((a, b) => b.votes - a.votes)
@@ -162,7 +162,7 @@ export function gazetteEmail(whole: GazetteIssue, origin: string, dated: string,
   const sections: { head: string; rows: { text: string; href?: string; note?: string }[] }[] = [
     { head: "Papers", rows: issue.papers.map((p) => ({ text: plain(p.title || "Untitled"), href: `${origin}/p/${p.slug}`, note: `${by(p)}, ${p.field.toLowerCase()}` })) },
     { head: "Results stated", rows: issue.theorems.map((t) => ({ text: `${t.env}${t.title ? ` (${plain(t.title, 50)})` : ""}. ${plain(t.tex)}`, href: `${origin}/p/${t.paper.slug}/card/${t.n}`, note: t.paper.authorName })) },
-    { head: "Ideas and questions", rows: issue.ideas.map((i) => ({ text: plain(i.body), href: `${origin}/#post-${i.id}`, note: by(i) })) },
+    { head: "Ideas and questions", rows: issue.ideas.map((i) => ({ text: plain(i.body), href: `${origin}/discover#post-${i.id}`, note: by(i) })) },
     { head: "Problems posed", rows: issue.posed.map((x) => ({ text: `Problem ${x.problem.no}. ${plain(x.idea.body)}`, href: `${origin}/problems#problem-${x.problem.no}`, note: x.idea.authorName })) },
     { head: "Settled", rows: issue.settled.map((x) => ({ text: `Problem ${x.problem.no}, ${x.problem.status}${x.by ? ` by ${plain(x.by.title, 60)}` : ""}`, href: `${origin}/problems#problem-${x.problem.no}`, note: x.by?.authorName })) },
     { head: "From the journals", rows: issue.accepted.map((a) => ({ text: `${a.journal.name} accepted ${plain(a.paper.title, 70)}`, href: `${origin}/j/${a.journal.slug}`, note: a.paper.authorName })) },

@@ -29,7 +29,7 @@ export function familyTree(data: LocusData, slug: string, reach = 3, wide = 6): 
   const ofIdea = (idea?: Idea): Node[] => {
     if (!idea) return [];
     const problem = posed.get(idea.id);
-    return [{ idea, kin: { key: `idea:${idea.id}`, kind: "idea", title: idea.body, by: idea.authorName, field: idea.field, date: idea.createdAt, href: problem ? `/problems#problem-${problem.no}` : `/#post-${idea.id}`, tag: problem ? `problem ${problem.no}, ${problem.status}` : isQuestion(idea.body) ? "a question" : "an idea" } }];
+    return [{ idea, kin: { key: `idea:${idea.id}`, kind: "idea", title: idea.body, by: idea.authorName, field: idea.field, date: idea.createdAt, href: problem ? `/problems#problem-${problem.no}` : `/discover#post-${idea.id}`, tag: problem ? `problem ${problem.no}, ${problem.status}` : isQuestion(idea.body) ? "a question" : "an idea" } }];
   };
   const parents = ({ paper, idea }: Node): Node[] => {
     if (idea) return idea.buildsOn ? ofPaper(paperOf.get(idea.buildsOn)) : ofIdea(ideaOf.get(idea.buildsOnIdea ?? ""));

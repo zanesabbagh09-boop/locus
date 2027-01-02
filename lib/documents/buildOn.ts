@@ -9,7 +9,7 @@ import { quotedTex } from "@/lib/tex/quoted";
 import { texToPlain } from "@/lib/tex/plain";
 
 // The longer way to build on something: write a paper. A new document that already has it in its references and cites
-// it in its first line. A paper is linked by its page; an idea or a question by its post (locus.pub/#post-<id>), and
+// it in its first line. A paper is linked by its page; an idea or a question by its post (locus.pub/discover#post-<id>), and
 // publishing the paper joins the two: that link is read from its references like any other (citedSlugs, lib/publications).
 export async function startPaperOn(on: { paper: PublicationSummary; idea?: undefined } | { idea: Idea; paper?: undefined }): Promise<string> {
   const doc = await freshDocument();
@@ -33,7 +33,7 @@ export async function startPaperOn(on: { paper: PublicationSummary; idea?: undef
       `  author = {${quotedTex(idea.authorName)}},`,
       `  title = {{${quotedTex(title)}}},`,
       `  year = {${new Date(idea.createdAt).getUTCFullYear()}},`,
-      `  howpublished = {\\url{${SITE_URL}/#post-${idea.id}}},`,
+      `  howpublished = {\\url{${SITE_URL}/discover#post-${idea.id}}},`,
       `  note = {${question ? "A question" : "An idea"} on locus, ${fullDate(idea.createdAt)}}`,
       `}`,
     ].join("\n");

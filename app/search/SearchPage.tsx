@@ -168,7 +168,7 @@ function Page({ linked, waiting = false }: { linked: Filters; waiting?: boolean 
                     </button>
                   )}
                   {!(f.field || f.kind || narrowed > 0) && (
-                    <Link href="/" className="locus-link text-paper font-mono">
+                    <Link href="/discover" className="locus-link text-paper font-mono">
                       {"\\discover"}
                     </Link>
                   )}

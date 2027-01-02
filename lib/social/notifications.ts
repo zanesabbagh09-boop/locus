@@ -46,7 +46,7 @@ const shorten = (text: string, max: number) => {
   return plain.length > max ? `${plain.slice(0, max - 1).trimEnd()}…` : plain;
 };
 const paperRef = (p: { id: string; slug: string; title: string }): PostRef => ({ kind: "paper", id: p.id, title: shorten(p.title, 90) || "Untitled", href: `/p/${p.slug}` });
-const ideaRef = (i: { id: string; body: string }): PostRef => ({ kind: "idea", id: i.id, title: shorten(splitIdea(i.body).text, 70) || "an idea", href: `/#post-${i.id}`, question: isQuestion(splitIdea(i.body).text) });
+const ideaRef = (i: { id: string; body: string }): PostRef => ({ kind: "idea", id: i.id, title: shorten(splitIdea(i.body).text, 70) || "an idea", href: `/discover#post-${i.id}`, question: isQuestion(splitIdea(i.body).text) });
 
 // When you last opened your notifications, and who you are. The first time ever the clock starts now
 // (so you don't open to a wall of old news), and that's saved.
@@ -203,12 +203,12 @@ export async function loadNotifications(
   for (const i of builds?.data ?? []) {
     if (gone(i.author_id)) continue;
     const paper = posts.get(i.builds_on);
-    if (paper) raw.push({ kind: "buildon", key: `b:${i.id}`, at: Date.parse(i.created_at), whoId: i.author_id, whoName: i.author_name, paper, text: shorten(splitIdea(i.body).text, 140), href: `/#post-${i.id}` });
+    if (paper) raw.push({ kind: "buildon", key: `b:${i.id}`, at: Date.parse(i.created_at), whoId: i.author_id, whoName: i.author_name, paper, text: shorten(splitIdea(i.body).text, 140), href: `/discover#post-${i.id}` });
   }
   for (const i of threads?.data ?? []) {
     const { text, on } = splitIdea(i.body);
     const idea = on && !gone(i.author_id) ? posts.get(on) : undefined;
-    if (idea) raw.push({ kind: "buildon", key: `b:${i.id}`, at: Date.parse(i.created_at), whoId: i.author_id, whoName: i.author_name, paper: idea, text: shorten(text, 140), href: `/#post-${i.id}` });
+    if (idea) raw.push({ kind: "buildon", key: `b:${i.id}`, at: Date.parse(i.created_at), whoId: i.author_id, whoName: i.author_name, paper: idea, text: shorten(text, 140), href: `/discover#post-${i.id}` });
   }
   for (const m of margins?.data ?? []) {
     const paper = posts.get(m.publication_id);

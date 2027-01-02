@@ -154,7 +154,7 @@ export default function SeminarsPage() {
                 <p className="locus-meta mt-3 flex flex-wrap items-center gap-x-5 gap-y-2 border-t border-rule pt-6 text-muted">
                   % nothing announced. a seminar is announced from a paper&apos;s own page.
                   {!sample && (
-                    <Link href="/" className="locus-link text-paper">
+                    <Link href="/discover" className="locus-link text-paper">
                       find a paper
                     </Link>
                   )}

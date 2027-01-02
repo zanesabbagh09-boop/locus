@@ -53,6 +53,7 @@ const database = http.createServer((req, res) => {
   const send = (status, body, more) => res.writeHead(status, { "content-type": "application/json", ...open, ...more }).end(req.method === "HEAD" ? undefined : JSON.stringify(body));
   if (req.method === "OPTIONS") return res.writeHead(204, open).end();
   if (url.pathname === "/auth/v1/user") return /\./.test(req.headers.authorization ?? "") ? send(200, USER) : send(401, {});
+  if (url.pathname === "/auth/v1/token") return send(400, { code: "refresh_token_not_found", message: "Invalid Refresh Token" });
   if (url.pathname.startsWith("/auth/")) return send(200, { keys: [] });
   const table = url.pathname.replace("/rest/v1/", "");
   asked.push({ table, by: req.headers.origin ? "browser" : "server" });
@@ -71,8 +72,8 @@ const askedForDrafts = (by, from = 0) => asked.slice(from).filter((a) => a.table
 
 // --- the browser --------------------------------------------------------------------------------------------------
 const part = (o) => Buffer.from(typeof o === "string" ? o : JSON.stringify(o)).toString("base64url");
-function signedIn() {
-  const ends = Math.floor(Date.now() / 1000) + 36_000;
+function signedIn(lasts = 36_000) {
+  const ends = Math.floor(Date.now() / 1000) + lasts;
   const access_token = `${part({ alg: "HS256", typ: "JWT" })}.${part({ sub: ME, aud: USER.aud, role: USER.role, email: USER.email, aal: "aal1", exp: ends })}.${part("made up")}`;
   return { name: "sb-127-auth-token", value: `base64-${part({ access_token, refresh_token: "made-up", token_type: "bearer", expires_in: 36_000, expires_at: ends, user: USER })}`, url: BASE };
 }
@@ -152,14 +153,15 @@ const PROFILE = `/u/${ME}`;
 for (const [name, path, options, lands] of [
   ["your profile, as everyone sees it", PROFILE, {}, PROFILE],
   ["your profile, signed in as you", PROFILE, { signed: true }, PROFILE],
-  ["Discover, signed in as you", "/", { signed: true }, "/"],
-  ["Discover, signed out, with a draft waiting in this browser", "/", { waiting: true }, "/"],
+  ["Discover, signed in as you, at /", "/", { signed: true }, "/"],
+  ["Discover, signed in as you", "/discover", { signed: true }, "/discover"],
+  ["Discover, signed out, with a draft waiting in this browser", "/discover", { waiting: true }, "/discover"],
   ["/locus, signed in: your profile", "/locus", { signed: true }, PROFILE],
   ["/locus with an old query, signed in: your profile", `/locus?who=${crypto.randomUUID()}&at=paper:${PAPER.id}`, { signed: true }, PROFILE],
   ["/garden, signed in: your profile", "/garden", { signed: true }, PROFILE],
-  ["/locus, signed out, with a draft waiting in this browser: Discover", "/locus", { waiting: true }, "/"],
-  ["/locus with an old query, signed out: Discover", `/locus?who=${ME}&at=paper:${PAPER.id}`, {}, "/"],
-  ["/garden, signed out: Discover", "/garden?view=garden", {}, "/"],
+  ["/locus, signed out, with a draft waiting in this browser: Discover", "/locus", { waiting: true }, "/discover"],
+  ["/locus with an old query, signed out: Discover", `/locus?who=${ME}&at=paper:${PAPER.id}`, {}, "/discover"],
+  ["/garden, signed out: Discover", "/garden?view=garden", {}, "/discover"],
 ]) {
   it(`${name}; the paper, and no trace of the draft`, async () => {
     const { all, under, there, at, sent, from, close } = await visit(path, options);
@@ -176,6 +178,50 @@ for (const [name, path, options, lands] of [
     }
   });
 }
+
+// / is two pages at one address: which one is the server's to say, from the session.
+it("/: Discover when signed in; what locus is when the session has run out, or can't be read", async () => {
+  const cookie = ({ name, value }) => ({ cookie: `${name}=${value}` });
+  const good = signedIn();
+  const front = async (headers, path = "/") => {
+    const res = await fetch(BASE + path, { headers, redirect: "manual", signal: AbortSignal.timeout(30_000) });
+    const html = await res.text();
+    return { status: res.status, is: html.includes("a place to publish your ideas.") ? "about" : html.includes("calm-home") ? "discover" : "neither", kept: res.headers.get("cache-control") ?? "" };
+  };
+  for (const [name, headers, is] of [
+    ["signed in", cookie(good), "discover"],
+    ["nobody", {}, "about"],
+    ["signed in again", cookie(good), "discover"], // (neither answer was kept for the other)
+    ["run out", cookie(signedIn(-3600)), "about"],
+    ["cut short", cookie({ ...good, value: good.value.slice(0, 60) }), "about"],
+    ["not a session", cookie({ ...good, value: "base64-!!!" }), "about"],
+    ["nonsense", cookie({ ...good, value: "%7Bnope" }), "about"],
+    ["empty", cookie({ ...good, value: "" }), "about"],
+  ]) {
+    const got = await front(headers);
+    assert.equal(got.status, 200, name);
+    assert.equal(got.is, is, name);
+    assert.match(got.kept, /private/, name);
+  }
+  assert.equal((await front(cookie(good), "/about")).is, "about");
+});
+
+it("signed in, the logo opens Discover from another page without a reload, and / opened in a browser is Discover", async () => {
+  const context = await browser.newContext({ viewport: { width: 1200, height: 800 }, reducedMotion: "reduce" });
+  await context.addCookies([signedIn()]);
+  const page = await context.newPage();
+  try {
+    await page.goto(`${BASE}/terms`);
+    await page.evaluate(() => (window.same = true));
+    await page.getByRole("link", { name: "locus: home" }).first().click();
+    await page.locator("main.calm-home:visible").getByText(PAPER.title).first().waitFor({ timeout: 30_000 });
+    assert.equal(page.url(), `${BASE}/`);
+    assert.equal(await page.evaluate(() => window.same), true);
+    assert.equal(await page.getByText("a place to publish your ideas.").count(), 0);
+  } finally {
+    await context.close();
+  }
+});
 
 it("the pictures a link shows are made without asking for a draft", async () => {
   const from = asked.length;

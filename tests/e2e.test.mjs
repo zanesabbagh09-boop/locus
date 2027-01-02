@@ -16,7 +16,7 @@ const BASE = (process.env.LOCUS_URL ?? "http://localhost:3000").replace(/\/$/, "
 const CHANNEL = process.env.PW_CHANNEL ?? (process.env.CI ? undefined : "chrome");
 const PAPER = process.env.LOCUS_PAPER;
 const PAGES = [
-  "/", "/about", "/library", "/create", "/templates", "/later", "/privacy", "/terms",
+  "/", "/about", "/discover", "/library", "/create", "/templates", "/later", "/privacy", "/terms",
   "/copyright", "/licenses", "/search", "/sign-in", "/publish", "/settings", "/notifications", "/f/mathematics",
   ...(PAPER ? [`/p/${PAPER}`, `/p/${PAPER}/tree`, `/p/${PAPER}/card/1`, `/embed/p/${PAPER}`, `/embed/card/${PAPER}/1`] : []),
 ];
@@ -76,7 +76,7 @@ it("every page fits a 375px phone (nothing wider than the screen outside a scrol
 
 it("links: every page a crawl from the front pages reaches opens, and none is a not-found", async () => {
   const origin = new URL(BASE).origin;
-  const queue = ["/", "/about", "/templates", "/later"];
+  const queue = ["/", "/discover", "/about", "/templates", "/later"];
   const seen = new Set(queue);
   const perShape = new Map();
   const shape = (p) => p.replace(/\?.*$/, "").replace(/\/[0-9a-f-]{36}/g, "/:id").replace(/\/p\/[^/]+/, "/p/:slug").replace(/\/(f|feed|j|l|gazette)\/[^/]+/, "/$1/:x");
@@ -117,7 +117,7 @@ it("old links to \\locus open Discover, with nothing left of the link", async ()
   for (const path of ["/locus", "/locus?who=00000000-0000-4000-8000-000000000000&at=paper:1", "/locus?view=map&field=Physics", "/garden", "/garden?day=2026-12-01"]) {
     const { page, res, errors, close } = await open(path);
     try {
-      assert.equal(page.url(), `${BASE}/`, path);
+      assert.equal(page.url(), `${BASE}/discover`, path);
       assert.equal(res?.status(), 200, path);
       assert.equal(res.request().redirectedFrom()?.redirectedFrom() ?? null, null, `${path} took more than one step`);
       assert.deepEqual(errors, [], `${path} logged errors`);
@@ -147,8 +147,43 @@ it("old links to the book and the reading lists open \\later; an old order shows
   }
 });
 
-it("read later, signed out: kept in this browser, listed on \\later, grey once opened, and removed with an undo", async () => {
+const FRONT = "a place to publish your ideas.";
+it("signed out, / is what locus is, sent by the server, and kept by nothing in between", async () => {
+  const res = await fetch(`${BASE}/`, { redirect: "manual" });
+  assert.equal(res.status, 200);
+  assert.match(res.headers.get("cache-control") ?? "", /private/);
+  const html = await res.text();
+  assert.ok(html.includes(FRONT), "its headline is in the page as sent");
+  assert.match(html, /<link rel="canonical" href="https:\/\/locus\.pub\/?"/);
   const { page, close } = await open("/");
+  try {
+    assert.equal(page.url(), `${BASE}/`);
+    assert.equal(await page.locator("header nav a.locus-bar-link[aria-current=page]:visible").first().textContent(), "\\about");
+    await page.getByRole("link", { name: "read what’s here" }).click();
+    await page.waitForURL("**/discover");
+    await page.locator("main.calm-home:visible h1").waitFor();
+    assert.equal(await page.locator("header nav a.locus-bar-link[aria-current=page]:visible").first().textContent(), "\\discover");
+  } finally {
+    await close();
+  }
+});
+
+it("a link from when Discover was at / goes to /discover with everything kept", async () => {
+  for (const query of ["?field=physics", "?sort=top&field=computer-science", "?sort=top&from=a+friend"]) {
+    const res = await fetch(`${BASE}/${query}`, { redirect: "manual" });
+    assert.equal(res.status, 307, query);
+    assert.equal(new URL(res.headers.get("location"), BASE).href, `${BASE}/discover${query}`);
+  }
+  const { page, close } = await open("/#post-00000000-0000-4000-8000-000000000000"); // (a server never sees this one)
+  try {
+    assert.equal(page.url(), `${BASE}/discover#post-00000000-0000-4000-8000-000000000000`);
+  } finally {
+    await close();
+  }
+});
+
+it("read later, signed out: kept in this browser, listed on \\later, grey once opened, and removed with an undo", async () => {
+  const { page, close } = await open("/discover");
   try {
     const row = page.locator("article[data-post-key^='paper:']").first();
     if (!(await row.waitFor({ timeout: 15000 }).then(() => true, () => false))) return; // (a site with no papers)

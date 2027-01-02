@@ -370,7 +370,7 @@ function ProfileContent({ person, id: resolved }: { person: PersonSnapshot | nul
       data
         ? [
             ...data.papers.map((x) => ({ id: `p:${x.id}`, row: x.field, at: x.publishedAt, title: `${x.title || "Untitled"} (paper)`, href: sample ? undefined : `/p/${x.slug}` })),
-            ...data.ideas.map((x) => ({ id: `i:${x.id}`, row: x.field, at: x.createdAt, title: "an idea", href: sample ? undefined : `/#post-${x.id}` })),
+            ...data.ideas.map((x) => ({ id: `i:${x.id}`, row: x.field, at: x.createdAt, title: "an idea", href: sample ? undefined : `/discover#post-${x.id}` })),
           ].sort((x, y) => y.at - x.at)
         : [],
     [data, sample],
@@ -392,7 +392,7 @@ function ProfileContent({ person, id: resolved }: { person: PersonSnapshot | nul
     const on = data!.titles.get(i.buildsOn!)!;
     if (!builtEntries.some((e) => e.id === `on:${on.id}`))
       builtEntries.push({ id: `on:${on.id}`, at: on.publishedAt, date: <When at={on.publishedAt} />, title: <MathText inline text={on.title || "Untitled"} />, href: sample ? undefined : `/p/${on.slug}`, note: `a paper by ${on.authorName}`, color: fieldMark(on.field) });
-    builtEntries.push({ id: `idea:${i.id}`, at: i.createdAt, date: <When at={i.createdAt} />, title: <MathText inline text={i.body} />, href: sample ? undefined : `/#post-${i.id}`, note: "their idea" });
+    builtEntries.push({ id: `idea:${i.id}`, at: i.createdAt, date: <When at={i.createdAt} />, title: <MathText inline text={i.body} />, href: sample ? undefined : `/discover#post-${i.id}`, note: "their idea" });
   }
   builtEntries.sort((x, y) => x.at - y.at);
   const builtArcs = built.map((i) => ({ from: `idea:${i.id}`, to: `on:${i.buildsOn}` }));
@@ -429,7 +429,7 @@ function ProfileContent({ person, id: resolved }: { person: PersonSnapshot | nul
             <h1 className="locus-head mt-4">{me === id ? "nothing here yet." : "no one here."}</h1>
             <p className="locus-copy mt-4">{me === id ? "this is your page. it opens with your first paper or idea, or a name in \\settings." : "a mistyped link, or nothing public yet."}</p>
             <p className="mt-4">
-              <Link href={me === id ? "/create" : "/"} className="locus-link locus-meta">
+              <Link href={me === id ? "/create" : "/discover"} className="locus-link locus-meta">
                 {me === id ? "\\create" : "\\discover"}
               </Link>
             </p>
@@ -556,7 +556,7 @@ function ProfileContent({ person, id: resolved }: { person: PersonSnapshot | nul
                               key={i.id}
                               kind="idea"
                               id={i.id}
-                              href={sample ? undefined : `/#post-${i.id}`}
+                              href={sample ? undefined : `/discover#post-${i.id}`}
                               title={i.body}
                               at={i.createdAt}
                               field={fieldsOf(i)}

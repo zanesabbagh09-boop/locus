@@ -10,6 +10,7 @@ import { listPublications } from "@/lib/publications";
 import { primeOf } from "@/lib/profile/crest";
 import { TEMPLATES, documentFromTemplate } from "@/lib/templates";
 import { useModal } from "@/lib/keyboard";
+import { onDiscover } from "@/lib/home";
 import { setTheme } from "@/lib/useTheme";
 
 // The command line. Press \ anywhere (outside a text box), or ⌘K, and the whole site is a command away:
@@ -20,7 +21,7 @@ type Run = (arg: string) => void | string | Promise<void | string>; // a string 
 type Command = { name: string; arg?: string; what: string; run: Run };
 
 const PLACES: Record<string, string> = {
-  discover: "/",
+  discover: "/discover",
   ...(FEATURES.problems ? { problems: "/problems" } : {}),
   ...(FEATURES.journals ? { journals: "/journals" } : {}),
   ...(FEATURES.gazette ? { gazette: "/gazette" } : {}),
@@ -101,7 +102,7 @@ export default function CommandLine() {
         name: "spark",
         what: "a question at random, ready to answer",
         run: () => {
-          if (window.location.pathname !== "/") return go("/#spark");
+          if (!onDiscover()) return go("/discover#spark");
           close();
           window.location.hash = "spark";
         },

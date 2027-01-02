@@ -82,7 +82,8 @@ export const metadata: Metadata = {
 // Runs before the page paints, so the wrong theme never flashes: night (black) or day (white). A choice made with the
 // toggle is saved ("black" or "white"; older saves of "day" meant night); with none saved, the visitor's system
 // setting decides, and keeps deciding if it changes while the page is open.
-const THEME_SCRIPT = `try{var d=document.documentElement,m=matchMedia("(prefers-color-scheme: light)"),pick=function(){var t=localStorage.getItem("locus-theme");d.dataset.theme=t==="white"?"white":t==="black"||t==="day"?"black":m.matches?"white":"black"};pick();m.addEventListener("change",pick);d.dataset.signed=/(^|; )sb-[^=;]*-auth-token/.test(document.cookie)?"in":"out"}catch(e){}`;
+// (First: a link to one post from when Discover was at "/", /#post-<id>. Papers cite them, and no server sees what's after a #.)
+const THEME_SCRIPT = `if(location.pathname==="/"&&/^#(post-|spark$)/.test(location.hash))location.replace("/discover"+location.search+location.hash);try{var d=document.documentElement,m=matchMedia("(prefers-color-scheme: light)"),pick=function(){var t=localStorage.getItem("locus-theme");d.dataset.theme=t==="white"?"white":t==="black"||t==="day"?"black":m.matches?"white":"black"};pick();m.addEventListener("change",pick);d.dataset.signed=/(^|; )sb-[^=;]*-auth-token/.test(document.cookie)?"in":"out"}catch(e){}`;
 // It also notes whether this browser is signed in (the session's cookie is there), so a page that's laid out
 // differently for someone signed in (Discover's hero is shorter) is right from the first paint: data-signed on <html>.
 // …and your own field colors, if you chose any in \settings (lib/fieldColors.ts keeps them: [pick, night, day] per field).

@@ -112,7 +112,7 @@ export default function LaterPage() {
           ) : rows.length === 0 ? (
             <p className="locus-meta mt-10 flex flex-wrap items-center gap-x-6 gap-y-2 border-t border-rule pt-6 text-soft">
               <span>% nothing saved yet</span>
-              <Link href="/" className="locus-link text-paper font-mono">
+              <Link href="/discover" className="locus-link text-paper font-mono">
                 {"\\discover"}
               </Link>
             </p>
@@ -170,7 +170,7 @@ function Entry({ row, read }: { row: Row; read: boolean }) {
       className="py-6 sm:py-8"
       style={paint}
     >
-      <Link data-open href={post.kind === "paper" ? `/p/${post.p.slug}` : `/#post-${it.id}`} onClick={idea ? () => markOpened("idea", idea.id) : undefined} className={`${look} transition-opacity hover:opacity-75`}>
+      <Link data-open href={post.kind === "paper" ? `/p/${post.p.slug}` : `/discover#post-${it.id}`} onClick={idea ? () => markOpened("idea", idea.id) : undefined} className={`${look} transition-opacity hover:opacity-75`}>
         {words}
       </Link>
       <div className="mt-1 flex flex-wrap items-center gap-x-5 text-[16px] text-muted">

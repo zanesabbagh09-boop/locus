@@ -27,7 +27,7 @@ export function atom(papers: FeedPaper[], title: string, path: string): Response
   <title>${esc(title)}</title>
   <subtitle>Papers published on locus.</subtitle>
   <link href="${SITE_URL}${path}" rel="self" type="application/atom+xml"/>
-  <link href="${SITE_URL}/"/>
+  <link href="${SITE_URL}/discover"/>
   <updated>${papers.length ? updated : new Date(0).toISOString()}</updated>
 ${entries.join("\n")}
 </feed>

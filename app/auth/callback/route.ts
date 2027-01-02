@@ -12,7 +12,7 @@ const read = (cookie: string) => {
 
 // Google → Supabase → here with a one-time ?code=…
 // We trade the code for a signed-in session (saved as a cookie), then go back to the page the reader
-// was on (the sign-in page left it in a short-lived cookie), or to the library.
+// was on (the sign-in page left it in a short-lived cookie), or to Discover.
 export async function GET(request: NextRequest) {
   const { origin, searchParams } = request.nextUrl;
   const code = searchParams.get("code");

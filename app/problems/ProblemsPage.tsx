@@ -210,7 +210,7 @@ function ProblemBox({
             {idea.authorName}
           </Link>
         </span>
-        <Link href={`/#post-${idea.id}`} className="locus-meta ml-auto text-paper underline decoration-current/40 underline-offset-4 hover:decoration-current">
+        <Link href={`/discover#post-${idea.id}`} className="locus-meta ml-auto text-paper underline decoration-current/40 underline-offset-4 hover:decoration-current">
           discuss it on {"\\discover"}
         </Link>
       </p>

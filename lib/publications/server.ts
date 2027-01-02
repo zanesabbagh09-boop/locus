@@ -7,6 +7,7 @@ import { inField } from "@/lib/publications";
 import { coverFromSource } from "@/lib/cover/cover";
 import { countWords } from "@/lib/tex/words";
 import { cacheLife, cacheTag } from "next/cache";
+import { hiddenAuthors } from "@/lib/settings/hidden";
 import { SITE_TAG } from "@/lib/locus/tag";
 import { sanitizeGraph } from "@/lib/graphs/sanitize";
 import type { PaperPage } from "@/lib/publications";
@@ -183,6 +184,23 @@ export async function listRecentPapers(only: { field?: string; authorId?: string
     publishedAt: readDate(r.published_at),
     updatedAt: readDate(r.updated_at),
   })), accountNames);
+}
+
+// The newest papers, as Discover has them (its order, and nobody who asked not to be there): for the front page.
+// None when the database doesn't answer; it's asked again a minute later.
+export async function newestPapers(most: number): Promise<PaperPage[]> {
+  "use cache";
+  cacheTag(SITE_TAG);
+  try {
+    const [rows, hidden] = await Promise.all([rest<Row[]>(`publications?select=${COLUMNS},fragments&order=published_at.desc&limit=${most + 20}`), hiddenAuthors()]);
+    const shown = rows.filter((r) => !hidden.has(String(r.author_id))).slice(0, most);
+    const papers = await withAuthorNames(shown.map((r) => ({ ...toPaper(r), fragments: sanitizeFragments(r.fragments) })), accountNames);
+    cacheLife("minutes");
+    return papers;
+  } catch {
+    cacheLife({ stale: 60, revalidate: 60, expire: 600 });
+    return [];
+  }
 }
 
 // Every paper's link and when it last changed, newest first (for the sitemap).

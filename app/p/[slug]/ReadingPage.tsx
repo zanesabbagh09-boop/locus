@@ -153,7 +153,7 @@ export default function ReadingPage({ slug, initial, glyph, words }: { slug: str
             <h1 className="locus-head mt-4">{loadError ? "this paper couldn't be loaded." : "no paper here."}</h1>
             <p className="locus-copy mt-4">{loadError || "unpublished, or a mistyped link."}</p>
             <p className="mt-4">
-              <Link href="/" className="locus-link locus-meta font-mono">
+              <Link href="/discover" className="locus-link locus-meta font-mono">
                 {"\\discover"}
               </Link>
             </p>
@@ -317,7 +317,7 @@ function Paper({
   const onIdea = (idea: Idea) => {
     setLinks((l) => ({ ...l, ideas: [idea, ...l.ideas].slice(0, LINKS_SHOWN), ideasCount: l.ideasCount + 1 }));
     setBuilding(null);
-    say("shared. it's under this paper now", { label: "see it", href: `/#post-${idea.id}` });
+    say("shared. it's under this paper now", { label: "see it", href: `/discover#post-${idea.id}` });
   };
   const openBuild = () => {
     setBuilding("end");

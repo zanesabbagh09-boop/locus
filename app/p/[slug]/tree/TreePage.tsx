@@ -144,7 +144,7 @@ function Content({ data }: { data: LocusData | null | undefined }) {
                 ) : (
                   <p className="locus-meta mt-4 text-muted">
                     % nothing built on it yet{" "}
-                    <Link href="/" className="locus-link text-paper font-mono">
+                    <Link href="/discover" className="locus-link text-paper font-mono">
                       \discover
                     </Link>
                   </p>

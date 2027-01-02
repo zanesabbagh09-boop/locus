@@ -25,7 +25,7 @@ export default function PageError({ error, retry }: { error: unknown; retry: () 
             <button type="button" onClick={() => retry()} className="locus-link min-h-10 text-paper font-mono">
               {"\\retry"}
             </button>
-            <Link href="/" className="locus-link text-muted hover:text-paper font-mono">
+            <Link href="/discover" className="locus-link text-muted hover:text-paper font-mono">
               {"\\discover"}
             </Link>
             {digest && <span className="text-muted">ref {digest}</span>}

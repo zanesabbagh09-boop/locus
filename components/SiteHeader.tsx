@@ -18,9 +18,9 @@ const PILLARS: { key: "discover" | "write"; label: string; href: string; rooms: 
   {
     key: "discover",
     label: "\\discover",
-    href: "/",
+    href: "/discover",
     rooms: ([
-      { key: "discover", label: "the feed", href: "/" },
+      { key: "discover", label: "the feed", href: "/discover" },
       { key: "problems", label: "problems", href: "/problems", feature: "problems" },
       { key: "journals", label: "journals", href: "/journals", feature: "journals" },
       { key: "gazette", label: "the gazette", href: "/gazette", feature: "gazette" },

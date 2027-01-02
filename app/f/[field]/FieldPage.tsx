@@ -151,7 +151,7 @@ function Content({ data }: { data: LocusData | null | undefined }) {
       view && field
         ? [
             ...view.papers.slice(0, CLOUD).map((p) => ({ id: p.id, title: texToPlain(p.title) || "Untitled", field, when: p.publishedAt, weight: view.upvotes(p.id), href: `/p/${p.slug}` })),
-            ...view.ideas.slice(0, 80).map((i) => ({ id: i.id, title: texToPlain(i.body).slice(0, 60), field, when: i.createdAt, small: true, href: `/#post-${i.id}` })),
+            ...view.ideas.slice(0, 80).map((i) => ({ id: i.id, title: texToPlain(i.body).slice(0, 60), field, when: i.createdAt, small: true, href: `/discover#post-${i.id}` })),
           ]
         : [],
     [view, field],
@@ -256,7 +256,7 @@ function Content({ data }: { data: LocusData | null | undefined }) {
             <Link href={`/publish?field=${slug}#idea`} className="locus-control">
               share an idea
             </Link>
-            <Link href={`/?field=${slug}`} className="calm-act font-mono" title="Its papers and ideas, in the feed">
+            <Link href={`/discover?field=${slug}`} className="calm-act font-mono" title="Its papers and ideas, in the feed">
               {"\\discover"}
             </Link>
             <a href={`/feed/${slug}`} className="calm-act font-mono" title="New papers in this field, as a feed for any reader">
@@ -311,7 +311,7 @@ function Content({ data }: { data: LocusData | null | undefined }) {
                   <>
                     <ol>
                       {view.ideas.slice(0, ROWS).map((i) => (
-                        <ListRow key={i.id} kind="idea" id={i.id} href={sample ? undefined : `/#post-${i.id}`} title={i.body} by={{ id: i.authorId, name: i.authorName }} at={i.createdAt} onHot={(on) => setHot(on ? i.id : null)}>
+                        <ListRow key={i.id} kind="idea" id={i.id} href={sample ? undefined : `/discover#post-${i.id}`} title={i.body} by={{ id: i.authorId, name: i.authorName }} at={i.createdAt} onHot={(on) => setHot(on ? i.id : null)}>
                           <Save kind="idea" id={i.id} />
                         </ListRow>
                       ))}

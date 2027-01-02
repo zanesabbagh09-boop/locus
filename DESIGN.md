@@ -273,7 +273,7 @@ Every graph, illustration and decoration on the site is one of these. No bar cha
 
 Some pictures are made on their page from plain `<span>`s and SVG, in the kit's manner, because they belong to one page: **day columns** (a column a day, a dot a thing: notifications' four weeks, the gazette's week), **the wall** (`/problems`: a mark a problem, a ring open, a dot settled), **a run of issues** (`/j/<slug>`), **the dot funnel** (the dashboard: four rows of forty places). The rule for all of them: a dot is a real thing, or says how many it stands for ("a dot every 1,342").
 
-## Discover (`app/page.tsx`, `components/calm/CalmDiscover.tsx`, `components/Feed.tsx`)
+## Discover (`app/discover/Discover.tsx`, `components/calm/CalmDiscover.tsx`, `components/Feed.tsx`)
 
 - **A low band of the cloud** (196–224px) with the headline and a solid `\create` in it. The headline is never untrue: "new papers today" only when the newest row is from today (else "this week", "lately"); "top in physics"; "nothing in economics".
 - **One line under the cloud**: the order (newest, top, following) on the left, and on the right the fields as words in their colors; the one picked is underlined, one with nothing in it is grey. The headline's field is in its color. The cloud and the list always show the same set. Both live in the address (`?sort=top&field=physics`), which is what's believed.

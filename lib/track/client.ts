@@ -10,6 +10,8 @@
 //   download  they downloaded its PDF
 //   followed  not an event: a follow carries the paper it came from (followSource, below)
 
+import { onDiscover } from "@/lib/home";
+
 export type Source = "discover" | "profile" | "search" | "other" | "direct";
 type Event = { p: string; k: "shown" | "opened" | "read" | "download"; s?: Source; r?: string; d?: number };
 
@@ -101,7 +103,7 @@ export function noteLeaving() {
 
 const fromPath = (path: string): Source => {
   if (/[?&]q=/.test(path)) return "search";
-  if (path === "/" || path.startsWith("/?") || path.startsWith("/f/")) return "discover";
+  if (/^\/discover(?:[?#]|$)/.test(path) || (path === "/" && onDiscover()) || path.startsWith("/f/")) return "discover";
   if (path.startsWith("/u/")) return "profile";
   return "other";
 };

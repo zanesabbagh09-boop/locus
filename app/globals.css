@@ -240,6 +240,11 @@ html:not([data-theme="white"]) .locus-bar:has(~ .locus-read) { border-bottom-col
 /* The one filled action of a view (\create, ↓ .pdf): filled at rest, emptied on hover. */
 .locus-control.locus-primary { border-color: var(--color-accent); background-color: var(--color-accent); color: var(--color-ink); }
 .locus-control.locus-primary:hover { background-color: transparent; color: var(--color-accent); }
+/* the front page's two buttons: on a phone, reading comes first and is the filled one */
+@media (max-width: 639.98px) {
+  .locus-control.front-read { order: -1; border-color: var(--color-accent); background-color: var(--color-accent); color: var(--color-ink); }
+  .locus-control.front-create { border-color: var(--control-edge); background-color: transparent; color: var(--color-paper); }
+}
 /* A square one, for an icon (the post row). */
 .locus-control.locus-icon { min-width: 2.5rem; padding: 0 0.625rem; }
 /* Busy, not unavailable: a control that holds the loader keeps its full color while it works. */

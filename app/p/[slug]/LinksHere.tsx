@@ -34,11 +34,11 @@ export default function LinksHere({
   // One list, oldest first: what it cites, the paper, then what came after it.
   const after = [
     ...links.citedBy.map((c) => ({ at: c.publishedAt, entry: { id: `by:${c.id}`, date: <When at={c.publishedAt} />, title: title(c.title || "Untitled"), href: sample ? undefined : `/p/${c.slug}`, note: `cites it, ${c.authorName}` } as ArcEntry })),
-    ...links.ideas.map((i) => ({ at: i.createdAt, entry: { id: `idea:${i.id}`, date: <When at={i.createdAt} />, title: title(i.body), href: sample ? undefined : `/#post-${i.id}`, note: `builds on it, ${i.authorName}`, ring: true } as ArcEntry })),
+    ...links.ideas.map((i) => ({ at: i.createdAt, entry: { id: `idea:${i.id}`, date: <When at={i.createdAt} />, title: title(i.body), href: sample ? undefined : `/discover#post-${i.id}`, note: `builds on it, ${i.authorName}`, ring: true } as ArcEntry })),
   ].sort((a, b) => a.at - b.at);
   const entries: ArcEntry[] = [
     ...links.cites.map((c) => ({ id: `cites:${c.id}`, date: <When at={c.publishedAt} />, title: title(c.title || "Untitled"), href: sample ? undefined : `/p/${c.slug}`, note: `it cites, ${c.authorName}` })),
-    ...links.onIdeas.map((i) => ({ id: `on:${i.id}`, date: <When at={i.createdAt} />, title: title(i.body), href: sample ? undefined : `/#post-${i.id}`, note: `${isQuestion(i.body) ? "a question it answers" : "it builds on"}, ${i.authorName}`, ring: true })),
+    ...links.onIdeas.map((i) => ({ id: `on:${i.id}`, date: <When at={i.createdAt} />, title: title(i.body), href: sample ? undefined : `/discover#post-${i.id}`, note: `${isQuestion(i.body) ? "a question it answers" : "it builds on"}, ${i.authorName}`, ring: true })),
     { id: "this", date: <When at={paper.publishedAt} />, title: title(paper.title), note: "this paper", color: fieldMark(paper.field) },
     ...after.map((a) => a.entry),
   ];

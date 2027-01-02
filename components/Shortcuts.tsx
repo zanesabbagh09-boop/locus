@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useModal } from "@/lib/keyboard";
+import { onDiscover } from "@/lib/home";
 import { toggleSaved } from "@/lib/social/saves";
 
 // The site's keys. "?" shows them on a hairline sheet; Esc closes it. "/" goes to the bar's search
@@ -36,7 +37,7 @@ const EDITOR_KEYS: typeof KEYS = [
   { keys: ["⌘", "⇧", "F"], what: "only the text" },
   { keys: ["esc", "tab"], what: "out of the text" },
 ];
-const GO: Record<string, string> = { d: "/", l: "/later", w: "/library" };
+const GO: Record<string, string> = { d: "/discover", l: "/later", w: "/library" };
 // One-letter keys can be turned off (for speech input, or a keyboard that gets knocked): kept in this browser.
 const OFF = "locus-keys-off";
 const lettersOff = () => {
@@ -131,8 +132,8 @@ export default function Shortcuts() {
       if (key === "s") {
         e.preventDefault();
         setOpen(false);
-        if (window.location.pathname === "/") window.location.hash = "spark";
-        else router.push("/#spark");
+        if (onDiscover()) window.location.hash = "spark";
+        else router.push("/discover#spark");
         return;
       }
       if (key === "u") return document.querySelector<HTMLElement>("[data-toast]")?.click();

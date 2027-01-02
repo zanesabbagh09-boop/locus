@@ -18,8 +18,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const authors = new Map<string, number>(); // author → their latest change
   for (const p of papers) authors.set(p.authorId, Math.max(authors.get(p.authorId) ?? 0, p.updatedAt));
   return [
-    { url: `${SITE_URL}/`, changeFrequency: "hourly", priority: 1 },
-    { url: `${SITE_URL}/about`, changeFrequency: "monthly", priority: 0.3 },
+    { url: `${SITE_URL}/`, changeFrequency: "daily", priority: 1 }, // (/about is the same page, and says so)
+    { url: `${SITE_URL}/discover`, changeFrequency: "hourly", priority: 0.9 },
     { url: `${SITE_URL}/templates`, changeFrequency: "monthly", priority: 0.5 },
     ...(FEATURES.problems ? [{ url: `${SITE_URL}/problems`, changeFrequency: "daily" as const, priority: 0.7 }] : []),
     ...(FEATURES.journals ? [{ url: `${SITE_URL}/journals`, changeFrequency: "daily" as const, priority: 0.6 }] : []),

@@ -11,7 +11,7 @@ import { DEFAULT_DESIGN } from "@/lib/documents/defaults";
 
 // Papers, in three columns that drift up and down beside /about's headline, a little faster as the page is scrolled.
 // Every one is locus's own: its templates as they compile, covers and pages drawn by \cover's and \design's code.
-// The pointer over them holds them still; pressing one opens it.
+// The pointer over them holds them still; pressing one opens it. It's only a look: a keyboard and a screen reader go past it.
 type Paper = { id: string; name: string; show: ReactNode };
 
 function Poster({ title, layout, colors, faces }: { title: string; layout: number; colors: { page: string; text: string }; faces: Faces }) {
@@ -108,22 +108,24 @@ export default function Wall({ className = "" }: { className?: string }) {
   }, [open]);
 
   return (
-    <div ref={root} role="group" aria-label="Papers made in locus (samples)" className={`grid grid-cols-2 gap-3 overflow-hidden lg:grid-cols-3 lg:gap-4 ${className}`} onPointerEnter={(e) => { held.current = e.pointerType === "mouse"; }} onPointerLeave={() => { held.current = false; }}>
+    <>
+    <div ref={root} aria-hidden="true" className={`grid grid-cols-2 gap-3 overflow-hidden lg:grid-cols-3 lg:gap-4 ${className}`} onPointerEnter={(e) => { held.current = e.pointerType === "mouse"; }} onPointerLeave={() => { held.current = false; }}>
       {[0, 1, 2].map((c) => (
         <div key={c} className={`min-w-0 ${c === 2 ? "hidden lg:block" : ""}`}>
           <div data-strip className="will-change-transform">
             {[0, 1].map((copy) => (
               <div key={copy} inert={copy === 1}>
                 {papers.filter((_, i) => i % 3 === c).map((p) => (
-                  <button key={p.id} type="button" aria-label={`open ${p.name}`} onClick={() => setOpen(p)} className="mb-3 block w-full cursor-pointer p-px text-left lg:mb-4">
+                  <div key={p.id} onClick={() => setOpen(p)} className="mb-3 block w-full cursor-pointer p-px text-left lg:mb-4">
                     {p.show}
-                  </button>
+                  </div>
                 ))}
               </div>
             ))}
           </div>
         </div>
       ))}
+    </div>
       <dialog ref={dialog} onClose={() => setOpen(null)} onClick={(e) => e.target === e.currentTarget && dialog.current?.close()} aria-label={open?.name} className="m-auto w-[min(92vw,62svh)] bg-ink p-0 text-paper backdrop:bg-black/85">
         {open && (
           <div className="p-4">
@@ -137,6 +139,6 @@ export default function Wall({ className = "" }: { className?: string }) {
           </div>
         )}
       </dialog>
-    </div>
+    </>
   );
 }

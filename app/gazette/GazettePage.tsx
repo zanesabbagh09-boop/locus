@@ -266,7 +266,7 @@ function Content() {
                     <h2 className={RULE}>ideas and questions, {shortCount(totals.ideas)}</h2>
                     <ol className="mt-3">
                       {issue.ideas.slice(0, LINES).map((i) => (
-                        <Entry key={i.id} href={`/#post-${i.id}`} who={i.authorName}>
+                        <Entry key={i.id} href={`/discover#post-${i.id}`} who={i.authorName}>
                           <MathText inline text={i.body} />
                         </Entry>
                       ))}

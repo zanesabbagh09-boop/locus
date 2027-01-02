@@ -74,5 +74,5 @@ export function useShown() {
   const hidden = useHidden();
   return (hits: Hit[]) => (hidden.any ? hits.filter((h) => !hidden.person(h.authorId) && !hidden.words(`${h.title}\n${h.line}`)) : hits);
 }
-export const hrefOf = (h: Hit) => (h.kind === "paper" ? `/p/${h.slug}` : `/#post-${h.id}`);
+export const hrefOf = (h: Hit) => (h.kind === "paper" ? `/p/${h.slug}` : `/discover#post-${h.id}`);
 export const kindOf = (h: Hit) => (h.kind === "paper" ? "paper" : h.title.trim().endsWith("?") ? "question" : "idea");

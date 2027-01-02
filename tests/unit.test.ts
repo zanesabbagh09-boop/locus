@@ -15,6 +15,7 @@ import { proofMap } from "../lib/tex/proofmap.ts";
 import { glyphOf } from "../lib/dots/glyph.ts";
 import { coverFromSource } from "../lib/cover/cover.ts";
 import { atom } from "../lib/feed.ts";
+import { citedSlugs } from "../lib/publications/index.ts";
 
 test("after signing in you stay on this site", () => {
   for (const path of ["//elsewhere.example", "/\\elsewhere.example", "/.//elsewhere.example", "/x/..//elsewhere.example", "/%2e//elsewhere.example", "/\t/elsewhere.example", "https://elsewhere.example", "javascript:alert(1)"]) {
@@ -27,7 +28,13 @@ test("after signing in you stay on this site", () => {
   assert.equal(safeNext(`${draft}?publish=1`), `${draft}?publish=1`); // (signing in to publish: back to the draft, not past it to the welcome)
   assert.equal(welcomeFirst(`${draft}?publish=1`, new Date().toISOString()), `${draft}?publish=1`);
   assert.equal(safeNext(draft), "/library");
+  for (const path of [null, "", "/", "/about", "/sign-in", "https://elsewhere.example"]) assert.equal(safeNext(path), "/discover", String(path)); // (nowhere in particular: Discover)
   assert.equal(safeNext("/documents/../p/x?publish=1"), "/p/x?publish=1");
+});
+
+test("a paper that links to an idea is joined to it, by its address now and by its old one", () => {
+  const id = "post-03b10e2a-99ed-46e1-8817-6d8dd13d8c41";
+  for (const link of [`https://locus.pub/discover#${id}`, `https://locus.pub/#${id}`, `https://locus.pub/discover\\#${id}`, `https://locus.pub/\\#${id}`]) assert.deepEqual(citedSlugs(`\\url{${link}}`), [id], link);
 });
 
 test("a field that isn't one still has a color", () => {

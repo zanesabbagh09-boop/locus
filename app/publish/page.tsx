@@ -161,7 +161,7 @@ export default function PublishPage() {
                 <p className="locus-title">shared. it&apos;s on discover now.</p>
                 <IdeaText idea={posted} className="locus-copy mt-3 line-clamp-3" />
                 <div className="mt-6 flex flex-wrap items-center gap-2">
-                  <Link href={`/#post-${posted.id}`} className="locus-control locus-primary">
+                  <Link href={`/discover#post-${posted.id}`} className="locus-control locus-primary">
                     see it on discover
                   </Link>
                   <button type="button" onClick={() => setPosted(null)} className="locus-control">

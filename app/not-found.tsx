@@ -23,7 +23,7 @@ export default function NotFound() {
             </p>
           </div>
           <div className="locus-meta mt-10 flex flex-wrap gap-x-8 gap-y-3">
-            <Link href="/" className="locus-link text-paper font-mono">
+            <Link href="/discover" className="locus-link text-paper font-mono">
               {"\\discover"}
             </Link>
             <Link href="/library" className="locus-link text-muted hover:text-paper font-mono">
